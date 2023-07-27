@@ -1,0 +1,26 @@
+name: compliancebot
+
+resources:
+  cloud: gcp
+  region: asia-southeast1
+  accelerators: A100:1
+
+file_mounts:
+    #/mybucket:
+    #name: my-bot-bucket # Make sure it is unique or you own this bucket name
+    #source: ./  #Contents of the store. Can be local or an object store path.
+    #store: gcs  #Could be either of [s3, gcs, r2]. Defaults to None.
+    #persistent: True  # Set to False to delete the bucket after the task is done. Defaults to True.
+    #mode: MOUNT  # MOUNT or COPY. Defaults to MOUNT if not specified
+  /data: ~/DataEaze/compliance_bot
+
+setup:
+  pip install --upgrade pip
+  conda create -n bot  python=3.9 -y
+  conda activate bot 
+  pip install -r requirements.txt 
+  pip install -qU transformers accelerate einops langchain xformers bitsandbytes
+  
+run:
+  cd /data
+  python main.py
