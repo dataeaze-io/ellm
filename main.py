@@ -18,8 +18,8 @@ from langchain.embeddings import HuggingFaceEmbeddings
 from langchain.vectorstores import FAISS
 
 ## Loading the llama2 (model and tokenizer)
-model = get_model(MODEL_PATH, HF_TOKEN)
-tokenizer = get_tokenizer(MODEL_PATH, HF_TOKEN)
+model = get_model(cfg.MODEL_PATH, cfg.HF_TOKEN)
+tokenizer = get_tokenizer(cfg.MODEL_PATH, cfg.HF_TOKEN)
 
 hf_pipe = transformers.pipeline(
     model=model, 
