@@ -6,3 +6,4 @@ CHUNK_OVERLAP = 50
 EMB_MODEL_NAME = 'sentence-transformers/all-MiniLM-L6-v2'
 DB_FAISS_PATH = 'vectorstore/db_faiss'
 VECTOR_COUNT = 2
+RETURN_SOURCE_DOCUMENTS = True
