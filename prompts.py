@@ -16,6 +16,6 @@ rag_template = """Use the following pieces of context to answer the question at 
 Question: {question}
 AI response:"""
 PROMPT_RAG = PromptTemplate(
-    template=prompt_template, input_variables=["context", "question"]
+    template=rag_template, input_variables=["context", "question"]
 )
 
