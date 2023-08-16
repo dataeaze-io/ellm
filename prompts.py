@@ -9,7 +9,7 @@ Please answer the question strictly according to the context provided.
 AI Assistant:"""
 PROMPT1 = PromptTemplate(input_variables=["history", "input"], template=template)
 
-rag_template = """Use the following pieces of context to answer the question at the end. If you don't know the answer, just say that you don't know, don't try to make up an answer.
+rag_template = """Use the following pieces of context to answer the question at the end. If you cannot infer the answer from the context please say I don't know don't try to make up the answer, don't try to make up an answer.
 
 {context}
 
