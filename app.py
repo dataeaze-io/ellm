@@ -13,23 +13,20 @@ from langchain.embeddings import HuggingFaceEmbeddings
 from langchain.vectorstores import FAISS
 from prompts import PROMPT_RAG
 
-# Add logo image to the left of the title with reduced width
-# logo = st.image("dataease-logo.png", use_column_width=False, width=100)  # Adjust the width as needed
-
-# Set title with reduced font size
-st.markdown(
-    "<h1 style='font-size:22px;'>RBI Credit Card compliance assistant</h1>",
-    unsafe_allow_html=True,
-)
+with st.sidebar:
+    logo = st.image(
+        "dataease-logo.png", use_column_width=False, width=200
+    )  # Adjust the width as needed
+    st.title("RBI Credit Card compliance assistant")
 
 # Set subheader with reduced font size
-st.markdown(
-    "<h2 style='font-size:14px;'>Ask your query about Credit Card compliance, we will get the best relevant compliance guideline from RBI</h2>",
-    unsafe_allow_html=True,
-)
+# st.markdown(
+#     "<h2 style='font-size:14px;'>Ask your query about Credit Card compliance, we will get the best relevant compliance guideline from RBI</h2>",
+#     unsafe_allow_html=True,
+# )
 
 
-@st.cache_resource
+@st.cache_resource()
 def initialize_custom_model():
     model = get_model(cfg.MODEL_PATH, cfg.HF_TOKEN)
     tokenizer = get_tokenizer(cfg.MODEL_PATH, cfg.HF_TOKEN)
@@ -61,7 +58,6 @@ def initialize_custom_model():
         return_source_documents=cfg.RETURN_SOURCE_DOCUMENTS,
         chain_type_kwargs={"prompt": prompt},
     )
-    print("bot loaded")
     return rag_bot
 
 
@@ -94,14 +90,34 @@ if user_input:
     doc_name = os.path.basename(response["source_documents"][0].metadata["source"])
     page_no = response["source_documents"][0].metadata["page"]
     print(response["source_documents"][0].metadata["source"])
-    st.session_state.messages.append({"role": "User", "content": user_input})
+    st.session_state.messages.append({"role": "user", "content": user_input})
     st.session_state.messages.append(
-        {"role": "Compliance assistant", "content": response["result"]}
+        {"role": "assistant", "content": response["result"]}
     )
+
+# if 'messages' not in st.session_state:
+with st.chat_message("assistant"):
+    st.write(
+        "Hello 👋 Ask your query about Credit Card compliance,I will get the best answer with the relevant compliance guideline from RBI"
+    )
+
 for msg in st.session_state.messages:
-    st.write(f"{msg['role']}: {msg['content']}")
-    if msg["role"] == "Compliance assistant":
-        st.markdown(
-            f"The above response was obtained from page no. :red[{page_no}] of RBI compliance document named :blue[{doc_name}]"
-        )
+    if msg["role"] == "assistant":
+        with st.chat_message("assistant"):
+            # st.write(f"{msg['role']}: {msg['content']}")
+            st.write(f"{msg['content']}")
+            st.markdown(
+                f"The above response was obtained from page no. :red[{page_no}] of RBI compliance document named :blue[{doc_name}]"
+            )
         st.write("<hr>", unsafe_allow_html=True)
+    else:
+        with st.chat_message("user"):
+            st.write(f"{msg['content']}")
+
+
+def clear_chat_history():
+    # st.session_state.messages = [{"role": "assistant", "content": "How may I assist you today?"}]
+    st.session_state.messages = []
+
+
+st.sidebar.button("Clear Chat", on_click=clear_chat_history)
