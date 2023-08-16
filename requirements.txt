@@ -1,206 +1,119 @@
 accelerate==0.21.0
-aiohttp==3.8.4
-aiohttp-cors==0.7.0
+aiohttp==3.8.5
 aiosignal==1.3.1
-anyio==3.7.1
-appnope @ file:///home/conda/feedstock_root/build_artifacts/appnope_1649077682618/work
-argon2-cffi==21.3.0
-argon2-cffi-bindings==21.2.0
-arrow==1.2.3
-asttokens @ file:///home/conda/feedstock_root/build_artifacts/asttokens_1670263926556/work
-async-lru==2.0.3
-async-timeout==4.0.2
+altair==5.0.1
+async-timeout==4.0.3
 attrs==23.1.0
-awscli==1.29.3
-Babel==2.12.1
-backcall @ file:///home/conda/feedstock_root/build_artifacts/backcall_1592338393461/work
 backoff==2.2.1
-backports.functools-lru-cache @ file:///home/conda/feedstock_root/build_artifacts/backports.functools_lru_cache_1687772187254/work
-beautifulsoup4==4.12.2
-bitsandbytes==0.41.0
-bleach==6.0.0
-blessed==1.20.0
-boto3==1.28.3
-botocore==1.31.3
-bravado==11.0.3
-bravado-core==6.1.0
+blinker==1.6.2
 cachetools==5.3.1
-certifi==2023.5.7
-cffi==1.15.1
+certifi==2023.7.22
 charset-normalizer==3.2.0
-click==8.0.4
-colorama==0.4.4
-colorful==0.5.5
-comm @ file:///home/conda/feedstock_root/build_artifacts/comm_1679481329611/work
-cryptography==41.0.2
-dataclasses-json==0.5.13
-datasets==2.13.1
-debugpy @ file:///Users/runner/miniforge3/conda-bld/debugpy_1680755676047/work
-decorator @ file:///home/conda/feedstock_root/build_artifacts/decorator_1641555617451/work
-defusedxml==0.7.1
-dill==0.3.6
-distlib==0.3.6
-docutils==0.16
-exceptiongroup==1.1.2
-executing @ file:///home/conda/feedstock_root/build_artifacts/executing_1667317341051/work
-fastjsonschema==2.17.1
+clarifai==9.7.1
+clarifai-grpc==9.7.3
+click==8.1.6
+cmake==3.27.2
+cohere==4.20.1
+dataclasses-json==0.5.14
+dill==0.3.7
+faiss-cpu==1.7.4
+fastavro==1.8.2
 filelock==3.12.2
-fqdn==1.5.1
 frozenlist==1.4.0
 fsspec==2023.6.0
-future==0.18.3
 gitdb==4.0.10
 GitPython==3.1.32
-google-api-core==2.11.1
-google-api-python-client==2.93.0
-google-auth==2.22.0
-google-auth-httplib2==0.1.0
-google-cloud-core==2.3.3
-google-cloud-storage==2.10.0
-google-crc32c==1.5.0
-google-resumable-media==2.5.0
-googleapis-common-protos==1.59.1
-gpustat==1.1
-grpcio @ file:///Users/runner/miniforge3/conda-bld/grpc-split_1689407832138/work
-httplib2==0.22.0
+googleapis-common-protos==1.60.0
+greenlet==2.0.2
+grpcio==1.57.0
 huggingface-hub==0.16.4
 idna==3.4
-importlib-metadata @ file:///home/conda/feedstock_root/build_artifacts/importlib-metadata_1688754491823/work
-ipykernel @ file:///Users/runner/miniforge3/conda-bld/ipykernel_1688739399853/work
-ipython @ file:///Users/runner/miniforge3/conda-bld/ipython_1685727999785/work
-ipywidgets==8.0.7
-isoduration==20.11.0
-jedi @ file:///home/conda/feedstock_root/build_artifacts/jedi_1669134318875/work
+importlib-metadata==6.8.0
 Jinja2==3.1.2
-jmespath==1.0.1
-json5==0.9.14
-jsonpointer==2.4
-jsonref==1.1.0
-jsonschema==4.18.3
-jsonschema-specifications==2023.6.1
-jupyter-events==0.6.3
-jupyter-lsp==2.2.0
-jupyter_client @ file:///home/conda/feedstock_root/build_artifacts/jupyter_client_1687700988094/work
-jupyter_core @ file:///Users/runner/miniforge3/conda-bld/jupyter_core_1686775679566/work
-jupyter_server==2.7.0
-jupyter_server_terminals==0.4.4
-jupyterlab==4.0.3
-jupyterlab-pygments==0.2.2
-jupyterlab-widgets==3.0.8
-jupyterlab_server==2.23.0
-langchain==0.0.246
-langsmith==0.0.15
+joblib==1.3.2
+jsonschema==4.19.0
+jsonschema-specifications==2023.7.1
+langchain==0.0.266
+langsmith==0.0.22
+lit==16.0.6
+manifest-ml==0.0.1
 markdown-it-py==3.0.0
 MarkupSafe==2.1.3
 marshmallow==3.20.1
-matplotlib-inline @ file:///home/conda/feedstock_root/build_artifacts/matplotlib-inline_1660814786464/work
 mdurl==0.1.2
-mistune==3.0.1
-monotonic==1.6
 mpmath==1.3.0
-msgpack==1.0.5
 multidict==6.0.4
-multiprocess==0.70.14
 mypy-extensions==1.0.0
-nbclient==0.8.0
-nbconvert==7.7.1
-nbformat==5.9.1
-neptune==1.4.0
-nest-asyncio @ file:///home/conda/feedstock_root/build_artifacts/nest-asyncio_1664684991461/work
 networkx==3.1
-notebook_shim==0.2.3
-numexpr==2.8.4
-numpy==1.25.1
-nvidia-ml-py==12.535.77
-oauth2client==4.1.3
-oauthlib==3.2.2
+nlpcloud==1.1.44
+nltk==3.8.1
+numexpr==2.8.5
+numpy==1.25.2
+nvidia-cublas-cu11==11.10.3.66
+nvidia-cuda-cupti-cu11==11.7.101
+nvidia-cuda-nvrtc-cu11==11.7.99
+nvidia-cuda-runtime-cu11==11.7.99
+nvidia-cudnn-cu11==8.5.0.96
+nvidia-cufft-cu11==10.9.0.58
+nvidia-curand-cu11==10.2.10.91
+nvidia-cusolver-cu11==11.4.0.1
+nvidia-cusparse-cu11==11.7.4.91
+nvidia-nccl-cu11==2.14.3
+nvidia-nvtx-cu11==11.7.91
+openai==0.27.8
 openapi-schema-pydantic==1.2.4
-opencensus==0.11.2
-opencensus-context==0.1.3
-overrides==7.3.1
-packaging @ file:///home/conda/feedstock_root/build_artifacts/packaging_1681337016113/work
+openlm==0.0.5
+packaging==23.1
 pandas==2.0.3
-pandocfilters==1.5.0
-parso @ file:///home/conda/feedstock_root/build_artifacts/parso_1638334955874/work
-pendulum==2.1.2
-pexpect @ file:///home/conda/feedstock_root/build_artifacts/pexpect_1667297516076/work
-pickleshare @ file:///home/conda/feedstock_root/build_artifacts/pickleshare_1602536217715/work
-Pillow==10.0.0
-platformdirs @ file:///home/conda/feedstock_root/build_artifacts/platformdirs_1689538620473/work
-prettytable==3.8.0
-prometheus-client==0.17.1
-prompt-toolkit @ file:///home/conda/feedstock_root/build_artifacts/prompt-toolkit_1688565951714/work
-protobuf==4.23.4
-psutil @ file:///Users/runner/miniforge3/conda-bld/psutil_1681775207008/work
-psycopg2-binary==2.9.6
-ptyprocess @ file:///home/conda/feedstock_root/build_artifacts/ptyprocess_1609419310487/work/dist/ptyprocess-0.7.0-py2.py3-none-any.whl
-PuLP==2.7.0
-pure-eval @ file:///home/conda/feedstock_root/build_artifacts/pure_eval_1642875951954/work
-py-spy==0.3.14
+Pillow==9.5.0
+protobuf==4.24.0
+psutil==5.9.5
 pyarrow==12.0.1
-pyasn1==0.5.0
-pyasn1-modules==0.3.0
-pycparser==2.21
-pycryptodome==3.12.0
-pydantic==1.10.11
-Pygments @ file:///home/conda/feedstock_root/build_artifacts/pygments_1681904169130/work
-PyJWT==2.8.0
-pyparsing==3.1.0
-python-dateutil @ file:///home/conda/feedstock_root/build_artifacts/python-dateutil_1626286286081/work
-python-json-logger==2.0.7
+pydantic==1.10.12
+pydeck==0.8.0
+Pygments==2.16.1
+Pympler==1.0.1
+pypdf==3.15.1
+python-dateutil==2.8.2
+python-rapidjson==1.10
 pytz==2023.3
-pytzdata==2020.1
-PyYAML==5.4.1
-pyzmq @ file:///Users/runner/miniforge3/conda-bld/pyzmq_1685519412652/work
-ray==2.4.0
-referencing==0.29.1
-regex==2023.6.3
+pytz-deprecation-shim==0.1.0.post0
+PyYAML==6.0.1
+redis==5.0.0
+referencing==0.30.2
+regex==2023.8.8
 requests==2.31.0
-requests-oauthlib==1.3.1
-rfc3339-validator==0.1.4
-rfc3986-validator==0.1.1
-rfc3987==1.3.8
-rich==13.4.2
-rpds-py==0.8.10
-rsa==4.7.2
-s3transfer==0.6.1
-safetensors==0.3.1
+rich==13.5.2
+rpds-py==0.9.2
+safetensors==0.3.2
+scikit-learn==1.3.0
 scipy==1.11.1
-Send2Trash==1.8.2
-simplejson==3.19.1
-six @ file:///home/conda/feedstock_root/build_artifacts/six_1620240208055/work
-skypilot==0.3.2
-smart-open==6.3.0
+sentence-transformers==2.2.2
+sentencepiece==0.1.99
+six==1.16.0
 smmap==5.0.0
-sniffio==1.3.0
-soupsieve==2.4.1
-SQLAlchemy==2.0.19
-stack-data @ file:///home/conda/feedstock_root/build_artifacts/stack_data_1669632077133/work
-swagger-spec-validator==3.0.3
+SQLAlchemy==2.0.20
+sqlitedict==2.1.0
+streamlit==1.25.0
 sympy==1.12
-tabulate==0.9.0
-tenacity==8.2.2
-terminado==0.17.1
-tinycss2==1.2.1
+tenacity==8.2.3
+threadpoolctl==3.2.0
 tokenizers==0.13.3
-tomli==2.0.1
+toml==0.10.2
+toolz==0.12.0
 torch==2.0.1
-tornado @ file:///Users/runner/miniforge3/conda-bld/tornado_1684150425472/work
-tqdm==4.65.0
-traitlets @ file:///home/conda/feedstock_root/build_artifacts/traitlets_1675110562325/work
-transformers==4.30.2
+torchvision==0.15.2
+tornado==6.3.3
+tqdm==4.66.1
+transformers==4.31.0
+triton==2.0.0
+tritonclient==2.34.0
 typing-inspect==0.9.0
-typing_extensions @ file:///home/conda/feedstock_root/build_artifacts/typing_extensions_1688315532570/work
+typing_extensions==4.7.1
 tzdata==2023.3
-uri-template==1.3.0
-uritemplate==4.1.1
-urllib3==1.26.16
-virtualenv==20.21.0
-wcwidth @ file:///home/conda/feedstock_root/build_artifacts/wcwidth_1673864653149/work
-webcolors==1.13
-webencodings==0.5.1
-websocket-client==1.6.1
-widgetsnbextension==4.0.8
-xxhash==3.2.0
+tzlocal==4.3.1
+urllib3==2.0.4
+validators==0.21.2
+watchdog==3.0.0
 yarl==1.9.2
-zipp @ file:///home/conda/feedstock_root/build_artifacts/zipp_1689374466814/work
+zipp==3.16.2
