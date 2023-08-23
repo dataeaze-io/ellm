@@ -28,7 +28,7 @@ const Login = () => {
 
     if (isValid) {
       // Perform login logic here
-      fetch('http://127.0.0.1:5000/login', {
+      fetch('/login', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
