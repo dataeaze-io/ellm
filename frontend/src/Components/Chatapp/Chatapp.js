@@ -19,25 +19,21 @@ const ChatUI = () => {
       const userMessage = { text: inputText, isUser: true };
       setMessages([...messages, userMessage]);
   
-      // Set a constant bot response
-      const response = await fetch('/get_response', {
+      // Set a constant bot response 
+      const data = await fetch('/get_response', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ user_input: inputText }) // Sending user input
+        body: JSON.stringify({ user_input: userInput }) // Adjust the field name if needed
       });
-
-      const data = await response.json();
-      const { asstresponse, doc_name, page_no } = data;
-
-      // Add assistant's response and other information to the chat
-      const assistantMessages = [
-        { text: asstresponse, isUser: false },
-        { text: `Document: ${doc_name}`, isUser: false },
-        { text: `Page: ${page_no}`, isUser: false }
-      ];
-      setMessages((prevMessages) => [...prevMessages, assistantMessages]);
+  
+      const botResponse = await response.json();
+      const {asstresponse, doc_name, page_no} = botResponse; 
+      
+	          // Clear user input
+      
+      setMessages((prevMessages) => [...prevMessages, botResponse]);
 
       // Update chat history
       if (activeChatIndex !== null) {
