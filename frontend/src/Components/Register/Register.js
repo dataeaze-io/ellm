@@ -45,7 +45,7 @@ const SignInPage = () => {
     if (isValid) {
      
       if (action === 'Sign Up') {
-        fetch('http://127.0.0.1:5000/signup', {
+        fetch('/signup', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
