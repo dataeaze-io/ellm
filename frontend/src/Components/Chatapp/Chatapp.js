@@ -20,19 +20,23 @@ const ChatUI = () => {
       setMessages([...messages, userMessage]);
   
       // Set a constant bot response 
-      const data = await fetch('/get_response', {
+      const response = await fetch('/get_response', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ user_input: userInput }) // Adjust the field name if needed
+        body: JSON.stringify({ user_input: inputText }) // Adjust the field name if needed
       });
-  
-      const botResponse = await response.json();
-      const {asstresponse, doc_name, page_no} = botResponse; 
-      
-	          // Clear user input
-      
+
+      const assistantMessages = await response.json();
+      const { asstresponse, doc_name, page_no } = assistantMessages;
+
+      // Construct assistant's response messages
+      const botResponse = [
+        { text: asstresponse, isUser: false },
+        { text: `Document: ${doc_name}`, isUser: false },
+        { text: `Page: ${page_no}`, isUser: false }
+      ];
       setMessages((prevMessages) => [...prevMessages, botResponse]);
 
       // Update chat history
@@ -55,14 +59,7 @@ const ChatUI = () => {
       handleSendMessage();
     }
   };
-  // const handleNewChat = () => {
-  //   const randomChatName = `Chat ${chatHistory.length + 1}`;
-  //   const newChat = { name: randomChatName, messages: messages };
-  //   setChatHistory([...chatHistory, newChat]);
-  //   setMessages([]);
-  //   setActiveChatIndex(chatHistory.length); // Set active chat to the newly created chat
-  // };
-
+ 
   const handleNewChat = () => {
     setMessages([]); // Clear current messages
     setActiveChatIndex(null); // Reset active chat index
