@@ -32,9 +32,14 @@ const ChatUI = () => {
       const { asstresponse, doc_name, page_no } = assistantMessages;
       console.log('Assistant Messages:', assistantMessages);
       // Construct assistant's response messages
-	    const botResponseText = `${asstresponse}\nDocument: ${doc_name}\nPage: ${page_no}`;
+	    const responseParts = [
+		      `${asstresponse}`,
+		      `Document: ${doc_name}`,
+		      `Page: ${page_no}`
+	    ];
+	    const botResponseText = responseParts.join('\n');
 	    const botResponse = { text: botResponseText, isUser: false };
-	    console.log('bot Message:',botResponse );    
+	    console.log('bot Messages:',botResponse );    
         setMessages((prevMessages) => [...prevMessages, botResponse]);
       // Update chat history
       if (activeChatIndex !== null) {
@@ -94,7 +99,7 @@ const ChatUI = () => {
 
   return (
     <div className="chat-container">
-      <div className="sidebar">
+      <div className="sidebar common-background">
         <div className="sidebar-header">
           <img src="dataease-logo.png" alt="Logo" className="logo" />
           <h1 className="title">RBI Credit Card compliance assistant</h1>
@@ -127,7 +132,7 @@ const ChatUI = () => {
            ))}
 </div>
       </div>
-      <div className="chat-content common-background">
+      <div className="chat-content ">
         <div className="chat-messages" ref={chatContainerRef}>
           {messages.map((message, index) => (
             <div
@@ -138,7 +143,7 @@ const ChatUI = () => {
             </div>
           ))}
         </div>
-        <div className="input-container common-background">
+        <div className="input-container ">
           <input
             type="text"
             value={inputText}
