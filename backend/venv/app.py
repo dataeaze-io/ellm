@@ -8,6 +8,7 @@ import config as cfg
 from model import get_model, get_tokenizer
 from torch import cuda, bfloat16
 from langchain.llms import HuggingFacePipeline
+import csv
 
 ## Libraries for RAG
 from langchain.chains import RetrievalQA
@@ -16,6 +17,11 @@ from langchain.vectorstores import FAISS
 from prompts import PROMPT_RAG
 
 app = Flask(__name__)
+def allow_cors(response):
+    response.headers['Access-Control-Allow-Origin'] = '*' 
+    response.headers['Access-Control-Allow-Headers'] = 'Content-Type'  # Add Content-Type header
+    return response
+
 def initialize_custom_model():
         model = get_model(cfg.MODEL_PATH, cfg.HF_TOKEN)
         tokenizer = get_tokenizer(cfg.MODEL_PATH, cfg.HF_TOKEN)
@@ -45,7 +51,6 @@ def initialize_custom_model():
                                                             )
         return rag_bot
 bot = initialize_custom_model()
-                   
 
 
 @app.route('/get_response', methods=['POST'])
@@ -57,12 +62,56 @@ def get_response():
     print(assistant_response["result"])
     doc_name = os.path.basename(assistant_response["source_documents"][0].metadata["source"])
     page_no = assistant_response["source_documents"][0].metadata["page"]
-
     return jsonify({
             'asstresponse': assistant_response["result"],
                 'doc_name': doc_name,
                     'page_no': page_no
                       })
+
+app.after_request(allow_cors)
+# Store sign-up details in a CSV file
+def store_signup_details(name, email, password):
+    print("storing")
+    with open('signup_details.csv', mode='a', newline='') as file:
+        writer = csv.writer(file)
+        writer.writerow([name, email, password])
+
+# Authenticate login details
+def authenticate_login(email, password):
+    with open('signup_details.csv', mode='r') as file:
+        reader = csv.reader(file)
+        for row in reader:
+            if row[1] == email and row[2] == password:
+                return True
+        return False
+
+@app.route('/signup', methods=['POST'])
+def signup():
+
+    data = request.json
+    name = data['name']
+    email = data['email']
+    password = data['password']
+    print(data)
+    store_signup_details(name, email, password)
+    
+    return jsonify({'message': 'Sign-up successful'})
+
+@app.route('/login', methods=['POST'])
+def login():
+    data = request.json
+    email = data['email']
+    password = data['password']
+    print(data)
+    
+    if authenticate_login(email, password):
+        print("sucess")
+        return jsonify({'message': 'Login successful'})
+    else:
+        print("fail")
+        return jsonify({'message': 'Invalid login credentials'})
+
+
 
 if __name__ == '__main__':
     app.run(debug=True)

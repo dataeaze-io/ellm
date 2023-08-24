@@ -1,0 +1,168 @@
+/* ChatUI.css */
+
+.chat-container {
+  display: flex;
+  height: 100vh;
+}
+
+.sidebar {
+  width: 20%;
+  background-color: #333;
+  padding: 16px;
+  border-right: 1px solid #ccc;
+  display: flex;
+  flex-direction: column;
+}
+.sidebar-header {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.logo {
+  max-width: 100px;
+  background-color: white;
+    padding: 8px;
+      box-shadow: 0px 0px 5px rgba(0, 0, 0, 0.2);
+}
+
+.title {
+  font-size: 16px;
+  margin: 10px 0;
+  color: #fff;
+}
+
+.subtitle {
+  font-size: 12px;
+  margin-bottom: 20px;
+  color: #ccc;
+}
+
+.new-chat-button,
+.new-chat-button:hover,
+.clear-chat-button,
+.clear-chat-button:hover,
+.save-button,
+.save-button:hover {
+  margin-bottom: 16px;
+  background-color: #ffffff;
+  color: rgb(40, 37, 37);
+  border: none;
+  border-radius: 4px;
+  padding: 8px 16px;
+  cursor: pointer;
+  transition: background-color 0.3s, transform 0.2s;
+}
+
+.clear-chat-button:hover,
+.save-button:hover {
+  background-color: #e4e5e8; /* Darker shade on hover */
+  transform: scale(1.05); /* Slight scale-up effect on hover */
+}
+
+.new-chat-button:hover,
+.clear-chat-button:hover,
+.save-button:hover {
+  background-color: #44bf78; /* Darker shade on hover */
+  transform: scale(1.05); /* Slight scale-up effect on hover */
+}
+
+.chat-history {
+  flex-grow: 1;
+  overflow-y: scroll;
+  border-top: 1px solid #ccc;
+  padding-top: 16px;
+  display: flex;
+  flex-direction: column; 
+}
+.chat-history-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px;
+  margin-bottom: 8px;
+  background-color: #f7f7f7;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+
+.chat-history-entry.active {
+  background-color: #007bff;
+  color: #fff;
+}
+
+.delete-button {
+  background-color: rgb(44, 41, 41);
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+.chat-content {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  color: #fff;
+  background-color: #111;
+}
+.chat-messages {
+  flex-grow: 1;
+  padding: 16px;
+  overflow-y: scroll;
+  display: flex;
+  flex-direction: column;
+}
+
+.message {
+  padding: 8px;
+  margin: 8px 0;
+  border-radius: 8px;
+  max-width: 70%;
+  align-self: flex-end; 
+}
+
+.user-message {
+  background-color: #94eca3;
+  color: #242222;
+  font-size: 20px;
+  
+}
+
+.bot-message {
+  background-color: #fffafa;
+  color: #060606;
+  align-self: flex-start; 
+  font-size: 20px;
+}
+
+.input-container {
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #111;
+}
+
+.input-box {
+  /* flex-grow: 1; */
+  width: 60%; 
+  padding: 8px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  color: #080808;
+  background-color: #ffffff;
+}
+
+.send-button {
+  background-color: #4ecc82;
+  color: rgb(24, 23, 23);
+  border: none;
+  border-radius: 4px;
+  padding: 8px 16px;
+  margin-left: 8px;
+  cursor: pointer;
+}
+.send-button:hover {
+  background-color: #44bf78; /* Darker shade on hover */
+  transform: scale(1.1); /* Slight scale-up effect on hover */
+}
