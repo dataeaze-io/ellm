@@ -51,7 +51,6 @@ def initialize_custom_model():
                                                             )
         return rag_bot
 bot = initialize_custom_model()
-                   
 
 
 @app.route('/get_response', methods=['POST'])
@@ -63,7 +62,6 @@ def get_response():
     print(assistant_response["result"])
     doc_name = os.path.basename(assistant_response["source_documents"][0].metadata["source"])
     page_no = assistant_response["source_documents"][0].metadata["page"]
-
     return jsonify({
             'asstresponse': assistant_response["result"],
                 'doc_name': doc_name,
