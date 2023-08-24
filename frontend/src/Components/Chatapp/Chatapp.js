@@ -30,15 +30,12 @@ const ChatUI = () => {
 
       const assistantMessages = await response.json();
       const { asstresponse, doc_name, page_no } = assistantMessages;
-
+      console.log('Assistant Messages:', assistantMessages);
       // Construct assistant's response messages
-      const botResponse = [
-        { text: asstresponse, isUser: false },
-        { text: `Document: ${doc_name}`, isUser: false },
-        { text: `Page: ${page_no}`, isUser: false }
-      ];
-      setMessages((prevMessages) => [...prevMessages, botResponse]);
-
+	    const botResponseText = `${asstresponse}\nDocument: ${doc_name}\nPage: ${page_no}`;
+	    const botResponse = { text: botResponseText, isUser: false };
+	    console.log('bot Message:',botResponse );    
+        setMessages((prevMessages) => [...prevMessages, botResponse]);
       // Update chat history
       if (activeChatIndex !== null) {
         const updatedHistory = [...chatHistory];
@@ -130,7 +127,7 @@ const ChatUI = () => {
            ))}
 </div>
       </div>
-      <div className="chat-content">
+      <div className="chat-content common-background">
         <div className="chat-messages" ref={chatContainerRef}>
           {messages.map((message, index) => (
             <div
@@ -141,7 +138,7 @@ const ChatUI = () => {
             </div>
           ))}
         </div>
-        <div className="input-container">
+        <div className="input-container common-background">
           <input
             type="text"
             value={inputText}
