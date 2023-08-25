@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import './Login.css';
-
+localStorage.clear();
 const Login = () => {
   const [action, setAction] = useState('Login');
   const [email, setEmail] = useState('');
@@ -60,6 +60,9 @@ const Login = () => {
         });
     }
   };
+  const handleGoogleLogin = () => {
+    window.location.href = 'http://127.0.0.1:5000/login'; // Redirect to your Flask Google OAuth route
+  };
 
   return (
     <div className='container'>
@@ -112,6 +115,17 @@ const Login = () => {
           }}
         >
           {action}
+        </a>
+        <a
+          href='/'
+          className={action === 'Login with google' ? 'submit gray' : 'submit'}
+          onClick={(e) => {
+            e.preventDefault();
+            handleGoogleLogin();
+          }}
+        >
+          
+          {action === 'Login with google' ? 'Login with Google' : 'log in with Google'}
         </a>
       </div>
     </div>
