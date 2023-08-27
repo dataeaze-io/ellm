@@ -1,5 +1,4 @@
-from langchain.prompts.prompt import PromptTemplate
-
+# ---- Template 1 ----
 template = """As an AI assistant you have to answer the users question strictly according to the context that the user provides. Please do not answer from your existing knowledge
 Current conversation:
 {history}
@@ -7,15 +6,29 @@ Human:
 Please answer the question strictly according to the context provided.
 {input}
 AI Assistant:"""
-PROMPT1 = PromptTemplate(input_variables=["history", "input"], template=template)
 
-rag_template = """Use the following pieces of context to answer the question at the end. Don't try to make up an answer.
+# ---- Template 2 ----
+rag_template = """Use the following pieces of context to answer the question at the end. Please use only the context to answer the question. Don't try to make up an answer.
 
 {context}
 
 Question: {question}
-Answer in one sentence:"""
+Your Answer:
+"""
 
-PROMPT_RAG = PromptTemplate(
-    template=rag_template, input_variables=["context", "question"]
-)
+
+# --Template 3---
+markdown_template = """As an AI assistant your job is to format the points listed in the following text into a markdown table. Please do not include anything which is not in the text. If you can't create a table please say I can't create. Please also mention what this table is about
+
+text: {text}
+
+Your response as a Markdown table:
+"""
+
+# --Template 4 --
+checklist_template = """As an AI assistant you have to act as a banking compliance officer and create a checklist from the following text that is necessary for the banks to follow. Please do not include anything which is not in the text. Please also mention what this cheklist is about before giving the checklist.
+
+text: {text}
+
+Your response as a checklist in the form of questions with empty boxes which user can tick:
+"""
