@@ -1,9 +1,10 @@
 # from flask import Flask, request, jsonify
 import transformers
+import pandas as pd
 from torch import cuda, bfloat16
 from transformers import pipeline, AutoTokenizer, AutoModelForCausalLM
 import os
-import transformers
+import json
 import config as cfg
 from model import get_model, get_tokenizer
 from torch import cuda, bfloat16
@@ -11,10 +12,15 @@ from langchain.llms import HuggingFacePipeline
 import csv
 
 ## Libraries for RAG
+from langchain import LLMChain
 from langchain.chains import RetrievalQA
 from langchain.embeddings import HuggingFaceEmbeddings
 from langchain.vectorstores import FAISS
-from prompts import PROMPT_RAG
+from langchain.chains.qa_with_sources import load_qa_with_sources_chain
+from langchain.chains import ConversationalRetrievalChain
+from langchain.memory import ConversationBufferMemory
+from langchain.prompts.prompt import PromptTemplate
+from prompts import rag_template, template, markdown_template, checklist_template
 
 # app = Flask(__name__)
 # def allow_cors(response):
@@ -32,49 +38,78 @@ def initialize_custom_model():
         return_full_text=True,  # langchain expects the full text
         task="text-generation",
         # stopping_criteria=stopping_criteria,  # without this model rambles during chat
-        temperature=0.0,  # 'randomness' of outputs, 0.0 is the min and 1.0 the max
+        temperature=0.01,  # 'randomness' of outputs, 0.0 is the min and 1.0 the max
         max_new_tokens=512,  # mex number of tokens to generate in the output
         repetition_penalty=1.1,  # without this output begins repeating
     )
     llm = HuggingFacePipeline(pipeline=hf_pipe)
     print("model loaded")
-    embeddings = HuggingFaceEmbeddings(model_name=cfg.EMB_MODEL_NAME)
-    vectordb = FAISS.load_local(cfg.DB_FAISS_PATH, embeddings)
+    embedding_model = HuggingFaceEmbeddings(model_name=cfg.EMB_MODEL_NAME)
+    vectordb = FAISS.load_local(cfg.DB_FAISS_PATH, embedding_model)
     print("embeddings loaded")
-
-    prompt = PROMPT_RAG
-    rag_bot = RetrievalQA.from_chain_type(
-        llm=llm,
-        chain_type="stuff",
-        retriever=vectordb.as_retriever(search_kwargs={"k": cfg.VECTOR_COUNT}),
-        return_source_documents=cfg.RETURN_SOURCE_DOCUMENTS,
-        chain_type_kwargs={"prompt": prompt},
-    )
-    return rag_bot
+    return llm, vectordb
 
 
-bot = initialize_custom_model()
+initialize = initialize_custom_model()
+llm = initialize[0]
+vectordb = initialize[1]
 
 
 # @app.route('/get_response', methods=['POST'])
-def get_response():
-    user_input = request.json["user_input"]
-
-    # Generate assistant's response using the custom model and pipeline
-    assistant_response = bot({"query": user_input})
-    print(assistant_response["result"])
-    doc_name = os.path.basename(
-        assistant_response["source_documents"][0].metadata["source"]
-    )
-    page_no = assistant_response["source_documents"][0].metadata["page"]
-    return jsonify(
-        {
-            "asstresponse": assistant_response["result"],
-            "doc_name": doc_name,
-            "page_no": page_no,
+def get_response(user_input, mode="search"):
+    # user_input = request.json["user_input"]
+    if mode == "search":
+        prompt = PromptTemplate(
+            template=rag_template, input_variables=["context", "question"]
+        )
+        rag_bot = RetrievalQA.from_chain_type(
+            llm=llm,
+            chain_type="stuff",
+            retriever=vectordb.as_retriever(search_kwargs={"k": 5}),
+            return_source_documents=cfg.RETURN_SOURCE_DOCUMENTS,
+            chain_type_kwargs={"prompt": prompt},
+        )
+        response = rag_bot(user_input)
+        dic = {
+            "assistant": response["result"],
+            # "doc_name": response["source_documents"][0]["source"],
+            # "page_no": response["source_documents"][0]["page"],
         }
-    )
+        return dic["assistant"]
+
+    if mode == "markdown":
+        prompt = PromptTemplate(template=markdown_template, input_variables=["text"])
+        llm_chain = LLMChain(prompt=prompt, llm=llm)
+        return llm_chain.predict(text=user_input)
+
+    if mode == "checklist":
+        prompt = PromptTemplate(template=checklist_template, input_variables=["text"])
+        llm_chain = LLMChain(prompt=prompt, llm=llm)
+        return llm_chain.predict(text=user_input)
+
+    # # Generate assistant's response using the custom model and pipeline
+    # assistant_response = bot({"query": user_input})
+    # print(assistant_response["result"])
+    # doc_name = os.path.basename(
+    #     assistant_response["source_documents"][0].metadata["source"]
+    # )
+    # page_no = assistant_response["source_documents"][0].metadata["page"]
+    # # return jsonify(
+    # #     {
+    # #         "asstresponse": assistant_response["result"],
+    # #         "doc_name": doc_name,
+    # #         "page_no": page_no,
+    # #     }
+    # # )
+    # return assistant_response
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    # app.run(debug=True)
+    while True:
+        user_input = input("Your query\n")
+        if user_input.lower() == "exit":
+            break
+        user_mode = input("Mode\n")
+        response = get_response(user_input, mode=user_mode)
+        print(response)
