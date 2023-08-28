@@ -53,11 +53,23 @@ def initialize_custom_model():
 initialize = initialize_custom_model()
 llm = initialize[0]
 vectordb = initialize[1]
+chat_history = []
 
 
 # @app.route('/get_response', methods=['POST'])
 def get_response(user_input, mode="search"):
     # user_input = request.json["user_input"]
+    if mode == "chat":
+        prompt = PromptTemplate(
+            template=rag_template, input_variables=["context", "question"]
+        )
+        qa = ConversationalRetrievalChain.from_llm(
+            llm,
+            vectordb.as_retriever(search_kwargs={"k": 5}),
+        )
+        response = qa({"question": user_input, "chat_history": chat_history})
+        chat_history.append((user_input, response["answer"]))
+        return response["answer"]
     if mode == "search":
         prompt = PromptTemplate(
             template=rag_template, input_variables=["context", "question"]
@@ -89,7 +101,7 @@ def get_response(user_input, mode="search"):
 
     # # Generate assistant's response using the custom model and pipeline
     # assistant_response = bot({"query": user_input})
-    # print(assistant_response["result"])
+    # print(assistant_response["result"])``
     # doc_name = os.path.basename(
     #     assistant_response["source_documents"][0].metadata["source"]
     # )
@@ -103,27 +115,74 @@ def get_response(user_input, mode="search"):
     # # )
     # return assistant_response
 
+
 from rich.prompt import Prompt
+
 # name = Prompt.ask("Enter your name", choices=["Paul", "Jessica", "Duncan"], default="Paul")
 from rich.markdown import Markdown
 from rich.console import Console
 from rich.markdown import Markdown
 from rich import print
+
 # print("[bold red]alert![/bold red] Something happened")
 
 
 if __name__ == "__main__":
     # app.run(debug=True)
+    # while True:
+    #     user_input = Prompt.ask("Please input your query\n", default="What are the safeguards that banks should take for preventing misuse of lost/stolen cards?")
+    #     if user_input.lower() == "exit":
+    #         break
+    #     user_mode = Prompt.ask("Mode\n", choices=["search", "markdown", "checklist"], default="search")
+    #     response = get_response(user_input, mode=user_mode)
+    #     if user_mode == 'search':
+    #         print(response)
+    #     else:
+    #         console = Console()
+    #         md = Markdown(response)
+    #         console.print(md)
+
     while True:
-        user_input = Prompt.ask("Please input your query\n", default="What are the safeguards that banks should take for preventing misuse of lost/stolen cards?")
-        if user_input.lower() == "exit":
+        user_mode = Prompt.ask(
+            "Please select a mode to interact with me",
+            choices=["search", "chat", "exit"],
+            default="search",
+        )
+        if user_mode == "exit":
             break
-        user_mode = Prompt.ask("Mode\n", choices=["search", "markdown", "checklist"], default="search")
-        response = get_response(user_input, mode=user_mode)
-        if user_mode == 'search':
-            print(response)
+        elif user_mode == "search":
+            print("[bold green]Entering search mode[/bold green]")
+            while True:
+                user_input = Prompt.ask(
+                    "Please input the query you want to search",
+                    default="What are the safeguards that banks should take for preventing misuse of lost/stolen cards?",
+                )
+                if user_input.lower() == "exit":
+                    print("Exiting the search mode")
+                    break
+                elif user_input.lower() == "/checklist":
+                    response = get_response(last, mode="checklist")
+                    print(response)
+                    print(
+                        "[bold red]You are in search mode. Please type exit to exit[/bold red]"
+                    )
+                else:
+                    response = get_response(user_input, mode=user_mode)
+                    print(response)
+                    last = response
+                    print(
+                        "[bold red]You are in search mode. Please type exit to exit[/bold red]"
+                    )
         else:
-            console = Console()
-            md = Markdown(response)
-            console.print(md)
-            
+            while True:
+                user_input = Prompt.ask(
+                    "Please input your query\n",
+                    default="What are the safeguards that banks should take for preventing misuse of lost/stolen cards?",
+                )
+                if user_input.lower() == "exit":
+                    chat_history = []
+                    break
+                else:
+                    response = get_response(user_input, mode="chat")
+                    print(response)
+                    print("Continuing chat mode")
