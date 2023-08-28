@@ -84,11 +84,13 @@ def get_response(user_input, mode="search"):
         response = rag_bot(user_input)
         dic = {
             "assistant": response["result"],
-            # "doc_name": response["source_documents"][0]["source"],
-            # "page_no": response["source_documents"][0]["page"],
+            "doc_name": response["source_documents"][0].metadata["source"],
+            "page_no": response["source_documents"][0].metadata["page"],
         }
-        return dic["assistant"]
-
+        df = pd.DataFrame.from_dict([dic])
+        markdown_table = df.to_markdown(index=False)
+        # return dic["assistant"]
+        return markdown_table
     if mode == "markdown":
         prompt = PromptTemplate(template=markdown_template, input_variables=["text"])
         llm_chain = LLMChain(prompt=prompt, llm=llm)
@@ -98,22 +100,6 @@ def get_response(user_input, mode="search"):
         prompt = PromptTemplate(template=checklist_template, input_variables=["text"])
         llm_chain = LLMChain(prompt=prompt, llm=llm)
         return llm_chain.predict(text=user_input)
-
-    # # Generate assistant's response using the custom model and pipeline
-    # assistant_response = bot({"query": user_input})
-    # print(assistant_response["result"])``
-    # doc_name = os.path.basename(
-    #     assistant_response["source_documents"][0].metadata["source"]
-    # )
-    # page_no = assistant_response["source_documents"][0].metadata["page"]
-    # # return jsonify(
-    # #     {
-    # #         "asstresponse": assistant_response["result"],
-    # #         "doc_name": doc_name,
-    # #         "page_no": page_no,
-    # #     }
-    # # )
-    # return assistant_response
 
 
 from rich.prompt import Prompt
@@ -125,7 +111,6 @@ from rich.markdown import Markdown
 from rich import print
 
 # print("[bold red]alert![/bold red] Something happened")
-
 
 if __name__ == "__main__":
     # app.run(debug=True)
@@ -168,8 +153,11 @@ if __name__ == "__main__":
                     )
                 else:
                     response = get_response(user_input, mode=user_mode)
-                    print(response)
-                    last = response
+                    console = Console()
+                    md = Markdown(response)
+                    console.print(md)
+                    # print(response)
+                    # last = response
                     print(
                         "[bold red]You are in search mode. Please type exit to exit[/bold red]"
                     )

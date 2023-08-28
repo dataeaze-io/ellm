@@ -19,11 +19,11 @@ Your Answer:
 
 
 # --Template 3---
-markdown_template = """As an AI assistant your job is to format the points listed in the following text into a markdown table. Please do not include anything which is not in the text. If you can't create a table please say I can't create. Please also mention what this table is about
+markdown_template = """As an AI assistant your job is to format the points listed in the following text into a markdown table. Please do not include anything which is not in the text. Please also mention what this table is about before printing the table.
 
 text: {text}
 
-Your response as a Markdown table:
+Markdown table:
 """
 
 # # --Template 4 --
