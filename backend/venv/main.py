@@ -103,13 +103,27 @@ def get_response(user_input, mode="search"):
     # # )
     # return assistant_response
 
+from rich.prompt import Prompt
+# name = Prompt.ask("Enter your name", choices=["Paul", "Jessica", "Duncan"], default="Paul")
+from rich.markdown import Markdown
+from rich.console import Console
+from rich.markdown import Markdown
+from rich import print
+# print("[bold red]alert![/bold red] Something happened")
+
 
 if __name__ == "__main__":
     # app.run(debug=True)
     while True:
-        user_input = input("Your query\n")
+        user_input = Prompt.ask("Please input your query\n", default="What are the safeguards that banks should take for preventing misuse of lost/stolen cards?")
         if user_input.lower() == "exit":
             break
-        user_mode = input("Mode\n")
+        user_mode = Prompt.ask("Mode\n", choices=["search", "markdown", "checklist"], default="search")
         response = get_response(user_input, mode=user_mode)
-        print(response)
+        if user_mode == 'search':
+            print(response)
+        else:
+            console = Console()
+            md = Markdown(response)
+            console.print(md)
+            
