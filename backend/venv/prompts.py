@@ -26,9 +26,8 @@ Your response as a Markdown table:
 """
 
 # --Template 4 --
-checklist_template = """As an AI assistant you have to act as a banking compliance officer and create a checklist from the following text that is necessary for the banks to follow. Please do not include anything which is not in the text. Please also mention what this cheklist is about before giving the checklist.
-
+checklist_template = """As an AI assistant you have to act as a banking compliance officer and create a checklist from the following text that is necessary for the banks to follow. Please do not include anything in the checklist is not in the text. Please also mention what this cheklist is about before giving the checklist. Every question in the checklist should be in a new line with a empty checkbox at the end.
 text: {text}
 
-Your response as a checklist in the form of questions with empty boxes which user can tick:
+Your response as a checklist:
 """
