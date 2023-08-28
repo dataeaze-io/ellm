@@ -20,7 +20,7 @@ from langchain.chains import RetrievalQA
 from langchain.embeddings import HuggingFaceEmbeddings
 from langchain.vectorstores import FAISS
 from prompts import PROMPT_RAG
-
+external_ip = '35.192.38.252'
 app = Flask(__name__)
 app.secret_key = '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k8B'
 oauth = OAuth(app)
@@ -122,14 +122,14 @@ def authorize():
     # and set ur own data in the session not the profile from google
     session['profile'] = user_info
     session.permanent = True  # make the session permanant so it keeps existing after broweser gets closed
-    
-    return redirect('http://localhost:3000/chat')
+    external_ip = '35.192.38.252'    
+    return redirect(f'http://{external_ip}:3000/chat')
 
 
 @app.route('/logout')
 def logout():
     session.clear()
-    return redirect('http://localhost:3000')
+    return redirect(f'http://{external_ip}:3000')
 # Store sign-up details in a CSV file
 def store_signup_details(name, email, password):
     print("storing")
@@ -158,19 +158,6 @@ def signup():
     
     return jsonify({'message': 'Sign-up successful'})
 
-@app.route('/login', methods=['POST'])
-def login():
-    data = request.json
-    email = data['email']
-    password = data['password']
-    print(data)
-    
-    if authenticate_login(email, password):
-        print("sucess")
-        return jsonify({'message': 'Login successful'})
-    else:
-        print("fail")
-        return jsonify({'message': 'Invalid login credentials'})
 
 
 
