@@ -1,4 +1,5 @@
-from flask import Flask, request, jsonify
+from flask import Flask, redirect, url_for, session,jsonify,request
+from authlib.integrations.flask_client import OAuth
 import transformers
 from torch import cuda, bfloat16
 from transformers import pipeline, AutoTokenizer, AutoModelForCausalLM
@@ -9,7 +10,11 @@ from model import get_model, get_tokenizer
 from torch import cuda, bfloat16
 from langchain.llms import HuggingFacePipeline
 import csv
+from datetime import timedelta
+import pathlib
 
+# decorator for routes that should be accessible only by logged in users
+from auth_decorator import login_required
 ## Libraries for RAG
 from langchain.chains import RetrievalQA
 from langchain.embeddings import HuggingFaceEmbeddings
@@ -17,6 +22,11 @@ from langchain.vectorstores import FAISS
 from prompts import PROMPT_RAG
 
 app = Flask(__name__)
+app.secret_key = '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k8B'
+oauth = OAuth(app)
+app.config['SESSION_COOKIE_NAME'] = 'google-login-session'
+app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(minutes=5)
+
 def allow_cors(response):
     response.headers['Access-Control-Allow-Origin'] = '*' 
     response.headers['Access-Control-Allow-Headers'] = 'Content-Type'  # Add Content-Type header
@@ -69,6 +79,57 @@ def get_response():
                       })
 
 app.after_request(allow_cors)
+
+oauth = OAuth(app)
+google = oauth.register(
+    name='google',
+    client_id="209037928861-4knb0krv7s079lj3n48nohclctq7mnrn.apps.googleusercontent.com",
+    client_secret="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",
+    access_token_url='https://accounts.google.com/o/oauth2/token',
+    access_token_params=None,
+    authorize_url='https://accounts.google.com/o/oauth2/auth',
+    redirect_uri = 'http://bankereaze.chat/authorize',
+    authorize_params=None,
+    api_base_url='https://www.googleapis.com/oauth2/v1/',
+    userinfo_endpoint='https://openidconnect.googleapis.com/v1/userinfo',  # This is only needed if using openId to fetch user info
+    client_kwargs={'scope': 'openid email profile'},
+    jwks_uri = "https://www.googleapis.com/oauth2/v3/certs"
+
+)
+
+
+@app.route('/')
+@login_required
+def hello_world():
+    email = dict(session)['profile']['email']
+    return f'Hello, you are logge in as {email}!'
+
+
+@app.route('/login', methods=['GET','POST'])
+def login():
+    google = oauth.create_client('google')  # create the google oauth client
+    redirect_uri = url_for('authorize',  _external=True)
+    return google.authorize_redirect(redirect_uri)
+
+
+@app.route('/authorize')
+def authorize():
+    google = oauth.create_client('google')  # create the google oauth client
+    token = google.authorize_access_token()  # Access token from google (needed to get user info)
+    resp = google.get('userinfo')  # userinfo contains stuff u specificed in the scrope
+    user_info = resp.json()
+    user = oauth.google.userinfo()  # uses openid endpoint to fetch user info
+    # Here you use the profile/user data that you got and query your database find/register the user
+    # and set ur own data in the session not the profile from google
+    session['profile'] = user_info
+    session.permanent = True  # make the session permanant so it keeps existing after broweser gets closed
+    return redirect(f'http://bankereaze.chat:3000/chat')
+
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    return redirect(f'http://bankereaze.chat:3000')
 # Store sign-up details in a CSV file
 def store_signup_details(name, email, password):
     print("storing")
@@ -97,8 +158,8 @@ def signup():
     
     return jsonify({'message': 'Sign-up successful'})
 
-@app.route('/login', methods=['POST'])
-def login():
+@app.route('/logindb', methods=['POST'])
+def logindb():
     data = request.json
     email = data['email']
     password = data['password']
