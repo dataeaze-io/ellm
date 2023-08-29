@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import './Login.css';
-
+localStorage.clear();
 const Login = () => {
   const [action, setAction] = useState('Login');
   const [email, setEmail] = useState('');
@@ -28,7 +28,7 @@ const Login = () => {
 
     if (isValid) {
       // Perform login logic here
-      fetch('/login', {
+      fetch('/logindb', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -59,6 +59,9 @@ const Login = () => {
           setPasswordError('Error logging in. Please try again.');
         });
     }
+  };
+  const handleGoogleLogin = () => {
+    window.location.href = 'http://bankereaze.chat:5000/login'; // Redirect to your Flask Google OAuth route
   };
 
   return (
@@ -112,6 +115,17 @@ const Login = () => {
           }}
         >
           {action}
+        </a>
+        <a
+          href='/'
+          className={action === 'Login with google' ? 'submit gray' : 'submit'}
+          onClick={(e) => {
+            e.preventDefault();
+            handleGoogleLogin();
+          }}
+        >
+          
+          {action === 'Login with google' ? 'Login with Google' : 'log in with Google'}
         </a>
       </div>
     </div>
