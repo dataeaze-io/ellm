@@ -28,7 +28,7 @@ const Login = () => {
 
     if (isValid) {
       // Perform login logic here
-      fetch('/login', {
+      fetch('/logindb', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -61,7 +61,7 @@ const Login = () => {
     }
   };
   const handleGoogleLogin = () => {
-    window.location.href = 'http://127.0.0.1:5000/login'; // Redirect to your Flask Google OAuth route
+    window.location.href = 'http://bankereaze.chat:5000/login'; // Redirect to your Flask Google OAuth route
   };
 
   return (
