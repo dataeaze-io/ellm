@@ -88,6 +88,7 @@ google = oauth.register(
     access_token_url='https://accounts.google.com/o/oauth2/token',
     access_token_params=None,
     authorize_url='https://accounts.google.com/o/oauth2/auth',
+    redirect_uri = 'http://bankereaze.chat/authorize',
     authorize_params=None,
     api_base_url='https://www.googleapis.com/oauth2/v1/',
     userinfo_endpoint='https://openidconnect.googleapis.com/v1/userinfo',  # This is only needed if using openId to fetch user info
@@ -104,10 +105,10 @@ def hello_world():
     return f'Hello, you are logge in as {email}!'
 
 
-@app.route('/login')
+@app.route('/login', methods=['GET','POST'])
 def login():
     google = oauth.create_client('google')  # create the google oauth client
-    redirect_uri = url_for('authorize', _external=True)
+    redirect_uri = url_for('authorize',  _external=True)
     return google.authorize_redirect(redirect_uri)
 
 
@@ -122,8 +123,7 @@ def authorize():
     # and set ur own data in the session not the profile from google
     session['profile'] = user_info
     session.permanent = True  # make the session permanant so it keeps existing after broweser gets closed
-    
-    return redirect('http://localhost:3000/chat')
+    return redirect(f'http://bankereaze.chat:3000/chat')
 
 
 @app.route('/logout')
@@ -158,7 +158,7 @@ def signup():
     
     return jsonify({'message': 'Sign-up successful'})
 
-@app.route('/login', methods=['POST'])
+@app.route('/logindb', methods=['POST'])
 def login():
     data = request.json
     email = data['email']
