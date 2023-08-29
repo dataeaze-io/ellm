@@ -158,8 +158,8 @@ def signup():
     
     return jsonify({'message': 'Sign-up successful'})
 
-@app.route('/login', methods=['POST'])
-def login():
+@app.route('/logindb', methods=['POST'])
+def logindb():
     data = request.json
     email = data['email']
     password = data['password']
