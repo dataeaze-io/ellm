@@ -129,7 +129,7 @@ def authorize():
 @app.route('/logout')
 def logout():
     session.clear()
-    return redirect('http://localhost:3000')
+    return redirect(f'http://bankereaze.chat:3000')
 # Store sign-up details in a CSV file
 def store_signup_details(name, email, password):
     print("storing")
@@ -158,7 +158,7 @@ def signup():
     
     return jsonify({'message': 'Sign-up successful'})
 
-@app.route('/logindb', methods=['POST'])
+@app.route('/login', methods=['POST'])
 def login():
     data = request.json
     email = data['email']
