@@ -1,4 +1,3 @@
-
 .chat-container {
   display: flex;
   height: 100vh;
@@ -20,21 +19,21 @@
 }
 
 .logo {
-  max-width: 100px;
+  max-width: 150px;
 }
 
 .title {
-  font-size: 18px;
+  font-size: 20px;
   margin: 10px 0;
   color: #fff;
-  font-family:'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif
+  font-family: 'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif
 }
 
 .subtitle {
-  font-size: 12px;
+  font-size: 15px;
   margin-bottom: 20px;
   color: #ccc;
-  font-family:Verdana, Geneva, Tahoma, sans-serif
+  font-family: Verdana, Geneva, Tahoma, sans-serif
 }
 
 .new-chat-button,
@@ -47,6 +46,7 @@
   padding: 8px 16px;
   cursor: pointer;
 }
+
 .save-button {
   margin-bottom: 16px;
   background-color: #28a745;
@@ -59,13 +59,14 @@
 
 .chat-history {
   flex-grow: 1;
-  overflow-y:scroll;
+  overflow-y: scroll;
   border-top: 1px solid #ccc;
   padding-top: 16px;
   display: flex;
-  flex-direction: column; 
+  flex-direction: column;
   font-size: 20px;
 }
+
 .chat-history-entry {
   display: flex;
   align-items: center;
@@ -79,9 +80,11 @@
   color: white;
   font-size: 18px;
 }
+
 .chat-history-entry:hover {
-  background-color: #635e5e; 
+  background-color: #635e5e;
 }
+
 .chat-history-entry.active {
   background-color: #635e5e;
   color: #fff;
@@ -101,6 +104,7 @@
 .delete-button i {
   margin-right: 4px;
 }
+
 .chat-content {
   flex-grow: 1;
   display: flex;
@@ -115,62 +119,74 @@
   overflow-y: scroll;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   
 }
 
 .message {
   padding: 8px;
-  margin: 8px 0;
+  margin: 10px 0;
   border-radius: 8px;
-  max-width: 50%;
-  align-self: flex-end; 
-  align-items: center; 
-  justify-content: center; 
+  max-width: 800px;
+  align-self: center; 
+  /* margin-left: 200px; */
+  width: 150%;
 }
-
 .user-message {
-  background-color: #94eca3;
-  color: #242222;
+  color: #f1eded;
+  background-color: #757070;
   font-size: 20px;
+  padding: 4px 8px; 
+  border-radius: 10px; 
+  display: flex;
+  width: 150%;
+  max-width: 800px;
   
 }
 
 .bot-message {
-  background-color: #f0f0f0;
+  background-color: #e4e4e4; 
   color: #000;
-  align-self: flex-start; 
   font-size: 20px;
- 
-  
+  padding: 4px 8px;  
+  border-radius: 10px; 
+  display: flex;
+  width: 150%;
+  max-width: 800px;
 }
-.bot-message table {
-  border-collapse: collapse;
-  width: 100%;
+.user-icon::before {
+  content: '\1F9D1'; 
+  font-size: 20px;
+  margin-right: 5px;
 }
 
-.bot-message th,
-.bot-message td {
+.bot-icon::before {
+  content: '\1F916'; 
+  font-size: 20px;
+  margin-right: 5px;
+  
+}
+
+.bot-response table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid #ccc;
+  margin: 10px 0;
+}
+
+.bot-response th,
+.bot-response td {
   border: 1px solid #ccc;
   padding: 8px;
   text-align: left;
 }
 
-.bot-message th {
+.bot-response th {
   background-color: #f2f2f2;
 }
 
-.regular-response {
-  /* height: auto; */
-  min-height: 30px;
-  justify-content: center;
-  align-items: center;
-
-} 
-
-
-.bot-table-response {
-  max-height: 100px; 
-  overflow: auto; 
+.bot-response tr:nth-child(even) {
+  background-color: #f2f2f2;
 }
 
 
@@ -186,7 +202,7 @@
 
 .input-box {
   /* flex-grow: 1; */
-  width: 60%; 
+  width: 60%;
   padding: 8px;
   border: 1px solid #ccc;
   border-radius: 4px;
@@ -210,11 +226,13 @@
   margin: 1rem 0;
   border-top: 1px solid #ccc;
 }
+
 .user-profile-button {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 7rem; /* Adjust the width as needed */
+  width: 7rem;
+  /* Adjust the width as needed */
   padding: 0.75rem;
   background-color: rgb(71, 67, 67);
   border: none;
@@ -241,11 +259,12 @@
   padding: 0 16px;
   /* background-color: #333; */
 }
+
 .mode-button {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 7rem; 
+  width: 7rem;
   padding: 0.75rem;
   background-color: rgb(71, 67, 67);
   border: none;
@@ -261,43 +280,50 @@
   color: white;
 } */
 .dark-mode .user-profile-button,
-.dark-mode .mode-button{
+.dark-mode .mode-button {
   background-color: rgb(213, 209, 209);
   color: #000;
 }
-.dark-mode .user-profile-content{
+
+.dark-mode .user-profile-content {
   color: #000;
 }
+
 .dark-mode .input-box {
   background-color: #5d5a5a;
   color: white;
-  border: 1px solid white; 
+  border: 1px solid white;
 }
 
 .light-mode {
   background-color: rgb(213, 206, 206);
   color: #151414;
 }
-.light-mode .title{
-  color: #000;
-  }
 
-.light-mode .subtitle{
+.light-mode .title {
   color: #000;
 }
-  .light-mode .sidebar {
-    background-color: #ebe5e5;
-    border-right: 1px solid #242323;
-  }
+
+.light-mode .subtitle {
+  color: #000;
+}
+
+.light-mode .sidebar {
+  background-color: #ebe5e5;
+  border-right: 1px solid #242323;
+}
+
 .light-mode .new-chat-button,
-.light-mode .clear-chat-button{
+.light-mode .clear-chat-button {
   background-color: #3c3b3b;
   color: white;
 }
-.light-mode .divider{
+
+.light-mode .divider {
   border-top: 1px solid #151414;
 }
-.light-mode .chat-history-entry{
+
+.light-mode .chat-history-entry {
   /* background-color: #494848; */
   background-color: transparent;
   color: rgb(13, 13, 13);
@@ -305,29 +331,35 @@
   border-radius: 4px;
   /* border: none; */
 }
+
 .light-mode .chat-history-entry:hover {
-  background-color: #635e5e; 
+  background-color: #635e5e;
 }
-.light-mode .chat-history-entry.active{
+
+.light-mode .chat-history-entry.active {
   background-color: #635e5e;
   color: #ebe5e5;
 }
-  .light-mode .delete-button{
-    background-color: white;
-    color: #000;
-  }
+
+.light-mode .delete-button {
+  background-color: white;
+  color: #000;
+}
+
 .light-mode .send-button {
   background-color: #1e1e1e;
   color: rgb(201, 196, 196);
-    }
-  .light-mode .chat-history{
-    border-top: 1px solid #111111;
-  }
+}
 
-.light-mode .input-container{
+.light-mode .chat-history {
+  border-top: 1px solid #111111;
+}
+
+.light-mode .input-container {
   border-top: 1px solid #161515;
   background-color: #ebe5e5;
 }
+
 .light-mode .input-box {
   background-color: #fff;
   color: #333;
@@ -367,7 +399,7 @@
   background-color: rgb(71, 67, 67);
   transition: 0.4s;
   border-radius: 20px;
-  
+
 }
 
 .slider:before {
@@ -380,14 +412,14 @@
   background-color: rgb(212, 208, 208);
   transition: 0.4s;
   border-radius: 50%;
-  
+
 }
 
-input:checked + .slider {
+input:checked+.slider {
   background-color: #4690de;
 }
 
-input:checked + .slider:before {
+input:checked+.slider:before {
   transform: translateX(20px);
 }
 
@@ -438,10 +470,3 @@ input:checked + .slider:before {
 .chat-container:hover::-webkit-scrollbar-thumb {
   background-color: rgba(0, 0, 0, 0.5);
 }
-
-
-
-
-
-
-
