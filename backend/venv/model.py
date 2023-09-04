@@ -10,12 +10,11 @@ def get_model(model_id, token, quant=False):
 
     if quant:
         bnb_config = transformers.BitsAndBytesConfig(
-        load_in_4bit=True,
-        bnb_4bit_quant_type="nf4",
-        bnb_4bit_use_double_quant=True,
-        bnb_4bit_compute_dtype=bfloat16,
+            load_in_4bit=True,
+            bnb_4bit_quant_type="nf4",
+            bnb_4bit_use_double_quant=True,
+            bnb_4bit_compute_dtype=bfloat16,
         )
-
         model = transformers.AutoModelForCausalLM.from_pretrained(
             model_id,
             trust_remote_code=True,
@@ -23,7 +22,7 @@ def get_model(model_id, token, quant=False):
             device_map="auto",
             quantization_config=bnb_config,
             use_auth_token=token,
-            )
+        )
     else:
         model = transformers.AutoModelForCausalLM.from_pretrained(
             model_id,
@@ -31,7 +30,7 @@ def get_model(model_id, token, quant=False):
             config=model_config,
             device_map="auto",
             use_auth_token=token,
-            )
+        )
 
     return model
 
