@@ -2,7 +2,7 @@ from torch import cuda, bfloat16
 import transformers
 
 
-def get_model(model_id, token, quant=False):
+def get_model(model_id, token, quant=True):
     print("Please wait while I load onto your gpu memory")
     model_config = transformers.AutoConfig.from_pretrained(
         model_id, use_auth_token=token
@@ -22,6 +22,7 @@ def get_model(model_id, token, quant=False):
             device_map="auto",
             quantization_config=bnb_config,
             use_auth_token=token,
+            torch_dtype = torch.bfloat16 
         )
     else:
         model = transformers.AutoModelForCausalLM.from_pretrained(
