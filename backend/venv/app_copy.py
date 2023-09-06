@@ -86,6 +86,9 @@ def initialize_custom_model():
     print("model loaded")
     embedding_model = HuggingFaceEmbeddings(model_name=cfg.EMB_MODEL_NAME)
     vectordb = FAISS.load_local(cfg.DB_FAISS_PATH, embedding_model)
+    # vectordb_accounting = FAISS.load_local(cfg.ACC_PATH, embedding_model)
+    # vectordb_investemt = FAISS.load_local(cfg.IP_PATH, embedding_model) 
+    # vectordb_capital= FAISS.load_local(cfg.CR_PATH, embedding_model)
     print("embeddings loaded")
     return llm, vectordb
 
@@ -114,6 +117,8 @@ def get_response():
 
     if "mode" not in session.keys():
         session["mode"] = "search"
+    if "search_mode" not in session.keys():
+        session['search_mode'] = "global"
 
     user_input = request.json["user_input"]
 
@@ -191,8 +196,8 @@ def mode_chat(user_input, history, *args, **kwargs):
     result = qa({"question": user_input, "chat_history": history})
     session["history"].append((user_input, result["answer"]))
     return result["answer"]
-
-
+import uuid
+import fitz
 def mode_search(user_input, history, *args, **kwargs):
     prompt = PromptTemplate(
         template=rag_template, input_variables=["context", "question"]
@@ -252,12 +257,42 @@ def mode_search(user_input, history, *args, **kwargs):
     # df = pd.DataFrame.from_dict([dic])
     # table = df.to_markdown()
     # return "This is a table to be rendered\n\n" + table
+    download_pdf_from_google_drive(link)
+    doc_chunk = response["source_documents"][0].page_content
+    print(doc_chunk)
+    unique_filename = f"output_{str(uuid.uuid4())}.pdf"
+    session["output_pdf_filename"] = unique_filename
+    tmp_folder = '/tmp'
+    pdf_path = os.path.join(tmp_folder, unique_filename)
+    doc = fitz.open('downloaded.pdf')
+
+    for page in doc:
+    ### SEARCH
+    
+      text_instances = page.search_for(doc_chunk)
+      print(text_instances)
+      print(f"Page {page.number} - Found {len(text_instances)} instances")
+    ### HIGHLIGHT
+      for inst in text_instances:
+        highlight = page.add_highlight_annot(inst)
+        highlight.update()
+
+
+### OUTPUT
+    doc.save(pdf_path, garbage=4, deflate=True, clean=True)
+    pdf_url = f"[{doc_name}](http://bankereaze.chat:8000/tmp/{os.path.basename(session['output_pdf_filename'])}#page={page_no})"
+    #gauth = GoogleAuth()
+    #gauth.LocalWebserverAuth()
+    #drive = GoogleDrive(gauth)
+
+    #file1 = drive.CreateFile({'title': 'highlighted_pdf.pdf'})
+    #file1.Upload()
     return (
         f"#### {response['result']}"
         + "\n\n"
         + "---"
         + "\n\n"
-        + f"*Please refer to the page no. `{page_no}` of {mark_link} for any further verification*"
+        + f"*Please refer to the page no. `{page_no}` of {pdf_url} for any further verification*"
         # + "Document name "
         # + doc_name
         # + "\n\n"
@@ -268,8 +303,20 @@ def mode_search(user_input, history, *args, **kwargs):
         #
     )
     return table
-
-
+import requests
+def download_pdf_from_google_drive(gdrive_link):
+    # Parse the Google Drive file ID from the URL
+    file_id = gdrive_link.split('/')[-2]
+    
+    # Create the download URL
+    download_url = f"https://drive.google.com/uc?id={file_id}"
+    unique_filename = f"output_{str(uuid.uuid4())}.pdf"
+    tmp_folder = '/tmp'
+    pdf_path = os.path.join(tmp_folder, unique_filename)
+    # Download the PDF
+    response = requests.get(download_url)
+    with open(pdf_path, 'wb') as f:
+        f.write(response.content)
 def mode_checklist(user_input, history, *args, **kwargs):
     prompt = PromptTemplate(template=checklist_template, input_variables=["text"])
     llm_chain = LLMChain(prompt=prompt, llm=llm)
