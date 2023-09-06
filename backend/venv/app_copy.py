@@ -25,7 +25,9 @@ from langchain.llms import HuggingFacePipeline
 import csv
 from datetime import timedelta
 import pathlib
+
 import uuid
+import fitz
 
 # decorator for routes that should be accessible only by logged in users
 from auth_decorator import login_required
@@ -61,41 +63,50 @@ def allow_cors(response):
 
 
 def initialize_custom_model():
-    # model = get_model(cfg.MODEL_PATH, cfg.HF_TOKEN)
-    # tokenizer = get_tokenizer(cfg.MODEL_PATH, cfg.HF_TOKEN)
-    # hf_pipe = pipeline(
-    #     model=model,
-    #     tokenizer=tokenizer,
-    #     return_full_text=True,  # langchain expects the full text
-    #     task="text-generation",
-    #     # stopping_criteria=stopping_criteria,  # without this model rambles during chat
-    #     temperature=0.01,  # 'randomness' of outputs, 0.0 is the min and 1.0 the max
-    #     max_new_tokens=512,  # mex number of tokens to generate in the output
-    #     repetition_penalty=1.1,  # without this output begins repeating
+    model = get_model(cfg.MODEL_PATH, cfg.HF_TOKEN)
+    tokenizer = get_tokenizer(cfg.MODEL_PATH, cfg.HF_TOKEN)
+    hf_pipe = pipeline(
+        model=model,
+        tokenizer=tokenizer,
+        return_full_text=True,  # langchain expects the full text
+        task="text-generation",
+        # stopping_criteria=stopping_criteria,  # without this model rambles during chat
+        temperature=0.01,  # 'randomness' of outputs, 0.0 is the min and 1.0 the max
+        max_new_tokens=512,  # mex number of tokens to generate in the output
+        repetition_penalty=1.1,  # without this output begins repeating
+    )
+
+    llm = HuggingFacePipeline(pipeline=hf_pipe)
+    # llm = VLLM(
+    #     model="meta-llama/Llama-2-7b-chat-hf",
+    #     trust_remote_code=True,  # mandatory for hf models
+    #     max_new_tokens=512,
+    #     top_k=10,
+    #     top_p=0.95,
+    #     temperature=0.01,
+    #     repetition_penalty=1.1,
     # )
 
-    # llm = HuggingFacePipeline(pipeline=hf_pipe)
-    llm = VLLM(
-        model="meta-llama/Llama-2-7b-chat-hf",
-        trust_remote_code=True,  # mandatory for hf models
-        max_new_tokens=128,
-        top_k=10,
-        top_p=0.95,
-        temperature=0.01,
-    )
     print("model loaded")
     embedding_model = HuggingFaceEmbeddings(model_name=cfg.EMB_MODEL_NAME)
     vectordb = FAISS.load_local(cfg.DB_FAISS_PATH, embedding_model)
-    # vectordb_accounting = FAISS.load_local(cfg.ACC_PATH, embedding_model)
-    # vectordb_investemt = FAISS.load_local(cfg.IP_PATH, embedding_model) 
-    # vectordb_capital= FAISS.load_local(cfg.CR_PATH, embedding_model)
+    vectordb_accounting = FAISS.load_local(cfg.ACC_PATH, embedding_model)
+    vectordb_investemt = FAISS.load_local(cfg.IP_PATH, embedding_model)
+    vectordb_capital = FAISS.load_local(cfg.CR_PATH, embedding_model)
     print("embeddings loaded")
-    return llm, vectordb
+    return llm, vectordb, vectordb_accounting, vectordb_investemt, vectordb_capital
 
 
 initialize = initialize_custom_model()
 llm = initialize[0]
 vectordb = initialize[1]
+vectordb_accounting = initialize[2]
+vectordb_investemt = initialize[3]
+vectordb_capital = initialize[4]
+
+with open("doc_links.json", mode="r") as f:
+    doc_links = f.readlines()[1:-2]
+    doc_links = [eval(eval(i)[0]) for i in doc_links]
 
 
 @app.route("/get_response", methods=["GET", "POST"])
@@ -104,10 +115,8 @@ def get_response():
     session.permanent = True
     # session["history"] = []
     if "history" not in session.keys():
-        print("entered")
+        print("initialized history")
         session["history"] = []
-        # print(type(session["history"]))
-        # print(len(session["history"]))
     elif len(session["history"]) > 4:
         print(len(session["history"]))
         b = session["history"]
@@ -117,63 +126,63 @@ def get_response():
 
     if "mode" not in session.keys():
         session["mode"] = "search"
-    if "search_mode" not in session.keys():
-        session['search_mode'] = "global"
+    if "topic" not in session.keys():
+        session["topic"] = "global"
 
     user_input = request.json["user_input"]
 
-    if user_input.startswith("/"):
-        user_input = user_input[1:]
+    # if user_input.startswith("/"):
+    #     user_input = user_input[1:]
+
     assistant_response = switch_mode_and_respond(
         user_input, session["mode"], session["history"]
     )
+
     a = jsonify({"asstresponse": assistant_response})
-    print(a)
     return a
-    # return assistant_response
 
 
 def switch_mode_and_respond(user_input, mode, history):
-    if mode == user_input:
+    if mode == user_input[1:]:
         res = f"**You are already in {mode} mode**"
         return res
-    elif user_input == "chat":
-        res = f"**Now you are in {user_input} mode**"
+    elif user_input == "/chat":
+        res = f"**Now you are in chat mode**"
         session["mode"] = "chat"
         return res
-    elif user_input == "search":
-        res = f"**Now you are in {user_input} mode**"
+    elif user_input == "/search":
+        res = f"""**You are in search mode**"""
         session["mode"] = "search"
         return res
-    elif user_input == "checklist":
+    elif user_input == "/checklist":
         res = respond(user_input, "checklist", history)
         return res
-    elif user_input == "new":
-        print("cleared history")
+    elif user_input == "/new":
         session["history"] = []
+        print("cleared history")
         session["mode"] = "search"
+        print("Switched to search mode")
+        session["topic"] = "global"
+        print("topic mode set to global")
         return "**You have started a new chat with search mode**"
-    elif user_input == "help":
-        tex = """1. **/search**: Enter in search mode\n2. **/chat**: Enter in chat mode\n3. **/checklist**: Get a checklist for your recent response\n4. **/new**: Clear history and start a new chat\n"""
+    elif user_input == "/help":
+        tex = """1. **/search**: Enter in search mode\n2. **/chat**: Enter in chat mode\n3. **/checklist**: Get a checklist for your recent response\n4. **/new**: Clear history and start a new chat\n\n
+        *You can type the following to enter into a specific topic mode or continue in normal search mode*\n\n
+        1.**@Accounting Standards**\n
+        2.**@Investment Portfolio**\n
+        3.**@Capital Regulations**"""
         return tex
-    elif user_input == "table":
-        tex = """<table> 
-  <tr>
-    <th>Company</th>
-    <th>Contact</th>
-    <th>Country</th>
-  </tr>
-  <tr>
-    <td>Alfreds Futterkiste</td>
-    <td>Maria Anders</td>
-    <td>Germany</td>
-  </tr>
-  <tr>
-    <td>Centro comercial Moctezuma</td>
-    <td>Francisco Chang</td>
-    <td>Mexico</td>
-  </tr>
-</table>"""
+    elif user_input == "@Accounting Standards":
+        session["topic"] = "Accounting Standards"
+        tex = "Now you can ask your query about Accounting Standard guidelines prescribed by RBI"
+        return tex
+    elif user_input == "@Investment Portfolio":
+        session["topic"] = "Investment Portfolio"
+        tex = "Now you can ask your query about Investment Portfolio guidelines prescribed by RBI"
+        return tex
+    elif user_input == "@Capital Regulations":
+        session["topic"] = "Capital Regulations"
+        tex = "Now you can ask your query about Captal regulation guidelines prescribed by RBI"
         return tex
     else:
         res = respond(user_input, mode, history)
@@ -196,16 +205,24 @@ def mode_chat(user_input, history, *args, **kwargs):
     result = qa({"question": user_input, "chat_history": history})
     session["history"].append((user_input, result["answer"]))
     return result["answer"]
-import uuid
-import fitz
+
+
 def mode_search(user_input, history, *args, **kwargs):
+    if session["topic"] == "Capital Regulations":
+        vector = vectordb_capital
+    elif session["topic"] == "Accounting Standards":
+        vector = vectordb_accounting
+    elif session["topic"] == "Investment Portfolio":
+        vector = vectordb_investemt
+    else:
+        vector = vectordb
     prompt = PromptTemplate(
         template=rag_template, input_variables=["context", "question"]
     )
     rag_bot = RetrievalQA.from_chain_type(
         llm=llm,
         chain_type="stuff",
-        retriever=vectordb.as_retriever(search_kwargs={"k": 5}),
+        retriever=vector.as_retriever(search_kwargs={"k": 5}),
         return_source_documents=cfg.RETURN_SOURCE_DOCUMENTS,
         chain_type_kwargs={"prompt": prompt},
     )
@@ -216,7 +233,38 @@ def mode_search(user_input, history, *args, **kwargs):
     #     "doc_name": response["source_documents"][0].metadata["source"],
     #     "page_no": response["source_documents"][0].metadata["page"],
     #     }
+    print(response)
+    file_names = [
+        os.path.basename(i.metadata["source"]) for i in response["source_documents"]
+    ]
+    page_nums = [(i.metadata["page"]) for i in response["source_documents"]]
+    pdf_path = os.path.join(os.getcwd(), "pdf")
+    pdf_paths = [os.path.join(pdf_path, i) for i in file_names]
+    print(pdf_paths)
+    file_ids = [os.path.splitext(i)[0] for i in file_names]
+    print(file_ids)
+    file_ids = [int(i) for i in file_ids]
+    doc_names = [doc_links[i]["doc_name"] for i in file_ids]
+    print(doc_names)
+    pdf_links = [doc_links[i]["pdf_link"] for i in file_ids]
+    print(pdf_links)
+    mark_links = [f"[link]({i})" for i in pdf_links]
 
+    return (
+        f"#### {response['result']}"
+        + "\n\n"
+        + "---"
+        + "\n\n"
+        + f"*Please refer to the page no. `{page_nums[0]}` of {mark_links[0]} for any further verification*"
+        # + "Document name "
+        # + doc_name
+        # + "\n\n"
+        # + "Page number "
+        # + page_no
+        # + "\n\n"
+        # + mark_link
+        #
+    )
     # response = f"{user_input}"'
     dic = {
         "Answer": response["result"],
@@ -262,31 +310,30 @@ def mode_search(user_input, history, *args, **kwargs):
     print(doc_chunk)
     unique_filename = f"output_{str(uuid.uuid4())}.pdf"
     session["output_pdf_filename"] = unique_filename
-    tmp_folder = '/tmp'
+    tmp_folder = "/tmp"
     pdf_path = os.path.join(tmp_folder, unique_filename)
-    doc = fitz.open('downloaded.pdf')
+    doc = fitz.open("downloaded.pdf")
 
     for page in doc:
-    ### SEARCH
-    
-      text_instances = page.search_for(doc_chunk)
-      print(text_instances)
-      print(f"Page {page.number} - Found {len(text_instances)} instances")
-    ### HIGHLIGHT
-      for inst in text_instances:
-        highlight = page.add_highlight_annot(inst)
-        highlight.update()
+        ### SEARCH
 
+        text_instances = page.search_for(doc_chunk)
+        print(text_instances)
+        print(f"Page {page.number} - Found {len(text_instances)} instances")
+        ### HIGHLIGHT
+        for inst in text_instances:
+            highlight = page.add_highlight_annot(inst)
+            highlight.update()
 
-### OUTPUT
+    ### OUTPUT
     doc.save(pdf_path, garbage=4, deflate=True, clean=True)
     pdf_url = f"[{doc_name}](http://bankereaze.chat:8000/tmp/{os.path.basename(session['output_pdf_filename'])}#page={page_no})"
-    #gauth = GoogleAuth()
-    #gauth.LocalWebserverAuth()
-    #drive = GoogleDrive(gauth)
+    # gauth = GoogleAuth()
+    # gauth.LocalWebserverAuth()
+    # drive = GoogleDrive(gauth)
 
-    #file1 = drive.CreateFile({'title': 'highlighted_pdf.pdf'})
-    #file1.Upload()
+    # file1 = drive.CreateFile({'title': 'highlighted_pdf.pdf'})
+    # file1.Upload()
     return (
         f"#### {response['result']}"
         + "\n\n"
@@ -303,24 +350,34 @@ def mode_search(user_input, history, *args, **kwargs):
         #
     )
     return table
+
+
 import requests
+
+
 def download_pdf_from_google_drive(gdrive_link):
     # Parse the Google Drive file ID from the URL
-    file_id = gdrive_link.split('/')[-2]
-    
+    file_id = gdrive_link.split("/")[-2]
+
     # Create the download URL
     download_url = f"https://drive.google.com/uc?id={file_id}"
     unique_filename = f"output_{str(uuid.uuid4())}.pdf"
-    tmp_folder = '/tmp'
+    tmp_folder = "/tmp"
     pdf_path = os.path.join(tmp_folder, unique_filename)
     # Download the PDF
     response = requests.get(download_url)
-    with open(pdf_path, 'wb') as f:
+    with open(pdf_path, "wb") as f:
         f.write(response.content)
+
+
 def mode_checklist(user_input, history, *args, **kwargs):
     prompt = PromptTemplate(template=checklist_template, input_variables=["text"])
     llm_chain = LLMChain(prompt=prompt, llm=llm)
-    return llm_chain.predict(text=history[-1][1])
+    try:
+        res = llm_chain.predict(text=history[-1][1])
+        return res
+    except:
+        return "Sorry you have nothing to convert to checklist"
 
 
 #        app.logger.info('func calling')
