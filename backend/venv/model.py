@@ -1,3 +1,4 @@
+import torch
 from torch import cuda, bfloat16
 import transformers
 
@@ -22,7 +23,7 @@ def get_model(model_id, token, quant=True):
             device_map="auto",
             quantization_config=bnb_config,
             use_auth_token=token,
-            torch_dtype = torch.bfloat16 
+            torch_dtype=torch.bfloat16,
         )
     else:
         model = transformers.AutoModelForCausalLM.from_pretrained(
