@@ -44,7 +44,8 @@ from langchain.prompts.prompt import PromptTemplate
 from langchain.llms import VLLM
 from prompts import rag_template, template, markdown_template, checklist_template
 from werkzeug.middleware.proxy_fix import ProxyFix
-
+from langchain.llms import HuggingFaceTextGenInference
+from langchain.callbacks.streaming_stdout import StreamingStdOutCallbackHandler
 
 app = Flask(__name__)
 app.secret_key = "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k8B"
@@ -63,29 +64,41 @@ def allow_cors(response):
 
 
 def initialize_custom_model():
-    model = get_model(cfg.MODEL_PATH, cfg.HF_TOKEN)
-    tokenizer = get_tokenizer(cfg.MODEL_PATH, cfg.HF_TOKEN)
-    hf_pipe = pipeline(
-        model=model,
-        tokenizer=tokenizer,
-        return_full_text=True,  # langchain expects the full text
-        task="text-generation",
-        # stopping_criteria=stopping_criteria,  # without this model rambles during chat
-        temperature=0.01,  # 'randomness' of outputs, 0.0 is the min and 1.0 the max
-        max_new_tokens=512,  # mex number of tokens to generate in the output
-        repetition_penalty=1.1,  # without this output begins repeating
-    )
+    #    model = get_model(cfg.MODEL_PATH, cfg.HF_TOKEN)
+    #    tokenizer = get_tokenizer(cfg.MODEL_PATH, cfg.HF_TOKEN)
+    #    hf_pipe = pipeline(
+    #        model=model,
+    #        tokenizer=tokenizer,
+    #        return_full_text=True,  # langchain expects the full text
+    #        task="text-generation",
+    #        # stopping_criteria=stopping_criteria,  # without this model rambles during chat
+    #        temperature=0.01,  # 'randomness' of outputs, 0.0 is the min and 1.0 the max
+    #        max_new_tokens=512,  # mex number of tokens to generate in the output
+    #        repetition_penalty=1.1,  # without this output begins repeating
+    #    )
 
-    llm = HuggingFacePipeline(pipeline=hf_pipe)
-    # llm = VLLM(
-    #     model="meta-llama/Llama-2-7b-chat-hf",
-    #     trust_remote_code=True,  # mandatory for hf models
+    #    llm = HuggingFacePipeline(pipeline=hf_pipe)
+
+    # llm = HuggingFaceTextGenInference(
+    #     inference_server_url="http://localhost:8000/",
     #     max_new_tokens=512,
     #     top_k=10,
     #     top_p=0.95,
+    #     typical_p=0.95,
     #     temperature=0.01,
-    #     repetition_penalty=1.1,
+    #     repetition_penalty=1.03,
+    #     streaming=True,
     # )
+
+    llm = VLLM(
+        model="meta-llama/Llama-2-7b-chat-hf",
+        trust_remote_code=True,  # mandatory for hf models
+        max_new_tokens=512,
+        # top_k=10,
+        # top_p=0.95,
+        temperature=0.01,
+        repetition_penalty=1.1,
+    )
 
     print("model loaded")
     embedding_model = HuggingFaceEmbeddings(model_name=cfg.EMB_MODEL_NAME)
@@ -117,7 +130,7 @@ def get_response():
     if "history" not in session.keys():
         print("initialized history")
         session["history"] = []
-    elif len(session["history"]) > 4:
+    elif len(session["history"]) > 2:
         print(len(session["history"]))
         b = session["history"]
         session["history"] = b[1:]
@@ -166,11 +179,7 @@ def switch_mode_and_respond(user_input, mode, history):
         print("topic mode set to global")
         return "**You have started a new chat with search mode**"
     elif user_input == "/help":
-        tex = """1. **/search**: Enter in search mode\n2. **/chat**: Enter in chat mode\n3. **/checklist**: Get a checklist for your recent response\n4. **/new**: Clear history and start a new chat\n\n
-        *You can type the following to enter into a specific topic mode or continue in normal search mode*\n\n
-        1.**@Accounting Standards**\n
-        2.**@Investment Portfolio**\n
-        3.**@Capital Regulations**"""
+        tex = """1. **/search**: Enter in search mode\n2. **/chat**: Enter in chat mode\n3. **/checklist**: Get a checklist for your recent response\n4. **/new**: Clear history and start a new chat\n\n*You can also type the following to enter into a specific topic mode or continue in normal search mode*\n1) @Accounting Standards\n2) @Investment Portfolio\n3) @Capital Regulations"""
         return tex
     elif user_input == "@Accounting Standards":
         session["topic"] = "Accounting Standards"
@@ -228,7 +237,7 @@ def mode_search(user_input, history, *args, **kwargs):
     )
     print(user_input)
     response = rag_bot(user_input)
-    session["history"].append((user_input, response["result"]))
+    session["history"] = [((user_input, response["result"]))]
     # dic = {# "assistant": response["result"],
     #     "doc_name": response["source_documents"][0].metadata["source"],
     #     "page_no": response["source_documents"][0].metadata["page"],
