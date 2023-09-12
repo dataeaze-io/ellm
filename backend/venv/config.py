@@ -1,5 +1,6 @@
 HF_TOKEN = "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"
-MODEL_PATH = "meta-llama/Llama-2-7b-chat-hf"
+# MODEL_PATH = "meta-llama/Llama-2-7b-chat-hf"
+MODEL_PATH = "gpt-3.5-turbo-16k"
 DATA_PATH = "data/"
 CHUNK_SIZE = 500
 CHUNK_OVERLAP = 50
@@ -10,3 +11,7 @@ CR_PATH = "/home/atharva_inamdar/bankereaze/backend/venv/dbs/Capital regulations
 IP_PATH = "/home/atharva_inamdar/bankereaze/backend/venv/dbs/Investment Portfolio"
 VECTOR_COUNT = 2
 RETURN_SOURCE_DOCUMENTS = True
+# MODEL_API = "VLLM"
+MODEL_API = "ChatOpenAI"
+OPEANAI_KEY = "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"
+FAISS_INDEX_PATH = "/home/atharva_inamdar/faiss_index_12000"
