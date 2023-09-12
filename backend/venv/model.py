@@ -32,6 +32,7 @@ def get_model(model_id, token, quant=True):
             config=model_config,
             device_map="auto",
             use_auth_token=token,
+            torch_dtype=torch.bfloat16,
         )
 
     return model
