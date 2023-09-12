@@ -4,6 +4,7 @@ import rich
 import sys
 import os
 import pandas as pd
+import time
 
 from rich.prompt import Prompt
 from rich.markdown import Markdown
@@ -12,10 +13,11 @@ from rich.markdown import Markdown
 from rich import print
 
 import transformers
-from torch import cuda, bfloat16
+from torch import cuda, bfloat16, int8
 from transformers import pipeline, AutoTokenizer, AutoModelForCausalLM
 import os
 import json
+import requests
 
 import transformers
 import config as cfg
@@ -46,6 +48,8 @@ from prompts import rag_template, template, markdown_template, checklist_templat
 from werkzeug.middleware.proxy_fix import ProxyFix
 from langchain.llms import HuggingFaceTextGenInference
 from langchain.callbacks.streaming_stdout import StreamingStdOutCallbackHandler
+from langchain.chat_models import ChatOpenAI
+from retriever import Retriever
 
 app = Flask(__name__)
 app.secret_key = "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k8B"
@@ -64,20 +68,20 @@ def allow_cors(response):
 
 
 def initialize_custom_model():
-    #    model = get_model(cfg.MODEL_PATH, cfg.HF_TOKEN)
-    #    tokenizer = get_tokenizer(cfg.MODEL_PATH, cfg.HF_TOKEN)
-    #    hf_pipe = pipeline(
-    #        model=model,
-    #        tokenizer=tokenizer,
-    #        return_full_text=True,  # langchain expects the full text
-    #        task="text-generation",
-    #        # stopping_criteria=stopping_criteria,  # without this model rambles during chat
-    #        temperature=0.01,  # 'randomness' of outputs, 0.0 is the min and 1.0 the max
-    #        max_new_tokens=512,  # mex number of tokens to generate in the output
-    #        repetition_penalty=1.1,  # without this output begins repeating
-    #    )
+    # model = get_model(cfg.MODEL_PATH, cfg.HF_TOKEN, quant=False)
+    # tokenizer = get_tokenizer(cfg.MODEL_PATH, cfg.HF_TOKEN)
+    # hf_pipe = pipeline(
+    #     model=model,
+    #     tokenizer=tokenizer,
+    #     return_full_text=True,  # langchain expects the full text
+    #     task="text-generation",
+    #     # stopping_criteria=stopping_criteria,  # without this model rambles during chat
+    #     temperature=0.01,  # 'randomness' of outputs, 0.0 is the min and 1.0 the max
+    #     max_new_tokens=512,  # mex number of tokens to generate in the output
+    #     repetition_penalty=1.1,  # without this output begins repeating
+    # )
 
-    #    llm = HuggingFacePipeline(pipeline=hf_pipe)
+    # llm = HuggingFacePipeline(pipeline=hf_pipe)
 
     # llm = HuggingFaceTextGenInference(
     #     inference_server_url="http://localhost:8000/",
@@ -90,32 +94,65 @@ def initialize_custom_model():
     #     streaming=True,
     # )
 
-    llm = VLLM(
-        model="meta-llama/Llama-2-7b-chat-hf",
-        trust_remote_code=True,  # mandatory for hf models
-        max_new_tokens=512,
-        # top_k=10,
-        # top_p=0.95,
-        temperature=0.01,
-        repetition_penalty=1.1,
-    )
+    llm = None
 
-    print("model loaded")
+    match cfg.MODEL_API:
+        case "VLLM":
+            llm = VLLM(
+                model=cfg.MODEL_PATH,
+                trust_remote_code=True,  # mandatory for hf models
+                max_new_tokens=512,
+                # top_k=10,
+                # top_p=0.95,
+                temperature=0.01,
+                repetition_penalty=1.1,
+                dtype=int8,
+            )
+        case "ChatOpenAI":
+            llm = ChatOpenAI(
+                model_name=cfg.MODEL_PATH,
+                temperature=0.01,
+                openai_api_key=cfg.OPEANAI_KEY,
+                max_tokens=512,
+            )
+        case _:
+            llm = ChatOpenAI(
+                model_name="gpt-3.5-turbo-16k",
+                temperature=0.01,
+                openai_api_key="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",
+                max_tokens=512,
+            )
+
+    print("model " + cfg.MODEL_API + " " + cfg.MODEL_PATH + " " + "loaded")
     embedding_model = HuggingFaceEmbeddings(model_name=cfg.EMB_MODEL_NAME)
     vectordb = FAISS.load_local(cfg.DB_FAISS_PATH, embedding_model)
     vectordb_accounting = FAISS.load_local(cfg.ACC_PATH, embedding_model)
     vectordb_investemt = FAISS.load_local(cfg.IP_PATH, embedding_model)
     vectordb_capital = FAISS.load_local(cfg.CR_PATH, embedding_model)
+    retriever = Retriever(
+        faiss_index_path=cfg.FAISS_INDEX_PATH,
+        use_gpu=False,
+    )
     print("embeddings loaded")
-    return llm, vectordb, vectordb_accounting, vectordb_investemt, vectordb_capital
+    # return llm,
+    return (
+        llm,
+        retriever,
+        vectordb,
+        vectordb_accounting,
+        vectordb_investemt,
+        vectordb_capital,
+    )
 
 
 initialize = initialize_custom_model()
 llm = initialize[0]
-vectordb = initialize[1]
-vectordb_accounting = initialize[2]
-vectordb_investemt = initialize[3]
-vectordb_capital = initialize[4]
+ret = initialize[1]
+vectordb = initialize[2]
+vectordb_accounting = initialize[3]
+vectordb_investemt = initialize[4]
+vectordb_capital = initialize[5]
+
 
 with open("doc_links.json", mode="r") as f:
     doc_links = f.readlines()[1:-2]
@@ -179,7 +216,7 @@ def switch_mode_and_respond(user_input, mode, history):
         print("topic mode set to global")
         return "**You have started a new chat with search mode**"
     elif user_input == "/help":
-        tex = """1. **/search**: Enter in search mode\n2. **/chat**: Enter in chat mode\n3. **/checklist**: Get a checklist for your recent response\n4. **/new**: Clear history and start a new chat\n\n*You can also type the following to enter into a specific topic mode or continue in normal search mode*\n1) @Accounting Standards\n2) @Investment Portfolio\n3) @Capital Regulations"""
+        tex = """1. **/search**: Enter in search mode\n2. **/chat**: Enter in chat mode\n3. **/checklist**: Get a checklist for your recent response\n4. **/new**: Clear history and start a new chat\n\n"""
         return tex
     elif user_input == "@Accounting Standards":
         session["topic"] = "Accounting Standards"
@@ -216,167 +253,122 @@ def mode_chat(user_input, history, *args, **kwargs):
     return result["answer"]
 
 
-def mode_search(user_input, history, *args, **kwargs):
-    if session["topic"] == "Capital Regulations":
-        vector = vectordb_capital
-    elif session["topic"] == "Accounting Standards":
-        vector = vectordb_accounting
-    elif session["topic"] == "Investment Portfolio":
-        vector = vectordb_investemt
-    else:
-        vector = vectordb
-    prompt = PromptTemplate(
-        template=rag_template, input_variables=["context", "question"]
-    )
-    rag_bot = RetrievalQA.from_chain_type(
-        llm=llm,
-        chain_type="stuff",
-        retriever=vector.as_retriever(search_kwargs={"k": 5}),
-        return_source_documents=cfg.RETURN_SOURCE_DOCUMENTS,
-        chain_type_kwargs={"prompt": prompt},
-    )
-    print(user_input)
-    response = rag_bot(user_input)
-    session["history"] = [((user_input, response["result"]))]
-    # dic = {# "assistant": response["result"],
-    #     "doc_name": response["source_documents"][0].metadata["source"],
-    #     "page_no": response["source_documents"][0].metadata["page"],
-    #     }
-    print(response)
-    file_names = [
-        os.path.basename(i.metadata["source"]) for i in response["source_documents"]
-    ]
-    page_nums = [(i.metadata["page"]) for i in response["source_documents"]]
-    pdf_path = os.path.join(os.getcwd(), "pdf")
-    pdf_paths = [os.path.join(pdf_path, i) for i in file_names]
-    print(pdf_paths)
-    file_ids = [os.path.splitext(i)[0] for i in file_names]
-    print(file_ids)
-    file_ids = [int(i) for i in file_ids]
-    doc_names = [doc_links[i]["doc_name"] for i in file_ids]
-    print(doc_names)
-    pdf_links = [doc_links[i]["pdf_link"] for i in file_ids]
-    print(pdf_links)
-    mark_links = [f"[link]({i})" for i in pdf_links]
+pdf_folder_path = "/home/atharva_inamdar/pdf"
 
+
+def mode_search(user_input, history, *args, **kwargs):
+    ret_start = time.time()
+    ret_response = ret.retrieve(user_input)
+    ret_end = time.time()
+    ret_total_time = ret_end - ret_start
+    print(f"Total time for retrieval is {ret_total_time}")
+
+    texts = [i.page_content for i in ret_response]
+    # print(texts[0])
+    context = "\n".join(texts)
+    chunk_start = [i.metadata["chunk_start"] for i in ret_response]
+    chunk_end = [
+        i.metadata["chunk_start"] + i.metadata["chunk_length"] for i in ret_response
+    ]
+    chunk_pos = list(zip(chunk_start, chunk_end))
+    page_nums = [i.metadata["page_num"] for i in ret_response]
+    doc_names = [i.metadata["doc_name"] for i in ret_response]
+    print(doc_names)
+    doc_paths = [os.path.join(pdf_folder_path, i + ".pdf") for i in doc_names]
+    doc_names = [doc_links[int(i)]["doc_name"] for i in doc_names]
+    llm_chain = LLMChain(llm=llm, prompt=PromptTemplate.from_template(rag_template))
+
+    llm_start = time.time()
+    response = llm_chain(inputs={"context": context, "question": user_input})
+    llm_end = time.time()
+    llm_total = llm_end - llm_start
+    print(f"Total time for generation is {llm_total}")
+
+    session["history"] = [((user_input, response["text"]))]
+
+    pdf_start = time.time()
+    # show_pdf_path = load_and_process_pdf(
+    #     doc_paths[0], page_nums[0] + 1, chunk_pos[0][0], chunk_pos[0][1]
+    # )
+    out_path = os.path.join(
+        "/home/atharva_inamdar/bankereaze/backend/venv/tmp", "temp.pdf"
+    )
+    highlight_similar_text(doc_paths[0], texts[0], out_path)
+    pdf_end = time.time()
+
+    pdf_total = pdf_end - pdf_start
+    print(f"Total time for highlighting is {pdf_total}")
+
+    show_pdf_path = (
+        f"[{doc_names[0]}](http://bankereaze.chat:8000/"
+        + "tmp/temp.pdf"
+        + f"#page={page_nums[0] + 1})"
+    )
+
+    print(chunk_pos[0])
     return (
-        f"#### {response['result']}"
+        f"#### {response['text']}"
         + "\n\n"
         + "---"
         + "\n\n"
-        + f"*Please refer to the page no. `{page_nums[0]}` of {mark_links[0]} for any further verification*"
-        # + "Document name "
-        # + doc_name
-        # + "\n\n"
-        # + "Page number "
-        # + page_no
-        # + "\n\n"
-        # + mark_link
-        #
+        + f"***Reference: Page no.{page_nums[0] + 1} of {show_pdf_path} for any further verification***"
     )
-    # response = f"{user_input}"'
-    dic = {
-        "Answer": response["result"],
-        "Document name": os.path.basename(
-            response["source_documents"][0].metadata["source"]
-        ),
-        "Page number": str(response["source_documents"][0].metadata["page"]),
-    }
-    links = [
-        "https://drive.google.com/file/d/1psEp8xLA2EADBk6S7qftNg-tl4lgkcqa/view?usp=drive_link",
-        "https://drive.google.com/file/d/1nx4qCvP1Zb-S4kQThacvWS7MuLJe1DbZ/view?usp=sharing",
-        "https://drive.google.com/file/d/1E_sqmLt8BlNESiGoAaB8DG5ceDiwArlq/view?usp=drive_link",
-        "https://drive.google.com/file/d/1YmWLMWNcprdb0BKdXrfHjlBt-AbFjybN/view?usp=drive_link",
-        "https://drive.google.com/file/d/1St2UOkOc4lnKo3jktVo1y_FYPZ46KBl8/view?usp=drive_link",
-        "https://drive.google.com/file/d/1H3_e0wD1VN8rgBAWYtOcqyhDY8J34Tpm/view?usp=drive_link",
-        "https://drive.google.com/file/d/1Os53XILyzOC-ugEL3_pNv521olj6dA4U/view?usp=drive_link",
-        "https://drive.google.com/file/d/1ceOVwbMdF7KiMNoz-9x87thQft_m8UVT/view?usp=drive_link",
-        "https://drive.google.com/file/d/1BKokeSXLwS0pN69lpzDmFbvy4t4wp2eB/view?usp=drive_link",
-        "https://drive.google.com/file/d/1Z8naDO3OlnSF5nRDy31KSF-TbW1ITbaF/view?usp=drive_link",
-    ]
-    docs = [
-        "Use of Credit Cards 2002.pdf",
-        "Credit Card business of banks 2001.pdf",
-        "kkc 20019.pdf",
-        "Use of International Credit Cards abroad 2003.pdf",
-        "GCC 2014.pdf",
-        "Issue of International Credit Cards to NonResident Indians 2002.pdf",
-        "Credit Card Operations of banks 2005.pdf",
-        "Kisan Credit Card (KCC) Scheme 2019.pdf",
-        "Credit Card Operations of Banks RRBs 2008.pdf",
-        "Revised General Credit Card (GCC) Scheme 2013.pdf",
-    ]
-    map = dict(zip(docs, links))
-    doc_name = os.path.basename(response["source_documents"][0].metadata["source"])
-    link = map.get(doc_name)
-    mark_link = f"[{doc_name}]({link})"
-    page_no = str(response["source_documents"][0].metadata["page"] + 1)
-    # df = pd.DataFrame.from_dict([dic])
-    # table = df.to_markdown()
-    # return "This is a table to be rendered\n\n" + table
-    download_pdf_from_google_drive(link)
-    doc_chunk = response["source_documents"][0].page_content
-    print(doc_chunk)
-    unique_filename = f"output_{str(uuid.uuid4())}.pdf"
-    session["output_pdf_filename"] = unique_filename
-    tmp_folder = "/tmp"
-    pdf_path = os.path.join(tmp_folder, unique_filename)
-    doc = fitz.open("downloaded.pdf")
+
+
+import fitz  # PyMuPDF
+import difflib
+from difflib import SequenceMatcher
+
+
+def highlight_similar_text(pdf_path, search_text, output_path):
+    doc = fitz.open(pdf_path)
+    page_num = len(doc)
 
     for page in doc:
-        ### SEARCH
-
-        text_instances = page.search_for(doc_chunk)
-        print(text_instances)
-        print(f"Page {page.number} - Found {len(text_instances)} instances")
-        ### HIGHLIGHT
-        for inst in text_instances:
-            highlight = page.add_highlight_annot(inst)
-            highlight.update()
-
-    ### OUTPUT
-    doc.save(pdf_path, garbage=4, deflate=True, clean=True)
-    pdf_url = f"[{doc_name}](http://bankereaze.chat:8000/tmp/{os.path.basename(session['output_pdf_filename'])}#page={page_no})"
-    # gauth = GoogleAuth()
-    # gauth.LocalWebserverAuth()
-    # drive = GoogleDrive(gauth)
-
-    # file1 = drive.CreateFile({'title': 'highlighted_pdf.pdf'})
-    # file1.Upload()
-    return (
-        f"#### {response['result']}"
-        + "\n\n"
-        + "---"
-        + "\n\n"
-        + f"*Please refer to the page no. `{page_no}` of {pdf_url} for any further verification*"
-        # + "Document name "
-        # + doc_name
-        # + "\n\n"
-        # + "Page number "
-        # + page_no
-        # + "\n\n"
-        # + mark_link
-        #
-    )
-    return table
+        text = page.get_text()
+        text_lines = text.split("\n")
+        for line in text_lines:
+            similarity = SequenceMatcher(None, search_text, line).ratio()
+            if similarity > 0.2:  # Adjust the similarity threshold as needed
+                # Create a highlight annotation for the similar text
+                highlight = page.add_highlight_annot(page.search_for(line))
+    doc.save(output_path)
+    doc.close()
 
 
-import requests
+def extract_text_from_pdf(pdf_path):
+    doc = fitz.open(pdf_path)
+    text = ""
+    for page in doc:
+        text += page.get_text()
+    return text
 
 
-def download_pdf_from_google_drive(gdrive_link):
-    # Parse the Google Drive file ID from the URL
-    file_id = gdrive_link.split("/")[-2]
+# Function to search and highlight text on a page
+def search_and_highlight(page, doc_chunk, target_string):
+    print(doc_chunk)
+    # Search for the text in the specified range
+    text_instances = page.search_for(doc_chunk)
 
-    # Create the download URL
-    download_url = f"https://drive.google.com/uc?id={file_id}"
-    unique_filename = f"output_{str(uuid.uuid4())}.pdf"
-    tmp_folder = "/tmp"
-    pdf_path = os.path.join(tmp_folder, unique_filename)
-    # Download the PDF
-    response = requests.get(download_url)
-    with open(pdf_path, "wb") as f:
-        f.write(response.content)
+    for inst in text_instances:
+        highlight = page.add_highlight_annot(inst)
+        highlight.update()
+
+    return len(text_instances) > 0
+
+
+# Main function to highlight text
+def highlight_text(pdf_path, output_path, start_pos, end_pos, target_string):
+    doc = fitz.open(pdf_path)
+    doc_chunk = extract_text_from_pdf(pdf_path)[start_pos:end_pos]
+
+    for page in doc:
+        found = search_and_highlight(page, doc_chunk, target_string)
+        if found:
+            doc.save(output_path)
+            return  # Exit the function and end the code execution
+
+    doc.save(output_path)
 
 
 def mode_checklist(user_input, history, *args, **kwargs):
@@ -388,26 +380,6 @@ def mode_checklist(user_input, history, *args, **kwargs):
     except:
         return "Sorry you have nothing to convert to checklist"
 
-
-#        app.logger.info('func calling')
-#        user_input = request.json['user_input']
-#        mode = 'search'
-#        history = []
-#        while True:
-#                           if user_input.startswith("/"):
-#                                        user_input= user_input[1:]
-#                           assistant_response, mode, history = switch_mode_and_respond(user_input, mode, history)
-#                           yield jsonify(assistant_response)
-# Generate assistant's response using the custom model and pipeline
-# assistant_response = bot({"query": user_input})
-# print(assistant_response["result"])
-# doc_name = os.path.basename(assistant_response["source_documents"][0].metadata["source"])
-# page_no = assistant_response["source_documents"][0].metadata["page"]
-# return jsonify({
-#       'asstresponse': assistant_response["result"],
-#           'doc_name': doc_name,
-#               'page_no': page_no
-#                 })
 
 app.after_request(allow_cors)
 
