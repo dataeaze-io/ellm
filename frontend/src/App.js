@@ -1,7 +1,7 @@
 import React from 'react';
 import { BrowserRouter as Router, Route, Switch } from 'react-router-dom';
 import Login from './Components/Login/Login';
-import ChatUI from './Components/Chatapp/Chatapp';
+import ChatUI from './Components/Chatapp/Chat';
 import SignInPage from './Components/Register/Register';
 
 function App() {
@@ -9,8 +9,8 @@ function App() {
     <div className="app">
       <Router>
         <Switch>
-          <Route path="/" exact component={SignInPage} />
-          <Route path="/login" exact component={Login} />
+          <Route path="/register" exact component={SignInPage} />
+          <Route path="/" exact component={Login} />
 
           <Route path="/chat" component={ChatUI} />
         </Switch>
