@@ -1,135 +1,44 @@
-import React, { useState } from 'react';
+import React from 'react';
 import './Login.css';
-localStorage.clear();
-const Login = () => {
-  const [action, setAction] = useState('Login');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [emailError, setEmailError] = useState('');
-  const [passwordError, setPasswordError] = useState('');
+import { useHistory } from 'react-router-dom';
+
+
+const SignInPage = () => {
+
+  const history = useHistory(); // Initialize useHistory
+
+
 
   const handleLogin = () => {
-    // Validate fields
-    let isValid = true;
-
-    if (email.trim() === '') {
-      setEmailError('Email is required');
-      isValid = false;
-    } else {
-      setEmailError('');
-    }
-
-    if (password.trim() === '') {
-      setPasswordError('Password is required');
-      isValid = false;
-    } else {
-      setPasswordError('');
-    }
-
-    if (isValid) {
-      // Perform login logic here
-      fetch('/logindb', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: email,
-          password: password,
-        }),
-      })
-        .then((response) => response.json())
-        .then((data) => {
-          console.log(data);
-
-          if (data.message === 'Login successful') {
-            if (action === 'Login') {
-              window.location.href = '/chat';
-            } else {
-              // Redirect to signup page
-              window.location.href = '/signup'; // Change to your desired URL
-            }
-          } else {
-            setEmailError('Invalid credentials');
-            setPasswordError('Invalid credentials');
-          }
-        })
-        .catch(err => {
-          setEmailError('Error logging in. Please try again.');
-          setPasswordError('Error logging in. Please try again.');
-        });
-    }
+    // Add your login logic here if needed
+    // Redirect to the "/chat" page when the login button is clicked
+    window.location.href = '/chat';
   };
-  const handleGoogleLogin = () => {
-    window.location.href = 'http://bankereaze.chat:5000/login'; // Redirect to your Flask Google OAuth route
-  };
-
   return (
-    <div className='container'>
-      <div className='header'>
-        <div className='text'>{action}</div>
-        <div className='underline'></div>
+    <div className="login-container">
+      <div className="left-container">
+        <div className="title">Banking compliance assistant</div>
+        <div className="subtitle">Ask your query about Credit Card compliance, we will get the best relevant compliance guideline from RBI</div>
       </div>
-
-      <div className='inputs'>
-        <div className='input'>
-          <input
-            type='email'
-            placeholder='Email'
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              setEmailError('');
-            }}
-          />
-          {emailError && <div className='error'>{emailError}</div>}
+      <div className="right-container">
+        <h2 className="sign-up">Sign In</h2>
+        <label className="input-label">Email</label>
+        <input className="email-input" type="text" placeholder="Enter your email" />
+        <label className="input-label">Password</label>
+        <input className="password-input" type="password" placeholder="Password" />
+        <div className="password-links">
+          <a className="signup-link" href="/register">Sign Up</a>
+          <a className="reset-password-link" href="#resetpassword">Reset Password</a>
         </div>
-
-        <div className='input'>
-          <input
-            type='password'
-            placeholder='Password'
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              setPasswordError('');
-            }}
-          />
-          {passwordError && <div className='error'>{passwordError}</div>}
-        </div>
-      </div>
-
-      {action === 'Login' ? (
-        <div className='forgot-password'>
-          Lost Password ?<span>Click here!</span>
-        </div>
-      ) : null}
-
-      <div className='submit-container'>
-        <a
-          href='/'
-          className={action === 'Login' ? 'submit gray' : 'submit'}
-          onClick={(e) => {
-            e.preventDefault();
-            handleLogin();
-          }}
-        >
-          {action}
+        {/* <button> */}
+        <a href="/chat" className="submit-button" onClick={handleLogin}>
+          Submit
         </a>
-        <a
-          href='/'
-          className={action === 'Login with google' ? 'submit gray' : 'submit'}
-          onClick={(e) => {
-            e.preventDefault();
-            handleGoogleLogin();
-          }}
-        >
-          
-          {action === 'Login with google' ? 'Login with Google' : 'log in with Google'}
-        </a>
+        {/* </button> */}
+
       </div>
     </div>
   );
 };
 
-export default Login;
+export default SignInPage;
