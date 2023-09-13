@@ -188,7 +188,10 @@ def get_response():
         user_input, session["mode"], session["history"]
     )
 
-    a = jsonify({"asstresponse": assistant_response})
+    # a = jsonify({"asstresponse": assistant_response})
+    a = jsonify(
+        {"asstresponse": assistant_response[0], "pdf_name": assistant_response[1]}
+    )
     return a
 
 
@@ -290,20 +293,22 @@ def mode_search(user_input, history, *args, **kwargs):
     # show_pdf_path = load_and_process_pdf(
     #     doc_paths[0], page_nums[0] + 1, chunk_pos[0][0], chunk_pos[0][1]
     # )
-    out_path = os.path.join(
-        "/home/atharva_inamdar/bankereaze/backend/venv/tmp", "temp.pdf"
-    )
-    highlight_similar_text(doc_paths[0], texts[0], out_path)
-    pdf_end = time.time()
+    # out_path = os.path.join(
+    #     "/home/atharva_inamdar/bankereaze/backend/venv/tmp", "temp.pdf"
+    # )
 
+    unique_filename = f"output_{str(uuid.uuid4())}.pdf"
+    session["output_pdf_filename"] = unique_filename
+    tmp_folder = "/tmp"
+    pdf_path = os.path.join(tmp_folder, unique_filename)
+
+    highlight_similar_text(doc_paths[0], texts[0], pdf_path)
+
+    pdf_end = time.time()
     pdf_total = pdf_end - pdf_start
     print(f"Total time for highlighting is {pdf_total}")
 
-    show_pdf_path = (
-        f"[{doc_names[0]}](http://bankereaze.chat:8000/"
-        + "tmp/temp.pdf"
-        + f"#page={page_nums[0] + 1})"
-    )
+    show_pdf_path = f"[{doc_names[0]}]({pdf_path})"
 
     print(chunk_pos[0])
     return (
@@ -311,7 +316,8 @@ def mode_search(user_input, history, *args, **kwargs):
         + "\n\n"
         + "---"
         + "\n\n"
-        + f"***Reference: Page no.{page_nums[0] + 1} of {show_pdf_path} for any further verification***"
+        + f"***Reference: Page no.{page_nums[0] + 1} of {show_pdf_path} for any further verification***",
+        unique_filename,
     )
 
 
