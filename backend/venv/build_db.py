@@ -1,11 +1,17 @@
+import pickle
+import logging
 import config
 import argparse
 import os
+import json
+import faiss
+import langchain
 from langchain.vectorstores import FAISS
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain.document_loaders import PyPDFLoader, DirectoryLoader, TextLoader
 from langchain.embeddings import HuggingFaceEmbeddings
-
+from sentence_transformers import SentenceTransformer
+logging.getLogger().setLevel(logging.INFO)
 def run_db_build():
     loader = DirectoryLoader(config.DATA_PATH, glob = '**/*.pdf', loader_cls=PyPDFLoader)
     documents = loader.load()
@@ -169,7 +175,7 @@ if __name__ == "__main__":
         chunk_overlap = args.chunk_overlap,
         save_path = args.save_dir_path
     )
-
+#    print(chunks)
     index = create_index(
         chunks,
         emb_model_name = args.emb_model_name,
