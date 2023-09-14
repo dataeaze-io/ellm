@@ -187,12 +187,13 @@ def get_response():
     assistant_response = switch_mode_and_respond(
         user_input, session["mode"], session["history"]
     )
-
+    if len(assistant_response) == 2:
     # a = jsonify({"asstresponse": assistant_response})
-    a = jsonify(
-        {"asstresponse": assistant_response[0], "pdf_name": assistant_response[1]}
-    )
-    return a
+        a = jsonify({"asstresponse": assistant_response[0], "pdf_name": assistant_response[1]})
+        return a
+    else: 
+        a = jsonify({'asstresponse': assistant_response})
+        return a
 
 
 def switch_mode_and_respond(user_input, mode, history):
@@ -299,7 +300,7 @@ def mode_search(user_input, history, *args, **kwargs):
 
     unique_filename = f"output_{str(uuid.uuid4())}.pdf"
     session["output_pdf_filename"] = unique_filename
-    tmp_folder = "/tmp"
+    tmp_folder = "/home/atharva_inamdar/bankereaze/frontend/public"
     pdf_path = os.path.join(tmp_folder, unique_filename)
 
     highlight_similar_text(doc_paths[0], texts[0], pdf_path)
@@ -311,14 +312,7 @@ def mode_search(user_input, history, *args, **kwargs):
     show_pdf_path = f"[{doc_names[0]}]({pdf_path})"
 
     print(chunk_pos[0])
-    return (
-        f"#### {response['text']}"
-        + "\n\n"
-        + "---"
-        + "\n\n"
-        + f"***Reference: Page no.{page_nums[0] + 1} of {show_pdf_path} for any further verification***",
-        unique_filename,
-    )
+    return (f"{response['text']}", session["output_pdf_filename"])
 
 
 import fitz  # PyMuPDF
