@@ -6,6 +6,7 @@ import ReactMarkdown from 'react-markdown';
 import './Chat.css';
 
 const ChatUI = () => {
+  // const fs = require('fs');
   const [messages, setMessages] = useState([]);
   const [chatHistory, setChatHistory] = useState([]);
   const [inputText, setInputText] = useState('');
@@ -43,32 +44,151 @@ const ChatUI = () => {
       const userMessage = { text: inputText, isUser: true };
 
       setMessages([...messages, userMessage]);
+      // const backendBaseUrl = 'http://bankereaze.chat:5000';
 
+      // const apiEndpoint = '/get_response';
+      // const response = await fetch(`${backendBaseUrl}${apiEndpoint}`, {
+      //   method: 'POST',
+      //   headers: {
+      //     'Content-Type': 'application/json'
+      //   },
+      //   body: JSON.stringify({ user_input: inputText })
+      // });
       const response = await fetch('/get_response', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
+          // 'Content-Type': 'text/html'
         },
         body: JSON.stringify({ user_input: inputText })
       });
 
+      // const apiEndpoint = 'http://bankereaze.chat:5000/get_response';
+      // Set the session identifier in local storage
+
+      // localStorage.setItem('sessionId', sessionId);
+      // const sessionId = localStorage.getItem('sessionId');
+      // const requestObject = {
+      //   user_input: inputText,
+      //   session_id: sessionId, 
+      // };
+
+
+      // const response = await fetch(`${apiEndpoint}`, {
+      //   method: 'POST',
+      //   headers: {
+      //     'Content-Type': 'application/json',
+      //   },
+      //   body: JSON.stringify({ user_input: inputText }),
+      //   // credentials: 'include',
+      // });
+
+      console.log("function get called :")
       const assistantMessages = await response.json();
       console.log('Assistant Messages:', assistantMessages);
+      const pdfName = assistantMessages['pdf_name'];
+      console.log('this is pdf_name:', pdfName);
+      const pdfLink = assistantMessages['pdf_link'];
+      console.log('this is pdf_link:', pdfLink);
+      const assistantResponse = assistantMessages['asstresponse'];
       // Construct assistant's response messages
-      const responseParts = [
-        `${assistantMessages['asstresponse']}`,
+
+      const pdf_name = [
+
+        <a
+          href="/tmp/pdf_name"
+          onClick={(e) => openPdfInMinimizedWindow(e, "/tmp/pdf_name")}
+        >
+          pdf
+        </a>
         // `Mode: ${doc_name}`,
         // `histroy: ${page_no}`
       ];
-      const botResponseText = responseParts.join('\n');
-      let botResponse = {
-        text: botResponseText,
-        isUser: false,
-        isTable: userMessage.isTable,
-      };
-      console.log('bot Messages:', botResponse);
+      // const responseParts = [
+      // `${assistantMessages['asstresponse']}`,
+      // `${assistantMessages['pdf_name']}`,
+      // pdf_name
+      //   <a
+      //   href="/tmp/pdf_name"
+      //   onClick={(e) => openPdfInMinimizedWindow(e, "/tmp/pdf_name")}
+      // >
+      //   pdf
+      // </a>
+      // `Mode: ${doc_name}`,
+      // `histroy: ${page_no}`
+      // ];
+      // const botResponseText = responseParts.join('\n');
+      // let botResponse = {
+      //   text: botResponseText,
+      //   isUser: false,
+      //   isTable: userMessage.isTable,
+      // };
 
+      // let botResponse = (
+      //   <a href={`/tmp/${pdfName}`} onClick={(e) => openPdfInMinimizedWindow(e, `/tmp/${pdfName}`)}>Hello</a>
+      // );
+      // let botResponse = (
+      //   <a href="/tmp/0.pdf" onClick={(e) => openPdfInMinimizedWindow(e, "/tmp/0.pdf")}>Hello</a>
+      // );
+
+      // let botResponse = {
+      //   text: (
+      //     <div>{assistantResponse}</div>
+      //   )
+      // };
+
+      let botResponse = {
+        text: (
+          <span>
+            <div>{assistantResponse}</div>
+            {pdfLink ? (
+              <div>
+                <a
+                  // href={`./bankereaze/${pdfName}`}
+                  href={`${pdfLink}`}
+
+                  onClick={(e) => {
+                    // const fileList = fs.readdirSync('./bankereaze');
+
+                    // console.log(fileList)
+                    // openPdfInMinimizedWindow(e, `./bankereaze/${pdfName}`)
+                    openPdfInMinimizedWindow(e, `${pdfLink}`)
+                  }
+                  }
+                // href={`./${pdfName}`}
+                // onClick={(e) => openPdfInMinimizedWindow(e, `./${pdfName}`)}
+                >
+                  {pdfName}
+                </a>
+              </div>
+            ) : null}
+          </span>
+        )
+      };
+
+      //     let botResponse = {};
+
+      // if (pdfName !== null && pdfName !== undefined) {
+      //   botResponse.text = (
+      //     <span>
+      //       {assistantResponse}{' '}
+      //       <a
+      //         href={`./${pdfName}`}
+      //         onClick={(e) => openPdfInMinimizedWindow(e, `./${pdfName}`)}
+      //       >
+      //         {pdfName}
+      //       </a>
+      //     </span>
+      //   );
+      // } else {
+      //   botResponse.text = <span>{assistantResponse}</span>;
+      // }
+      console.log('bot Messages:', botResponse);
+      // console.log('bot Messages:', botResponse);
+
+      // setMessages((prevMessages) => [...prevMessages, botResponse]);
       setMessages((prevMessages) => [...prevMessages, botResponse]);
+      // setMessages((prevMessages) => [...prevMessages, botResponse]);
 
       if (activeChatIndex !== null) {
         const updatedHistory = [...chatHistory];
@@ -89,7 +209,7 @@ const ChatUI = () => {
     const screenHeight = window.screen.availHeight;
 
     // Set the PDF window dimensions as a percentage of screen width and height
-    const windowWidthPercentage = 80; // Adjust as needed
+    const windowWidthPercentage = 60; // Adjust as needed
     const windowHeightPercentage = 60; // Adjust as needed
 
     const windowWidth = (screenWidth * windowWidthPercentage) / 100;
@@ -111,12 +231,11 @@ const ChatUI = () => {
   };
 
 
-
-
-
   const handleInputKeyDown = (event) => {
     if (event.key === 'Enter') {
+      console.log("getting called ")
       handleSendMessage();
+
     }
   };
 
@@ -297,7 +416,7 @@ const ChatUI = () => {
                   ) : (
                     <>
                       <div className="bot-response">
-                        <ReactMarkdown>{message.text}</ReactMarkdown>
+                        {message.text}
                       </div>
                     </>
                   )}
