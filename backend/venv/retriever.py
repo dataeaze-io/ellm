@@ -20,7 +20,7 @@ class Retriever:
             with open(info_path) as f:
                 info = json.load(f)
             emb_model_name = info["emb_model_name"]
-            self.emb_model = SentenceTransformer(emb_model_name)
+            self.emb_model = SentenceTransformer(emb_model_name, device="cpu")
 
             index_path = os.path.join(faiss_index_path, "index.faiss")
             self.index = faiss.read_index(index_path)
@@ -33,7 +33,7 @@ class Retriever:
                 else:
                     raise Exception("No Gpu available")
 
-            docs_path = os.path.join(faiss_index_path, "chunks.pkl")
+            docs_path = os.path.join(faiss_index_path, "mod_chunks.pkl")
             with open(docs_path, "rb") as f:
                 self.docs = pickle.load(f)
 
