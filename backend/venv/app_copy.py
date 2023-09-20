@@ -5,6 +5,7 @@ import sys
 import os
 import pandas as pd
 import time
+import torch
 
 from rich.prompt import Prompt
 from rich.markdown import Markdown
@@ -51,11 +52,15 @@ from langchain.callbacks.streaming_stdout import StreamingStdOutCallbackHandler
 from langchain.chat_models import ChatOpenAI
 from retriever import Retriever
 
+# Highlight imports
+import fitz
+import difflib
+from difflib import SequenceMatcher
+
 app = Flask(__name__)
 app.secret_key = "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k8B"
 oauth = OAuth(app)
-app.config["SESSION_COOKIE_NAME"] = "google-login-session"
-app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(minutes=5)
+
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
 
@@ -82,6 +87,7 @@ def initialize_custom_model():
     # )
 
     # llm = HuggingFacePipeline(pipeline=hf_pipe)
+    # print("Model loaded")
 
     # llm = HuggingFaceTextGenInference(
     #     inference_server_url="http://localhost:8000/",
@@ -124,34 +130,50 @@ def initialize_custom_model():
             )
 
     print("model " + cfg.MODEL_API + " " + cfg.MODEL_PATH + " " + "loaded")
+
     embedding_model = HuggingFaceEmbeddings(model_name=cfg.EMB_MODEL_NAME)
     vectordb = FAISS.load_local(cfg.DB_FAISS_PATH, embedding_model)
-    vectordb_accounting = FAISS.load_local(cfg.ACC_PATH, embedding_model)
-    vectordb_investemt = FAISS.load_local(cfg.IP_PATH, embedding_model)
-    vectordb_capital = FAISS.load_local(cfg.CR_PATH, embedding_model)
-    retriever = Retriever(
+    global_retriever = Retriever(
         faiss_index_path=cfg.FAISS_INDEX_PATH,
+        use_gpu=False,
+    )
+    accounting_retriever = Retriever(
+        faiss_index_path=cfg.CUSTOM_ACC_PATH,
+        use_gpu=False,
+    )
+    creditcard_retriever = Retriever(
+        faiss_index_path=cfg.CUSTOM_CREDIT_PATH,
+        use_gpu=False,
+    )
+    asset_retriever = Retriever(
+        faiss_index_path=cfg.CUSTOM_ASSET_PATH,
+        use_gpu=False,
+    )
+    fin_retriever = Retriever(
+        faiss_index_path=cfg.CUSTOM_FIN_PATH,
         use_gpu=False,
     )
     print("embeddings loaded")
     # return llm,
     return (
         llm,
-        retriever,
         vectordb,
-        vectordb_accounting,
-        vectordb_investemt,
-        vectordb_capital,
+        global_retriever,
+        accounting_retriever,
+        creditcard_retriever,
+        asset_retriever,
+        fin_retriever,
     )
 
 
 initialize = initialize_custom_model()
 llm = initialize[0]
-ret = initialize[1]
-vectordb = initialize[2]
-vectordb_accounting = initialize[3]
-vectordb_investemt = initialize[4]
-vectordb_capital = initialize[5]
+vectordb = initialize[1]
+global_retriever = initialize[2]
+accounting_retriever = initialize[3]
+creditcard_retriever = initialize[4]
+asset_retriever = initialize[5]
+fin_retriever = initialize[6]
 
 
 with open("doc_links.json", mode="r") as f:
@@ -161,9 +183,7 @@ with open("doc_links.json", mode="r") as f:
 
 @app.route("/get_response", methods=["GET", "POST"])
 def get_response():
-    # global mode, history
     session.permanent = True
-    # session["history"] = []
     if "history" not in session.keys():
         print("initialized history")
         session["history"] = []
@@ -175,42 +195,51 @@ def get_response():
         pass
 
     if "mode" not in session.keys():
-        session["mode"] = "search"
+        session["mode"] = "chat"
+
     if "topic" not in session.keys():
-        session["topic"] = "global"
+        session["topic"] = "Credit card"
 
     user_input = request.json["user_input"]
-
-    # if user_input.startswith("/"):
-    #     user_input = user_input[1:]
 
     assistant_response = switch_mode_and_respond(
         user_input, session["mode"], session["history"]
     )
-    if len(assistant_response) == 2:
-    # a = jsonify({"asstresponse": assistant_response})
-        a = jsonify({"asstresponse": assistant_response[0], "pdf_name": assistant_response[1]})
+
+    a = jsonify({"asstresponse": assistant_response})
+    if len(assistant_response) == 3:
+        a = jsonify(
+            {
+                "asstresponse": assistant_response[0],
+                "pdf_link": assistant_response[1],
+                "pdf_name": assistant_response[2],
+            }
+        )
         return a
-    else: 
-        a = jsonify({'asstresponse': assistant_response})
+    else:
+        a = jsonify({"asstresponse": assistant_response})
         return a
 
 
 def switch_mode_and_respond(user_input, mode, history):
     if mode == user_input[1:]:
-        res = f"**You are already in {mode} mode**"
+        res = f"You are already in {mode} mode"
         return res
+
     elif user_input == "/chat":
-        res = f"**Now you are in chat mode**"
+        res = f"Now you are in chat mode"
         session["mode"] = "chat"
         return res
+
     elif user_input == "/search":
-        res = f"""**You are in search mode**"""
+        res = f"""You are in search mode"""
         session["mode"] = "search"
         return res
+
     elif user_input == "/checklist":
         res = respond(user_input, "checklist", history)
         return res
+
     elif user_input == "/new":
         session["history"] = []
         print("cleared history")
@@ -218,24 +247,37 @@ def switch_mode_and_respond(user_input, mode, history):
         print("Switched to search mode")
         session["topic"] = "global"
         print("topic mode set to global")
-        return "**You have started a new chat with search mode**"
+        return "You have started a new chat with search mode"
+
     elif user_input == "/help":
-        tex = """1. **/search**: Enter in search mode\n2. **/chat**: Enter in chat mode\n3. **/checklist**: Get a checklist for your recent response\n4. **/new**: Clear history and start a new chat\n\n"""
+        tex = """1. **/search**: Enter in search mode\n2. <br /> **/chat**: Enter in chat mode\n3. **/checklist**: Get a checklist for your recent response\n4. **/new**: Clear history and start a new chat\n\n"""
         return tex
+
     elif user_input == "@Accounting Standards":
         session["topic"] = "Accounting Standards"
         tex = "Now you can ask your query about Accounting Standard guidelines prescribed by RBI"
         return tex
-    elif user_input == "@Investment Portfolio":
-        session["topic"] = "Investment Portfolio"
-        tex = "Now you can ask your query about Investment Portfolio guidelines prescribed by RBI"
+
+    elif user_input == "@Asset Liability Management":
+        session["topic"] = "Asset Liability Management"
+        tex = "Now you can ask your query about Asset Liability Management guidelines prescribed by RBI"
         return tex
-    elif user_input == "@Capital Regulations":
-        session["topic"] = "Capital Regulations"
+
+    elif user_input == "@Financial statements":
+        session["topic"] = "Financial statements"
         tex = "Now you can ask your query about Captal regulation guidelines prescribed by RBI"
         return tex
+
+    elif user_input == "@Credit card":
+        session["topic"] = "Credit card"
+        tex = (
+            "Now you can ask your query about Credit card guidelines prescribed by RBI"
+        )
+        return tex
+
     else:
         res = respond(user_input, mode, history)
+        print(f"Responded using {mode}")
         return res
 
 
@@ -261,114 +303,96 @@ pdf_folder_path = "/home/atharva_inamdar/pdf"
 
 
 def mode_search(user_input, history, *args, **kwargs):
+    print(session["topic"])
+    if session["topic"] == "Accounting Standards":
+        ret = accounting_retriever
+    elif session["topic"] == "Credit card":
+        ret = creditcard_retriever
+    elif session["topic"] == "Asset Liability Management":
+        ret = asset_retriever
+    elif session["topic"] == "Financial statements":
+        ret = fin_retriever
+    else:
+        ret = global_retriever
+
     ret_start = time.time()
-    ret_response = ret.retrieve(user_input)
+    session["ret_response"] = [dict(i) for i in ret.retrieve(user_input)]
+    print(session["ret_response"])
     ret_end = time.time()
     ret_total_time = ret_end - ret_start
     print(f"Total time for retrieval is {ret_total_time}")
 
-    texts = [i.page_content for i in ret_response]
-    # print(texts[0])
-    context = "\n".join(texts)
-    chunk_start = [i.metadata["chunk_start"] for i in ret_response]
-    chunk_end = [
-        i.metadata["chunk_start"] + i.metadata["chunk_length"] for i in ret_response
-    ]
-    chunk_pos = list(zip(chunk_start, chunk_end))
-    page_nums = [i.metadata["page_num"] for i in ret_response]
-    doc_names = [i.metadata["doc_name"] for i in ret_response]
-    print(doc_names)
-    doc_paths = [os.path.join(pdf_folder_path, i + ".pdf") for i in doc_names]
-    doc_names = [doc_links[int(i)]["doc_name"] for i in doc_names]
-    llm_chain = LLMChain(llm=llm, prompt=PromptTemplate.from_template(rag_template))
+    session["texts"] = [i["page_content"] for i in session["ret_response"]]
 
+    session["context"] = "\n".join(session["texts"])
+
+    session["page_nums"] = [i["metadata"]["page_num"] for i in session["ret_response"]]
+    session["doc_names"] = [i["metadata"]["doc_name"] for i in session["ret_response"]]
+    print(session["doc_names"])
+    session["doc_paths"] = [
+        os.path.join(pdf_folder_path, i + ".pdf") for i in session["doc_names"]
+    ]
+
+    session["doc_names"] = [doc_links[int(i)]["doc_name"] for i in session["doc_names"]]
+    llm_chain = LLMChain(llm=llm, prompt=PromptTemplate.from_template(rag_template))
     llm_start = time.time()
-    response = llm_chain(inputs={"context": context, "question": user_input})
+    session["llm_response"] = llm_chain(
+        inputs={"context": session["context"], "question": user_input}
+    )
     llm_end = time.time()
     llm_total = llm_end - llm_start
     print(f"Total time for generation is {llm_total}")
+    print(type(session["llm_response"]["text"]))
 
-    session["history"] = [((user_input, response["text"]))]
+    session["history"] = [((user_input, session["llm_response"]["text"]))]
+    if session["topic"] == "global":
+        return session["llm_response"]["text"]
 
-    pdf_start = time.time()
-    # show_pdf_path = load_and_process_pdf(
-    #     doc_paths[0], page_nums[0] + 1, chunk_pos[0][0], chunk_pos[0][1]
-    # )
-    # out_path = os.path.join(
-    #     "/home/atharva_inamdar/bankereaze/backend/venv/tmp", "temp.pdf"
-    # )
+    else:
+        session["input_pdf_name"] = session["doc_paths"][0]
+        session["output_pdf_filename"] = f"output_{str(uuid.uuid4())}.pdf"
+        # pdf_path = f'http://bankereaze.chat:8000/tmp/{session["output_pdf_filename"]}'
+        # tmp_folder = "/home/atharva_inamdar/bankereaze/frontend/public"
+        # tmp_folder = "/home/atharva_inamdar/bankereaze/frontend/build/pdf"
+        tmp_folder = "/home/atharva_inamdar/bankereaze/backend/venv/tmp"
+        # tmp_folder = "/home/atharva_inamdar/bankereaze/frontend/build/bankereaze"
+        # tmp_folder = "/tmp/bankereaze"
+        session[
+            "pdf_url"
+        ] = f"http://bankereaze.chat:8000/tmp/{session['output_pdf_filename']}#page={session['page_nums'][0]+1}"
+        session["pdf_path"] = os.path.join(tmp_folder, session["output_pdf_filename"])
+        session["text_instances"] = [
+            i["metadata"]["coordinates"] for i in session["ret_response"]
+        ]
+        session["text_instances"] = [list(i) for i in session["text_instances"]]
+        pdf_start = time.time()
+        session["save_path"] = highlight_chunk(
+            session["text_instances"],
+            session["input_pdf_name"],
+            session["pdf_path"],
+            session["page_nums"][0],
+        )
+        pdf_end = time.time()
+        pdf_total = pdf_end - pdf_start
+        print(f"Total time for highlighting is {pdf_total}")
+        print(f'{session["output_pdf_filename"]}')
+        # return (session["llm_response"]["text"], session["output_pdf_filename"])
+        session["history"] = [(user_input, session["llm_response"]["text"])]
+        return (
+            session["llm_response"]["text"],
+            session["pdf_url"],
+            session["doc_names"][0],
+        )
 
-    unique_filename = f"output_{str(uuid.uuid4())}.pdf"
-    session["output_pdf_filename"] = unique_filename
-    tmp_folder = "/home/atharva_inamdar/bankereaze/frontend/public"
-    pdf_path = os.path.join(tmp_folder, unique_filename)
 
-    highlight_similar_text(doc_paths[0], texts[0], pdf_path)
-
-    pdf_end = time.time()
-    pdf_total = pdf_end - pdf_start
-    print(f"Total time for highlighting is {pdf_total}")
-
-    show_pdf_path = f"[{doc_names[0]}]({pdf_path})"
-
-    print(chunk_pos[0])
-    return (f"{response['text']}", session["output_pdf_filename"])
-
-
-import fitz  # PyMuPDF
-import difflib
-from difflib import SequenceMatcher
-
-
-def highlight_similar_text(pdf_path, search_text, output_path):
+def highlight_chunk(text_instances, pdf_path, save_path, page_number):
     doc = fitz.open(pdf_path)
-    page_num = len(doc)
-
-    for page in doc:
-        text = page.get_text()
-        text_lines = text.split("\n")
-        for line in text_lines:
-            similarity = SequenceMatcher(None, search_text, line).ratio()
-            if similarity > 0.2:  # Adjust the similarity threshold as needed
-                # Create a highlight annotation for the similar text
-                highlight = page.add_highlight_annot(page.search_for(line))
-    doc.save(output_path)
-    doc.close()
-
-
-def extract_text_from_pdf(pdf_path):
-    doc = fitz.open(pdf_path)
-    text = ""
-    for page in doc:
-        text += page.get_text()
-    return text
-
-
-# Function to search and highlight text on a page
-def search_and_highlight(page, doc_chunk, target_string):
-    print(doc_chunk)
-    # Search for the text in the specified range
-    text_instances = page.search_for(doc_chunk)
-
+    page = doc[page_number]
     for inst in text_instances:
         highlight = page.add_highlight_annot(inst)
         highlight.update()
-
-    return len(text_instances) > 0
-
-
-# Main function to highlight text
-def highlight_text(pdf_path, output_path, start_pos, end_pos, target_string):
-    doc = fitz.open(pdf_path)
-    doc_chunk = extract_text_from_pdf(pdf_path)[start_pos:end_pos]
-
-    for page in doc:
-        found = search_and_highlight(page, doc_chunk, target_string)
-        if found:
-            doc.save(output_path)
-            return  # Exit the function and end the code execution
-
-    doc.save(output_path)
+    doc.save(save_path, garbage=4, deflate=True, clean=True)
+    return save_path
 
 
 def mode_checklist(user_input, history, *args, **kwargs):
@@ -409,6 +433,8 @@ def hello_world():
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
+    app.config["SESSION_COOKIE_NAME"] = "google-login-session"
+    app.config["SESSION_PERMANENT"] = True
     google = oauth.create_client("google")  # create the google oauth client
     redirect_uri = url_for("authorize", _external=True)
     return google.authorize_redirect(redirect_uri)
@@ -426,6 +452,8 @@ def authorize():
     # Here you use the profile/user data that you got and query your database find/register the user
     # and set ur own data in the session not the profile from google
     session["profile"] = user_info
+    session["authenticated"] = True
+    session["token"] = "some-server-token"
     session.permanent = True  # make the session permanant so it keeps existing after broweser gets closed
     return redirect(f"http://bankereaze.chat:3000/chat")
 
