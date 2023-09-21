@@ -1,41 +1,27 @@
-from flask import Flask, redirect, url_for, session, jsonify, request
-from authlib.integrations.flask_client import OAuth
-import rich
 import sys
 import os
 import pandas as pd
 import time
-import torch
-
-from rich.prompt import Prompt
-from rich.markdown import Markdown
-from rich.console import Console
-from rich.markdown import Markdown
-from rich import print
-
-import transformers
-from torch import cuda, bfloat16, int8
-from transformers import pipeline, AutoTokenizer, AutoModelForCausalLM
-import os
 import json
-import requests
-
-import transformers
-import config as cfg
-from model import get_model, get_tokenizer
-
-from langchain.llms import HuggingFacePipeline
+import torch
+import shutil
 import csv
-from datetime import timedelta
 import pathlib
-
+import rich
 import uuid
 import fitz
+from rich import print
+from flask import Flask, redirect, url_for, session, jsonify, request
+from datetime import timedelta
+import requests
 
-# decorator for routes that should be accessible only by logged in users
-from auth_decorator import login_required
+# Local imports
+import config as cfg
+from model import get_model, get_tokenizer, get_llm
+from retriever import Retriever, vectordb, global_retriever, accounting_retriever, creditcard_retriever, asset_retriever, fin_retriever
+from prompts import rag_template, template, markdown_template, checklist_template
 
-# Libraries for RAG
+# Langchain imports
 from langchain import LLMChain
 from langchain.chains import RetrievalQA
 from langchain.embeddings import HuggingFaceEmbeddings
@@ -45,24 +31,22 @@ from langchain.chains import ConversationalRetrievalChain
 from langchain.memory import ConversationBufferMemory
 from langchain.prompts.prompt import PromptTemplate
 from langchain.llms import VLLM
-from prompts import rag_template, template, markdown_template, checklist_template
-from werkzeug.middleware.proxy_fix import ProxyFix
 from langchain.llms import HuggingFaceTextGenInference
 from langchain.callbacks.streaming_stdout import StreamingStdOutCallbackHandler
 from langchain.chat_models import ChatOpenAI
-from retriever import Retriever
+from langchain.llms import VLLMOpenAI
 
-# Highlight imports
-import fitz
-import difflib
-from difflib import SequenceMatcher
+
+# decorator for routes that should be accessible only by logged in users
+from auth_decorator import login_required
+from authlib.integrations.flask_client import OAuth
+from werkzeug.middleware.proxy_fix import ProxyFix
+
 
 app = Flask(__name__)
 app.secret_key = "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k8B"
 oauth = OAuth(app)
-
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
-
 
 def allow_cors(response):
     response.headers["Access-Control-Allow-Origin"] = "*"
@@ -71,115 +55,28 @@ def allow_cors(response):
     ] = "Content-Type"  # Add Content-Type header
     return response
 
+# Loading LLM 
+llm = get_llm()
+llm_chain = LLMChain(llm=llm, prompt=PromptTemplate.from_template(rag_template))
+qa = ConversationalRetrievalChain.from_llm(llm,
+                                           vectordb.as_retriever(
+                                               search_kwargs={"k": 5},
+                                               return_source_documents=cfg.RETURN_SOURCE_DOCUMENTS
+                                               )
+                                               )
+print("llm " + cfg.MODEL_API + "::" + cfg.MODEL_PATH + " " + "loaded")
 
-def initialize_custom_model():
-    # model = get_model(cfg.MODEL_PATH, cfg.HF_TOKEN, quant=False)
-    # tokenizer = get_tokenizer(cfg.MODEL_PATH, cfg.HF_TOKEN)
-    # hf_pipe = pipeline(
-    #     model=model,
-    #     tokenizer=tokenizer,
-    #     return_full_text=True,  # langchain expects the full text
-    #     task="text-generation",
-    #     # stopping_criteria=stopping_criteria,  # without this model rambles during chat
-    #     temperature=0.01,  # 'randomness' of outputs, 0.0 is the min and 1.0 the max
-    #     max_new_tokens=512,  # mex number of tokens to generate in the output
-    #     repetition_penalty=1.1,  # without this output begins repeating
-    # )
-
-    # llm = HuggingFacePipeline(pipeline=hf_pipe)
-    # print("Model loaded")
-
-    # llm = HuggingFaceTextGenInference(
-    #     inference_server_url="http://localhost:8000/",
-    #     max_new_tokens=512,
-    #     top_k=10,
-    #     top_p=0.95,
-    #     typical_p=0.95,
-    #     temperature=0.01,
-    #     repetition_penalty=1.03,
-    #     streaming=True,
-    # )
-
-    llm = None
-
-    match cfg.MODEL_API:
-        case "VLLM":
-            llm = VLLM(
-                model=cfg.MODEL_PATH,
-                trust_remote_code=True,  # mandatory for hf models
-                max_new_tokens=512,
-                # top_k=10,
-                # top_p=0.95,
-                temperature=0.01,
-                repetition_penalty=1.1,
-                dtype=int8,
-            )
-        case "ChatOpenAI":
-            llm = ChatOpenAI(
-                model_name=cfg.MODEL_PATH,
-                temperature=0.01,
-                openai_api_key=cfg.OPEANAI_KEY,
-                max_tokens=512,
-            )
-        case _:
-            llm = ChatOpenAI(
-                model_name="gpt-3.5-turbo-16k",
-                temperature=0.01,
-                openai_api_key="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",
-                max_tokens=512,
-            )
-
-    print("model " + cfg.MODEL_API + " " + cfg.MODEL_PATH + " " + "loaded")
-
-    embedding_model = HuggingFaceEmbeddings(model_name=cfg.EMB_MODEL_NAME)
-    vectordb = FAISS.load_local(cfg.DB_FAISS_PATH, embedding_model)
-    global_retriever = Retriever(
-        faiss_index_path=cfg.FAISS_INDEX_PATH,
-        use_gpu=False,
-    )
-    accounting_retriever = Retriever(
-        faiss_index_path=cfg.CUSTOM_ACC_PATH,
-        use_gpu=False,
-    )
-    creditcard_retriever = Retriever(
-        faiss_index_path=cfg.CUSTOM_CREDIT_PATH,
-        use_gpu=False,
-    )
-    asset_retriever = Retriever(
-        faiss_index_path=cfg.CUSTOM_ASSET_PATH,
-        use_gpu=False,
-    )
-    fin_retriever = Retriever(
-        faiss_index_path=cfg.CUSTOM_FIN_PATH,
-        use_gpu=False,
-    )
-    print("embeddings loaded")
-    # return llm,
-    return (
-        llm,
-        vectordb,
-        global_retriever,
-        accounting_retriever,
-        creditcard_retriever,
-        asset_retriever,
-        fin_retriever,
-    )
-
-
-initialize = initialize_custom_model()
-llm = initialize[0]
-vectordb = initialize[1]
-global_retriever = initialize[2]
-accounting_retriever = initialize[3]
-creditcard_retriever = initialize[4]
-asset_retriever = initialize[5]
-fin_retriever = initialize[6]
-
-
+# Loading document name to id mapping
 with open("doc_links.json", mode="r") as f:
     doc_links = f.readlines()[1:-2]
     doc_links = [eval(eval(i)[0]) for i in doc_links]
+print("Document mapping loaded")
+print("Bot is ready")
 
+# Documents folder
+pdf_folder_path = "/home/atharva_inamdar/pdf"
+
+#---------------- API routes -----------------
 
 @app.route("/get_response", methods=["GET", "POST"])
 def get_response():
@@ -195,10 +92,10 @@ def get_response():
         pass
 
     if "mode" not in session.keys():
-        session["mode"] = "chat"
+        session["mode"] = "search"
 
     if "topic" not in session.keys():
-        session["topic"] = "Credit card"
+        session["topic"] = "global"
 
     user_input = request.json["user_input"]
 
@@ -206,7 +103,6 @@ def get_response():
         user_input, session["mode"], session["history"]
     )
 
-    a = jsonify({"asstresponse": assistant_response})
     if len(assistant_response) == 3:
         a = jsonify(
             {
@@ -215,11 +111,31 @@ def get_response():
                 "pdf_name": assistant_response[2],
             }
         )
+        b = {"query": user_input,
+             "asstresponse": assistant_response[0],
+             "mode": session['mode'],
+             "docs": {'doc_names': session['doc_names_temp'],
+                      'page_nums':session['page_nums'],
+                      'texts': session["texts"]},
+            "model": cfg.MODEL_API + "::" + cfg.MODEL_PATH,
+            "topic": session['topic']
+             }
+        with open('/home/atharva_inamdar/bankereaze/backend/venv/responses.txt', mode = 'a') as f:
+            b = json.dumps(b)
+            f.write(b + "\n")
         return a
     else:
         a = jsonify({"asstresponse": assistant_response})
+        b = {"query": user_input,
+             "asstresponse": assistant_response,
+             "mode": session['mode'],
+             "model": cfg.MODEL_API + "::" + cfg.MODEL_PATH,
+             "topic": session['topic']
+             }
+        with open('/home/atharva_inamdar/bankereaze/backend/venv/responses.txt', mode = 'a') as f:
+            b = json.dumps(b)
+            f.write(b + "\n")
         return a
-
 
 def switch_mode_and_respond(user_input, mode, history):
     if mode == user_input[1:]:
@@ -237,7 +153,7 @@ def switch_mode_and_respond(user_input, mode, history):
         return res
 
     elif user_input == "/checklist":
-        res = respond(user_input, "checklist", history)
+        res = mode_checklist(history)
         return res
 
     elif user_input == "/new":
@@ -274,36 +190,30 @@ def switch_mode_and_respond(user_input, mode, history):
             "Now you can ask your query about Credit card guidelines prescribed by RBI"
         )
         return tex
-
+    elif user_input == "@global":
+        session["topic"] = "global"
+        tex = (
+            "Now you can ask questions about any RBI guidelines"
+        )
+        return tex
     else:
-        res = respond(user_input, mode, history)
+        res = eval("mode_" + mode)(user_input, history)
         print(f"Responded using {mode}")
         return res
 
-
-def respond(user_input, mode, history):
-    response = eval("mode_" + mode)(user_input, history)
-    return response
-    # print(f'Doing the operation according to {mode} with history: {history}')
-
+# --------------- Chat mode --------------------------
 
 def mode_chat(user_input, history, *args, **kwargs):
-    qa = ConversationalRetrievalChain.from_llm(
-        llm,
-        vectordb.as_retriever(
-            search_kwargs={"k": 5}, return_source_documents=cfg.RETURN_SOURCE_DOCUMENTS
-        ),
-    )
     result = qa({"question": user_input, "chat_history": history})
     session["history"].append((user_input, result["answer"]))
     return result["answer"]
 
-
-pdf_folder_path = "/home/atharva_inamdar/pdf"
-
+# --------------- Search mode --------------------------
 
 def mode_search(user_input, history, *args, **kwargs):
-    print(session["topic"])
+
+    # --------- Retrieval -------------
+
     if session["topic"] == "Accounting Standards":
         ret = accounting_retriever
     elif session["topic"] == "Credit card":
@@ -315,75 +225,78 @@ def mode_search(user_input, history, *args, **kwargs):
     else:
         ret = global_retriever
 
-    ret_start = time.time()
+    ret_start = time.perf_counter()
     session["ret_response"] = [dict(i) for i in ret.retrieve(user_input)]
     print(session["ret_response"])
-    ret_end = time.time()
+    ret_end = time.perf_counter()
     ret_total_time = ret_end - ret_start
     print(f"Total time for retrieval is {ret_total_time}")
 
     session["texts"] = [i["page_content"] for i in session["ret_response"]]
-
     session["context"] = "\n".join(session["texts"])
-
     session["page_nums"] = [i["metadata"]["page_num"] for i in session["ret_response"]]
-    session["doc_names"] = [i["metadata"]["doc_name"] for i in session["ret_response"]]
-    print(session["doc_names"])
-    session["doc_paths"] = [
-        os.path.join(pdf_folder_path, i + ".pdf") for i in session["doc_names"]
-    ]
+    session["doc_names_temp"] = [i["metadata"]["doc_name"] for i in session["ret_response"]]
+    session["doc_paths"] = [os.path.join(pdf_folder_path, i + ".pdf") for i in session["doc_names_temp"]]
+    session["doc_names"] = [doc_links[int(i)]["doc_name"] for i in session["doc_names_temp"]]
 
-    session["doc_names"] = [doc_links[int(i)]["doc_name"] for i in session["doc_names"]]
-    llm_chain = LLMChain(llm=llm, prompt=PromptTemplate.from_template(rag_template))
-    llm_start = time.time()
-    session["llm_response"] = llm_chain(
-        inputs={"context": session["context"], "question": user_input}
-    )
-    llm_end = time.time()
+    # --------- Generation -------------
+
+    llm_start = time.perf_counter()
+    session["llm_response"] = llm_chain(inputs={"context": session["context"],
+                                                "question": user_input}
+                                                )
+    llm_end = time.perf_counter()
     llm_total = llm_end - llm_start
     print(f"Total time for generation is {llm_total}")
     print(type(session["llm_response"]["text"]))
 
-    session["history"] = [((user_input, session["llm_response"]["text"]))]
+    session["history"] = [(user_input, session["llm_response"]["text"])]
+        
     if session["topic"] == "global":
-        return session["llm_response"]["text"]
+        save_path = f"/home/atharva_inamdar/bankereaze/backend/venv/tmp/{session['doc_names_temp'][0]}.pdf" 
+        shutil.copyfile(session['doc_paths'][0], save_path)
+        return (session["llm_response"]["text"],
+                f"http://bankereaze.chat:8000/tmp/{session['doc_names_temp'][0]}.pdf#page={session['page_nums'][0]+1}",
+                session["doc_names"][0])
 
     else:
         session["input_pdf_name"] = session["doc_paths"][0]
         session["output_pdf_filename"] = f"output_{str(uuid.uuid4())}.pdf"
-        # pdf_path = f'http://bankereaze.chat:8000/tmp/{session["output_pdf_filename"]}'
-        # tmp_folder = "/home/atharva_inamdar/bankereaze/frontend/public"
-        # tmp_folder = "/home/atharva_inamdar/bankereaze/frontend/build/pdf"
         tmp_folder = "/home/atharva_inamdar/bankereaze/backend/venv/tmp"
-        # tmp_folder = "/home/atharva_inamdar/bankereaze/frontend/build/bankereaze"
-        # tmp_folder = "/tmp/bankereaze"
-        session[
-            "pdf_url"
-        ] = f"http://bankereaze.chat:8000/tmp/{session['output_pdf_filename']}#page={session['page_nums'][0]+1}"
+        session["pdf_url"] = f"http://bankereaze.chat:8000/tmp/{session['output_pdf_filename']}#page={session['page_nums'][0]+1}"
         session["pdf_path"] = os.path.join(tmp_folder, session["output_pdf_filename"])
-        session["text_instances"] = [
-            i["metadata"]["coordinates"] for i in session["ret_response"]
-        ]
-        session["text_instances"] = [list(i) for i in session["text_instances"]]
-        pdf_start = time.time()
+        session["text_instances"] = [ list(i["metadata"]["coordinates"]) for i in session["ret_response"] ]
+
+        pdf_start = time.perf_counter()
         session["save_path"] = highlight_chunk(
             session["text_instances"],
             session["input_pdf_name"],
             session["pdf_path"],
             session["page_nums"][0],
         )
-        pdf_end = time.time()
+        pdf_end = time.perf_counter()
         pdf_total = pdf_end - pdf_start
         print(f"Total time for highlighting is {pdf_total}")
-        print(f'{session["output_pdf_filename"]}')
-        # return (session["llm_response"]["text"], session["output_pdf_filename"])
-        session["history"] = [(user_input, session["llm_response"]["text"])]
+
         return (
             session["llm_response"]["text"],
             session["pdf_url"],
             session["doc_names"][0],
         )
 
+
+# --------------- Checklist feature --------------------------
+
+def mode_checklist(history, *args, **kwargs):
+    prompt = PromptTemplate(template=checklist_template, input_variables=["text"])
+    llm_chain = LLMChain(prompt=prompt, llm=llm)
+    try:
+        res = llm_chain.predict(text=history[-1][1])
+        return res
+    except:
+        return "Sorry you have nothing to convert to checklist"
+
+# --------------- Highlight feature --------------------------
 
 def highlight_chunk(text_instances, pdf_path, save_path, page_number):
     doc = fitz.open(pdf_path)
@@ -395,14 +308,6 @@ def highlight_chunk(text_instances, pdf_path, save_path, page_number):
     return save_path
 
 
-def mode_checklist(user_input, history, *args, **kwargs):
-    prompt = PromptTemplate(template=checklist_template, input_variables=["text"])
-    llm_chain = LLMChain(prompt=prompt, llm=llm)
-    try:
-        res = llm_chain.predict(text=history[-1][1])
-        return res
-    except:
-        return "Sorry you have nothing to convert to checklist"
 
 
 app.after_request(allow_cors)

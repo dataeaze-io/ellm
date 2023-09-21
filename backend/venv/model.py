@@ -1,6 +1,11 @@
 import torch
 from torch import cuda, bfloat16
 import transformers
+import config as cfg 
+from langchain.llms import VLLMOpenAI
+from langchain.chat_models import ChatOpenAI
+from langchain.llms import HuggingFaceTextGenInference
+
 
 
 def get_model(model_id, token, quant=True):
@@ -37,9 +42,48 @@ def get_model(model_id, token, quant=True):
 
     return model
 
-
 def get_tokenizer(model_id, token):
     tokenizer = transformers.AutoTokenizer.from_pretrained(
         model_id, use_auth_token=token
     )
     return tokenizer
+
+def get_llm():
+    llm = None
+    match cfg.MODEL_API:
+        case "VLLM":
+            llm = VLLMOpenAI(
+                openai_api_key= "EMPTY",
+                openai_api_base= f"{cfg.SERVE_URL}/v1",
+                model_name= cfg.MODEL_PATH,
+                max_tokens=512,
+                )
+
+        case "ChatOpenAI":
+            llm = ChatOpenAI(
+                model_name=cfg.MODEL_PATH,
+                temperature=0.01,
+                openai_api_key=cfg.OPEANAI_KEY,
+                max_tokens=512,
+            )
+        
+        case "TGI":
+            llm = HuggingFaceTextGenInference(
+                inference_server_url = cfg.SERVE_URL,
+                max_new_tokens=512,
+                top_k=10,
+                top_p=0.95,
+                typical_p=0.95,
+                temperature=0.01,
+                repetition_penalty=1.03,
+                streaming=True,
+                )
+
+        case _:
+            llm = ChatOpenAI(
+                model_name="gpt-3.5-turbo-16k",
+                temperature=0.01,
+                openai_api_key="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",
+                max_tokens=512,
+            )
+    return llm
