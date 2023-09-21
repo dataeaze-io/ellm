@@ -1,20 +1,27 @@
-name: new
+name: bot
 channels:
   - pytorch
   - nvidia 
   - conda-forge
   - defaults
 dependencies:
-  - accelerate
-  - faiss-cpu
-  - huggingface-hub
-  - langchain
-  - openai
-  - sentence-transformers
-  - torch
-  - transformers
-  - bitsandbytes
-  - Flask
-  - gunicorn
-  - Authlib
-  - PyMuPDF
+  - nodejs
+  - pip:      
+    - accelerate
+    - faiss-cpu
+    - huggingface-hub
+    - langchain
+    - openai
+    - sentence-transformers
+    - torch
+    - transformers
+    - bitsandbytes
+    - Flask
+    - gunicorn
+    - Authlib
+    - PyMuPDF
+    - rich
+    - pandas
+    - vllm
+
+prefix: /home/atharva_inamdar/mambaforge/envs/bot
