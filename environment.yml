@@ -15,5 +15,6 @@ dependencies:
   - transformers
   - bitsandbytes
   - Flask
+  - gunicorn
   - Authlib
   - PyMuPDF
