@@ -4,6 +4,8 @@ import json
 import logging
 import os
 import pickle
+import config as cfg
+from langchain.vectorstores import FAISS
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain.document_loaders import PyPDFLoader, DirectoryLoader, TextLoader
 from langchain.embeddings import HuggingFaceEmbeddings
@@ -12,6 +14,7 @@ from sentence_transformers import SentenceTransformer
 
 class Retriever:
     def __init__(self, faiss_index_path: str = None, use_gpu: bool = False):
+        print(f"Loading embeddings at {faiss_index_path}")
         self.path = faiss_index_path
         if not os.path.exists(self.path):
             raise Exception("Please provide a proper path to the faiss index")
@@ -51,3 +54,27 @@ class Retriever:
         D, I = self.index.search(query_vectors, k)
         doc_names = [[self.docs[i] for i in I[j]] for j in range(len(I))]
         return doc_names
+
+
+embedding_model = HuggingFaceEmbeddings(model_name=cfg.EMB_MODEL_NAME)
+vectordb = FAISS.load_local(cfg.DB_FAISS_PATH, embedding_model)
+global_retriever = Retriever(
+    faiss_index_path=cfg.FAISS_INDEX_PATH,
+    use_gpu=False,
+)
+accounting_retriever = Retriever(
+    faiss_index_path=cfg.CUSTOM_ACC_PATH,
+    use_gpu=False,
+)
+creditcard_retriever = Retriever(
+    faiss_index_path=cfg.CUSTOM_CREDIT_PATH,
+    use_gpu=False,
+)
+asset_retriever = Retriever(
+    faiss_index_path=cfg.CUSTOM_ASSET_PATH,
+    use_gpu=False,
+)
+fin_retriever = Retriever(
+    faiss_index_path=cfg.CUSTOM_FIN_PATH,
+    use_gpu=False,
+)
