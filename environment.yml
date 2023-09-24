@@ -23,5 +23,6 @@ dependencies:
     - rich
     - pandas
     - vllm
+    - text_generation
 
 prefix: /home/atharva_inamdar/mambaforge/envs/bot
