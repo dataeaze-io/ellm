@@ -15,15 +15,65 @@ const ChatUI = () => {
   const [isLogoutVisible, setIsLogoutVisible] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [isMobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [suggestions, setSuggestions] = useState([
-    'search',
-    'new',
-    'checklist',
-    'clear',
-    'help',
-  ]);
+  const [suggestions, setSuggestions] = useState([]);
   const [suggestionsVisible, setSuggestionsVisible] = useState(false);
+  const [allSuggestions, setAllSuggestions] = useState([
+    '/search',
+    '/new',
+    '/checklist',
+    '/chat',
+    '/help',
+    'What is KYC?',
+    'What is AML?',
+    'What are the safeguards that banks should take for preventing misuse of lost/stolen cards?',
+    'List the steps that banks with foreign branches should do to translate their financial statements',
+    'What should banks do to obtain consent for sharing customer information?',
+    'What should banks do to ensure that the consumer knows about the calculation of finance charges?',
+    'What should banks do before reporting the default status of a credit card holder to CIBIL?',
+    'What should banks do so that the identity of the person withdrawing cash from the ATM can be established?',
+    'How should the request for closure of credit card be treated by the bank ?',
+    '@Accounting Standards',
+    '@Asset Liability Management',
+    '@Financial statements',
+    '@Credit card',
+    '@global'
 
+  ]);
+  const handleButtonClick = (commandText) => {
+    setInputText(commandText);
+    setChatPlaceholder('');
+  };
+
+  const placeholderText = (
+    <div>
+      Hi, I am BankerEaze 🤖. These are some commands that you can use to control how I should respond to you.<br /><br />
+
+      <strong>Switching the modes</strong><br />
+      Following are the commands you can use to switch the modes:<br />
+      <button onClick={() => handleButtonClick('/search')}>/search</button>: Enter into search mode<br />
+      <button onClick={() => handleButtonClick('/chat')}>/chat</button>: Enter into chat mode<br /><br />
+
+      <strong>Helper commands</strong><br />
+      Following are the commands you can use as helpers:<br />
+      <button onClick={() => handleButtonClick('/checklist')}>/checklist</button>: Create a checklist out of your latest response<br />
+      <button onClick={() => handleButtonClick('/new')}>/new</button>: Start a new chat with search mode enabled by default<br /><br />
+
+      <strong>Topic commands</strong><br />
+      While you are in search mode you can refine your search if you know the topic you want to search for. This will give you better responses.<br />
+      Following are the topics which you can type to enter into a refined search mode:<br />
+      <button onClick={() => handleButtonClick('@Accounting Standards')}>@Accounting Standards</button><br />
+      <button onClick={() => handleButtonClick('@Credit card')}>@Credit card</button><br />
+      <button onClick={() => handleButtonClick('@Asset Liability Management')}> @Asset Liability Management</button><br />
+      <button onClick={() => handleButtonClick('@Financial statements')}>@Financial statements</button><br />
+      <button onClick={() => handleButtonClick('@global')}>@global</button><br />
+      {/* <button onClick={() => handleButtonClick('@Repo Transactions')}>@Repo Transactions</button><br /> */}
+      {/* @Credit card<br />
+      @Asset Liability Management<br />
+      @Financial statements<br />
+      @Repo Transactions */}
+    </div>
+  );
+  const [chatPlaceholder, setChatPlaceholder] = useState(placeholderText);
   const toggleMobileMenu = () => {
     setMobileMenuOpen(!isMobileMenuOpen);
   };
@@ -31,13 +81,17 @@ const ChatUI = () => {
   const handleInputChange = (event) => {
     const newText = event.target.value;
     setInputText(newText);
+    const filteredSuggestions = allSuggestions.filter((suggestion) =>
+      suggestion.toLowerCase().startsWith(newText.toLowerCase())
+    );
 
-    // if (newText.startsWith('/')) {
-    //   setSuggestionsVisible(true);
-    // } else {
-    //   setSuggestionsVisible(false);
-    // }
+
+    setSuggestions(filteredSuggestions);
+    setSuggestionsVisible(newText.trim() !== '' && filteredSuggestions.length > 0);
+    setChatPlaceholder(newText.trim() === '' ? placeholderText : '');
   };
+
+
 
   const handleSendMessage = async () => {
     if (inputText.trim() !== '') {
@@ -91,6 +145,10 @@ const ChatUI = () => {
       const pdfLink = assistantMessages['pdf_link'];
       console.log('this is pdf_link:', pdfLink);
       const assistantResponse = assistantMessages['asstresponse'];
+      const pageNum = assistantMessages['page_num'];
+      console.log('this is page_number:', pageNum);
+      const distance = assistantMessages['distance'];
+      console.log('this is similarity score:', distance);
       // Construct assistant's response messages
 
       const pdf_name = [
@@ -140,26 +198,82 @@ const ChatUI = () => {
       let botResponse = {
         text: (
           <span>
-            <div>{assistantResponse}</div>
+            <div dangerouslySetInnerHTML={{ __html: assistantResponse }} />
+            <br />
             {pdfLink ? (
               <div>
-                <a
-                  // href={`./bankereaze/${pdfName}`}
-                  href={`${pdfLink}`}
-
-                  onClick={(e) => {
-                    // const fileList = fs.readdirSync('./bankereaze');
-
-                    // console.log(fileList)
-                    // openPdfInMinimizedWindow(e, `./bankereaze/${pdfName}`)
-                    openPdfInMinimizedWindow(e, `${pdfLink}`)
-                  }
-                  }
-                // href={`./${pdfName}`}
-                // onClick={(e) => openPdfInMinimizedWindow(e, `./${pdfName}`)}
-                >
-                  {pdfName}
-                </a>
+                <table className="pdf-table">
+                  <thead>
+                    <tr>
+                      <th>Sr. Number</th>
+                      <th>PDF Name</th>
+                      <th>Page Number</th>
+                      <th>Score</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>1</td>
+                      <td>
+                        <a
+                          href={pdfLink[0]}
+                          onClick={(e) => {
+                            openPdfInMinimizedWindow(e, pdfLink[0]);
+                          }}
+                        >
+                          {pdfName[0]}
+                        </a>
+                      </td>
+                      <td>{pageNum[0]}</td>
+                      <td>{distance[0]}</td>
+                    </tr>
+                    <tr>
+                      <td>2</td>
+                      <td>
+                        <a
+                          href={pdfLink[1]}
+                          onClick={(e) => {
+                            openPdfInMinimizedWindow(e, pdfLink[1]);
+                          }}
+                        >
+                          {pdfName[1]}
+                        </a>
+                      </td>
+                      <td>{pageNum[1]}</td>
+                      <td>{distance[1]}</td>
+                    </tr>
+                    <tr>
+                      <td>3</td>
+                      <td>
+                        <a
+                          href={pdfLink[2]}
+                          onClick={(e) => {
+                            openPdfInMinimizedWindow(e, pdfLink[2]);
+                          }}
+                        >
+                          {pdfName[2]}
+                        </a>
+                      </td>
+                      <td>{pageNum[2]}</td>
+                      <td>{distance[2]}</td>
+                    </tr>
+                    <tr>
+                      <td>4</td>
+                      <td>
+                        <a
+                          href={pdfLink[3]}
+                          onClick={(e) => {
+                            openPdfInMinimizedWindow(e, pdfLink[3]);
+                          }}
+                        >
+                          {pdfName[3]}
+                        </a>
+                      </td>
+                      <td>{pageNum[3]}</td>
+                      <td>{distance[3]}</td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
             ) : null}
           </span>
@@ -239,7 +353,7 @@ const ChatUI = () => {
     }
   };
 
-  const handleNewChat = () => {
+  const handleNewChat = async () => {
     if (messages.length > 0) {
       if (activeChatIndex !== null) {
         const updatedHistory = [...chatHistory];
@@ -252,14 +366,27 @@ const ChatUI = () => {
         setChatHistory([...chatHistory, newChat]);
       }
     }
-
+    // const newChatCommand = { text: '/new', isUser: true };
+    // console.log('New chat created!');
+    // setMessages([...messages, newChatCommand]);
     setMessages([]);
     setActiveChatIndex(null);
+    setChatPlaceholder(placeholderText);
+    const response = await fetch('/get_response', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ user_input: '/new' })
+    });
+    const assistantMessages = await response.json();
+    scrollToBottom();
   };
 
   const handleChatHistoryClick = (index) => {
     setActiveChatIndex(index);
     setMessages(chatHistory[index].messages);
+    setChatPlaceholder('');
   };
 
   const handleDeleteChat = (index, event) => {
@@ -295,8 +422,9 @@ const ChatUI = () => {
   };
 
   const handleSuggestionClick = (suggestion) => {
-    setInputText(`/${suggestion}`);
+    setInputText(suggestion);
     setSuggestionsVisible(false);
+
   };
 
   return (
@@ -324,8 +452,10 @@ const ChatUI = () => {
           handleDeleteChat={handleDeleteChat}
         />
       )}
-      <img src="dataease-logo.png" alt="Logo" className="logo" />
-      <h2 className="titlee">RBI Regulatory compliance assistant</h2>
+      <div className="logo" >
+        Banker Eaze
+      </div>
+      <h2 className="titlee">Regulatory compliance assistant</h2>
 
       <div className={`sidebar ${isDarkMode ? 'dark-mode' : 'light-mode'}`}>
         <div className="sidebar-header">
@@ -356,9 +486,12 @@ const ChatUI = () => {
           </div>
         </div>
       </div>
-
+      <div className="bottom-left-section">
+        <p className="bottom-left-text">Product From</p>
+        <img src="dataease-logo.png" alt="Product Image" className="bottom-left-image" />
+      </div>
       <div className="user-profile-container">
-        <label className="mode-switch">
+        {/* <label className="mode-switch">
           <input
             type="checkbox"
             checked={isDarkMode}
@@ -368,7 +501,7 @@ const ChatUI = () => {
             <span className="mode-label light-label">Light</span>
             <span className="mode-label dark-label">Dark</span>
           </span>
-        </label>
+        </label> */}
         <button className="user-profile-button" type="button" onClick={toggleLogout}>
           <div className="user-profile-image">
             <img src={process.env.PUBLIC_URL + '/user-3-line.png'} alt="User Profile" />
@@ -395,6 +528,9 @@ const ChatUI = () => {
         </div>
         <hr className="divider" />
         <div className="chat-messages" ref={chatContainerRef}>
+          <div className={`chat-placeholder ${chatPlaceholder ? 'visible' : ''}`}>
+            {chatPlaceholder}
+          </div>
           {messages.map((message, index) => (
             <div
               key={index}
@@ -436,7 +572,22 @@ const ChatUI = () => {
             placeholder="Enter your query"
             className="input-box"
           />
-          {suggestionsVisible && (
+          <div className={`suggestions-container ${suggestionsVisible ? 'visible' : ''}`}>
+            {suggestionsVisible && (
+              <ul className="suggestions-list">
+                {suggestions.map((suggestion, index) => (
+                  <li
+                    key={index}
+                    className="suggestion-item"
+                    onClick={() => handleSuggestionClick(suggestion)}
+                  >
+                    {suggestion}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          {/* {suggestionsVisible && (
             <div className="suggestions">
               {suggestions.map((suggestion, index) => (
                 <div
@@ -448,7 +599,7 @@ const ChatUI = () => {
                 </div>
               ))}
             </div>
-          )}
+          )} */}
           <button onClick={handleSendMessage} className="send-button">
             <div className="send-button-image">
               <img src={process.env.PUBLIC_URL + '/paper-plane.png'} alt="User Profile" />
