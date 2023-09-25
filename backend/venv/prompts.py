@@ -8,7 +8,7 @@ Please answer the question strictly according to the context provided.
 AI Assistant:"""
 
 # ---- Template 2 ----
-rag_template = """Use the following pieces of context to answer the question at the end. Please use only the context to answer the question. Don't try to make up an answer.
+rag_template = """Use the following pieces of context to answer the question at the end. Please use only the context to answer the question. Don't try to make up an answer. Please output the answer in HTML.
 
 Context: {context}
 
@@ -34,22 +34,61 @@ Markdown table:
 # """
 
 # --Template 5 --
-checklist_template = """Please create a checklist based on the text below. Keep only the points that are in the checklist 
-For example
-text:
-1. Issuing cards with photographs of the cardholder.
-2. Issuing cards with PIN and signature laminated cards.
-3. Explicitly stating and explaining to the customer the full extent of the responsibility of the bank in case of 
-misuse of unsolicited cards.
-4. Reducing instances of fraudulent usage of credit cards through internal control systems and fraud prevention 
-committees/task forces.
-Checklist:
-1. Have you issued cards with photographs -[ ]
-2. Have you issued cards with PIN and signature laminated cards -[ ]
-3. Have you explicitly stated and explained to the customer the full extent of the responsibility of the bank in case of misuse of unsolicited cards - [ ]
-4. Have you setup internal control systems - [ ]
+# checklist_template = """Please create a checklist based on the text below. Keep only the points that are in the checklist. 
+# For example
+# text:
+# 1. Issuing cards with photographs of the cardholder.
+# 2. Issuing cards with PIN and signature laminated cards.
+# 3. Explicitly stating and explaining to the customer the full extent of the responsibility of the bank in case of 
+# misuse of unsolicited cards.
+# 4. Reducing instances of fraudulent usage of credit cards through internal control systems and fraud prevention 
+# committees/task forces.
+# Checklist:
+# 1. Have you issued cards with photographs -[ ]
+# 2. Have you issued cards with PIN and signature laminated cards -[ ]
+# 3. Have you explicitly stated and explained to the customer the full extent of the responsibility of the bank in case of misuse of unsolicited cards - [ ]
+# 4. Have you setup internal control systems - [ ]
+
+# text: {text}
+
+# Checklist:
+# """
+checklist_template = """Please create a checklist based on the text below. Keep only the points that are in the checklist. The checklist should be a HTML form.
 
 text: {text}
 
 Checklist:
+"""
+
+
+help_message = """Hi, I am BankerEaze &#129302;. These are some commands that you can use to control how I should respond to you.<br>
+<br>
+
+<h3> Switching the modes </h3>
+Following are the commands you can use to switch the modes:
+<ul>
+<li> <button>/search</button>: Enter into search mode </li>
+<li> <button>/chat</button>: Enter into chat mode</li>
+</ul>
+
+<h3> Helper commands </h3>
+Following are the commands you can use as helpers:
+<ul>
+<li> <button>/checklist</button>: Create a checklist out of your latest response </li>
+<li> <button>/new</button>: Start a new chat with search mode enabled by default </li>
+</ul>
+
+<h3> Topic commands </h3>
+While you are in search mode you can refine your search if you know the topic you want to search for. This will give you better responses. <br>
+Following are the topics which you can type to enter into a refined search mode.
+<ul>
+<li> <button>@Accounting Standards</button> </li>
+<li> <button>@Credt card</button> </li>
+<li> <button>@Asset Liability Management</button> </li>
+<li> <button>@Derivatives</button> </li>
+<li> <button>@Disclosures</button> </li>
+<li> <button>@Financial statements</button> </li>
+<li> <button>@Repo Transactions</button> </li>
+</ul>
+
 """

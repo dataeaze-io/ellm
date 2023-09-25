@@ -47,7 +47,7 @@ class Retriever:
         # doc_names = [i.metadata['doc_name'] for i in relevant_docs]
         context = [i.page_content for i in relevant_docs]
         context = "\n".join(context)
-        return relevant_docs
+        return relevant_docs, D.tolist()      
 
     def retrieve_batches(self, queries: list = None, k: int = 4):
         query_vectors = self.emb_model.encode(queries)
