@@ -1,3 +1,4 @@
+import math
 import sys
 import os
 import pandas as pd
@@ -12,6 +13,7 @@ import uuid
 import fitz
 from rich import print
 from flask import Flask, redirect, url_for, session, jsonify, request
+from flask_session import Session
 from datetime import timedelta
 import requests
 
@@ -19,7 +21,7 @@ import requests
 import config as cfg
 from model import get_model, get_tokenizer, get_llm
 from retriever import Retriever, vectordb, global_retriever, accounting_retriever, creditcard_retriever, asset_retriever, fin_retriever
-from prompts import rag_template, template, markdown_template, checklist_template
+from prompts import rag_template, template, markdown_template, checklist_template, help_message
 
 # Langchain imports
 from langchain import LLMChain
@@ -44,6 +46,9 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 
 app = Flask(__name__)
+app.config["SESSION_PERMANENT"] = False
+app.config["SESSION_TYPE"] = "filesystem"
+Session(app)
 app.secret_key = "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k8B"
 oauth = OAuth(app)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
@@ -62,7 +67,7 @@ qa = ConversationalRetrievalChain.from_llm(llm,
                                            vectordb.as_retriever(
                                                search_kwargs={"k": 5},
                                                return_source_documents=cfg.RETURN_SOURCE_DOCUMENTS
-                                               )
+                                               ),
                                                )
 print("llm " + cfg.MODEL_API + "::" + cfg.MODEL_PATH + " " + "loaded")
 
@@ -103,12 +108,14 @@ def get_response():
         user_input, session["mode"], session["history"]
     )
 
-    if len(assistant_response) == 3:
+    if len(assistant_response) == 5:
         a = jsonify(
             {
                 "asstresponse": assistant_response[0],
                 "pdf_link": assistant_response[1],
                 "pdf_name": assistant_response[2],
+                "page_num": assistant_response[3],
+                "distance": assistant_response[4]
             }
         )
         b = {"query": user_input,
@@ -166,8 +173,7 @@ def switch_mode_and_respond(user_input, mode, history):
         return "You have started a new chat with search mode"
 
     elif user_input == "/help":
-        tex = """1. **/search**: Enter in search mode\n2. <br /> **/chat**: Enter in chat mode\n3. **/checklist**: Get a checklist for your recent response\n4. **/new**: Clear history and start a new chat\n\n"""
-        return tex
+        return help_message
 
     elif user_input == "@Accounting Standards":
         session["topic"] = "Accounting Standards"
@@ -198,7 +204,6 @@ def switch_mode_and_respond(user_input, mode, history):
         return tex
     else:
         res = eval("mode_" + mode)(user_input, history)
-        print(f"Responded using {mode}")
         return res
 
 # --------------- Chat mode --------------------------
@@ -226,15 +231,17 @@ def mode_search(user_input, history, *args, **kwargs):
         ret = global_retriever
 
     ret_start = time.perf_counter()
-    session["ret_response"] = [dict(i) for i in ret.retrieve(user_input)]
-    print(session["ret_response"])
+    ret_res = ret.retrieve(user_input)
+    session["distances"] = ["{:.0%}".format(1 / math.exp(i)) for i in ret_res[1][0]]
+    print(f'These are the distances{ret_res[1][0]}')
+    session["ret_response"] = [dict(i) for i in ret_res[0]]
     ret_end = time.perf_counter()
     ret_total_time = ret_end - ret_start
     print(f"Total time for retrieval is {ret_total_time}")
 
-    session["texts"] = [i["page_content"] for i in session["ret_response"]]
-    session["context"] = "\n".join(session["texts"])
-    session["page_nums"] = [i["metadata"]["page_num"] for i in session["ret_response"]]
+    session['texts'] = [i["page_content"] for i in session["ret_response"]]
+    session["context"] = "\n".join(session['texts'])
+    session["page_nums"] = [i["metadata"]["page_num"] + 1  for i in session["ret_response"]]
     session["doc_names_temp"] = [i["metadata"]["doc_name"] for i in session["ret_response"]]
     session["doc_paths"] = [os.path.join(pdf_folder_path, i + ".pdf") for i in session["doc_names_temp"]]
     session["doc_names"] = [doc_links[int(i)]["doc_name"] for i in session["doc_names_temp"]]
@@ -248,42 +255,77 @@ def mode_search(user_input, history, *args, **kwargs):
     llm_end = time.perf_counter()
     llm_total = llm_end - llm_start
     print(f"Total time for generation is {llm_total}")
-    print(type(session["llm_response"]["text"]))
 
     session["history"] = [(user_input, session["llm_response"]["text"])]
-        
     if session["topic"] == "global":
-        save_path = f"/home/atharva_inamdar/bankereaze/backend/venv/tmp/{session['doc_names_temp'][0]}.pdf" 
-        shutil.copyfile(session['doc_paths'][0], save_path)
+        save_paths = [f"/home/atharva_inamdar/bankereaze/backend/venv/tmp/{i}.pdf" for i in session['doc_names_temp']]
+        save_path = f"/home/atharva_inamdar/bankereaze/backend/venv/tmp/{session['doc_names_temp'][0]}.pdf"
+        for i, j in zip(session['doc_paths'], save_paths):
+            shutil.copyfile(i, j)
+        # shutil.copyfile(session['doc_paths'][0], save_path)
+        session['pdf_url'] = [f"http://bankereaze.chat:8000/tmp/{i}.pdf#page={j}" for i,j in zip(session['doc_names_temp'], session['page_nums'])]
+        # return (session["llm_response"]["text"],
+        #         f"http://bankereaze.chat:8000/tmp/{session['doc_names_temp'][0]}.pdf#page={session['page_nums'][0]}",
+        #         session["doc_names"],
+        #         session["page_nums"],
+        #         session["distances"]
+        #         )
         return (session["llm_response"]["text"],
-                f"http://bankereaze.chat:8000/tmp/{session['doc_names_temp'][0]}.pdf#page={session['page_nums'][0]+1}",
-                session["doc_names"][0])
-
+                session['pdf_url'],
+                session["doc_names"],
+                session["page_nums"],
+                session["distances"]
+                )
     else:
-        session["input_pdf_name"] = session["doc_paths"][0]
-        session["output_pdf_filename"] = f"output_{str(uuid.uuid4())}.pdf"
+        # session["input_pdf_name"] = session["doc_paths"][0]
+        # session["output_pdf_filename"] = f"output_{str(uuid.uuid4())}.pdf"
+        # tmp_folder = "/home/atharva_inamdar/bankereaze/backend/venv/tmp"
+        # session["pdf_url"] = f"http://bankereaze.chat:8000/tmp/{session['output_pdf_filename']}#page={session['page_nums'][0]}"
+        # session["pdf_path"] = os.path.join(tmp_folder, session["output_pdf_filename"])
+        # session["text_instances"] = [ list(i["metadata"]["coordinates"]) for i in session["ret_response"] ]
+        # print(session["text_instances"])
+        # pdf_start = time.perf_counter()
+        # session["save_path"] = highlight_chunk(
+        #     session["text_instances"][0],
+        #     session["input_pdf_name"],
+        #     session["pdf_path"],
+        #     session["page_nums"][0] - 1,
+        # )
+        # pdf_end = time.perf_counter()
+        # pdf_total = pdf_end - pdf_start
+        # print(f"Total time for highlighting is {pdf_total}")
+        # return (
+        #     session["llm_response"]["text"],
+        #     session["pdf_url"],
+        #     session["doc_names"],
+        #     session['page_nums'],
+        #     session["distances"]
+        # )
+        session["input_pdf_names"] = session["doc_paths"]
+        session["output_pdf_filenames"] = [f"output_{str(uuid.uuid4())}.pdf" for _ in range(len(session["input_pdf_names"]))]
         tmp_folder = "/home/atharva_inamdar/bankereaze/backend/venv/tmp"
-        session["pdf_url"] = f"http://bankereaze.chat:8000/tmp/{session['output_pdf_filename']}#page={session['page_nums'][0]+1}"
-        session["pdf_path"] = os.path.join(tmp_folder, session["output_pdf_filename"])
+        session["pdf_url"] = [f"http://bankereaze.chat:8000/tmp/{i}#page={j}" for i,j in zip(session['output_pdf_filenames'], session['page_nums'])]
+        session["pdf_paths"] = [os.path.join(tmp_folder, i) for i in session["output_pdf_filenames"]]
         session["text_instances"] = [ list(i["metadata"]["coordinates"]) for i in session["ret_response"] ]
 
         pdf_start = time.perf_counter()
-        session["save_path"] = highlight_chunk(
-            session["text_instances"],
-            session["input_pdf_name"],
-            session["pdf_path"],
-            session["page_nums"][0],
-        )
+        for i in range(len(session["input_pdf_names"])):
+            highlight_chunk(
+                session["text_instances"][i],
+                session["input_pdf_names"][i],
+                session["pdf_paths"][i],
+                session["page_nums"][i] - 1,
+            )
         pdf_end = time.perf_counter()
         pdf_total = pdf_end - pdf_start
         print(f"Total time for highlighting is {pdf_total}")
-
         return (
             session["llm_response"]["text"],
             session["pdf_url"],
-            session["doc_names"][0],
+            session["doc_names"],
+            session['page_nums'],
+            session["distances"]
         )
-
 
 # --------------- Checklist feature --------------------------
 
@@ -308,65 +350,69 @@ def highlight_chunk(text_instances, pdf_path, save_path, page_number):
     return save_path
 
 
-
-
 app.after_request(allow_cors)
 
-oauth = OAuth(app)
-google = oauth.register(
-    name="google",
-    client_id="209037928861-4knb0krv7s079lj3n48nohclctq7mnrn.apps.googleusercontent.com",
-    client_secret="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",
-    access_token_url="https://accounts.google.com/o/oauth2/token",
-    access_token_params=None,
-    authorize_url="https://accounts.google.com/o/oauth2/auth",
-    authorize_params=None,
-    redirect_uri="http://bankereaze.chat/authorize",
-    api_base_url="https://www.googleapis.com/oauth2/v1/",
-    userinfo_endpoint="https://openidconnect.googleapis.com/v1/userinfo",  # This is only needed if using openId to fetch user info
-    client_kwargs={"scope": "openid email profile"},
-    jwks_uri="https://www.googleapis.com/oauth2/v3/certs",
-)
+# oauth = OAuth(app)
+# google = oauth.register(
+#     name="google",
+#     client_id="209037928861-4knb0krv7s079lj3n48nohclctq7mnrn.apps.googleusercontent.com",
+#     client_secret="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",
+#     access_token_url="https://accounts.google.com/o/oauth2/token",
+#     access_token_params=None,
+#     authorize_url="https://accounts.google.com/o/oauth2/auth",
+#     authorize_params=None,
+#     redirect_uri="http://bankereaze.chat/authorize",
+#     api_base_url="https://www.googleapis.com/oauth2/v1/",
+#     userinfo_endpoint="https://openidconnect.googleapis.com/v1/userinfo",  # This is only needed if using openId to fetch user info
+#     client_kwargs={"scope": "openid email profile"},
+#     jwks_uri="https://www.googleapis.com/oauth2/v3/certs",
+# )
 
+# @app.route("/")
+# @login_required
+# def hello_world():
+#     email = dict(session)["profile"]["email"]
+#     return f"Hello, you are logge in as {email}!"
 
-@app.route("/")
-@login_required
-def hello_world():
-    email = dict(session)["profile"]["email"]
-    return f"Hello, you are logge in as {email}!"
+# @app.route("/login", methods=["GET", "POST"])
+# def login():
+#     app.config["SESSION_COOKIE_NAME"] = "google-login-session"
+#     app.config["SESSION_PERMANENT"] = True
+#     google = oauth.create_client("google")  # create the google oauth client
+#     redirect_uri = url_for("authorize", _external=True)
+#     return google.authorize_redirect(redirect_uri)
 
+# @app.route("/authorize")
+# def authorize():
+#     google = oauth.create_client("google")  # create the google oauth client
+#     token = (
+#         google.authorize_access_token()
+#     )  # Access token from google (needed to get user info)
+#     resp = google.get("userinfo")  # userinfo contains stuff u specificed in the scrope
+#     user_info = resp.json()
+#     user = oauth.google.userinfo()  # uses openid endpoint to fetch user info
+#     # Here you use the profile/user data that you got and query your database find/register the user
+#     # and set ur own data in the session not the profile from google
+#     session["profile"] = user_info
+#     session["authenticated"] = True
+#     session["token"] = "some-server-token"
+#     session.permanent = True  # make the session permanant so it keeps existing after broweser gets closed
+#     return redirect(f"http://bankereaze.chat:3000/chat")
 
-@app.route("/login", methods=["GET", "POST"])
-def login():
-    app.config["SESSION_COOKIE_NAME"] = "google-login-session"
-    app.config["SESSION_PERMANENT"] = True
-    google = oauth.create_client("google")  # create the google oauth client
-    redirect_uri = url_for("authorize", _external=True)
-    return google.authorize_redirect(redirect_uri)
+# authenticated_users = set()
 
+# @app.route('/check_authentication', methods=['GET'])
+# def check_authentication():
+#     # Check if the user is authenticated based on the session variable
+#     if session.get('authenticated'):
+#         return '', 200  # User is authenticated, return a 200 status code
+#     else:
+#         return '', 401  # User is not authenticated, return a 401 status code
 
-@app.route("/authorize")
-def authorize():
-    google = oauth.create_client("google")  # create the google oauth client
-    token = (
-        google.authorize_access_token()
-    )  # Access token from google (needed to get user info)
-    resp = google.get("userinfo")  # userinfo contains stuff u specificed in the scrope
-    user_info = resp.json()
-    user = oauth.google.userinfo()  # uses openid endpoint to fetch user info
-    # Here you use the profile/user data that you got and query your database find/register the user
-    # and set ur own data in the session not the profile from google
-    session["profile"] = user_info
-    session["authenticated"] = True
-    session["token"] = "some-server-token"
-    session.permanent = True  # make the session permanant so it keeps existing after broweser gets closed
-    return redirect(f"http://bankereaze.chat:3000/chat")
-
-
-@app.route("/logout")
-def logout():
-    session.clear()
-    return redirect(f"http://{external_ip}:3000")
+# @app.route("/logout")
+# def logout():
+#     session.clear()
+#     return redirect(f"http://{external_ip}:3000")
 
 
 # Store sign-up details in a CSV file
@@ -387,35 +433,35 @@ def authenticate_login(email, password):
         return False
 
 
-@app.route("/signup", methods=["POST"])
-def signup():
-    data = request.json
-    name = data["name"]
-    email = data["email"]
-    password = data["password"]
-    print(data)
-    store_signup_details(name, email, password)
+# @app.route("/signup", methods=["POST"])
+# def signup():
+#     data = request.json
+#     name = data["name"]
+#     email = data["email"]
+#     password = data["password"]
+#     print(data)
+#     store_signup_details(name, email, password)
 
-    return jsonify({"message": "Sign-up successful"})
+#     return jsonify({"message": "Sign-up successful"})
 
 
-@app.route("/logindb", methods=["POST"])
-def logindb():
-    data = request.json
-    email = data["email"]
-    password = data["password"]
-    print(data)
+# @app.route("/logindb", methods=["POST"])
+# def logindb():
+#     data = request.json
+#     email = data["email"]
+#     password = data["password"]
+#     print(data)
 
-    if authenticate_login(email, password):
-        print("sucess")
-        return jsonify({"message": "Login successful"})
-    else:
-        print("fail")
-        return jsonify({"message": "Invalid login credentials"})
+#     if authenticate_login(email, password):
+#         print("sucess")
+#         return jsonify({"message": "Login successful"})
+#     else:
+#         print("fail")
+#         return jsonify({"message": "Invalid login credentials"})
 
 
 if __name__ == "__main__":
-    app.config["SESSION_TYPE"] = "null"
+    app.config["SESSION_TYPE"] = "filesystem"
     # sess.init_app(app)
     app.debug = True
     app.run()
