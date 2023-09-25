@@ -7,8 +7,10 @@ MODEL_API = "ChatOpenAI"
 # ---------- model selection -----------
 MODEL_PATH = "gpt-3.5-turbo-16k"
 # MODEL_PATH = "meta-llama/Llama-2-7b-chat-hf"
-# SERVE_URL = 'https://mighty-maps-remain.loca.lt'
 
+# ---------- serve url selection -----------
+# SERVE_URL = 'https://mighty-maps-remain.loca.lt'
+SERVE_URL = "http://104.197.93.30:3010/"
 
 
 # ---------- API tokens ------------

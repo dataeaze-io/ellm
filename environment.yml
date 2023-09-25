@@ -24,5 +24,6 @@ dependencies:
     - pandas
     - vllm
     - text_generation
+    - Flask-Session
 
 prefix: /home/atharva_inamdar/mambaforge/envs/bot
