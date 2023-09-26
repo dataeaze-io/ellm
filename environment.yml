@@ -25,5 +25,5 @@ dependencies:
     - vllm
     - text_generation
     - Flask-Session
-
+    - mkdocs
 prefix: /home/atharva_inamdar/mambaforge/envs/bot
