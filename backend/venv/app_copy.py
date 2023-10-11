@@ -45,7 +45,7 @@ from authlib.integrations.flask_client import OAuth
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 
-app = Flask(__name__)
+app = Flask(__name__, static_folder="/home/atharva_inamdar/bankereaze/frontend/build", static_url_path="/")
 app.config["SESSION_PERMANENT"] = False
 app.config["SESSION_TYPE"] = "filesystem"
 Session(app)
@@ -82,6 +82,20 @@ print("Bot is ready")
 pdf_folder_path = "/home/atharva_inamdar/pdf"
 
 #---------------- API routes -----------------
+@app.route('/set_profile')
+def set_profile():
+    session["profile"] = "ayush"
+    return "Profile set to 'ayush'"
+
+@app.route('/chat')
+@login_required
+def chat_display():
+            
+            return app.send_static_file('index.html')
+
+@app.route('/')
+def index():
+    return app.send_static_file('index.html')
 
 @app.route("/get_response", methods=["GET", "POST"])
 def get_response():
@@ -352,52 +366,52 @@ def highlight_chunk(text_instances, pdf_path, save_path, page_number):
 
 app.after_request(allow_cors)
 
-# oauth = OAuth(app)
-# google = oauth.register(
-#     name="google",
-#     client_id="209037928861-4knb0krv7s079lj3n48nohclctq7mnrn.apps.googleusercontent.com",
-#     client_secret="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",
-#     access_token_url="https://accounts.google.com/o/oauth2/token",
-#     access_token_params=None,
-#     authorize_url="https://accounts.google.com/o/oauth2/auth",
-#     authorize_params=None,
-#     redirect_uri="http://bankereaze.chat/authorize",
-#     api_base_url="https://www.googleapis.com/oauth2/v1/",
-#     userinfo_endpoint="https://openidconnect.googleapis.com/v1/userinfo",  # This is only needed if using openId to fetch user info
-#     client_kwargs={"scope": "openid email profile"},
-#     jwks_uri="https://www.googleapis.com/oauth2/v3/certs",
-# )
+oauth = OAuth(app)
+google = oauth.register(
+    name="google",
+    client_id="209037928861-4knb0krv7s079lj3n48nohclctq7mnrn.apps.googleusercontent.com",
+    client_secret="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",
+    access_token_url="https://accounts.google.com/o/oauth2/token",
+    access_token_params=None,
+    authorize_url="https://accounts.google.com/o/oauth2/auth",
+    authorize_params=None,
+    redirect_uri="http://bankereaze.chat/authorize",
+    api_base_url="https://www.googleapis.com/oauth2/v1/",
+    userinfo_endpoint="https://openidconnect.googleapis.com/v1/userinfo",  # This is only needed if using openId to fetch user info
+    client_kwargs={"scope": "openid email profile"},
+    jwks_uri="https://www.googleapis.com/oauth2/v3/certs",
+)
 
-# @app.route("/")
-# @login_required
-# def hello_world():
-#     email = dict(session)["profile"]["email"]
-#     return f"Hello, you are logge in as {email}!"
+@app.route("/")
+@login_required
+def hello_world():
+    email = dict(session)["profile"]["email"]
+    return f"Hello, you are logge in as {email}!"
 
-# @app.route("/login", methods=["GET", "POST"])
-# def login():
-#     app.config["SESSION_COOKIE_NAME"] = "google-login-session"
-#     app.config["SESSION_PERMANENT"] = True
-#     google = oauth.create_client("google")  # create the google oauth client
-#     redirect_uri = url_for("authorize", _external=True)
-#     return google.authorize_redirect(redirect_uri)
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    app.config["SESSION_COOKIE_NAME"] = "google-login-session"
+    app.config["SESSION_PERMANENT"] = True
+    google = oauth.create_client("google")  # create the google oauth client
+    redirect_uri = url_for("authorize", _external=True)
+    return google.authorize_redirect(redirect_uri)
 
-# @app.route("/authorize")
-# def authorize():
-#     google = oauth.create_client("google")  # create the google oauth client
-#     token = (
-#         google.authorize_access_token()
-#     )  # Access token from google (needed to get user info)
-#     resp = google.get("userinfo")  # userinfo contains stuff u specificed in the scrope
-#     user_info = resp.json()
-#     user = oauth.google.userinfo()  # uses openid endpoint to fetch user info
-#     # Here you use the profile/user data that you got and query your database find/register the user
-#     # and set ur own data in the session not the profile from google
-#     session["profile"] = user_info
-#     session["authenticated"] = True
-#     session["token"] = "some-server-token"
-#     session.permanent = True  # make the session permanant so it keeps existing after broweser gets closed
-#     return redirect(f"http://bankereaze.chat:3000/chat")
+@app.route("/authorize")
+def authorize():
+    google = oauth.create_client("google")  # create the google oauth client
+    token = (
+        google.authorize_access_token()
+    )  # Access token from google (needed to get user info)
+    resp = google.get("userinfo")  # userinfo contains stuff u specificed in the scrope
+    user_info = resp.json()
+    user = oauth.google.userinfo()  # uses openid endpoint to fetch user info
+    # Here you use the profile/user data that you got and query your database find/register the user
+    # and set ur own data in the session not the profile from google
+    session["profile"] = user_info
+    session["authenticated"] = True
+    session["token"] = "some-server-token"
+    session.permanent = True  # make the session permanant so it keeps existing after broweser gets closed
+    return redirect(f"http://bankereaze.chat:5000/chat")
 
 # authenticated_users = set()
 
@@ -409,10 +423,10 @@ app.after_request(allow_cors)
 #     else:
 #         return '', 401  # User is not authenticated, return a 401 status code
 
-# @app.route("/logout")
-# def logout():
-#     session.clear()
-#     return redirect(f"http://{external_ip}:3000")
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(f"http://bankereaze.chat:5000")
 
 
 # Store sign-up details in a CSV file
@@ -463,5 +477,5 @@ def authenticate_login(email, password):
 if __name__ == "__main__":
     app.config["SESSION_TYPE"] = "filesystem"
     # sess.init_app(app)
-    app.debug = True
+    app.run(debug=True)
     app.run()

@@ -574,9 +574,11 @@ object-fit: cover;
   align-items: center;
   text-align: left;
   line-height: 1.5; 
-  padding: 20px; 
+  /* padding: 20px;  */
   font-size: 15px; 
   color: #5e5a5a; 
+  margin-left: 15px;
+  margin-top: -20px;
   
 }
 
