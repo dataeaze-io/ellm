@@ -409,8 +409,9 @@ const ChatUI = () => {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('userToken');
-    window.location.href = '/login';
+    //localStorage.removeItem('userToken');
+    console.log("button clicked")
+    window.location.href = '/logout';
   };
 
   const toggleLogout = () => {

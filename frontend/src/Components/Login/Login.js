@@ -30,11 +30,19 @@ const SignInPage = () => {
           <a className="signup-link" href="/register">Sign Up</a>
           <a className="reset-password-link" href="#resetpassword">Reset Password</a>
         </div>
-        {/* <button> */}
+        <div className="button-container">
+      <div className="submit-container">
         <a href="/chat" className="submit-button" onClick={handleLogin}>
           Submit
         </a>
-        {/* </button> */}
+      </div>
+      <div className="google-login-container">
+        <a href="/login" className="google-login-button">
+          <img src="/google_icon.png" alt="Google Icon" />
+        </a>
+      </div>
+    </div>
+       
 
       </div>
     </div>
