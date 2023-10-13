@@ -411,7 +411,7 @@ def authorize():
     session["authenticated"] = True
     session["token"] = "some-server-token"
     session.permanent = True  # make the session permanant so it keeps existing after broweser gets closed
-    return redirect(f"http://bankereaze.chat:5000/chat")
+    return redirect(f"http://bankereaze.chat/chat")
 
 # authenticated_users = set()
 
@@ -426,7 +426,7 @@ def authorize():
 @app.route("/logout")
 def logout():
     session.clear()
-    return redirect(f"http://bankereaze.chat:5000")
+    return redirect(f"http://bankereaze.chat")
 
 
 # Store sign-up details in a CSV file
