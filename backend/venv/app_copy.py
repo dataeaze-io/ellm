@@ -82,10 +82,7 @@ print("Bot is ready")
 pdf_folder_path = "/home/atharva_inamdar/pdf"
 
 #---------------- API routes -----------------
-@app.route('/set_profile')
-def set_profile():
-    session["profile"] = "ayush"
-    return "Profile set to 'ayush'"
+
 
 @app.route('/chat')
 @login_required
