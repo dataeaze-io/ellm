@@ -21,10 +21,10 @@ import requests
 import config as cfg
 from model import get_model, get_tokenizer, get_llm
 from retriever import Retriever, vectordb, global_retriever, accounting_retriever, creditcard_retriever, asset_retriever, fin_retriever
-from prompts import rag_template, template, markdown_template, checklist_template, help_message
+from prompts import rag_template, template, markdown_template, checklist_template, help_message, reference_template, changes_template
 
 # Langchain imports
-from langchain import LLMChain
+from langchain import LLMChain, SequentialChain
 from langchain.chains import RetrievalQA
 from langchain.embeddings import HuggingFaceEmbeddings
 from langchain.vectorstores import FAISS
@@ -156,6 +156,11 @@ def get_response():
         return a
 
 def switch_mode_and_respond(user_input, mode, history):
+
+    list_input = user_input.split()
+    user_input = list_input[0]
+    document = ' '.join(list_input[1:])
+
     if mode == user_input[1:]:
         res = f"You are already in {mode} mode"
         return res
@@ -173,6 +178,29 @@ def switch_mode_and_respond(user_input, mode, history):
     elif user_input == "/checklist":
         res = mode_checklist(history)
         return res
+
+    elif user_input == "/compliance":
+        res = mode_compliance(document)
+        message = res['message']
+        try:
+            text = res['text']
+        except:
+            pass
+        return message
+    
+    elif user_input == "/refereces":
+        try:
+            res = mode_refences(text)
+            return res
+        except:
+            return "No circular provided"
+    
+    elif user_input == "/changes":
+        try:
+            res = mode_changes(text)
+            return res
+        except:
+            return "No circular provided"
 
     elif user_input == "/new":
         session["history"] = []
@@ -360,6 +388,30 @@ def highlight_chunk(text_instances, pdf_path, save_path, page_number):
     doc.save(save_path, garbage=4, deflate=True, clean=True)
     return save_path
 
+# --------------- References feature --------------------------
+
+def mode_refences(pdf_path):
+    #context = fitz.open(pdf_path)
+    prompt = PromptTemplate(template=reference_template, input_variables=["text"])
+    llm_chain = LLMChain(llm=llm, prompt=prompt)
+    res = llm_chain.run(text = pdf_path)
+    return res
+
+
+# --------------- Changes feature --------------------------
+
+def mode_changes(pdf_path):
+    context = fitz.open(pdf_path)
+    first_prompt = PromptTemplate(template=reference_template, input_variables=["text"])
+    second_prompt = PromptTemplate(template=reference_template, input_variables=["text","references"])
+    first_chain = LLMChain(llm=llm, prompt=first_prompt, output_key="references")
+    second_chain = LLMChain(llm=llm, prompt=second_prompt, output_key="changes")
+    overall_chain = SequentialChain(chains=[first_chain, second_chain],
+    input_variables=["text"],
+    output_variables=["references", "changes"],
+    verbose=True)
+    res = llm_chain.run(text = pdf_path)
+    return res['changes']
 
 app.after_request(allow_cors)
 
