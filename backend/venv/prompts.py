@@ -59,7 +59,21 @@ text: {text}
 
 Checklist:
 """
+# References
+reference_template = """Read the following notifcation/circular and remember it and then answer the question below.
+## Context 
+{text} 
+## Question
+The current circular DOES NOT count as a reference document. Keeping that in mind, what are the circulars, regulations or Acts that are mentioned or referenced to in this circular?
+"""
 
+# Changes
+changes_template = """Read the following notifcation/circular and remember it and then use it to answer question below 
+## Context 
+{text} 
+{references} 
+## Question 
+What changes does this circular make to the circulars, regulations or Acts that are referrenced here. Make sure to mention the circular, regulaion or Act. If there are no changes to note, mention that."""
 
 help_message = """Hi, I am BankerEaze &#129302;. These are some commands that you can use to control how I should respond to you.<br>
 <br>
