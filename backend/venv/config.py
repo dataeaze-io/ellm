@@ -19,15 +19,15 @@ HF_TOKEN = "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"
 
 
 # ---------- vector database paths ----------
-DB_FAISS_PATH = "/home/atharva_inamdar/vectorstore/db_500_50"
-FAISS_INDEX_PATH = "/home/atharva_inamdar/faiss_index_12000"
-CUSTOM_ACC_PATH = "/home/atharva_inamdar/custom_index/Accounting Standard"
-CUSTOM_ASSET_PATH = "/home/atharva_inamdar/custom_index/Asset Liability Management"
-CUSTOM_CREDIT_PATH = "/home/atharva_inamdar/custom_index/Credit card"
-CUSTOM_DER_PATH = "/home/atharva_inamdar/custom_index/Derivatives"
-CUSTOM_DIS_PATH = "/home/atharva_inamdar/custom_index/Disclosures"
-CUSTOM_FIN_PATH = "/home/atharva_inamdar/custom_index/Financial statements"
-CUSTOM_REP_PATH = "/home/atharva_inamdar/custom_index/Repo Transactions"
+DB_FAISS_PATH = "/home/atharvainamdar/vectorstore/db_500_50"
+FAISS_INDEX_PATH = "/home/atharvainamdar/faiss_index_12000"
+CUSTOM_ACC_PATH = "/home/atharvainamdar/custom_index/Accounting Standard"
+CUSTOM_ASSET_PATH = "/home/atharvainamdar/custom_index/Asset Liability Management"
+CUSTOM_CREDIT_PATH = "/home/atharvainamdar/custom_index/Credit card"
+CUSTOM_DER_PATH = "/home/atharvainamdar/custom_index/Derivatives"
+CUSTOM_DIS_PATH = "/home/atharvainamdar/custom_index/Disclosures"
+CUSTOM_FIN_PATH = "/home/atharvainamdar/custom_index/Financial statements"
+CUSTOM_REP_PATH = "/home/atharvainamdar/custom_index/Repo Transactions"
 
 # ----------- Vector database ----------
 DATA_PATH = "data/"
