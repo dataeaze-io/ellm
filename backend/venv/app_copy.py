@@ -24,8 +24,8 @@ from retriever import Retriever, vectordb, global_retriever, accounting_retrieve
 from prompts import rag_template, template, markdown_template, checklist_template, help_message, reference_template, changes_template
 
 # Langchain imports
-from langchain import LLMChain, SequentialChain
-from langchain.chains import RetrievalQA
+from langchain import LLMChain
+from langchain.chains import RetrievalQA, SequentialChain
 from langchain.embeddings import HuggingFaceEmbeddings
 from langchain.vectorstores import FAISS
 from langchain.chains.qa_with_sources import load_qa_with_sources_chain
@@ -45,7 +45,7 @@ from authlib.integrations.flask_client import OAuth
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 
-app = Flask(__name__, static_folder="/home/atharva_inamdar/bankereaze/frontend/build", static_url_path="/")
+app = Flask(__name__, static_folder="/home/atharvainamdar/bankereaze/frontend/build", static_url_path="/")
 app.config["SESSION_PERMANENT"] = False
 app.config["SESSION_TYPE"] = "filesystem"
 Session(app)
@@ -79,13 +79,13 @@ print("Document mapping loaded")
 print("Bot is ready")
 
 # Documents folder
-pdf_folder_path = "/home/atharva_inamdar/pdf"
+pdf_folder_path = "/home/atharvainamdar/pdf"
 
 #---------------- API routes -----------------
 
 
 @app.route('/chat')
-@login_required
+# @login_required
 def chat_display():
             
             return app.send_static_file('index.html')
@@ -138,9 +138,9 @@ def get_response():
             "model": cfg.MODEL_API + "::" + cfg.MODEL_PATH,
             "topic": session['topic']
              }
-        with open('/home/atharva_inamdar/bankereaze/backend/venv/responses.txt', mode = 'a') as f:
-            b = json.dumps(b)
-            f.write(b + "\n")
+        # with open('/home/atharvainamdar/bankereaze/backend/venv/responses.txt', mode = 'a') as f:
+        #     b = json.dumps(b)
+        #     f.write(b + "\n")
         return a
     else:
         a = jsonify({"asstresponse": assistant_response})
@@ -150,9 +150,9 @@ def get_response():
              "model": cfg.MODEL_API + "::" + cfg.MODEL_PATH,
              "topic": session['topic']
              }
-        with open('/home/atharva_inamdar/bankereaze/backend/venv/responses.txt', mode = 'a') as f:
-            b = json.dumps(b)
-            f.write(b + "\n")
+        # with open('/home/atharvainamdar/bankereaze/backend/venv/responses.txt', mode = 'a') as f:
+        #     b = json.dumps(b)
+        #     f.write(b + "\n")
         return a
 
 def switch_mode_and_respond(user_input, mode, history):
@@ -183,24 +183,25 @@ def switch_mode_and_respond(user_input, mode, history):
         res = mode_compliance(document)
         message = res['message']
         try:
-            text = res['text']
+            session['context_document'] = res['text']
+            session['selected_document'] = document
         except:
             pass
         return message
     
-    elif user_input == "/refereces":
-        try:
-            res = mode_refences(text)
-            return res
-        except:
-            return "No circular provided"
+    elif user_input == "/references":
+
+        provided_context = session.get('context_document', None)
+        res = mode_refences(provided_context)
+        return res
+        
     
     elif user_input == "/changes":
-        try:
-            res = mode_changes(text)
-            return res
-        except:
-            return "No circular provided"
+        
+        provided_context = session.get('context_document', None)
+        res = mode_changes(provided_context)
+        return res
+
 
     elif user_input == "/new":
         session["history"] = []
@@ -297,12 +298,12 @@ def mode_search(user_input, history, *args, **kwargs):
 
     session["history"] = [(user_input, session["llm_response"]["text"])]
     if session["topic"] == "global":
-        save_paths = [f"/home/atharva_inamdar/bankereaze/backend/venv/tmp/{i}.pdf" for i in session['doc_names_temp']]
-        save_path = f"/home/atharva_inamdar/bankereaze/backend/venv/tmp/{session['doc_names_temp'][0]}.pdf"
+        save_paths = [f"/home/atharvainamdar/bankereaze/backend/venv/tmp/{i}.pdf" for i in session['doc_names_temp']]
+        save_path = f"/home/atharvainamdar/bankereaze/backend/venv/tmp/{session['doc_names_temp'][0]}.pdf"
         for i, j in zip(session['doc_paths'], save_paths):
             shutil.copyfile(i, j)
         # shutil.copyfile(session['doc_paths'][0], save_path)
-        session['pdf_url'] = [f"http://bankereaze.chat:8000/tmp/{i}.pdf#page={j}" for i,j in zip(session['doc_names_temp'], session['page_nums'])]
+        session['pdf_url'] = [f"http://34.121.205.19:8000/tmp/{i}.pdf#page={j}" for i,j in zip(session['doc_names_temp'], session['page_nums'])]
         # return (session["llm_response"]["text"],
         #         f"http://bankereaze.chat:8000/tmp/{session['doc_names_temp'][0]}.pdf#page={session['page_nums'][0]}",
         #         session["doc_names"],
@@ -318,7 +319,7 @@ def mode_search(user_input, history, *args, **kwargs):
     else:
         # session["input_pdf_name"] = session["doc_paths"][0]
         # session["output_pdf_filename"] = f"output_{str(uuid.uuid4())}.pdf"
-        # tmp_folder = "/home/atharva_inamdar/bankereaze/backend/venv/tmp"
+        # tmp_folder = "/home/atharvainamdar/bankereaze/backend/venv/tmp"
         # session["pdf_url"] = f"http://bankereaze.chat:8000/tmp/{session['output_pdf_filename']}#page={session['page_nums'][0]}"
         # session["pdf_path"] = os.path.join(tmp_folder, session["output_pdf_filename"])
         # session["text_instances"] = [ list(i["metadata"]["coordinates"]) for i in session["ret_response"] ]
@@ -342,8 +343,8 @@ def mode_search(user_input, history, *args, **kwargs):
         # )
         session["input_pdf_names"] = session["doc_paths"]
         session["output_pdf_filenames"] = [f"output_{str(uuid.uuid4())}.pdf" for _ in range(len(session["input_pdf_names"]))]
-        tmp_folder = "/home/atharva_inamdar/bankereaze/backend/venv/tmp"
-        session["pdf_url"] = [f"http://bankereaze.chat:8000/tmp/{i}#page={j}" for i,j in zip(session['output_pdf_filenames'], session['page_nums'])]
+        tmp_folder = "/home/atharvainamdar/bankereaze/backend/venv/tmp"
+        session["pdf_url"] = [f"http://34.121.205.19:8000/tmp/{i}#page={j}" for i,j in zip(session['output_pdf_filenames'], session['page_nums'])]
         session["pdf_paths"] = [os.path.join(tmp_folder, i) for i in session["output_pdf_filenames"]]
         session["text_instances"] = [ list(i["metadata"]["coordinates"]) for i in session["ret_response"] ]
 
@@ -388,30 +389,53 @@ def highlight_chunk(text_instances, pdf_path, save_path, page_number):
     doc.save(save_path, garbage=4, deflate=True, clean=True)
     return save_path
 
+# --------------- Compliance feature --------------------------
+
+def mode_compliance(pdf_path):
+    file_dict = {}
+    if pdf_path:
+        try:
+            with open(pdf_path, 'r') as file:
+                text = file.read()
+            file_dict['message'] = f"selected circular{pdf_path}"
+            file_dict['text'] = text
+        except:
+            file_dict['message'] = "Circular does not exist"
+    else:
+        file_dict["message"] = "Please pass a circular "
+        return file_dict
+    return file_dict
+
 # --------------- References feature --------------------------
 
-def mode_refences(pdf_path):
+def mode_refences(context):
+    if context is None:
+        return "Error: No context provided."
     #context = fitz.open(pdf_path)
     prompt = PromptTemplate(template=reference_template, input_variables=["text"])
     llm_chain = LLMChain(llm=llm, prompt=prompt)
-    res = llm_chain.run(text = pdf_path)
-    return res
+    res = llm_chain.run(text = context)
+    selected_document = session.get('selected_document', None)
+    return f"Circular {selected_document} \n {res}" 
 
 
 # --------------- Changes feature --------------------------
 
-def mode_changes(pdf_path):
-    context = fitz.open(pdf_path)
+def mode_changes(context):
+    if context is None:
+        return "Error: No context provided."
+    #context = fitz.open(pdf_path)
     first_prompt = PromptTemplate(template=reference_template, input_variables=["text"])
-    second_prompt = PromptTemplate(template=reference_template, input_variables=["text","references"])
+    second_prompt = PromptTemplate(template=changes_template, input_variables=["text","references"])
     first_chain = LLMChain(llm=llm, prompt=first_prompt, output_key="references")
     second_chain = LLMChain(llm=llm, prompt=second_prompt, output_key="changes")
     overall_chain = SequentialChain(chains=[first_chain, second_chain],
     input_variables=["text"],
     output_variables=["references", "changes"],
     verbose=True)
-    res = llm_chain.run(text = pdf_path)
-    return res['changes']
+    res = overall_chain({'text':context})
+    selected_document = session.get('selected_document', None)
+    return f"Circular {selected_document} \n {res['changes']}" 
 
 app.after_request(allow_cors)
 
