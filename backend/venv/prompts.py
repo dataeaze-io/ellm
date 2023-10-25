@@ -75,6 +75,12 @@ changes_template = """Read the following notifcation/circular and remember it an
 ## Question 
 What changes does this circular make to the circulars, regulations or Acts that are referrenced here. Make sure to mention the circular, regulaion or Act. If there are no changes to note, mention that."""
 
+# Relevance prompt
+relevance_template = """
+   The following text is a notification from SEBI(Securities and Exchange Board of India). Could you read it and tell me who it is addressed to in bullet points?
+   Here is the notification: {text}  
+"""
+
 help_message = """Hi, I am BankerEaze &#129302;. These are some commands that you can use to control how I should respond to you.<br>
 <br>
 
