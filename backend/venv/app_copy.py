@@ -16,6 +16,13 @@ from flask import Flask, redirect, url_for, session, jsonify, request
 from flask_session import Session
 from datetime import timedelta
 import requests
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy import Column, Integer, String, JSON,create_engine,Index
+from sqlalchemy.sql import func
+from sqlalchemy.dialects.postgresql import JSONB
+
+
 
 # Local imports
 import config as cfg
@@ -53,6 +60,12 @@ app.secret_key = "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k8B"
 oauth = OAuth(app)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
+#------------------ database declarations-----------------
+engine = create_engine(f'{cfg.DB_URL}/{cfg.Table_name}')
+print(f'{cfg.DB_URL}/{cfg.Table_name}')
+Session = sessionmaker(bind=engine)
+Base = declarative_base()
+
 def allow_cors(response):
     response.headers["Access-Control-Allow-Origin"] = "*"
     response.headers[
@@ -81,9 +94,21 @@ print("Bot is ready")
 # Documents folder
 pdf_folder_path = "/home/atharva_inamdar/pdf"
 
+#----------DB class-------------
+
+class Chat(Base):
+
+    __tablename__ = 'chat_table'
+    
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    username = Column(String)
+    message = Column(JSONB)
+    chatname= Column(String)
+    __table_args__ = (Index('idx_chat_table_username', username),)
+
 #---------------- API routes -----------------
 
-
+#---------------frontend api--------------
 @app.route('/chat')
 @login_required
 def chat_display():
@@ -93,6 +118,127 @@ def chat_display():
 @app.route('/')
 def index():
     return app.send_static_file('index.html')
+
+#-----------backend api--------------
+@app.route('/save_chat', methods=['POST'])
+def save_chat():
+  try:
+    data = request.get_json(force=True) # Validate JSON
+  except:
+    return jsonify({"error": "Invalid JSON format"}), 400
+
+  # Get username from session
+  username = session.get('profile', {}).get('email')
+  session_db = Session()
+  try:
+    user_msg = data['chat'][0]['text']
+    words = user_msg.split(' ')
+    chatname = ' '.join(words[:5])
+    # Convert JSON object to string to store 
+    message = json.dumps(data)
+    chat = Chat(username=username, message=message, chatname=chatname)
+
+    session_db.add(chat)
+    session_db.commit()
+    
+    return jsonify({'message': 'Chat saved successfully'}), 200
+  
+  except Exception as e:
+    print(e) 
+    session_db.rollback()
+    return jsonify({"error": str(e)}), 500
+  finally:
+            # Close the session to release resources
+            session_db.close()
+
+@app.route('/get_chatnames', methods=['GET'])
+def get_firstnames():
+    try:
+        # Get username from the query parameter
+        username = session.get('profile', {}).get('email')
+        print(username)
+        # Ensure that a username is provided in the query parameter
+        if username is None:
+            return jsonify({"error": "Username is missing in the query parameter"}), 400
+
+        # Create a new session for this request
+        print("creating session ")
+        session_db = Session()
+
+        try:
+            # Query the database to retrieve firstnames in descending order of id
+            print("fetching ")
+            firstnames = session_db.query(Chat.chatname).filter(Chat.username == username).order_by(Chat.id.desc()).all()
+            print("done ")
+            # Extract the firstname values from the result
+            
+            firstname_list = [{"name": firstname[0]} for firstname in firstnames]
+
+            return jsonify({'firstnames': firstname_list}), 200
+
+        except Exception as e:
+            print(e) 
+            # Handle exceptions and close the session
+            return jsonify({"error": str(e)}), 500
+
+        finally:
+            # Close the session to release resources
+            session_db.close()
+
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+@app.route('/get_messages', methods=['GET'])
+def get_messages():
+    try:
+        # Get username from the session
+        username = session.get('profile', {}).get('email')
+        print(username)
+        # Get chatname from the frontend (sent in the query parameter)
+        chatname = session.get('chatname')
+        print(chatname)
+        # Ensure that a chatname is provided in the query parameter
+        if chatname is None:
+            return jsonify({"error": "Firstname is missing in the query parameter"}), 400
+
+        # Create a new session for this request
+        session_db = Session()
+
+        try:
+            # Query the database to retrieve messages based on firstname and username
+            results = session_db.query(Chat.message).filter(Chat.chatname == chatname, Chat.username == username).all()
+            
+            messages = [json.loads(msg[0]) for msg in results]
+            print(messages)
+            return jsonify({'messages': messages}), 200
+        except Exception as e:
+            # Handle exceptions and close the session
+            return jsonify({"error": str(e)}), 500
+
+        finally:
+            # Close the session to release resources
+            session_db.close()
+
+    except Exception as e:
+        print(e)
+        return jsonify({"error": str(e)}), 500
+
+@app.route('/get_chatnames_api', methods=['POST'])
+def get_chat_messages():
+    try:
+        data = request.get_json()  # Get JSON data from the request body
+        chat_name = data.get('chatName')  # Get the 'chatName' property from the JSON data
+       
+        # Set session variable 'chatname' with the received chat_name
+        session['chatname'] = chat_name
+        
+        
+        return jsonify({'message': 'Chat name received and session variable set successfully'}), 200
+    
+    except Exception as e:
+        print(e)
+        return jsonify({'error': 'Failed to process the request'}), 500
+
 
 @app.route("/get_response", methods=["GET", "POST"])
 def get_response():
