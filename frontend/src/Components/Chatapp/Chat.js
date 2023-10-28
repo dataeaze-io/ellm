@@ -16,6 +16,7 @@ const ChatUI = () => {
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [isMobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [suggestions, setSuggestions] = useState([]);
+  const [responseData, setResponseData] = useState(null);
   const [suggestionsVisible, setSuggestionsVisible] = useState(false);
   const [allSuggestions, setAllSuggestions] = useState([
     '/search',
@@ -354,38 +355,113 @@ const ChatUI = () => {
   };
 
   const handleNewChat = async () => {
-    if (messages.length > 0) {
-      if (activeChatIndex !== null) {
-        const updatedHistory = [...chatHistory];
-        updatedHistory[activeChatIndex].messages = messages;
-        setChatHistory(updatedHistory);
-      } else {
-        const firstUserMessage = messages.find((message) => message.isUser);
-        const chatName = firstUserMessage.text.split(' ').slice(0, 5).join(' ');
-        const newChat = { name: chatName, messages: messages };
-        setChatHistory([...chatHistory, newChat]);
+    try {
+      if (messages.length > 0) {
+        if (activeChatIndex !== null) {
+          const updatedHistory = [...chatHistory];
+          updatedHistory[activeChatIndex].messages = messages;
+          setChatHistory(updatedHistory);
+        } else {
+          const firstUserMessage = messages.find((message) => message.isUser);
+          const chatName = firstUserMessage.text.split(' ').slice(0, 5).join(' ');
+          const newChat = { name: chatName, messages: messages };
+          setChatHistory([...chatHistory, newChat]);
+        }
+  
+        setMessages([]);
+        setActiveChatIndex(null);
+  
+        // Call the save_chat API to save the chat data
+        const saveChatResponse = await fetch('/save_chat', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ chat: messages }),
+        });
+  
+        // Handle the response from the API if needed
+  
+        setChatPlaceholder(placeholderText);
+  
+        // Call the get_response API to initiate a new chat session
+        const getResponse = await fetch('/get_response', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ user_input: '/new' }),
+        });
+  
+        const assistantMessages = await getResponse.json();
+  
+        // Handle the response from the get_response API if needed
       }
+    } catch (error) {
+      // Handle errors here
+      console.error('Error in handleNewChat:', error);
     }
-    // const newChatCommand = { text: '/new', isUser: true };
-    // console.log('New chat created!');
-    // setMessages([...messages, newChatCommand]);
-    setMessages([]);
-    setActiveChatIndex(null);
-    setChatPlaceholder(placeholderText);
-    const response = await fetch('/get_response', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ user_input: '/new' })
-    });
-    const assistantMessages = await response.json();
-    scrollToBottom();
   };
 
-  const handleChatHistoryClick = (index) => {
+  useEffect(() => {
+    const apiUrl = '/get_chatnames'; 
+    fetch(apiUrl)
+      .then((response) => response.json())
+      .then((data) => {
+        
+        if (Array.isArray(data.firstnames)) {
+        
+          setChatHistory(data.firstnames);
+          console.log(setChatHistory);
+        } else {
+          console.error('Invalid data format received from the API');
+        }
+      })
+      .catch((error) => {
+        console.error('Error fetching chat names:', error);
+      });
+  }, []);
+  
+ 
+  const handleChatHistoryClick = async (index) => {
     setActiveChatIndex(index);
-    setMessages(chatHistory[index].messages);
+    console.log("history method------")
+    if (index >= 0 && index < chatHistory.length) {
+      const selectedChat = chatHistory[index]; 
+    console.log('Selected Chat:', selectedChat); 
+    const chatName = selectedChat.name; 
+    console.log('Chat Name:', chatName);
+      try {
+        
+        const response = await fetch('/get_chatnames_api', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ chatName }),
+        });
+  
+        if (response.ok) {
+         
+          const secondApiResponse = await fetch('/get_messages', {
+            method: 'GET',
+          });
+  
+          if (secondApiResponse.ok) {
+            const responseData = await secondApiResponse.json();
+            console.log('Response Data from Second API:', responseData);
+
+            setResponseData(responseData);
+          } else {
+            console.error('Error fetching response from the second API.');
+          }
+        } else {
+          console.error('Error sending chat name to the first API.');
+        }
+      } catch (error) {
+        console.error('Error handling chat history click:', error);
+      }
+    }
     setChatPlaceholder('');
   };
 
@@ -466,25 +542,19 @@ const ChatUI = () => {
           </div>
 
           <div className="chat-history">
-            {chatHistory.map((entry, index) => (
-              <button
-                key={index}
-                className={`chat-history-entry ${index === activeChatIndex ? 'active' : ''
-                  }`}
-                onClick={() => handleChatHistoryClick(index)}
-              >
-                {entry.name}
-                {index === activeChatIndex && (
-                  <button
-                    className="delete-button"
-                    onClick={(event) => handleDeleteChat(index, event)}
-                  >
-                    {/* <FontAwesomeIcon icon={faTrash} /> */}
-                  </button>
-                )}
-              </button>
-            ))}
-          </div>
+          {chatHistory.map((chatName, index) => (
+            <div
+              key={index}
+              className={`chat-history-entry ${index === activeChatIndex ? 'active' : ''}`}
+
+
+              onClick={() => handleChatHistoryClick(index)}
+              // Handle click or interaction with the chat entries here
+            >
+              {chatName.name}
+            </div>
+          ))}
+        </div>
         </div>
       </div>
       <div className="bottom-left-section">
@@ -517,9 +587,9 @@ const ChatUI = () => {
 
       <div className={`chat-content ${isDarkMode ? 'dark-mode' : 'light-mode'}`}>
         <div className="header-buttons">
-          <button className="clear-chat-button" onClick={() => setMessages([])}>
-            Clear Chat
-          </button>
+        <button className="clear-chat-button" onClick={() => { setResponseData([]); setMessages([]); }}>
+  Clear Chat
+</button>
           <button className="new-chat-button" onClick={handleNewChat}>
             New Chat
           </button>
@@ -528,6 +598,40 @@ const ChatUI = () => {
           <div className="ask-question-text">Ask a question</div>
         </div>
         <hr className="divider" />
+        <div className="chat-history-response">
+  {responseData && responseData.messages && responseData.messages.length > 0 ? (
+    responseData.messages.flat().map((messageGroup, groupIndex) => (
+      <div key={groupIndex}>
+        {messageGroup.chat.map((message, index) => (
+          <div key={index} className={`message ${message.isUser ? 'user-message' : 'bot-message'}`}>
+            <div className={`message-content ${message.isUser ? 'user-content' : 'bot-content'}`}>
+              {message.isUser ? (
+                <div className="user-icon">
+                  <img src="/user-3-black.png" alt="User" />
+                </div>
+              ) : (
+                <div className="bot-icon">
+                  <img src="bot-removebg-preview.png" alt="Bot" />
+                </div>
+              )}
+              <div className={`message-text ${message.isUser ? 'user-text' : 'bot-text'}`}>
+
+{message.isUser ? 
+  message.text  
+: 
+  message.text.props?.children?.[0]?.props?.dangerouslySetInnerHTML?.__html
+}
+
+</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    ))
+  ) : (
+    <div></div>
+  )}
+</div>
         <div className="chat-messages" ref={chatContainerRef}>
           <div className={`chat-placeholder ${chatPlaceholder ? 'visible' : ''}`}>
             {chatPlaceholder}
