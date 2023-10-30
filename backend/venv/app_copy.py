@@ -17,6 +17,9 @@ from flask_session import Session
 from datetime import timedelta
 import requests
 
+# Neo4J import
+from neo4j import GraphDatabase
+
 # Local imports
 import config as cfg
 from model import get_model, get_tokenizer, get_llm
@@ -59,6 +62,9 @@ def allow_cors(response):
         "Access-Control-Allow-Headers"
     ] = "Content-Type"  # Add Content-Type header
     return response
+
+# Loading Neo4J driver
+neo4j_driver = GraphDatabase.driver(cfg.NEO4J_URI, auth=(cfg.NEO4J_USERNAME, cfg.NEO4J_PASSWORD))
 
 # Loading LLM 
 llm = get_llm()
@@ -181,13 +187,7 @@ def switch_mode_and_respond(user_input, mode, history):
 
     elif user_input == "/compliance":
         res = mode_compliance(document)
-        message = res['message']
-        try:
-            session['context_document'] = res['text']
-            session['selected_document'] = document
-        except:
-            pass
-        return message
+        return res
     
     elif user_input == "/relevance":
         provided_context = session.get('context_document', None)
@@ -402,19 +402,22 @@ def highlight_chunk(text_instances, pdf_path, save_path, page_number):
 # --------------- Compliance feature --------------------------
 
 def mode_compliance(pdf_path):
-    file_dict = {}
-    if pdf_path:
-        try:
-            with open(pdf_path, 'r') as file:
-                text = file.read()
-            file_dict['message'] = f"selected circular{pdf_path}"
-            file_dict['text'] = text
-        except:
-            file_dict['message'] = "Circular does not exist"
-    else:
-        file_dict["message"] = "Please pass a circular "
-        return file_dict
-    return file_dict
+    return_list = []
+    cypher_query = """
+    MATCH (c:Circulars)
+    RETURN c.name AS Circular, c.date AS Date
+    ORDER BY apoc.date.parse(c.date, 'ms', 'dd-MM-yyyy') DESC
+    LIMIT 10
+    """
+    with neo4j_driver.session() as session:
+        result = session.run(cypher_query)
+        
+        # Process the query result
+        for record in result:
+            return_list.append(f"Circular: {record['Circular']}, Date: {record['Date']}")
+            return_list.append("\n")
+
+    return return_list
 
 # --------------- Relevance feature --------------------------
 def mode_relevance(context):
