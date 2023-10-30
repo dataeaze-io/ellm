@@ -21,7 +21,7 @@ import requests
 import config as cfg
 from model import get_model, get_tokenizer, get_llm
 from retriever import Retriever, vectordb, global_retriever, accounting_retriever, creditcard_retriever, asset_retriever, fin_retriever
-from prompts import rag_template, template, markdown_template, checklist_template, help_message, reference_template, changes_template, relevance_template
+from prompts import rag_template, template, markdown_template, checklist_template, help_message, reference_template, changes_template, relevance_template, action_plan_template
 
 # Langchain imports
 from langchain import LLMChain
@@ -192,6 +192,11 @@ def switch_mode_and_respond(user_input, mode, history):
     elif user_input == "/relevance":
         provided_context = session.get('context_document', None)
         res = mode_relevance(provided_context)
+        return res     
+
+    elif user_input == "/action":
+        provided_context = session.get('context_document', None)
+        res = mode_action_plan(provided_context)
         return res        
     
     elif user_input == "/references":
@@ -419,7 +424,17 @@ def mode_relevance(context):
     llm_chain = LLMChain(llm=llm, prompt=prompt)
     res = llm_chain.run(text = context)
     selected_document = session.get('selected_document', None)
-    return f"Circular {selected_document} \n res"
+    return f"\n {res}"
+
+# --------------- Action plan feature --------------------------
+def mode_action_plan(context):
+    if context is None:
+        return "Error: No context provided"
+    prompt = PromptTemplate(template=action_plan_template, input_variables=["text"])
+    llm_chain = LLMChain(llm=llm, prompt=prompt)
+    res = llm_chain.run(text = context)
+    selected_document = session.get('selected_document', None)
+    return f"\n {res}"
 
 # --------------- References feature --------------------------
 
