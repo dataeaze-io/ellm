@@ -36,3 +36,9 @@ CHUNK_OVERLAP = 50
 EMB_MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 VECTOR_COUNT = 2
 RETURN_SOURCE_DOCUMENTS = True
+
+
+# ----------- Neo4j database credentials ----------
+NEO4J_USERNAME = "neo4j"
+NEO4J_PASSWORD = "s6xUkdBDQlk8MfhR_FAMGvo3fbUEy4Q27AHasZLIHEg"
+NEO4J_URI = "neo4j+s://caf75088.databases.neo4j.io"
