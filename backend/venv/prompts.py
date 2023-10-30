@@ -81,6 +81,16 @@ relevance_template = """
    Here is the notification: {text}  
 """
 
+# Action plan prompt
+action_plan_template = """
+The following text is a notification from SEBI(Securities and Exchange Board of India). Could you read it and answer the following questions?
+1. ActionRequired: Actions required as per the notification
+2. ImportantDates:
+   - PreviousDeadline: Previous deadline (if applicable).
+   - NewDeadline: New deadline (if applicable)
+Here is the notification: 
+{text} """
+
 help_message = """Hi, I am BankerEaze &#129302;. These are some commands that you can use to control how I should respond to you.<br>
 <br>
 
