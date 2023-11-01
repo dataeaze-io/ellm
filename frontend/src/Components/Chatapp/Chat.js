@@ -409,9 +409,9 @@ const ChatUI = () => {
       .then((response) => response.json())
       .then((data) => {
         
-        if (Array.isArray(data.firstnames)) {
-        
-          setChatHistory(data.firstnames);
+        if (Array.isArray(data.chats)) {
+          setChatHistory(data.chats);
+
           console.log(setChatHistory);
         } else {
           console.error('Invalid data format received from the API');
@@ -428,6 +428,7 @@ const ChatUI = () => {
     console.log("history method------")
     if (index >= 0 && index < chatHistory.length) {
       const selectedChat = chatHistory[index]; 
+      const chatId = selectedChat.id;
     console.log('Selected Chat:', selectedChat); 
     const chatName = selectedChat.name; 
     console.log('Chat Name:', chatName);
@@ -438,7 +439,7 @@ const ChatUI = () => {
           headers: {
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({ chatName }),
+          body: JSON.stringify({chatId, chatName }),
         });
   
         if (response.ok) {
@@ -542,18 +543,18 @@ const ChatUI = () => {
           </div>
 
           <div className="chat-history">
-          {chatHistory.map((chatName, index) => (
-            <div
-              key={index}
-              className={`chat-history-entry ${index === activeChatIndex ? 'active' : ''}`}
+          {chatHistory.map((chat, index) => (
+  <div
+  key={index}
+  className={`chat-history-entry ${index === activeChatIndex ? 'active' : ''}`}
 
 
-              onClick={() => handleChatHistoryClick(index)}
-              // Handle click or interaction with the chat entries here
-            >
-              {chatName.name}
-            </div>
-          ))}
+  onClick={() => handleChatHistoryClick(index)}
+  // Handle click or interaction with the chat entries here
+>
+    {chat.name}
+  </div>
+))}
         </div>
         </div>
       </div>
@@ -600,7 +601,7 @@ const ChatUI = () => {
         <hr className="divider" />
         <div className="chat-history-response">
   {responseData && responseData.messages && responseData.messages.length > 0 ? (
-    responseData.messages.flat().map((messageGroup, groupIndex) => (
+    responseData.messages.map((messageGroup, groupIndex) => (
       <div key={groupIndex}>
         {messageGroup.chat.map((message, index) => (
           <div key={index} className={`message ${message.isUser ? 'user-message' : 'bot-message'}`}>
@@ -615,14 +616,18 @@ const ChatUI = () => {
                 </div>
               )}
               <div className={`message-text ${message.isUser ? 'user-text' : 'bot-text'}`}>
-
-{message.isUser ? 
-  message.text  
-: 
-  message.text.props?.children?.[0]?.props?.dangerouslySetInnerHTML?.__html
-}
-
-</div>
+                {message.isUser ? 
+                  message.text
+                  : 
+                  message.text.type === 'span' ? (
+                    <div 
+                      dangerouslySetInnerHTML={{ __html: message.text.props.children[0].props.dangerouslySetInnerHTML.__html }}
+                    />
+                  ) : (
+                    message.text
+                  )
+                }
+              </div>
             </div>
           </div>
         ))}

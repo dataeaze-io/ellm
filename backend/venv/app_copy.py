@@ -156,25 +156,26 @@ def get_firstnames():
     try:
         # Get username from the query parameter
         username = session.get('profile', {}).get('email')
-        print(username)
+        
         # Ensure that a username is provided in the query parameter
         if username is None:
             return jsonify({"error": "Username is missing in the query parameter"}), 400
 
         # Create a new session for this request
-        print("creating session ")
+        
         session_db = Session()
 
         try:
             # Query the database to retrieve firstnames in descending order of id
-            print("fetching ")
-            firstnames = session_db.query(Chat.chatname).filter(Chat.username == username).order_by(Chat.id.desc()).all()
-            print("done ")
-            # Extract the firstname values from the result
             
-            firstname_list = [{"name": firstname[0]} for firstname in firstnames]
+            chatnames = session_db.query(Chat.id, Chat.chatname).filter(Chat.username == username).order_by(Chat.id.desc()).all()
 
-            return jsonify({'firstnames': firstname_list}), 200
+
+            # Extract the chatnames values from the result
+    
+            chat_list = [{"id": chat[0], "name": chat[1]} for chat in chatnames]
+            
+            return jsonify({'chats': chat_list}), 200
 
         except Exception as e:
             print(e) 
@@ -188,16 +189,18 @@ def get_firstnames():
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
+
 @app.route('/get_messages', methods=['GET'])
 def get_messages():
     try:
         # Get username from the session
         username = session.get('profile', {}).get('email')
-        print(username)
-        # Get chatname from the frontend (sent in the query parameter)
+        
+        # Get firstname from the frontend (sent in the query parameter)
         chatname = session.get('chatname')
-        print(chatname)
-        # Ensure that a chatname is provided in the query parameter
+        chat_id = session.get('chatid') 
+        
+        # Ensure that a firstname is provided in the query parameter
         if chatname is None:
             return jsonify({"error": "Firstname is missing in the query parameter"}), 400
 
@@ -206,12 +209,14 @@ def get_messages():
 
         try:
             # Query the database to retrieve messages based on firstname and username
-            results = session_db.query(Chat.message).filter(Chat.chatname == chatname, Chat.username == username).all()
+            results = session_db.query(Chat.message).filter(Chat.id == chat_id, Chat.chatname == chatname, Chat.username == username).all()
             
+            # Extract the messages from the result
             messages = [json.loads(msg[0]) for msg in results]
-            print(messages)
+            
             return jsonify({'messages': messages}), 200
         except Exception as e:
+            print(e)
             # Handle exceptions and close the session
             return jsonify({"error": str(e)}), 500
 
@@ -220,7 +225,6 @@ def get_messages():
             session_db.close()
 
     except Exception as e:
-        print(e)
         return jsonify({"error": str(e)}), 500
 
 @app.route('/get_chatnames_api', methods=['POST'])
@@ -228,10 +232,10 @@ def get_chat_messages():
     try:
         data = request.get_json()  # Get JSON data from the request body
         chat_name = data.get('chatName')  # Get the 'chatName' property from the JSON data
-       
+        chat_id = data.get('chatId')
         # Set session variable 'chatname' with the received chat_name
         session['chatname'] = chat_name
-        
+        session['chatid'] = chat_id 
         
         return jsonify({'message': 'Chat name received and session variable set successfully'}), 200
     
@@ -420,7 +424,7 @@ def mode_search(user_input, history, *args, **kwargs):
         for i, j in zip(session['doc_paths'], save_paths):
             shutil.copyfile(i, j)
         # shutil.copyfile(session['doc_paths'][0], save_path)
-        session['pdf_url'] = [f"http://bankereaze.chat:8000/tmp/{i}.pdf#page={j}" for i,j in zip(session['doc_names_temp'], session['page_nums'])]
+        session['pdf_url'] = [f"https://bankereaze.chat:8000/tmp/{i}.pdf#page={j}" for i,j in zip(session['doc_names_temp'], session['page_nums'])]
         # return (session["llm_response"]["text"],
         #         f"http://bankereaze.chat:8000/tmp/{session['doc_names_temp'][0]}.pdf#page={session['page_nums'][0]}",
         #         session["doc_names"],
@@ -461,7 +465,7 @@ def mode_search(user_input, history, *args, **kwargs):
         session["input_pdf_names"] = session["doc_paths"]
         session["output_pdf_filenames"] = [f"output_{str(uuid.uuid4())}.pdf" for _ in range(len(session["input_pdf_names"]))]
         tmp_folder = "/home/atharva_inamdar/bankereaze/backend/venv/tmp"
-        session["pdf_url"] = [f"http://bankereaze.chat:8000/tmp/{i}#page={j}" for i,j in zip(session['output_pdf_filenames'], session['page_nums'])]
+        session["pdf_url"] = [f"https://bankereaze.chat:8000/tmp/{i}#page={j}" for i,j in zip(session['output_pdf_filenames'], session['page_nums'])]
         session["pdf_paths"] = [os.path.join(tmp_folder, i) for i in session["output_pdf_filenames"]]
         session["text_instances"] = [ list(i["metadata"]["coordinates"]) for i in session["ret_response"] ]
 
