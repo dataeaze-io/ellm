@@ -39,6 +39,6 @@ RETURN_SOURCE_DOCUMENTS = True
 
 #--------db details--------
 
-DB_URL="postgresql://postgres:postgresPass@104.197.130.188"
+DB_URL="postgresql://postgres:postgresPass@35.192.113.126"
 
 Table_name="bankereaze"
