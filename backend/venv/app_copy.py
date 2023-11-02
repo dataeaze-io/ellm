@@ -24,7 +24,7 @@ from neo4j import GraphDatabase
 import config as cfg
 from model import get_model, get_tokenizer, get_llm
 from retriever import Retriever, vectordb, global_retriever, accounting_retriever, creditcard_retriever, asset_retriever, fin_retriever
-from prompts import rag_template, template, markdown_template, checklist_template, help_message, reference_template, changes_template, relevance_template, action_plan_template
+from prompts import rag_template, template, markdown_template, checklist_template, help_message, reference_template, changes_template, relevance_template, action_plan_template, compliance_message
 
 # Langchain imports
 from langchain import LLMChain
@@ -189,6 +189,18 @@ def switch_mode_and_respond(user_input, mode, history):
         res = mode_compliance(document)
         return res
     
+    elif user_input == "/search_number":
+        res = mode_search_number(document)
+        return res
+
+    elif user_input == "/search_title":
+        res = search_title(document)
+        return res
+    
+    elif user_input == "/search_date":
+        res = search_date(document)
+        return res    
+
     elif user_input == "/relevance":
         provided_context = session.get('context_document', None)
         res = mode_relevance(provided_context)
@@ -202,7 +214,7 @@ def switch_mode_and_respond(user_input, mode, history):
     elif user_input == "/references":
 
         provided_context = session.get('context_document', None)
-        res = mode_refences(provided_context)
+        res = mode_references(provided_context)
         return res
         
     
@@ -402,32 +414,122 @@ def highlight_chunk(text_instances, pdf_path, save_path, page_number):
 # --------------- Compliance feature --------------------------
 
 def mode_compliance(pdf_path):
-    return_list = []
+    return_list = ""
     cypher_query = """
-    MATCH (c:Circulars)
-    RETURN c.name AS Circular, c.date AS Date
+    MATCH (c:Circulars)-[:has_title]->(t:Subject)
+    RETURN c.name AS Circular, c.date AS Date, t.subject AS subject
     ORDER BY apoc.date.parse(c.date, 'ms', 'dd-MM-yyyy') DESC
     LIMIT 10
     """
-    with neo4j_driver.session() as session:
-        result = session.run(cypher_query)
+    with neo4j_driver.session() as neo_session:
+        result = neo_session.run(cypher_query)
         
         # Process the query result
         for record in result:
-            return_list.append(f"Circular: {record['Circular']}, Date: {record['Date']}")
-            return_list.append("\n")
+            return_list += f"Circular: <a href='#'>{record['Circular']}</a>, Date: {record['Date']}<br> Title: {record['subject']}<br>"
+    return compliance_message + return_list
 
-    return return_list
+# --------------- Search with circular number feature --------------------------
+def mode_search_number(circular_number):
+    if circular_number == '':
+        return "Error: no circular number provided"
+    cypher_query = f"""
+    MATCH (c:Circulars {{name: '{circular_number}'}})-[:has_title]->(t:Subject)
+    RETURN c,t;
+    """
+    with neo4j_driver.session() as neo_session:
+        result = neo_session.run(cypher_query)
+        data = result.data()
+        if not data:
+            return "Circular not found"
+        else:
+            for record in data:
+                return_string = f"Circular: {record['c']['name']}, Date: {record['c']['date']},Title: {record['t']['subject']}"
+                session['context_document'] = record['c']['name']
+            return return_string
 
+#---------------- Search with title feature------------------
+def search_title(keyword):
+    return_list = ""
+    STOP_WORDS = {
+    "a", "an", "and", "are", "as", "at", "be", "by", "for", "from",
+    "has", "he", "in", "is", "it", "its", "of", "on", "that", "the",
+    "to", "was", "were", "will", "with"}
+    if keyword == "":
+        return "Error: no title provided"
+    cypher_query = "WITH $keywords AS keywords MATCH (n)-[:has_title]->(s:Subject) WHERE ANY(k IN keywords WHERE toLower(s.subject) CONTAINS toLower(k)) RETURN n,s"
+    with neo4j_driver.session() as neo_session:
+        keyword_list = keyword.split()
+        keyword_list = [word for word in keyword_list if word not in STOP_WORDS]
+        if len(keyword_list) < 1:
+            return "Please provide more keywords"
+        result = neo_session.run(cypher_query,keywords=keyword_list)
+        data = result.data()
+        if not data:
+            return "Circular does not exist"
+        else:
+            for record in data:
+                return_list += f"Circular: <a href='#'>{record['n']['name']}</a>, Date: {record['n']['date']}<br> Title: {record['s']['subject']}<br>"
+
+            return return_list
+
+def search_date(date):
+    return_list = ""
+    if date == '':
+        return "Error: no circular date provided"
+    dates_list = date.split()
+    print(dates_list)
+    with neo4j_driver.session() as neo_session:
+        if len(dates_list) == 2:
+            cypher_query = f"""
+            MATCH (c:Circulars)-[:has_title]->(t:Subject)
+            WHERE date(datetime({{day: toInteger(split(c.date, "-")[0]), month: toInteger(split(c.date, "-")[1]), year: toInteger(split(c.date, "-")[2])}})) >= date("{dates_list[0]}")  
+            AND date(datetime({{day: toInteger(split(c.date, "-")[0]), month: toInteger(split(c.date, "-")[1]), year: toInteger(split(c.date, "-")[2])}})) <= date("{dates_list[1]}")
+            RETURN c, t
+            """
+            result = neo_session.run(cypher_query)
+            data = result.data()
+            if not data:
+                return "No circulars in the given date range"
+            else:
+                for record in data:
+                    return_list += f"Circular: <a href='#'> {record['c']['name']}</a>, Date: {record['c']['date']}<br> Title: {record['t']['subject']}<br>"
+                return return_list
+        elif len(dates_list) < 1:
+            return "Please provide dates"
+        else:
+            cypher_query = f"""MATCH (c:Circulars)-[:has_title]->(t:Subject)
+            WHERE date(split(c.date, "-")[2] + "-" + split(c.date, "-")[1] + "-" + split(c.date, "-")[0]) = date('{dates_list[0]}')
+            RETURN c,t"""
+            result = neo_session.run(cypher_query, dates=dates_list)
+            data = result.data()
+            if not data:
+                return "No circulars for the given date(s)"
+            else:
+                for record in data:
+                    return_list += f"Circular: <a href='#'>{record['c']['name']}</a>, Date: {record['c']['date']}<br> Title: {record['t']['subject']}<br>"
+                return return_list
 # --------------- Relevance feature --------------------------
 def mode_relevance(context):
+    return_recipients = ""
     if context is None:
-        return "Error: No context provided"
-    prompt = PromptTemplate(template=relevance_template, input_variables=["text"])
-    llm_chain = LLMChain(llm=llm, prompt=prompt)
-    res = llm_chain.run(text = context)
-    selected_document = session.get('selected_document', None)
-    return f"\n {res}"
+        return "Error: No context provided."
+    # prompt = PromptTemplate(template=relevance_template, input_variables=["text"])
+    # llm_chain = LLMChain(llm=llm, prompt=prompt)
+    # res = llm_chain.run(text = context)
+    # selected_document = session.get('selected_document', None)
+    # return f"\n {res}"
+    #circular_name = session.get('context_document', None)
+    cypher_query = f"""
+    MATCH (c:Circulars {{name: '{context}'}})-[:addressed_to]->(r:Recipients)
+    RETURN r.name AS Recipe;
+    """
+    with neo4j_driver.session() as neo_session:
+        result = neo_session.run(cypher_query)
+        data = result.data()
+        for record in data:
+            return_recipients += f"{record['Recipe']} <br>"
+        return "Addressed to: <br>" + return_recipients
 
 # --------------- Action plan feature --------------------------
 def mode_action_plan(context):
@@ -441,34 +543,66 @@ def mode_action_plan(context):
 
 # --------------- References feature --------------------------
 
-def mode_refences(context):
+def mode_references(context):
+    return_references = ""
     if context is None:
         return "Error: No context provided."
     #context = fitz.open(pdf_path)
-    prompt = PromptTemplate(template=reference_template, input_variables=["text"])
-    llm_chain = LLMChain(llm=llm, prompt=prompt)
-    res = llm_chain.run(text = context)
-    selected_document = session.get('selected_document', None)
-    return f"Circular {selected_document} \n {res}" 
+    # prompt = PromptTemplate(template=reference_template, input_variables=["text"])
+    # llm_chain = LLMChain(llm=llm, prompt=prompt)
+    # res = llm_chain.run(text = context)
+    # selected_document = session.get('selected_document', None)
+    # return f"Circular {selected_document} \n {res}" 
+    #circular_name = session.get('context_document', None)
+    cypher_query = f"""
+    MATCH (c:Circulars {{name: '{context}'}})-[r:refers_to]->(n)
+    RETURN n.name AS Name, n.date AS Date, n.year AS Year, r.specific_part as specific_part, r.explanation as Explanation;"""
+    with neo4j_driver.session() as neo_session:
+        result = neo_session.run(cypher_query)
+        data = result.data()
+        for record in data:
+            specific_part = record['specific_part'] if record['specific_part'] else "Not provided"
+            Explanation = record['Explanation'] if record['Explanation'] else "Not provided"
+            if record['Date'] == None:
+                return_references += f"Referred document: {record['Name']}, Year: {record['Year']}, Specific part: {specific_part}, Explanation : {Explanation} <br> "
+            elif record['Year'] == None:
+                return_references += f"Referred document: {record['Name']}, Date: {record['Date']}, Specific part: {specific_part}, Explanation : {Explanation} <br> "
+        return return_references
+
 
 
 # --------------- Changes feature --------------------------
 
 def mode_changes(context):
+    return_changes = ""
     if context is None:
         return "Error: No context provided."
     #context = fitz.open(pdf_path)
-    first_prompt = PromptTemplate(template=reference_template, input_variables=["text"])
-    second_prompt = PromptTemplate(template=changes_template, input_variables=["text","references"])
-    first_chain = LLMChain(llm=llm, prompt=first_prompt, output_key="references")
-    second_chain = LLMChain(llm=llm, prompt=second_prompt, output_key="changes")
-    overall_chain = SequentialChain(chains=[first_chain, second_chain],
-    input_variables=["text"],
-    output_variables=["references", "changes"],
-    verbose=True)
-    res = overall_chain({'text':context})
-    selected_document = session.get('selected_document', None)
-    return f"Circular {selected_document} \n {res['changes']}" 
+    # first_prompt = PromptTemplate(template=reference_template, input_variables=["text"])
+    # second_prompt = PromptTemplate(template=changes_template, input_variables=["text","references"])
+    # first_chain = LLMChain(llm=llm, prompt=first_prompt, output_key="references")
+    # second_chain = LLMChain(llm=llm, prompt=second_prompt, output_key="changes")
+    # overall_chain = SequentialChain(chains=[first_chain, second_chain],
+    # input_variables=["text"],
+    # output_variables=["references", "changes"],
+    # verbose=True)
+    # res = overall_chain({'text':context})
+    # selected_document = session.get('selected_document', None)
+    # return f"Circular {selected_document} \n {res['changes']}" 
+    #circular_name = session.get('context_document', None)
+    cypher_query = f"""MATCH (c:Circulars {{name: '{context}'}})-[d:makes_changes_to]->(n)
+    RETURN n.name AS Name, n.date AS Date, n.year AS Year, d.change AS Change, d.portion AS Portion;"""
+    with neo4j_driver.session() as neo_session:
+        result = neo_session.run(cypher_query)
+        data = result.data()
+        for record in data:
+            Change = record['Change'] if record['Change'] else "Not provided"
+            Portion = record['Portion'] if record['Portion'] else "Not provided"
+            if record['Date'] == None:
+                return_changes += f"Changed document: {record['Name']}, Year: {record['Year']}, Change: {Change}, Portion : {Portion} <br> "
+            elif record['Year'] == None:
+                return_changes += f"Changed document: {record['Name']}, Date: {record['Date']}, Change: {Change}, Portion : {Portion} <br> "
+        return return_changes
 
 app.after_request(allow_cors)
 
