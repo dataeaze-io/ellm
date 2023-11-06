@@ -4,16 +4,16 @@
   "private": true,
   "proxy": "http://localhost",
   "dependencies": {
+    "@fortawesome/free-solid-svg-icons": "^6.4.2",
+    "@fortawesome/react-fontawesome": "^0.2.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-markdown": "^8.0.7",
     "react-router-dom": "^5.2.0",
-    "react-scripts": "5.0.1",
     "web-vitals": "^2.1.4"
-    
   },
-  "devDependencies":{
-    "react-scripts": "5.0.1"
+  "devDependencies": {
+    "react-scripts": "^3.0.1"
   },
   "scripts": {
     "start": "react-scripts start --host bankereaze.chat  --open false",
