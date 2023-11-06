@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-// import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-// import { faTrash } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faTrash } from '@fortawesome/free-solid-svg-icons';
 import MobileMenu from './MobileMenu';
 import ReactMarkdown from 'react-markdown';
 import './Chat.css';
@@ -51,7 +51,7 @@ const ChatUI = () => {
 
       <strong>Switching the modes</strong><br />
       Following are the commands you can use to switch the modes:<br />
-      <button onClick={() => handleButtonClick('/search')}>/search</button>: Enter into search mode<br />
+      <button onClick={() => handleButtonClick('/search')}> /search</button>: Enter into search mode<br />
       <button onClick={() => handleButtonClick('/chat')}>/chat</button>: Enter into chat mode<br /><br />
 
       <strong>Helper commands</strong><br />
@@ -75,6 +75,10 @@ const ChatUI = () => {
     </div>
   );
   const [chatPlaceholder, setChatPlaceholder] = useState(placeholderText);
+  const [isUserProfileDropdownOpen, setIsUserProfileDropdownOpen] = useState(false);
+  const toggleUserProfileDropdown = () => {
+    setIsUserProfileDropdownOpen(!isUserProfileDropdownOpen);
+  };
   const toggleMobileMenu = () => {
     setMobileMenuOpen(!isMobileMenuOpen);
   };
@@ -99,16 +103,7 @@ const ChatUI = () => {
       const userMessage = { text: inputText, isUser: true };
 
       setMessages([...messages, userMessage]);
-      // const backendBaseUrl = 'http://bankereaze.chat:5000';
-
-      // const apiEndpoint = '/get_response';
-      // const response = await fetch(`${backendBaseUrl}${apiEndpoint}`, {
-      //   method: 'POST',
-      //   headers: {
-      //     'Content-Type': 'application/json'
-      //   },
-      //   body: JSON.stringify({ user_input: inputText })
-      // });
+     
       const response = await fetch('/get_response', {
         method: 'POST',
         headers: {
@@ -118,25 +113,7 @@ const ChatUI = () => {
         body: JSON.stringify({ user_input: inputText })
       });
 
-      // const apiEndpoint = 'http://bankereaze.chat:5000/get_response';
-      // Set the session identifier in local storage
-
-      // localStorage.setItem('sessionId', sessionId);
-      // const sessionId = localStorage.getItem('sessionId');
-      // const requestObject = {
-      //   user_input: inputText,
-      //   session_id: sessionId, 
-      // };
-
-
-      // const response = await fetch(`${apiEndpoint}`, {
-      //   method: 'POST',
-      //   headers: {
-      //     'Content-Type': 'application/json',
-      //   },
-      //   body: JSON.stringify({ user_input: inputText }),
-      //   // credentials: 'include',
-      // });
+      
 
       console.log("function get called :")
       const assistantMessages = await response.json();
@@ -160,41 +137,9 @@ const ChatUI = () => {
         >
           pdf
         </a>
-        // `Mode: ${doc_name}`,
-        // `histroy: ${page_no}`
+        
       ];
-      // const responseParts = [
-      // `${assistantMessages['asstresponse']}`,
-      // `${assistantMessages['pdf_name']}`,
-      // pdf_name
-      //   <a
-      //   href="/tmp/pdf_name"
-      //   onClick={(e) => openPdfInMinimizedWindow(e, "/tmp/pdf_name")}
-      // >
-      //   pdf
-      // </a>
-      // `Mode: ${doc_name}`,
-      // `histroy: ${page_no}`
-      // ];
-      // const botResponseText = responseParts.join('\n');
-      // let botResponse = {
-      //   text: botResponseText,
-      //   isUser: false,
-      //   isTable: userMessage.isTable,
-      // };
-
-      // let botResponse = (
-      //   <a href={`/tmp/${pdfName}`} onClick={(e) => openPdfInMinimizedWindow(e, `/tmp/${pdfName}`)}>Hello</a>
-      // );
-      // let botResponse = (
-      //   <a href="/tmp/0.pdf" onClick={(e) => openPdfInMinimizedWindow(e, "/tmp/0.pdf")}>Hello</a>
-      // );
-
-      // let botResponse = {
-      //   text: (
-      //     <div>{assistantResponse}</div>
-      //   )
-      // };
+     
 
       let botResponse = {
         text: (
@@ -281,36 +226,34 @@ const ChatUI = () => {
         )
       };
 
-      //     let botResponse = {};
-
-      // if (pdfName !== null && pdfName !== undefined) {
-      //   botResponse.text = (
-      //     <span>
-      //       {assistantResponse}{' '}
-      //       <a
-      //         href={`./${pdfName}`}
-      //         onClick={(e) => openPdfInMinimizedWindow(e, `./${pdfName}`)}
-      //       >
-      //         {pdfName}
-      //       </a>
-      //     </span>
-      //   );
-      // } else {
-      //   botResponse.text = <span>{assistantResponse}</span>;
-      // }
+      
       console.log('bot Messages:', botResponse);
-      // console.log('bot Messages:', botResponse);
-
-      // setMessages((prevMessages) => [...prevMessages, botResponse]);
+      
       setMessages((prevMessages) => [...prevMessages, botResponse]);
-      // setMessages((prevMessages) => [...prevMessages, botResponse]);
+     
 
       if (activeChatIndex !== null) {
         const updatedHistory = [...chatHistory];
         const updatedChat = updatedHistory[activeChatIndex];
-        updatedChat.messages = [...updatedChat.messages, userMessage, botResponse];
+        if (updatedChat && updatedChat.messages) {
+          updatedChat.messages = [...updatedChat.messages, userMessage, botResponse];
         setChatHistory(updatedHistory);
+        if (assistantMessages.chatId && assistantMessages.chatName) {
+        const saveChatResponse = await fetch('/save_chat', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            chatId: assistantMessages.chatId,
+            chatName: assistantMessages.chatName,
+            messages: updatedChat.messages
+          })
+        });
+        console.log('Chat saved:', saveChatResponse);
       }
+    }
+  }
 
       setInputText('');
       scrollToBottom();
@@ -357,34 +300,58 @@ const ChatUI = () => {
   const handleNewChat = async () => {
     try {
       if (messages.length > 0) {
+        let saveChatResponse = null;
         if (activeChatIndex !== null) {
           const updatedHistory = [...chatHistory];
-          updatedHistory[activeChatIndex].messages = messages;
+          const updatedChat  = updatedHistory[activeChatIndex];
+          
+          if (updatedChat && updatedChat.id && updatedChat.name ) {
+            updatedChat.messages = [...messages];
+             saveChatResponse = await fetch('/save_chat', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                chatId: updatedChat.id,
+                chatName: updatedChat.name,
+                messages: updatedChat.messages,
+              }),
+            
+            });
+             console.log('Chat messages:', updatedChat.messages);
+            console.log('Chat updated:', saveChatResponse);
+          }
+          
           setChatHistory(updatedHistory);
+          
         } else {
           const firstUserMessage = messages.find((message) => message.isUser);
           const chatName = firstUserMessage.text.split(' ').slice(0, 5).join(' ');
           const newChat = { name: chatName, messages: messages };
-          setChatHistory([...chatHistory, newChat]);
+           saveChatResponse = await fetch('/save_chat', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ chat: messages }),
+          });
+          setChatHistory([newChat, ...chatHistory]);
+        }
+
+        const savedChatData = await saveChatResponse.json();
+        if (savedChatData && savedChatData.chatId) {
+         
+          await fetch(`/get_chatnames?chatId=${savedChatData.chatId}`, {
+            method: 'GET',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+          });
         }
   
-        setMessages([]);
-        setActiveChatIndex(null);
-  
-        // Call the save_chat API to save the chat data
-        const saveChatResponse = await fetch('/save_chat', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ chat: messages }),
-        });
-  
-        // Handle the response from the API if needed
-  
-        setChatPlaceholder(placeholderText);
-  
-        // Call the get_response API to initiate a new chat session
+       
+
         const getResponse = await fetch('/get_response', {
           method: 'POST',
           headers: {
@@ -395,14 +362,19 @@ const ChatUI = () => {
   
         const assistantMessages = await getResponse.json();
   
-        // Handle the response from the get_response API if needed
+       
       }
+      setResponseData(null);
+        setMessages([]);
+        setActiveChatIndex(null);
+        setChatPlaceholder(placeholderText);
     } catch (error) {
-      // Handle errors here
+      
       console.error('Error in handleNewChat:', error);
     }
+    
   };
-
+ 
   useEffect(() => {
     const apiUrl = '/get_chatnames'; 
     fetch(apiUrl)
@@ -466,16 +438,77 @@ const ChatUI = () => {
     setChatPlaceholder('');
   };
 
-  const handleDeleteChat = (index, event) => {
+  const handleDeleteChat = async (index, event) => {
     event.stopPropagation();
-
+  
     const updatedHistory = [...chatHistory];
+    const chatToDelete = updatedHistory[index];
+  
     updatedHistory.splice(index, 1);
     setChatHistory(updatedHistory);
-
+  
     if (activeChatIndex === index) {
       setMessages([]);
       setActiveChatIndex(null);
+      setResponseData([]);
+      setChatPlaceholder(placeholderText);
+    }
+  
+    try {
+      
+      const deleteChatResponse = await fetch('/delete_chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          chatname: chatToDelete.name,
+          chatid: chatToDelete.id,
+        }),
+      });
+  
+      console.log('Chat deleted:', deleteChatResponse);
+      
+    } 
+    catch (error) {
+      console.error('Error deleting chat:', error);   
+    }
+    
+  };
+  
+  const handleUserOptionClick = (option) => {
+    console.log(option); // This will help you understand what is being clicked
+    switch (option) {
+      case 'Profile':
+        console.log('Profile clicked');
+        window.location.href = '/profile';
+        break;
+      case 'Logout':
+        console.log('Logout clicked'); // Check if this logs when Logout is clicked
+        fetch('/logout', {
+          method: 'GET', // or 'GET', depending on your backend setup
+          credentials: 'include', // if you need to include cookies for auth
+          // headers: { ... } // if you need to set any headers
+        })
+        .then(response => {
+          // Redirect to login after successful logout
+          if (response.ok) {
+            window.location.href = '/';
+          } else {
+            console.error('Logout failed:', response);
+          }
+        })
+        .catch(error => {
+          console.error('There was an error logging out', error);
+        });
+        break;
+      case 'Sidebar Toggle':
+        console.log('Sidebar Toggle clicked');
+        // Add your logic for sidebar toggle here
+        break;
+      default:
+        console.log('Default case');
+        break;
     }
   };
 
@@ -544,17 +577,19 @@ const ChatUI = () => {
 
           <div className="chat-history">
           {chatHistory.map((chat, index) => (
-  <div
-  key={index}
-  className={`chat-history-entry ${index === activeChatIndex ? 'active' : ''}`}
-
-
-  onClick={() => handleChatHistoryClick(index)}
-  // Handle click or interaction with the chat entries here
->
-    {chat.name}
-  </div>
-))}
+            <div
+            key={index}
+            className={`chat-history-entry ${index === activeChatIndex ? 'active' : ''}`}
+            onClick={() => handleChatHistoryClick(index)}>
+              {chat.name}
+              
+              {index === activeChatIndex && (
+            <button className="delete-button" onClick={(event) => handleDeleteChat(index, event)}>
+              <FontAwesomeIcon icon={faTrash} />
+            </button>
+          )}
+            </div>
+          ))}
         </div>
         </div>
       </div>
@@ -574,16 +609,23 @@ const ChatUI = () => {
             <span className="mode-label dark-label">Dark</span>
           </span>
         </label> */}
-        <button className="user-profile-button" type="button" onClick={toggleLogout}>
+        <button className="user-profile-button" type="button"  onClick={toggleUserProfileDropdown}>
           <div className="user-profile-image">
             <img src={process.env.PUBLIC_URL + '/user-3-line.png'} alt="User Profile" />
           </div>
         </button>
-        {isLogoutVisible && (
+        {/* {isLogoutVisible && (
           <button className="logout-button" onClick={handleLogout}>
             Logout
           </button>
-        )}
+        )} */}
+        {isUserProfileDropdownOpen && (
+        <div className="user-profile-dropdown">
+          <div onClick={() => handleUserOptionClick('Profile')}>Profile</div>
+          <div onClick={() => handleUserOptionClick('Logout')}>Logout</div>
+          <div onClick={() => handleUserOptionClick('Sidebar Toggle')}>Sidebar Toggle</div>
+        </div>
+      )}
       </div>
 
       <div className={`chat-content ${isDarkMode ? 'dark-mode' : 'light-mode'}`}>
@@ -599,7 +641,11 @@ const ChatUI = () => {
           <div className="ask-question-text">Ask a question</div>
         </div>
         <hr className="divider" />
-        <div className="chat-history-response">
+        <div className="chat-messages" ref={chatContainerRef}>
+          <div className={`chat-placeholder ${chatPlaceholder ? 'visible' : ''}`}>
+            {chatPlaceholder}
+          </div>
+          <div className="chat-history-response">
   {responseData && responseData.messages && responseData.messages.length > 0 ? (
     responseData.messages.map((messageGroup, groupIndex) => (
       <div key={groupIndex}>
@@ -629,6 +675,7 @@ const ChatUI = () => {
                 }
               </div>
             </div>
+            {message.isUser ? null : <hr className={`message-divider ${message.isUser ? 'user-divider' : 'bot-divider'}`} />}
           </div>
         ))}
       </div>
@@ -637,10 +684,6 @@ const ChatUI = () => {
     <div></div>
   )}
 </div>
-        <div className="chat-messages" ref={chatContainerRef}>
-          <div className={`chat-placeholder ${chatPlaceholder ? 'visible' : ''}`}>
-            {chatPlaceholder}
-          </div>
           {messages.map((message, index) => (
             <div
               key={index}
