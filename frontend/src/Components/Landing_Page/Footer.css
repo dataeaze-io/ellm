@@ -1,0 +1,24 @@
+.footer {
+    background-color: #f7faff;
+    padding: 10px 36px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: Zoho Puvi;
+  }
+  
+  .left-content {
+    font-size: 14px;
+    color: #000;
+  }
+  
+  .right-content {
+    font-size: 14px;
+    color: #000;
+    span {
+      text-decoration: none;
+      color: #000;
+      margin: 0 10px;
+    }
+  }
+  
