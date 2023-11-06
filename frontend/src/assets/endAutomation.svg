@@ -1,0 +1,495 @@
+<svg id="Group_600" data-name="Group 600" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="688.539" height="395.29" viewBox="0 0 688.539 395.29">
+  <defs>
+    <clipPath id="clip-path">
+      <rect id="Rectangle_480" data-name="Rectangle 480" width="688.539" height="395.29" fill="none"/>
+    </clipPath>
+    <clipPath id="clip-path-3">
+      <rect id="Rectangle_428" data-name="Rectangle 428" width="685.3" height="387.126" transform="translate(0 7.361)" fill="none"/>
+    </clipPath>
+    <clipPath id="clip-path-4">
+      <rect id="Rectangle_437" data-name="Rectangle 437" width="54.93" height="54.931" transform="translate(633.609 196.03)" fill="none"/>
+    </clipPath>
+    <clipPath id="clip-path-5">
+      <rect id="Rectangle_438" data-name="Rectangle 438" width="54.93" height="54.93" transform="translate(614.038 144.266)" fill="none"/>
+    </clipPath>
+    <clipPath id="clip-path-6">
+      <rect id="Rectangle_439" data-name="Rectangle 439" width="54.795" height="54.795" transform="translate(254.715 49.152)" fill="none"/>
+    </clipPath>
+    <clipPath id="clip-path-7">
+      <rect id="Rectangle_440" data-name="Rectangle 440" width="54.796" height="54.796" transform="translate(305.971 28.286)" fill="none"/>
+    </clipPath>
+    <clipPath id="clip-path-8">
+      <rect id="Rectangle_441" data-name="Rectangle 441" width="65.969" height="46.088" transform="translate(135.59 245.403)" fill="none"/>
+    </clipPath>
+    <clipPath id="clip-path-9">
+      <rect id="Rectangle_442" data-name="Rectangle 442" width="39.67" height="39.67" transform="translate(412.402 40.67)" fill="none"/>
+    </clipPath>
+    <clipPath id="clip-path-10">
+      <rect id="Rectangle_443" data-name="Rectangle 443" width="20.34" height="20.33" transform="translate(431.732 40.67)" fill="none"/>
+    </clipPath>
+    <clipPath id="clip-path-11">
+      <rect id="Rectangle_444" data-name="Rectangle 444" width="25" height="9" transform="translate(449.068 38.67)" fill="none"/>
+    </clipPath>
+    <clipPath id="clip-path-12">
+      <rect id="Rectangle_445" data-name="Rectangle 445" width="19.667" height="1" transform="translate(481.068 38.67)" fill="none"/>
+    </clipPath>
+    <clipPath id="clip-path-13">
+      <rect id="Rectangle_446" data-name="Rectangle 446" width="19.667" height="1" transform="translate(481.068 44.67)" fill="none"/>
+    </clipPath>
+    <clipPath id="clip-path-14">
+      <rect id="Rectangle_447" data-name="Rectangle 447" width="19.667" height="1" transform="translate(481.068 50.67)" fill="none"/>
+    </clipPath>
+    <clipPath id="clip-path-15">
+      <rect id="Rectangle_448" data-name="Rectangle 448" width="19.667" height="1" transform="translate(481.068 56.67)" fill="none"/>
+    </clipPath>
+    <clipPath id="clip-path-16">
+      <rect id="Rectangle_449" data-name="Rectangle 449" width="46.699" height="28.667" transform="translate(222.915 262.587)" fill="none"/>
+    </clipPath>
+    <clipPath id="clip-path-17">
+      <rect id="Rectangle_450" data-name="Rectangle 450" width="46.7" height="28.667" transform="translate(270.372 262.587)" fill="none"/>
+    </clipPath>
+  </defs>
+  <g id="Group_647" data-name="Group 647" clip-path="url(#clip-path)">
+    <g id="Group_646" data-name="Group 646">
+      <g id="Group_645" data-name="Group 645" clip-path="url(#clip-path)">
+        <path id="Path_901" data-name="Path 901" d="M426.572,346.5h173.5a12.5,12.5,0,0,0,12.5-12.5V13A12.5,12.5,0,0,0,600.072.5h-502A12.5,12.5,0,0,0,85.572,13V334a12.5,12.5,0,0,0,12.5,12.5h173.5" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <rect id="Rectangle_429" data-name="Rectangle 429" width="504" height="295" transform="translate(96.572 14.5)" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <rect id="Rectangle_430" data-name="Rectangle 430" width="155" height="34.95" transform="translate(271.572 346.5)" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_902" data-name="Path 902" d="M426.572,381.45h27v13.34h-209V381.45h27" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_903" data-name="Path 903" d="M171.944,108H132.693V55.67h30.841l8.41,8.217Z" fill="#fff"/>
+        <path id="Path_904" data-name="Path 904" d="M171.944,108H132.693V55.67h30.841l8.41,8.217Z" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_905" data-name="Path 905" d="M164.588,63.028V65.17l7.356-1.272Z" fill="#263238"/>
+        <path id="Path_906" data-name="Path 906" d="M164.588,63.028V65.17l7.356-1.272Z" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_907" data-name="Path 907" d="M163.533,55.669V63.9h8.41Z" fill="#fff"/>
+        <path id="Path_908" data-name="Path 908" d="M163.533,55.669V63.9h8.41Z" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_1" data-name="Line 1" x2="30.217" transform="translate(137.677 67.04)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_2" data-name="Line 2" x2="30.217" transform="translate(137.677 74.516)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_3" data-name="Line 3" x2="30.217" transform="translate(137.677 81.992)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_4" data-name="Line 4" x2="30.217" transform="translate(137.677 89.469)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_5" data-name="Line 5" x2="30.217" transform="translate(137.677 96.945)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_6" data-name="Line 6" x2="14.063" transform="translate(61.101 171.237)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_7" data-name="Line 7" x2="13.008" transform="translate(45.557 171.237)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_8" data-name="Line 8" x2="5.442" transform="translate(69.722 175.678)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_9" data-name="Line 9" x2="21.629" transform="translate(45.557 175.678)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_10" data-name="Line 10" x2="2.146" transform="translate(73.018 180.119)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_11" data-name="Line 11" x2="8.114" transform="translate(61.355 180.119)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_12" data-name="Line 12" x2="13.516" transform="translate(45.557 180.119)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_13" data-name="Line 13" x2="29.607" transform="translate(45.557 184.56)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_14" data-name="Line 14" x2="4.935" transform="translate(70.229 189.001)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_15" data-name="Line 15" x2="11.917" transform="translate(53.241 189.001)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_16" data-name="Line 16" x2="4.134" transform="translate(45.557 189.001)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_17" data-name="Line 17" x2="16.091" transform="translate(59.073 193.442)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_18" data-name="Line 18" x2="10.726" transform="translate(45.557 193.442)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_19" data-name="Line 19" x2="7.978" transform="translate(67.186 197.883)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_20" data-name="Line 20" x2="5.578" transform="translate(59.326 197.883)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_21" data-name="Line 21" x2="10.726" transform="translate(45.557 197.883)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_909" data-name="Path 909" d="M151.229,230.917h-32.37v-43.16h25.434l6.936,6.777Z" fill="#4fc2c9"/>
+        <path id="Path_910" data-name="Path 910" d="M151.229,230.917h-32.37v-43.16h25.434l6.936,6.777Z" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_911" data-name="Path 911" d="M145.163,193.826v1.767l6.066-1.05Z" fill="#263238"/>
+        <path id="Path_912" data-name="Path 912" d="M145.163,193.826v1.767l6.066-1.05Z" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_913" data-name="Path 913" d="M144.293,187.757v6.786h6.936Z" fill="#fff"/>
+        <path id="Path_914" data-name="Path 914" d="M144.293,187.757v6.786h6.936Z" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_22" data-name="Line 22" x2="24.92" transform="translate(122.969 197.134)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_23" data-name="Line 23" x2="24.92" transform="translate(122.969 203.3)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_24" data-name="Line 24" x2="24.92" transform="translate(122.969 209.465)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_25" data-name="Line 25" x2="24.92" transform="translate(122.969 215.631)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_26" data-name="Line 26" x2="24.92" transform="translate(122.969 221.797)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_915" data-name="Path 915" d="M117.2,112.841H77.948V60.507h30.841l8.41,8.217Z" fill="#4fc2c9"/>
+        <path id="Path_916" data-name="Path 916" d="M117.2,112.841H77.948V60.507h30.841l8.41,8.217Z" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_917" data-name="Path 917" d="M109.843,67.866v2.142l7.356-1.272Z" fill="#263238"/>
+        <path id="Path_918" data-name="Path 918" d="M109.843,67.866v2.142l7.356-1.272Z" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_919" data-name="Path 919" d="M108.788,60.507v8.229h8.41Z" fill="#fff"/>
+        <path id="Path_920" data-name="Path 920" d="M108.788,60.507v8.229h8.41Z" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_27" data-name="Line 27" x2="30.217" transform="translate(82.932 71.877)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_28" data-name="Line 28" x2="30.217" transform="translate(82.932 79.353)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_29" data-name="Line 29" x2="30.217" transform="translate(82.932 86.83)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_30" data-name="Line 30" x2="30.217" transform="translate(82.932 94.306)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_31" data-name="Line 31" x2="30.217" transform="translate(82.932 101.782)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_921" data-name="Path 921" d="M201.263,136.78H162.012V84.446h30.841l8.41,8.217Z" fill="#4fc2c9"/>
+        <path id="Path_922" data-name="Path 922" d="M201.263,136.78H162.012V84.446h30.841l8.41,8.217Z" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_923" data-name="Path 923" d="M193.908,91.8v2.142l7.356-1.272Z" fill="#263238"/>
+        <path id="Path_924" data-name="Path 924" d="M193.908,91.8v2.142l7.356-1.272Z" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_925" data-name="Path 925" d="M192.853,84.445v8.229h8.41Z" fill="#fff"/>
+        <path id="Path_926" data-name="Path 926" d="M192.853,84.445v8.229h8.41Z" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_32" data-name="Line 32" x2="30.217" transform="translate(166.997 95.816)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_33" data-name="Line 33" x2="30.217" transform="translate(166.997 103.292)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_34" data-name="Line 34" x2="30.217" transform="translate(166.997 110.768)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_35" data-name="Line 35" x2="30.217" transform="translate(166.997 118.245)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_36" data-name="Line 36" x2="30.217" transform="translate(166.997 125.721)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_927" data-name="Path 927" d="M253.922,194.78H214.671V142.446h30.841l8.41,8.217Z" fill="#fff"/>
+        <path id="Path_928" data-name="Path 928" d="M253.922,194.78H214.671V142.446h30.841l8.41,8.217Z" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_929" data-name="Path 929" d="M246.566,149.8v2.142l7.356-1.272Z" fill="#263238"/>
+        <path id="Path_930" data-name="Path 930" d="M246.566,149.8v2.142l7.356-1.272Z" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_931" data-name="Path 931" d="M245.512,142.445v8.229h8.41Z" fill="#fff"/>
+        <path id="Path_932" data-name="Path 932" d="M245.512,142.445v8.229h8.41Z" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_37" data-name="Line 37" x2="30.217" transform="translate(219.656 153.816)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_38" data-name="Line 38" x2="30.217" transform="translate(219.656 161.292)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_39" data-name="Line 39" x2="30.217" transform="translate(219.656 168.768)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_40" data-name="Line 40" x2="30.217" transform="translate(219.656 176.245)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_41" data-name="Line 41" x2="30.217" transform="translate(219.656 183.721)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_933" data-name="Path 933" d="M144.386,167.9H101.194a8.606,8.606,0,0,1-8.607-8.607V107.949a8.607,8.607,0,0,1,8.607-8.607h43.192a8.608,8.608,0,0,1,8.607,8.607v51.342a8.607,8.607,0,0,1-8.607,8.607" fill="#fff"/>
+        <rect id="Rectangle_431" data-name="Rectangle 431" width="60.406" height="68.556" rx="8.607" transform="translate(92.587 99.342)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_934" data-name="Path 934" d="M146.281,99.342H99.3a6.712,6.712,0,0,0-6.712,6.712v1.438h60.406v-1.438a6.712,6.712,0,0,0-6.712-6.712" fill="#263238"/>
+        <path id="Path_935" data-name="Path 935" d="M146.281,99.342H99.3a6.712,6.712,0,0,0-6.712,6.712v1.438h60.406v-1.438A6.712,6.712,0,0,0,146.281,99.342Z" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_42" data-name="Line 42" x2="43.147" transform="translate(101.216 119.478)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_43" data-name="Line 43" x2="43.147" transform="translate(101.216 130.025)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_44" data-name="Line 44" x2="43.147" transform="translate(101.216 140.572)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_45" data-name="Line 45" x2="43.147" transform="translate(101.216 151.119)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_936" data-name="Path 936" d="M137.612,103.178a1.918,1.918,0,1,0-1.918,1.918,1.918,1.918,0,0,0,1.918-1.918" fill="#fff"/>
+        <path id="Path_937" data-name="Path 937" d="M143.929,103.178a1.918,1.918,0,1,0-1.918,1.918,1.918,1.918,0,0,0,1.918-1.918" fill="#fff"/>
+        <path id="Path_938" data-name="Path 938" d="M150.246,103.178a1.918,1.918,0,1,0-1.918,1.918,1.918,1.918,0,0,0,1.918-1.918" fill="#fff"/>
+        <path id="Path_939" data-name="Path 939" d="M102.99,203.016H78.314a8.608,8.608,0,0,1-8.607-8.607V164.082a8.607,8.607,0,0,1,8.607-8.607H102.99a8.607,8.607,0,0,1,8.607,8.607v30.327a8.608,8.608,0,0,1-8.607,8.607" fill="#fff"/>
+        <rect id="Rectangle_432" data-name="Rectangle 432" width="41.89" height="47.541" rx="8.607" transform="translate(69.707 155.475)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_940" data-name="Path 940" d="M106.942,155.475H74.361a4.654,4.654,0,0,0-4.654,4.654v1H111.6v-1a4.654,4.654,0,0,0-4.654-4.654" fill="#263238"/>
+        <path id="Path_941" data-name="Path 941" d="M106.942,155.475H74.361a4.654,4.654,0,0,0-4.654,4.654v1H111.6v-1A4.654,4.654,0,0,0,106.942,155.475Z" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_46" data-name="Line 46" x2="29.921" transform="translate(75.691 169.438)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_47" data-name="Line 47" x2="29.921" transform="translate(75.691 176.752)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_48" data-name="Line 48" x2="29.921" transform="translate(75.691 184.066)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_49" data-name="Line 49" x2="29.921" transform="translate(75.691 191.38)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_942" data-name="Path 942" d="M100.93,158.135a1.33,1.33,0,1,0-1.33,1.33,1.33,1.33,0,0,0,1.33-1.33" fill="#fff"/>
+        <path id="Path_943" data-name="Path 943" d="M105.311,158.135a1.33,1.33,0,1,0-1.33,1.33,1.33,1.33,0,0,0,1.33-1.33" fill="#fff"/>
+        <path id="Path_944" data-name="Path 944" d="M109.691,158.135a1.33,1.33,0,1,0-1.33,1.33,1.33,1.33,0,0,0,1.33-1.33" fill="#fff"/>
+        <line id="Line_50" data-name="Line 50" x2="14.063" transform="translate(90.429 217.329)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_51" data-name="Line 51" x2="13.008" transform="translate(74.885 217.329)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_52" data-name="Line 52" x2="5.442" transform="translate(99.05 221.77)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_53" data-name="Line 53" x2="21.629" transform="translate(74.885 221.77)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_54" data-name="Line 54" x2="2.146" transform="translate(102.346 226.211)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_55" data-name="Line 55" x2="8.114" transform="translate(90.682 226.211)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_56" data-name="Line 56" x2="13.515" transform="translate(74.885 226.211)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_57" data-name="Line 57" x2="29.607" transform="translate(74.885 230.652)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_58" data-name="Line 58" x2="4.935" transform="translate(99.557 235.093)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_59" data-name="Line 59" x2="11.917" transform="translate(82.569 235.093)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_60" data-name="Line 60" x2="4.134" transform="translate(74.885 235.093)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_61" data-name="Line 61" x2="16.091" transform="translate(88.4 239.534)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_62" data-name="Line 62" x2="10.726" transform="translate(74.885 239.534)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_63" data-name="Line 63" x2="7.977" transform="translate(96.514 243.975)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_64" data-name="Line 64" x2="5.578" transform="translate(88.654 243.975)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_65" data-name="Line 65" x2="10.726" transform="translate(74.885 243.975)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_66" data-name="Line 66" x2="14.063" transform="translate(189.826 211.365)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_67" data-name="Line 67" x2="13.008" transform="translate(174.282 211.365)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_68" data-name="Line 68" x2="5.442" transform="translate(198.447 215.806)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_69" data-name="Line 69" x2="21.629" transform="translate(174.282 215.806)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_70" data-name="Line 70" x2="2.146" transform="translate(201.743 220.247)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_71" data-name="Line 71" x2="8.114" transform="translate(190.079 220.247)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_72" data-name="Line 72" x2="13.516" transform="translate(174.282 220.247)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_73" data-name="Line 73" x2="29.607" transform="translate(174.282 224.688)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_74" data-name="Line 74" x2="4.935" transform="translate(198.954 229.129)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_75" data-name="Line 75" x2="11.917" transform="translate(181.966 229.129)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_76" data-name="Line 76" x2="4.134" transform="translate(174.282 229.129)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_77" data-name="Line 77" x2="16.091" transform="translate(187.797 233.57)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_78" data-name="Line 78" x2="10.726" transform="translate(174.282 233.57)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_79" data-name="Line 79" x2="7.978" transform="translate(195.911 238.011)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_80" data-name="Line 80" x2="5.578" transform="translate(188.051 238.011)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_81" data-name="Line 81" x2="10.726" transform="translate(174.282 238.011)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_82" data-name="Line 82" x2="14.063" transform="translate(222.719 110.638)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_83" data-name="Line 83" x2="13.008" transform="translate(207.175 110.638)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_84" data-name="Line 84" x2="5.442" transform="translate(231.34 115.079)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_85" data-name="Line 85" x2="21.629" transform="translate(207.175 115.079)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_86" data-name="Line 86" x2="2.146" transform="translate(234.636 119.52)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_87" data-name="Line 87" x2="8.114" transform="translate(222.972 119.52)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_88" data-name="Line 88" x2="13.516" transform="translate(207.175 119.52)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_89" data-name="Line 89" x2="29.607" transform="translate(207.175 123.961)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_90" data-name="Line 90" x2="4.935" transform="translate(231.847 128.402)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_91" data-name="Line 91" x2="11.917" transform="translate(214.859 128.402)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_92" data-name="Line 92" x2="4.134" transform="translate(207.175 128.402)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_93" data-name="Line 93" x2="16.091" transform="translate(220.69 132.843)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_94" data-name="Line 94" x2="10.726" transform="translate(207.175 132.843)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_95" data-name="Line 95" x2="7.978" transform="translate(228.804 137.284)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_96" data-name="Line 96" x2="5.578" transform="translate(220.944 137.284)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_97" data-name="Line 97" x2="10.726" transform="translate(207.175 137.284)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_98" data-name="Line 98" x2="14.063" transform="translate(68.46 120.667)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_99" data-name="Line 99" x2="13.008" transform="translate(52.916 120.667)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_100" data-name="Line 100" x2="5.442" transform="translate(77.081 125.108)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_101" data-name="Line 101" x2="21.629" transform="translate(52.916 125.108)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_102" data-name="Line 102" x2="2.146" transform="translate(80.377 129.549)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_103" data-name="Line 103" x2="8.114" transform="translate(68.714 129.549)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_104" data-name="Line 104" x2="13.516" transform="translate(52.916 129.549)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_105" data-name="Line 105" x2="29.607" transform="translate(52.916 133.99)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_106" data-name="Line 106" x2="4.935" transform="translate(77.588 138.431)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_107" data-name="Line 107" x2="11.917" transform="translate(60.6 138.431)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_108" data-name="Line 108" x2="4.134" transform="translate(52.916 138.431)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_109" data-name="Line 109" x2="16.091" transform="translate(66.432 142.872)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_110" data-name="Line 110" x2="10.726" transform="translate(52.916 142.872)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_111" data-name="Line 111" x2="7.977" transform="translate(74.546 147.313)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_112" data-name="Line 112" x2="5.578" transform="translate(66.686 147.313)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_113" data-name="Line 113" x2="10.726" transform="translate(52.916 147.313)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_945" data-name="Path 945" d="M156.392,155.854v44.119h39.247V147.64H164.807Z" fill="#fff"/>
+        <path id="Path_946" data-name="Path 946" d="M156.392,155.854v44.119h39.247V147.64H164.807Z" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_947" data-name="Path 947" d="M163.749,155v2.142l-7.356-1.272Z" fill="#263238"/>
+        <path id="Path_948" data-name="Path 948" d="M163.749,155v2.142l-7.356-1.272Z" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_949" data-name="Path 949" d="M164.8,147.638v8.229h-8.41Z" fill="#fff"/>
+        <path id="Path_950" data-name="Path 950" d="M164.8,147.638v8.229h-8.41Z" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_114" data-name="Line 114" x1="30.217" transform="translate(160.443 159.009)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_115" data-name="Line 115" x1="30.217" transform="translate(160.443 166.485)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_116" data-name="Line 116" x1="30.217" transform="translate(160.443 173.961)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_117" data-name="Line 117" x1="30.217" transform="translate(160.443 181.438)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <rect id="Rectangle_433" data-name="Rectangle 433" width="39.247" height="12.216" transform="translate(156.393 187.757)" fill="#263238"/>
+        <rect id="Rectangle_434" data-name="Rectangle 434" width="39.247" height="12.216" transform="translate(156.393 187.757)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <rect id="Rectangle_435" data-name="Rectangle 435" width="27.161" height="13.081" transform="translate(174.544 159.277)" fill="#263238"/>
+        <rect id="Rectangle_436" data-name="Rectangle 436" width="27.161" height="13.081" transform="translate(174.544 159.277)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_951" data-name="Path 951" d="M185.693,161.131c1.384,0,1.975.818,1.975,2.151v1.056c0,1.4-.654,2.126-2.05,2.126h-.868v3.472h-.981v-8.805Zm-.075,4.453c.729,0,1.081-.34,1.081-1.183v-1.169c0-.8-.289-1.208-1.006-1.208h-.943v3.56Z" fill="#fff"/>
+        <path id="Path_952" data-name="Path 952" d="M190.533,161.132c1.371,0,2,.83,2,2.188v4.44c0,1.346-.629,2.176-2,2.176h-2.062v-8.8Zm-.012,7.911c.7,0,1.044-.44,1.044-1.245V163.27c0-.805-.34-1.245-1.057-1.245h-1.056v7.018Z" fill="#fff"/>
+        <path id="Path_953" data-name="Path 953" d="M196.456,165.231v.893h-2.025v3.811h-.981v-8.8h3.5v.893h-2.515v3.207Z" fill="#fff"/>
+        <g id="Group_605" data-name="Group 605" opacity="0.2">
+          <g id="Group_604" data-name="Group 604">
+            <g id="Group_603" data-name="Group 603" clip-path="url(#clip-path-4)">
+              <path id="Path_954" data-name="Path 954" d="M665.655,196.7l-6.926-.174-.1,3.938a23.056,23.056,0,0,0-5.041,1.1L651.646,198l-6.085,3.312,1.883,3.46a23.286,23.286,0,0,0-3.809,3.48l-3.472-2.123-3.614,5.911,3.355,2.051a23.009,23.009,0,0,0-1.551,4.922l-4.07-.1-.174,6.926,3.938.1a23,23,0,0,0,1.1,5.041l-3.569,1.943,3.312,6.086,3.459-1.884a23.255,23.255,0,0,0,3.481,3.809l-2.123,3.472,5.911,3.614,2.051-3.355a22.956,22.956,0,0,0,4.922,1.551l-.1,4.07,6.926.175.1-3.939a23,23,0,0,0,5.041-1.1l1.943,3.57,6.085-3.312-1.883-3.46a23.373,23.373,0,0,0,3.809-3.48l3.472,2.122,3.614-5.911-3.355-2.051a22.94,22.94,0,0,0,1.551-4.922l4.07.1.174-6.926-3.938-.1a23,23,0,0,0-1.1-5.042l3.569-1.943-3.312-6.085-3.459,1.883a23.288,23.288,0,0,0-3.481-3.808l2.123-3.473-5.911-3.614-2.051,3.355a22.992,22.992,0,0,0-4.922-1.551Zm-5,43.462a16.676,16.676,0,1,1,17.09-16.252A16.677,16.677,0,0,1,660.655,240.166Z" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+            </g>
+          </g>
+        </g>
+        <g id="Group_608" data-name="Group 608" opacity="0.2">
+          <g id="Group_607" data-name="Group 607">
+            <g id="Group_606" data-name="Group 606" clip-path="url(#clip-path-5)">
+              <path id="Path_955" data-name="Path 955" d="M646.084,144.939l-6.926-.173-.1,3.938a23.054,23.054,0,0,0-5.041,1.1l-1.943-3.568-6.085,3.312,1.883,3.459a23.382,23.382,0,0,0-3.809,3.481l-3.472-2.123-3.614,5.911,3.355,2.05a23.012,23.012,0,0,0-1.551,4.924l-4.07-.1-.174,6.926,3.938.1a23.029,23.029,0,0,0,1.1,5.041l-3.569,1.944,3.312,6.086,3.459-1.883a23.292,23.292,0,0,0,3.481,3.808l-2.123,3.473,5.911,3.613L632.1,192.9a22.958,22.958,0,0,0,4.922,1.552l-.1,4.069,6.926.176.1-3.939a22.941,22.941,0,0,0,5.041-1.1l1.943,3.57,6.085-3.313-1.883-3.459a23.336,23.336,0,0,0,3.809-3.48l3.472,2.122,3.614-5.911-3.355-2.051a22.937,22.937,0,0,0,1.551-4.922l4.07.1.174-6.926-3.938-.1a23.02,23.02,0,0,0-1.1-5.043L667,162.3l-3.313-6.086-3.459,1.884a23.289,23.289,0,0,0-3.481-3.808l2.123-3.473-5.911-3.613-2.051,3.354a22.88,22.88,0,0,0-4.922-1.551Zm-5,43.463a16.676,16.676,0,1,1,17.09-16.251A16.677,16.677,0,0,1,641.084,188.4Z" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+            </g>
+          </g>
+        </g>
+        <g id="Group_611" data-name="Group 611" opacity="0.2">
+          <g id="Group_610" data-name="Group 610">
+            <g id="Group_609" data-name="Group 609" clip-path="url(#clip-path-6)">
+              <path id="Path_956" data-name="Path 956" d="M309.01,80.456V73.527h-3.94a22.977,22.977,0,0,0-1.23-5.012l3.519-2.032-3.464-6-3.411,1.97a23.222,23.222,0,0,0-3.575-3.72l2.035-3.525-6-3.464-1.966,3.4a23,23,0,0,0-4.96-1.426V49.651H279.09v3.94a22.976,22.976,0,0,0-5.012,1.23L272.046,51.3l-6,3.464,1.97,3.411a23.223,23.223,0,0,0-3.72,3.575l-3.525-2.035-3.464,6,3.4,1.966a23,23,0,0,0-1.426,4.959h-4.072v6.929h3.939a23.035,23.035,0,0,0,1.231,5.012l-3.52,2.032,3.465,6,3.411-1.97a23.263,23.263,0,0,0,3.575,3.72L265.28,97.89l6,3.464,1.966-3.4a23,23,0,0,0,4.959,1.426v4.072h6.929v-3.94a22.976,22.976,0,0,0,5.012-1.23l2.032,3.519,6-3.464-1.97-3.411a23.223,23.223,0,0,0,3.72-3.575l3.525,2.035,3.464-6-3.4-1.966a23,23,0,0,0,1.426-4.959Zm-43.574-3.907a16.676,16.676,0,1,1,16.676,16.676A16.676,16.676,0,0,1,265.436,76.549Z" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+            </g>
+          </g>
+        </g>
+        <g id="Group_614" data-name="Group 614" opacity="0.2">
+          <g id="Group_613" data-name="Group 613">
+            <g id="Group_612" data-name="Group 612" clip-path="url(#clip-path-7)">
+              <path id="Path_957" data-name="Path 957" d="M360.267,59.591V52.662h-3.94a22.973,22.973,0,0,0-1.23-5.012l3.519-2.032-3.464-6-3.411,1.97a23.221,23.221,0,0,0-3.575-3.72l2.035-3.525-6-3.464-1.966,3.405a23,23,0,0,0-4.96-1.426V28.786h-6.928v3.94a22.976,22.976,0,0,0-5.012,1.23L323.3,30.437l-6,3.464,1.97,3.411a23.22,23.22,0,0,0-3.72,3.575l-3.525-2.035-3.464,6,3.4,1.966a23,23,0,0,0-1.426,4.96h-4.072v6.928h3.939a23.034,23.034,0,0,0,1.231,5.012l-3.52,2.032,3.465,6L315,69.78a23.221,23.221,0,0,0,3.575,3.72l-2.035,3.525,6,3.464,1.966-3.4a23,23,0,0,0,4.959,1.426v4.072h6.929v-3.94a22.976,22.976,0,0,0,5.012-1.23l2.032,3.519,6-3.464-1.97-3.411a23.263,23.263,0,0,0,3.72-3.575l3.525,2.035,3.464-6-3.4-1.966a23,23,0,0,0,1.426-4.959Zm-43.574-3.907A16.676,16.676,0,1,1,333.369,72.36,16.676,16.676,0,0,1,316.693,55.684Z" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+            </g>
+          </g>
+        </g>
+        <g id="Group_617" data-name="Group 617" opacity="0.2">
+          <g id="Group_616" data-name="Group 616">
+            <g id="Group_615" data-name="Group 615" clip-path="url(#clip-path-8)">
+              <path id="Path_958" data-name="Path 958" d="M162.223,248.041a17.7,17.7,0,1,1-24,7.142A17.7,17.7,0,0,1,162.223,248.041Z" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+              <path id="Path_959" data-name="Path 959" d="M160.23,251.723a13.516,13.516,0,1,1-18.321,5.453A13.516,13.516,0,0,1,160.23,251.723Z" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+              <path id="Path_960" data-name="Path 960" d="M179.716,275.746l-9.559-5.174-1.585,2.928,9.559,5.174a1.665,1.665,0,0,0,.672,2.257l18.213,9.859a1.667,1.667,0,0,0,2.257-.672l1.585-2.928a1.665,1.665,0,0,0-.672-2.257l-18.213-9.859A1.666,1.666,0,0,0,179.716,275.746Z" fill="none" stroke="#000" stroke-width="1"/>
+            </g>
+          </g>
+        </g>
+        <g id="Group_620" data-name="Group 620" opacity="0.2">
+          <g id="Group_619" data-name="Group 619">
+            <g id="Group_618" data-name="Group 618" clip-path="url(#clip-path-9)">
+              <path id="Path_961" data-name="Path 961" d="M451.572,60.5a19.335,19.335,0,1,1-19.34-19.33" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+            </g>
+          </g>
+        </g>
+        <g id="Group_623" data-name="Group 623" opacity="0.2">
+          <g id="Group_622" data-name="Group 622">
+            <g id="Group_621" data-name="Group 621" clip-path="url(#clip-path-10)">
+              <path id="Path_962" data-name="Path 962" d="M451.572,60.5h-19.34V41.17A19.339,19.339,0,0,1,451.572,60.5Z" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+            </g>
+          </g>
+        </g>
+        <g id="Group_626" data-name="Group 626" opacity="0.2">
+          <g id="Group_625" data-name="Group 625">
+            <g id="Group_624" data-name="Group 624" clip-path="url(#clip-path-11)">
+              <path id="Path_963" data-name="Path 963" d="M449.568,47.17l10-8h14" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+            </g>
+          </g>
+        </g>
+        <g id="Group_629" data-name="Group 629" opacity="0.2">
+          <g id="Group_628" data-name="Group 628">
+            <g id="Group_627" data-name="Group 627" clip-path="url(#clip-path-12)">
+              <line id="Line_118" data-name="Line 118" x2="18.667" transform="translate(481.568 39.17)" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+            </g>
+          </g>
+        </g>
+        <g id="Group_632" data-name="Group 632" opacity="0.2">
+          <g id="Group_631" data-name="Group 631">
+            <g id="Group_630" data-name="Group 630" clip-path="url(#clip-path-13)">
+              <line id="Line_119" data-name="Line 119" x2="18.667" transform="translate(481.568 45.17)" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+            </g>
+          </g>
+        </g>
+        <g id="Group_635" data-name="Group 635" opacity="0.2">
+          <g id="Group_634" data-name="Group 634">
+            <g id="Group_633" data-name="Group 633" clip-path="url(#clip-path-14)">
+              <line id="Line_120" data-name="Line 120" x2="18.667" transform="translate(481.568 51.17)" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+            </g>
+          </g>
+        </g>
+        <g id="Group_638" data-name="Group 638" opacity="0.2">
+          <g id="Group_637" data-name="Group 637">
+            <g id="Group_636" data-name="Group 636" clip-path="url(#clip-path-15)">
+              <line id="Line_121" data-name="Line 121" x2="18.667" transform="translate(481.568 57.17)" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+            </g>
+          </g>
+        </g>
+        <g id="Group_641" data-name="Group 641" opacity="0.2">
+          <g id="Group_640" data-name="Group 640">
+            <g id="Group_639" data-name="Group 639" clip-path="url(#clip-path-16)">
+              <path id="Path_964" data-name="Path 964" d="M236.791,266.611l-.722-3.524H223.415l.721,3.524.643,3.138,4.3,21h33.8l-4.945-24.143Z" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+              <path id="Path_965" data-name="Path 965" d="M262.882,290.755l6.232-22.516H258.462" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+            </g>
+          </g>
+        </g>
+        <g id="Group_644" data-name="Group 644" opacity="0.2">
+          <g id="Group_643" data-name="Group 643">
+            <g id="Group_642" data-name="Group 642" clip-path="url(#clip-path-17)">
+              <path id="Path_966" data-name="Path 966" d="M284.249,266.611l-.722-3.524H270.873l.721,3.524.643,3.138,4.3,21h33.8l-4.945-24.143Z" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+              <path id="Path_967" data-name="Path 967" d="M310.34,290.755l6.232-22.516H305.92" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+            </g>
+          </g>
+        </g>
+        <path id="Path_968" data-name="Path 968" d="M356.03,210.433a1.826,1.826,0,0,1,1.844,1.807v11.442a1.844,1.844,0,0,1-3.688,0V212.24a1.826,1.826,0,0,1,1.844-1.807" fill="#263238"/>
+        <path id="Path_969" data-name="Path 969" d="M351.605,210.433a1.826,1.826,0,0,1,1.844,1.807v11.442a1.844,1.844,0,0,1-3.688,0V212.24a1.826,1.826,0,0,1,1.844-1.807" fill="#263238"/>
+        <path id="Path_970" data-name="Path 970" d="M347.18,210.433h0a1.826,1.826,0,0,1,1.844,1.807v11.442a1.844,1.844,0,0,1-3.688,0V212.24a1.826,1.826,0,0,1,1.844-1.807" fill="#263238"/>
+        <path id="Path_971" data-name="Path 971" d="M342.756,210.433a1.826,1.826,0,0,1,1.844,1.807v11.442a1.844,1.844,0,0,1-3.688,0V212.24a1.826,1.826,0,0,1,1.844-1.807" fill="#263238"/>
+        <path id="Path_972" data-name="Path 972" d="M338.331,210.433a1.826,1.826,0,0,1,1.844,1.807v11.442a1.844,1.844,0,0,1-3.688,0V212.24a1.826,1.826,0,0,1,1.844-1.807" fill="#263238"/>
+        <path id="Path_973" data-name="Path 973" d="M333.906,210.433h0a1.826,1.826,0,0,1,1.844,1.807v11.442a1.844,1.844,0,0,1-3.688,0V212.24a1.826,1.826,0,0,1,1.844-1.807" fill="#263238"/>
+        <path id="Path_974" data-name="Path 974" d="M329.481,210.433a1.826,1.826,0,0,1,1.844,1.807v11.442a1.844,1.844,0,0,1-3.688,0V212.24a1.826,1.826,0,0,1,1.844-1.807" fill="#263238"/>
+        <path id="Path_975" data-name="Path 975" d="M325.057,210.433a1.826,1.826,0,0,1,1.844,1.807v11.442a1.844,1.844,0,0,1-3.688,0V212.24a1.826,1.826,0,0,1,1.844-1.807" fill="#263238"/>
+        <path id="Path_976" data-name="Path 976" d="M320.632,210.433a1.826,1.826,0,0,1,1.844,1.807v11.442a1.844,1.844,0,0,1-3.688,0V212.24a1.826,1.826,0,0,1,1.844-1.807" fill="#263238"/>
+        <path id="Path_977" data-name="Path 977" d="M316.207,210.433a1.826,1.826,0,0,1,1.844,1.807v11.442a1.844,1.844,0,0,1-3.688,0V212.24a1.826,1.826,0,0,1,1.844-1.807" fill="#263238"/>
+        <path id="Path_978" data-name="Path 978" d="M311.783,210.433a1.825,1.825,0,0,1,1.843,1.807v11.442a1.844,1.844,0,0,1-3.687,0V212.24a1.825,1.825,0,0,1,1.844-1.807" fill="#263238"/>
+        <path id="Path_979" data-name="Path 979" d="M308.617,210.433a1.117,1.117,0,0,0,.044.529,1.783,1.783,0,0,1,.54,1.278v11.442a1.78,1.78,0,0,1-.54,1.277,5.579,5.579,0,0,1-2.563.529c-2.08,0-3.4-.808-2.942-1.806l4.716-11.442a12.74,12.74,0,0,0,.745-1.807" fill="#263238"/>
+        <path id="Path_980" data-name="Path 980" d="M308.617,210.433a14.692,14.692,0,0,0-.922,1.807l-5.837,11.442c-.465,1-2.528,1.806-4.609,1.806s-2.923-.808-1.881-1.806L306.81,212.24l1.316-1.278a6.873,6.873,0,0,0,.491-.529" fill="#263238"/>
+        <path id="Path_981" data-name="Path 981" d="M308.617,210.433a6.95,6.95,0,0,0-.529.49l-1.278,1.317-11.442,11.442c-1,1.043-1.806.164-1.806-1.963s.808-4.219,1.806-4.672l11.442-5.712a14.186,14.186,0,0,0,1.807-.9" fill="#263238"/>
+        <path id="Path_982" data-name="Path 982" d="M308.617,210.433a12.256,12.256,0,0,0-1.807.721l-11.442,4.566c-1,.443-1.806-.922-1.806-3.049a7.455,7.455,0,0,1,.142-1.474,5.4,5.4,0,0,1,.166-.636.46.46,0,0,1,.1-.208c.037-.046.076-.091.117-.134a1.763,1.763,0,0,1,1.277-.552H306.81a1.766,1.766,0,0,1,1.278.552c.041.043.08.088.116.134s.072.1.1.083l.167,0a1.159,1.159,0,0,0,.142-.007" fill="#263238"/>
+        <path id="Path_983" data-name="Path 983" d="M308.617,207.028a1.847,1.847,0,0,1-1.807,1.885H295.368a1.887,1.887,0,0,1,0-3.77H306.81a1.847,1.847,0,0,1,1.807,1.885" fill="#263238"/>
+        <path id="Path_984" data-name="Path 984" d="M308.617,202.5a1.847,1.847,0,0,1-1.807,1.885H295.368a1.887,1.887,0,0,1,0-3.77H306.81a1.847,1.847,0,0,1,1.807,1.885" fill="#263238"/>
+        <path id="Path_985" data-name="Path 985" d="M308.617,197.981a1.847,1.847,0,0,1-1.807,1.885H295.368a1.887,1.887,0,0,1,0-3.77H306.81a1.847,1.847,0,0,1,1.807,1.885" fill="#263238"/>
+        <path id="Path_986" data-name="Path 986" d="M308.617,193.457a1.847,1.847,0,0,1-1.807,1.885H295.368a1.887,1.887,0,0,1,0-3.77H306.81a1.847,1.847,0,0,1,1.807,1.885" fill="#263238"/>
+        <path id="Path_987" data-name="Path 987" d="M308.617,188.933a1.847,1.847,0,0,1-1.807,1.885H295.368a1.887,1.887,0,0,1,0-3.77H306.81a1.847,1.847,0,0,1,1.807,1.885" fill="#263238"/>
+        <path id="Path_988" data-name="Path 988" d="M308.617,184.41a1.847,1.847,0,0,1-1.807,1.885H295.368a1.887,1.887,0,0,1,0-3.77H306.81a1.847,1.847,0,0,1,1.807,1.885" fill="#263238"/>
+        <path id="Path_989" data-name="Path 989" d="M308.617,178.767h0a7.542,7.542,0,0,1-.142,1.475,5.649,5.649,0,0,1-.167.635.45.45,0,0,1-.1.208,1.643,1.643,0,0,1-.116.134,1.766,1.766,0,0,1-1.278.552H295.368a1.763,1.763,0,0,1-1.277-.552c-.041-.043-.08-.087-.117-.134s-.071-.1-.1-.082L293.7,181a1.138,1.138,0,0,0-.142.007,12.272,12.272,0,0,0,1.806-.721l11.442-4.566c1-.443,1.807.922,1.807,3.049" fill="#263238"/>
+        <path id="Path_990" data-name="Path 990" d="M308.617,169.719h0c0,2.127-.809,4.219-1.807,4.672L295.368,180.1a13.976,13.976,0,0,0-1.806.9,6.872,6.872,0,0,0,.529-.491l1.277-1.316,11.442-11.442c1-1.043,1.807-.164,1.807,1.963" fill="#263238"/>
+        <path id="Path_991" data-name="Path 991" d="M305.056,165.95c2.009,0,2.8.809,1.754,1.807L295.368,179.2l-1.314,1.277c-.33.327-.493.529-.493.529a15.441,15.441,0,0,0,.953-1.806l6.029-11.442c.483-1,2.5-1.807,4.513-1.807" fill="#263238"/>
+        <path id="Path_992" data-name="Path 992" d="M296.51,165.95c2.009,0,3.254.809,2.78,1.807L294.343,179.2a13.473,13.473,0,0,0-.781,1.806,2.914,2.914,0,0,0,.015-.529c-.006-.087-.011-.175-.018-.267a1.881,1.881,0,0,1-.164-.307,1.826,1.826,0,0,1-.14-.7V167.757a1.831,1.831,0,0,1,.14-.7,1.924,1.924,0,0,1,.164-.307,2.5,2.5,0,0,1,.418-.267,5.712,5.712,0,0,1,2.533-.529" fill="#263238"/>
+        <path id="Path_993" data-name="Path 993" d="M290.763,165.95a1.794,1.794,0,0,1,1.78,1.807V179.2a1.781,1.781,0,1,1-3.561,0V167.757a1.8,1.8,0,0,1,1.781-1.807" fill="#263238"/>
+        <path id="Path_994" data-name="Path 994" d="M286.49,165.95a1.794,1.794,0,0,1,1.78,1.807V179.2a1.781,1.781,0,1,1-3.561,0V167.757a1.8,1.8,0,0,1,1.781-1.807" fill="#263238"/>
+        <path id="Path_995" data-name="Path 995" d="M282.217,165.95h0a1.794,1.794,0,0,1,1.78,1.807V179.2a1.78,1.78,0,1,1-3.56,0V167.757a1.794,1.794,0,0,1,1.78-1.807" fill="#263238"/>
+        <path id="Path_996" data-name="Path 996" d="M279.192,187.971h0V159.238a11.174,11.174,0,0,1,11.174,11.174V176.8a11.174,11.174,0,0,1-11.174,11.174" fill="#fff"/>
+        <path id="Path_997" data-name="Path 997" d="M279.192,187.971h0V159.238a11.174,11.174,0,0,1,11.174,11.174V176.8A11.174,11.174,0,0,1,279.192,187.971Z" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_998" data-name="Path 998" d="M250.459,215.685l29.886-14.752a8.433,8.433,0,0,0,4.7-7.562v-39a8.433,8.433,0,0,0-4.7-7.562l-29.886-14.752Z" fill="#fff"/>
+        <path id="Path_999" data-name="Path 999" d="M250.459,215.685l29.886-14.752a8.433,8.433,0,0,0,4.7-7.562v-39a8.433,8.433,0,0,0-4.7-7.562l-29.886-14.752Z" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_122" data-name="Line 122" x2="22.076" transform="translate(306.334 232.092)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_123" data-name="Line 123" x2="8.831" transform="translate(301.919 235.955)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_124" data-name="Line 124" y2="21.524" transform="translate(315.717 174.934)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_125" data-name="Line 125" y1="13.246" transform="translate(311.853 169.415)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_126" data-name="Line 126" y2="11.038" transform="translate(286.466 209.704)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_127" data-name="Line 127" y2="9.934" transform="translate(290.329 205.841)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_128" data-name="Line 128" x2="5.746" transform="translate(480.207 132.014)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="9"/>
+        <path id="Path_1000" data-name="Path 1000" d="M436.157,200.962H459.14V132.014h21.067" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>
+        <line id="Line_129" data-name="Line 129" x2="7.023" transform="translate(480.207 271.186)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="9"/>
+        <path id="Path_1001" data-name="Path 1001" d="M431.689,222.029H458.5v49.157h21.706" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>
+        <path id="Path_1002" data-name="Path 1002" d="M348.929,135.693H343.2V187.6" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>
+        <line id="Line_130" data-name="Line 130" x1="4.458" transform="translate(348.93 135.693)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="7"/>
+        <rect id="Rectangle_451" data-name="Rectangle 451" width="26.191" height="28.062" transform="translate(378.433 155.174)" fill="#263238"/>
+        <rect id="Rectangle_452" data-name="Rectangle 452" width="26.191" height="28.062" transform="translate(378.433 155.174)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <rect id="Rectangle_453" data-name="Rectangle 453" width="25.723" height="25.255" transform="translate(403.047 116.356)" fill="#263238"/>
+        <rect id="Rectangle_454" data-name="Rectangle 454" width="25.723" height="25.255" transform="translate(403.047 116.356)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_1003" data-name="Path 1003" d="M418.48,141.611h11.393a40.431,40.431,0,0,1-78.254-14.966q0-.954.056-1.908a40.445,40.445,0,0,1,79.769-6.511H418.48a11.692,11.692,0,0,0,0,23.385" fill="#fff"/>
+        <path id="Path_1004" data-name="Path 1004" d="M418.48,141.611h11.393a40.431,40.431,0,0,1-78.254-14.966q0-.954.056-1.908a40.445,40.445,0,0,1,79.769-6.511H418.48a11.692,11.692,0,0,0,0,23.385Z" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_131" data-name="Line 131" x2="11.692" transform="translate(395.096 128.983)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_132" data-name="Line 132" y2="77.169" transform="translate(385.742 88.762)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_1005" data-name="Path 1005" d="M395.1,128.983a10.29,10.29,0,1,0-10.289,10.289A10.289,10.289,0,0,0,395.1,128.983" fill="#263238"/>
+        <path id="Path_1006" data-name="Path 1006" d="M395.1,128.983a10.29,10.29,0,1,0-10.289,10.289A10.289,10.289,0,0,0,395.1,128.983Z" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_1007" data-name="Path 1007" d="M389.951,128.983a5.145,5.145,0,1,0-5.145,5.145,5.145,5.145,0,0,0,5.145-5.145" fill="#fff"/>
+        <path id="Path_1008" data-name="Path 1008" d="M389.951,128.983a5.145,5.145,0,1,0-5.145,5.145A5.145,5.145,0,0,0,389.951,128.983Z" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_1009" data-name="Path 1009" d="M424.56,128.983a5.145,5.145,0,1,0-5.145,5.145,5.145,5.145,0,0,0,5.145-5.145" fill="#4fc2c9"/>
+        <path id="Path_1010" data-name="Path 1010" d="M364.7,126.645v20.578h-7.857a40.056,40.056,0,0,1-5.22-20.578Z" fill="#263238"/>
+        <path id="Path_1011" data-name="Path 1011" d="M364.7,126.645v20.578h-7.857a40.056,40.056,0,0,1-5.22-20.578Z" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_133" data-name="Line 133" y2="60.75" transform="translate(391.529 264)" fill="#fff"/>
+        <line id="Line_134" data-name="Line 134" y2="60.75" transform="translate(391.529 264)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+        <path id="Path_1012" data-name="Path 1012" d="M407.145,290.394a15.617,15.617,0,1,0-15.616,15.616,15.616,15.616,0,0,0,15.616-15.616" fill="#fff"/>
+        <path id="Path_1013" data-name="Path 1013" d="M407.145,290.394a15.617,15.617,0,1,0-15.616,15.616A15.616,15.616,0,0,0,407.145,290.394Z" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_1014" data-name="Path 1014" d="M399.025,321.626a7.5,7.5,0,1,0-7.5,7.5,7.5,7.5,0,0,0,7.5-7.5" fill="#fff"/>
+        <circle id="Ellipse_4" data-name="Ellipse 4" cx="7.496" cy="7.496" r="7.496" transform="translate(384.033 314.13)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_1015" data-name="Path 1015" d="M447.482,193.78l-17.25,51.41c-4.81,14.32-19.39,24.1-35.92,24.1h-5.57c-16.53,0-31.11-9.78-35.91-24.1l-17.26-51.41c-2.62-7.81,3.84-15.69,12.85-15.69h86.21c9.02,0,15.47,7.88,12.85,15.69" fill="#fff"/>
+        <path id="Path_1016" data-name="Path 1016" d="M447.482,193.78l-17.25,51.41c-4.81,14.32-19.39,24.1-35.92,24.1h-5.57c-16.53,0-31.11-9.78-35.91-24.1l-17.26-51.41c-2.62-7.81,3.84-15.69,12.85-15.69h86.21C443.652,178.09,450.1,185.97,447.482,193.78Z" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_1017" data-name="Path 1017" d="M440.269,198.6a8.518,8.518,0,0,0-10.3,5.458l-13.938,40.716a8.517,8.517,0,0,0,4.439,10.468l3.032,1.423a32.984,32.984,0,0,0,6.725-11.477L445.4,200Z" fill="#fff"/>
+        <path id="Path_1018" data-name="Path 1018" d="M440.269,198.6a8.518,8.518,0,0,0-10.3,5.458l-13.938,40.716a8.517,8.517,0,0,0,4.439,10.468l3.032,1.423a32.984,32.984,0,0,0,6.725-11.477L445.4,200Z" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_1019" data-name="Path 1019" d="M352.66,204.061a8.516,8.516,0,0,0-10.3-5.458l-4.736,1.291,15.2,45.3a32.964,32.964,0,0,0,6.6,11.335l2.732-1.282a8.517,8.517,0,0,0,4.439-10.468Z" fill="#fff"/>
+        <path id="Path_1020" data-name="Path 1020" d="M352.66,204.061a8.516,8.516,0,0,0-10.3-5.458l-4.736,1.291,15.2,45.3a32.964,32.964,0,0,0,6.6,11.335l2.732-1.282a8.517,8.517,0,0,0,4.439-10.468Z" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_1021" data-name="Path 1021" d="M418.522,178.09a7.741,7.741,0,0,1-7.7,6.91h-40a7.741,7.741,0,0,1-7.7-6.91Z" fill="#fff"/>
+        <path id="Path_1022" data-name="Path 1022" d="M418.522,178.09a7.741,7.741,0,0,1-7.7,6.91h-40a7.741,7.741,0,0,1-7.7-6.91Z" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_135" data-name="Line 135" y1="84" transform="translate(391.572 185)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_1023" data-name="Path 1023" d="M414.287,225.865h-45.52a5.059,5.059,0,0,1-5.059-5.059V200.059A5.059,5.059,0,0,1,368.767,195h45.52a5.059,5.059,0,0,1,5.059,5.059v20.747a5.059,5.059,0,0,1-5.059,5.059" fill="#4fc2c9"/>
+        <rect id="Rectangle_455" data-name="Rectangle 455" width="55.638" height="30.865" rx="5.059" transform="translate(363.708 195)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_1024" data-name="Path 1024" d="M397.527,235.5a6,6,0,1,0-6,6,6,6,0,0,0,6-6" fill="#263238"/>
+        <circle id="Ellipse_5" data-name="Ellipse 5" cx="6" cy="6" r="6" transform="translate(385.527 229.5)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_1025" data-name="Path 1025" d="M394.027,235.5a2.5,2.5,0,1,0-2.5,2.5,2.5,2.5,0,0,0,2.5-2.5" fill="#4fc2c9"/>
+        <path id="Path_1026" data-name="Path 1026" d="M383.04,199.841a4.254,4.254,0,0,1,1.235-.156,2.709,2.709,0,0,1,1.9.611,4.192,4.192,0,0,1,1.091,3.274,4.885,4.885,0,0,1-.972,3.419,2.868,2.868,0,0,1-2.231.863,5.046,5.046,0,0,1-1.019-.084Zm.912,7.219a1.936,1.936,0,0,0,.347.024c1.02,0,2-.744,2-3.49,0-2.039-.625-3.154-1.919-3.154a1.624,1.624,0,0,0-.432.048Z" fill="#263238"/>
+        <path id="Path_1027" data-name="Path 1027" d="M389.1,205.381l-.528,2.423h-.9l1.848-8.084h1.018l1.8,8.084h-.912l-.527-2.423Zm1.667-.744-.42-2.051c-.12-.575-.227-1.246-.324-1.846h-.036c-.1.611-.216,1.307-.335,1.846l-.42,2.051Z" fill="#263238"/>
+        <path id="Path_1028" data-name="Path 1028" d="M393.575,200.548H392.1v-.828h3.874v.828H394.5V207.8h-.924Z" fill="#263238"/>
+        <path id="Path_1029" data-name="Path 1029" d="M397.307,205.381l-.528,2.423h-.9l1.847-8.084h1.019l1.8,8.084h-.912l-.527-2.423Zm1.667-.744-.42-2.051c-.12-.575-.227-1.246-.324-1.846h-.036c-.1.611-.216,1.307-.335,1.846l-.42,2.051Z" fill="#263238"/>
+        <path id="Path_1030" data-name="Path 1030" d="M368.82,216.381l-.528,2.423h-.9l1.848-8.084h1.018l1.8,8.084h-.912l-.527-2.423Zm1.667-.743-.42-2.051c-.12-.576-.227-1.248-.324-1.847h-.036c-.1.612-.216,1.307-.335,1.847l-.42,2.051Z" fill="#263238"/>
+        <path id="Path_1031" data-name="Path 1031" d="M373.775,210.72v5.422c0,1.451.492,1.942,1.092,1.942.683,0,1.127-.527,1.127-1.942V210.72h.924V216c0,2.1-.864,2.9-2.063,2.9s-2-.791-2-2.794V210.72Z" fill="#263238"/>
+        <path id="Path_1032" data-name="Path 1032" d="M379.3,211.548h-1.476v-.828h3.874v.828h-1.474V218.8H379.3Z" fill="#263238"/>
+        <path id="Path_1033" data-name="Path 1033" d="M386.456,214.7c0,3.035-1.031,4.2-2.338,4.2-1.344,0-2.243-1.427-2.243-4.15,0-2.675.972-4.126,2.375-4.126,1.379,0,2.206,1.5,2.206,4.078m-3.621.06c0,1.667.323,3.322,1.354,3.322s1.308-1.762,1.308-3.345c0-1.512-.276-3.3-1.319-3.3-1.02,0-1.343,1.679-1.343,3.322" fill="#263238"/>
+        <path id="Path_1034" data-name="Path 1034" d="M392.457,215.325c-.061-1.067-.12-2.254-.084-3.166h-.048c-.18.9-.4,1.859-.648,2.807l-.984,3.79h-.6l-.936-3.634c-.275-1.032-.5-2.027-.671-2.963h-.036c.012.947-.048,2.075-.1,3.227L388.2,218.8h-.828l.481-8.084h1.006l.936,3.694c.276,1.067.479,1.859.647,2.782h.037c.156-.923.335-1.69.6-2.782l.912-3.694h1.031l.468,8.084h-.863Z" fill="#263238"/>
+        <path id="Path_1035" data-name="Path 1035" d="M395.64,216.381l-.528,2.423h-.9l1.848-8.084h1.018l1.8,8.084h-.912l-.527-2.423Zm1.667-.743-.42-2.051c-.12-.576-.227-1.248-.324-1.847h-.036c-.1.612-.216,1.307-.335,1.847l-.42,2.051Z" fill="#263238"/>
+        <path id="Path_1036" data-name="Path 1036" d="M400.116,211.548H398.64v-.828h3.874v.828H401.04V218.8h-.924Z" fill="#263238"/>
+        <rect id="Rectangle_456" data-name="Rectangle 456" width="0.924" height="8.084" transform="translate(403.415 210.72)" fill="#263238"/>
+        <path id="Path_1037" data-name="Path 1037" d="M410.048,214.7c0,3.035-1.031,4.2-2.338,4.2-1.344,0-2.243-1.427-2.243-4.15,0-2.675.972-4.126,2.375-4.126,1.379,0,2.206,1.5,2.206,4.078m-3.621.06c0,1.667.323,3.322,1.354,3.322s1.308-1.762,1.308-3.345c0-1.512-.276-3.3-1.319-3.3-1.02,0-1.343,1.679-1.343,3.322" fill="#263238"/>
+        <path id="Path_1038" data-name="Path 1038" d="M411.167,218.8V210.72h.863l1.488,3.79c.336.876.755,1.943,1.031,2.818h.024c-.072-1.27-.107-2.314-.107-3.717V210.72h.827V218.8h-.863l-1.535-3.886a25.79,25.79,0,0,1-.972-2.747H411.9c.073,1.08.1,2.112.1,3.838V218.8Z" fill="#263238"/>
+        <path id="Path_1039" data-name="Path 1039" d="M634.866,192.186H496.533a13,13,0,0,1-13-13V83.768a13,13,0,0,1,13-13H634.866a13,13,0,0,1,13,13v95.418a13,13,0,0,1-13,13" fill="#263238"/>
+        <rect id="Rectangle_457" data-name="Rectangle 457" width="164.333" height="121.418" rx="13" transform="translate(483.533 70.768)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_1040" data-name="Path 1040" d="M631.68,184.774H499.718a9.264,9.264,0,0,1-9.264-9.264V87.444a9.265,9.265,0,0,1,9.264-9.265H631.68a9.264,9.264,0,0,1,9.264,9.265V175.51a9.264,9.264,0,0,1-9.264,9.264" fill="#fff"/>
+        <path id="Rectangle_458" data-name="Rectangle 458" d="M9.264,0H141.226a9.264,9.264,0,0,1,9.264,9.264V97.33a9.265,9.265,0,0,1-9.265,9.265H9.265A9.265,9.265,0,0,1,0,97.33V9.264A9.264,9.264,0,0,1,9.264,0Z" transform="translate(490.454 78.179)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <rect id="Rectangle_459" data-name="Rectangle 459" width="119.322" height="4.353" transform="translate(509.919 95.99)" fill="#e0e0e0"/>
+        <rect id="Rectangle_460" data-name="Rectangle 460" width="119.322" height="4.353" transform="translate(509.919 106.232)" fill="#e0e0e0"/>
+        <rect id="Rectangle_461" data-name="Rectangle 461" width="119.322" height="4.353" transform="translate(509.919 116.475)" fill="#e0e0e0"/>
+        <rect id="Rectangle_462" data-name="Rectangle 462" width="119.322" height="4.353" transform="translate(509.919 126.717)" fill="#e0e0e0"/>
+        <rect id="Rectangle_463" data-name="Rectangle 463" width="119.322" height="4.353" transform="translate(509.919 136.959)" fill="#e0e0e0"/>
+        <rect id="Rectangle_464" data-name="Rectangle 464" width="119.322" height="4.353" transform="translate(509.919 147.201)" fill="#e0e0e0"/>
+        <rect id="Rectangle_465" data-name="Rectangle 465" width="119.322" height="4.353" transform="translate(509.919 157.444)" fill="#e0e0e0"/>
+        <rect id="Rectangle_466" data-name="Rectangle 466" width="11.621" height="47.997" transform="translate(510.687 121.525)" fill="#263238"/>
+        <rect id="Rectangle_467" data-name="Rectangle 467" width="11.621" height="34.538" transform="translate(528.461 134.984)" fill="#4fc2c9"/>
+        <rect id="Rectangle_468" data-name="Rectangle 468" width="11.622" height="42.913" transform="translate(546.234 126.609)" fill="#263238"/>
+        <rect id="Rectangle_469" data-name="Rectangle 469" width="11.621" height="25.566" transform="translate(564.009 143.957)" fill="#4fc2c9"/>
+        <rect id="Rectangle_470" data-name="Rectangle 470" width="11.621" height="42.016" transform="translate(581.783 127.507)" fill="#263238"/>
+        <rect id="Rectangle_471" data-name="Rectangle 471" width="11.622" height="53.082" transform="translate(599.556 116.44)" fill="#4fc2c9"/>
+        <rect id="Rectangle_472" data-name="Rectangle 472" width="11.622" height="59.961" transform="translate(617.33 109.561)" fill="#263238"/>
+        <line id="Line_136" data-name="Line 136" x2="3.968" transform="translate(501.119 96.797)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_137" data-name="Line 137" x2="3.968" transform="translate(501.119 102.504)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_138" data-name="Line 138" x2="3.968" transform="translate(501.119 108.212)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_139" data-name="Line 139" x2="3.968" transform="translate(501.119 113.919)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_140" data-name="Line 140" x2="3.968" transform="translate(501.119 119.627)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_141" data-name="Line 141" x2="3.968" transform="translate(501.119 125.334)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_142" data-name="Line 142" x2="3.968" transform="translate(501.119 131.042)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_143" data-name="Line 143" x2="3.968" transform="translate(501.119 136.749)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_144" data-name="Line 144" x2="3.968" transform="translate(501.119 142.457)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_145" data-name="Line 145" x2="3.968" transform="translate(501.119 148.164)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_146" data-name="Line 146" x2="3.968" transform="translate(501.119 153.872)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_147" data-name="Line 147" x2="3.968" transform="translate(501.119 159.579)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_148" data-name="Line 148" x2="3.968" transform="translate(501.119 165.287)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_149" data-name="Line 149" x2="3.968" transform="translate(501.119 170.994)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_150" data-name="Line 150" y2="3.968" transform="translate(629.279 172.627)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_151" data-name="Line 151" y2="3.968" transform="translate(619.802 172.627)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_152" data-name="Line 152" y2="3.968" transform="translate(610.325 172.627)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_153" data-name="Line 153" y2="3.968" transform="translate(600.848 172.627)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_154" data-name="Line 154" y2="3.968" transform="translate(591.371 172.627)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_155" data-name="Line 155" y2="3.968" transform="translate(581.894 172.627)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_156" data-name="Line 156" y2="3.968" transform="translate(572.417 172.627)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_157" data-name="Line 157" y2="3.968" transform="translate(562.941 172.627)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_158" data-name="Line 158" y2="3.968" transform="translate(553.464 172.627)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_159" data-name="Line 159" y2="3.968" transform="translate(543.987 172.627)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_160" data-name="Line 160" y2="3.968" transform="translate(534.51 172.627)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_161" data-name="Line 161" y2="3.968" transform="translate(525.033 172.627)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_162" data-name="Line 162" y2="3.968" transform="translate(515.556 172.627)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_163" data-name="Line 163" y2="3.968" transform="translate(506.079 172.627)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <rect id="Rectangle_473" data-name="Rectangle 473" width="26.584" height="4.365" transform="translate(551.907 86.083)" fill="#263238"/>
+        <path id="Path_1041" data-name="Path 1041" d="M634.866,328.343H496.533a13,13,0,0,1-13-13V219.925a13,13,0,0,1,13-13H634.866a13,13,0,0,1,13,13v95.418a13,13,0,0,1-13,13" fill="#263238"/>
+        <rect id="Rectangle_474" data-name="Rectangle 474" width="164.333" height="121.418" rx="13" transform="translate(483.533 206.925)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_1042" data-name="Path 1042" d="M631.68,320.931H499.718a9.264,9.264,0,0,1-9.264-9.264V223.6a9.265,9.265,0,0,1,9.264-9.265H631.68a9.264,9.264,0,0,1,9.264,9.265v88.066a9.264,9.264,0,0,1-9.264,9.264" fill="#fff"/>
+        <path id="Rectangle_475" data-name="Rectangle 475" d="M9.264,0H141.226a9.264,9.264,0,0,1,9.264,9.264V97.33a9.265,9.265,0,0,1-9.265,9.265H9.264A9.264,9.264,0,0,1,0,97.331V9.264A9.264,9.264,0,0,1,9.264,0Z" transform="translate(490.454 214.336)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <path id="Path_1043" data-name="Path 1043" d="M540.432,310.617a40.5,40.5,0,0,1-7.835-80.243l1.926,9.812a30.507,30.507,0,1,0,15.707,58.825l3.211,9.47a40.425,40.425,0,0,1-13.009,2.136" fill="#263238"/>
+        <path id="Path_1044" data-name="Path 1044" d="M569.124,259.741a30.561,30.561,0,0,0-34.6-19.554l-1.921-9.814a40.562,40.562,0,0,1,45.929,25.968Z" fill="#4fc2c9"/>
+        <path id="Path_1045" data-name="Path 1045" d="M553.44,308.481l-3.209-9.471a30.546,30.546,0,0,0,18.894-39.269l9.4-3.4a40.546,40.546,0,0,1-25.089,52.141" fill="#a8a8a8"/>
+        <rect id="Rectangle_476" data-name="Rectangle 476" width="11.242" height="11.242" transform="translate(594.517 238.899)" fill="#263238"/>
+        <rect id="Rectangle_477" data-name="Rectangle 477" width="11.242" height="11.242" transform="translate(594.517 266.413)" fill="#4fc2c9"/>
+        <rect id="Rectangle_478" data-name="Rectangle 478" width="11.242" height="11.242" transform="translate(594.517 293.926)" fill="#a8a8a8"/>
+        <line id="Line_164" data-name="Line 164" x2="18.934" transform="translate(611.676 244.816)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_165" data-name="Line 165" x2="18.934" transform="translate(611.676 271.442)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_166" data-name="Line 166" x2="18.934" transform="translate(530.024 270.85)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_167" data-name="Line 167" x2="18.934" transform="translate(611.676 299.251)" fill="none" stroke="#263238" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>
+        <line id="Line_168" data-name="Line 168" x1="22" transform="translate(46.572 394.79)" fill="none" stroke="#263238" stroke-linecap="round" stroke-width="0.75"/>
+        <line id="Line_169" data-name="Line 169" x1="545" transform="translate(80.572 394.79)" fill="none" stroke="#263238" stroke-linecap="round" stroke-width="0.75"/>
+        <line id="Line_170" data-name="Line 170" x1="35" transform="translate(632.572 394.79)" fill="none" stroke="#263238" stroke-linecap="round" stroke-width="0.75"/>
+      </g>
+    </g>
+  </g>
+</svg>
