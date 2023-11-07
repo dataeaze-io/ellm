@@ -2,7 +2,7 @@
     background-size: cover !important;
     background-position: center;
     background-repeat: no-repeat;
-    width: 1536px;
+    width: 100%;
     height: 770px;
     background: transparent url("../../assets/homeBackground.jpg") 100% 16% no-repeat
       padding-box;
@@ -249,7 +249,7 @@
   
   .card-image {
     left: 22%;
-    bottom: -315%;
+    /* bottom: -315%; */
     position: absolute;
   }
   
