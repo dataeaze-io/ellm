@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="42.305" height="38" viewBox="0 0 42.305 38">
+  <g id="Group_8" data-name="Group 8" transform="translate(-32 -21)">
+    <circle id="Ellipse_1" data-name="Ellipse 1" cx="19" cy="19" r="19" transform="translate(32 21)" fill="#4fc2c9"/>
+    <g id="Path_10" data-name="Path 10" transform="translate(48 33)" fill="#4fc2c9">
+      <path d="M 11.5 21.5 C 5.985980033874512 21.5 1.5 17.0140209197998 1.5 11.5 C 1.5 5.985980033874512 5.985980033874512 1.5 11.5 1.5 C 17.0140209197998 1.5 21.5 5.985980033874512 21.5 11.5 C 21.5 17.0140209197998 17.0140209197998 21.5 11.5 21.5 Z" stroke="none"/>
+      <path d="M 11.5 3 C 6.813079833984375 3 3 6.813079833984375 3 11.5 C 3 16.18692016601562 6.813079833984375 20 11.5 20 C 16.18692016601562 20 20 16.18692016601562 20 11.5 C 20 6.813079833984375 16.18692016601562 3 11.5 3 M 11.5 0 C 17.85127067565918 0 23 5.14872932434082 23 11.5 C 23 17.85127067565918 17.85127067565918 23 11.5 23 C 5.14872932434082 23 0 17.85127067565918 0 11.5 C 0 5.14872932434082 5.14872932434082 0 11.5 0 Z" stroke="none" fill="#fff"/>
+    </g>
+    <rect id="Rectangle_12" data-name="Rectangle 12" width="4" height="15" rx="2" transform="translate(74.305 53.666) rotate(129)" fill="#4fc2c9"/>
+    <circle id="Ellipse_3" data-name="Ellipse 3" cx="5.5" cy="5.5" r="5.5" transform="translate(54 39)" fill="#fff"/>
+  </g>
+</svg>

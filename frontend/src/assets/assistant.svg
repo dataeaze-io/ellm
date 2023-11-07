@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="42" height="42" viewBox="0 0 42 42">
+  <g id="Group_661" data-name="Group 661" transform="translate(-32 -21)">
+    <circle id="Ellipse_1" data-name="Ellipse 1" cx="19" cy="19" r="19" transform="translate(32 21)" fill="#4fc2c9"/>
+    <g id="Ellipse_2" data-name="Ellipse 2" transform="translate(51 40)" fill="#4fc2c9" stroke="#fff" stroke-width="3">
+      <circle cx="11.5" cy="11.5" r="11.5" stroke="none"/>
+      <circle cx="11.5" cy="11.5" r="10" fill="none"/>
+    </g>
+  </g>
+</svg>
