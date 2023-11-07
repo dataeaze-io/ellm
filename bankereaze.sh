@@ -33,25 +33,12 @@ function install_deps() {
     echo "Installing node packages"
     cd frontend
     npm install 
-
+    npm run build
     cd -
 }  
 
-function frontend_start() {
-    if [ "`lsof -t -i :${FRONTEND_PORT}`" != '' ]
-    then
-        kill -9 $(lsof -t -i :${FRONTEND_PORT})
-        cd "/home/atharva_inamdar/bankereaze/frontend"
-        mamba activate bot
-        nohup npm start &
-        cd ..
-    else
-        cd "/home/atharva_inamdar/bankereaze/frontend"
-        mamba activate bot
-        nohup npm start &
-        cd ..
-    fi
-} 
+
+
 
 function backend_start() {
     if [ "`lsof -t -i :${BACKEND_PORT}`" != '' ]
@@ -71,15 +58,7 @@ function backend_start() {
     fi
 } 
 
-function frontend_stop() {
-    if [ "`lsof -t -i :${FRONTEND_PORT}`" == '' ]
-    then
-        echo "Frontend not running on port ${FRONTEND_PORT}"
-    else
-        kill -9 $(lsof -t -i :${FRONTEND_PORT})
-        echo "Frontend is now stopped"
-    fi
-}
+
 
 function backend_stop() {
     if [ "`lsof -t -i :${BACKEND_PORT}`" == '' ]
@@ -93,20 +72,15 @@ function backend_stop() {
 }
 
 function stop() {
-    frontend_stop
     backend_stop
     echo "Application is now stopped"
 }
 
 function start() {
-    frontend_start
     backend_start
 }
 
-function frontend_restart() {
-    frontend_stop
-    frontend_start
-}
+
 
 function backend_restart() {
     backend_stop
@@ -114,7 +88,7 @@ function backend_restart() {
 }
 
 function restart() {
-    frontend_restart
+    
     backend_restart
 }
 
@@ -151,20 +125,11 @@ case ${command} in
     "install")
         install_deps
         ;;
-    "frontend-start")
-        frontend_start
-        ;;
-    "frontend-stop")
-        frontend_stop
-        ;;
     "backend-start")
         backend_start
         ;;
     "backend-stop")
         backend_stop
-        ;;
-    "frontend-restart")
-        frontend_restart
         ;;
     "backend-restart")
         backend_restart
