@@ -14,7 +14,7 @@ import fitz
 from rich import print
 from flask import Flask, redirect, url_for, session, jsonify, request
 from flask_session import Session
-from datetime import timedelta
+from datetime import timedelta, datetime
 import requests
 
 # Neo4J import
@@ -66,6 +66,9 @@ def allow_cors(response):
 # Loading Neo4J driver
 neo4j_driver = GraphDatabase.driver(cfg.NEO4J_URI, auth=(cfg.NEO4J_USERNAME, cfg.NEO4J_PASSWORD))
 
+# Reading metadata file for action plan
+df = pd.read_csv("/home/atharvainamdar/bankereaze/backend/venv/Action_plan_Metadata.csv")
+
 # Loading LLM 
 llm = get_llm()
 llm_chain = LLMChain(llm=llm, prompt=PromptTemplate.from_template(rag_template))
@@ -88,7 +91,12 @@ print("Bot is ready")
 pdf_folder_path = "/home/atharvainamdar/pdf"
 
 #---------------- API routes -----------------
-
+@app.route('/update-session', methods=['POST'])
+def update_session():
+    data = request.json
+    session['context_document'] = data.get('circularName')
+    print(data.get('circularName'))
+    return jsonify(message='Session variable set')
 
 @app.route('/chat')
 # @login_required
@@ -125,6 +133,28 @@ def get_response():
         user_input, session["mode"], session["history"]
     )
 
+    if len(assistant_response) == 3:
+        a = jsonify(
+            {
+                "circular_list" : assistant_response[0],
+                "date_list" : assistant_response[1],
+                "title_list" : assistant_response[2]                
+            }
+        )
+        return a
+    
+    if len(assistant_response) == 4:
+        a = jsonify(
+            {
+                "compliance_message" : assistant_response[0],
+                "circular_list" : assistant_response[1],
+                "date_list" : assistant_response[2],
+                "title_list" : assistant_response[3]
+
+            }
+        )
+        return a
+    
     if len(assistant_response) == 5:
         a = jsonify(
             {
@@ -332,6 +362,12 @@ def mode_search(user_input, history, *args, **kwargs):
         #         session["page_nums"],
         #         session["distances"]
         #         )
+        print((session["llm_response"]["text"],
+                session['pdf_url'],
+                session["doc_names"],
+                session["page_nums"],
+                session["distances"]
+                ))
         return (session["llm_response"]["text"],
                 session['pdf_url'],
                 session["doc_names"],
@@ -415,6 +451,9 @@ def highlight_chunk(text_instances, pdf_path, save_path, page_number):
 
 def mode_compliance(pdf_path):
     return_list = ""
+    circular_list = []
+    date_list = []
+    title_list = []
     cypher_query = """
     MATCH (c:Circulars)-[:has_title]->(t:Subject)
     RETURN c.name AS Circular, c.date AS Date, t.subject AS subject
@@ -426,8 +465,12 @@ def mode_compliance(pdf_path):
         
         # Process the query result
         for record in result:
-            return_list += f"Circular: <a href='#'>{record['Circular']}</a>, Date: {record['Date']}<br> Title: {record['subject']}<br>"
-    return compliance_message + return_list
+            #return_list += f"Circular: <a href='#'>{record['Circular']}</a>, Date: {record['Date']}<br> Title: {record['subject']}<br>"
+            circular_list.append(record['Circular'])
+            date_list.append(record['Date'])
+            title_list.append(record['subject'])
+        #print((compliance_message, circular_list, date_list, title_list))
+    return (compliance_message, circular_list, date_list, title_list)
 
 # --------------- Search with circular number feature --------------------------
 def mode_search_number(circular_number):
@@ -451,6 +494,9 @@ def mode_search_number(circular_number):
 #---------------- Search with title feature------------------
 def search_title(keyword):
     return_list = ""
+    circular_list = []
+    date_list = []
+    title_list = []
     STOP_WORDS = {
     "a", "an", "and", "are", "as", "at", "be", "by", "for", "from",
     "has", "he", "in", "is", "it", "its", "of", "on", "that", "the",
@@ -469,22 +515,38 @@ def search_title(keyword):
             return "Circular does not exist"
         else:
             for record in data:
-                return_list += f"Circular: <a href='#'>{record['n']['name']}</a>, Date: {record['n']['date']}<br> Title: {record['s']['subject']}<br>"
-
-            return return_list
-
+                #return_list += f"Circular: <a href='#'>{record['n']['name']}</a>, Date: {record['n']['date']}<br> Title: {record['s']['subject']}<br>"
+                circular_list.append(record['n']['name'])
+                date_list.append(record['n']['date'])
+                title_list.append(record['s']['subject'])
+            return (circular_list,date_list,title_list)
+        
+def parse_date(date_str):
+    try:
+        # Adjust the format '%d-%m-%Y' according to your date format
+        return datetime.strptime(date_str.strip(), '%Y-%m-%d').date()
+    except ValueError:
+        return None
+    
 def search_date(date):
     return_list = ""
+    circular_list = []
+    date_list = []
+    title_list = []
     if date == '':
         return "Error: no circular date provided"
     dates_list = date.split()
     print(dates_list)
+    parsed_dates = [parse_date(d) for d in dates_list]
+    if None in parsed_dates:
+        return "Error: Invalid date format provided. Please use YYYY-MM-DD format."
     with neo4j_driver.session() as neo_session:
         if len(dates_list) == 2:
+            start_date, end_date = parsed_dates
             cypher_query = f"""
             MATCH (c:Circulars)-[:has_title]->(t:Subject)
-            WHERE date(datetime({{day: toInteger(split(c.date, "-")[0]), month: toInteger(split(c.date, "-")[1]), year: toInteger(split(c.date, "-")[2])}})) >= date("{dates_list[0]}")  
-            AND date(datetime({{day: toInteger(split(c.date, "-")[0]), month: toInteger(split(c.date, "-")[1]), year: toInteger(split(c.date, "-")[2])}})) <= date("{dates_list[1]}")
+            WHERE date(datetime({{day: toInteger(split(c.date, "-")[0]), month: toInteger(split(c.date, "-")[1]), year: toInteger(split(c.date, "-")[2])}})) >= date("{start_date}")  
+            AND date(datetime({{day: toInteger(split(c.date, "-")[0]), month: toInteger(split(c.date, "-")[1]), year: toInteger(split(c.date, "-")[2])}})) <= date("{end_date}")
             RETURN c, t
             """
             result = neo_session.run(cypher_query)
@@ -493,22 +555,32 @@ def search_date(date):
                 return "No circulars in the given date range"
             else:
                 for record in data:
-                    return_list += f"Circular: <a href='#'> {record['c']['name']}</a>, Date: {record['c']['date']}<br> Title: {record['t']['subject']}<br>"
-                return return_list
+                    #return_list += f"Circular: <a href='#'> {record['c']['name']}</a>, Date: {record['c']['date']}<br> Title: {record['t']['subject']}<br>"
+                    circular_list.append(record['c']['name'])
+                    date_list.append(record['c']['date'])
+                    title_list.append(record['t']['subject'])
+
+                return (circular_list,date_list,title_list)
         elif len(dates_list) < 1:
             return "Please provide dates"
+        elif len(dates_list) > 2:
+            return "Please only provide a specific date or a start date/end date combination in YYYY-MM-DD format"
         else:
+            specific_date = parsed_dates[0]
             cypher_query = f"""MATCH (c:Circulars)-[:has_title]->(t:Subject)
-            WHERE date(split(c.date, "-")[2] + "-" + split(c.date, "-")[1] + "-" + split(c.date, "-")[0]) = date('{dates_list[0]}')
+            WHERE date(split(c.date, "-")[2] + "-" + split(c.date, "-")[1] + "-" + split(c.date, "-")[0]) = date('{specific_date}')
             RETURN c,t"""
             result = neo_session.run(cypher_query, dates=dates_list)
             data = result.data()
             if not data:
-                return "No circulars for the given date(s)"
+                return "No circulars for the given date"
             else:
                 for record in data:
-                    return_list += f"Circular: <a href='#'>{record['c']['name']}</a>, Date: {record['c']['date']}<br> Title: {record['t']['subject']}<br>"
-                return return_list
+                    #return_list += f"Circular: <a href='#'>{record['c']['name']}</a>, Date: {record['c']['date']}<br> Title: {record['t']['subject']}<br>"
+                    circular_list.append(record['c']['name'])
+                    date_list.append(record['c']['date'])
+                    title_list.append(record['t']['subject'])
+                return (circular_list,date_list,title_list)
 # --------------- Relevance feature --------------------------
 def mode_relevance(context):
     return_recipients = ""
@@ -532,14 +604,31 @@ def mode_relevance(context):
         return "Addressed to: <br>" + return_recipients
 
 # --------------- Action plan feature --------------------------
-def mode_action_plan(context):
-    if context is None:
+def mode_action_plan(circular_number):
+    if circular_number is None:
         return "Error: No context provided"
-    prompt = PromptTemplate(template=action_plan_template, input_variables=["text"])
-    llm_chain = LLMChain(llm=llm, prompt=prompt)
-    res = llm_chain.run(text = context)
-    selected_document = session.get('selected_document', None)
-    return f"\n {res}"
+    # Hard-coding a circular number for testing.
+    # circular_number = "SEBI/HO/CFD/DIL2/CIR/P/2019/76"
+    filtered_data = df[df['Circular number'] == circular_number]
+    action_required = filtered_data['ActionRequired'].values[0]
+    previous_deadline = filtered_data['PreviousDeadline'].values[0]
+    new_deadline = filtered_data['NewDeadline'].values[0]
+    return_string = ""
+
+    if pd.notnull(action_required) and action_required != '':
+        return_string += "<br>Action Required:"+action_required
+
+    if pd.notnull(previous_deadline) and previous_deadline != '':
+        return_string += "<br>Previous Deadline:"+previous_deadline
+
+    if pd.notnull(new_deadline) and new_deadline != '':
+        return_string += "<br>New Deadline:"+new_deadline
+    # prompt = PromptTemplate(template=action_plan_template, input_variables=["text"])
+    # llm_chain = LLMChain(llm=llm, prompt=prompt)
+    # res = llm_chain.run(text = context)
+    # selected_document = session.get('selected_document', None)
+    # return f"\n {res}"
+    return return_string
 
 # --------------- References feature --------------------------
 
