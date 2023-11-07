@@ -39,7 +39,7 @@ const SignInPage = () => {
         </a>
       </div>
       <div className="google-login-container">
-        <a href="/google-login" className="google-login-button">
+        <a href="/login" className="google-login-button">
           <img src="/google_icon.png" alt="Google Icon" />
           Google
         </a>
