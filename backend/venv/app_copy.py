@@ -120,36 +120,92 @@ def index():
     return app.send_static_file('index.html')
 
 #-----------backend api--------------
-@app.route('/save_chat', methods=['POST'])
-def save_chat():
-  try:
-    data = request.get_json(force=True) # Validate JSON
-  except:
-    return jsonify({"error": "Invalid JSON format"}), 400
+@app.route('/delete_chat', methods=['POST'])
+def delete_chat():
+    try:
+        data = request.get_json(force=True)  # Validate JSON
+        chat_name = data.get('chatname')
+        chat_id = data.get('chatid')
+        username = session.get('profile', {}).get('email')
 
-  # Get username from session
-  username = session.get('profile', {}).get('email')
-  session_db = Session()
-  try:
-    user_msg = data['chat'][0]['text']
-    words = user_msg.split(' ')
-    chatname = ' '.join(words[:5])
-    # Convert JSON object to string to store 
-    message = json.dumps(data)
-    chat = Chat(username=username, message=message, chatname=chatname)
+        if chat_name is None or chat_id is None or username is None:
+            return jsonify({"error": "Invalid request parameters"}), 400
 
-    session_db.add(chat)
-    session_db.commit()
-    
-    return jsonify({'message': 'Chat saved successfully'}), 200
-  
-  except Exception as e:
-    print(e) 
-    session_db.rollback()
-    return jsonify({"error": str(e)}), 500
-  finally:
+        session_db = Session()
+
+        # Query the database to find the chat record based on chat name, chat id, and username
+        chat = session_db.query(Chat).filter_by(chatname=chat_name, id=chat_id, username=username).first()
+
+        if chat:
+            session_db.delete(chat)
+            session_db.commit()
+            return jsonify({'message': 'Chat deleted successfully'}), 200
+        else:
+            return jsonify({"error": "Chat not found"}), 404
+
+    except Exception as e:
+        session_db.rollback()
+        return jsonify({"error": str(e)}), 500
+    finally:
             # Close the session to release resources
             session_db.close()
+@app.route('/save_chat', methods=['POST'])
+def save_chat():
+    session_db = Session()  # Create a new database session
+    try:
+        data = request.get_json(force=True)
+        print("data",data)  # Validate JSON
+    except:
+        session_db.close()  # Ensure session is closed on error
+        return jsonify({"error": "Invalid JSON format"}), 400
+
+    username = session.get('profile', {}).get('email') # Get username from session
+    if not username:
+        session_db.close()  # Ensure session is closed if user is not logged in
+        return jsonify({"error": "User not logged in"}), 401
+
+    try:
+        chat_id = data.get('chatId')  # Get the chat ID if provided
+
+        if chat_id:
+            # Update existing chat record
+            chat = session_db.query(Chat).filter_by(id=chat_id, username=username).first()
+            if chat:
+                existing_messages = json.loads(chat.message)
+                print(type(existing_messages))
+                # Assume existing_messages is a list, no need to check or wrap
+
+                new_messages = data.get('messages')
+                new_messages = {'chat':new_messages}
+                print(type(new_messages))
+                # Assume new_messages is properly formatted as a list of messages
+
+                # Extend the existing messages list with the new messages
+                existing_messages['chat'] += new_messages['chat']
+                
+            
+                chat.message = json.dumps(existing_messages)  # Serialize back to JSON
+            else:
+                session_db.close()  # Ensure session is closed if chat is not found
+                return jsonify({"error": "Chat not found"}), 404
+        else:
+            # Create a new chat record
+            user_msg = data['chat'][0]['text']
+            words = user_msg.split(' ')
+            chatname = ' '.join(words[:5])
+            message = json.dumps(data)  # Convert JSON object to string
+            chat = Chat(username=username, message=message, chatname=chatname)
+            session_db.add(chat)
+
+        session_db.commit()  # Commit the changes
+        return jsonify({'message': 'Chat saved successfully'}), 200
+
+    except Exception as e:
+        print(e)
+        session_db.rollback()  # Rollback in case of exception
+        return jsonify({"error": str(e)}), 500
+    finally:
+        session_db.close()  
 
 @app.route('/get_chatnames', methods=['GET'])
 def get_firstnames():
@@ -573,7 +629,8 @@ def authorize():
 @app.route("/logout")
 def logout():
     session.clear()
-    return redirect(f"http://bankereaze.chat")
+    
+    return jsonify({"message": "session cleared"}), 200
 
 
 # Store sign-up details in a CSV file
