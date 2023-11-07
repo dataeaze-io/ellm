@@ -20,6 +20,10 @@ const ChatUI = () => {
   const [allSuggestions, setAllSuggestions] = useState([
     '/search',
     '/new',
+    '/compliance',
+    '/references',
+    '/relevance',
+    '/changes',
     '/checklist',
     '/chat',
     '/help',
@@ -51,7 +55,8 @@ const ChatUI = () => {
       <strong>Switching the modes</strong><br />
       Following are the commands you can use to switch the modes:<br />
       <button onClick={() => handleButtonClick('/search')}>/search</button>: Enter into search mode<br />
-      <button onClick={() => handleButtonClick('/chat')}>/chat</button>: Enter into chat mode<br /><br />
+      <button onClick={() => handleButtonClick('/chat')}>/chat</button>: Enter into chat mode<br />
+      <button onClick={() => handleButtonClick('/compliance')}>/compliance</button>: Enter into compliance mode<br /><br />
 
       <strong>Helper commands</strong><br />
       Following are the commands you can use as helpers:<br />
@@ -96,221 +101,158 @@ const ChatUI = () => {
   const handleSendMessage = async () => {
     if (inputText.trim() !== '') {
       const userMessage = { text: inputText, isUser: true };
-
+  
       setMessages([...messages, userMessage]);
-      // const backendBaseUrl = 'http://bankereaze.chat:5000';
-
-      // const apiEndpoint = '/get_response';
-      // const response = await fetch(`${backendBaseUrl}${apiEndpoint}`, {
-      //   method: 'POST',
-      //   headers: {
-      //     'Content-Type': 'application/json'
-      //   },
-      //   body: JSON.stringify({ user_input: inputText })
-      // });
+      // Handle your existing response structure
       const response = await fetch('/get_response', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
-          // 'Content-Type': 'text/html'
+          'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ user_input: inputText })
+        body: JSON.stringify({ user_input: inputText }),
       });
-
-      // const apiEndpoint = 'http://bankereaze.chat:5000/get_response';
-      // Set the session identifier in local storage
-
-      // localStorage.setItem('sessionId', sessionId);
-      // const sessionId = localStorage.getItem('sessionId');
-      // const requestObject = {
-      //   user_input: inputText,
-      //   session_id: sessionId, 
-      // };
-
-
-      // const response = await fetch(`${apiEndpoint}`, {
-      //   method: 'POST',
-      //   headers: {
-      //     'Content-Type': 'application/json',
-      //   },
-      //   body: JSON.stringify({ user_input: inputText }),
-      //   // credentials: 'include',
-      // });
-
-      console.log("function get called :")
-      const assistantMessages = await response.json();
-      console.log('Assistant Messages:', assistantMessages);
-      const pdfName = assistantMessages['pdf_name'];
-      console.log('this is pdf_name:', pdfName);
-      const pdfLink = assistantMessages['pdf_link'];
-      console.log('this is pdf_link:', pdfLink);
-      const assistantResponse = assistantMessages['asstresponse'];
-      const pageNum = assistantMessages['page_num'];
-      console.log('this is page_number:', pageNum);
-      const distance = assistantMessages['distance'];
-      console.log('this is similarity score:', distance);
-      // Construct assistant's response messages
-
-      const pdf_name = [
-
-        <a
-          href="/tmp/pdf_name"
-          onClick={(e) => openPdfInMinimizedWindow(e, "/tmp/pdf_name")}
-        >
-          pdf
-        </a>
-        // `Mode: ${doc_name}`,
-        // `histroy: ${page_no}`
-      ];
-      // const responseParts = [
-      // `${assistantMessages['asstresponse']}`,
-      // `${assistantMessages['pdf_name']}`,
-      // pdf_name
-      //   <a
-      //   href="/tmp/pdf_name"
-      //   onClick={(e) => openPdfInMinimizedWindow(e, "/tmp/pdf_name")}
-      // >
-      //   pdf
-      // </a>
-      // `Mode: ${doc_name}`,
-      // `histroy: ${page_no}`
-      // ];
-      // const botResponseText = responseParts.join('\n');
-      // let botResponse = {
-      //   text: botResponseText,
-      //   isUser: false,
-      //   isTable: userMessage.isTable,
-      // };
-
-      // let botResponse = (
-      //   <a href={`/tmp/${pdfName}`} onClick={(e) => openPdfInMinimizedWindow(e, `/tmp/${pdfName}`)}>Hello</a>
-      // );
-      // let botResponse = (
-      //   <a href="/tmp/0.pdf" onClick={(e) => openPdfInMinimizedWindow(e, "/tmp/0.pdf")}>Hello</a>
-      // );
-
-      // let botResponse = {
-      //   text: (
-      //     <div>{assistantResponse}</div>
-      //   )
-      // };
-
-      let botResponse = {
-        text: (
-          <span>
-            <div dangerouslySetInnerHTML={{ __html: assistantResponse }} />
-            <br />
-            {pdfLink ? (
-              <div>
-                <table className="pdf-table">
-                  <thead>
-                    <tr>
-                      <th>Sr. Number</th>
-                      <th>PDF Name</th>
-                      <th>Page Number</th>
-                      <th>Score</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>1</td>
-                      <td>
-                        <a
-                          href={pdfLink[0]}
-                          onClick={(e) => {
-                            openPdfInMinimizedWindow(e, pdfLink[0]);
-                          }}
-                        >
-                          {pdfName[0]}
-                        </a>
-                      </td>
-                      <td>{pageNum[0]}</td>
-                      <td>{distance[0]}</td>
-                    </tr>
-                    <tr>
-                      <td>2</td>
-                      <td>
-                        <a
-                          href={pdfLink[1]}
-                          onClick={(e) => {
-                            openPdfInMinimizedWindow(e, pdfLink[1]);
-                          }}
-                        >
-                          {pdfName[1]}
-                        </a>
-                      </td>
-                      <td>{pageNum[1]}</td>
-                      <td>{distance[1]}</td>
-                    </tr>
-                    <tr>
-                      <td>3</td>
-                      <td>
-                        <a
-                          href={pdfLink[2]}
-                          onClick={(e) => {
-                            openPdfInMinimizedWindow(e, pdfLink[2]);
-                          }}
-                        >
-                          {pdfName[2]}
-                        </a>
-                      </td>
-                      <td>{pageNum[2]}</td>
-                      <td>{distance[2]}</td>
-                    </tr>
-                    <tr>
-                      <td>4</td>
-                      <td>
-                        <a
-                          href={pdfLink[3]}
-                          onClick={(e) => {
-                            openPdfInMinimizedWindow(e, pdfLink[3]);
-                          }}
-                        >
-                          {pdfName[3]}
-                        </a>
-                      </td>
-                      <td>{pageNum[3]}</td>
-                      <td>{distance[3]}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            ) : null}
-          </span>
-        )
-      };
-
-      //     let botResponse = {};
-
-      // if (pdfName !== null && pdfName !== undefined) {
-      //   botResponse.text = (
-      //     <span>
-      //       {assistantResponse}{' '}
-      //       <a
-      //         href={`./${pdfName}`}
-      //         onClick={(e) => openPdfInMinimizedWindow(e, `./${pdfName}`)}
-      //       >
-      //         {pdfName}
-      //       </a>
-      //     </span>
-      //   );
-      // } else {
-      //   botResponse.text = <span>{assistantResponse}</span>;
-      // }
-      console.log('bot Messages:', botResponse);
-      // console.log('bot Messages:', botResponse);
-
-      // setMessages((prevMessages) => [...prevMessages, botResponse]);
-      setMessages((prevMessages) => [...prevMessages, botResponse]);
-      // setMessages((prevMessages) => [...prevMessages, botResponse]);
-
-      if (activeChatIndex !== null) {
-        const updatedHistory = [...chatHistory];
-        const updatedChat = updatedHistory[activeChatIndex];
-        updatedChat.messages = [...updatedChat.messages, userMessage, botResponse];
-        setChatHistory(updatedHistory);
+      if (inputText.includes('/compliance')) {
+    const ComplianceMessages = await response.json();
+        const circular_list = ComplianceMessages['circular_list'];
+        const date = ComplianceMessages['date_list'];
+        const complianceMessage = ComplianceMessages['compliance_message'];
+        const title = ComplianceMessages['title_list'];
+        
+  
+        const circularTable = (
+          <table className="compliance-table">
+            <thead>
+              <tr>
+                <th>Circular</th>
+                <th>Date</th>
+                <th>Title</th>
+              </tr>
+            </thead>
+            <tbody>
+              {circular_list.map((circular, index) => (
+                <tr key={index}>
+                  <td>
+                  <a href="#" onClick={(e) => handleCircularClick(e, circular)}>{circular}</a>
+                  </td>
+                  <td>{date[index]}</td>
+                  <td>{title[index]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        );
+  
+        let botResponse = {
+          text: (
+            <div>
+              <span>The compliance message goes here</span>
+              <br />
+              <span>Circulars:</span>
+              {circularTable}
+            </div>
+          ),
+          isTable: true,
+        };
+  
+        setMessages((prevMessages) => [...prevMessages, botResponse]);
+      } else if (inputText.includes('/search_date') || inputText.includes('/search_title') ) {
+        const queryCirculars = await response.json();
+        const circular_list = queryCirculars['circular_list'];
+        const date = queryCirculars['date_list'];
+        const title = queryCirculars['title_list'];
+        
+  
+        const circularTable = (
+          <table className="compliance-table">
+            <thead>
+              <tr>
+                <th>Circular</th>
+                <th>Date</th>
+                <th>Title</th>
+              </tr>
+            </thead>
+            <tbody>
+              {circular_list.map((circular, index) => (
+                <tr key={index}>
+                  <td>
+                  <a href="#" onClick={(e) => handleCircularClick(e, circular)}>{circular}</a>
+                  </td>
+                  <td>{date[index]}</td>
+                  <td>{title[index]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        );
+  
+        let botResponse = {
+          text: (
+            <div>
+              <span>Circulars:</span>
+              {circularTable}
+            </div>
+          ),
+          isTable: true,
+        };
+  
+        setMessages((prevMessages) => [...prevMessages, botResponse]);
+      } else {
+  
+        const assistantMessages = await response.json();
+  
+        // Extract data for the existing response
+        const pdfName = assistantMessages['pdf_name'];
+        const pdfLink = assistantMessages['pdf_link'];
+        const assistantResponse = assistantMessages['asstresponse'];
+        const pageNum = assistantMessages['page_num'];
+        const distance = assistantMessages['distance'];
+  
+        // Construct assistant's response messages
+        let botResponse = {
+          text: (
+            <span>
+              <div dangerouslySetInnerHTML={{ __html: assistantResponse }} />
+              <br />
+              {pdfLink ? (
+                <div>
+                  <table className="pdf-table">
+                    <thead>
+                      <tr>
+                        <th>Sr. Number</th>
+                        <th>PDF Name</th>
+                        <th>Page Number</th>
+                        <th>Score</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pdfName.map((name, index) => (
+                        <tr key={index}>
+                          <td>{index + 1}</td>
+                          <td>
+                            <a
+                              href={pdfLink[index]}
+                              onClick={(e) => {
+                                openPdfInMinimizedWindow(e, pdfLink[index]);
+                              }}
+                            >
+                              {name}
+                            </a>
+                          </td>
+                          <td>{pageNum[index]}</td>
+                          <td>{distance[index]}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : null}
+            </span>
+          ),
+        };
+  
+        setMessages((prevMessages) => [...prevMessages, botResponse]);
       }
-
+  
       setInputText('');
       scrollToBottom();
     }
@@ -342,6 +284,31 @@ const ChatUI = () => {
     if (newWindow) {
       newWindow.focus();
     }
+  };
+
+  const handleCircularClick = (event, circularName) => {
+    event.preventDefault();
+  
+    fetch('/update-session', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ circularName }),
+    })
+    .then(response => {
+      if (!response.ok) {
+        throw new Error(`HTTP error! Status: ${response.status}`);
+      }
+      return response.json();
+    })
+    .then(data => {
+      // Session variable updated, handle any client-side updates if necessary
+      console.log(data);
+    })
+    .catch(error => {
+      console.error('There was a problem with your fetch operation:', error);
+    });
   };
 
 
