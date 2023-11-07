@@ -124,8 +124,8 @@ def chat_display():
     """
     return app.send_static_file("index.html")
 
-@app.route("/login")
-def index():
+@app.route("/login_page")
+def login_page():
     """
     Serve the login page static file.
 
