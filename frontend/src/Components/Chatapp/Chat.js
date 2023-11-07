@@ -145,7 +145,23 @@ const ChatUI = () => {
         let botResponse = {
           text: (
             <div>
-              <span>The compliance message goes here</span>
+              <span>
+              Welcome to compliance mode. These are some commands and guidelines you can use to control how I should assist you. <br />
+              These are the 10 latest circulars from SEBI. Choose one from the list or you can search for a particular document with the following options:<br />
+              <ul>
+              <li>/search_number -- Search with the circular number.</li>
+              <li>/search_title -- Search with the keyword from the title. </li>
+              <li>/search_date -- Search with date of the circular. </li>
+              </ul>
+
+              After selecting a circular, you can perform any of the following actions: <br />
+              <ul>
+              <li>/relevance -- Who are the recipients of this circular? For whom is the circular relevant? </li>
+              <li>/action -- What are the action items mentioned in the circular? What should be the action mitigation plan? </li>
+              <li>/reference -- What all Circulars/Acts/Regulations are referred in this circular? </li>
+              <li>/changes -- What are the new changes mentioned in this circular? </li>
+              </ul>
+              </span>
               <br />
               <span>Circulars:</span>
               {circularTable}
