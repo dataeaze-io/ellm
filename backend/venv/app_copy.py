@@ -112,7 +112,7 @@ class Chat(Base):
 @app.route("/chat")
 @login_required
 def chat_display():
-     """
+    """
     Serve the chat interface static file.
 
     This route is protected with a login requirement, meaning that only authenticated
@@ -156,7 +156,7 @@ def index():
 # -----------backend api--------------
 @app.route("/delete_chat", methods=["POST"])
 def delete_chat():
-     """
+    """
     Delete a specific chat from the database.
 
     This endpoint accepts a POST request with JSON content including the
@@ -229,7 +229,7 @@ def delete_chat():
 
 @app.route("/save_chat", methods=["POST"])
 def save_chat():
-     """
+    """
     Save or update a chat in the database.
 
     This endpoint accepts a POST request with JSON content that represents
@@ -327,7 +327,7 @@ def save_chat():
 
 @app.route("/get_chatnames", methods=["GET"])
 def get_firstnames():
-     """
+    """
     Retrieve chat names associated with a user.
 
     This endpoint returns a list of chat names and their IDs for the user
@@ -388,7 +388,7 @@ def get_firstnames():
 
 @app.route("/get_messages", methods=["GET"])
 def get_messages():
-     """
+    """
     Retrieve messages for a specific chat and user.
 
     The endpoint fetches messages from the database for a given chat ID and
@@ -455,7 +455,7 @@ def get_messages():
 
 @app.route("/get_chatnames_api", methods=["POST"])
 def get_chat_messages():
-     """
+    """
     Set session variables for a chat name and ID received from a POST request.
 
     This endpoint accepts a JSON payload with 'chatName' and 'chatId',
