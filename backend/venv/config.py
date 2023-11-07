@@ -36,3 +36,9 @@ CHUNK_OVERLAP = 50
 EMB_MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 VECTOR_COUNT = 2
 RETURN_SOURCE_DOCUMENTS = True
+
+#--------db details--------
+
+DB_URL="postgresql://postgres:postgresPass@35.192.113.126"
+
+Table_name="bankereaze"
