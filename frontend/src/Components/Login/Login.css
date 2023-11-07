@@ -1,9 +1,11 @@
+
 .login-container {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   height: 100vh;
   background: #F2F6FF;
+  max-width: 100%;
 }
 
 .left-container {
@@ -15,6 +17,7 @@
   padding: 20px;
   color: #FFFFFF;
   margin-top: 250px;
+  max-width: 50%;
 }
 
 .right-container {
@@ -22,17 +25,21 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  align-items: flex-start;
+  align-items: flex-end;
   padding: 20px;
   margin-top: 150px;
   margin-left: 200px;
   /* background: #1A1E2D; */
   text-align: center;
+  max-width: 50%;
 }
 
 .sign-up {
-  width: 90px;
-  height: 40px;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-self: center;
+  height: 50px;
   border-radius: 6px;
   text-align: left;
   letter-spacing: 0px;
@@ -42,53 +49,52 @@
   color: #0C111B;
 }
 
-
+  
 .input-label {
-  width: 58px;
-  height: 21px;
-  color: var(--unnamed-color-0c111b);
-  text-align: left;
-  letter-spacing: 0px;
-  color: #0C111B;
-  opacity: 1;
-  margin-bottom: 20px;
+ max-width: 100%;
+height: 21px;
+color: var(--unnamed-color-0c111b);
+text-align: left;
+letter-spacing: 0px;
+color: #0C111B;
+opacity: 1;
+margin-bottom: 10px;
+margin-top: 10px;
+font-family: 'Red Hat Display', sans-serif;
 }
 
 .email-input,
 .password-input {
-  width: 328px;
-  height: 45px;
-  padding: 5px;
+  max-width:  100%;
+height: 65px;
+  padding: 15px;
   background: var(--unnamed-color-ffffff) 0% 0% no-repeat padding-box;
-  border: 1px solid var(--unnamed-color-b0b8c3);
-  background: #FFFFFF 0% 0% no-repeat padding-box;
-  border: 1px solid #B0B8C3;
-  opacity: 1;
+border: 1px solid var(--unnamed-color-b0b8c3);
+background: #FFFFFF 0% 0% no-repeat padding-box;
+border: 1px solid #B0B8C3;
+opacity: 1;
   border-radius: 4px;
   opacity: 1;
   color: #181717;
   text-align: left;
   letter-spacing: 0px;
   margin-bottom: 15px;
-
+  font-family: 'Red Hat Display', sans-serif;
+  
 }
-
 .email-input,
 .password-input {
-  font-size: 20px;
-  /* Adjust the font size as needed */
+  font-size: 20px; 
 }
-
 .email-input::placeholder,
 .password-input::placeholder {
   color: #777C83;
   text-align: left;
   letter-spacing: 0px;
   opacity: 1;
-  text-indent: 10px;
+  /* text-indent: 0px; */
   font-size: 14px;
 }
-
 .password-links {
   display: flex;
   flex-direction: row;
@@ -96,28 +102,27 @@
   margin-bottom: 15px;
 }
 
-.signup-link {
+.signup-link{
   /* color: #777C83; */
   text-decoration: none;
   align-self: flex-start;
   justify-self: left;
   color: var(--unnamed-color-1b88e6);
-  text-align: left;
-  font: normal normal 600 16px/21px Red Hat Display;
-  letter-spacing: 0px;
-  color: #1B88E6;
-  opacity: 1;
+text-align: left;
+font:normal normal 600 16px/21px "Red Hat Display",sans-serif;
+letter-spacing: 0px;
+color: #1B88E6;
+opacity: 1;
 }
-
 .reset-password-link {
   /* color: #777C83; */
   text-decoration: none;
   align-self: flex-end;
   justify-self: right;
-  margin-left: 180px;
+  margin-left: 170px;
   color: var(--unnamed-color-1b88e6);
   text-align: left;
-  font: normal normal 600 16px/21px Red Hat Display;
+  font: normal normal 600 16px/21px "Red Hat Display",sans-serif;
   letter-spacing: 0px;
   color: #1B88E6;
   opacity: 1;
@@ -127,39 +132,36 @@
 .reset-password-link:hover {
   text-decoration: underline;
 }
-
-.title {
-  /* position: absolute;
+  .title {
+    /* position: absolute;
     top: 239px;
     left: 86px; */
-
-  align-self: left;
-  justify-self: left;
-  width: 486px;
-  height: 132px;
-  color: #191717;
-  text-align: left;
-  font: normal normal 600 50px/66px Red Hat Display;
-  letter-spacing: 0px;
-  opacity: 1;
-  margin-left: 70px;
-  /* margin-top: 60px; */
-}
-
-.subtitle {
-  /* position: absolute;
+    
+    align-self: left;
+    justify-self: left;
+    width: 100%;
+    height: auto;
+    color: #191717;
+    text-align: left;
+    font: normal normal 600 50px/66px "Red Hat Display",sans-serif;
+    letter-spacing: 0px;
+    opacity: 1;
+    margin-left: 70px;
+    /* margin-top: 60px; */
+  }
+  .subtitle {
+    /* position: absolute;
     top: 400px;
     left: 90px; */
-  width: 482px;
-  height: 52px;
-  margin-left: 70px;
-  margin-top: 30px;
-  color: #777C83;
-  text-align: left;
-  letter-spacing: 0px;
-  opacity: 1;
-}
-
+    width: 482px;
+    height: 52px;
+    margin-left: 70px;
+    margin-top: 30px;
+    color: #777C83;
+    text-align: left;
+    letter-spacing: 0px;
+    opacity: 1;
+  }
 /* .password-input::placeholder{
     color: #777C83;
     text-align: left;
@@ -178,22 +180,89 @@
     opacity: 1;
     text-indent: 10px; 
   } */
-.submit-button {
-  align-self: flex-start;
-  justify-self: center;
-  /* margin-right: 550px; */
+
+  
+  /* .submit-button {
+    align-self: flex-start;
+    justify-self: center;
+    width: 80px;
+    height: 35px;
+    margin-top: 20px;
+    background: transparent linear-gradient(270deg, var(--unnamed-color-1b88e6) 0%, #1778CB 100%) 0% 0% no-repeat padding-box;
+    background: transparent linear-gradient(270deg, #1B88E6 0%, #1778CB 100%) 0% 0% no-repeat padding-box;
+    border-radius: 4px;
+    opacity: 1;
+    color: var(--unnamed-color-ffffff);
+    text-align: center;
+    letter-spacing: 0px;
+    color: #FFFFFF;
+    border: none;
+    cursor: pointer;
+text-decoration: none;
+  } */
+
+
+.button-container {
+  display: flex;
+  align-items: center; 
+  justify-content: space-between; 
+}
+
+
+.submit-container {
+  margin-right: 10px; 
+  margin-top: 5px;
+}
+
+.submit-buttonn {
   width: 80px;
-  height: 35px;
-  margin-top: 20px;
-  background: transparent linear-gradient(270deg, var(--unnamed-color-1b88e6) 0%, #1778CB 100%) 0% 0% no-repeat padding-box;
-  background: transparent linear-gradient(270deg, #1B88E6 0%, #1778CB 100%) 0% 0% no-repeat padding-box;
-  border-radius: 4px;
-  opacity: 1;
-  color: var(--unnamed-color-ffffff);
-  text-align: center;
-  letter-spacing: 0px;
-  color: #FFFFFF;
+  height: 41px;
+  background-color: #4285f4;
   border: none;
+  border-radius: 4px;
+  color: #ffffff;
+  font-size: 16px;
   cursor: pointer;
   text-decoration: none;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+
+.google-login-container {
+  margin-left: 30px;
+  margin-top: 5px;
+}
+
+.google-login-button {
+  width: 120px;
+  height: 41px;
+  background-color: #4285f4;
+  border: none;
+  border-radius: 4px;
+  color: #ffffff;
+  font-size: 16px;
+  cursor: pointer;
+  text-decoration: none;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.google-login-button img {
+  margin-right: 20px;
+  width: 40%;
+  height: 100%;
+  /* border-radius: 50%; */
+
+}
+
+.google-login-container:hover,
+.google-login-container:active,
+.google-login-container:focus {
+  text-decoration: none;
+  outline: none;
 }
