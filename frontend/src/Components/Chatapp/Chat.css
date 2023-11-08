@@ -1,4 +1,58 @@
 
+/* Add some basic styles to your table */
+.compliance-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 20px;
+}
+
+.compliance-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+/* Style the table header */
+.compliance-table th {
+  background-color: #f2f2f2;
+  text-align: center;
+  padding: 10px;
+  border-bottom: 2px solid #333;
+}
+
+/* Style table rows */
+.compliance-table tbody tr:nth-child(even) {
+  background-color: #f2f2f2;
+}
+
+.compliance-table tbody tr:nth-child(odd) {
+  background-color: #ffffff;
+}
+
+/* Style table cells */
+.compliance-table td {
+  padding: 10px;
+  border-bottom: 1px solid #ccc;
+}
+
+/* Style links within table cells */
+.compliance-table a {
+  color: #007bff;
+  text-decoration: none;
+}
+
+.compliance-table a:hover {
+  text-decoration: underline;
+}
+
+.compliance-table {
+  box-shadow: 0px 0px 5px rgba(0, 0, 0, 0.2);
+}
+
+.compliance-table th {
+  background: linear-gradient(to bottom, #f2f2f2, #d9d9d9);
+}
+
 .chat-container {
   display: flex;
   height: 100vh;
