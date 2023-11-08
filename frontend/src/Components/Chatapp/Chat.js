@@ -171,7 +171,7 @@ const ChatUI = () => {
         };
   
         setMessages((prevMessages) => [...prevMessages, botResponse]);
-      } else if (inputText.includes('/search_date') || inputText.includes('/search_title') ) {
+      } else if (inputText.includes('/search_date') || inputText.includes('/search_title') || inputText.includes('/search_number')) {
         const queryCirculars = await response.json();
         const circular_list = queryCirculars['circular_list'];
         const date = queryCirculars['date_list'];
