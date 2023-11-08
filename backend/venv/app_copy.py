@@ -143,18 +143,6 @@ def get_response():
         )
         return a
     
-    if len(assistant_response) == 4:
-        a = jsonify(
-            {
-                "compliance_message" : assistant_response[0],
-                "circular_list" : assistant_response[1],
-                "date_list" : assistant_response[2],
-                "title_list" : assistant_response[3]
-
-            }
-        )
-        return a
-    
     if len(assistant_response) == 5:
         a = jsonify(
             {
@@ -470,12 +458,15 @@ def mode_compliance(pdf_path):
             date_list.append(record['Date'])
             title_list.append(record['subject'])
         #print((compliance_message, circular_list, date_list, title_list))
-    return (compliance_message, circular_list, date_list, title_list)
+    return (circular_list, date_list, title_list)
 
 # --------------- Search with circular number feature --------------------------
 def mode_search_number(circular_number):
     if circular_number == '':
         return "Error: no circular number provided"
+    circular_list = []
+    date_list = []
+    title_list = []
     cypher_query = f"""
     MATCH (c:Circulars {{name: '{circular_number}'}})-[:has_title]->(t:Subject)
     RETURN c,t;
@@ -487,9 +478,12 @@ def mode_search_number(circular_number):
             return "Circular not found"
         else:
             for record in data:
-                return_string = f"Circular: {record['c']['name']}, Date: {record['c']['date']},Title: {record['t']['subject']}"
+                #return_string = f"Circular: {record['c']['name']}, Date: {record['c']['date']},Title: {record['t']['subject']}"
+                circular_list.append(record['c']['name'])
+                date_list.append(record['c']['date'])
+                title_list.append(record['t']['subject'])
                 session['context_document'] = record['c']['name']
-            return return_string
+            return (circular_list, date_list, title_list)
 
 #---------------- Search with title feature------------------
 def search_title(keyword):
@@ -583,6 +577,10 @@ def search_date(date):
                 return (circular_list,date_list,title_list)
 # --------------- Relevance feature --------------------------
 def mode_relevance(context):
+    result_json = {
+    "circular": context,
+    "addressedTo": []
+    }
     return_recipients = ""
     if context is None:
         return "Error: No context provided."
@@ -600,8 +598,11 @@ def mode_relevance(context):
         result = neo_session.run(cypher_query)
         data = result.data()
         for record in data:
-            return_recipients += f"{record['Recipe']} <br>"
-        return "Addressed to: <br>" + return_recipients
+            addressed_to = {
+                'name' : record['Recipe']
+            }
+            result_json['addressedTo'].append(addressed_to)
+        return json.dumps(result_json)
 
 # --------------- Action plan feature --------------------------
 def mode_action_plan(circular_number):
@@ -633,9 +634,13 @@ def mode_action_plan(circular_number):
 # --------------- References feature --------------------------
 
 def mode_references(context):
-    return_references = ""
+    result_json = {
+    "circular": context,
+    "referredDocuments": []
+}
     if context is None:
         return "Error: No context provided."
+    #return_references = f"For the circular {context} <br>"
     #context = fitz.open(pdf_path)
     # prompt = PromptTemplate(template=reference_template, input_variables=["text"])
     # llm_chain = LLMChain(llm=llm, prompt=prompt)
@@ -653,10 +658,24 @@ def mode_references(context):
             specific_part = record['specific_part'] if record['specific_part'] else "Not provided"
             Explanation = record['Explanation'] if record['Explanation'] else "Not provided"
             if record['Date'] == None:
-                return_references += f"Referred document: {record['Name']}, Year: {record['Year']}, Specific part: {specific_part}, Explanation : {Explanation} <br> "
+                #return_references += f"Referred document: {record['Name']}, Year: {record['Year']}, Specific part: {specific_part}, Explanation : {Explanation} <br> "
+                referred_document = {
+                "document": record["Name"],
+                "date": record["Date"],
+                "specificPart": specific_part,
+                "explanation": Explanation
+            }
+                result_json["referredDocuments"].append(referred_document)
             elif record['Year'] == None:
-                return_references += f"Referred document: {record['Name']}, Date: {record['Date']}, Specific part: {specific_part}, Explanation : {Explanation} <br> "
-        return return_references
+                #return_references += f"Referred document: {record['Name']}, Date: {record['Date']}, Specific part: {specific_part}, Explanation : {Explanation} <br> "
+                referred_document = {
+                "document": record["Name"],
+                "date": record["Date"],
+                "specificPart": specific_part,
+                "explanation": Explanation
+            }
+                result_json["referredDocuments"].append(referred_document)
+        return json.dumps(result_json)
 
 
 
@@ -666,6 +685,10 @@ def mode_changes(context):
     return_changes = ""
     if context is None:
         return "Error: No context provided."
+    result_json = {
+    "circular": context,
+    "changeDocuments": []
+}
     #context = fitz.open(pdf_path)
     # first_prompt = PromptTemplate(template=reference_template, input_variables=["text"])
     # second_prompt = PromptTemplate(template=changes_template, input_variables=["text","references"])
@@ -688,10 +711,24 @@ def mode_changes(context):
             Change = record['Change'] if record['Change'] else "Not provided"
             Portion = record['Portion'] if record['Portion'] else "Not provided"
             if record['Date'] == None:
-                return_changes += f"Changed document: {record['Name']}, Year: {record['Year']}, Change: {Change}, Portion : {Portion} <br> "
+                #return_changes += f"Changed document: {record['Name']}, Year: {record['Year']}, Change: {Change}, Portion : {Portion} <br> "
+                change_documents = {
+                "document": record["Name"],
+                "date": record["Date"],
+                "change": Change,
+                "portion": Portion
+            }
+                result_json["changeDocuments"].append(change_documents)
             elif record['Year'] == None:
-                return_changes += f"Changed document: {record['Name']}, Date: {record['Date']}, Change: {Change}, Portion : {Portion} <br> "
-        return return_changes
+                #return_changes += f"Changed document: {record['Name']}, Date: {record['Date']}, Change: {Change}, Portion : {Portion} <br> "
+                change_documents = {
+                "document": record["Name"],
+                "date": record["Date"],
+                "change": Change,
+                "portion": Portion
+            }
+                result_json["changeDocuments"].append(change_documents)
+        return json.dumps(result_json)
 
 app.after_request(allow_cors)
 
