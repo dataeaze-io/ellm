@@ -5,6 +5,10 @@ import MobileMenu from './MobileMenu';
 import ReactMarkdown from 'react-markdown';
 import './Chat.css';
 
+import { Graphviz } from 'graphviz-react';
+import Viz from 'viz.js';
+import { Module, render } from 'viz.js/full.render.js';
+import * as popoto from 'popoto';
 const ChatUI = () => {
   // const fs = require('fs');
   const [messages, setMessages] = useState([]);
@@ -212,10 +216,47 @@ const ChatUI = () => {
         };
   
         setMessages((prevMessages) => [...prevMessages, botResponse]);
-      } else {
+      } else if (inputText.includes('/references')) {
+        // Code to render the graph
+        const graphData_unparsed = await response.json();
+        const graphData = JSON.parse(graphData_unparsed.asstresponse);
+        
+        function convertToDot(data) {
+          let dot = `digraph G {
+            node [shape=ellipse, color="#F0F8FF", fontname="Helvetica"];
+            edge [color="#A9A9A9", fontname="Helvetica"];
+            "${data.circular}" [shape=ellipse, style=filled, color=lightblue];\n`;
+
+          for (let doc of data.referredDocuments) {
+            dot += `    "${doc.document}" [tooltip="${doc.explanation}", style=filled] \n`;
+            dot += `    "${data.circular}" -> "${doc.document}" [label="refers to", labeltooltip="${doc.specificPart}"]\n`;
+          }
+      
+          dot += '}';
+          return dot;
+        }
+      
+        // Convert JSON to DOT format
+        const dotString = convertToDot(graphData);
+        console.log(dotString, "Dot String")
+        let botResponse = {
+          text: (
+            <div style={{ border: "1px solid #ddd", borderRadius: "4px", overflow: "hidden", boxShadow: "0 2px 4px rgba(0,0,0,0.2)", width: '100vw', height: '100vh' }}>
+              <Graphviz
+                dot={dotString}
+                options={{ height: '100%', width: '100%', fit: true, zoom: true }}
+                style={{ width: 'auto', height: '80vh', margin: 'auto' }}
+              />
+            </div>
+          ),
+          isGraph: true,
+        };
+  
+        setMessages((prevMessages) => [...prevMessages, botResponse]);
+      }  else {
   
         const assistantMessages = await response.json();
-  
+     
         // Extract data for the existing response
         const pdfName = assistantMessages['pdf_name'];
         const pdfLink = assistantMessages['pdf_link'];
