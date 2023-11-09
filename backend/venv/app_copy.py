@@ -67,7 +67,7 @@ def allow_cors(response):
 neo4j_driver = GraphDatabase.driver(cfg.NEO4J_URI, auth=(cfg.NEO4J_USERNAME, cfg.NEO4J_PASSWORD))
 
 # Reading metadata file for action plan
-df = pd.read_csv("/home/atharvainamdar/bankereaze/backend/venv/Action_plan_Metadata.csv")
+df = pd.read_csv("/home/atharvainamdar/bankereaze/backend/venv/metadata_compliance.csv")
 
 # Loading LLM 
 llm = get_llm()
@@ -442,22 +442,35 @@ def mode_compliance(pdf_path):
     circular_list = []
     date_list = []
     title_list = []
-    cypher_query = """
-    MATCH (c:Circulars)-[:has_title]->(t:Subject)
-    RETURN c.name AS Circular, c.date AS Date, t.subject AS subject
-    ORDER BY apoc.date.parse(c.date, 'ms', 'dd-MM-yyyy') DESC
-    LIMIT 10
-    """
-    with neo4j_driver.session() as neo_session:
-        result = neo_session.run(cypher_query)
+    status_date = []
+    deadline_date = []
+
+    df['date'] = pd.to_datetime(df['date'], format='%B %d, %Y', errors='coerce').dt.date
+    # Sort the DataFrame by the 'date' column
+    df = df.sort_values('date',ascending=False).reset_index(drop=True)
+    latest_rows = df.head(10)
+    for i in range(len(latest_rows)):
+        circular_list.append(latest_rows['Circular number'][i])
+        title_list.append(latest_rows['Subject'][i])
+        date_list.append(latest_rows['date'][i])
+        deadline_date.append(latest_rows['NewDeadline'][i])
+        status_date.append(latest_rows['status'][i])
+    # cypher_query = """
+    # MATCH (c:Circulars)-[:has_title]->(t:Subject)
+    # RETURN c.name AS Circular, c.date AS Date, t.subject AS subject
+    # ORDER BY apoc.date.parse(c.date, 'ms', 'dd-MM-yyyy') DESC
+    # LIMIT 10
+    # """
+    # with neo4j_driver.session() as neo_session:
+    #     result = neo_session.run(cypher_query)
         
-        # Process the query result
-        for record in result:
-            #return_list += f"Circular: <a href='#'>{record['Circular']}</a>, Date: {record['Date']}<br> Title: {record['subject']}<br>"
-            circular_list.append(record['Circular'])
-            date_list.append(record['Date'])
-            title_list.append(record['subject'])
-        #print((compliance_message, circular_list, date_list, title_list))
+    #     # Process the query result
+    #     for record in result:
+    #         #return_list += f"Circular: <a href='#'>{record['Circular']}</a>, Date: {record['Date']}<br> Title: {record['subject']}<br>"
+    #         circular_list.append(record['Circular'])
+    #         date_list.append(record['Date'])
+    #         title_list.append(record['subject'])
+    #     #print((compliance_message, circular_list, date_list, title_list))
     return (circular_list, date_list, title_list)
 
 # --------------- Search with circular number feature --------------------------
@@ -655,8 +668,8 @@ def mode_references(context):
         result = neo_session.run(cypher_query)
         data = result.data()
         for record in data:
-            specific_part = record['specific_part'] if record['specific_part'] else "Not provided"
-            Explanation = record['Explanation'] if record['Explanation'] else "Not provided"
+            specific_part = record['specific_part'] if record['specific_part'] else "Specific part not provided"
+            Explanation = record['Explanation'] if record['Explanation'] else "Explanation not provided"
             if record['Date'] == None:
                 #return_references += f"Referred document: {record['Name']}, Year: {record['Year']}, Specific part: {specific_part}, Explanation : {Explanation} <br> "
                 referred_document = {
