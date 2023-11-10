@@ -25,6 +25,7 @@ from retriever import (
     creditcard_retriever,
     asset_retriever,
     fin_retriever,
+    sebi_retriever
 )
 from prompts import (
     rag_template,
@@ -91,6 +92,7 @@ print("Bot is ready")
 
 # Documents folder
 pdf_folder_path = "/home/atharva_inamdar/pdf"
+sebi_pdf_folder_path = "/home/atharva_inamdar/sebi_circulars/pdf"
 
 # ----------DB class-------------
 
@@ -655,6 +657,10 @@ def switch_mode_and_respond(user_input, mode, history):
             "Now you can ask your query about Credit card guidelines prescribed by RBI"
         )
         return tex
+    elif user_input == "@sebi":
+        session['topic'] = 'sebi'
+        tex = ("Now you can ask your queries regarding SEBI circulars")
+        return tex
     elif user_input == "@global":
         session["topic"] = "global"
         tex = "Now you can ask questions about any RBI guidelines"
@@ -725,6 +731,8 @@ def mode_search(user_input, history, *args, **kwargs):
         ret = asset_retriever
     elif session["topic"] == "Financial statements":
         ret = fin_retriever
+    elif session['topic'] == "sebi":
+        ret = sebi_retriever
     else:
         ret = global_retriever
 
@@ -748,9 +756,7 @@ def mode_search(user_input, history, *args, **kwargs):
     session["doc_paths"] = [
         os.path.join(pdf_folder_path, i + ".pdf") for i in session["doc_names_temp"]
     ]
-    session["doc_names"] = [
-        doc_links[int(i)]["doc_name"] for i in session["doc_names_temp"]
-    ]
+    
 
     # --------- Generation -------------
 
@@ -764,6 +770,9 @@ def mode_search(user_input, history, *args, **kwargs):
 
     session["history"] = [(user_input, session["llm_response"]["text"])]
     if session["topic"] == "global":
+        session["doc_names"] = [
+        doc_links[int(i)]["doc_name"] for i in session["doc_names_temp"]
+        ]
         save_paths = [
             f"/home/atharva_inamdar/bankereaze/backend/venv/tmp/{i}.pdf"
             for i in session["doc_names_temp"]
@@ -784,7 +793,34 @@ def mode_search(user_input, history, *args, **kwargs):
             session["page_nums"],
             session["distances"],
         )
+    elif session['topic'] == 'sebi':
+        session["doc_paths"] = [
+        os.path.join(sebi_pdf_folder_path, i + ".pdf") for i in session["doc_names_temp"]
+        ]
+        save_paths = [
+            f"/home/atharva_inamdar/bankereaze/backend/venv/tmp/{i}.pdf"
+            for i in session["doc_names_temp"]
+        ]
+        save_path = f"/home/atharva_inamdar/bankereaze/backend/venv/tmp/{session['doc_names_temp'][0]}.pdf"
+        for i, j in zip(session["doc_paths"], save_paths):
+            shutil.copyfile(i, j)
+        # shutil.copyfile(session['doc_paths'][0], save_path)
+        session["pdf_url"] = [
+            f"https://bankereaze.chat:8000/tmp/{i}.pdf#page={j}"
+            for i, j in zip(session["doc_names_temp"], session["page_nums"])
+        ]
+        
+        return (
+            session["llm_response"]["text"],
+            session["pdf_url"],
+            session["doc_names"],
+            session["page_nums"],
+            session["distances"],
+        ) 
     else:
+        session["doc_names"] = [
+        doc_links[int(i)]["doc_name"] for i in session["doc_names_temp"]
+        ]
         session["input_pdf_names"] = session["doc_paths"]
         session["output_pdf_filenames"] = [
             f"output_{str(uuid.uuid4())}.pdf"
