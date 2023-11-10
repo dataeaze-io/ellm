@@ -28,6 +28,7 @@ CUSTOM_DER_PATH = "/home/atharva_inamdar/custom_index/Derivatives"
 CUSTOM_DIS_PATH = "/home/atharva_inamdar/custom_index/Disclosures"
 CUSTOM_FIN_PATH = "/home/atharva_inamdar/custom_index/Financial statements"
 CUSTOM_REP_PATH = "/home/atharva_inamdar/custom_index/Repo Transactions"
+CUSTOM_SEBI_PATH = "/home/atharva_inamdar/sebi_circulars/sebi_index"
 
 # ----------- Vector database ----------
 DATA_PATH = "data/"
