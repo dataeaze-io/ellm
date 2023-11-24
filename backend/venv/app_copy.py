@@ -794,6 +794,9 @@ def mode_search(user_input, history, *args, **kwargs):
             session["distances"],
         )
     elif session['topic'] == 'sebi':
+        session['doc_names'] = [
+            i['metadata']['subject'] for i in session['ret_response']
+        ]
         session["doc_paths"] = [
         os.path.join(sebi_pdf_folder_path, i + ".pdf") for i in session["doc_names_temp"]
         ]
