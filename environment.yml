@@ -6,6 +6,7 @@ channels:
   - defaults
 dependencies:
   - nodejs
+  - python=3.11.5
   - pip:      
     - accelerate
     - faiss-cpu
@@ -26,4 +27,7 @@ dependencies:
     - text_generation
     - Flask-Session
     - mkdocs
+    - neo4j
+    - tabulate
+
 prefix: /home/atharva_inamdar/mambaforge/envs/bot
