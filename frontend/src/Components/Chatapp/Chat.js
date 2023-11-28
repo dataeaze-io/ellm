@@ -47,7 +47,8 @@ const ChatUI = () => {
     '@Asset Liability Management',
     '@Financial statements',
     '@Credit card',
-    '@global'
+    '@global',
+    '@sebi'
 
   ]);
   const handleButtonClick = (commandText) => {
@@ -78,6 +79,7 @@ const ChatUI = () => {
       <button onClick={() => handleButtonClick('@Asset Liability Management')}> @Asset Liability Management</button><br />
       <button onClick={() => handleButtonClick('@Financial statements')}>@Financial statements</button><br />
       <button onClick={() => handleButtonClick('@global')}>@global</button><br />
+      <button onClick={() => handleButtonClick('@sebi')}>@sebi</button><br />
       {/* <button onClick={() => handleButtonClick('@Repo Transactions')}>@Repo Transactions</button><br /> */}
       {/* @Credit card<br />
       @Asset Liability Management<br />
@@ -329,6 +331,7 @@ const ChatUI = () => {
                     Toolbar: CustomToolbar,
                   }}
                 />
+              </div>
             </div>
           ),
           isTable: true,
@@ -404,7 +407,6 @@ const ChatUI = () => {
         // Code to render the graph
         const graphData_unparsed = await response.json();
         // console.log(graphData_unparsed.asstresponse)
->>
         // Main logic to check the type of response and set the bot message accordingly.
         let botResponse;
         if (graphData_unparsed.asstresponse === "Error: No context provided.") {
@@ -573,7 +575,7 @@ const ChatUI = () => {
       scrollToBottom();
     }
   };
-
+};
 
   const openPdfInMinimizedWindow2 = (pdfUrl) => {
     const screenWidth = window.screen.availWidth;
