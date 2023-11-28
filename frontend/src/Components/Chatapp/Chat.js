@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-// import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-// import { faTrash } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faTrash } from '@fortawesome/free-solid-svg-icons';
 import MobileMenu from './MobileMenu';
 import ReactMarkdown from 'react-markdown';
 import './Chat.css';
@@ -22,6 +22,7 @@ const ChatUI = () => {
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [isMobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [suggestions, setSuggestions] = useState([]);
+  const [responseData, setResponseData] = useState(null);
   const [suggestionsVisible, setSuggestionsVisible] = useState(false);
   const [allSuggestions, setAllSuggestions] = useState([
     '/search',
@@ -85,6 +86,10 @@ const ChatUI = () => {
     </div>
   );
   const [chatPlaceholder, setChatPlaceholder] = useState(placeholderText);
+  const [isUserProfileDropdownOpen, setIsUserProfileDropdownOpen] = useState(false);
+  const toggleUserProfileDropdown = () => {
+    setIsUserProfileDropdownOpen(!isUserProfileDropdownOpen);
+  };
   const toggleMobileMenu = () => {
     setMobileMenuOpen(!isMobileMenuOpen);
   };
@@ -107,9 +112,8 @@ const ChatUI = () => {
   const handleSendMessage = async () => {
     if (inputText.trim() !== '') {
       const userMessage = { text: inputText, isUser: true };
-  
+
       setMessages([...messages, userMessage]);
-      // Handle your existing response structure
       const response = await fetch('/get_response', {
         method: 'POST',
         headers: {
@@ -127,7 +131,7 @@ const ChatUI = () => {
         const status = ComplianceMessages['status_list'];
         const recipients = ComplianceMessages['recipient_list'];
         const sender = ComplianceMessages['sender_list'];
-        
+
         const circularTableData = circular_list.map((circular, index) => ({
           id: index,
           Circular: circular,
@@ -325,13 +329,10 @@ const ChatUI = () => {
                     Toolbar: CustomToolbar,
                   }}
                 />
-              </div>   
-
             </div>
           ),
           isTable: true,
         };
-  
         setMessages((prevMessages) => [...prevMessages, botResponse]);
       } else if (inputText.includes('/references')) {
         // Code to render the graph
@@ -403,7 +404,7 @@ const ChatUI = () => {
         // Code to render the graph
         const graphData_unparsed = await response.json();
         // console.log(graphData_unparsed.asstresponse)
-
+>>
         // Main logic to check the type of response and set the bot message accordingly.
         let botResponse;
         if (graphData_unparsed.asstresponse === "Error: No context provided.") {
@@ -433,86 +434,167 @@ const ChatUI = () => {
         // Set the messages with the new bot response.
         setMessages((prevMessages) => [...prevMessages, botResponse]);
       } else {
-  
-        const assistantMessages = await response.json();
+      console.log("function get called :")
+      const assistantMessages = await response.json();
+      console.log('Assistant Messages:', assistantMessages);
+      const pdfName = assistantMessages['pdf_name'];
+      console.log('this is pdf_name:', pdfName);
+      const pdfLink = assistantMessages['pdf_link'];
+      console.log('this is pdf_link:', pdfLink);
+      const assistantResponse = assistantMessages['asstresponse'];
+      const pageNum = assistantMessages['page_num'];
+      console.log('this is page_number:', pageNum);
+      const distance = assistantMessages['distance'];
+      console.log('this is similarity score:', distance);
+      // Construct assistant's response messages
+
+      const pdf_name = [
+
+        <a
+          href="/tmp/pdf_name"
+          onClick={(e) => openPdfInMinimizedWindow(e, "/tmp/pdf_name")}
+        >
+          pdf
+        </a>
+        
+      ];
      
-        // Extract data for the existing response
-        const pdfName = assistantMessages['pdf_name'];
-        const pdfLink = assistantMessages['pdf_link'];
-        const assistantResponse = assistantMessages['asstresponse'];
-        const pageNum = assistantMessages['page_num'];
-        const distance = assistantMessages['distance'];
-  
-        // Construct assistant's response messages
-        let botResponse = {
-          text: (
-            <span>
-              <div dangerouslySetInnerHTML={{ __html: assistantResponse }} />
-              <br />
-              {pdfLink ? (
-                <div>
-                  <table className="pdf-table">
-                    <thead>
-                      <tr>
-                        <th>Sr. Number</th>
-                        <th>PDF Name</th>
-                        <th>Page Number</th>
-                        <th>Score</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {pdfName.map((name, index) => (
-                        <tr key={index}>
-                          <td>{index + 1}</td>
-                          <td>
-                            <a
-                              href={pdfLink[index]}
-                              onClick={(e) => {
-                                openPdfInMinimizedWindow(e, pdfLink[index]);
-                              }}
-                            >
-                              {name}
-                            </a>
-                          </td>
-                          <td>{pageNum[index]}</td>
-                          <td>{distance[index]}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+
+      let botResponse = {
+        text: (
+          <span>
+            <div dangerouslySetInnerHTML={{ __html: assistantResponse }} />
+            <br />
+            {pdfLink ? (
+              <div>
+                <table className="pdf-table">
+                  <thead>
+                    <tr>
+                      <th>Sr. Number</th>
+                      <th>PDF Name</th>
+                      <th>Page Number</th>
+                      <th>Score</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>1</td>
+                      <td>
+                        <a
+                          href={pdfLink[0]}
+                          onClick={(e) => {
+                            openPdfInMinimizedWindow(e, pdfLink[0]);
+                          }}
+                        >
+                          {pdfName[0]}
+                        </a>
+                      </td>
+                      <td>{pageNum[0]}</td>
+                      <td>{distance[0]}</td>
+                    </tr>
+                    <tr>
+                      <td>2</td>
+                      <td>
+                        <a
+                          href={pdfLink[1]}
+                          onClick={(e) => {
+                            openPdfInMinimizedWindow(e, pdfLink[1]);
+                          }}
+                        >
+                          {pdfName[1]}
+                        </a>
+                      </td>
+                      <td>{pageNum[1]}</td>
+                      <td>{distance[1]}</td>
+                    </tr>
+                    <tr>
+                      <td>3</td>
+                      <td>
+                        <a
+                          href={pdfLink[2]}
+                          onClick={(e) => {
+                            openPdfInMinimizedWindow(e, pdfLink[2]);
+                          }}
+                        >
+                          {pdfName[2]}
+                        </a>
+                      </td>
+                      <td>{pageNum[2]}</td>
+                      <td>{distance[2]}</td>
+                    </tr>
+                    <tr>
+                      <td>4</td>
+                      <td>
+                        <a
+                          href={pdfLink[3]}
+                          onClick={(e) => {
+                            openPdfInMinimizedWindow(e, pdfLink[3]);
+                          }}
+                        >
+                          {pdfName[3]}
+                        </a>
+                      </td>
+                      <td>{pageNum[3]}</td>
+                      <td>{distance[3]}</td>
+                    </tr>
+                  </tbody>
+                </table>
                 </div>
-              ) : null}
-            </span>
-          ),
-        };
-  
-        setMessages((prevMessages) => [...prevMessages, botResponse]);
+            ) : null}
+          </span>
+        )
+      };
+      console.log('bot Messages:', botResponse);
+      setMessages((prevMessages) => [...prevMessages, botResponse]);
+      if (activeChatIndex !== null) {
+        const updatedHistory = [...chatHistory];
+        const updatedChat = updatedHistory[activeChatIndex];
+        if (updatedChat && updatedChat.messages) {
+          updatedChat.messages = [...updatedChat.messages, userMessage, botResponse];
+        setChatHistory(updatedHistory);
+        if (assistantMessages.chatId && assistantMessages.chatName) {
+        const saveChatResponse = await fetch('/save_chat', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            chatId: assistantMessages.chatId,
+            chatName: assistantMessages.chatName,
+            messages: updatedChat.messages
+          })
+        });
+        console.log('Chat saved:', saveChatResponse);
       }
-  
+    }
+  }
+
       setInputText('');
       scrollToBottom();
     }
   };
 
+
   const openPdfInMinimizedWindow2 = (pdfUrl) => {
     const screenWidth = window.screen.availWidth;
     const screenHeight = window.screen.availHeight;
-  
+
     const windowWidthPercentage = 60;
     const windowHeightPercentage = 60;
-  
+
     const windowWidth = (screenWidth * windowWidthPercentage) / 100;
     const windowHeight = (screenHeight * windowHeightPercentage) / 100;
-  
+
+    // Calculate the top and left positions to center the window
     const topPosition = screenHeight / 2 - windowHeight / 2;
     const leftPosition = screenWidth / 2 - windowWidth / 2;
-  
+
     const newWindow = window.open(
       pdfUrl,
       "_blank",
       `width=${windowWidth}, height=${windowHeight}, top=${topPosition}, left=${leftPosition}`
     );
-  
+
     if (newWindow) {
       newWindow.focus();
     }
@@ -914,51 +996,217 @@ const ChatUI = () => {
   };
 
   const handleNewChat = async () => {
-    if (messages.length > 0) {
-      if (activeChatIndex !== null) {
-        const updatedHistory = [...chatHistory];
-        updatedHistory[activeChatIndex].messages = messages;
-        setChatHistory(updatedHistory);
-      } else {
-        const firstUserMessage = messages.find((message) => message.isUser);
-        const chatName = firstUserMessage.text.split(' ').slice(0, 5).join(' ');
-        const newChat = { name: chatName, messages: messages };
-        setChatHistory([...chatHistory, newChat]);
+    try {
+      if (messages.length > 0) {
+        let saveChatResponse = null;
+        if (activeChatIndex !== null) {
+          const updatedHistory = [...chatHistory];
+          const updatedChat  = updatedHistory[activeChatIndex];
+          
+          if (updatedChat && updatedChat.id && updatedChat.name ) {
+            updatedChat.messages = [...messages];
+             saveChatResponse = await fetch('/save_chat', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                chatId: updatedChat.id,
+                chatName: updatedChat.name,
+                messages: updatedChat.messages,
+              }),
+            
+            });
+             console.log('Chat messages:', updatedChat.messages);
+            console.log('Chat updated:', saveChatResponse);
+          }
+          
+          setChatHistory(updatedHistory);
+          
+        } else {
+          const firstUserMessage = messages.find((message) => message.isUser);
+          const chatName = firstUserMessage.text.split(' ').slice(0, 5).join(' ');
+          const newChat = { name: chatName, messages: messages };
+           saveChatResponse = await fetch('/save_chat', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ chat: messages }),
+          });
+          setChatHistory([newChat, ...chatHistory]);
+        }
+
+        const savedChatData = await saveChatResponse.json();
+        if (savedChatData && savedChatData.chatId) {
+         
+          await fetch(`/get_chatnames?chatId=${savedChatData.chatId}`, {
+            method: 'GET',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+          });
+        }
+  
+       
+
+        const getResponse = await fetch('/get_response', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ user_input: '/new' }),
+        });
+  
+        const assistantMessages = await getResponse.json();
+  
+       
       }
+      setResponseData(null);
+        setMessages([]);
+        setActiveChatIndex(null);
+        setChatPlaceholder(placeholderText);
+    } catch (error) {
+      
+      console.error('Error in handleNewChat:', error);
     }
-    // const newChatCommand = { text: '/new', isUser: true };
-    // console.log('New chat created!');
-    // setMessages([...messages, newChatCommand]);
-    setMessages([]);
-    setActiveChatIndex(null);
-    setChatPlaceholder(placeholderText);
-    const response = await fetch('/get_response', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ user_input: '/new' })
-    });
-    const assistantMessages = await response.json();
-    scrollToBottom();
+    
   };
 
-  const handleChatHistoryClick = (index) => {
+  useEffect(() => {
+    const apiUrl = '/get_chatnames'; 
+    fetch(apiUrl)
+      .then((response) => response.json())
+      .then((data) => {
+        
+        if (Array.isArray(data.chats)) {
+          setChatHistory(data.chats);
+
+          console.log(setChatHistory);
+        } else {
+          console.error('Invalid data format received from the API');
+        }
+      })
+      .catch((error) => {
+        console.error('Error fetching chat names:', error);
+      });
+  }, []);
+  
+ 
+  const handleChatHistoryClick = async (index) => {
     setActiveChatIndex(index);
-    setMessages(chatHistory[index].messages);
+    console.log("history method------")
+    if (index >= 0 && index < chatHistory.length) {
+      const selectedChat = chatHistory[index]; 
+      const chatId = selectedChat.id;
+    console.log('Selected Chat:', selectedChat); 
+    const chatName = selectedChat.name; 
+    console.log('Chat Name:', chatName);
+      try {
+        
+        const response = await fetch('/get_chatnames_api', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({chatId, chatName }),
+        });
+  
+        if (response.ok) {
+         
+          const secondApiResponse = await fetch('/get_messages', {
+            method: 'GET',
+          });
+  
+          if (secondApiResponse.ok) {
+            const responseData = await secondApiResponse.json();
+            console.log('Response Data from Second API:', responseData);
+
+            setResponseData(responseData);
+          } else {
+            console.error('Error fetching response from the second API.');
+          }
+        } else {
+          console.error('Error sending chat name to the first API.');
+        }
+      } catch (error) {
+        console.error('Error handling chat history click:', error);
+      }
+    }
     setChatPlaceholder('');
   };
 
-  const handleDeleteChat = (index, event) => {
+  const handleDeleteChat = async (index, event) => {
     event.stopPropagation();
 
     const updatedHistory = [...chatHistory];
+    const chatToDelete = updatedHistory[index];
+  
     updatedHistory.splice(index, 1);
     setChatHistory(updatedHistory);
 
     if (activeChatIndex === index) {
       setMessages([]);
       setActiveChatIndex(null);
+      setResponseData([]);
+      setChatPlaceholder(placeholderText);
+    }
+  
+    try {
+      
+      const deleteChatResponse = await fetch('/delete_chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          chatname: chatToDelete.name,
+          chatid: chatToDelete.id,
+        }),
+      });
+  
+      console.log('Chat deleted:', deleteChatResponse);
+      
+    } 
+    catch (error) {
+      console.error('Error deleting chat:', error);   
+    }
+    
+  };
+  
+  const handleUserOptionClick = (option) => {
+    console.log(option); // This will help you understand what is being clicked
+    switch (option) {
+      case 'Profile':
+        console.log('Profile clicked');
+        window.location.href = '/profile';
+        break;
+      case 'Logout':
+        console.log('Logout clicked'); // Check if this logs when Logout is clicked
+        fetch('/logout', {
+          method: 'GET', // or 'GET', depending on your backend setup
+          credentials: 'include', // if you need to include cookies for auth
+          // headers: { ... } // if you need to set any headers
+        })
+        .then(response => {
+          // Redirect to login after successful logout
+          if (response.ok) {
+            window.location.href = '/';
+          } else {
+            console.error('Logout failed:', response);
+          }
+        })
+        .catch(error => {
+          console.error('There was an error logging out', error);
+        });
+        break;
+      case 'Sidebar Toggle':
+        console.log('Sidebar Toggle clicked');
+        // Add your logic for sidebar toggle here
+        break;
+      default:
+        console.log('Default case');
+        break;
     }
   };
 
@@ -1026,25 +1274,21 @@ const ChatUI = () => {
           </div>
 
           <div className="chat-history">
-            {chatHistory.map((entry, index) => (
-              <button
-                key={index}
-                className={`chat-history-entry ${index === activeChatIndex ? 'active' : ''
-                  }`}
-                onClick={() => handleChatHistoryClick(index)}
-              >
-                {entry.name}
-                {index === activeChatIndex && (
-                  <button
-                    className="delete-button"
-                    onClick={(event) => handleDeleteChat(index, event)}
-                  >
-                    {/* <FontAwesomeIcon icon={faTrash} /> */}
-                  </button>
-                )}
-              </button>
-            ))}
-          </div>
+          {chatHistory.map((chat, index) => (
+            <div
+            key={index}
+            className={`chat-history-entry ${index === activeChatIndex ? 'active' : ''}`}
+            onClick={() => handleChatHistoryClick(index)}>
+              {chat.name}
+              
+              {index === activeChatIndex && (
+            <button className="delete-button" onClick={(event) => handleDeleteChat(index, event)}>
+              <FontAwesomeIcon icon={faTrash} />
+            </button>
+          )}
+            </div>
+          ))}
+        </div>
         </div>
       </div>
       <div className="bottom-left-section">
@@ -1063,23 +1307,30 @@ const ChatUI = () => {
             <span className="mode-label dark-label">Dark</span>
           </span>
         </label> */}
-        <button className="user-profile-button" type="button" onClick={toggleLogout}>
+        <button className="user-profile-button" type="button"  onClick={toggleUserProfileDropdown}>
           <div className="user-profile-image">
             <img src={process.env.PUBLIC_URL + '/user-3-line.png'} alt="User Profile" />
           </div>
         </button>
-        {isLogoutVisible && (
+        {/* {isLogoutVisible && (
           <button className="logout-button" onClick={handleLogout}>
             Logout
           </button>
-        )}
+        )} */}
+        {isUserProfileDropdownOpen && (
+        <div className="user-profile-dropdown">
+          <div onClick={() => handleUserOptionClick('Profile')}>Profile</div>
+          <div onClick={() => handleUserOptionClick('Logout')}>Logout</div>
+          <div onClick={() => handleUserOptionClick('Sidebar Toggle')}>Sidebar Toggle</div>
+        </div>
+      )}
       </div>
 
       <div className={`chat-content ${isDarkMode ? 'dark-mode' : 'light-mode'}`}>
         <div className="header-buttons">
-          <button className="clear-chat-button" onClick={() => setMessages([])}>
-            Clear Chat
-          </button>
+        <button className="clear-chat-button" onClick={() => { setResponseData([]); setMessages([]); }}>
+  Clear Chat
+</button>
           <button className="new-chat-button" onClick={handleNewChat}>
             New Chat
           </button>
@@ -1092,6 +1343,45 @@ const ChatUI = () => {
           <div className={`chat-placeholder ${chatPlaceholder ? 'visible' : ''}`}>
             {chatPlaceholder}
           </div>
+          <div className="chat-history-response">
+  {responseData && responseData.messages && responseData.messages.length > 0 ? (
+    responseData.messages.map((messageGroup, groupIndex) => (
+      <div key={groupIndex}>
+        {messageGroup.chat.map((message, index) => (
+          <div key={index} className={`message ${message.isUser ? 'user-message' : 'bot-message'}`}>
+            <div className={`message-content ${message.isUser ? 'user-content' : 'bot-content'}`}>
+              {message.isUser ? (
+                <div className="user-icon">
+                  <img src="/user-3-black.png" alt="User" />
+                </div>
+              ) : (
+                <div className="bot-icon">
+                  <img src="bot-removebg-preview.png" alt="Bot" />
+                </div>
+              )}
+              <div className={`message-text ${message.isUser ? 'user-text' : 'bot-text'}`}>
+                {message.isUser ? 
+                  message.text
+                  : 
+                  message.text.type === 'span' ? (
+                    <div 
+                      dangerouslySetInnerHTML={{ __html: message.text.props.children[0].props.dangerouslySetInnerHTML.__html }}
+                    />
+                  ) : (
+                    message.text
+                  )
+                }
+              </div>
+            </div>
+            {message.isUser ? null : <hr className={`message-divider ${message.isUser ? 'user-divider' : 'bot-divider'}`} />}
+          </div>
+        ))}
+      </div>
+    ))
+  ) : (
+    <div></div>
+  )}
+</div>
           {messages.map((message, index) => (
             <div
               key={index}
