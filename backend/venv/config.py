@@ -19,15 +19,18 @@ HF_TOKEN = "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"
 
 
 # ---------- vector database paths ----------
-DB_FAISS_PATH = "/home/atharvainamdar/vectorstore/db_500_50"
-FAISS_INDEX_PATH = "/home/atharvainamdar/faiss_index_12000"
-CUSTOM_ACC_PATH = "/home/atharvainamdar/custom_index/Accounting Standard"
-CUSTOM_ASSET_PATH = "/home/atharvainamdar/custom_index/Asset Liability Management"
-CUSTOM_CREDIT_PATH = "/home/atharvainamdar/custom_index/Credit card"
-CUSTOM_DER_PATH = "/home/atharvainamdar/custom_index/Derivatives"
-CUSTOM_DIS_PATH = "/home/atharvainamdar/custom_index/Disclosures"
-CUSTOM_FIN_PATH = "/home/atharvainamdar/custom_index/Financial statements"
-CUSTOM_REP_PATH = "/home/atharvainamdar/custom_index/Repo Transactions"
+
+DB_FAISS_PATH = "/home/atharva_inamdar/vectorstore/db_500_50"
+FAISS_INDEX_PATH = "/home/atharva_inamdar/faiss_index_12000"
+CUSTOM_ACC_PATH = "/home/atharva_inamdar/custom_index/Accounting Standard"
+CUSTOM_ASSET_PATH = "/home/atharva_inamdar/custom_index/Asset Liability Management"
+CUSTOM_CREDIT_PATH = "/home/atharva_inamdar/custom_index/Credit card"
+CUSTOM_DER_PATH = "/home/atharva_inamdar/custom_index/Derivatives"
+CUSTOM_DIS_PATH = "/home/atharva_inamdar/custom_index/Disclosures"
+CUSTOM_FIN_PATH = "/home/atharva_inamdar/custom_index/Financial statements"
+CUSTOM_REP_PATH = "/home/atharva_inamdar/custom_index/Repo Transactions"
+CUSTOM_SEBI_PATH = "/home/atharva_inamdar/sebi_circulars/sebi_index"
+
 
 # ----------- Vector database ----------
 DATA_PATH = "data/"
@@ -37,7 +40,11 @@ EMB_MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 VECTOR_COUNT = 2
 RETURN_SOURCE_DOCUMENTS = True
 
+#--------db details--------
 
+DB_URL="postgresql://postgres:postgresPass@35.192.113.126"
+
+Table_name="bankereaze"
 # ----------- Neo4j database credentials ----------
 NEO4J_USERNAME = "neo4j"
 
@@ -53,3 +60,4 @@ NEO4J_URI = "neo4j+s://39c77bb7.databases.neo4j.io"
 
 CSV_PATH = "/home/atharvainamdar/bankereaze/backend/venv/metadata_with_status_gpt4_new_test_ok.csv"
 PDF_PATH = "/home/atharvainamdar/pdf"
+SEBI_PDF_PATH = "/home/atharva_inamdar/sebi_circulars/pdf"
