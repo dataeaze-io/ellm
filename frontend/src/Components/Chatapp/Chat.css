@@ -1,7 +1,132 @@
+
+.compliance-dropdown {
+  position: relative;
+  display: contents;
+  z-index: 1;
+}
+
+.custom-menu {
+  display: none;
+  position: fixed;
+  background-color: #fff;
+  border: 1px solid #ccc;
+  padding: 10px;
+  z-index: 100;
+}
+
+.custom-menu p {
+  margin: 0;
+  padding: 10px 20px;
+  cursor: pointer;
+  font-weight: bold;
+  color: #333;
+  border-bottom: 1px solid #ccc;
+}
+
+.custom-menu p:hover {
+  background-color: #f9f9f9;
+}
+
+.custom-menu p:last-child {
+  border-bottom: none;
+}
+
+.vis-tooltip {
+  white-space: pre-wrap;
+  display: inline;
+  position: absolute;
+  background-color: #fff8dc; /* Light yellow background color */
+  border: 1px solid #ffd700; /* Border color */
+  padding: 10px; /* Adjust padding as needed */
+}
+
+
+.compliance-dropdown .dropdown-content {
+  display: none;
+  /* position: absolute; */
+  top: 0;
+  right: 0;
+  background-color: #f9f9f9;
+  min-width: 160px;
+  box-shadow: 0px 8px 16px 0px rgba(0, 0, 0, 0.2);
+  z-index: 1;
+}
+
+.compliance-dropdown:hover .dropdown-content {
+  display: block;
+  margin-top: -5px;
+}
+
+.compliance-dropdown .dropdown-content a {
+  color: black;
+  padding: 12px 16px;
+  text-decoration: none;
+  display: block;
+}
+
+.compliance-dropdown .dropdown-content a:hover {
+  background-color: #f1f1f1;
+}
+
+/* Add some basic styles to your table */
+.compliance-table {
+  width: 95%;
+  border-collapse: collapse;
+  margin-top: 20px;
+}
+
+.compliance-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+/* Style the table header */
+.compliance-table th {
+  background-color: #f2f2f2;
+  text-align: center;
+  padding: 10px;
+  border-bottom: 2px solid #333;
+}
+
+/* Style table rows */
+.compliance-table tbody tr:nth-child(even) {
+  background-color: #f2f2f2;
+}
+
+.compliance-table tbody tr:nth-child(odd) {
+  background-color: #ffffff;
+}
+
+/* Style table cells */
+.compliance-table td {
+  padding: 30px;
+  border-bottom: 1px solid #ccc;
+}
+
+/* Style links within table cells */
+.compliance-table a {
+  color: #007bff;
+  text-decoration: none;
+}
+
+.compliance-table a:hover {
+  text-decoration: underline;
+}
+
+.compliance-table {
+  box-shadow: 0px 0px 5px rgba(0, 0, 0, 0.2);
+}
+
+.compliance-table th {
+  background: linear-gradient(to bottom, #f2f2f2, #d9d9d9);
+}
+
 .chat-container {
   display: flex;
   height: 100vh;
   background-color: transparent;
+  width: 100vw;
 }
 
 
@@ -32,7 +157,7 @@
 }
 
 .logo {
-    
+  
   position: absolute;
   top: 0;
   margin-left: 70px;
@@ -299,7 +424,7 @@ width: 50%;
   flex-direction: column;
   /* background-color: #3b3939; */
   color: #fff;
-  border: 1px solid #777C83;
+  border: 1px solid #777c83;
   border-radius: 16px;
   margin-top: 70px;
   margin-bottom: 50px;
@@ -322,7 +447,8 @@ width: 50%;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  
+  overflow-x: hidden;
+  width: 100%;
 }
 
 .message {
@@ -373,7 +499,7 @@ width: 50%;
   border-radius: 10px; 
   /* display: flex; */
   width: 100%;
-  max-width: 900px;
+  max-width: 100%;
   align-self: flex-start;
 
 }
@@ -437,10 +563,17 @@ object-fit: cover;
   border-radius: 50%;
   display: flex;
   align-items: center;
-  justify-content: center;
-  opacity: 1;
-  margin-right: 10px;
-  margin-bottom: auto;
+    /* background: #1b88e6; */   
+    border-radius: 50%;
+    display: flex;
+    height: 0px;
+    justify-content: center;
+    margin-bottom: auto;
+    margin-right: 10px;
+    opacity: 1;
+    width: 0px;
+    padding: 17px;
+    margin-top: -5px;
 }
 
 
@@ -469,7 +602,7 @@ object-fit: cover;
 }
 
 .pdf-table {
-  width: 100%;
+  width: 95%;
   border-collapse: collapse;
   margin-top: 10px;
 }
@@ -1358,3 +1491,42 @@ th, td {
     font-size: 20px;
   }
 }
+
+.css-y599qu {
+  background: linear-gradient(180deg, #f2f2f2, #d9d9d9e3);
+}
+
+::-webkit-scrollbar {
+  width: 5px;
+}
+
+::-webkit-scrollbar-track {
+  box-shadow: inset 0 0 5px grey;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cccccc;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #c5cad2cc;
+}
+
+.headClass {
+  font-size: 23px;
+  color: gray;
+  font-weight: 600;
+  position: relative;
+  bottom: 10px;
+}
+.circularStyle {
+  white-space: inherit !important;
+  overflow: visible !important;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere !important;
+  line-height: 1;
+  font-size: 13px;
+}
+
