@@ -870,7 +870,6 @@ def mode_search(user_input, history, *args, **kwargs):
     print(f"Total time for retrieval is {ret_total_time}")
 
     session["texts"] = [i["page_content"] for i in session["ret_response"]]
-    print(session["texts"])
     session["context"] = "\n".join(session["texts"])
     session["page_nums"] = [
         i["metadata"]["page_num"] + 1 for i in session["ret_response"]
