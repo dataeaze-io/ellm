@@ -656,6 +656,43 @@ def get_response():
             f.write(b + "\n")
         return a
 
+def extract_query(output):
+    # List of possible start markers
+    start_markers = ['```html', '```json']
+    end_marker = '```'
+    
+    # Initialize start_index and start_marker to None
+    start_index = None
+    start_marker = None
+
+    # Check each start marker
+    for marker in start_markers:
+        index = output.lower().find(marker)
+        if index != -1:
+            start_index = index
+            start_marker = marker
+            break
+
+    if start_index is not None:
+        # Adjust the start_index to exclude the start_marker
+        start_index += len(start_marker)
+        
+        # Extract the content from start_marker onwards
+        content_after_start = output[start_index:]
+        
+        # Find the end of the code block
+        end_index = content_after_start.find(end_marker)
+        if end_index != -1:
+            # Extract the content within the code block
+            result_text = content_after_start[:end_index].strip()
+        else:
+            print(output)
+            result_text = "The end marker was not found in the text."
+    else:
+        print(output)
+        result_text = "None of the start markers were found in the text."
+
+    return result_text
 
 def switch_mode_and_respond(user_input, mode, history):
     """
@@ -936,7 +973,7 @@ def mode_search(user_input, history, *args, **kwargs):
             f"https://bankereaze.chat:8000/tmp/{i}.pdf#page={j}"
             for i, j in zip(session["doc_names_temp"], session["page_nums"])
         ]
-        
+        session["llm_response"]["text"] = extract_query(session["llm_response"]["text"])
         return (
             session["llm_response"]["text"],
             session["pdf_url"],
