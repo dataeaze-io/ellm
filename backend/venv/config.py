@@ -19,15 +19,15 @@ HF_TOKEN = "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"
 
 
 # ---------- vector database paths ----------
-DB_FAISS_PATH = "/home/atharva_inamdar/vectorstore/db_500_50"
-FAISS_INDEX_PATH = "/home/atharva_inamdar/faiss_index_12000"
-CUSTOM_ACC_PATH = "/home/atharva_inamdar/custom_index/Accounting Standard"
-CUSTOM_ASSET_PATH = "/home/atharva_inamdar/custom_index/Asset Liability Management"
-CUSTOM_CREDIT_PATH = "/home/atharva_inamdar/custom_index/Credit card"
-CUSTOM_DER_PATH = "/home/atharva_inamdar/custom_index/Derivatives"
-CUSTOM_DIS_PATH = "/home/atharva_inamdar/custom_index/Disclosures"
-CUSTOM_FIN_PATH = "/home/atharva_inamdar/custom_index/Financial statements"
-CUSTOM_REP_PATH = "/home/atharva_inamdar/custom_index/Repo Transactions"
+DB_FAISS_PATH = "/home/atharvainamdar/vectorstore/db_500_50"
+FAISS_INDEX_PATH = "/home/atharvainamdar/faiss_index_12000"
+CUSTOM_ACC_PATH = "/home/atharvainamdar/custom_index/Accounting Standard"
+CUSTOM_ASSET_PATH = "/home/atharvainamdar/custom_index/Asset Liability Management"
+CUSTOM_CREDIT_PATH = "/home/atharvainamdar/custom_index/Credit card"
+CUSTOM_DER_PATH = "/home/atharvainamdar/custom_index/Derivatives"
+CUSTOM_DIS_PATH = "/home/atharvainamdar/custom_index/Disclosures"
+CUSTOM_FIN_PATH = "/home/atharvainamdar/custom_index/Financial statements"
+CUSTOM_REP_PATH = "/home/atharvainamdar/custom_index/Repo Transactions"
 
 # ----------- Vector database ----------
 DATA_PATH = "data/"
@@ -42,3 +42,19 @@ RETURN_SOURCE_DOCUMENTS = True
 DB_URL="postgresql://postgres:postgresPass@35.192.113.126"
 
 Table_name="bankereaze"
+
+# ----------- Neo4j database credentials ----------
+NEO4J_USERNAME = "neo4j"
+
+# Tony's creds
+# NEO4J_PASSWORD = "s6xUkdBDQlk8MfhR_FAMGvo3fbUEy4Q27AHasZLIHEg"
+# NEO4J_URI = "neo4j+s://caf75088.databases.neo4j.io"
+
+# Nayan's creds
+NEO4J_PASSWORD = "cr3lwNe4jOp-GAJ5_4tczb1oEAxtt2WCF6URxI-MVhM"
+NEO4J_URI = "neo4j+s://39c77bb7.databases.neo4j.io"
+
+#---------------Metadata Path-----------------------------
+
+CSV_PATH = "/home/atharvainamdar/bankereaze/backend/venv/metadata_with_status_gpt4_new_test_ok.csv"
+PDF_PATH = "/home/atharvainamdar/pdf"
