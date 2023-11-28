@@ -56,7 +56,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 app = Flask(
     __name__,
-    static_folder="/home/atharva_inamdar/bankereaze/frontend/build",
+    static_folder="/home/atharvainamdar/bankereaze/frontend/build",
     static_url_path="/",
 )
 
@@ -619,7 +619,7 @@ def get_response():
             "topic": session["topic"],
         }
         with open(
-            "/home/atharva_inamdar/bankereaze/backend/venv/responses.txt", mode="a"
+            "/home/atharvainamdar/bankereaze/backend/venv/responses.txt", mode="a"
         ) as f:
             b = json.dumps(b)
             f.write(b + "\n")
@@ -634,7 +634,7 @@ def get_response():
             "topic": session["topic"],
         }
         with open(
-            "/home/atharva_inamdar/bankereaze/backend/venv/responses.txt", mode="a"
+            "/home/atharvainamdar/bankereaze/backend/venv/responses.txt", mode="a"
         ) as f:
             b = json.dumps(b)
             f.write(b + "\n")
@@ -868,10 +868,10 @@ def mode_search(user_input, history, *args, **kwargs):
         doc_links[int(i)]["doc_name"] for i in session["doc_names_temp"]
         ]
         save_paths = [
-            f"/home/atharva_inamdar/bankereaze/backend/venv/tmp/{i}.pdf"
+            f"/home/atharvainamdar/bankereaze/backend/venv/tmp/{i}.pdf"
             for i in session["doc_names_temp"]
         ]
-        save_path = f"/home/atharva_inamdar/bankereaze/backend/venv/tmp/{session['doc_names_temp'][0]}.pdf"
+        save_path = f"/home/atharvainamdar/bankereaze/backend/venv/tmp/{session['doc_names_temp'][0]}.pdf"
         for i, j in zip(session["doc_paths"], save_paths):
             shutil.copyfile(i, j)
         # shutil.copyfile(session['doc_paths'][0], save_path)
@@ -895,10 +895,10 @@ def mode_search(user_input, history, *args, **kwargs):
         os.path.join(sebi_pdf_folder_path, i + ".pdf") for i in session["doc_names_temp"]
         ]
         save_paths = [
-            f"/home/atharva_inamdar/bankereaze/backend/venv/tmp/{i}.pdf"
+            f"/home/atharvainamdar/bankereaze/backend/venv/tmp/{i}.pdf"
             for i in session["doc_names_temp"]
         ]
-        save_path = f"/home/atharva_inamdar/bankereaze/backend/venv/tmp/{session['doc_names_temp'][0]}.pdf"
+        save_path = f"/home/atharvainamdar/bankereaze/backend/venv/tmp/{session['doc_names_temp'][0]}.pdf"
         for i, j in zip(session["doc_paths"], save_paths):
             shutil.copyfile(i, j)
         # shutil.copyfile(session['doc_paths'][0], save_path)
@@ -923,7 +923,7 @@ def mode_search(user_input, history, *args, **kwargs):
             f"output_{str(uuid.uuid4())}.pdf"
             for _ in range(len(session["input_pdf_names"]))
         ]
-        tmp_folder = "/home/atharva_inamdar/bankereaze/backend/venv/tmp"
+        tmp_folder = "/home/atharvainamdar/bankereaze/backend/venv/tmp"
         session["pdf_url"] = [
             f"https://bankereaze.chat:8000/tmp/{i}#page={j}"
             for i, j in zip(session["output_pdf_filenames"], session["page_nums"])
