@@ -78,3 +78,8 @@ fin_retriever = Retriever(
     faiss_index_path=cfg.CUSTOM_FIN_PATH,
     use_gpu=False,
 )
+
+sebi_retriever = Retriever(
+    faiss_index_path = cfg.CUSTOM_SEBI_PATH,
+    use_gpu=False
+)
