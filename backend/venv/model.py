@@ -64,6 +64,7 @@ def get_llm():
                 model_name=cfg.MODEL_PATH,
                 temperature=0.01,
                 openai_api_key=cfg.OPEANAI_KEY,
+                openai_organization = cfg.ORG_ID,
                 max_tokens=512,
             )
         
