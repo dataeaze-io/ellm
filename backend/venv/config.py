@@ -3,9 +3,10 @@ MODEL_API = "ChatOpenAI"
 # MODEL_API = "VLLM"
 # MODEL_API = "TGI"
 
-
 # ---------- model selection -----------
-MODEL_PATH = "gpt-3.5-turbo-16k"
+MODEL_PATH = "gpt-4-1106-preview"
+# MODEL_PATH = "gpt-4-vision-preview"
+# MODEL_PATH = "gpt-3.5-turbo-16k"
 # MODEL_PATH = "meta-llama/Llama-2-7b-chat-hf"
 
 # ---------- serve url selection -----------
@@ -14,22 +15,24 @@ SERVE_URL = "http://104.197.93.30:3010/"
 
 
 # ---------- API tokens ------------
-OPEANAI_KEY = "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"
+# OPEANAI_KEY = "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"
 HF_TOKEN = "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"
+OPEANAI_KEY = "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"
+ORG_ID = "org-EF2WIoQvY7Pt3k0ejIZzUQCS"
 
 
 # ---------- vector database paths ----------
 
-DB_FAISS_PATH = "/home/atharvainamdar/vectorstore/db_500_50"
-FAISS_INDEX_PATH = "/home/atharvainamdar/faiss_index_12000"
-CUSTOM_ACC_PATH = "/home/atharvainamdar/custom_index/Accounting Standard"
-CUSTOM_ASSET_PATH = "/home/atharvainamdar/custom_index/Asset Liability Management"
-CUSTOM_CREDIT_PATH = "/home/atharvainamdar/custom_index/Credit card"
-CUSTOM_DER_PATH = "/home/atharvainamdar/custom_index/Derivatives"
-CUSTOM_DIS_PATH = "/home/atharvainamdar/custom_index/Disclosures"
-CUSTOM_FIN_PATH = "/home/atharvainamdar/custom_index/Financial statements"
-CUSTOM_REP_PATH = "/home/atharvainamdar/custom_index/Repo Transactions"
-CUSTOM_SEBI_PATH = "/home/atharvainamdar/sebi_circulars/sebi_index"
+DB_FAISS_PATH = "/home/atharva_inamdar/vectorstore/db_500_50"
+FAISS_INDEX_PATH = "/home/atharva_inamdar/faiss_index_12000"
+CUSTOM_ACC_PATH = "/home/atharva_inamdar/custom_index/Accounting Standard"
+CUSTOM_ASSET_PATH = "/home/atharva_inamdar/custom_index/Asset Liability Management"
+CUSTOM_CREDIT_PATH = "/home/atharva_inamdar/custom_index/Credit card"
+CUSTOM_DER_PATH = "/home/atharva_inamdar/custom_index/Derivatives"
+CUSTOM_DIS_PATH = "/home/atharva_inamdar/custom_index/Disclosures"
+CUSTOM_FIN_PATH = "/home/atharva_inamdar/custom_index/Financial statements"
+CUSTOM_REP_PATH = "/home/atharva_inamdar/custom_index/Repo Transactions"
+CUSTOM_SEBI_PATH = "/home/atharva_inamdar/sebi_circulars/sebi_index"
 
 
 # ----------- Vector database ----------
@@ -58,6 +61,6 @@ NEO4J_URI = "neo4j+s://39c77bb7.databases.neo4j.io"
 
 #---------------Metadata Path-----------------------------
 
-CSV_PATH = "/home/atharvainamdar/bankereaze/backend/venv/metadata_with_status_gpt4_new_test_ok.csv"
-PDF_PATH = "/home/atharvainamdar/pdf"
-SEBI_PDF_PATH = "/home/atharvainamdar/sebi_circulars/pdf"
+CSV_PATH = "/home/atharva_inamdar/bankereaze/backend/venv/metadata_with_status_gpt4_new_test_ok.csv" #120 circulars
+PDF_PATH = "/home/atharva_inamdar/pdf"
+SEBI_PDF_PATH = "/home/atharva_inamdar/sebi_circulars/pdf"
