@@ -4,6 +4,12 @@ import { faTrash } from '@fortawesome/free-solid-svg-icons';
 import MobileMenu from './MobileMenu';
 import ReactMarkdown from 'react-markdown';
 import './Chat.css';
+import { DataSet } from 'vis-data/peer/umd/vis-data.min.js';
+import { Network } from 'vis-network';
+import { readString } from 'react-papaparse';
+// import 'vis-network/styles/vis-network.css';
+import csvFile from '/home/atharvainamdar/bankereaze/frontend/src/metadata_with_status_gpt4.csv'
+import { DataGrid, GridToolbarExport } from "@mui/x-data-grid";
 
 const ChatUI = () => {
   // const fs = require('fs');
@@ -21,6 +27,10 @@ const ChatUI = () => {
   const [allSuggestions, setAllSuggestions] = useState([
     '/search',
     '/new',
+    '/compliance',
+    '/references',
+    // '/relevance',
+    '/changes',
     '/checklist',
     '/chat',
     '/help',
@@ -51,8 +61,9 @@ const ChatUI = () => {
 
       <strong>Switching the modes</strong><br />
       Following are the commands you can use to switch the modes:<br />
-      <button onClick={() => handleButtonClick('/search')}> /search</button>: Enter into search mode<br />
-      <button onClick={() => handleButtonClick('/chat')}>/chat</button>: Enter into chat mode<br /><br />
+      <button onClick={() => handleButtonClick('/search')}>/search</button>: Enter into search mode<br />
+      <button onClick={() => handleButtonClick('/chat')}>/chat</button>: Enter into chat mode<br />
+      <button onClick={() => handleButtonClick('/compliance')}>/compliance</button>: Enter into compliance mode<br /><br />
 
       <strong>Helper commands</strong><br />
       Following are the commands you can use as helpers:<br />
@@ -103,18 +114,326 @@ const ChatUI = () => {
       const userMessage = { text: inputText, isUser: true };
 
       setMessages([...messages, userMessage]);
-     
       const response = await fetch('/get_response', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
-          // 'Content-Type': 'text/html'
+          'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ user_input: inputText })
+        body: JSON.stringify({ user_input: inputText }),
       });
+      if (inputText.includes('/compliance')) {
+    const ComplianceMessages = await response.json();
+        console.log(ComplianceMessages)
+        const circular_list = ComplianceMessages['circular_list'];
+        const date = ComplianceMessages['date_list'];
+        const title = ComplianceMessages['title_list'];
+        const deadline = ComplianceMessages['deadline_list'];
+        const status = ComplianceMessages['status_list'];
+        const recipients = ComplianceMessages['recipient_list'];
+        const sender = ComplianceMessages['sender_list'];
 
-      
+        const circularTableData = circular_list.map((circular, index) => ({
+          id: index,
+          Circular: circular,
+          Date: date[index],
+          Title: title[index],
+          Deadline: deadline[index],
+          Status: status[index],
+          Recipients: recipients[index],
+          Sender: sender[index]
+        }));
 
+        const circularTable = (
+          <table className="compliance-table">
+            <thead>
+              <tr>
+                <th>Circular</th>
+                <th>Date</th>
+                <th>Title</th>
+                <th>Deadline</th>
+                <th>Status</th>
+                <th>Recipients</th>
+                <th>Sender</th>
+              </tr>
+            </thead>
+            <tbody>
+              {circularTableData.map((row, index) => (
+                <tr key={index}>
+                  <td>{row.Circular}</td>
+                  <td>{row.Date}</td>
+                  <td>{row.Title}</td>
+                  <td>{row.Deadline}</td>
+                  <td>{row.Status}</td>
+                  <td>{row.Recipients}</td>
+                  <td>{row.Sender}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        );
+
+        const CustomToolbar = () => {
+          return (
+            <div style={{ padding: "10px" }}>
+              <GridToolbarExport />
+            </div>
+          );
+        };
+
+       const CustomCell = (params) => (
+          <div className="compliance-dropdown">
+            <a href="#" onClick={(e) => {
+              handleCircularClick2(params.value);
+              handleCircularClick(e, params.value);}}>
+              {params.value}
+            </a>
+            <div className="dropdown-content">
+              <a
+                href="#"
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleCircularClick(e, params.value);
+                  // const selectedOption = e.target.textContent;
+                  setInputText("/references");
+                }}
+              >
+                What are the documents referred?
+              </a>
+              <a
+                href="#"
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleCircularClick(e, params.value);
+                  // const selectedOption = e.target.textContent;
+                  setInputText("/changes");
+                }}
+              >
+                What are the documents changed?
+              </a>
+              {/* <a
+                href="#"
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleCircularClick(e, params.value);
+                  // const selectedOption = e.target.textContent;
+                  setInputText("/relevance");
+                }}
+              >
+                Who is it addressed to?
+              </a> */}
+              <a
+                href="#"
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleCircularClick(e, params.value);
+                  // const selectedOption = e.target.textContent;
+                  setInputText("/action");
+                }}
+              >
+                What are the main action item(s)?
+              </a>
+            </div>
+          </div>
+        );
+
+        let botResponse = {
+          text: (
+            <div>
+              <span>
+              Welcome to compliance mode. These are some commands you can use to control how I should assist you. <br />
+              These are the 10 latest circulars from SEBI. Choose one from the list or you can search for a particular document with the following options:<br />
+              After selecting a circular, you can perform any of the following actions: <br />
+              <ul>
+              {/* <li>/relevance -- Who are the recipients of this circular? For whom is the circular relevant? </li> */}
+              <li>/action -- What are the action items mentioned in the circular? What should be the action mitigation plan? </li>
+              <li>/reference -- What all Circulars/Acts/Regulations are referred in this circular? </li>
+              <li>/changes -- What are the new changes mentioned in this circular? </li>
+              </ul>
+              </span>
+              <br />
+              <span className="headClass">Circulars:</span>
+              <div style={{ height: 500, width: "100%" }}>
+                <DataGrid
+                  rows={circularTableData}
+                  columns={[
+                    {
+                      field: "id",
+                      headerName: "Sr.Number",
+                      width: 80,
+                      hide: true,
+                      height: 100,
+                    },
+                    {
+                      field: "Circular",
+                      headerName: "Circular",
+                      cellClassName: "circularStyle",
+                      renderCell: CustomCell,
+                      height: 100,
+                      flex: 1,
+                    },
+                    {
+                      field: "Date",
+                      headerName: "Date",
+                      width: 100,
+                      // type: "date",
+                      height: 100,
+                      // valueGetter: (params) => {
+                      //   const date = new Date(params.value);
+                      //   const day = String(date.getDate()).padStart(2, '0');
+                      //   const month = String(date.getMonth() + 1).padStart(2, '0'); // Months are zero-based
+                      //   const year = date.getFullYear();
+                      //   return `${day}-${month}-${year}`;
+                      // },
+                      // valueGetter: (params) => new Date(params.value),
+                      // valueGetter: (params) => {
+                      //   const date = new Date(params.value);
+                      //   return date.toLocaleString("en-US", { month: "long" });
+                      // },
+                    },
+                    {
+                      field: "Title",
+                      headerName: "Title",
+                      flex: 1,
+                      height: 100,
+                    },
+                    {
+                      field: "Deadline",
+                      headerName: "Deadline",
+                      flex: 1,
+                      height: 100,
+                    },
+                    {
+                      field: "Status",
+                      headerName: "Status",
+                      height: 100,
+                      width: 80,
+                    },
+                    {
+                      field: "Recipients",
+                      headerName: "Recipients",
+                      flex: 1,
+                      height: 100
+                    },
+                    {
+                      field: "Sender",
+                      headerName: "Sender",
+                      flex: 1,
+                      height: 100,
+                    },
+                  ]}
+                  pageSize={20}
+                  pagination={true}
+                  rowsPerPageOptions={[20, 50, 100]}
+                  onRowClick={(params) => {}}
+                  components={{
+                    Toolbar: CustomToolbar,
+                  }}
+                />
+            </div>
+          ),
+          isTable: true,
+        };
+        setMessages((prevMessages) => [...prevMessages, botResponse]);
+      } else if (inputText.includes('/references')) {
+        // Code to render the graph
+        const graphData_unparsed = await response.json();
+        console.log(graphData_unparsed.asstresponse)
+
+        // Main logic to check the type of response and set the bot message accordingly.
+        let botResponse;
+        if (graphData_unparsed.asstresponse === "Error: No context provided.") {
+          // It's an error message string.
+          botResponse = setBotResponse(graphData_unparsed.asstresponse);
+        } else if (graphData_unparsed.asstresponse === "No relationships for this document") {
+          botResponse = setBotResponse(graphData_unparsed.asstresponse);
+        }else {
+          // It's a valid object with circulars and referredDocuments.
+          const graphData = JSON.parse(graphData_unparsed.asstresponse);
+          const graphComponent = <Graph jsonData={graphData} />;
+  //         const dotString = convertToDot(graphData);
+  //         console.log(dotString)
+  //         const graphComponent = (
+  //           <Graphviz
+  //   dot={dotString}
+  //   options={{ height: 'auto', width: '80vh', fit: true, zoom: true }}
+  //   style={{
+  //     height: '60vh', // Responsive height based on the viewport height
+  //     maxHeight: '500px', // Maximum height to ensure the graph is not too large
+  //     minHeight: '300px', // Minimum height to ensure the graph is not too small
+  //   }}
+  // />
+  //         );
+          botResponse = setBotResponse(graphComponent, true);
+        }
+        // Set the messages with the new bot response.
+        setMessages((prevMessages) => [...prevMessages, botResponse]);
+      } else if (inputText.includes("/action")) {
+        const actionCirculars = await response.json();
+        const action_required = actionCirculars["action"];
+        const previous_deadline = actionCirculars["prevdeadline"];
+        const new_deadline = actionCirculars["newdeadline"];
+        const actionTable = (
+          <table className="compliance-table">
+            <thead>
+              <tr>
+                <th>Action Required</th>
+                <th>Previous Deadline</th>
+                <th>New Deadline </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>{action_required}</td>
+                <td>{previous_deadline}</td>
+                <td>{new_deadline}</td>
+              </tr>
+            </tbody>
+          </table>
+        );
+        let botResponse = {
+          text: (
+            <div>
+              <span>Action Tables:</span>
+              {actionTable}
+            </div>
+          ),
+          isTable: true,
+        };
+        setMessages((prevMessages) => [...prevMessages, botResponse]);
+      } else if (inputText.includes('/changes')) {
+        // Code to render the graph
+        const graphData_unparsed = await response.json();
+        // console.log(graphData_unparsed.asstresponse)
+>>
+        // Main logic to check the type of response and set the bot message accordingly.
+        let botResponse;
+        if (graphData_unparsed.asstresponse === "Error: No context provided.") {
+          // It's an error message string.
+          botResponse = setBotResponse(graphData_unparsed.asstresponse);
+        } else if (graphData_unparsed.asstresponse === "No changes mentioned") {
+          botResponse = setBotResponse(graphData_unparsed.asstresponse);
+        }else {
+          // It's a valid object with circulars and referredDocuments.
+          const graphData = JSON.parse(graphData_unparsed.asstresponse);
+          const graphComponent = <Graph jsonData={graphData} />;
+  //         const dotString = convertToDot(graphData);
+  //         console.log(dotString)
+  //         const graphComponent = (
+  //           <Graphviz
+  //   dot={dotString}
+  //   options={{ height: 'auto', width: '80vh', fit: true, zoom: true }}
+  //   style={{
+  //     height: '60vh', // Responsive height based on the viewport height
+  //     maxHeight: '500px', // Maximum height to ensure the graph is not too large
+  //     minHeight: '300px', // Minimum height to ensure the graph is not too small
+  //   }}
+  // />
+  //         );
+          botResponse = setBotResponse(graphComponent, true);
+        }
+        // Set the messages with the new bot response.
+        setMessages((prevMessages) => [...prevMessages, botResponse]);
+      } else {
       console.log("function get called :")
       const assistantMessages = await response.json();
       console.log('Assistant Messages:', assistantMessages);
@@ -220,18 +539,13 @@ const ChatUI = () => {
                     </tr>
                   </tbody>
                 </table>
-              </div>
+                </div>
             ) : null}
           </span>
         )
       };
-
-      
       console.log('bot Messages:', botResponse);
-      
       setMessages((prevMessages) => [...prevMessages, botResponse]);
-     
-
       if (activeChatIndex !== null) {
         const updatedHistory = [...chatHistory];
         const updatedChat = updatedHistory[activeChatIndex];
@@ -259,16 +573,14 @@ const ChatUI = () => {
       scrollToBottom();
     }
   };
-  const openPdfInMinimizedWindow = (e, pdfUrl) => {
-    e.preventDefault();
 
-    // Calculate available screen width and height
+
+  const openPdfInMinimizedWindow2 = (pdfUrl) => {
     const screenWidth = window.screen.availWidth;
     const screenHeight = window.screen.availHeight;
 
-    // Set the PDF window dimensions as a percentage of screen width and height
-    const windowWidthPercentage = 60; // Adjust as needed
-    const windowHeightPercentage = 60; // Adjust as needed
+    const windowWidthPercentage = 60;
+    const windowHeightPercentage = 60;
 
     const windowWidth = (screenWidth * windowWidthPercentage) / 100;
     const windowHeight = (screenHeight * windowHeightPercentage) / 100;
@@ -288,6 +600,392 @@ const ChatUI = () => {
     }
   };
 
+
+  const openPdfInMinimizedWindow = (e, pdfUrl) => {
+    e.preventDefault();
+
+   
+    const screenWidth = window.screen.availWidth;
+    const screenHeight = window.screen.availHeight;
+
+   
+    const windowWidthPercentage = 60; 
+    const windowHeightPercentage = 60;
+
+    const windowWidth = (screenWidth * windowWidthPercentage) / 100;
+    const windowHeight = (screenHeight * windowHeightPercentage) / 100;
+
+    
+    const topPosition = screenHeight / 2 - windowHeight / 2;
+    const leftPosition = screenWidth / 2 - windowWidth / 2;
+
+    const newWindow = window.open(
+      pdfUrl,
+      "_blank",
+      `width=${windowWidth}, height=${windowHeight}, top=${topPosition}, left=${leftPosition}`
+    );
+
+    if (newWindow) {
+      newWindow.focus();
+    }
+  };
+
+  const handleCircularClick2 = (nodeId) => {
+    const papaConfig = {
+      complete: (results, file) => {
+        if (results.errors.length === 0) {
+          const parsedData = results.data;
+          const prefixPath = 'Circular_Files'
+          // Find the index of the row where the "nodeId" matches the provided value
+          const rowIndex = parsedData.findIndex((row) => row[0] === nodeId);
+  
+          if (rowIndex !== -1) {
+            // Extract the "File_Name" from the matching row
+            const filename = parsedData[rowIndex][5]; // Assuming "File_Name" is in the second column (index 1)
+            const fileurl = `${prefixPath}/${filename}`;
+            console.log('Filename for Node ID', nodeId, ':', filename, 'File path: ', fileurl);
+            openPdfInMinimizedWindow2(fileurl);
+          } else {
+            console.log('Node ID not found in CSV data:', nodeId);
+          }
+        } else {
+          console.error('Parsing Errors:', results.errors);
+        }
+      },
+      download: true,
+      error: (error, file) => {
+        console.log('Error while parsing:', error, file);
+      },
+    };
+  
+    readString(csvFile, papaConfig);
+    console.log(nodeId)
+  };
+
+  const handleCircularClick = (event, circularName) => {
+    event.preventDefault();
+  
+    fetch('/update-session', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ circularName }),
+    })
+    .then(response => {
+      if (!response.ok) {
+        throw new Error(`HTTP error! Status: ${response.status}`);
+      }
+      return response.json();
+    })
+    .then(data => {
+     
+      console.log(data);
+    })
+    .catch(error => {
+      console.error('There was a problem with your fetch operation:', error);
+    });
+  };
+
+  const determineGroup = (doc) => {
+    const label = doc.Nodelabel[0];
+    
+    if (label === 'Circulars') {
+      return 'group3'; // The name of the group defined in options
+    }else if (label === 'Acts'){
+      return 'group2';
+    }else {
+    return 'group1';
+    }
+  };
+  
+  const Graph = ({ jsonData }) => {
+    const graphRef = useRef(null);
+  
+    useEffect(() => {
+      
+      // Function to transform JSON data to Vis.js format
+      const menu = document.querySelector(".custom-menu");
+      const transformData = (data) => {
+        const nodes = [];
+        const edges = [];
+  
+        // Add main circular node
+        if (data.circular && data.circular.length > 0) {
+          nodes.push({
+            id: data.circular[0].name,
+            label: data.circular[0].name,
+            title: data.circular[0].CurrSubject,
+            group: 'group3', 
+            shape: 'dot',
+            font: {
+              color: 'black'
+            },
+            physics: false
+          });
+          let nodeid = 0
+          // Add referred document nodes and edges
+          data.referredDocuments.forEach((doc, index) => {
+            const groupId = determineGroup(doc);
+            const uniqueId = doc.document + nodeid++; 
+            nodes.push({
+              id: uniqueId,
+              docid: doc.document,
+              label: doc.document,
+              title: `${doc.ReferredSubject} - Date: ${doc.date}`,
+              shape: 'box',
+              group: groupId
+            });
+  
+            edges.push({
+              from: data.circular[0].name,
+              to: uniqueId,
+              label: data.relationship,
+              title: doc.explanation
+            });
+          });
+        }
+  
+        return { nodes: new DataSet(nodes), edges: new DataSet(edges) };
+      };
+  
+      const { nodes, edges } = transformData(jsonData);
+  
+      // Network configuration
+      const data = { nodes, edges };
+      const options = {
+        groups: {
+          group1: {
+            color: { background: '#c74a50', border: 'black' },
+          },
+          group2: {
+            color: { background: '#36d160', border: 'black' },
+          },
+          group3: {
+            color: { background: '#4c4ac7', border: 'black'}
+          }
+        },
+        nodes: {
+          font: {
+            color: '#ffffff'
+          },
+          size: 40,
+          borderWidth: 2,
+          shadow: true,
+          shapeProperties: {
+            useBorderWithImage: true
+          }
+        },
+        edges: {
+          width: 2,
+          shadow: true,
+          color: {
+            color: '#848484',
+            highlight: '#848484',
+            hover: '#848484',
+          },
+          arrows: {
+            to: { enabled: true, scaleFactor: 1, type: 'arrow' }
+          }
+        },
+        layout: {
+          improvedLayout: true,
+          hierarchical: {
+            enabled: false
+          }
+        },
+        physics: {
+          barnesHut: {
+            gravitationalConstant: -50000,
+            centralGravity: 0,
+            springLength: 150
+          },
+          maxVelocity: 10,
+          minVelocity: 0,
+          wind:{
+            x:0,
+            y:0
+          }
+        },
+        interaction: {
+          hover: true,
+          tooltipDelay: 200,
+          hoverConnectedEdges: true
+        }
+      }; // You can add options here
+  
+      // Initialize network
+      const network = new Network(graphRef.current, data, options);
+      network.stabilize();
+
+      network.on("click", function (params) {
+        if (params.nodes.length > 0) {
+          const nodeId = params.nodes[0];
+          const nodeLabel = nodes.get(nodeId).label;
+          console.log(nodeLabel)
+          handleNodeClick(nodeLabel);
+        }
+      });
+
+      network.on("oncontext", function (params) {
+        params.event.preventDefault();
+        
+        // Display the context menu
+        const nodeId = network.getNodeAt(params.pointer.DOM);
+        const docid = nodes.get(nodeId).label;
+  
+        // Only show the context menu if a node was clicked
+        if (nodeId) {
+          // Display the context menu
+          handleCircularClick(params.event, docid);
+          menu.style.display = 'block';
+          
+          // Get the bounding rectangle of the graph container
+          const x = params.event.clientX;
+          const y = params.event.clientY;
+          
+          // Position the context menu
+          menu.style.top = `${y}px`;
+          menu.style.left = `${x}px`;
+    
+          
+          // Add your custom logic here
+        }
+
+        
+        // Add your custom logic here
+      });
+
+      document.getElementById('menu-option1').addEventListener('click', function() {
+        console.log('Option 1 clicked');
+        setInputText('/references')
+        // Add your custom logic here
+        menu.style.display = 'none';
+      });
+    
+      document.getElementById('menu-option2').addEventListener('click', function() {
+        console.log('Option 2 clicked');
+        setInputText('/changes')
+        // Add your custom logic here
+        menu.style.display = 'none';
+      });
+
+      // document.getElementById('menu-option3').addEventListener('click', function() {
+      //   console.log('Option 3 clicked');
+      //   setInputText('/relevance')
+      //   // Add your custom logic here
+      //   menu.style.display = 'none';
+      // });
+    
+      document.getElementById('menu-option4').addEventListener('click', function() {
+        console.log('Option 4 clicked');
+        setInputText('/action')
+        // Add your custom logic here
+        menu.style.display = 'none';
+      });
+    
+      // Hide context menu when clicking anywhere else
+      document.addEventListener('click', function(event) {
+        if (event.target.closest('.custom-menu') === null) {
+          menu.style.display = 'none';
+        }
+      });
+
+
+    }, [jsonData]); // Make sure to include jsonData in the dependency array
+  
+    return (
+    <div style={{ display: 'flex', justifyContent: 'center', flexDirection: 'column', alignItems: 'flex-start', height: '100%', width: '985px',transform: "none", transition: "none", overflow: "hidden" }}>
+      {/* <div style={{ marginBottom: '20px', textAlign: 'left', padding: '10px', borderRadius: '5px', width: '300px' }}>
+      <ul style={{marginBottom: '5px' }}>
+        <li>Hover over nodes and edges for more information</li>
+        <li>Right click for more information</li>
+        <li>Left click to open PDF</li>
+      </ul>
+      </div> */}
+      <div ref={graphRef} style={{ width: '100%', height: '600px' }} />
+      <div class="custom-menu">
+        <p id="menu-option1">/references</p>
+        <p id="menu-option2">/changes</p>
+        {/* <p id="menu-option3">/relevance</p> */}
+        <p id="menu-option4">/action</p>
+      </div>
+    </div>
+    
+  );
+  };
+  
+  const handleNodeClick = (nodeId) => {
+    const papaConfig = {
+      complete: (results, file) => {
+        if (results.errors.length === 0) {
+          const parsedData = results.data;
+          const prefixPath = 'Circular_Files'
+          // Find the index of the row where the "nodeId" matches the provided value
+          const rowIndex = parsedData.findIndex((row) => row[0] === nodeId);
+  
+          if (rowIndex !== -1) {
+            // Extract the "File_Name" from the matching row
+            const filename = parsedData[rowIndex][5]; // Assuming "File_Name" is in the second column (index 1)
+            const fileurl = `${prefixPath}/${filename}`;
+            console.log('Filename for Node ID', nodeId, ':', filename, 'File path: ', fileurl);
+            openPdfInMinimizedWindow2(fileurl);
+          } else {
+            console.log('Node ID not found in CSV data:', nodeId);
+          }
+        } else {
+          console.error('Parsing Errors:', results.errors);
+        }
+      },
+      download: true,
+      error: (error, file) => {
+        console.log('Error while parsing:', error, file);
+      },
+    };
+  
+    readString(csvFile, papaConfig);
+    console.log(nodeId)
+  };
+
+
+  // This function converts the JSON data to DOT format.
+  function convertToDot(data) {
+    let dot = `digraph G {
+      node [shape=rectangle, color="#F0F8FF", fontname="Helvetica"];
+      edge [color="#A9A9A9", fontname="Helvetica"];
+      "${data.circular[0].name}" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0"><TR><TD HREF="file://home/atharvainamdar/pdf/0.pdf">${data.circular[0].name}</TD></TR></TABLE>>, style=filled, color=lightblue, tooltip="${data.circular[0].CurrSubject + ' - Date: ' + data.circular[0].date}"];\n`;
+
+    for (let doc of data.referredDocuments) {
+      dot += `    "${doc.document}" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0"><TR><TD HREF="www.google.com">${doc.document}</TD></TR></TABLE>>, tooltip="${doc.ReferredSubject + ' - Date: ' + doc.date}", style=filled] \n`;
+      dot += `    "${data.circular[0].name}" -> "${doc.document}" [label="${data.relationship}", labeltooltip="${doc.specificPart}", headtooltip="${doc.explanation}"]\n`;
+    }
+
+    dot += '}';
+    return dot;
+  }
+
+  // This function sets the bot response for errors or success.
+  function setBotResponse(content, isGraph = false) {
+    return {
+      text: (
+        
+        <div style={{
+          border: '1px solid #ddd',
+          borderRadius: '4px',
+          overflow: 'hidden', // Use 'auto' if you want to allow scrolling
+          boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+          maxWidth: '90vw', // The graph can now go up to 90% of the viewport width
+          width: '100%', // The div will take the full width of its container
+          margin: '20px auto', // Centers the div on the page with some margin from the top and bottom
+          padding: '10px', // Optional: adds some space inside the div, around the Graphviz component
+          backgroundColor: '#fff', // Optional: sets a background color for the div that contains the graph
+        }}>
+          {content}
+        </div>
+      ),
+      isGraph: isGraph,
+    };
+  }
 
   const handleInputKeyDown = (event) => {
     if (event.key === 'Enter') {
@@ -374,7 +1072,7 @@ const ChatUI = () => {
     }
     
   };
- 
+
   useEffect(() => {
     const apiUrl = '/get_chatnames'; 
     fetch(apiUrl)
@@ -440,13 +1138,13 @@ const ChatUI = () => {
 
   const handleDeleteChat = async (index, event) => {
     event.stopPropagation();
-  
+
     const updatedHistory = [...chatHistory];
     const chatToDelete = updatedHistory[index];
   
     updatedHistory.splice(index, 1);
     setChatHistory(updatedHistory);
-  
+
     if (activeChatIndex === index) {
       setMessages([]);
       setActiveChatIndex(null);

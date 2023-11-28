@@ -59,7 +59,55 @@ text: {text}
 
 Checklist:
 """
+# References
+reference_template = """Read the following notifcation/circular and remember it and then answer the question below.
+## Context 
+{text} 
+## Question
+The current circular DOES NOT count as a reference document. Keeping that in mind, what are the circulars, regulations or Acts that are mentioned or referenced to in this circular?
+"""
 
+# Changes
+changes_template = """Read the following notifcation/circular and remember it and then use it to answer question below 
+## Context 
+{text} 
+{references} 
+## Question 
+What changes does this circular make to the circulars, regulations or Acts that are referrenced here. Make sure to mention the circular, regulaion or Act. If there are no changes to note, mention that."""
+
+# Relevance prompt
+relevance_template = """
+   The following text is a notification from SEBI(Securities and Exchange Board of India). Could you read it and tell me who it is addressed to in bullet points?
+   Here is the notification: {text}  
+"""
+
+# Action plan prompt
+action_plan_template = """
+The following text is a notification from SEBI(Securities and Exchange Board of India). Could you read it and answer the following questions?
+1. ActionRequired: Actions required as per the notification
+2. ImportantDates:
+   - PreviousDeadline: Previous deadline (if applicable).
+   - NewDeadline: New deadline (if applicable)
+Here is the notification: 
+{text} """
+
+compliance_message = """
+Welcome to compliance mode. These are some commands and guidelines you can use to control how I should assist you. <br>
+These are the 10 latest circulars from SEBI. Choose one from the list or you can search for a particular document with the following options:<br>
+<ul>
+<li>/search_number --> Search with the circular number.</li>
+<li>/search_title --> Search with the keyword from the title. </li>
+<li>/search_date --> Search with date of the circular. </li>
+</ul>
+
+After selecting a circular, you can perform any of the following actions: <br>
+<ul>
+<li>/relevance --> Who are the recipients of this circular? For whom is the circular relevant? </li>
+<li>/action --> What are the action items mentioned in the circular? What should be the action mitigation plan? </li>
+<li>/reference --> What all Circulars/Acts/Regulations are reffered in this circular? </li>
+<li>/changes --> What are the new changes mentioned in this circular? </li>
+</ul>
+"""
 
 help_message = """Hi, I am BankerEaze &#129302;. These are some commands that you can use to control how I should respond to you.<br>
 <br>
