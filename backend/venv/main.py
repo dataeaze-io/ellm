@@ -1,26 +1,35 @@
 # from flask import Flask, request, jsonify
-import transformers
+# import transformers
 import pandas as pd
-from torch import cuda, bfloat16
-from transformers import pipeline, AutoTokenizer, AutoModelForCausalLM
-import os
-import json
+# from torch import cuda, bfloat16
+from transformers import pipeline
+# from transformers import pipeline, AutoTokenizer, AutoModelForCausalLM
+# import os
+# import json
 import config as cfg
 from model import get_model, get_tokenizer
-from torch import cuda, bfloat16
+# from torch import cuda, bfloat16
 from langchain.llms import HuggingFacePipeline
-import csv
+# import csv
 
 ## Libraries for RAG
 from langchain import LLMChain
 from langchain.chains import RetrievalQA
 from langchain.embeddings import HuggingFaceEmbeddings
 from langchain.vectorstores import FAISS
-from langchain.chains.qa_with_sources import load_qa_with_sources_chain
+# from langchain.chains.qa_with_sources import load_qa_with_sources_chain
 from langchain.chains import ConversationalRetrievalChain
-from langchain.memory import ConversationBufferMemory
+# from langchain.memory import ConversationBufferMemory
 from langchain.prompts.prompt import PromptTemplate
-from prompts import rag_template, template, markdown_template, checklist_template
+# from prompts import rag_template, template, markdown_template, checklist_template
+from prompts import rag_template, markdown_template, checklist_template
+
+from rich.prompt import Prompt
+
+# name = Prompt.ask("Enter your name", choices=["Paul", "Jessica", "Duncan"], default="Paul")
+from rich.markdown import Markdown
+from rich.console import Console
+from rich import print
 
 # app = Flask(__name__)
 # def allow_cors(response):
@@ -102,13 +111,7 @@ def get_response(user_input, mode="search"):
         return llm_chain.predict(text=user_input)
 
 
-from rich.prompt import Prompt
 
-# name = Prompt.ask("Enter your name", choices=["Paul", "Jessica", "Duncan"], default="Paul")
-from rich.markdown import Markdown
-from rich.console import Console
-from rich.markdown import Markdown
-from rich import print
 
 # print("[bold red]alert![/bold red] Something happened")
 

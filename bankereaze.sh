@@ -45,12 +45,12 @@ function backend_start() {
     then
         echo "Killing the process already running on ${BACKEND_PORT}"
         kill -9 $(lsof -t -i :${BACKEND_PORT})
-        cd "/home/atharva_inamdar/bankereaze/backend/venv"
+        cd "/home/atharvainamdar/bankereaze/backend/venv"
         mamba activate bot
         nohup gunicorn --bind "0.0.0.0:${BACKEND_PORT}" wsgi:app &
         cd ..
     else
-        cd "/home/atharva_inamdar/bankereaze/backend/venv"
+        cd "/home/atharvainamdar/bankereaze/backend/venv"
         mamba activate bot
         nohup gunicorn --bind "0.0.0.0:${BACKEND_PORT}" wsgi:app &
         echo "Bot is now ready"
