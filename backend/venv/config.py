@@ -40,5 +40,16 @@ RETURN_SOURCE_DOCUMENTS = True
 
 # ----------- Neo4j database credentials ----------
 NEO4J_USERNAME = "neo4j"
-NEO4J_PASSWORD = "s6xUkdBDQlk8MfhR_FAMGvo3fbUEy4Q27AHasZLIHEg"
-NEO4J_URI = "neo4j+s://caf75088.databases.neo4j.io"
+
+# Tony's creds
+# NEO4J_PASSWORD = "s6xUkdBDQlk8MfhR_FAMGvo3fbUEy4Q27AHasZLIHEg"
+# NEO4J_URI = "neo4j+s://caf75088.databases.neo4j.io"
+
+# Nayan's creds
+NEO4J_PASSWORD = "cr3lwNe4jOp-GAJ5_4tczb1oEAxtt2WCF6URxI-MVhM"
+NEO4J_URI = "neo4j+s://39c77bb7.databases.neo4j.io"
+
+#---------------Metadata Path-----------------------------
+
+CSV_PATH = "/home/atharvainamdar/bankereaze/backend/venv/metadata_with_status_gpt4_new_test_ok.csv"
+PDF_PATH = "/home/atharvainamdar/pdf"
