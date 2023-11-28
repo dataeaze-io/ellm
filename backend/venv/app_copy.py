@@ -11,6 +11,9 @@ import csv
 # import rich
 import uuid
 import fitz
+from tabulate import tabulate
+import requests
+
 from rich import print
 from flask import Flask, redirect, url_for, session, jsonify, request
 from flask_session import Session
@@ -56,7 +59,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 app = Flask(
     __name__,
-    static_folder="/home/atharvainamdar/bankereaze/frontend/build",
+    static_folder="/home/atharva_inamdar/bankereaze/frontend/build",
     static_url_path="/",
 )
 
@@ -96,6 +99,19 @@ qa = ConversationalRetrievalChain.from_llm(
         search_kwargs={"k": 5}, return_source_documents=cfg.RETURN_SOURCE_DOCUMENTS
     ),
 )
+
+model_name = cfg.MODEL_PATH
+
+if cfg.MODEL_API == "TGI":
+    url = cfg.SERVE_URL
+    res = requests.get(url + "info")
+    # res_status = res.status_code
+    if res.ok:
+        res_json = res.json()
+        model_name = res_json['model_id']
+    else:
+        print(f"Model is not available at {cfg.SERVE_URL}")
+
 print("llm " + cfg.MODEL_API + "::" + cfg.MODEL_PATH + " " + "loaded")
 
 # Loading document name to id mapping
@@ -619,7 +635,7 @@ def get_response():
             "topic": session["topic"],
         }
         with open(
-            "/home/atharvainamdar/bankereaze/backend/venv/responses.txt", mode="a"
+            "/home/atharva_inamdar/bankereaze/backend/venv/responses.txt", mode="a"
         ) as f:
             b = json.dumps(b)
             f.write(b + "\n")
@@ -634,7 +650,7 @@ def get_response():
             "topic": session["topic"],
         }
         with open(
-            "/home/atharvainamdar/bankereaze/backend/venv/responses.txt", mode="a"
+            "/home/atharva_inamdar/bankereaze/backend/venv/responses.txt", mode="a"
         ) as f:
             b = json.dumps(b)
             f.write(b + "\n")
@@ -760,6 +776,20 @@ def switch_mode_and_respond(user_input, mode, history):
         session["topic"] = "global"
         tex = "Now you can ask questions about any RBI guidelines"
         return tex
+    elif user_input == "/info":
+        # from prettytable import PrettyTable
+        # t = PrettyTable(['Model', 'API'])
+        # t.add_row([f'{cfg.MODEL_PATH}', f'{cfg.MODEL_API}'])
+        keys = ["Model name", "Model API"]
+        values = [model_name, cfg.MODEL_API]
+        headers = ["Key", "Value"]
+        table_list = []
+        for k, v in zip(keys, values):
+            table_list.append([k, v])
+
+        tab = tabulate(table_list, headers, tablefmt="html")
+        print(tab)
+        return tab
     else:
         res = eval("mode_" + mode)(user_input, history)
         return res
@@ -840,6 +870,7 @@ def mode_search(user_input, history, *args, **kwargs):
     print(f"Total time for retrieval is {ret_total_time}")
 
     session["texts"] = [i["page_content"] for i in session["ret_response"]]
+    print(session["texts"])
     session["context"] = "\n".join(session["texts"])
     session["page_nums"] = [
         i["metadata"]["page_num"] + 1 for i in session["ret_response"]
@@ -868,10 +899,10 @@ def mode_search(user_input, history, *args, **kwargs):
         doc_links[int(i)]["doc_name"] for i in session["doc_names_temp"]
         ]
         save_paths = [
-            f"/home/atharvainamdar/bankereaze/backend/venv/tmp/{i}.pdf"
+            f"/home/atharva_inamdar/bankereaze/backend/venv/tmp/{i}.pdf"
             for i in session["doc_names_temp"]
         ]
-        save_path = f"/home/atharvainamdar/bankereaze/backend/venv/tmp/{session['doc_names_temp'][0]}.pdf"
+        save_path = f"/home/atharva_inamdar/bankereaze/backend/venv/tmp/{session['doc_names_temp'][0]}.pdf"
         for i, j in zip(session["doc_paths"], save_paths):
             shutil.copyfile(i, j)
         # shutil.copyfile(session['doc_paths'][0], save_path)
@@ -895,10 +926,10 @@ def mode_search(user_input, history, *args, **kwargs):
         os.path.join(sebi_pdf_folder_path, i + ".pdf") for i in session["doc_names_temp"]
         ]
         save_paths = [
-            f"/home/atharvainamdar/bankereaze/backend/venv/tmp/{i}.pdf"
+            f"/home/atharva_inamdar/bankereaze/backend/venv/tmp/{i}.pdf"
             for i in session["doc_names_temp"]
         ]
-        save_path = f"/home/atharvainamdar/bankereaze/backend/venv/tmp/{session['doc_names_temp'][0]}.pdf"
+        save_path = f"/home/atharva_inamdar/bankereaze/backend/venv/tmp/{session['doc_names_temp'][0]}.pdf"
         for i, j in zip(session["doc_paths"], save_paths):
             shutil.copyfile(i, j)
         # shutil.copyfile(session['doc_paths'][0], save_path)
@@ -923,7 +954,7 @@ def mode_search(user_input, history, *args, **kwargs):
             f"output_{str(uuid.uuid4())}.pdf"
             for _ in range(len(session["input_pdf_names"]))
         ]
-        tmp_folder = "/home/atharvainamdar/bankereaze/backend/venv/tmp"
+        tmp_folder = "/home/atharva_inamdar/bankereaze/backend/venv/tmp"
         session["pdf_url"] = [
             f"https://bankereaze.chat:8000/tmp/{i}#page={j}"
             for i, j in zip(session["output_pdf_filenames"], session["page_nums"])
@@ -1550,9 +1581,9 @@ def authorize():
          The redirection response to the chat interface of the application.
     """
     google = oauth.create_client("google")  # create the google oauth client
-    # token = (
-    #     google.authorize_access_token()
-    # )  # Access token from google (needed to get user info)
+    token = (
+        google.authorize_access_token()
+    )  # Access token from google (needed to get user info)
     resp = google.get("userinfo")  # userinfo contains stuff u specificed in the scrope
     user_info = resp.json()
     user = oauth.google.userinfo() 
