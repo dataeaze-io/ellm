@@ -1406,12 +1406,12 @@ def mode_references(context):
     # return f"Circular {selected_document} \n {res}" 
     #circular_name = session.get('context_document', None)
     cypher_query = f"""
-    MATCH (c:Circulars {{name: '{context}'}})
+    MATCH (c:Circulars {{normalized_name: '{context}'}})
     MATCH (c)-[:has_title]->(c_title)
     MATCH (c)-[r:refers_to]->(n)
     OPTIONAL MATCH (n)-[:has_title]->(n_title)
-    RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, 
-    n.name AS Name, n.date AS Date, n.year AS Year, 
+    RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName,
+    n.name AS Name, n.date AS Date, n.year AS Year, n.normalized_name as ChangeNormName,
     r.explanation as Explanation, 
     n_title.subject AS ReferredSubject,labels(n) AS NodeLabels; """
     with neo4j_driver.session() as neo_session:
@@ -1426,6 +1426,7 @@ def mode_references(context):
                 current_document = {
                     "name": record["CircularName"],
                     "date": record["CurrDate"],
+                    "norm_name": record["NormName"],
                     "CurrSubject": record['CircularSubject']
                 }
                 if record['Date'] is None:
@@ -1433,6 +1434,7 @@ def mode_references(context):
                     referred_document = {
                     "document": record["Name"],
                     "date": record["Year"],
+                    "norm_name": record["ChangeNormName"],
                     # "specificPart": specific_part,
                     "explanation": Explanation,
                     "ReferredSubject": referred_subject,
@@ -1444,6 +1446,7 @@ def mode_references(context):
                     referred_document = {
                     "document": record["Name"],
                     "date": record["Date"],
+                    "norm_name": record["ChangeNormName"],
                     # "specificPart": specific_part,
                     "explanation": Explanation,
                     "ReferredSubject": referred_subject,
@@ -1512,12 +1515,12 @@ def mode_changes(context):
     # return f"Circular {selected_document} \n {res['changes']}" 
     #circular_name = session.get('context_document', None)
     cypher_query = f"""
-    MATCH (c:Circulars {{name: '{context}'}})
+    MATCH (c:Circulars {{normalized_name: '{context}'}})
     MATCH (c)-[:has_title]->(c_title)
     MATCH (c)-[d:makes_changes_to]->(n)
     OPTIONAL MATCH (n)-[:has_title]->(n_title)
-    RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, 
-    n.name AS Name, n.date AS Date, n.year AS Year, 
+    RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName,
+    n.name AS Name, n.date AS Date, n.year AS Year, n.normalized_name as ChangeNormName, 
     d.explanation as Explanation, 
     n_title.subject AS ReferredSubject, labels(n) AS NodeLabels;
     """
@@ -1532,6 +1535,7 @@ def mode_changes(context):
                 current_document = {
                     "name": record["CircularName"],
                     "date": record["CurrDate"],
+                    "norm_name": record["NormName"],
                     "CurrSubject": record['CircularSubject']
                 }
                 if record['Date'] is None:
@@ -1540,6 +1544,7 @@ def mode_changes(context):
                     "document": record["Name"],
                     "date": record["Year"],
                     "explanation": Explanation,
+                    "norm_name": record["ChangeNormName"],
                     # "specificPart": Portion,
                     "ReferredSubject": referred_subject,
                     "Nodelabel": record['NodeLabels']
@@ -1551,6 +1556,7 @@ def mode_changes(context):
                     "document": record["Name"],
                     "date": record["Date"],
                     "explanation": Explanation,
+                    "norm_name": record["ChangeNormName"],
                     # "specificPart": Portion,
                     "ReferredSubject": referred_subject,
                     "Nodelabel": record['NodeLabels']

@@ -61,6 +61,6 @@ NEO4J_URI = "neo4j+s://39c77bb7.databases.neo4j.io"
 
 #---------------Metadata Path-----------------------------
 
-CSV_PATH = "/home/atharva_inamdar/bankereaze/backend/venv/metadata_with_status_gpt4_new_test_ok.csv" #120 circulars
+CSV_PATH = "/home/atharva_inamdar/bankereaze/backend/venv/metadata_with_status_gpt4_new_test_ok_new.csv" 
 PDF_PATH = "/home/atharva_inamdar/pdf"
 SEBI_PDF_PATH = "/home/atharva_inamdar/sebi_circulars/pdf"
