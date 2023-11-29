@@ -29,5 +29,6 @@ dependencies:
     - mkdocs
     - neo4j
     - tabulate
+    - boto3
 
 prefix: /home/atharva_inamdar/mambaforge/envs/bot
