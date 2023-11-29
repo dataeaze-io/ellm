@@ -442,7 +442,7 @@ width: 50%;
 .chat-messages {
   flex-grow: 1;
   margin-top: 10px;
-  padding: 16px;
+  /* padding: 16px; */
   overflow-y: auto;
   display: flex;
   flex-direction: column;
