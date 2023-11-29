@@ -8,7 +8,7 @@ import { DataSet } from 'vis-data/peer/umd/vis-data.min.js';
 import { Network } from 'vis-network';
 import { readString } from 'react-papaparse';
 // import 'vis-network/styles/vis-network.css';
-import csvFile from '/home/atharvainamdar/bankereaze/frontend/src/metadata_with_status_gpt4.csv'
+import csvFile from '/home/atharva_inamdar/bankereaze/frontend/src/metadata_with_status_gpt4_new_test_ok_new.csv'
 import { DataGrid, GridToolbarExport } from "@mui/x-data-grid";
 
 const ChatUI = () => {
@@ -124,7 +124,7 @@ const ChatUI = () => {
         body: JSON.stringify({ user_input: inputText }),
       });
       if (inputText.includes('/compliance')) {
-    const ComplianceMessages = await response.json();
+        const ComplianceMessages = await response.json();
         console.log(ComplianceMessages)
         const circular_list = ComplianceMessages['circular_list'];
         const date = ComplianceMessages['date_list'];
@@ -182,11 +182,12 @@ const ChatUI = () => {
           );
         };
 
-       const CustomCell = (params) => (
+        const CustomCell = (params) => (
           <div className="compliance-dropdown">
             <a href="#" onClick={(e) => {
               handleCircularClick2(params.value);
-              handleCircularClick(e, params.value);}}>
+              handleCircularClick(e, params.value);
+            }}>
               {params.value}
             </a>
             <div className="dropdown-content">
@@ -242,15 +243,15 @@ const ChatUI = () => {
           text: (
             <div>
               <span>
-              Welcome to compliance mode. These are some commands you can use to control how I should assist you. <br />
-              These are the 10 latest circulars from SEBI. Choose one from the list or you can search for a particular document with the following options:<br />
-              After selecting a circular, you can perform any of the following actions: <br />
-              <ul>
-              {/* <li>/relevance -- Who are the recipients of this circular? For whom is the circular relevant? </li> */}
-              <li>/action -- What are the action items mentioned in the circular? What should be the action mitigation plan? </li>
-              <li>/reference -- What all Circulars/Acts/Regulations are referred in this circular? </li>
-              <li>/changes -- What are the new changes mentioned in this circular? </li>
-              </ul>
+                Welcome to compliance mode. These are some commands you can use to control how I should assist you. <br />
+                These are the 10 latest circulars from SEBI. Choose one from the list or you can search for a particular document with the following options:<br />
+                After selecting a circular, you can perform any of the following actions: <br />
+                <ul>
+                  {/* <li>/relevance -- Who are the recipients of this circular? For whom is the circular relevant? </li> */}
+                  <li>/action -- What are the action items mentioned in the circular? What should be the action mitigation plan? </li>
+                  <li>/reference -- What all Circulars/Acts/Regulations are referred in this circular? </li>
+                  <li>/changes -- What are the new changes mentioned in this circular? </li>
+                </ul>
               </span>
               <br />
               <span className="headClass">Circulars:</span>
@@ -326,7 +327,7 @@ const ChatUI = () => {
                   pageSize={20}
                   pagination={true}
                   rowsPerPageOptions={[20, 50, 100]}
-                  onRowClick={(params) => {}}
+                  onRowClick={(params) => { }}
                   components={{
                     Toolbar: CustomToolbar,
                   }}
@@ -349,23 +350,23 @@ const ChatUI = () => {
           botResponse = setBotResponse(graphData_unparsed.asstresponse);
         } else if (graphData_unparsed.asstresponse === "No relationships for this document") {
           botResponse = setBotResponse(graphData_unparsed.asstresponse);
-        }else {
+        } else {
           // It's a valid object with circulars and referredDocuments.
           const graphData = JSON.parse(graphData_unparsed.asstresponse);
           const graphComponent = <Graph jsonData={graphData} />;
-  //         const dotString = convertToDot(graphData);
-  //         console.log(dotString)
-  //         const graphComponent = (
-  //           <Graphviz
-  //   dot={dotString}
-  //   options={{ height: 'auto', width: '80vh', fit: true, zoom: true }}
-  //   style={{
-  //     height: '60vh', // Responsive height based on the viewport height
-  //     maxHeight: '500px', // Maximum height to ensure the graph is not too large
-  //     minHeight: '300px', // Minimum height to ensure the graph is not too small
-  //   }}
-  // />
-  //         );
+          //         const dotString = convertToDot(graphData);
+          //         console.log(dotString)
+          //         const graphComponent = (
+          //           <Graphviz
+          //   dot={dotString}
+          //   options={{ height: 'auto', width: '80vh', fit: true, zoom: true }}
+          //   style={{
+          //     height: '60vh', // Responsive height based on the viewport height
+          //     maxHeight: '500px', // Maximum height to ensure the graph is not too large
+          //     minHeight: '300px', // Minimum height to ensure the graph is not too small
+          //   }}
+          // />
+          //         );
           botResponse = setBotResponse(graphComponent, true);
         }
         // Set the messages with the new bot response.
@@ -414,168 +415,168 @@ const ChatUI = () => {
           botResponse = setBotResponse(graphData_unparsed.asstresponse);
         } else if (graphData_unparsed.asstresponse === "No changes mentioned") {
           botResponse = setBotResponse(graphData_unparsed.asstresponse);
-        }else {
+        } else {
           // It's a valid object with circulars and referredDocuments.
           const graphData = JSON.parse(graphData_unparsed.asstresponse);
           const graphComponent = <Graph jsonData={graphData} />;
-  //         const dotString = convertToDot(graphData);
-  //         console.log(dotString)
-  //         const graphComponent = (
-  //           <Graphviz
-  //   dot={dotString}
-  //   options={{ height: 'auto', width: '80vh', fit: true, zoom: true }}
-  //   style={{
-  //     height: '60vh', // Responsive height based on the viewport height
-  //     maxHeight: '500px', // Maximum height to ensure the graph is not too large
-  //     minHeight: '300px', // Minimum height to ensure the graph is not too small
-  //   }}
-  // />
-  //         );
+          //         const dotString = convertToDot(graphData);
+          //         console.log(dotString)
+          //         const graphComponent = (
+          //           <Graphviz
+          //   dot={dotString}
+          //   options={{ height: 'auto', width: '80vh', fit: true, zoom: true }}
+          //   style={{
+          //     height: '60vh', // Responsive height based on the viewport height
+          //     maxHeight: '500px', // Maximum height to ensure the graph is not too large
+          //     minHeight: '300px', // Minimum height to ensure the graph is not too small
+          //   }}
+          // />
+          //         );
           botResponse = setBotResponse(graphComponent, true);
         }
         // Set the messages with the new bot response.
         setMessages((prevMessages) => [...prevMessages, botResponse]);
       } else {
-      console.log("function get called :")
-      const assistantMessages = await response.json();
-      console.log('Assistant Messages:', assistantMessages);
-      const pdfName = assistantMessages['pdf_name'];
-      console.log('this is pdf_name:', pdfName);
-      const pdfLink = assistantMessages['pdf_link'];
-      console.log('this is pdf_link:', pdfLink);
-      const assistantResponse = assistantMessages['asstresponse'];
-      const pageNum = assistantMessages['page_num'];
-      console.log('this is page_number:', pageNum);
-      const distance = assistantMessages['distance'];
-      console.log('this is similarity score:', distance);
-      // Construct assistant's response messages
+        console.log("function get called :")
+        const assistantMessages = await response.json();
+        console.log('Assistant Messages:', assistantMessages);
+        const pdfName = assistantMessages['pdf_name'];
+        console.log('this is pdf_name:', pdfName);
+        const pdfLink = assistantMessages['pdf_link'];
+        console.log('this is pdf_link:', pdfLink);
+        const assistantResponse = assistantMessages['asstresponse'];
+        const pageNum = assistantMessages['page_num'];
+        console.log('this is page_number:', pageNum);
+        const distance = assistantMessages['distance'];
+        console.log('this is similarity score:', distance);
+        // Construct assistant's response messages
 
-      const pdf_name = [
+        const pdf_name = [
 
-        <a
-          href="/tmp/pdf_name"
-          onClick={(e) => openPdfInMinimizedWindow(e, "/tmp/pdf_name")}
-        >
-          pdf
-        </a>
-        
-      ];
-     
+          <a
+            href="/tmp/pdf_name"
+            onClick={(e) => openPdfInMinimizedWindow(e, "/tmp/pdf_name")}
+          >
+            pdf
+          </a>
 
-      let botResponse = {
-        text: (
-          <span>
-            <div dangerouslySetInnerHTML={{ __html: assistantResponse }} />
-            <br />
-            {pdfLink ? (
-              <div>
-                <table className="pdf-table">
-                  <thead>
-                    <tr>
-                      <th>Sr. Number</th>
-                      <th>PDF Name</th>
-                      <th>Page Number</th>
-                      <th>Score</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>1</td>
-                      <td>
-                        <a
-                          href={pdfLink[0]}
-                          onClick={(e) => {
-                            openPdfInMinimizedWindow(e, pdfLink[0]);
-                          }}
-                        >
-                          {pdfName[0]}
-                        </a>
-                      </td>
-                      <td>{pageNum[0]}</td>
-                      <td>{distance[0]}</td>
-                    </tr>
-                    <tr>
-                      <td>2</td>
-                      <td>
-                        <a
-                          href={pdfLink[1]}
-                          onClick={(e) => {
-                            openPdfInMinimizedWindow(e, pdfLink[1]);
-                          }}
-                        >
-                          {pdfName[1]}
-                        </a>
-                      </td>
-                      <td>{pageNum[1]}</td>
-                      <td>{distance[1]}</td>
-                    </tr>
-                    <tr>
-                      <td>3</td>
-                      <td>
-                        <a
-                          href={pdfLink[2]}
-                          onClick={(e) => {
-                            openPdfInMinimizedWindow(e, pdfLink[2]);
-                          }}
-                        >
-                          {pdfName[2]}
-                        </a>
-                      </td>
-                      <td>{pageNum[2]}</td>
-                      <td>{distance[2]}</td>
-                    </tr>
-                    <tr>
-                      <td>4</td>
-                      <td>
-                        <a
-                          href={pdfLink[3]}
-                          onClick={(e) => {
-                            openPdfInMinimizedWindow(e, pdfLink[3]);
-                          }}
-                        >
-                          {pdfName[3]}
-                        </a>
-                      </td>
-                      <td>{pageNum[3]}</td>
-                      <td>{distance[3]}</td>
-                    </tr>
-                  </tbody>
-                </table>
+        ];
+
+
+        let botResponse = {
+          text: (
+            <span>
+              <div dangerouslySetInnerHTML={{ __html: assistantResponse }} />
+              <br />
+              {pdfLink ? (
+                <div>
+                  <table className="pdf-table">
+                    <thead>
+                      <tr>
+                        <th>Sr. Number</th>
+                        <th>PDF Name</th>
+                        <th>Page Number</th>
+                        <th>Score</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>1</td>
+                        <td>
+                          <a
+                            href={pdfLink[0]}
+                            onClick={(e) => {
+                              openPdfInMinimizedWindow(e, pdfLink[0]);
+                            }}
+                          >
+                            {pdfName[0]}
+                          </a>
+                        </td>
+                        <td>{pageNum[0]}</td>
+                        <td>{distance[0]}</td>
+                      </tr>
+                      <tr>
+                        <td>2</td>
+                        <td>
+                          <a
+                            href={pdfLink[1]}
+                            onClick={(e) => {
+                              openPdfInMinimizedWindow(e, pdfLink[1]);
+                            }}
+                          >
+                            {pdfName[1]}
+                          </a>
+                        </td>
+                        <td>{pageNum[1]}</td>
+                        <td>{distance[1]}</td>
+                      </tr>
+                      <tr>
+                        <td>3</td>
+                        <td>
+                          <a
+                            href={pdfLink[2]}
+                            onClick={(e) => {
+                              openPdfInMinimizedWindow(e, pdfLink[2]);
+                            }}
+                          >
+                            {pdfName[2]}
+                          </a>
+                        </td>
+                        <td>{pageNum[2]}</td>
+                        <td>{distance[2]}</td>
+                      </tr>
+                      <tr>
+                        <td>4</td>
+                        <td>
+                          <a
+                            href={pdfLink[3]}
+                            onClick={(e) => {
+                              openPdfInMinimizedWindow(e, pdfLink[3]);
+                            }}
+                          >
+                            {pdfName[3]}
+                          </a>
+                        </td>
+                        <td>{pageNum[3]}</td>
+                        <td>{distance[3]}</td>
+                      </tr>
+                    </tbody>
+                  </table>
                 </div>
-            ) : null}
-          </span>
-        )
-      };
-      console.log('bot Messages:', botResponse);
-      setMessages((prevMessages) => [...prevMessages, botResponse]);
-      if (activeChatIndex !== null) {
-        const updatedHistory = [...chatHistory];
-        const updatedChat = updatedHistory[activeChatIndex];
-        if (updatedChat && updatedChat.messages) {
-          updatedChat.messages = [...updatedChat.messages, userMessage, botResponse];
-        setChatHistory(updatedHistory);
-        if (assistantMessages.chatId && assistantMessages.chatName) {
-        const saveChatResponse = await fetch('/save_chat', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            chatId: assistantMessages.chatId,
-            chatName: assistantMessages.chatName,
-            messages: updatedChat.messages
-          })
-        });
-        console.log('Chat saved:', saveChatResponse);
-      }
-    }
-  }
+              ) : null}
+            </span>
+          )
+        };
+        console.log('bot Messages:', botResponse);
+        setMessages((prevMessages) => [...prevMessages, botResponse]);
+        if (activeChatIndex !== null) {
+          const updatedHistory = [...chatHistory];
+          const updatedChat = updatedHistory[activeChatIndex];
+          if (updatedChat && updatedChat.messages) {
+            updatedChat.messages = [...updatedChat.messages, userMessage, botResponse];
+            setChatHistory(updatedHistory);
+            if (assistantMessages.chatId && assistantMessages.chatName) {
+              const saveChatResponse = await fetch('/save_chat', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                  chatId: assistantMessages.chatId,
+                  chatName: assistantMessages.chatName,
+                  messages: updatedChat.messages
+                })
+              });
+              console.log('Chat saved:', saveChatResponse);
+            }
+          }
+        }
 
-      setInputText('');
-      scrollToBottom();
-    }
+        setInputText('');
+        scrollToBottom();
+      }
+    };
   };
-};
 
   const openPdfInMinimizedWindow2 = (pdfUrl) => {
     const screenWidth = window.screen.availWidth;
@@ -606,18 +607,18 @@ const ChatUI = () => {
   const openPdfInMinimizedWindow = (e, pdfUrl) => {
     e.preventDefault();
 
-   
+
     const screenWidth = window.screen.availWidth;
     const screenHeight = window.screen.availHeight;
 
-   
-    const windowWidthPercentage = 60; 
+
+    const windowWidthPercentage = 60;
     const windowHeightPercentage = 60;
 
     const windowWidth = (screenWidth * windowWidthPercentage) / 100;
     const windowHeight = (screenHeight * windowHeightPercentage) / 100;
 
-    
+
     const topPosition = screenHeight / 2 - windowHeight / 2;
     const leftPosition = screenWidth / 2 - windowWidth / 2;
 
@@ -640,7 +641,7 @@ const ChatUI = () => {
           const prefixPath = 'Circular_Files'
           // Find the index of the row where the "nodeId" matches the provided value
           const rowIndex = parsedData.findIndex((row) => row[0] === nodeId);
-  
+
           if (rowIndex !== -1) {
             // Extract the "File_Name" from the matching row
             const filename = parsedData[rowIndex][5]; // Assuming "File_Name" is in the second column (index 1)
@@ -659,14 +660,14 @@ const ChatUI = () => {
         console.log('Error while parsing:', error, file);
       },
     };
-  
+
     readString(csvFile, papaConfig);
     console.log(nodeId)
   };
 
   const handleCircularClick = (event, circularName) => {
     event.preventDefault();
-  
+
     fetch('/update-session', {
       method: 'POST',
       headers: {
@@ -674,51 +675,52 @@ const ChatUI = () => {
       },
       body: JSON.stringify({ circularName }),
     })
-    .then(response => {
-      if (!response.ok) {
-        throw new Error(`HTTP error! Status: ${response.status}`);
-      }
-      return response.json();
-    })
-    .then(data => {
-     
-      console.log(data);
-    })
-    .catch(error => {
-      console.error('There was a problem with your fetch operation:', error);
-    });
+      .then(response => {
+        if (!response.ok) {
+          throw new Error(`HTTP error! Status: ${response.status}`);
+        }
+        return response.json();
+      })
+      .then(data => {
+
+        console.log(data);
+      })
+      .catch(error => {
+        console.error('There was a problem with your fetch operation:', error);
+      });
   };
 
   const determineGroup = (doc) => {
     const label = doc.Nodelabel[0];
-    
+
     if (label === 'Circulars') {
       return 'group3'; // The name of the group defined in options
-    }else if (label === 'Acts'){
+    } else if (label === 'Acts') {
       return 'group2';
-    }else {
-    return 'group1';
+    } else {
+      return 'group1';
     }
   };
-  
+
   const Graph = ({ jsonData }) => {
     const graphRef = useRef(null);
-  
+
     useEffect(() => {
-      
+
       // Function to transform JSON data to Vis.js format
       const menu = document.querySelector(".custom-menu");
       const transformData = (data) => {
         const nodes = [];
         const edges = [];
-  
+
         // Add main circular node
         if (data.circular && data.circular.length > 0) {
           nodes.push({
             id: data.circular[0].name,
             label: data.circular[0].name,
             title: data.circular[0].CurrSubject,
-            group: 'group3', 
+            norm: data.circular[0].norm_name,
+            group: 'group3',
             shape: 'dot',
             font: {
               color: 'black'
@@ -729,16 +731,17 @@ const ChatUI = () => {
           // Add referred document nodes and edges
           data.referredDocuments.forEach((doc, index) => {
             const groupId = determineGroup(doc);
-            const uniqueId = doc.document + nodeid++; 
+            const uniqueId = doc.document + nodeid++;
             nodes.push({
               id: uniqueId,
               docid: doc.document,
               label: doc.document,
+              norm: doc.norm_name,
               title: `${doc.ReferredSubject} - Date: ${doc.date}`,
               shape: 'box',
               group: groupId
             });
-  
+
             edges.push({
               from: data.circular[0].name,
               to: uniqueId,
@@ -747,12 +750,12 @@ const ChatUI = () => {
             });
           });
         }
-  
+
         return { nodes: new DataSet(nodes), edges: new DataSet(edges) };
       };
-  
+
       const { nodes, edges } = transformData(jsonData);
-  
+
       // Network configuration
       const data = { nodes, edges };
       const options = {
@@ -764,7 +767,7 @@ const ChatUI = () => {
             color: { background: '#36d160', border: 'black' },
           },
           group3: {
-            color: { background: '#4c4ac7', border: 'black'}
+            color: { background: '#4c4ac7', border: 'black' }
           }
         },
         nodes: {
@@ -804,9 +807,9 @@ const ChatUI = () => {
           },
           maxVelocity: 10,
           minVelocity: 0,
-          wind:{
-            x:0,
-            y:0
+          wind: {
+            x: 0,
+            y: 0
           }
         },
         interaction: {
@@ -815,7 +818,7 @@ const ChatUI = () => {
           hoverConnectedEdges: true
         }
       }; // You can add options here
-  
+
       // Initialize network
       const network = new Network(graphRef.current, data, options);
       network.stabilize();
@@ -823,7 +826,7 @@ const ChatUI = () => {
       network.on("click", function (params) {
         if (params.nodes.length > 0) {
           const nodeId = params.nodes[0];
-          const nodeLabel = nodes.get(nodeId).label;
+          const nodeLabel = nodes.get(nodeId).norm;
           console.log(nodeLabel)
           handleNodeClick(nodeLabel);
         }
@@ -831,41 +834,41 @@ const ChatUI = () => {
 
       network.on("oncontext", function (params) {
         params.event.preventDefault();
-        
+
         // Display the context menu
         const nodeId = network.getNodeAt(params.pointer.DOM);
-        const docid = nodes.get(nodeId).label;
-  
+        const docid = nodes.get(nodeId).norm;
+
         // Only show the context menu if a node was clicked
         if (nodeId) {
           // Display the context menu
           handleCircularClick(params.event, docid);
           menu.style.display = 'block';
-          
+
           // Get the bounding rectangle of the graph container
           const x = params.event.clientX;
           const y = params.event.clientY;
-          
+
           // Position the context menu
           menu.style.top = `${y}px`;
           menu.style.left = `${x}px`;
-    
-          
+
+
           // Add your custom logic here
         }
 
-        
+
         // Add your custom logic here
       });
 
-      document.getElementById('menu-option1').addEventListener('click', function() {
+      document.getElementById('menu-option1').addEventListener('click', function () {
         console.log('Option 1 clicked');
         setInputText('/references')
         // Add your custom logic here
         menu.style.display = 'none';
       });
-    
-      document.getElementById('menu-option2').addEventListener('click', function() {
+
+      document.getElementById('menu-option2').addEventListener('click', function () {
         console.log('Option 2 clicked');
         setInputText('/changes')
         // Add your custom logic here
@@ -878,16 +881,16 @@ const ChatUI = () => {
       //   // Add your custom logic here
       //   menu.style.display = 'none';
       // });
-    
-      document.getElementById('menu-option4').addEventListener('click', function() {
+
+      document.getElementById('menu-option4').addEventListener('click', function () {
         console.log('Option 4 clicked');
         setInputText('/action')
         // Add your custom logic here
         menu.style.display = 'none';
       });
-    
+
       // Hide context menu when clicking anywhere else
-      document.addEventListener('click', function(event) {
+      document.addEventListener('click', function (event) {
         if (event.target.closest('.custom-menu') === null) {
           menu.style.display = 'none';
         }
@@ -895,28 +898,28 @@ const ChatUI = () => {
 
 
     }, [jsonData]); // Make sure to include jsonData in the dependency array
-  
+
     return (
-    <div style={{ display: 'flex', justifyContent: 'center', flexDirection: 'column', alignItems: 'flex-start', height: '100%', width: '985px',transform: "none", transition: "none", overflow: "hidden" }}>
-      {/* <div style={{ marginBottom: '20px', textAlign: 'left', padding: '10px', borderRadius: '5px', width: '300px' }}>
+      <div style={{ display: 'flex', justifyContent: 'center', flexDirection: 'column', alignItems: 'flex-start', height: '100%', width: '985px', transform: "none", transition: "none", overflow: "hidden" }}>
+        {/* <div style={{ marginBottom: '20px', textAlign: 'left', padding: '10px', borderRadius: '5px', width: '300px' }}>
       <ul style={{marginBottom: '5px' }}>
         <li>Hover over nodes and edges for more information</li>
         <li>Right click for more information</li>
         <li>Left click to open PDF</li>
       </ul>
       </div> */}
-      <div ref={graphRef} style={{ width: '100%', height: '600px' }} />
-      <div class="custom-menu">
-        <p id="menu-option1">/references</p>
-        <p id="menu-option2">/changes</p>
-        {/* <p id="menu-option3">/relevance</p> */}
-        <p id="menu-option4">/action</p>
+        <div ref={graphRef} style={{ width: '100%', height: '600px' }} />
+        <div class="custom-menu">
+          <p id="menu-option1">/references</p>
+          <p id="menu-option2">/changes</p>
+          {/* <p id="menu-option3">/relevance</p> */}
+          <p id="menu-option4">/action</p>
+        </div>
       </div>
-    </div>
-    
-  );
+
+    );
   };
-  
+
   const handleNodeClick = (nodeId) => {
     const papaConfig = {
       complete: (results, file) => {
@@ -924,8 +927,9 @@ const ChatUI = () => {
           const parsedData = results.data;
           const prefixPath = 'Circular_Files'
           // Find the index of the row where the "nodeId" matches the provided value
+          console.log(nodeId, "Circular number")
           const rowIndex = parsedData.findIndex((row) => row[0] === nodeId);
-  
+
           if (rowIndex !== -1) {
             // Extract the "File_Name" from the matching row
             const filename = parsedData[rowIndex][5]; // Assuming "File_Name" is in the second column (index 1)
@@ -944,7 +948,7 @@ const ChatUI = () => {
         console.log('Error while parsing:', error, file);
       },
     };
-  
+
     readString(csvFile, papaConfig);
     console.log(nodeId)
   };
@@ -955,7 +959,7 @@ const ChatUI = () => {
     let dot = `digraph G {
       node [shape=rectangle, color="#F0F8FF", fontname="Helvetica"];
       edge [color="#A9A9A9", fontname="Helvetica"];
-      "${data.circular[0].name}" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0"><TR><TD HREF="file://home/atharvainamdar/pdf/0.pdf">${data.circular[0].name}</TD></TR></TABLE>>, style=filled, color=lightblue, tooltip="${data.circular[0].CurrSubject + ' - Date: ' + data.circular[0].date}"];\n`;
+      "${data.circular[0].name}" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0"><TR><TD HREF="file://home/atharva_inamdar/pdf/0.pdf">${data.circular[0].name}</TD></TR></TABLE>>, style=filled, color=lightblue, tooltip="${data.circular[0].CurrSubject + ' - Date: ' + data.circular[0].date}"];\n`;
 
     for (let doc of data.referredDocuments) {
       dot += `    "${doc.document}" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0"><TR><TD HREF="www.google.com">${doc.document}</TD></TR></TABLE>>, tooltip="${doc.ReferredSubject + ' - Date: ' + doc.date}", style=filled] \n`;
@@ -970,7 +974,7 @@ const ChatUI = () => {
   function setBotResponse(content, isGraph = false) {
     return {
       text: (
-        
+
         <div style={{
           border: '1px solid #ddd',
           borderRadius: '4px',
@@ -1003,11 +1007,11 @@ const ChatUI = () => {
         let saveChatResponse = null;
         if (activeChatIndex !== null) {
           const updatedHistory = [...chatHistory];
-          const updatedChat  = updatedHistory[activeChatIndex];
-          
-          if (updatedChat && updatedChat.id && updatedChat.name ) {
+          const updatedChat = updatedHistory[activeChatIndex];
+
+          if (updatedChat && updatedChat.id && updatedChat.name) {
             updatedChat.messages = [...messages];
-             saveChatResponse = await fetch('/save_chat', {
+            saveChatResponse = await fetch('/save_chat', {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
@@ -1017,19 +1021,19 @@ const ChatUI = () => {
                 chatName: updatedChat.name,
                 messages: updatedChat.messages,
               }),
-            
+
             });
-             console.log('Chat messages:', updatedChat.messages);
+            console.log('Chat messages:', updatedChat.messages);
             console.log('Chat updated:', saveChatResponse);
           }
-          
+
           setChatHistory(updatedHistory);
-          
+
         } else {
           const firstUserMessage = messages.find((message) => message.isUser);
           const chatName = firstUserMessage.text.split(' ').slice(0, 5).join(' ');
           const newChat = { name: chatName, messages: messages };
-           saveChatResponse = await fetch('/save_chat', {
+          saveChatResponse = await fetch('/save_chat', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -1041,7 +1045,7 @@ const ChatUI = () => {
 
         const savedChatData = await saveChatResponse.json();
         if (savedChatData && savedChatData.chatId) {
-         
+
           await fetch(`/get_chatnames?chatId=${savedChatData.chatId}`, {
             method: 'GET',
             headers: {
@@ -1049,8 +1053,8 @@ const ChatUI = () => {
             },
           });
         }
-  
-       
+
+
 
         const getResponse = await fetch('/get_response', {
           method: 'POST',
@@ -1059,28 +1063,28 @@ const ChatUI = () => {
           },
           body: JSON.stringify({ user_input: '/new' }),
         });
-  
+
         const assistantMessages = await getResponse.json();
-  
-       
+
+
       }
       setResponseData(null);
-        setMessages([]);
-        setActiveChatIndex(null);
-        setChatPlaceholder(placeholderText);
+      setMessages([]);
+      setActiveChatIndex(null);
+      setChatPlaceholder(placeholderText);
     } catch (error) {
-      
+
       console.error('Error in handleNewChat:', error);
     }
-    
+
   };
 
   useEffect(() => {
-    const apiUrl = '/get_chatnames'; 
+    const apiUrl = '/get_chatnames';
     fetch(apiUrl)
       .then((response) => response.json())
       .then((data) => {
-        
+
         if (Array.isArray(data.chats)) {
           setChatHistory(data.chats);
 
@@ -1093,33 +1097,33 @@ const ChatUI = () => {
         console.error('Error fetching chat names:', error);
       });
   }, []);
-  
- 
+
+
   const handleChatHistoryClick = async (index) => {
     setActiveChatIndex(index);
     console.log("history method------")
     if (index >= 0 && index < chatHistory.length) {
-      const selectedChat = chatHistory[index]; 
+      const selectedChat = chatHistory[index];
       const chatId = selectedChat.id;
-    console.log('Selected Chat:', selectedChat); 
-    const chatName = selectedChat.name; 
-    console.log('Chat Name:', chatName);
+      console.log('Selected Chat:', selectedChat);
+      const chatName = selectedChat.name;
+      console.log('Chat Name:', chatName);
       try {
-        
+
         const response = await fetch('/get_chatnames_api', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({chatId, chatName }),
+          body: JSON.stringify({ chatId, chatName }),
         });
-  
+
         if (response.ok) {
-         
+
           const secondApiResponse = await fetch('/get_messages', {
             method: 'GET',
           });
-  
+
           if (secondApiResponse.ok) {
             const responseData = await secondApiResponse.json();
             console.log('Response Data from Second API:', responseData);
@@ -1143,7 +1147,7 @@ const ChatUI = () => {
 
     const updatedHistory = [...chatHistory];
     const chatToDelete = updatedHistory[index];
-  
+
     updatedHistory.splice(index, 1);
     setChatHistory(updatedHistory);
 
@@ -1153,9 +1157,9 @@ const ChatUI = () => {
       setResponseData([]);
       setChatPlaceholder(placeholderText);
     }
-  
+
     try {
-      
+
       const deleteChatResponse = await fetch('/delete_chat', {
         method: 'POST',
         headers: {
@@ -1166,16 +1170,16 @@ const ChatUI = () => {
           chatid: chatToDelete.id,
         }),
       });
-  
+
       console.log('Chat deleted:', deleteChatResponse);
-      
-    } 
-    catch (error) {
-      console.error('Error deleting chat:', error);   
+
     }
-    
+    catch (error) {
+      console.error('Error deleting chat:', error);
+    }
+
   };
-  
+
   const handleUserOptionClick = (option) => {
     console.log(option); // This will help you understand what is being clicked
     switch (option) {
@@ -1190,17 +1194,17 @@ const ChatUI = () => {
           credentials: 'include', // if you need to include cookies for auth
           // headers: { ... } // if you need to set any headers
         })
-        .then(response => {
-          // Redirect to login after successful logout
-          if (response.ok) {
-            window.location.href = '/';
-          } else {
-            console.error('Logout failed:', response);
-          }
-        })
-        .catch(error => {
-          console.error('There was an error logging out', error);
-        });
+          .then(response => {
+            // Redirect to login after successful logout
+            if (response.ok) {
+              window.location.href = '/';
+            } else {
+              console.error('Logout failed:', response);
+            }
+          })
+          .catch(error => {
+            console.error('There was an error logging out', error);
+          });
         break;
       case 'Sidebar Toggle':
         console.log('Sidebar Toggle clicked');
@@ -1276,21 +1280,21 @@ const ChatUI = () => {
           </div>
 
           <div className="chat-history">
-          {chatHistory.map((chat, index) => (
-            <div
-            key={index}
-            className={`chat-history-entry ${index === activeChatIndex ? 'active' : ''}`}
-            onClick={() => handleChatHistoryClick(index)}>
-              {chat.name}
-              
-              {index === activeChatIndex && (
-            <button className="delete-button" onClick={(event) => handleDeleteChat(index, event)}>
-              <FontAwesomeIcon icon={faTrash} />
-            </button>
-          )}
-            </div>
-          ))}
-        </div>
+            {chatHistory.map((chat, index) => (
+              <div
+                key={index}
+                className={`chat-history-entry ${index === activeChatIndex ? 'active' : ''}`}
+                onClick={() => handleChatHistoryClick(index)}>
+                {chat.name}
+
+                {index === activeChatIndex && (
+                  <button className="delete-button" onClick={(event) => handleDeleteChat(index, event)}>
+                    <FontAwesomeIcon icon={faTrash} />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
       <div className="bottom-left-section">
@@ -1309,7 +1313,7 @@ const ChatUI = () => {
             <span className="mode-label dark-label">Dark</span>
           </span>
         </label> */}
-        <button className="user-profile-button" type="button"  onClick={toggleUserProfileDropdown}>
+        <button className="user-profile-button" type="button" onClick={toggleUserProfileDropdown}>
           <div className="user-profile-image">
             <img src={process.env.PUBLIC_URL + '/user-3-line.png'} alt="User Profile" />
           </div>
@@ -1320,19 +1324,19 @@ const ChatUI = () => {
           </button>
         )} */}
         {isUserProfileDropdownOpen && (
-        <div className="user-profile-dropdown">
-          <div onClick={() => handleUserOptionClick('Profile')}>Profile</div>
-          <div onClick={() => handleUserOptionClick('Logout')}>Logout</div>
-          <div onClick={() => handleUserOptionClick('Sidebar Toggle')}>Sidebar Toggle</div>
-        </div>
-      )}
+          <div className="user-profile-dropdown">
+            <div onClick={() => handleUserOptionClick('Profile')}>Profile</div>
+            <div onClick={() => handleUserOptionClick('Logout')}>Logout</div>
+            <div onClick={() => handleUserOptionClick('Sidebar Toggle')}>Sidebar Toggle</div>
+          </div>
+        )}
       </div>
 
       <div className={`chat-content ${isDarkMode ? 'dark-mode' : 'light-mode'}`}>
         <div className="header-buttons">
-        <button className="clear-chat-button" onClick={() => { setResponseData([]); setMessages([]); }}>
-  Clear Chat
-</button>
+          <button className="clear-chat-button" onClick={() => { setResponseData([]); setMessages([]); }}>
+            Clear Chat
+          </button>
           <button className="new-chat-button" onClick={handleNewChat}>
             New Chat
           </button>
@@ -1346,44 +1350,44 @@ const ChatUI = () => {
             {chatPlaceholder}
           </div>
           <div className="chat-history-response">
-  {responseData && responseData.messages && responseData.messages.length > 0 ? (
-    responseData.messages.map((messageGroup, groupIndex) => (
-      <div key={groupIndex}>
-        {messageGroup.chat.map((message, index) => (
-          <div key={index} className={`message ${message.isUser ? 'user-message' : 'bot-message'}`}>
-            <div className={`message-content ${message.isUser ? 'user-content' : 'bot-content'}`}>
-              {message.isUser ? (
-                <div className="user-icon">
-                  <img src="/user-3-black.png" alt="User" />
+            {responseData && responseData.messages && responseData.messages.length > 0 ? (
+              responseData.messages.map((messageGroup, groupIndex) => (
+                <div key={groupIndex}>
+                  {messageGroup.chat.map((message, index) => (
+                    <div key={index} className={`message ${message.isUser ? 'user-message' : 'bot-message'}`}>
+                      <div className={`message-content ${message.isUser ? 'user-content' : 'bot-content'}`}>
+                        {message.isUser ? (
+                          <div className="user-icon">
+                            <img src="/user-3-black.png" alt="User" />
+                          </div>
+                        ) : (
+                          <div className="bot-icon">
+                            <img src="bot-removebg-preview.png" alt="Bot" />
+                          </div>
+                        )}
+                        <div className={`message-text ${message.isUser ? 'user-text' : 'bot-text'}`}>
+                          {message.isUser ?
+                            message.text
+                            :
+                            message.text.type === 'span' ? (
+                              <div
+                                dangerouslySetInnerHTML={{ __html: message.text.props.children[0].props.dangerouslySetInnerHTML.__html }}
+                              />
+                            ) : (
+                              message.text
+                            )
+                          }
+                        </div>
+                      </div>
+                      {message.isUser ? null : <hr className={`message-divider ${message.isUser ? 'user-divider' : 'bot-divider'}`} />}
+                    </div>
+                  ))}
                 </div>
-              ) : (
-                <div className="bot-icon">
-                  <img src="bot-removebg-preview.png" alt="Bot" />
-                </div>
-              )}
-              <div className={`message-text ${message.isUser ? 'user-text' : 'bot-text'}`}>
-                {message.isUser ? 
-                  message.text
-                  : 
-                  message.text.type === 'span' ? (
-                    <div 
-                      dangerouslySetInnerHTML={{ __html: message.text.props.children[0].props.dangerouslySetInnerHTML.__html }}
-                    />
-                  ) : (
-                    message.text
-                  )
-                }
-              </div>
-            </div>
-            {message.isUser ? null : <hr className={`message-divider ${message.isUser ? 'user-divider' : 'bot-divider'}`} />}
+              ))
+            ) : (
+              <div></div>
+            )}
           </div>
-        ))}
-      </div>
-    ))
-  ) : (
-    <div></div>
-  )}
-</div>
           {messages.map((message, index) => (
             <div
               key={index}
