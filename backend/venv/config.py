@@ -1,15 +1,15 @@
 # ---------- model api selection ------------
-# MODEL_API = "ChatOpenAI"
+MODEL_API = "ChatOpenAI"
 # MODEL_API = "VLLM"
 # MODEL_API = "TGI"
-MODEL_API = "BEDROCK"
+# MODEL_API = "BEDROCK"
 
 # ---------- model selection -----------
-# MODEL_PATH = "gpt-4-1106-preview"
+MODEL_PATH = "gpt-4-1106-preview"
 # MODEL_PATH = "gpt-4-vision-preview"
 # MODEL_PATH = "gpt-3.5-turbo-16k"
 # MODEL_PATH = "meta-llama/Llama-2-7b-chat-hf"
-MODEL_PATH = "anthropic.claude-v2"
+# MODEL_PATH = "anthropic.claude-v2"
 
 # ---------- serve url selection -----------
 # SERVE_URL = 'https://mighty-maps-remain.loca.lt'
