@@ -946,7 +946,8 @@ def mode_search(user_input, history, *args, **kwargs):
             f"https://bankereaze.chat:8000/tmp/{i}.pdf#page={j}"
             for i, j in zip(session["doc_names_temp"], session["page_nums"])
         ]
-        
+        if cfg.MODEL_PATH == "gpt-4-1106-preview":
+            session["llm_response"]["text"] = extract_query(session["llm_response"]["text"])
         return (
             session["llm_response"]["text"],
             session["pdf_url"],
@@ -973,7 +974,8 @@ def mode_search(user_input, history, *args, **kwargs):
             f"https://bankereaze.chat:8000/tmp/{i}.pdf#page={j}"
             for i, j in zip(session["doc_names_temp"], session["page_nums"])
         ]
-        session["llm_response"]["text"] = extract_query(session["llm_response"]["text"])
+        if cfg.MODEL_PATH == "gpt-4-1106-preview":
+            session["llm_response"]["text"] = extract_query(session["llm_response"]["text"])
         return (
             session["llm_response"]["text"],
             session["pdf_url"],
@@ -1013,6 +1015,8 @@ def mode_search(user_input, history, *args, **kwargs):
         pdf_end = time.perf_counter()
         pdf_total = pdf_end - pdf_start
         print(f"Total time for highlighting is {pdf_total}")
+        if cfg.MODEL_PATH == "gpt-4-1106-preview":
+            session["llm_response"]["text"] = extract_query(session["llm_response"]["text"])
         return (
             session["llm_response"]["text"],
             session["pdf_url"],
