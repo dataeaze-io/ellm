@@ -30,5 +30,6 @@ dependencies:
     - neo4j
     - tabulate
     - boto3
+    - pdfplumber
 
 prefix: /home/atharva_inamdar/mambaforge/envs/bot
