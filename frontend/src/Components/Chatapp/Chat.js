@@ -8,9 +8,9 @@ import { DataSet } from 'vis-data/peer/umd/vis-data.min.js';
 import { Network } from 'vis-network';
 import { readString } from 'react-papaparse';
 // import 'vis-network/styles/vis-network.css';
-import csvFile from '/home/atharva_inamdar/bankereaze/frontend/src/metadata_with_status_gpt4_new_test_ok_new.csv'
+import csvFile from '/home/atharva_inamdar/bankereaze/frontend/src/circular_file_final.csv'
 import { DataGrid, GridToolbarExport } from "@mui/x-data-grid";
-
+import Modal from './Modal';
 const ChatUI = () => {
   // const fs = require('fs');
   const [messages, setMessages] = useState([]);
@@ -55,6 +55,8 @@ const ChatUI = () => {
     setInputText(commandText);
     setChatPlaceholder('');
   };
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalData, setModalData] = useState(null);
 
   const placeholderText = (
     <div>
@@ -278,7 +280,7 @@ const ChatUI = () => {
                       field: "Date",
                       headerName: "Date",
                       width: 100,
-                      // type: "date",
+                      type: "date",
                       height: 100,
                       // valueGetter: (params) => {
                       //   const date = new Date(params.value);
@@ -287,6 +289,10 @@ const ChatUI = () => {
                       //   const year = date.getFullYear();
                       //   return `${day}-${month}-${year}`;
                       // },
+                      valueGetter: (params) => {
+                        const [day, month, year] = params.value.split("-");
+                        return new Date(year, month - 1, day); // Months are zero-based in JavaScript
+                      },
                       // valueGetter: (params) => new Date(params.value),
                       // valueGetter: (params) => {
                       //   const date = new Date(params.value);
@@ -644,7 +650,7 @@ const ChatUI = () => {
 
           if (rowIndex !== -1) {
             // Extract the "File_Name" from the matching row
-            const filename = parsedData[rowIndex][5]; // Assuming "File_Name" is in the second column (index 1)
+            const filename = parsedData[rowIndex][1]; // Assuming "File_Name" is in the second column (index 1)
             const fileurl = `${prefixPath}/${filename}`;
             console.log('Filename for Node ID', nodeId, ':', filename, 'File path: ', fileurl);
             openPdfInMinimizedWindow2(fileurl);
@@ -739,15 +745,21 @@ const ChatUI = () => {
               norm: doc.norm_name,
               title: `${doc.ReferredSubject} - Date: ${doc.date}`,
               shape: 'box',
-              group: groupId
+              group: groupId,
+              size: 60
             });
 
-            edges.push({
+            let edge = {
               from: data.circular[0].name,
               to: uniqueId,
-              label: data.relationship,
-              title: doc.explanation
-            });
+              label: data.relationship
+          };
+      
+          if (data.relationship === 'refers to') {
+              edge.title = doc.explanation;
+          }
+
+          edges.push(edge);
           });
         }
 
@@ -803,7 +815,7 @@ const ChatUI = () => {
           barnesHut: {
             gravitationalConstant: -50000,
             centralGravity: 0,
-            springLength: 150
+            springLength: 200
           },
           maxVelocity: 10,
           minVelocity: 0,
@@ -823,12 +835,56 @@ const ChatUI = () => {
       const network = new Network(graphRef.current, data, options);
       network.stabilize();
 
+      network.on("hoverEdge", function (params) {
+        var edgeId = params.edge;
+        var edgeData = network.body.edges[edgeId];
+        if (edgeData.options.label === 'makes changes to') {
+            network.canvas.body.container.style.cursor = 'pointer';
+        }
+      });
+      network.on("blurEdge", function () {
+          network.canvas.body.container.style.cursor = 'default';
+      });
+
       network.on("click", function (params) {
         if (params.nodes.length > 0) {
           const nodeId = params.nodes[0];
           const nodeLabel = nodes.get(nodeId).norm;
           console.log(nodeLabel)
           handleNodeClick(nodeLabel);
+        } else if(params.edges.length > 0){
+          var edgeId = params.edges[0]; // get the id of the clicked edge
+          var edge = network.body.edges[edgeId];
+          var edgeLabel = edge.options.label;
+          if (edgeLabel === "makes changes to") { 
+            var startNodeId = edge.from; // get the id of the start node
+            var endNodeId = edge.to; 
+            var startNode = network.body.data.nodes.get(startNodeId.id); // get the start node object
+            var endNode = network.body.data.nodes.get(endNodeId.id);
+            var data = {
+              startNode: startNode.norm,
+              endNode: endNode.norm
+            };
+            console.log(data)
+        
+            // Send data to backend
+            fetch('/explanation', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(data => {
+              console.log("this is different data", data);
+              setModalData(data);
+              setModalOpen(true);
+            })
+            .catch((error) => {
+              console.error('Error:', error);
+            });
+          }
         }
       });
 
@@ -932,7 +988,7 @@ const ChatUI = () => {
 
           if (rowIndex !== -1) {
             // Extract the "File_Name" from the matching row
-            const filename = parsedData[rowIndex][5]; // Assuming "File_Name" is in the second column (index 1)
+            const filename = parsedData[rowIndex][1]; // Assuming "File_Name" is in the second column (index 1)
             const fileurl = `${prefixPath}/${filename}`;
             console.log('Filename for Node ID', nodeId, ':', filename, 'File path: ', fileurl);
             openPdfInMinimizedWindow2(fileurl);
@@ -1331,7 +1387,7 @@ const ChatUI = () => {
           </div>
         )}
       </div>
-
+      <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} data={modalData} />
       <div className={`chat-content ${isDarkMode ? 'dark-mode' : 'light-mode'}`}>
         <div className="header-buttons">
           <button className="clear-chat-button" onClick={() => { setResponseData([]); setMessages([]); }}>
