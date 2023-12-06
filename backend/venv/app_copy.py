@@ -42,9 +42,10 @@ from prompts import (
     rag_template,
     checklist_template,
     help_message,
+    explanation_prompt,
 )
 
-
+import pdfplumber
 # Langchain imports
 from langchain import LLMChain
 from langchain.chains import ConversationalRetrievalChain
@@ -76,6 +77,40 @@ print(f"{cfg.DB_URL}/{cfg.Table_name}")
 Session = sessionmaker(bind=engine)
 Base = declarative_base()
 
+def extract_html(output):
+    start_marker = '```html'
+    end_marker = '```'
+    start_index = output.lower().find(start_marker)
+    if start_index != -1:
+        # Adjust the start_index to exclude '```json'
+        start_index += len(start_marker)
+        
+        # Extract the content from '```json' onwards
+        content_after_start = output[start_index:]
+        
+        # Find the end of the code block
+        end_index = content_after_start.find(end_marker)
+        if end_index != -1:
+            # Extract the content within the code block
+            result_text = content_after_start[:end_index].strip()
+            result_text = result_text.replace('"', '\\"')
+        else:
+            print(output)
+            result_text = "The was an error extracting the text"
+    else:
+        print(output)
+        result_text = "The was an error extracting the text"
+
+    return result_text
+
+def read_pdf_file(file_name):
+   text = ""
+   with pdfplumber.open(file_name) as pdf:
+      print(pdf.pages)
+      for page in pdf.pages:
+         page_text = page.extract_text()
+         text += page_text
+   return text
 
 def allow_cors(response):
     response.headers["Access-Control-Allow-Origin"] = "*"
@@ -89,6 +124,7 @@ neo4j_driver = GraphDatabase.driver(cfg.NEO4J_URI, auth=(cfg.NEO4J_USERNAME, cfg
 
 # Reading metadata file for action plan
 csv_file = pd.read_csv(cfg.CSV_PATH)
+path_csv = pd.read_csv("/home/atharva_inamdar/bankereaze/backend/venv/circular_file_final.csv")
 
 # Loading LLM
 llm = get_llm()
@@ -124,7 +160,7 @@ print("Bot is ready")
 # Documents folder
 pdf_folder_path = cfg.PDF_PATH
 sebi_pdf_folder_path = cfg.SEBI_PDF_PATH
-
+sebi_all_pdfs = "/home/atharvainamdar/bankereaze/frontend/public/Circular_Files"
 
 # ----------DB class-------------
 
@@ -147,6 +183,50 @@ def update_session():
     print(data.get('circularName'))
     return jsonify(message='Session variable set')
 
+@app.route('/explanation', methods=['POST'])
+def explanation():
+    circ1_text = " "
+    circ2_text = " "
+    data = request.json
+    start_node = data.get('startNode')
+    end_node = data.get('endNode')
+    print(start_node, end_node)
+    explain_query = f"""
+    match (c:Circulars {{normalized_name:"{start_node}"}})-[r:makes_changes_to]-> (c2:Circulars {{normalized_name: "{end_node}"}})
+    return r.explanation_final as Explanation
+"""
+    try:
+        with neo4j_driver.session() as neo_session:
+            result = neo_session.run(explain_query)
+            data = result.data()
+        if data[0]['Explanation']:
+            print(data[0]['Explanation'])
+            return jsonify(data[0]['Explanation'])
+        else:
+            file1_name = path_csv.loc[path_csv['Circular number'] == start_node, 'File Name'].values[0]
+            file2_name = path_csv.loc[path_csv['Circular number'] == end_node, 'File Name'].values[0]
+            circ1_path = os.path.join(sebi_all_pdfs, file1_name)
+            circ2_path = os.path.join(sebi_all_pdfs, file2_name)
+            # if os.path.exists(circ1_path) and os.path.exists(circ2_path):
+            circ1_text = read_pdf_file(circ1_path)
+            circ2_text = read_pdf_file(circ2_path)
+            prompt = PromptTemplate(template=explanation_prompt, input_variables=["circular1","circular2"])
+            explanation_chain = LLMChain(llm=llm, prompt=prompt)
+            explanation_result = explanation_chain.run(circular1 = circ1_text, circular2 = circ2_text)
+            if cfg.MODEL_PATH == "gpt-4-1106-preview":
+                explanation_result = extract_html(explanation_result)
+            if explanation_result == "The was an error extracting the text":
+                return jsonify("We encountered an error, please try again.")
+            update_query = f"""MATCH (c:Circulars {{normalized_name:"{start_node}"}})-[r:makes_changes_to]->(c2:Circulars {{normalized_name: "{end_node}"}})
+            SET r.explanation_final = "{explanation_result}"
+            """
+            with neo4j_driver.session() as neo_session:
+                neo_session.run(update_query)
+            return jsonify(explanation_result)
+
+    except Exception as e:
+        print(e)
+        return (e)
 # ---------------frontend api--------------
 @app.route("/chat")
 @login_required

@@ -140,3 +140,15 @@ Following are the topics which you can type to enter into a refined search mode.
 </ul>
 
 """
+
+explanation_prompt = """
+Circular 1:
+
+{circular1}
+
+Circular 2:
+
+{circular2}
+
+Above are two circulars, go through both of them and explain the changes Circular 1 makes to Circular 2 in bullet points. Do not talk about the changes made to other circulars. Mention the Circulars by their actual name (Circular number) when talking about them instead of Circular 1 and Circular 2. Please give the output in html format.
+"""
