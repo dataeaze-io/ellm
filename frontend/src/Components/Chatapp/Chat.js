@@ -2,8 +2,12 @@ import React, { useState, useRef, useEffect } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTrash } from '@fortawesome/free-solid-svg-icons';
 import MobileMenu from './MobileMenu';
+import axios from 'axios';
 import ReactMarkdown from 'react-markdown';
 import './Chat.css';
+import { Switch, Route, Routes, Link} from 'react-router-dom';
+import 'font-awesome/css/font-awesome.min.css';
+import { faEllipsisV } from '@fortawesome/free-solid-svg-icons';
 
 const ChatUI = () => {
   // const fs = require('fs');
@@ -40,11 +44,13 @@ const ChatUI = () => {
     '@global'
 
   ]);
+  const [audioUrl, setAudioUrl] = useState('');
+  const [assistantResponse, setAssistantResponse] = useState('');
   const handleButtonClick = (commandText) => {
     setInputText(commandText);
     setChatPlaceholder('');
   };
-
+const [kebabMenuOpen, setKebabMenuOpen] = useState(false);
   const placeholderText = (
     <div>
       Hi, I am BankerEaze 🤖. These are some commands that you can use to control how I should respond to you.<br /><br />
@@ -76,6 +82,90 @@ const ChatUI = () => {
   );
   const [chatPlaceholder, setChatPlaceholder] = useState(placeholderText);
   const [isUserProfileDropdownOpen, setIsUserProfileDropdownOpen] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [transcript, setTranscript] = useState('');
+  const [isRecording, setIsRecording] = useState(false);
+  const colors = ['orange', 'white', 'green'];
+  const dotStyle = { marginRight: '5px' };
+  const [dotSequence, setDotSequence] = useState(0);
+  const [fetchAudioTrigger, setFetchAudioTrigger] = useState(false);
+  useEffect(() => {
+    let interval;
+    if (isRecording) {
+      interval = setInterval(() => {
+        setDotSequence((dotSequence) => (dotSequence + 1) % 3);
+      }, 500);
+    } else {
+      setDotSequence(0);
+    }
+    return () => clearInterval(interval);
+  }, [isRecording]);
+
+  const handleRecordAndTranscribe = async () => {
+    setIsRecording(true);
+    try {
+      const response = await axios.get('http://127.0.0.1:5000/asr');
+      //setTranscript(response.data);
+      setInputText(response.data);
+    } catch (error) {
+      console.error('Error:', error);
+    } finally {
+      setIsRecording(false);
+    }
+  };
+const handleKebabMenuClick = (event) => {
+    event.stopPropagation();
+    setKebabMenuOpen(!kebabMenuOpen);
+  };
+useEffect(() => {
+    const fetchAudio = async () => {
+      try {
+        const response = await axios.get('http://127.0.0.1:5000/tts', {
+        params: { text: assistantResponse },
+        responseType: 'blob',
+      });
+        console.log('TTS Response:', response);
+
+        const blob = new Blob([response.data], { type: 'audio/mp3' });
+
+        if (blob.size > 0) {
+          setAudioUrl(URL.createObjectURL(blob));
+          // Trigger audio playback immediately
+          const audio = new Audio(URL.createObjectURL(blob));
+          audio.play().catch((error) => console.error('Error playing audio:', error));
+        } else {
+          console.error('Empty audio received from the TTS service.');
+        }
+      } catch (error) {
+        console.error('Error fetching audio', error);
+      }
+    };
+
+  
+    if (fetchAudioTrigger) {
+      fetchAudio();
+   
+      setFetchAudioTrigger(false);
+    }
+  }, [assistantResponse, fetchAudioTrigger]);
+
+  
+  const handleOptionClick = (option, event) => {
+    event.stopPropagation();
+    console.log(`Option "${option}" clicked!`);
+    setKebabMenuOpen(false);
+  };
+  const renderRecordingText = () => {
+    let dots = [];
+    for (let i = 0; i < dotSequence + 1; i++) {
+      dots.push(
+        <span key={i} style={{ ...dotStyle, color: colors[i] }}>
+          •
+        </span>
+      );
+    }
+    return dots;
+  };
   const toggleUserProfileDropdown = () => {
     setIsUserProfileDropdownOpen(!isUserProfileDropdownOpen);
   };
@@ -104,7 +194,7 @@ const ChatUI = () => {
 
       setMessages([...messages, userMessage]);
      
-      const response = await fetch('/get_response', {
+      const response = await fetch('http://localhost:5000/get_response', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -127,7 +217,7 @@ const ChatUI = () => {
       console.log('this is page_number:', pageNum);
       const distance = assistantMessages['distance'];
       console.log('this is similarity score:', distance);
-      // Construct assistant's response messages
+      
 
       const pdf_name = [
 
@@ -222,6 +312,14 @@ const ChatUI = () => {
                 </table>
               </div>
             ) : null}
+<span
+            onClick={() => {
+              setFetchAudioTrigger(true); 
+            }}
+            style={{ cursor: 'pointer', color: 'blue' }}
+          >
+            🔊 Listen to Response
+          </span>
           </span>
         )
       };
@@ -262,18 +360,18 @@ const ChatUI = () => {
   const openPdfInMinimizedWindow = (e, pdfUrl) => {
     e.preventDefault();
 
-    // Calculate available screen width and height
+    
     const screenWidth = window.screen.availWidth;
     const screenHeight = window.screen.availHeight;
 
-    // Set the PDF window dimensions as a percentage of screen width and height
-    const windowWidthPercentage = 60; // Adjust as needed
-    const windowHeightPercentage = 60; // Adjust as needed
+    
+    const windowWidthPercentage = 60;
+    const windowHeightPercentage = 60;
 
     const windowWidth = (screenWidth * windowWidthPercentage) / 100;
     const windowHeight = (screenHeight * windowHeightPercentage) / 100;
 
-    // Calculate the top and left positions to center the window
+    
     const topPosition = screenHeight / 2 - windowHeight / 2;
     const leftPosition = screenWidth / 2 - windowWidth / 2;
 
@@ -352,7 +450,7 @@ const ChatUI = () => {
   
        
 
-        const getResponse = await fetch('/get_response', {
+        const getResponse = await fetch('http://localhost:3000/chat', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -477,21 +575,21 @@ const ChatUI = () => {
   };
   
   const handleUserOptionClick = (option) => {
-    console.log(option); // This will help you understand what is being clicked
+    console.log(option);
     switch (option) {
       case 'Profile':
         console.log('Profile clicked');
         window.location.href = '/profile';
         break;
       case 'Logout':
-        console.log('Logout clicked'); // Check if this logs when Logout is clicked
+        console.log('Logout clicked');
         fetch('/logout', {
-          method: 'GET', // or 'GET', depending on your backend setup
-          credentials: 'include', // if you need to include cookies for auth
-          // headers: { ... } // if you need to set any headers
+          method: 'GET',
+          credentials: 'include',
+          
         })
         .then(response => {
-          // Redirect to login after successful logout
+          
           if (response.ok) {
             window.location.href = '/';
           } else {
@@ -504,7 +602,7 @@ const ChatUI = () => {
         break;
       case 'Sidebar Toggle':
         console.log('Sidebar Toggle clicked');
-        // Add your logic for sidebar toggle here
+        window.location.href = '/linearChart';
         break;
       default:
         console.log('Default case');
@@ -584,9 +682,21 @@ const ChatUI = () => {
               {chat.name}
               
               {index === activeChatIndex && (
-            <button className="delete-button" onClick={(event) => handleDeleteChat(index, event)}>
-              <FontAwesomeIcon icon={faTrash} />
+            // <button className="delete-button" onClick={(event) => handleDeleteChat(index, event)}>
+              //   <FontAwesomeIcon icon={faTrash} />
+// </button>
+            <div className="kebab-menu">
+              <button className="kebab-button" onClick={(event) => handleKebabMenuClick(event)}>
+                <FontAwesomeIcon icon={faEllipsisV} />
             </button>
+{kebabMenuOpen && index === activeChatIndex && (
+                <div className="kebab-menu-options">
+                  <div onClick={(event) => handleOptionClick('Option 1', event)}>Delete</div>
+                  <div onClick={(event) => handleOptionClick('Option 2', event)}>Filter</div>
+                  <div onClick={(event) => handleOptionClick('Option 3', event)}>Edit</div>
+                </div>
+              )}
+            </div>
           )}
             </div>
           ))}
@@ -623,7 +733,7 @@ const ChatUI = () => {
         <div className="user-profile-dropdown">
           <div onClick={() => handleUserOptionClick('Profile')}>Profile</div>
           <div onClick={() => handleUserOptionClick('Logout')}>Logout</div>
-          <div onClick={() => handleUserOptionClick('Sidebar Toggle')}>Sidebar Toggle</div>
+          <div onClick={() => handleUserOptionClick('Sidebar Toggle')}>Dashboard</div>
         </div>
       )}
       </div>
@@ -717,6 +827,14 @@ const ChatUI = () => {
           <div ref={scrollToBottom}></div>
         </div>
         <div className="input-box-container">
+        <button
+        onClick={handleRecordAndTranscribe}
+        className="microphone-button"
+        disabled={isRecording}
+      >
+        {isRecording ? renderRecordingText() : <i className={`fa ${isListening ? 'fa-microphone-slash' : 'fa-microphone'}`}></i>}
+      </button>
+      {transcript && <div style={{ marginTop: '20px' }}>{transcript}</div>}
           <input
             type="text"
             value={inputText}
