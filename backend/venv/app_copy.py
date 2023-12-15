@@ -124,7 +124,8 @@ neo4j_driver = GraphDatabase.driver(cfg.NEO4J_URI, auth=(cfg.NEO4J_USERNAME, cfg
 
 # Reading metadata file for action plan
 csv_file = pd.read_csv(cfg.CSV_PATH)
-path_csv = pd.read_csv(os.path.join(cfg.PROJECT_FOLDER_PATH, "/backend/venv/circular_file_final.csv"))
+circular_file_path = os.path.join(cfg.PROJECT_FOLDER_PATH, "backend/venv/circular_file_final.csv")
+path_csv = pd.read_csv(circular_file_path)
 
 # Loading LLM
 llm = get_llm()
@@ -160,7 +161,7 @@ print("Bot is ready")
 # Documents folder
 pdf_folder_path = cfg.PDF_PATH
 sebi_pdf_folder_path = cfg.SEBI_PDF_PATH
-sebi_all_pdfs = os.path.join(cfg.PROJECT_FOLDER_PATH, "/frontend/public/Circular_Files")
+sebi_all_pdfs = os.path.join(cfg.PROJECT_FOLDER_PATH, "frontend/public/Circular_Files")
 
 # ----------DB class-------------
 
@@ -715,7 +716,7 @@ def get_response():
             "topic": session["topic"],
         }
         with open(
-            os.path.join(cfg.PROJECT_FOLDER_PATH, "/backend/venv/responses.txt"), mode="a" 
+            os.path.join(cfg.PROJECT_FOLDER_PATH, "backend/venv/responses.txt"), mode="a" 
         ) as f:
             b = json.dumps(b)
             f.write(b + "\n")
@@ -730,7 +731,7 @@ def get_response():
             "topic": session["topic"],
         }
         with open(
-            os.path.join(cfg.PROJECT_FOLDER_PATH, "/backend/venv/responses.txt"), mode="a"
+            os.path.join(cfg.PROJECT_FOLDER_PATH, "backend/venv/responses.txt"), mode="a"
         ) as f:
             b = json.dumps(b)
             f.write(b + "\n")
@@ -1019,7 +1020,7 @@ def mode_search(user_input, history, *args, **kwargs):
             for i in session["doc_names_temp"]
         ]
         # save_path = f"/home/atharva_inamdar/bankereaze/backend/venv/tmp/{session['doc_names_temp'][0]}.pdf"
-        save_path = os.path.join(cfg.PROJECT_FOLDER_PATH, f"/backend/venv/tmp/{session['doc_names_temp'][0]}.pdf")
+        save_path = os.path.join(cfg.PROJECT_FOLDER_PATH, f"backend/venv/tmp/{session['doc_names_temp'][0]}.pdf")
         for i, j in zip(session["doc_paths"], save_paths):
             shutil.copyfile(i, j)
         # shutil.copyfile(session['doc_paths'][0], save_path)
@@ -1044,10 +1045,10 @@ def mode_search(user_input, history, *args, **kwargs):
         os.path.join(sebi_pdf_folder_path, i + ".pdf") for i in session["doc_names_temp"]
         ]
         save_paths = [
-            os.path.join(cfg.PROJECT_FOLDER_PATH, f"/backend/venv/tmp/{i}.pdf") 
+            os.path.join(cfg.PROJECT_FOLDER_PATH, f"backend/venv/tmp/{i}.pdf") 
             for i in session["doc_names_temp"]
         ]
-        save_path = os.path.join(cfg.PROJECT_FOLDER_PATH, f"/backend/venv/tmp/{session['doc_names_temp'][0]}.pdf") 
+        save_path = os.path.join(cfg.PROJECT_FOLDER_PATH, f"backend/venv/tmp/{session['doc_names_temp'][0]}.pdf") 
         for i, j in zip(session["doc_paths"], save_paths):
             shutil.copyfile(i, j)
         # shutil.copyfile(session['doc_paths'][0], save_path)
@@ -1073,7 +1074,7 @@ def mode_search(user_input, history, *args, **kwargs):
             f"output_{str(uuid.uuid4())}.pdf"
             for _ in range(len(session["input_pdf_names"]))
         ]
-        tmp_folder = os.path.join(cfg.PROJECT_FOLDER_PATH, "/backend/venv/tmp")
+        tmp_folder = os.path.join(cfg.PROJECT_FOLDER_PATH, "backend/venv/tmp")
         session["pdf_url"] = [
             f"https://bankereaze.chat:8000/tmp/{i}#page={j}"
             for i, j in zip(session["output_pdf_filenames"], session["page_nums"])
