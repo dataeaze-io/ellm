@@ -160,7 +160,7 @@ print("Bot is ready")
 # Documents folder
 pdf_folder_path = cfg.PDF_PATH
 sebi_pdf_folder_path = cfg.SEBI_PDF_PATH
-sebi_all_pdfs = "/home/atharvainamdar/bankereaze/frontend/public/Circular_Files"
+sebi_all_pdfs = "/home/atharva_inamdar/bankereaze/frontend/public/Circular_Files"
 
 # ----------DB class-------------
 
@@ -226,7 +226,7 @@ def explanation():
 
     except Exception as e:
         print(e)
-        return (e)
+        return jsonify("The changed document is not accessible")
 # ---------------frontend api--------------
 @app.route("/chat")
 @login_required
