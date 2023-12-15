@@ -1,7 +1,7 @@
 #!/bin/bash
 
-FRONTEND_PORT=3000
 BACKEND_PORT=5000
+BACKEND_PATH="/home/ubuntu/bankereaze/backend/venv"
 
 function install_deps() {  
     echo "1. Updating linux packages"
@@ -45,12 +45,12 @@ function backend_start() {
     then
         echo "Killing the process already running on ${BACKEND_PORT}"
         kill -9 $(lsof -t -i :${BACKEND_PORT})
-        cd "/home/atharva_inamdar/bankereaze/backend/venv"
+        cd $BACKEND_PATH
         mamba activate bot
         nohup gunicorn --bind "0.0.0.0:${BACKEND_PORT}" wsgi:app &
         cd ..
     else
-        cd "/home/atharva_inamdar/bankereaze/backend/venv"
+        cd $BACKEND_PATH
         mamba activate bot
         nohup gunicorn --bind "0.0.0.0:${BACKEND_PORT}" wsgi:app &
         echo "Bot is now ready"
