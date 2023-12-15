@@ -25,16 +25,16 @@ ORG_ID = "org-EF2WIoQvY7Pt3k0ejIZzUQCS"
 
 # ---------- vector database paths ----------
 
-DB_FAISS_PATH = "/home/atharva_inamdar/vectorstore/db_500_50"
-FAISS_INDEX_PATH = "/home/atharva_inamdar/faiss_index_12000"
-CUSTOM_ACC_PATH = "/home/atharva_inamdar/custom_index/Accounting Standard"
-CUSTOM_ASSET_PATH = "/home/atharva_inamdar/custom_index/Asset Liability Management"
-CUSTOM_CREDIT_PATH = "/home/atharva_inamdar/custom_index/Credit card"
-CUSTOM_DER_PATH = "/home/atharva_inamdar/custom_index/Derivatives"
-CUSTOM_DIS_PATH = "/home/atharva_inamdar/custom_index/Disclosures"
-CUSTOM_FIN_PATH = "/home/atharva_inamdar/custom_index/Financial statements"
-CUSTOM_REP_PATH = "/home/atharva_inamdar/custom_index/Repo Transactions"
-CUSTOM_SEBI_PATH = "/home/atharva_inamdar/sebi_circulars/sebi_index"
+DB_FAISS_PATH = "/home/ubuntu/vectorstore/db_500_50"
+FAISS_INDEX_PATH = "/home/ubuntu/faiss_index_12000"
+CUSTOM_ACC_PATH = "/home/ubuntu/custom_index/Accounting Standard"
+CUSTOM_ASSET_PATH = "/home/ubuntu/custom_index/Asset Liability Management"
+CUSTOM_CREDIT_PATH = "/home/ubuntu/custom_index/Credit card"
+CUSTOM_DER_PATH = "/home/ubuntu/custom_index/Derivatives"
+CUSTOM_DIS_PATH = "/home/ubuntu/custom_index/Disclosures"
+CUSTOM_FIN_PATH = "/home/ubuntu/custom_index/Financial statements"
+CUSTOM_REP_PATH = "/home/ubuntu/custom_index/Repo Transactions"
+CUSTOM_SEBI_PATH = "/home/ubuntu/sebi_circulars/sebi_index"
 
 
 # ----------- Vector database ----------
@@ -63,6 +63,7 @@ NEO4J_URI = "neo4j+s://39c77bb7.databases.neo4j.io"
 
 #---------------Metadata Path-----------------------------
 
-CSV_PATH = "/home/atharva_inamdar/bankereaze/backend/venv/metadata_with_status_gpt4_new_test_ok_new.csv" 
-PDF_PATH = "/home/atharva_inamdar/pdf"
-SEBI_PDF_PATH = "/home/atharva_inamdar/sebi_circulars/pdf"
+PROJECT_FOLDER_PATH = "/home/ubuntu/bankereaze"
+CSV_PATH = "/home/ubuntu/bankereaze/backend/venv/metadata_with_status_gpt4_new_test_ok_new.csv" 
+PDF_PATH = "/home/ubuntu/pdf"
+SEBI_PDF_PATH = "/home/ubuntu/sebi_circulars/pdf"

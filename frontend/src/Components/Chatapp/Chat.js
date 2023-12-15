@@ -8,7 +8,7 @@ import { DataSet } from 'vis-data/peer/umd/vis-data.min.js';
 import { Network } from 'vis-network';
 import { readString } from 'react-papaparse';
 // import 'vis-network/styles/vis-network.css';
-import csvFile from '/home/atharva_inamdar/bankereaze/frontend/src/circular_file_final.csv'
+import csvFile from '/home/ubuntu/bankereaze/frontend/src/circular_file_final.csv'
 import { DataGrid, GridToolbarExport } from "@mui/x-data-grid";
 import Modal from './Modal';
 const ChatUI = () => {
@@ -753,13 +753,13 @@ const ChatUI = () => {
               from: data.circular[0].name,
               to: uniqueId,
               label: data.relationship
-          };
-      
-          if (data.relationship === 'refers to') {
-              edge.title = doc.explanation;
-          }
+            };
 
-          edges.push(edge);
+            if (data.relationship === 'refers to') {
+              edge.title = doc.explanation;
+            }
+
+            edges.push(edge);
           });
         }
 
@@ -839,11 +839,11 @@ const ChatUI = () => {
         var edgeId = params.edge;
         var edgeData = network.body.edges[edgeId];
         if (edgeData.options.label === 'makes changes to') {
-            network.canvas.body.container.style.cursor = 'pointer';
+          network.canvas.body.container.style.cursor = 'pointer';
         }
       });
       network.on("blurEdge", function () {
-          network.canvas.body.container.style.cursor = 'default';
+        network.canvas.body.container.style.cursor = 'default';
       });
 
       network.on("click", function (params) {
@@ -852,13 +852,13 @@ const ChatUI = () => {
           const nodeLabel = nodes.get(nodeId).norm;
           console.log(nodeLabel)
           handleNodeClick(nodeLabel);
-        } else if(params.edges.length > 0){
+        } else if (params.edges.length > 0) {
           var edgeId = params.edges[0]; // get the id of the clicked edge
           var edge = network.body.edges[edgeId];
           var edgeLabel = edge.options.label;
-          if (edgeLabel === "makes changes to") { 
+          if (edgeLabel === "makes changes to") {
             var startNodeId = edge.from; // get the id of the start node
-            var endNodeId = edge.to; 
+            var endNodeId = edge.to;
             var startNode = network.body.data.nodes.get(startNodeId.id); // get the start node object
             var endNode = network.body.data.nodes.get(endNodeId.id);
             var data = {
@@ -866,7 +866,7 @@ const ChatUI = () => {
               endNode: endNode.norm
             };
             console.log(data)
-        
+
             // Send data to backend
             fetch('/explanation', {
               method: 'POST',
@@ -875,15 +875,15 @@ const ChatUI = () => {
               },
               body: JSON.stringify(data)
             })
-            .then(response => response.json())
-            .then(data => {
-              console.log("this is different data", data);
-              setModalData(data);
-              setModalOpen(true);
-            })
-            .catch((error) => {
-              console.error('Error:', error);
-            });
+              .then(response => response.json())
+              .then(data => {
+                console.log("this is different data", data);
+                setModalData(data);
+                setModalOpen(true);
+              })
+              .catch((error) => {
+                console.error('Error:', error);
+              });
           }
         }
       });
@@ -1015,7 +1015,7 @@ const ChatUI = () => {
     let dot = `digraph G {
       node [shape=rectangle, color="#F0F8FF", fontname="Helvetica"];
       edge [color="#A9A9A9", fontname="Helvetica"];
-      "${data.circular[0].name}" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0"><TR><TD HREF="file://home/atharva_inamdar/pdf/0.pdf">${data.circular[0].name}</TD></TR></TABLE>>, style=filled, color=lightblue, tooltip="${data.circular[0].CurrSubject + ' - Date: ' + data.circular[0].date}"];\n`;
+      "${data.circular[0].name}" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0"><TR><TD HREF="file:/home/ubuntu/pdf/0.pdf">${data.circular[0].name}</TD></TR></TABLE>>, style=filled, color=lightblue, tooltip="${data.circular[0].CurrSubject + ' - Date: ' + data.circular[0].date}"];\n`;
 
     for (let doc of data.referredDocuments) {
       dot += `    "${doc.document}" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0"><TR><TD HREF="www.google.com">${doc.document}</TD></TR></TABLE>>, tooltip="${doc.ReferredSubject + ' - Date: ' + doc.date}", style=filled] \n`;
