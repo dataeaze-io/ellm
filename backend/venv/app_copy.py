@@ -13,6 +13,8 @@ import uuid
 import fitz
 from tabulate import tabulate
 import requests
+import platform 
+from amazon_metadata import get_metadata_list
 
 from rich import print
 from flask import Flask, redirect, url_for, session, jsonify, request
@@ -895,11 +897,27 @@ def switch_mode_and_respond(user_input, mode, history):
         tex = "Now you can ask questions about any RBI guidelines"
         return tex
     elif user_input == "/info":
+        metadata_dic = get_metadata_list()
+        info = {} 
+        platform_details = platform.platform() 
+        info["platform details"] = platform_details 
+        system_name = platform.system() 
+        info["system name"] = system_name 
+        processor_name = platform.processor() 
+        info["processor name"] = processor_name 
+        architecture_details = platform.architecture() 
+        info["architectural detail"] = architecture_details
         # from prettytable import PrettyTable
         # t = PrettyTable(['Model', 'API'])
         # t.add_row([f'{cfg.MODEL_PATH}', f'{cfg.MODEL_API}'])
         keys = ["Model name", "Model API"]
         values = [model_name, cfg.MODEL_API]
+        for key, value in info.items():
+            keys.append(key)
+            values.append(value)
+        for key,value in metadata_dic.items():
+            keys.append(key)
+            values.append(value)
         headers = ["Key", "Value"]
         table_list = []
         for k, v in zip(keys, values):
@@ -1016,7 +1034,7 @@ def mode_search(user_input, history, *args, **kwargs):
         doc_links[int(i)]["doc_name"] for i in session["doc_names_temp"]
         ]
         save_paths = [
-            os.path.join(cfg.PROJECT_FOLDER_PATH, f"/backend/venv/tmp/{i}.pdf")
+            os.path.join(cfg.PROJECT_FOLDER_PATH, f"backend/venv/tmp/{i}.pdf")
             for i in session["doc_names_temp"]
         ]
         # save_path = f"/home/atharva_inamdar/bankereaze/backend/venv/tmp/{session['doc_names_temp'][0]}.pdf"
