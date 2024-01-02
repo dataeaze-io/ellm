@@ -6,6 +6,7 @@ channels:
   - defaults
 dependencies:
   - nodejs
+  - postgresql
   - python=3.11.5
   - pip:      
     - accelerate
@@ -31,5 +32,6 @@ dependencies:
     - tabulate
     - boto3
     - pdfplumber
+    - psycopg2
 
-prefix: /home/atharva_inamdar/mambaforge/envs/bot
+prefix: /home/ubuntu/mambaforge/envs/bot
