@@ -1,6 +1,7 @@
 #!/bin/bash
 
 BACKEND_PORT=5000
+PDF_SERVER_PORT=8000
 BACKEND_PATH="/home/ubuntu/bankereaze/backend/venv"
 
 function install_deps() {  
@@ -48,11 +49,13 @@ function backend_start() {
         cd $BACKEND_PATH
         mamba activate bot
         nohup gunicorn --bind "0.0.0.0:${BACKEND_PORT}" wsgi:app &
+        nohup sudo /home/ubuntu/mambaforge/envs/bot/bin/python /home/ubuntu/mambaforge/envs/bot/bin/gunicorn -w 4 -b :${PDF_SERVER_PORT} --certfile=/etc/letsencrypt/live/complieaze.ai/fullchain.pem --keyfile=/etc/letsencrypt/live/complieaze.ai/privkey.pem pdfview:application &
         cd ..
     else
         cd $BACKEND_PATH
         mamba activate bot
         nohup gunicorn --bind "0.0.0.0:${BACKEND_PORT}" wsgi:app &
+        nohup sudo /home/ubuntu/mambaforge/envs/bot/bin/python /home/ubuntu/mambaforge/envs/bot/bin/gunicorn -w 4 -b :${PDF_SERVER_PORT} --certfile=/etc/letsencrypt/live/complieaze.ai/fullchain.pem --keyfile=/etc/letsencrypt/live/complieaze.ai/privkey.pem pdfview:application &
         echo "Bot is now ready"
         cd .. 
     fi
@@ -66,6 +69,7 @@ function backend_stop() {
         echo "Backend not running on port ${BACKEND_PORT}"
     else
         kill -9 $(lsof -t -i :${BACKEND_PORT})
+        kill -9 $(lsof -t -i :${PDF_SERVER_PORT})
         echo "Backend is now stopped"
     fi 
     
@@ -147,3 +151,4 @@ case ${command} in
         echo "Enter a valid command"
         ;;
 esac
+
