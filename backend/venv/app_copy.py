@@ -1043,7 +1043,7 @@ def mode_search(user_input, history, *args, **kwargs):
             shutil.copyfile(i, j)
         # shutil.copyfile(session['doc_paths'][0], save_path)
         session["pdf_url"] = [
-            f"https://bankereaze.chat:8000/tmp/{i}.pdf#page={j}"
+            f"{cfg.DOMAIN_NAME}:8000/tmp/{i}.pdf#page={j}"
             for i, j in zip(session["doc_names_temp"], session["page_nums"])
         ]
         if cfg.MODEL_PATH == "gpt-4-1106-preview":
@@ -1071,7 +1071,7 @@ def mode_search(user_input, history, *args, **kwargs):
             shutil.copyfile(i, j)
         # shutil.copyfile(session['doc_paths'][0], save_path)
         session["pdf_url"] = [
-            f"https://bankereaze.chat:8000/tmp/{i}.pdf#page={j}"
+            f"{cfg.DOMAIN_NAME}:8000/tmp/{i}.pdf#page={j}"
             for i, j in zip(session["doc_names_temp"], session["page_nums"])
         ]
         if cfg.MODEL_PATH == "gpt-4-1106-preview":
@@ -1094,7 +1094,7 @@ def mode_search(user_input, history, *args, **kwargs):
         ]
         tmp_folder = os.path.join(cfg.PROJECT_FOLDER_PATH, "backend/venv/tmp")
         session["pdf_url"] = [
-            f"https://bankereaze.chat:8000/tmp/{i}#page={j}"
+            f"{cfg.DOMAIN_NAME}:8000/tmp/{i}#page={j}"
             for i, j in zip(session["output_pdf_filenames"], session["page_nums"])
         ]
         session["pdf_paths"] = [
@@ -1682,7 +1682,7 @@ google = oauth.register(
     access_token_params=None,
     authorize_url="https://accounts.google.com/o/oauth2/auth",
     authorize_params=None,
-    redirect_uri="http://bankereaze.chat/authorize",
+    redirect_uri=f"{cfg.DOMAIN_NAME}/authorize",
     api_base_url="https://www.googleapis.com/oauth2/v1/",
     userinfo_endpoint="https://openidconnect.googleapis.com/v1/userinfo",  # This is only needed if using openId to fetch user info
     client_kwargs={"scope": "openid email profile"},
