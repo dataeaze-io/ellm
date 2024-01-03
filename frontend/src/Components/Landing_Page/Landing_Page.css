@@ -147,7 +147,7 @@
   font-family: Zoho Puvi;
 }
 .cardWrapperr {
-  box-shadow: 0px 10px 40px ;
+  /* box-shadow: 0px 10px 40px ; */
   padding: 30px;
   text-align: center;
   display: flex;
@@ -155,16 +155,18 @@
   margin: 20px;
   flex-direction: row;
   border-radius: 6px;
-  /* background-color: white; */
+  background-color:#102841;
   z-index: 1;
   font-family: Zoho Puvi;
 }
 .custom-card {
-  flex: 1; 
+  flex: 1;
+  box-shadow: 0px 10px 40px ; 
   /* margin-right: 20px;  */
   /* height: 250px; */
   width: 300px;
-  border: 1px solid;
+  /* border: 1px solid; */
+  border-radius: 3px;
   padding: 10px;
   margin: 10px;
   /* margin-right: 0; */
