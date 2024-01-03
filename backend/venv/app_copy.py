@@ -1742,7 +1742,7 @@ def authorize():
     session["authenticated"] = True
     session["token"] = token
     session.permanent = True  # make the session permanant so it keeps existing after broweser gets closed
-    return redirect("http://bankereaze.chat/chat")
+    return redirect("/chat")
 
 # authenticated_users = set()
 
