@@ -1,11 +1,21 @@
-import React, { useState } from "react";
+import React, { useRef, useEffect, useState } from "react";
 import NavbarComponent from "./Navbar";
 import "./Landing_Page.css";
 import overloadImage from "../../assets/overloadImage.jpg";
 import largeUnstructured from "../../assets/largeUnstructured.jpg";
-import assistant from "../../assets/assistant.svg";
-import consultant from "../../assets/consultant.svg";
-import analyst from "../../assets/analyst.svg"
+import assistant from "../../assets/assistant.png";
+import consultant from "../../assets/consultant.png";
+import analyst from "../../assets/analyst.png"
+import detection from "../../assets/ml1.png";
+import telecom from "../../assets/ml2.png";
+import security from "../../assets/ml3.png";
+import safety from "../../assets/ml4.png";
+import geospatial from "../../assets/ml5.png";
+import tutor from "../../assets/tutot.png";
+import custom from "../../assets/custom.png";
+import ecosystem from "../../assets/ecosystem.png";
+import navigation from "../../assets/navigation.png";
+import guard from "../../assets/guard.png";
 import Footer from "./Footer";
 import domainExpertsImage from "../../assets/domainExperts.svg";
 import endAutomationImage from "../../assets/endAutomation.svg";
@@ -36,6 +46,36 @@ function App() {
       image: genaiInitativesImage,
     },
   ];
+  const videoRef = useRef(null);
+  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
+
+  useEffect(() => {
+    const options = {
+      root: null,
+      rootMargin: "0px",
+      threshold: 0.5, 
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          setIsVideoPlaying(true);
+        } else {
+          setIsVideoPlaying(false);
+        }
+      });
+    }, options);
+
+    if (videoRef.current) {
+      observer.observe(videoRef.current);
+    }
+
+    return () => {
+      if (videoRef.current) {
+        observer.unobserve(videoRef.current);
+      }
+    };
+  }, [videoRef]);
   const handleCardClick = (cardId) => {
     setActiveCard(cardId === activeCard ? null : cardId);
   };
@@ -49,7 +89,8 @@ function App() {
       <NavbarComponent />
       <section id="home" className="home-section">
         <h1 className="homeText">
-          A GenAI assistant makes working with regulatory compliance easy.
+        A GenAI assistant to make regulatory compliance easy.
+
           <button
             className="demo-buttonApp"
             onClick={() => handleDemoButtonClick()}
@@ -59,21 +100,21 @@ function App() {
         </h1>
         <div className="col-12 cardProperty">
           <div className="col-4 cardView">
-            <p className="lightText col-1">With bankereaze</p>
+            <p className="lightText col-1">With complieaze</p>
             <div className="cardDarktext col-3">
               Save time in search of regulatory compliance documents by 80%
             </div>
           </div>
           <div className="col-4 cardView">
-            <p className="lightText col-1">With bankereaze</p>
+            <p className="lightText col-1">With complieaze</p>
             <div className="cardDarktext col-3">
               Get 360 degree summary of a given compliance document
             </div>
           </div>
           <div className="col-4 cardView">
-            <p className="lightText col-1">With bankereaze</p>
+            <p className="lightText col-1">With complieaze</p>
             <div className="cardDarktext col-3">
-              Access and analyse thousands of RBI and SEBI compliance circulars
+              Access and analyse thousands of compliance circulars and documents
             </div>
           </div>
         </div>
@@ -119,7 +160,7 @@ function App() {
               <br />
               <span
                 style={{
-                  inlineSize: "185px",
+                  inlineSize: "289px",
                   display: "flex",
                   lineHeight: "1",
                 }}
@@ -166,10 +207,10 @@ function App() {
             >
               <div style={{ inlineSize: "310px" }}>
                 <span style={{ fontSize: "30px" }}>
-                  Large unstructured document data,
+                Huge piles of documents.
                 </span>
                 <span className="complexColor" style={{ fontSize: "30px" }}>
-                  hard to auto analyse
+                Unstructured text data is not easily queryable
                 </span>
               </div>
               <span
@@ -180,9 +221,7 @@ function App() {
                   marginTop: "3%",
                 }}
               >
-                With regulations the data is in the form of unstructured text,
-                which made it a challenge for software systems to query and
-                analyze.
+                Making sense of the rules and regulations and their implications requires natural language understanding.
               </span>
             </div>
           </div>
@@ -197,10 +236,10 @@ function App() {
           }}
         >
           <span className="complexColor" style={{ display: "block" }}>
-            bankereaze is built to simplify
+          We built Complieaze to simplify 
           </span>
           <span className="complexColor" style={{ display: "block" }}>
-            compliance document analysis
+          regulatory compliance management
           </span>
         </div>
         <div
@@ -214,41 +253,38 @@ function App() {
           }}
         >
           <span style={{ display: "block" }}>
-            With revolutionary advancements in GenAI,
+          RegTech re-engineered with “Software 3.0” 
           </span>
-          <span style={{ display: "block" }}>Foundation Models and NLP</span>
+          <span style={{ display: "block" }}>Built with Foundation Models, Gen AI, Machine Learning, NLP</span>
         </div>
         <div className="col-12 singleCardContainer" style={{}}>
           <div className="cardWrapper">
-            <div className="col-4">
+            <div className="custom-cardd">
               <img src={assistant} alt="Logo" />
               <h1>Assistant</h1>
               <span className="cardText">
-                As a knowledge-assistant helps find information needed from a
-                database of regulatory documents like acts, rules, regulations,
-                master circulars, circular and notifications. The interface is
-                chat based and the answers are supported by references.
+              Find info from regulatory documents with chat
               </span>
             </div>
-            <div className="col-4">
+            <div className="custom-cardd">
               <img src={consultant} alt="Logo" />
               <h1>consultant</h1>
               <span className="cardText">
-                The AI assists with, Alerts on impactful regulatory changes,
-                Enlist the actions to be taken along with deadlines, Explain the
-                regulatory change in the notification, Build a knowledge graph
-                of the ever-changing rules to enable querying for applicability,
-                impact, timelines of the rules
+              Query and plot the indexes
               </span>
             </div>
-            <div className="col-4">
+            <div className="custom-cardd">
               <img src={analyst} alt="Logo" />
               <h1>Analyst</h1>
               <span className="cardText">
-                Help analyze the numbers periodically published by regulatory
-                bodies like NAVs, indexes etc in a natural language interface.
-                The system can generate plots and human readable summaries in
-                addition to tabular output.
+              Explain the regulatory changes
+              </span>
+            </div>
+            <div className="custom-cardd">
+              <img src={tutor} alt="Logo" />
+              <h1>Tutor</h1>
+              <span className="cardText">
+              Learn with quizzes
               </span>
             </div>
           </div>
@@ -257,7 +293,7 @@ function App() {
           <div className="nextText">
             <span>Ready to take the next step?</span>
             <br />
-            <span>Explore bankereaze now.</span>
+            <span>Explore complieaze now.</span>
             <br />
           </div>
           <button
@@ -267,7 +303,7 @@ function App() {
             Get Started
           </button>
         </div>
-        <div
+          <div
           style={{
             textAlign: "center",
             fontSize: "40px",
@@ -276,12 +312,112 @@ function App() {
             marginTop: "4%",
           }}
         >
-          <span>bankereaze is built by data experts</span>
+          <span>Not just a documents aggregator</span>
+          <br />
+          <span style={{color:"#4FC2C9"}}>Not just a chatbot</span>
+          <br />
+        </div>
+        <div style={{ textAlign: "center", marginTop: "20px" }}
+        ref={videoRef}>
+        <video 
+        width="850" 
+        height="500" 
+        controls autoPlay={isVideoPlaying}
+        loop
+        muted>
+    <source
+      src={process.env.PUBLIC_URL + "/Demo (1).mp4"}
+      type="video/mp4"
+    />
+    Your browser does not support the video tag.
+  </video>
+</div>
+<div
+          style={{
+            textAlign: "center",
+            fontSize: "40px",
+            fontWeight: "600",
+            fontFamily: "Zoho Puvi",
+            marginTop: "6%",
+          }}
+        >
+          <span className="complexColor" style={{ display: "block" }}>
+          Brings back the human element in the dry and 
+          </span>
+          <span className="complexColor" style={{ display: "block",color:"black"}}>
+          mechanical process of regulatory compliance
+          </span>
+        </div>
+<div className="flip-cards-container">
+
+  <div className="flip-card">
+    <div className="flip-card-inner">
+      <div className="flip-card-front">
+        <img src={ecosystem}alt="Image 1" />
+        <h3>Integrates with your AWS Ecosystem</h3>
+      </div>
+      <div className="flip-card-back">
+        <p>Easy and effortless Integration to your AWS workflow.
+</p>
+      </div>
+    </div>
+  </div>
+
+  
+  <div className="flip-card">
+    <div className="flip-card-inner">
+      <div className="flip-card-front">
+        <img src={custom} alt="Image 2" />
+        <h3>Customizability</h3>
+      </div>
+      <div className="flip-card-back">
+        <p>Your Workflows, Business Domains & Use case specific customizable</p>
+      </div>
+    </div>
+  </div>
+
+
+  <div className="flip-card">
+    <div className="flip-card-inner">
+      <div className="flip-card-front">
+        <img src={navigation} alt="Image 3" />
+        <h3>Easy files Navigation</h3>
+      </div>
+      <div className="flip-card-back">
+        <p>File navigation made easy by Knowledge graph, Text Similarity.</p>
+      </div>
+    </div>
+  </div>
+
+ 
+  <div className="flip-card">
+    <div className="flip-card-inner">
+      <div className="flip-card-front">
+        <img src={guard} alt="Image 4" />
+        <h3>Guardrails</h3>
+      </div>
+      <div className="flip-card-back">
+        <p>Your Privacy, Security gets guardrail through out</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+        {/* <div
+          style={{
+            textAlign: "center",
+            fontSize: "40px",
+            fontWeight: "bold",
+            fontFamily: "Zoho Puvi",
+            marginTop: "4%",
+          }}
+        >
+          <span>complieaze is built by data experts</span>
           <br />
           <span>at dataeaze systems</span>
           <br />
-        </div>
-        <div class="col-12 contentWrapper">
+        </div> */}
+        {/* <div class="col-12 contentWrapper">
           <div className="card-container col-9">
             {cardData.map((card) => (
               <div
@@ -312,8 +448,60 @@ function App() {
               </div>
             ))}
           </div>
-        </div>
+        </div> */}
       </section>
+      <div
+          style={{
+            textAlign: "center",
+            fontSize: "40px",
+            fontWeight: "bold",
+            fontFamily: "Zoho Puvi",
+            marginTop: "4%",
+            marginBottom:"-55px",
+          }}
+        >
+          <span>Complieaze is built by AI/ML experts empowering industry since 2015</span>
+         
+        </div>
+        <div className=" singleCardContainer" style={{}}>
+        <div className="cardWrapperr">
+            <div className="custom-card">
+              <img src={detection} alt="Logo" />
+              <h3>Deep Learning Powered Intrusion Detection</h3>
+              <span className="cardText">
+              Detecting events like intrusions with computer vision and deep learning applied to fiber optics signals.
+              </span>
+            </div>
+            <div className="custom-card">
+              <img src={telecom} alt="Logo" />
+              <h3>Machine Learning for Telecom</h3>
+              <span className="cardText">
+              Detecting events like intrusions with computer vision and deep learning applied to fiber optics signals.
+              </span>
+            </div>
+            <div className="custom-card">
+              <img src={security} alt="Logo" />
+              <h3>Computer Vision for security of personnel</h3>
+              <span className="cardText">
+              AI on edge solution for security with person reidentification, multi camera tracking, real time alerting on security incidents.
+              </span>
+            </div>
+            <div className="custom-card">
+              <img src={safety} alt="Logo" />
+              <h3>Computer Vision for worker safety</h3>
+              <span className="cardText">
+              Computer vision based application tailored for industrial safety - monitoring danger zones, security compliance, alerting on accident prone objects like forklifts.
+              </span>
+            </div>
+            <div className="custom-card">
+              <img src={geospatial} alt="Logo" />
+              <h3>Deep Learning for geospatial imagery</h3>
+              <span className="cardText">
+              Deep learning for geo-spatial data for applications like accident risk prediction, encroachment detection using geo-spatial data.
+              </span>
+            </div>
+          </div>
+          </div>
       <section id="pricing" className="pricing-section">
         <div className="col-12 pricingBackgroundcurve">
           <div style={{ paddingTop: "100px" }}>
@@ -391,7 +579,7 @@ function App() {
             marginTop: "4%",
           }}
         >
-          <span>Get bankereaze demo</span>
+          <span>Get complieaze demo</span>
           <br />
           <div
             style={{

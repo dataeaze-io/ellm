@@ -1,83 +1,83 @@
 .navbar {
-    background: white;
-    box-shadow: 0px 10px 40px #31394629;
-    border-radius: 6px;
-    padding: 10px 20px;
-    display: flex;
-    justify-content: right;
-    flex-direction: row;
-    align-items: center;
-    z-index: 2;
-    position: fixed;
-    margin: 2%;
-    width: 93%;
+  background: white;
+  box-shadow: 0px 10px 40px #31394629;
+  border-radius: 6px;
+  padding: 10px 20px;
+  display: flex;
+  justify-content: right;
+  flex-direction: row;
+  align-items: center;
+  z-index: 2;
+  position: fixed;
+  margin: 2%;
+  width: 93%;
+}
+
+.nav-link {
+  cursor: pointer;
+  margin-right: 20px;
+  font-size: 20px;
+}
+
+.demo-button {
+  width: 150px;
+  height: 50px;
+  background: var(--tq1) 0% 0% no-repeat padding-box;
+  background: #4fc2c9 0% 0% no-repeat padding-box;
+  border-radius: 6px;
+  border: none;
+  color: var(--white);
+  text-align: center;
+  font: normal normal normal 18px/20px Zoho Puvi;
+  letter-spacing: 0px;
+  color: #ffffff;
+  opacity: 1;
+  cursor: pointer;
+}
+
+.demo-button:hover {
+  background: #45b4ba;
+}
+
+.nav-name {
+  display: flex;
+  flex-direction: row;
+  font-family: Zoho Puvi;
+}
+
+.dataeazeIcon {
+  background: url("../../assets/banereazeIcon.jpg");
+}
+
+@media (max-width: 768px) {
+  .navbar {
+    padding: 10px 15px;
+    justify-content: center;
   }
-  
+
   .nav-link {
-    cursor: pointer;
-    margin-right: 20px;
+    margin-right: 10px;
   }
-  
+
   .demo-button {
-    width: 150px;
-    height: 50px;
-    background: var(--tq1) 0% 0% no-repeat padding-box;
-    background: #4fc2c9 0% 0% no-repeat padding-box;
-    border-radius: 6px;
-    border: none;
-    color: var(--white);
-    text-align: center;
-    font: normal normal normal 18px/20px Zoho Puvi;
-    letter-spacing: 0px;
-    color: #ffffff;
-    opacity: 1;
-    cursor: pointer;
+    width: 120px;
+    height: 40px;
+    font-size: 16px;
   }
-  
-  .demo-button:hover {
-    background: #45b4ba;
+}
+
+@media (max-width: 480px) {
+  .navbar {
+    padding: 10px;
   }
-  
-  .nav-name {
-    display: flex;
-    flex-direction: row;
-    font-family: Zoho Puvi;
+
+  .nav-link {
+    margin-right: 5px;
   }
-  
-  .dataeazeIcon {
-    background: url("../../assets/banereazeIcon.jpg");
+
+  .demo-button {
+    width: 100px;
+    height: 35px;
+    font-size: 14px;
   }
-  
-  @media (max-width: 768px) {
-    .navbar {
-      padding: 10px 15px;
-      justify-content: center;
-    }
-  
-    .nav-link {
-      margin-right: 10px;
-    }
-  
-    .demo-button {
-      width: 120px;
-      height: 40px;
-      font-size: 16px;
-    }
-  }
-  
-  @media (max-width: 480px) {
-    .navbar {
-      padding: 10px;
-    }
-  
-    .nav-link {
-      margin-right: 5px;
-    }
-  
-    .demo-button {
-      width: 100px;
-      height: 35px;
-      font-size: 14px;
-    }
-  }
-  
+}
