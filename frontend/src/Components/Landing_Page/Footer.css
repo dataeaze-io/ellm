@@ -5,13 +5,28 @@
     justify-content: space-between;
     align-items: center;
     font-family: Zoho Puvi;
+    position: fixed;
+    z-index: 2;
+    left: 0;
+    bottom: 0;
+    right: 0;
   }
-  
+  .bottom-left-image {
+    width: 70px; 
+    height: 16px; 
+    opacity: 1;
+    margin-left: 5px;
+    margin-bottom: -4px;
+    
+    }
   .left-content {
     font-size: 14px;
     color: #000;
   }
-  
+ .aws{
+  height: 36px;
+  width: 110px;
+}
   .right-content {
     font-size: 14px;
     color: #000;
