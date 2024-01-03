@@ -3,4 +3,6 @@ Include/
 Scripts/
 Lib/
 tmp/
+flask_session/
 responses.txt
+nohup.out
