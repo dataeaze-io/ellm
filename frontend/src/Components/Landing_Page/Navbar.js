@@ -16,22 +16,22 @@ function NavbarComponent() {
 
   return (
     <nav className="navbar">
-      <img
-        src={logoImage}
-        alt="Logo"
-        style={{
-          width: "auto",
-          height: "auto",
-          position: "absolute",
-          left: "2%",
-        }}
-      />
+      <div
+  style={{
+    position: "absolute",
+    left: "2%",
+    fontSize: "50px",
+    fontWeight: "bold",
+  }}
+>
+  <span style={{ color: "#4FC2C9" }}>Compli</span>e<span style={{ color: "#000" }}>aze</span>
+</div>
       <div className="nav-name">
         <div className="nav-link" onClick={() => scrollToSection("home")}>
           Home
         </div>
         <div className="nav-link" onClick={() => scrollToSection("feature")}>
-          Feature
+          Features
         </div>
         <div className="nav-link" onClick={() => scrollToSection("pricing")}>
           Pricing
