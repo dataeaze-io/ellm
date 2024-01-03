@@ -60,7 +60,7 @@ const ChatUI = () => {
 
   const placeholderText = (
     <div>
-      Hi, I am BankerEaze 🤖. These are some commands that you can use to control how I should respond to you.<br /><br />
+      Hi, I am Complieaze 🤖. These are some commands that you can use to control how I should respond to you.<br /><br />
 
       <strong>Switching the modes</strong><br />
       Following are the commands you can use to switch the modes:<br />
@@ -746,7 +746,8 @@ const ChatUI = () => {
               title: `${doc.ReferredSubject} - Date: ${doc.date}`,
               shape: 'box',
               group: groupId,
-              size: 60
+              margin:20,
+              fixedsize:true,
             });
 
             let edge = {
@@ -773,18 +774,18 @@ const ChatUI = () => {
       const options = {
         groups: {
           group1: {
-            color: { background: '#c74a50', border: 'black' },
+            color: { background: '#ef898e', border: 'black' },
           },
           group2: {
-            color: { background: '#36d160', border: 'black' },
+            color: { background: '#80f5a0', border: 'black' },
           },
           group3: {
-            color: { background: '#4c4ac7', border: 'black' }
+            color: { background: '#8ed8f3', border: 'black' }
           }
         },
         nodes: {
           font: {
-            color: '#ffffff'
+            color: 'black'
           },
           size: 40,
           borderWidth: 2,
@@ -1324,7 +1325,7 @@ const ChatUI = () => {
         />
       )}
       <div className="logo" >
-        Banker Eaze
+      <span style={{ color: "#4FC2C9" }}>Compli</span><span style={{ color: "#000" }}>eaze</span>
       </div>
       <h2 className="titlee">Regulatory compliance assistant</h2>
 
@@ -1520,6 +1521,13 @@ const ChatUI = () => {
           </button>
         </div>
       </div>
+      <div className="bottom-left-secton">
+  {/* <p className="bottom-left-text">Powered By</p> */}
+  <a href="https://aws.amazon.com/what-is-cloud-computing" target="_blank" rel="noopener noreferrer">
+    <img src="https://d0.awsstatic.com/logos/powered-by-aws.png" alt="Powered by AWS Cloud Computing" className="bottom-left-imge" />
+  </a>
+  
+</div>
     </div>
   );
 };

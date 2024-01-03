@@ -135,7 +135,7 @@
   /* background-color: #252424; */
   padding: 16px;
   /* border-right: 1px solid #ccc; */
-  border-radius: 16px;
+  border-radius: 6px;
   display: flex;
   flex-direction: column;
   margin-top: 70px;
@@ -172,7 +172,7 @@
   text-align: left;
   font:  normal normal bold 21px/27px "Red Hat Display",sans-serif;
   letter-spacing: 0px;
-  color: #1B88E6;
+  color: #4FC2C9;
   opacity: 1;
 }
 
@@ -295,7 +295,7 @@ width: 50%;
   height: 41px; 
   color: white;
   /* background: transparent linear-gradient(270deg, var(--unnamed-color-1b88e6) 0%, #1778CB 100%) 0% 0% no-repeat padding-box; */
-  background: transparent linear-gradient(270deg, #1B88E6 0%, #1778CB 100%) 0% 0% no-repeat padding-box;
+  background:#4FC2C9;
   border-radius: 6px;
   opacity: 1; 
   border: none;
@@ -309,7 +309,7 @@ width: 50%;
   left: 1180px; */
    width: 106px;
   height: 41px;
- color: #1B88E6;
+ color:#4FC2C9;
  opacity: 1; 
  background-color: transparent;
  border: none;
@@ -429,7 +429,7 @@ width: 50%;
   /* background-color: #3b3939; */
   color: #fff;
   border: 1px solid #777c83;
-  border-radius: 16px;
+  border-radius: 6px;
   margin-top: 70px;
   margin-bottom: 50px;
   margin-left: 60px;
@@ -446,13 +446,13 @@ width: 50%;
 .chat-messages {
   flex-grow: 1;
   margin-top: 10px;
-  /* padding: 16px; */
+  padding: 10px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   overflow-x: hidden;
-  width: 100%;
+  width: 95%;
 }
 
 .message {
@@ -533,7 +533,21 @@ opacity: 1;
 margin-right: 10px;
 margin-bottom: auto;
 }
-
+.bottom-left-secton{
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  display: flex;
+align-items: center; 
+margin-right: 80px;
+}
+.bottom-left-imge {
+  width: 90px; 
+  height: 36px; 
+  opacity: 1;
+  margin-top: 3px;
+  
+  }
 
 .user-icon img {
 width: 24px;
@@ -716,7 +730,7 @@ object-fit: cover;
   font-size: 15px; 
   color: #5e5a5a; 
   margin-left: 15px;
-  margin-top: -20px;
+  margin-top: -15px;
   
 }
 
@@ -741,7 +755,7 @@ object-fit: cover;
 
 .send-button {
   background: var(--unnamed-color-1b88e6) 0% 0% no-repeat padding-box;
-  background: #1B88E6 0% 0% no-repeat padding-box;
+  background: #4FC2C9;
   color: rgb(24, 23, 23);
   border: none;
   padding: 0;
@@ -891,7 +905,7 @@ object-fit: cover;
 .user-profile-button {
   width: 40px;
   height: 40px;
-  background:#1B88E6;
+  background:#4FC2C9;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -1290,8 +1304,8 @@ th, td {
       
       width: 90px;
       height: 30px; 
-      background: transparent linear-gradient(270deg, var(--unnamed-color-1b88e6) 0%, #1778CB 100%) 0% 0% no-repeat padding-box;
-      background: transparent linear-gradient(270deg, #1B88E6 0%, #1778CB 100%) 0% 0% no-repeat padding-box;
+      /* background: transparent linear-gradient(270deg, var(--unnamed-color-1b88e6) 0%, #1778CB 100%) 0% 0% no-repeat padding-box; */
+      background: #4FC2C9;
       border-radius: 6px;
       opacity: 1; 
       border: none;
