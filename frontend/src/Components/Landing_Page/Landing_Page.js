@@ -3,9 +3,9 @@ import NavbarComponent from "./Navbar";
 import "./Landing_Page.css";
 import overloadImage from "../../assets/overloadImage.jpg";
 import largeUnstructured from "../../assets/largeUnstructured.jpg";
-import assistant from "../../assets/assistant.png";
-import consultant from "../../assets/consultant.png";
-import analyst from "../../assets/analyst.png"
+import assistant from "../../assets/assistant.svg";
+import consultant from "../../assets/consultant.svg";
+import analyst from "../../assets/analyst.svg"
 import detection from "../../assets/ml1.png";
 import telecom from "../../assets/ml2.png";
 import security from "../../assets/ml3.png";
@@ -20,30 +20,48 @@ import Footer from "./Footer";
 import domainExpertsImage from "../../assets/domainExperts.svg";
 import endAutomationImage from "../../assets/endAutomation.svg";
 import genaiInitativesImage from "../../assets/genaiInitatives.svg";
+import { useMediaQuery } from "react-responsive";
+import MobileLandingPage from "./MobileLanding_Page";
 
+  
 function App() {
   const [activeCard, setActiveCard] = useState(1);
+  const isMobile = useMediaQuery({ maxWidth: 767 });
   const cardData = [
     {
       id: 1,
-      title: "Domain Experts",
+      title: "Deep Learning Powered Intrusion Detection",
       content:
-        "Team with experience of building Modern AI solutions across industries. dataeaze is making it easy to work with data for its client since last 8 years. Has built data platforms across cloud platforms (aws, gcp, azure, on prem), with large volume of data.",
-      image: domainExpertsImage,
+        "Detecting events like intrusions with computer vision and deep learning applied to fiber optics signals.",
+      image: detection,
     },
     {
       id: 2,
-      title: "End to End Automation",
+      title: "Machine Learning for Telecom",
       content:
-        "Team who have helped multiple large corporates with end to end data automation. Has built modern data platforms across domains telecom, adtech, fintech, healthcare, edutech etc.",
-      image: endAutomationImage,
+        "Detecting events like intrusions with computer vision and deep learning applied to fiber optics signals.",
+      image: telecom,
     },
     {
       id: 3,
-      title: "GenAI Initiatives Across Domains",
+      title: "Computer Vision for security of personnel",
       content:
-        "Team working on multiple GenAI initiatives across domains. Has built data platforms across cloud platforms (aws, gcp, azure, on prem), with large volume of data",
-      image: genaiInitativesImage,
+        "AI on edge solution for security with person reidentification, multi camera tracking, real time alerting on security incidents.",
+      image: security,
+    },
+    {
+      id: 4,
+      title: "Computer Vision for worker safety",
+      content:
+        "Computer vision based application tailored for industrial safety - monitoring danger zones, security compliance, alerting on accident prone objects like forklifts.",
+      image: safety,
+    },
+    {
+      id: 5,
+      title: "Deep Learning for geospatial imagery",
+      content:
+        "Deep learning for geo-spatial data for applications like accident risk prediction, encroachment detection using geo-spatial data.",
+      image: geospatial,
     },
   ];
   const videoRef = useRef(null);
@@ -86,6 +104,10 @@ function App() {
 
   return (
     <div className="app">
+    {isMobile ? (
+      <MobileLandingPage />
+    ) : (
+      <>
       <NavbarComponent />
       <section id="home" className="home-section">
         <h1 className="homeText">
@@ -259,6 +281,41 @@ function App() {
         </div>
         <div className="col-12 singleCardContainer" style={{}}>
           <div className="cardWrapper">
+            <div className="col-4">
+              <img src={assistant} alt="Logo" />
+              <h1>Assistant</h1>
+              <span className="cardText">
+                As a knowledge-assistant helps find information needed from a
+                database of regulatory documents like acts, rules, regulations,
+                master circulars, circular and notifications. The interface is
+                chat based and the answers are supported by references.
+              </span>
+            </div>
+            <div className="col-4">
+              <img src={consultant} alt="Logo" />
+              <h1>Consultant</h1>
+              <span className="cardText">
+                The AI assists with, Alerts on impactful regulatory changes,
+                Enlist the actions to be taken along with deadlines, Explain the
+                regulatory change in the notification, Build a knowledge graph
+                of the ever-changing rules to enable querying for applicability,
+                impact, timelines of the rules
+              </span>
+            </div>
+            <div className="col-4">
+              <img src={analyst} alt="Logo" />
+              <h1>Analyst</h1>
+              <span className="cardText">
+                Help analyze the numbers periodically published by regulatory
+                bodies like NAVs, indexes etc in a natural language interface.
+                The system can generate plots and human readable summaries in
+                addition to tabular output.
+              </span>
+            </div>
+          </div>
+        </div>
+        {/* <div className="col-12 singleCardContainer" style={{}}>
+          <div className="cardWrapper">
             <div className="custom-cardd">
               <img src={assistant} alt="Logo" />
               <h1>Assistant</h1>
@@ -288,7 +345,7 @@ function App() {
               </span>
             </div>
           </div>
-        </div>
+        </div> */}
         <div className="col-12 backgroundCurve">
           <div className="nextText">
             <span>Ready to take the next step?</span>
@@ -463,7 +520,39 @@ function App() {
           <span>Complieaze is built by AI/ML experts empowering industry since 2015</span>
          
         </div>
-        <div className=" singleCardContainer" style={{}}>
+        <div class=" contentWrapper">
+          <div className="card-container">
+            {cardData.map((card) => (
+              <div
+                key={card.id}
+                className={`feature-card ${
+                  card.id === activeCard ? "active" : ""
+                }`}
+                onClick={() => handleCardClick(card.id)}
+              >
+                <div className="card-content ">
+                  <h2>{card.title}</h2>
+                  {card.id === activeCard && <p>{card.content}</p>}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="card-image ">
+            {cardData.map((card) => (
+              <div
+                key={card.id}
+                className={`feature-card-image ${
+                  card.id === activeCard ? "active" : ""
+                }`}
+              >
+                {card.id === activeCard && (
+                  <img src={card.image} alt={card.title} />
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+        {/* <div className=" singleCardContainerr" style={{}}>
         <div className="cardWrapperr">
             <div className="custom-card">
               <img src={detection} alt="Logo" />
@@ -501,7 +590,7 @@ function App() {
               </span>
             </div>
           </div>
-          </div>
+          </div> */}
       <section id="pricing" className="pricing-section">
         <div className="col-12 pricingBackgroundcurve">
           <div style={{ paddingTop: "100px" }}>
@@ -577,15 +666,17 @@ function App() {
             fontWeight: "bold",
             fontFamily: "Zoho Puvi",
             marginTop: "4%",
+            marginBottom:"-25px"
           }}
         >
-          <span>Get complieaze demo</span>
+          <span style={{marginBottom:'10px'}}>Get complieaze demo</span>
           <br />
           <div
             style={{
               fontSize: "14px",
               fontFamily: "Zoho Puvi",
               fontWeight: "lighter",
+              marginTop: "15px",
             }}
           >
             <span>
@@ -627,7 +718,7 @@ function App() {
             <div className="submit-text">
               <input type="checkbox" id="agree" name="agree" required />
               By clicking submit you agree to our
-              <span style={{ color: "#4FC2C9" }}>Privacy Policy.</span>
+              <span style={{ color: "#4FC2C9" }}> Privacy Policy.</span>
             </div>
             <button type="submit" className="submit-button">
               Contact Now
@@ -636,7 +727,10 @@ function App() {
         </div>
       </section>
       <Footer />
+      </>
+    )}
     </div>
+    
   );
 }
 function handleDemoButtonClick() {}

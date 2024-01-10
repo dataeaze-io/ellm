@@ -126,8 +126,21 @@
   flex-direction: row;
   margin-top: 5%;
 }
+.singleCardContainerr {
+  font-family: Zoho Puvi;
+  display: flex;
+  justify-content: space-around;
+  margin-top: 5%;
+  padding: 0 10%;
+  flex-direction: row;
+  margin-top: 5%;
+}
 
 .singleCardContainer img {
+  height: 35px;
+  width: 35px;
+}
+.singleCardContainerr img {
   height: 150px;
   width: 150px;
 }
@@ -138,7 +151,7 @@
 .cardWrapper {
   box-shadow: 0px 10px 40px #31394629;
   padding: 28px;
-  text-align: center;
+  /* text-align: center; */
   display: flex;
   flex-direction: row;
   border-radius: 6px;
@@ -227,8 +240,8 @@
   justify-content: space-between;
   flex-direction: column;
   align-items: center;
-  margin-top: 4%;
-  margin-left: 33%;
+  margin-top: 7%;
+  margin-left: 43%;
 }
 
 .contentWrapper {
@@ -281,13 +294,15 @@
 }
 
 .card-image {
-  left: 22%;
+  margin-top: 7%;
+  left: 15%;
   /* bottom: -315%; */
   position: absolute;
 }
 
 .card-image img {
-  width: 60%;
+  width: 600px;
+  height: 350px;
 }
 
 .card-content {
@@ -473,7 +488,7 @@ textarea {
 }
 
 .flip-card img {
-  width: 100%;
+  width: 50%;
   max-height: 150px;
   object-fit: cover;
 }
@@ -481,11 +496,15 @@ textarea {
 .flip-card h3 {
   margin-top: 25px;
   text-align: center;
+  font-family: "Zoho Puvi";
+  font-size: 28px;
 }
 
 .flip-card p {
   text-align: center;
   font-size: 25px;
+  padding: 10px;
+  font-family: "Zoho Puvi";
 }
 
 body::-webkit-scrollbar {
@@ -503,9 +522,13 @@ body::-webkit-scrollbar-thumb {
   top: 2px;
   right: -1px;
 }
-@media only screen and (min-width: 992px) {
+@media  screen and (min-width: 992px) and (max-width:1200px) {
   .card-image {
     left: 11%;
+  }
+  .card-image img {
+    width: 400px;
+    height: 300px;
   }
   .card-container {
     margin-left: 49%;
@@ -535,19 +558,40 @@ body::-webkit-scrollbar-thumb {
 }
 
 /* Larger than large desktop */
-@media only screen and (min-width: 1200px) {
-  .custom-card{
+@media  screen and (min-width: 1201px) and (max-width:1439px){
+  /* .custom-card{
     margin: 5px;
     padding: 6px;
+  } */
+  .card-image {
+    left: 7%;
   }
+  .card-container {
+    /* margin-top: 2%; */
+    margin-left: 58%;
+  }
+.demo-buttonApp{
+  top:185px;
+}
 }
 
 /* Larger than extra-large desktop */
-@media only screen and (min-width: 1440px) {
+@media screen and (min-width: 1440px) and (max-width: 1640px) {
   
   .card-image {
-    left: 23%;
+    left: 10%;
   }
+  .home-section{
+    background: transparent url("../../assets/homeBackground.jpg") 100% 116% no-repeat
+    padding-box; 
+  }
+  .demo-buttonApp{
+    top: 187px;
+  }
+}
+@media only screen and (min-width: 1440px) {
+  
+  
   .home-section{
     background: transparent url("../../assets/homeBackground.jpg") 100% 116% no-repeat
     padding-box; 
@@ -568,11 +612,11 @@ body::-webkit-scrollbar-thumb {
   margin-top: 11%
 }
   .card-container {
-    margin-top: 2%;
-    margin-left: 23%;
+    /* margin-top: 2%; */
+    margin-left: 27%;
   }
   .card-image {
-    left: 32%;
+    left: 25%;
   }
   .backgroundCurve{
     margin-top: -7%;
@@ -580,4 +624,5 @@ body::-webkit-scrollbar-thumb {
   .pricing-cards{
     margin-top: -7%
   }
+  
 }
