@@ -38,6 +38,7 @@
   background-color: #fff8dc; /* Light yellow background color */
   border: 1px solid #ffd700; /* Border color */
   padding: 10px; /* Adjust padding as needed */
+  font-family:'Roboto',!important;
 }
 
 
@@ -447,12 +448,15 @@ width: 50%;
   flex-grow: 1;
   margin-top: 10px;
   padding: 10px;
-  overflow-y: auto;
+  overflow-y: hidden;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   overflow-x: hidden;
-  width: 95%;
+  width: 97%;
+}
+.chat-messages:hover{
+  overflow-y: auto;
 }
 
 .message {
@@ -514,7 +518,7 @@ width: 50%;
   margin-right: 10px; 
 }
 .user-text {
-  max-width: 90%; 
+  max-width: 120%; 
   font-weight: bold; 
   /* white-space: nowrap;  */
   overflow: hidden; 
@@ -1172,7 +1176,7 @@ input:checked + .slider:before {
 }
 
 .chat-history::-webkit-scrollbar {
-  width: 5px;
+  width: 10px;
 }
 
 .chat-history::-webkit-scrollbar-thumb {
@@ -1515,7 +1519,7 @@ th, td {
 }
 
 ::-webkit-scrollbar {
-  width: 5px;
+  width: 10px;
   height: 5px;
 }
 
