@@ -118,6 +118,7 @@ const ChatUI = () => {
       const userMessage = { text: inputText, isUser: true };
 
       setMessages([...messages, userMessage]);
+      setInputText('');
       const response = await fetch('/get_response', {
         method: 'POST',
         headers: {
@@ -578,7 +579,7 @@ const ChatUI = () => {
           }
         }
 
-        setInputText('');
+        // setInputText('');
         scrollToBottom();
       }
     };
@@ -785,7 +786,8 @@ const ChatUI = () => {
         },
         nodes: {
           font: {
-            color: 'black'
+            color: 'black',
+            face:'Roboto',
           },
           size: 40,
           borderWidth: 2,
@@ -801,6 +803,10 @@ const ChatUI = () => {
             color: '#848484',
             highlight: '#848484',
             hover: '#848484',
+          },
+          font: {
+            
+            face:'Roboto',
           },
           arrows: {
             to: { enabled: true, scaleFactor: 1, type: 'arrow' }
