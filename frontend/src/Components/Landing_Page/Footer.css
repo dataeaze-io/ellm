@@ -15,6 +15,7 @@
     width: 70px; 
     height: 16px; 
     opacity: 1;
+    cursor: pointer;
     margin-left: 5px;
     margin-bottom: -4px;
     
@@ -36,4 +37,18 @@
       margin: 0 10px;
     }
   }
-  
+ 
+@media (max-width: 768px) {
+  .footer {
+    position: absolute;
+    bottom: 0;
+    top: 766%;
+    flex-direction: column;
+  }
+
+  .left-content,
+  .right-content {
+    text-align: center;
+    text-wrap: balance;
+  }
+}

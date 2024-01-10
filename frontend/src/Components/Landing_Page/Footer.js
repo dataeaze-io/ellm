@@ -1,12 +1,14 @@
 import React from "react";
-import "./Footer.css"; // Import your CSS file for styling
+import "./Footer.css"; 
 
 function Footer() {
   return (
     <footer className="footer">
       <div className="left-content">
         ©2023 complieaze, All rights reserved. A data product by 
+        <a href="https://www.dataeaze.io/" target="_blank" rel="noopener noreferrer">
         <img src="dataease-logo.png" alt="Product Image" className="bottom-left-image" />
+        </a>
       </div>
       
       <a href="https://aws.amazon.com/what-is-cloud-computing" target="_blank" rel="noopener noreferrer">
