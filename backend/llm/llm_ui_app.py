@@ -657,10 +657,6 @@ def logout():
         username= ConversationHandler.session['profile']['email']
         current_date = datetime.now()
         access_token = ConversationHandler.session.get("token", {}).get("access_token")
-    try:
-        username= ConversationHandler.session['profile']['email']
-        current_date = datetime.now()
-        access_token = ConversationHandler.session.get("token", {}).get("access_token")
 
         # Revoke the access token if available
         if access_token:
@@ -683,6 +679,7 @@ def logout():
         ConversationHandler.session.clear()
         print("Session is cleared")
         return redirect(url_for('index'))
+    
     except Exception as e:
         # Log the error using record_audit_event
         username = ConversationHandler.session.get('profile', {}).get('email', 'Unknown')
@@ -701,43 +698,4 @@ def logout():
 
         # Handle the exception or redirect to an error page
         return f"Error: {str(e)}"
-        # Revoke the access token if available
-        if access_token:
-            # Send a revocation request to Google
-            revoke_endpoint = "https://accounts.google.com/o/oauth2/revoke"
-            params = {'token': access_token}
-            requests.get(revoke_endpoint, params=params)
-        # ConversationHandler.session.permanent = False 
-        # Call the record_audit_event function for user logout
-        audit.record_audit_event(
-            user_id=username,
-            action="Logout",
-            action_ts=current_date,
-            action_status="success",
-            action_error=None,
-            action_details="User Logged out",
-            creation_ts=current_date,
-            update_ts=current_date
-        )
-        ConversationHandler.session.clear()
-        print("Session is cleared")
-        return redirect(url_for('index'))
-    except Exception as e:
-        # Log the error using record_audit_event
-        username = ConversationHandler.session.get('profile', {}).get('email', 'Unknown')
-        current_date = datetime.now()
-
-        audit.record_audit_event(
-            user_id=username,
-            action="Logout",
-            action_ts=current_date,
-            action_status="error",
-            action_error=str(e),
-            action_details="User logout failed",
-            creation_ts=current_date,
-            update_ts=current_date
-        )
-
-        # Handle the exception or redirect to an error page
-        return f"Error: {str(e)}"
-
+      
