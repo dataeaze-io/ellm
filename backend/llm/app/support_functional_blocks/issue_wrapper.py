@@ -77,9 +77,9 @@ class Issuewrapper:
             result_dict = {
                 'Reporter': result[0],
                 'url': result[1],
-                'created_at': result[2],
+                'created_at': str(result[2]),
                 'state': result[3],
-                'closed_at': 'not_closed' if result[4] is None else result[4],
+                'closed_at': 'not_closed' if result[4] is None else str(result[4]),
                 'Title':result[5],
                 'Ticket_id': result[6]
             }
@@ -118,10 +118,10 @@ class Issuewrapper:
     
     def ticket_reference_docs(self, file_name):
         short_summary = self.get_short_brief_summary(file_name)
-        print('7777777777777777777777777777777777777777777777777777777777777777777777777777777')
-        print(short_summary[0])
+
         response=self.issue_rag_response(short_summary[0], prompt.Similarticket_Prompt_Reference_Documents)
         return response
+        # return response
 
                 
 

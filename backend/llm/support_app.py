@@ -445,7 +445,7 @@ def get_reference_document_chat():
     print(question)
 
     ans=issue_w.issue_rag_response(str(question))
-    # print(ans)
+    print(ans)
     return ans
 
 

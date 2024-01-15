@@ -2,6 +2,8 @@ from app.core.rag_manager import RAGManager
 import app.config.config as cfg
 import os
 import fitz
+import shutil
+
 import math
 class RAGResponseHandler:
 
@@ -37,24 +39,26 @@ class RAGResponseHandler:
         print(pdf_path)
         print('&&&&&&&&&&&&&&', save_path)
         print(page_number)
-        if os.path.exists(save_path):
-            print("In save PATH!!!!!!!!!")
-            doc = fitz.open(save_path)
-            page = doc[page_number]
-            text_instances = page.search_for(text)
-            for inst in text_instances:
-                highlight = page.add_highlight_annot(inst)
-                highlight.update()
-            doc.save(save_path, incremental=True, encryption=fitz.PDF_ENCRYPT_KEEP)
-        else:
-            print("Save path not exsts")
-            doc = fitz.open(pdf_path)
-            page = doc[page_number]
-            text_instances = page.search_for(text)
-            for inst in text_instances:
-                highlight = page.add_highlight_annot(inst)
-                highlight.update()
-            doc.save(save_path, garbage=4, deflate=True, clean=True)
+        shutil.copy2(pdf_path, save_path)
+        os.chmod(save_path, 0o644)
+        # if os.path.exists(save_path):
+        #     print("In save PATH!!!!!!!!!")
+        #     doc = fitz.open(save_path)
+        #     page = doc[page_number]
+        #     text_instances = page.search_for(text)
+        #     for inst in text_instances:
+        #         highlight = page.add_highlight_annot(inst)
+        #         highlight.update()
+        #     doc.save(save_path, incremental=True, encryption=fitz.PDF_ENCRYPT_KEEP)
+        # else:
+        #     print("Save path not exsts")
+        #     doc = fitz.open(pdf_path)
+        #     page = doc[page_number]
+        #     text_instances = page.search_for(text)
+        #     for inst in text_instances:
+        #         highlight = page.add_highlight_annot(inst)
+        #         highlight.update()
+        #     doc.save(save_path, garbage=4, deflate=True, clean=True)
 
         pdf_url = f"http://localhost:80/test/{pdf_path.split('/')[-1]}#page={page_number+1}"
         return pdf_url

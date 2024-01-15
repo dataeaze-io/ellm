@@ -6,7 +6,7 @@ from app.functional_blocks.conversation_handler import ConversationHandler
 from app.core.vector_creator import VectorCreator
 from app.authentication.google_auth import GoogleAuth
 # from app.non_functional_block.chat_history.llm_core_chat_history_manager_wrapper import llm_core_chat_history_manager_wrapper
-from app.functional_blocks.prompt_wrapper import PromptWrapper
+from app.compliance_functional_blocks.compliance_wrapper import ComplianceWrapper
 from app.non_functional_block.chat_history.llm_core_chat_history_manager_wrapper import ChatHistoryWrapper
 from app.non_functional_block.user_management.user_management_wrapper import UserManagementWrapper
 from datetime import datetime
@@ -14,7 +14,7 @@ from datetime import datetime
 # vc = VectorCreator()
 # db = VectorDBHandler(vc.emb_model)
 
-pr = PromptWrapper()
+pr = ComplianceWrapper()
 from flask import Flask, redirect, url_for, session, jsonify, request
 import requests
 
