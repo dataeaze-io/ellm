@@ -11,6 +11,8 @@ import app.config.config as cfg
 from app.core.rag_manager import RAGManager
 from app.functional_blocks.prompt_manager import PromptManager
 
+from flask import session
+
 
 class ConversationHandler:
     session = {}
@@ -38,7 +40,7 @@ class ConversationHandler:
     def process_prompt(cls, user_input, db, gen_llm, prompt=None):
         if user_input[0] == '/':
             if user_input == '/checklist':
-                return PromptManager.mode_checklist(ConversationHandler.session['history'], gen_llm)
+                return RAGManager.mode_checklist(ConversationHandler.session['history'], gen_llm)
             elif user_input == '/chat':
                 ConversationHandler.session['mode'] = 'chat'
                 return 'You are in Chat mode.'
@@ -94,7 +96,7 @@ class ConversationHandler:
             # if 'document' in ConversationHandler.session.keys():
             #     assistant_response = PromptManager.mode_chat(user_input, ConversationHandler.session['history'], cfg.S3_TEMP_FILES+'/'+ConversationHandler.session['document'])
             # else:
-            assistant_response = PromptManager.mode_chat(user_input, ConversationHandler.session['history'], db,gen_llm)
+            assistant_response = RAGManager.mode_chat(user_input, ConversationHandler.session['history'], db,gen_llm)
             ConversationHandler.update_history((user_input, assistant_response))
         return assistant_response
 

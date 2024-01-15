@@ -25,10 +25,13 @@ DB_PARAM = {
     "port": 5432,}
 
 VECTOR_DB =  '/home/user/LLM/dz/compliance_db'#'/home/user/LLM/dz/faiss_index_12000'#'/home/user/LLM/dz/db'
-VECTOR_DB_ACC =  '/home/user/LLM/dz/test_db'
-VECTOR_DB_CRE =  '/home/user/LLM/dz/test_db'
-VECTOR_DB_ALM =  '/home/user/LLM/dz/test_db'
+VECTOR_DB_ACC =  '/home/user/LLM/dz/compliance_db'
+VECTOR_DB_CRE =  '/home/user/LLM/dz/compliance_db'
+VECTOR_DB_ALM =  '/home/user/LLM/dz/compliance_db'
 RFP_DB = '/home/user/LLM/dz/rfp_test_db'
 S3_MOUNT = '/home/user/LLM/dz/support_mount'
 SAVE_PATH = '/home/user/LLM/www/html/test'
 ARCHIVE_FOLDER_NAME = 'compliance_archive'
+
+MODEL_API = "ChatOpenAI"
+ORG_ID = "org-EF2WIoQvY7Pt3k0ejIZzUQCS"

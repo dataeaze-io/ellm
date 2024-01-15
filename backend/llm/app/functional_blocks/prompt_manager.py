@@ -41,34 +41,31 @@ class PromptManager:
     #     response = RAGManager.generate_response(text, question)
     #     return response,citation[1], citation[2], citation[3], citation[4]
     
-    @classmethod
-    def mode_checklist(cls, history,gen_llm, *args, **kwargs):
-        llm = gen_llm.llm #LLMGenerator.initialise_generator()
-        prompt = PromptTemplate(template=CHECKLIST_TEMPLATE, input_variables=["text"])
-        llm_chain = LLMChain(prompt=prompt, llm=llm)
-        try:
-            res = llm_chain.predict(text=history[-1][1])
-            return res
-        except Exception as e: 
-            print(e)
-            return "Sorry you have nothing to convert to checklist"
+    # @classmethod
+    # def mode_checklist(cls, history,gen_llm, *args, **kwargs):
+    #     llm = gen_llm.llm #LLMGenerator.initialise_generator()
+    #     prompt = PromptTemplate(template=CHECKLIST_TEMPLATE, input_variables=["text"])
+    #     llm_chain = LLMChain(prompt=prompt, llm=llm)
+    #     try:
+    #         res = llm_chain.predict(text=history[-1][1])
+    #         return res
+    #     except Exception as e: 
+    #         print(e)
+    #         return "Sorry you have nothing to convert to checklist"
         
-    @classmethod
-    def mode_chat(cls, user_input, history, db,gen_llm, documents=None):
-        llm = gen_llm.llm #LLMGenerator.initialise_generator()
-        # if documents == None:
-        #     db = FAISS.load_local(cfg.VECTOR_DB, emb_model)
-        # else:
-        #     db = RAGManager.get_doc_db(documents)
-        qa = ConversationalRetrievalChain.from_llm(
-            llm, db.as_retriever(
-                search_kwargs={"k": 5}, return_source_documents=True
-            ),
-        )
-        result = qa({"question": user_input, "chat_history": history})
-        print(history)
-        # history.append((user_input, result["answer"]))
-        return result["answer"]
+    # @classmethod
+    # def mode_chat(cls, user_input, history, db,gen_llm, documents=None):
+    #     llm = gen_llm.llm 
+
+    #     qa = ConversationalRetrievalChain.from_llm(
+    #         llm, db.as_retriever(
+    #             search_kwargs={"k": 5}, return_source_documents=True
+    #         ),
+    #     )
+    #     result = qa({"question": user_input, "chat_history": history})
+    #     print(history)
+    #     # history.append((user_input, result["answer"]))
+    #     return result["answer"]
         
 
 

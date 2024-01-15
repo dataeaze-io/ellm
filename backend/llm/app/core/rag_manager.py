@@ -4,16 +4,15 @@ import os
 from langchain.vectorstores import FAISS
 from langchain import LLMChain
 from langchain.prompts.prompt import PromptTemplate
-import math
-#local import
-import app.config.config as cfg
-# from app.core.vector_creator import VectorCreator
-from app.core.vector_db_handler import VectorDBHandler
-from app.core.llm_generator import LLMGenerator
+
 from app.config.prompt import RAG_TEMPLATE, Action_resolution_extraction
-from app.config.prompt import RFP_PROMPT
-from app.config.prompt import Similarticket_Prompt_Reference_Documents
-from app.core.vector_creator import VectorCreator
+
+from langchain.prompts.prompt import PromptTemplate
+from app.config.prompt import CHECKLIST_TEMPLATE
+from langchain.chains import ConversationalRetrievalChain
+
+
+import app.config.config as cfg
 
 
 class RAGManager:
@@ -47,7 +46,34 @@ class RAGManager:
         llm = gen_llm.llm 
         llm_chain = LLMChain(llm=llm, prompt=PromptTemplate.from_template(prompt))  
         response=llm_chain(inputs={"context": context})
+        print(response['text'])
         return(response['text'])
+    
+    @classmethod
+    def mode_checklist(cls, history,gen_llm, *args, **kwargs):
+        llm = gen_llm.llm #LLMGenerator.initialise_generator()
+        prompt = PromptTemplate(template=CHECKLIST_TEMPLATE, input_variables=["text"])
+        llm_chain = LLMChain(prompt=prompt, llm=llm)
+        try:
+            res = llm_chain.predict(text=history[-1][1])
+            return res
+        except Exception as e: 
+            print(e)
+            return "Sorry you have nothing to convert to checklist"
+        
+    @classmethod
+    def mode_chat(cls, user_input, history, db,gen_llm, documents=None):
+        llm = gen_llm.llm 
+
+        qa = ConversationalRetrievalChain.from_llm(
+            llm, db.as_retriever(
+                search_kwargs={"k": 5}, return_source_documents=True
+            ),
+        )
+        result = qa({"question": user_input, "chat_history": history})
+        print(history)
+        return result["answer"]
+    
 
     
     # @classmethod

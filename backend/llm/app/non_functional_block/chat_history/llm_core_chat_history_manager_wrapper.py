@@ -1,18 +1,36 @@
 from app.non_functional_block.chat_history.llm_core_chat_history_manager_handler import ChatHistoryHandler
 import json
-from datetime import datetime,timezone
 
 class ChatHistoryWrapper    :
     def __init__(self):
         self.chat_handler = ChatHistoryHandler()
 
     def delete_chat(self, username,data):
+        """
+        Deletes a chat record along with associated questions and answers.
+
+        Parameters:
+        - username (str): The username associated with the chat.
+        - data (dict): Dictionary containing chatname and chatid.
+
+        Returns:
+        - dict: A success message and the deleted chat_id.
+        """
         chat_name = data.get("chatname")
         chat_id = data.get("chatid")
         # Call the delete_chat method from ChatHandler
         return self.chat_handler.delete_chat(chat_id, chat_name,username)
     
     def get_chats_for_user(self, username):
+        """
+        Retrieves a list of chats associated with a given username.
+
+        Parameters:
+        - username (str): The username for which chats are retrieved.
+
+        Returns:
+        - dict: A dictionary containing a list of chat names and IDs for the specified user.
+        """
         try:
             return self.chat_handler.get_chats_for_user(username)
         
@@ -21,6 +39,16 @@ class ChatHistoryWrapper    :
         
     
     def get_specific_chats(self, username, session):
+        """
+        Retrieves specific chat messages based on chat_id, chatname, and username.
+
+        Parameters:
+        - username (str): The username associated with the chat.
+        - session (dict): Dictionary containing chatname and chatid.
+
+        Returns:
+        - dict: A dictionary containing messages associated with the specified chat.
+        """
         try:
             chatname = session.get("chatname")
             chat_id = session.get("chatid")
@@ -31,6 +59,16 @@ class ChatHistoryWrapper    :
             return {"error": "Failed to process the request"}, 500
         
     def set_chatnames(self,session,data):
+        """
+        Sets chatname and chatid in the user's session.
+
+        Parameters:
+        - session (dict): The user's session.
+        - data (dict): Dictionary containing chatName and chatId.
+
+        Returns:
+        - dict: A success message.
+        """
         try:
             chat_name = data.get("chatName")
             chat_id = data.get("chatId")
@@ -45,12 +83,21 @@ class ChatHistoryWrapper    :
 
 
     def save_chat(self, username, data):
+        """
+        Saves a chat record or updates an existing one in the database.
+
+        Parameters:
+        - username (str): The username associated with the chat.
+        - data (dict): Dictionary containing chatId, messages, and chat details.
+
+        Returns:
+        - tuple: A tuple containing a response message and HTTP status code.
+        """
         try:
             chat_id = data.get("chatId")
-            print(chat_id,"-----------------")
+            # print(chat_id,"-----------------")
             # Call the save_chat method from ChatHandler
             chat = self.chat_handler.save_chat(chat_id, username)
-            question =""
             answer = ""
             question_list = []  # List to store questions
             answer_list = []
@@ -59,9 +106,7 @@ class ChatHistoryWrapper    :
             # print("chat : ",chat)
             if chat_id:
                 print("Updating existing chat.")
-                # Process and update chat messages
-                # existing_messages = json.loads(chat.chat)
-                # existing_messages = json.loads(chat[0][3]['chat'])
+               
                 existing_messages = json.loads(chat[0][3].get('chat'))
                 new_messages = data.get("messages",[]) # ---------------------------
                 
@@ -82,7 +127,7 @@ class ChatHistoryWrapper    :
                         for child in inner_html:
                             if isinstance(child, dict) and child.get("type") == "div":
                                 answer_text = child.get("props", {}).get("dangerouslySetInnerHTML", {}).get("__html", "")
-                                print("HTML Content:", answer_text)
+                                # print("HTML Content:", answer_text)
                                 if answer_text:
 
                                 # answer += f"{answer_text}"
@@ -90,8 +135,8 @@ class ChatHistoryWrapper    :
                                 is_answer_returned = True
                        
 
-                print("Question List:", question_list)
-                print("Answer List:", answer_list)
+                # print("Question List:", question_list)
+                # print("Answer List:", answer_list)
                 is_answer_returned = is_answer_returned
 
                 existing_messages["chat"] += new_messages["chat"]
@@ -119,7 +164,7 @@ class ChatHistoryWrapper    :
                 question_list = [
                     msg["text"] for msg in data["chat"] if msg.get("isUser") and isinstance(msg.get("text"), str)
                 ]
-                print("New chat record created with query_question:", question_list)
+                # print("New chat record created with query_question:", question_list)
 
                 answer_returned_list = [
                     message["text"]["props"]["children"][0]["props"]["dangerouslySetInnerHTML"]["__html"]
@@ -128,7 +173,7 @@ class ChatHistoryWrapper    :
                 ]
                 # answer = ";".join(answer_returned_list)
                 answer_list = answer_returned_list
-                print("answe...",answer_list)
+                # print("answe...",answer_list)
 
                 is_answer_returned = True if answer else False
 

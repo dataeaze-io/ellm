@@ -4,7 +4,7 @@ from app.core.state_db_manager import StateDBManager
 
 class BrowseDocuments:
     def __init__(self):
-        self.db_manager = StateDBManager('postgresql://postgres:password@13.233.7.133', 'githubissuedata')
+        self.db_manager = StateDBManager('postgresql://postgres:Test123@localhost', 'statedb')
 
 
     def list_view_search_documents(self, categories, sub_categories, search_string):
@@ -15,7 +15,7 @@ class BrowseDocuments:
 
             query = """
                 SELECT issue_id, issue_title, state, issue_url, created_at, closed_at
-                FROM browse_issue_data
+                FROM supporteaze_issue_details
             """
 
             if categories and any(category for category in categories if category):
@@ -50,7 +50,7 @@ class BrowseDocuments:
 
         query = """
             SELECT issue_id, issue_title, state, issue_url, created_at, closed_at
-            FROM browse_issue_data
+            FROM supporteaze_issue_details
         """
 
         if categories and any(category for category in categories if category):
