@@ -251,19 +251,10 @@ def get_chats_for_user():
     Returns:
     - JSON: List of chat names for the user.
     """
-def get_chats_for_user():
-    """
-    Endpoint to get chat names for a specific user.
-
-    Parameters:
-    - None
-
-    Returns:
-    - JSON: List of chat names for the user.
-    """
     username = ConversationHandler.session['profile']['email']
     return jsonify(chat_history.get_chats_for_user(username))
 
+@app.route("/get_messages", methods=["GET"])
 def get_specific_chats():
     """
     Endpoint to get specific chat messages for a user.
