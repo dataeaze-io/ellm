@@ -1,5 +1,6 @@
 from app.core.state_db_manager import StateDBManager
 from datetime import datetime
+import json
 
 
 check_user_query = "SELECT user_id FROM cfg_users WHERE user_name = '{username}';"
@@ -16,11 +17,24 @@ update_user_query = """UPDATE cfg_users SET firstname = '{firstname}', lastname 
 
 class UserManagementHandler:
     def __init__(self):
+        """
+        Initializes the UserManagementHandler with a StateDBManager instance.
+        """
         self.db_manager = StateDBManager('postgresql://postgres:postgresPass@35.192.113.126', 'bankereaze')
 
     def create_user(self, username, firstname, lastname, login_type):
-        # Check if username already exists
-        # check_query = f"SELECT user_id FROM cfg_users WHERE user_name = '{username}'"
+        """
+        Creates a new user in the system or returns the existing user ID if the user already exists.
+
+        Parameters:
+        - username (str): The username of the user.
+        - firstname (str): The first name of the user.
+        - lastname (str): The last name of the user.
+        - login_type (str): The type of login (e.g., Google).
+
+        Returns:
+        - int: The user ID of the newly created or existing user.
+        """
         check_query = check_user_query.format(username=username)
         existing_user = self.db_manager.execute_query(check_query)
         if existing_user:
@@ -30,10 +44,6 @@ class UserManagementHandler:
         creation_datetime = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
         print(creation_datetime)
 
-        # insert_query = f'''
-        #     INSERT INTO cfg_users (user_name, firstname, lastname, creation_ts, login_type)
-        #     VALUES ('{username}', '{firstname}', '{lastname}', '{creation_datetime}', '{login_type}')
-        # '''
         insert_query = insert_user_query.format(username=username,firstname=firstname,lastname=lastname,creation_datetime=creation_datetime,login_type=login_type)
         new_user_id = self.db_manager.execute_query(insert_query)
 
@@ -41,33 +51,67 @@ class UserManagementHandler:
         return new_user_id if new_user_id else None
 
     def get_users_list(self):
-        # query = 'SELECT user_name FROM cfg_users'
+        """
+        Retrieves a list of usernames from the system.
+
+        Parameters:
+        - None
+
+        Returns:
+        - list: A list of usernames.
+        """
         users_list = [row[0] for row in self.db_manager.execute_query(get_user_list_query)]
         print('users_list: ',users_list)
         return users_list
 
     def get_user_details(self, user_name):
-        # query = f'SELECT * FROM cfg_users WHERE user_id = {user_id}'
+        """
+        Retrieves details of a user by their username.
+
+        Parameters:
+        - user_name (str): The username of the user.
+
+        Returns:
+        - str: A JSON string containing user details.
+        """
         query = get_user_details_query.format(user_name=user_name)
         user_details = self.db_manager.execute_query(query)
-        print("user_details: ",user_details[0] if user_details else None)
-        return user_details[0] if user_details else None
-    
+        if user_details:
+            # Assuming the tuple structure is (id, email, first_name, last_name, platform, time)
+            id_, email, first_name, last_name, platform, time = user_details[0]
+            user_details_dict = {'id': id_, 
+                                'username': email, 
+                                'first_name': first_name, 
+                                'last_name': last_name, 
+                                'login_type': platform, 
+                                'datetime_field': str(time)}
 
+            print("user_details: ", user_details_dict)
+            return json.dumps(user_details_dict)
+        else:
+            print("user_details: None")
+            return None
         
     def upsert_user(self, username, firstname, lastname,login_type):
-        # Check if the user_id already exists
-        # check_query = f'SELECT user_id FROM cfg_users WHERE username = {username}'
+        """
+        Updates or inserts a user into the system.
+
+        Parameters:
+        - username (str): The username of the user.
+        - firstname (str): The first name of the user.
+        - lastname (str): The last name of the user.
+        - login_type (str): The type of login (e.g., Google).
+
+        Returns:
+        - None
+        """
         check_query = check_user_query.format(username=username)
         existing_user = self.db_manager.execute_query(check_query)
         print(existing_user)
 
         if existing_user:
             try:
-                # Update the existing user
-                # update_query = f"""UPDATE cfg_users SET firstname = '{firstname}', lastname = '{lastname}', user_name = '{user_name}', login_type = '{login_type}'
-                # WHERE user_id = {user_id}
-                # """
+                
                 update_query = update_user_query.format(firstname=firstname,lastname=lastname,username=username,user_id=existing_user)
                 affected_rows = self.db_manager.execute_query(update_query)  # <- Note the change here
                 print(affected_rows)
@@ -75,19 +119,6 @@ class UserManagementHandler:
                 self.db_manager.execute_query(update_query)
                 
             except Exception as e:
-                # Handle the case where the update query fails
                 print(f"Error updating user: {e}")
         else:
             self.create_user(username,firstname,lastname,login_type)
-
-
-
-
-# # # Example usage:
-# user_handler = UserManagementHandler()
-# # # user_id = user_handler.create_user('vaishnavi.Avhad', 'Vaishnavi', 'Avhad', 'Google')
-# # # user_id = user_handler.create_user('vaishnavi.avhad', 'vaishnavi', 'avhad', 'Google')
-
-# # users_list = user_handler.get_users_list()
-# # # user_details = user_handler.get_user_details(13)
-# # user_handler.upsert_user(10,'chittrangan.rathod', 'chittranjannnnnnn', 'rathodddddd','google')
