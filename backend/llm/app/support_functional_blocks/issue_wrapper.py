@@ -13,7 +13,7 @@ gen_llm = LLMGenerator()
 
 issue = IssueHandler('/home/user/LLM/dz/support_espressif_db')
 br = BrowseDocuments()
-state_db = StateDBManager('postgresql://postgres:Test123@localhost', 'statedb')
+state_db = StateDBManager('postgresql://postgres:pass@localhost', 'statedb')
 
 file_name_query = """
             SELECT file_name from supporteaze_issue_details
@@ -77,7 +77,7 @@ class Issuewrapper:
             result_dict = {
                 'Reporter': result[0],
                 'url': result[1],
-                'created_at': result[2],
+                'created_at': str(result[2]),
                 'state': result[3],
                 'closed_at': 'not_closed' if result[4] is None else result[4],
                 'Title':result[5],

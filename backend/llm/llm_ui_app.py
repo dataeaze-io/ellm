@@ -46,7 +46,7 @@ def allow_cors(response):
 
 app.after_request(allow_cors)
 
-oauth = GoogleAuth.authorization(app)
+google_oauth = GoogleAuth.authorization(app)
 chat = ConversationHandler()
 user_management = UserManagementWrapper()
 chat = ChatHistoryWrapper()
@@ -76,14 +76,14 @@ def get_response():
 
 @app.route("/authorize")
 def authorize():
-    google = oauth.create_client("google")  # create the google oauth client
+    google = google_oauth.create_client("google")  # create the google oauth client
     token = (
         google.authorize_access_token()
     )  # Access token from google (needed to get user info)
     resp = google.get("userinfo")  # userinfo contains stuff u specificed in the scrope
     user_info = resp.json()
-    user = oauth.google.userinfo() 
-    print(user_info)
+    user = google_oauth.google.userinfo() 
+    print(user)
     # uses openid endpoint to fetch user info
     # Here you use the profile/user data that you got and query your database find/register the user
     # and set ur own data in the session not the profile from google
@@ -102,7 +102,7 @@ def authorize():
     # session["authenticated"] = True
     # session["token"] = token
     # session.permanent = True  # make the session permanant so it keeps existing after broweser gets closed
-    return redirect(f"http://127.0.0.1:3000/chat")
+    return redirect(f"http://127.0.0.1:5000/chat")
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
@@ -114,9 +114,12 @@ def login():
     Returns:
          The redirection response to Google's OAuth 2.0 consent page.
     """
+
+    print("******************************************************8")
+
     app.config["SESSION_COOKIE_NAME"] = "google-login-session"
     app.config["SESSION_PERMANENT"] = True
-    google = oauth.create_client("google")  # create the google oauth client
+    google = google_oauth.create_client("google")  # create the google oauth client
     redirect_uri = url_for("authorize", _external=True)
     return google.authorize_redirect(redirect_uri)
 

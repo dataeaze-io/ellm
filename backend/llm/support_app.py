@@ -13,28 +13,41 @@ import io
 import os
 import json
 # from app.authentication.auth_decorator import login_required
-import datetime
+from datetime import datetime
 import requests
+from app.authentication.google_auth import GoogleAuth,MicrosoftAuth
+from app.non_functional_block.user_management.user_management_wrapper import UserManagementWrapper
+
 from app.support_functional_blocks.issue_wrapper import Issuewrapper
 from app.functional_blocks.conversation_handler import ConversationHandler
 from app.support_functional_blocks.support_dashboard import SupportDashboard
+from flask import Flask, redirect, url_for, session, jsonify, request
+import requests
+
+from flask_session import Session
+
+from werkzeug.middleware.proxy_fix import ProxyFix
+from authlib.integrations.flask_client import OAuth
+from app.authentication.auth_decorator import login_required
+
 issue_w = Issuewrapper()
 chat1 = ConversationHandler()
 
 support_dashboard = SupportDashboard()
 
 app = Flask(__name__,
-            static_folder='/home/user/LLM/dz/supportfront/build/build',
+            static_folder='/home/user/SupportEaze/SupportEaze/build',
             static_url_path='/')
 app.config["SESSION_PERMANENT"] = False
 app.config["SESSION_TYPE"] = "filesystem"
 
 # Session(app)
 app.secret_key = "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k8B"
-# google_oauth = google(app)
-# azure_oauth=azure(app)
+oauth = OAuth(app)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
-
+google_oauth = GoogleAuth.authorization(app)
+Azure=MicrosoftAuth.authorization(app)
+user_management = UserManagementWrapper()
 def allow_cors(response):
     response.headers["Access-Control-Allow-Origin"] = "*"
     response.headers[
@@ -42,213 +55,190 @@ def allow_cors(response):
     ] = "Content-Type"  # Add Content-Type header
     return response
 
-# handler = logging.StreamHandler()
-# handler.setLevel(logging.INFO)
-# app.logger.addHandler(handler)
-# s3 = boto3.client("s3", aws_access_key_id=cfg.AWS_ACCESS_KEY,
-#                   aws_secret_access_key=cfg.AWS_SECRET_ACCESS_KEY)
-# s3_bucket_name = cfg.BUCKET_NAME
-# s3_prefix_path = cfg.S3_PREFIX_TICKET
 
-
-# Wrapperobject = LLMDocumentStateWrapper()
-# processorobject = LLMDocumentStateProcessor()
 
 app.after_request(allow_cors)
-# google = google_oauth.register(
-#     name="google",
-#     client_id=cfg.GOOGLE_CLIENT_ID,
-#     client_secret=cfg.GOOGLE_CLIENT_SECRET,
-#     access_token_url="https://accounts.google.com/o/oauth2/token",
-#     access_token_params=None,
-#     authorize_url="https://accounts.google.com/o/oauth2/auth",
-#     authorize_params=None,
-#     redirect_uri="http://127.0.0.1:5000/authorize",
-#     api_base_url="https://www.googleapis.com/oauth2/v1/",
-#     userinfo_endpoint="https://openidconnect.googleapis.com/v1/userinfo",  # This is only needed if using openId to fetch user info
-#     client_kwargs={"scope": "openid email profile"},
-#     jwks_uri="https://www.googleapis.com/oauth2/v3/certs",
-# )
-# # Microsoft OAuth configuration
-# Azure = azure_oauth.remote_app(
-#     'microsoft',
-#     consumer_key=cfg.MICROSOFT_CONSUMER_KEY,
-#     consumer_secret=cfg.MICROSOFT_CONSUMER_SECRET,
-#     request_token_params={'scope': 'User.Read User.ReadBasic.All'},
-#     base_url='https://graph.microsoft.com/v1.0/',
-#     request_token_url=None,
-#     access_token_method='POST',
-#     access_token_url='https://login.microsoftonline.com/common/oauth2/v2.0/token',
-#     authorize_url='https://login.microsoftonline.com/common/oauth2/v2.0/authorize',
-# )
 
 
 
-# @app.route('/azure-login')
-# def azure_login():
-#     """
-#     Initiate the user login process for Azure.
 
-#     This route sets up the session properties and redirects the user to Microsoft's OAuth consent page.
+@app.route('/azure-login')
+def azure_login():
+    """
+    Initiate the user login process for Azure.
 
-#     Returns:
-#         The redirection response to Microsoft's OAuth consent page.
-#     """
-#     app.config["SESSION_COOKIE_NAME"] = "microsoft-login-session"
-#     app.config["SESSION_PERMANENT"] = True
-#     redirect_uri = url_for('authorized', _external=True, _scheme='http')
-#     print(f"Redirect URI: {redirect_uri}")
-#     return Azure.authorize(callback=redirect_uri)
+    This route sets up the session properties and redirects the user to Microsoft's OAuth consent page.
 
-# @app.route('/azurelogin/authorized')
-# def authorized():
-#     """
-#     Handle the response after successful authorization from Microsoft.
+    Returns:
+        The redirection response to Microsoft's OAuth consent page.
+    """
+    app.config["SESSION_COOKIE_NAME"] = "microsoft-login-session"
+    app.config["SESSION_PERMANENT"] = True
+    redirect_uri = url_for('authorized', _external=True, _scheme='http')
+    print(f"Redirect URI: {redirect_uri}")
+    return Azure.authorize(callback=redirect_uri)
 
-#     This route retrieves the Microsoft access token, logs in the user, and records the user's login in the database.
+@app.route('/azurelogin/authorized')
+def authorized():
+    """
+    Handle the response after successful authorization from Microsoft.
 
-#     Returns:
-#         The redirection response to the chat interface if successful, or an error message if there's an issue during login.
-#     """
-#     response = Azure.authorized_response()
-#     app.logger.info(f"Microsoft Response: {response}")
-#     if response is None or 'error' in response:
-#         error_description = response.get('error_description', 'No additional details.')
-#         return f'Error during login: {error_description}'
+    This route retrieves the Microsoft access token, logs in the user, and records the user's login in the database.
 
-#     session['microsoft_token'] = (response['access_token'], '')
-#     session["authenticated"] = True
+    Returns:
+        The redirection response to the chat interface if successful, or an error message if there's an issue during login.
+    """
+    response = Azure.authorized_response()
+    app.logger.info(f"Microsoft Response: {response}")
+    if response is None or 'error' in response:
+        error_description = response.get('error_description', 'No additional details.')
+        return f'Error during login: {error_description}'
+
+    session['microsoft_token'] = (response['access_token'], '')
+    session["authenticated"] = True
+    token=response['access_token']
     
 
     
-#     session.permanent=True
+    session.permanent=True
 
-#     user_info = Azure.get('me')
-#     email = user_info.data.get('mail')
-#     username = user_info.data.get('displayName')
-#     current_time = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    user_info = Azure.get('me')
+    ConversationHandler.process_user_details(user_info, token)
+    username = user_info.data.get('userPrincipalName')
+    firstname=user_info.data.get('givenName')
+    lastname=user_info.data.get('surname')
+    login_type = 'Microsoft'
+    user_management.create_user(username,firstname,lastname,login_type)
+    user_management.upsert_user(username,firstname,lastname,login_type)
+   
 
-#     # Record user login in your database
-#     Wrapperobject.record_user_login("Microsoft", username, email, current_time)
     
-#     session["profile"] = user_info.raw_data
     
-#     print(user_info.raw_data)
-#     redirect_uri = url_for("chat", _external=True, _scheme='http')
-#     return redirect(redirect_uri)
-
-# @Azure.tokengetter
-# def get_microsoft_oauth_token():
-#     """
-#     Get the Microsoft OAuth token from the session.
-
-#     This function is used by Flask-OAuthlib to retrieve the Microsoft OAuth token from the session.
-
-#     Returns:
-#         The Microsoft OAuth token.
-#     """
-#     token = session.get('microsoft_token')
-#     app.logger.info(f"Microsoft Token from Session: {token}")
-#     return token
-
-
-
-
-# @app.route("/authorize")
-# def authorize():
-#     """
-#     Handle the OAuth 2.0 authorization and obtain the user's profile.
-
-#     This route is the callback endpoint for the OAuth process. It exchanges the authorization code
-#     for an access token, fetches the user's profile information, saves it in the session, and 
-#     redirects to the chat page.
-
-#     Returns:
-#          The redirection response to the chat interface of the application.
-#     """
-#     google = google_oauth.create_client("google")  # create the google oauth client
-#     token = (
-#         google.authorize_access_token()
-#     )  # Access token from google (needed to get user info)
-#     resp = google.get("userinfo")  # userinfo contains stuff u specificed in the scrope
-#     user_info = resp.json()
-#     user = google_oauth.google.userinfo() 
-#     print(user)
-
-#     # uses openid endpoint to fetch user info
-#     # Here you use the profile/user data that you got and query your database find/register the user
-#     # and set ur own data in the session not the profile from google
-#     session["profile"] = user_info
-#     session["authenticated"] = True
-#     session["token"] = token
-
-#     session.permanent = True  # make the session permanant so it keeps existing after broweser gets closed
-#     email = session.get("profile", {}).get("email")
-#     username=session.get("profile", {}).get("name")
-#     current_time = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-#     Wrapperobject.record_user_login("Google",username,email,current_time)
-#     return redirect("http://127.0.0.1:5000/chat")
-
-
-# @app.route("/login", methods=["GET", "POST"])
-# def google_login():
-#     """
-#     Initiate the user login process.
-
-#     This route sets up the session properties and redirects the user to Google's OAuth consent page.
-
-#     Returns:
-#          The redirection response to Google's OAuth 2.0 consent page.
-#     """
-#     app.config["SESSION_COOKIE_NAME"] = "google-login-session"
-#     app.config["SESSION_PERMANENT"] = True
-#     google = google_oauth.create_client("google")  # create the google oauth client
-#     redirect_uri = url_for("authorize", _external=True)
-#     print(redirect_uri)
-#     return google.authorize_redirect(redirect_uri)
+    session["profile"] = user_info.raw_data
     
-# @app.route("/logout")
-# def logout():
-#     """
-#     Log the user out by clearing the session.
+    print(user_info.raw_data)
+  
+    return redirect("http://127.0.0.1:5000/chat")
 
-#     This route clears the session data, which includes the user's authentication and profile information.
+@Azure.tokengetter
+def get_microsoft_oauth_token():
+    """
+    Get the Microsoft OAuth token from the session.
 
-#     Returns:
-#         flask.Response: A JSON response indicating the session has been cleared and status code 200.
-#     """
-#     if app.config["SESSION_COOKIE_NAME"] == "google-login-session":
-#         username = session.get("profile", {}).get("email")
-#         print(username)
-#         print(session)
+    This function is used by Flask-OAuthlib to retrieve the Microsoft OAuth token from the session.
 
-#         access_token = session.get("token", {}).get("access_token")
-
-#         # Revoke the access token if available
-#         if access_token:
-#             # Send a revocation request to Google
-#             revoke_endpoint = "https://accounts.google.com/o/oauth2/revoke"
-#             params = {'token': access_token}
-#             requests.get(revoke_endpoint, params=params)
-#         session.permanent = False 
-#         session.clear()
-#         print("Session is cleared")
-#         return redirect(url_for('login_page'))
-#     else:
-#         print("in microsoft session logout")
-#         # username = dict(session).get("profile").get("mail")
-#         # print(username)
-#         print(session)
-       
-#         session.clear()
-#         print("Session is cleared")
-#         # session.pop('microsoft_token', None)
+    Returns:
+        The Microsoft OAuth token.
+    """
+    token = session.get('microsoft_token')
+    app.logger.info(f"Microsoft Token from Session: {token}")
+    return token
 
 
-#         return redirect(url_for('login_page'))
+
+
+@app.route("/authorize")
+def authorize():
+    """
+    Handle the OAuth 2.0 authorization and obtain the user's profile.
+
+    This route is the callback endpoint for the OAuth process. It exchanges the authorization code
+    for an access token, fetches the user's profile information, saves it in the session, and 
+    redirects to the chat page.
+
+    Returns:
+         The redirection response to the chat interface of the application.
+    """
+    google = google_oauth.create_client("google")  # create the google oauth client
+    token = (
+        google.authorize_access_token()
+    )  # Access token from google (needed to get user info)
+    resp = google.get("userinfo")  # userinfo contains stuff u specificed in the scrope
+    user_info = resp.json()
+    user = google_oauth.google.userinfo() 
+    print(user_info)
+    # uses openid endpoint to fetch user info
+    # Here you use the profile/user data that you got and query your database find/register the user
+    # and set ur own data in the session not the profile from google
+    ConversationHandler.process_user_details(user_info, token)
+    username = user_info.get('email')
+    print("username..",username)
+    firstname = user_info.get('given_name')
+    print("firstname..",firstname)
+    lastname = user_info.get('family_name')
+    print("lastname...",lastname)
+    login_type = 'Google'
+    user_management.create_user(username,firstname,lastname,login_type)
+    user_management.upsert_user(username,firstname,lastname,login_type)
+    return redirect("http://127.0.0.1:5000/chat")
+
+
+@app.route("/login", methods=["GET", "POST"])
+def google_login():
+    """
+    Initiate the user login process.
+
+    This route sets up the session properties and redirects the user to Google's OAuth consent page.
+
+    Returns:
+         The redirection response to Google's OAuth 2.0 consent page.
+    """
+    app.config["SESSION_COOKIE_NAME"] = "google-login-session"
+    app.config["SESSION_PERMANENT"] = True
+    google = google_oauth.create_client("google")  # create the google oauth client
+    redirect_uri = url_for("authorize", _external=True)
+    print(redirect_uri)
+    return google.authorize_redirect(redirect_uri)
+    
+
+
+@app.route("/logout")
+def logout():
+
+    """
+    Log the user out by clearing the session.
+
+    This route clears the session data, which includes the user's authentication and profile information.
+
+    Returns:
+        flask.Response: A JSON response indicating the session has been cleared and status code 200.
+    """
+    if app.config["SESSION_COOKIE_NAME"] == "google-login-session":
+        try:
+            
+                access_token = ConversationHandler.session.get("token", {}).get("access_token")
+
+                # Revoke the access token if available
+                if access_token:
+                    # Send a revocation request to Google
+                    revoke_endpoint = "https://accounts.google.com/o/oauth2/revoke"
+                    params = {'token': access_token}
+                    requests.get(revoke_endpoint, params=params)
+                # ConversationHandler.session.permanent = False 
+                # Call the record_audit_event function for user logout
+            
+                ConversationHandler.session.clear()
+                print("Session is cleared")
+                return  redirect(url_for('index'))
+
+        except Exception as e:
+            
+                # Handle the exception or redirect to an error page
+                return f"Error: {str(e)}"
+    else:
+        try:
+            ConversationHandler.session.clear()
+            print("Session is cleared")
+            return  redirect(url_for('index'))
+        
+        except Exception as e: 
+            
+                # Handle the exception or redirect to an error page
+                return f"Error: {str(e)}"
+
 
 @app.route("/chat")
-# @login_required
+@login_required
 def chat():
     """
     Serve the chat interface static file.
@@ -264,7 +254,7 @@ def chat():
     return app.send_static_file("index.html")
 
 @app.route("/browse")
-# @login_required
+@login_required
 def browse():
     """
     Serve the chat interface static file.
@@ -279,7 +269,7 @@ def browse():
     return app.send_static_file("index.html")
 
 @app.route("/dashboard")
-# @login_required
+@login_required
 def dashboard():
     """
     Serve the chat interface static file.
@@ -294,7 +284,7 @@ def dashboard():
     return app.send_static_file("index.html")
 
 @app.route("/ticketdisplay")
-# @login_required
+@login_required
 def ticketdisplay():
     """
     Serve the chat interface static file.
@@ -309,7 +299,7 @@ def ticketdisplay():
     return app.send_static_file("index.html")
 
 @app.route("/ticket")
-# @login_required
+@login_required
 def ticket():
     """
     Serve the chat interface static file.
@@ -339,7 +329,7 @@ def register():
 
 
 @app.route("/")
-def login_page():
+def index():
     """
     Serve the login page static file.
 

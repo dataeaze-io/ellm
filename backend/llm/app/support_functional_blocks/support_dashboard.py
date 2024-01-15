@@ -10,7 +10,7 @@ Base=declarative_base()
 
 
 class Issue(Base):
-    __tablename__ = 'supporteaze_issue_details'
+    __tablename__ = 'cfg_issue_master'
     issue_id = Column(String, primary_key=True, name='issue_id')
     issue_number = Column(String, name='issue_number')
     issue_title = Column(String, name='issue_title')
@@ -30,7 +30,8 @@ class Issue(Base):
 # 'postgresql://postgres:Test123@localhost', 'statedb'
 class SupportDashboard:
     def __init__(self):
-        db_url= "postgresql://postgres:Test123@localhost/statedb"
+        db_url= "postgresql://postgres:pass@localhost/statedb"
+        # db_url= "postgresql://postgres:pass@localhost:5432/githubissuedata"
         self.engine = create_engine(db_url)
         Base.metadata.create_all(self.engine)
         Session = sessionmaker(bind=self.engine)
