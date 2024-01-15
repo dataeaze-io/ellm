@@ -209,8 +209,7 @@ def delete_chat():
     data = request.get_json(force =True)
     print("data...",data)
     return jsonify(chat_history.delete_chat(username,data))
-    print("data...",data)
-    return jsonify(chat_history.delete_chat(username,data))
+    
    
 
 @app.route("/save_chat", methods=["POST"])
@@ -238,8 +237,7 @@ def save_chat():
     data = request.get_json(force=True)
     print("***************************************************************",data)
     return chat_history.save_chat(username,data)
-    print("***************************************************************",data)
-    return chat_history.save_chat(username,data)
+    
 
 
 @app.route("/get_chatnames", methods=["GET"])
@@ -265,20 +263,7 @@ def get_chats_for_user():
     """
     username = ConversationHandler.session['profile']['email']
     return jsonify(chat_history.get_chats_for_user(username))
-    return jsonify(chat_history.get_chats_for_user(username))
 
-
-@app.route("/get_messages", methods=["GET"])
-def get_specific_chats():
-    """
-    Endpoint to get specific chat messages for a user.
-
-    Parameters:
-    - None
-
-    Returns:
-    - JSON: Specific chat messages for the user.
-    """
 def get_specific_chats():
     """
     Endpoint to get specific chat messages for a user.
@@ -290,7 +275,6 @@ def get_specific_chats():
     - JSON: Specific chat messages for the user.
     """
     username = ConversationHandler.session.get('profile', {}).get('email')
-    return (chat_history.get_specific_chats(username, ConversationHandler.session))
     return (chat_history.get_specific_chats(username, ConversationHandler.session))
 
    
