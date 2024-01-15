@@ -158,53 +158,6 @@ def authorize():
         # Handle the exception or redirect to an error page
         return f"Error: {str(e)}"
     
-    try:
-        google = oauth.create_client("google")  # create the google oauth client
-        token = (
-            google.authorize_access_token()
-        )  # Access token from google (needed to get user info)
-        resp = google.get("userinfo")  # userinfo contains stuff u specificed in the scrope
-        user_info = resp.json()
-        user = oauth.google.userinfo() 
-        print(user_info)
-        # uses openid endpoint to fetch user info
-        # Here you use the profile/user data that you got and query your database find/register the user
-        # and set ur own data in the session not the profile from google
-        ConversationHandler.process_user_details(user_info, token)
-        username = user_info.get('email')
-        firstname = user_info.get('given_name')
-        lastname = user_info.get('family_name')
-        login_type = 'Google'
-        current_date = datetime.now()
-        
-        #-----create user and the record user login both fun are same----------
-        
-        user_management.create_user(username,firstname,lastname,login_type)
-        # user_management.upsert_user(username,firstname,lastname,login_type)
-
-        audit.record_user_login(login_type, username, current_date)
-        audit.record_audit_event( user_id = username, action = "Login", action_ts = current_date, action_status = "Success", action_error = None, action_details = "User Logged in",creation_ts=current_date,update_ts= current_date)
-        
-        return redirect(f"http://127.0.0.1:3000/chat")
-    
-    except Exception as e:
-        # Log the error using record_audit_event
-        username = user_info.get('email', 'Unknown')
-        current_date = datetime.now()
-
-        audit.record_audit_event(
-            user_id=username,
-            action="Login",
-            action_ts=current_date,
-            action_status="error",
-            action_error=str(e),
-            action_details="User login failed",
-            creation_ts=current_date,
-            update_ts=current_date
-        )
-
-        # Handle the exception or redirect to an error page
-        return f"Error: {str(e)}"
     
 @app.route("/login", methods=["GET", "POST"])
 def login():
