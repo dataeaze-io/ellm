@@ -427,5 +427,4 @@ def check_plan_limit_reached_for_user():
     user_id = ConversationHandler.session.get('profile', {}).get('email')
     plan_limit_reached = usage_limit_controller.check_plan_limit_reached_for_user(user_id)
     return jsonify(plan_limit_reached)
-    return chat_history.set_chatnames(ConversationHandler.session,data)
 
