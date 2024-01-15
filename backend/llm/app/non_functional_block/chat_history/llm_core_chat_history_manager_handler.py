@@ -1,5 +1,5 @@
 from app.core.state_db_manager import StateDBManager
-from datetime import datetime
+from datetime import datetime,timezone
 import json
 
 create_chat_master_query = """
@@ -27,54 +27,54 @@ get_chat_for_user_query ="SELECT chat_id, chatname FROM chat_master WHERE userna
 
 class ChatHistoryHandler:
     def __init__(self):
+        """
+        Initializes an instance of ChatHistoryHandler with a StateDBManager for handling database interactions.
+        """
         self.db_manager = StateDBManager('postgresql://postgres:postgresPass@35.192.113.126', 'bankereaze')
 
     def create_chat(self, username, message, chatname, question_list, answer_list, is_answer_returned, user_feedback_incorrect_flag, user_feedback_irrelevant_flag):
+        """
+        Creates a new chat record in the database along with associated questions and answers.
+
+        Parameters:
+        - username (str): The username associated with the chat.
+        - message (str): The initial message content of the chat.
+        - chatname (str): The name of the chat.
+        - question_list (list): List of questions associated with the chat.
+        - answer_list (list): List of answers corresponding to the questions.
+        - is_answer_returned (bool): Flag indicating if an answer has been returned.
+        - user_feedback_incorrect_flag (bool): Flag indicating incorrect user feedback.
+        - user_feedback_irrelevant_flag (bool): Flag indicating irrelevant user feedback.
+
+        Returns:
+        - int: The chat_id of the newly created chat.
+        """
         # Format datetime objects to string
-        creation_date = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        creation_date = datetime.now(timezone.utc)
+        print("creation_date_create........",creation_date)
         message_json = json.dumps({"chat": message})
-        # Insert into chat_master table
-        # chat_meta_query = """
-        #     INSERT INTO chat_master (chatname, username, message, creation_date) 
-        #     VALUES ('{chatname}', '{username}', '{message}', '{creation_date}');
-        # """.format(chatname=chatname, username=username, message=message_json, creation_date=creation_date)
+
         chat_meta_query = create_chat_master_query.format(chatname=chatname, username=username, message=message_json, creation_date=creation_date)
 
 
         # Execute the chat_meta_query and commit the changes
         rows_inserted = self.db_manager.execute_query(chat_meta_query)
-        print("rows_inserted-----",rows_inserted)
+        # print("rows_inserted-----",rows_inserted)
 
         # Check if rows_inserted contains data
         if rows_inserted is not None and rows_inserted > 0:
-            # Get the last inserted chat_id
-            # chat_id_query = """
-            #     SELECT MAX(chat_id) FROM chat_master;
-            # """
+          
             
             chat_id_result = self.db_manager.execute_query(chat_id_query)
-            print("chat_id_result",chat_id_result)
+            # print("chat_id_result",chat_id_result)
 
             if chat_id_result:
                 chat_id = chat_id_result[0][0]
                 
                 for question,answer in zip(question_list,answer_list):
-                    print("question is",question)
-                    print("answer is",answer)
+                    # print("question is",question)
+                    # print("answer is",answer)
 
-                    # Insert into chat_question_master table
-                    # chat_questions_query = """
-                    #     INSERT INTO chat_question_master (chat_id, question, answer, is_answer_returned, user_feedback_incorrect_flag, user_feedback_irrelevant_flag, creation_date) 
-                    #     VALUES ({chat_id}, '{question}', '{answer}', {is_answer_returned}, {user_feedback_incorrect_flag}, {user_feedback_irrelevant_flag}, '{creation_date}');
-                    # """.format(
-                    #     chat_id=chat_id,
-                    #     question=question,
-                    #     answer=answer,
-                    #     is_answer_returned=is_answer_returned,
-                    #     user_feedback_incorrect_flag=user_feedback_incorrect_flag,
-                    #     user_feedback_irrelevant_flag=user_feedback_irrelevant_flag,
-                    #     creation_date=creation_date
-                    # )
                     chat_questions_query = chat_questions_master_query.format(
                         chat_id=chat_id,
                         question=question,
@@ -84,7 +84,7 @@ class ChatHistoryHandler:
                         user_feedback_irrelevant_flag=user_feedback_irrelevant_flag,
                         creation_date=creation_date
                     )
-                    print("chat_questions_query..",chat_questions_query)
+                    # print("chat_questions_query..",chat_questions_query)
 
                     # Execute the chat_questions_query and commit the changes
                     rows_inserted_question = self.db_manager.execute_query(chat_questions_query)
@@ -98,52 +98,51 @@ class ChatHistoryHandler:
     
     
     def update_chat(self, chat_id, message, question_list, answer_list, is_answer_returned, user_feedback_incorrect_flag, user_feedback_irrelevant_flag):
+        """
+        Updates an existing chat record in the database along with associated questions and answers.
+
+        Parameters:
+        - chat_id (int): The ID of the chat to be updated.
+        - message (str): The updated message content of the chat.
+        - question_list (list): List of questions associated with the chat.
+        - answer_list (list): List of answers corresponding to the questions.
+        - is_answer_returned (bool): Flag indicating if an answer has been returned.
+        - user_feedback_incorrect_flag (bool): Flag indicating incorrect user feedback.
+        - user_feedback_irrelevant_flag (bool): Flag indicating irrelevant user feedback.
+
+        Returns:
+        - int: The updated chat_id.
+        """
+        
         # Format datetime objects to string
-        print("mesage",message)
-        creation_date=datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-        update_date = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        # print("mesage",message)
+        creation_date=datetime.now(timezone.utc)
+        print("creation_date_update........",creation_date)
+
+        update_date = datetime.now(timezone.utc)
+        print("update_date_update........",update_date)
+
         message_json = json.dumps({"chat": message})
-        # chat_meta_query = """
-        #                 UPDATE chat_master 
-        #                 SET message = '{message}', update_date = '{update_date}'
-        #                 WHERE chat_id = {chat_id};
-        #             """.format(message=message_json, update_date=update_date, chat_id=chat_id)
+       
         chat_meta_query = chat_update_query.format(message=message_json, update_date=update_date, chat_id=chat_id)
 
-        print("Chat meta query",chat_meta_query)
+        # print("Chat meta query",chat_meta_query)
 
         # Execute the chat_meta_query and commit the changes
         rows_inserted = self.db_manager.execute_query(chat_meta_query)
-        # self.db_manager.commit_changes()
-        print("rows_inserted-----",rows_inserted)
+        # print("rows_inserted-----",rows_inserted)
 
         # Check if rows_inserted contains data
         if rows_inserted is not None and rows_inserted > 0:
-            # Get the last inserted chat_id
-            # chat_id_query = """
-            #     SELECT MAX(chat_id) FROM chat_master;
-            # """
+          
             chat_id_result = self.db_manager.execute_query(chat_id_query)
 
             if chat_id_result:
                 chat_id = chat_id_result[0][0]
                 for question,answer in zip(question_list,answer_list):
-                    print("question is",question)
-                    print("answer is",answer)
-                    
-                    # Insert into chat_question_master table
-                    # chat_questions_query = """
-                    #     INSERT INTO chat_question_master (chat_id, question, answer, is_answer_returned, user_feedback_incorrect_flag, user_feedback_irrelevant_flag, creation_date) 
-                    #     VALUES ({chat_id}, '{question}', '{answer}', {is_answer_returned}, {user_feedback_incorrect_flag}, {user_feedback_irrelevant_flag}, '{creation_date}');
-                    # """.format(
-                    #     chat_id=chat_id,
-                    #     question=question,
-                    #     answer=answer,
-                    #     is_answer_returned=is_answer_returned,
-                    #     user_feedback_incorrect_flag=user_feedback_incorrect_flag,
-                    #     user_feedback_irrelevant_flag=user_feedback_irrelevant_flag,
-                    #     creation_date=creation_date
-                    # )
+                    # print("question is",question)
+                    # print("answer is",answer)
+                   
                     chat_questions_query = chat_questions_master_query.format(
                         chat_id=chat_id,
                         question=question,
@@ -163,54 +162,19 @@ class ChatHistoryHandler:
 
         return("Failed to create chat, please check your query or data")
             
-    # def update_chat(self, chat_id, message, question, answer, is_answer_returned, user_feedback_incorrect_flag, user_feedback_irrelevant_flag):
-    #     # Format datetime objects to string
-    #     update_date = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-
-    #     # Update chat_master table
-    #     update_chat_query = """
-    #         UPDATE chat_master 
-    #         SET message = '{message}', update_date = '{update_date}'
-    #         WHERE chat_id = {chat_id};
-    #     """.format(chat_id=chat_id, message=message, update_date=update_date)
-
-    #     # Execute the update_chat_query and commit the changes
-    #     rows_updated_chat = self.db_manager.execute_query(update_chat_query)
-    #     print("rows_updated_chat",rows_updated_chat)
-    #     # self.db_manager.commit_changes()
-
-    #     # Update chat_question_master table
-    #     update_chat_question_query = """
-    #         UPDATE chat_question_master 
-    #         SET question = '{question}', answer = '{answer}', 
-    #             is_answer_returned = {is_answer_returned},
-    #             user_feedback_incorrect_flag = {user_feedback_incorrect_flag},
-    #             user_feedback_irrelevant_flag = {user_feedback_irrelevant_flag},
-    #             update_date = '{update_date}'
-    #         WHERE chat_id = {chat_id};
-    #     """.format(
-    #         chat_id=chat_id, question=question, answer=answer,
-    #         is_answer_returned=is_answer_returned,
-    #         user_feedback_incorrect_flag=user_feedback_incorrect_flag,
-    #         user_feedback_irrelevant_flag=user_feedback_irrelevant_flag,
-    #         update_date=update_date
-    #     )
-
-    #     # Execute the update_chat_question_query and commit the changes
-    #     rows_updated_question = self.db_manager.execute_query(update_chat_question_query)
-    #     print("rows_updated_question",rows_updated_question)
-    #     # self.db_manager.commit_changes()
-
-    #     # Check if both tables were successfully updated
-    #     if rows_updated_chat and rows_updated_question and rows_updated_chat > 0 and rows_updated_question > 0:
-    #         return True
-    #     else:
-    #         print("Failed to update chat, please check your query or data")
-    #         return False
-    
 
         
     def save_chat(self, chat_id, username):
+        """
+        Retrieves an existing chat record from the database based on chat_id and username.
+
+        Parameters:
+        - chat_id (int): The ID of the chat to be retrieved.
+        - username (str): The username associated with the chat.
+
+        Returns:
+        - dict: The chat record.
+        """
         if not username:
             return {"error": "User not logged in"}, 401
 
@@ -222,7 +186,7 @@ class ChatHistoryHandler:
 
 
             if chat:
-                print(chat)
+                # print(chat)
                 return chat
             else:
                 return {"message": "Chat not found"}
@@ -231,6 +195,17 @@ class ChatHistoryHandler:
 
                 
     def delete_chat(self, chat_id, chat_name, username):
+        """
+        Deletes a chat record from the database along with associated questions and answers.
+
+        Parameters:
+        - chat_id (int): The ID of the chat to be deleted.
+        - chat_name (str): The name of the chat.
+        - username (str): The username associated with the chat.
+
+        Returns:
+        - dict: A success message and the deleted chat_id.
+        """
         try:
             if chat_name is None or chat_id is None or username is None:
                 return {"error": "Invalid request parameters"}, 400
@@ -245,42 +220,66 @@ class ChatHistoryHandler:
             delete_query = delete_message_query.format(chat_id = chat_id,chat_name = chat_name,username = username)
             self.db_manager.execute_query(delete_query)
 
-            return chat_id
+            success_response = {
+            "message": f"Chat with chat_id {chat_id} successfully deleted",
+            "deleted_chat_id": chat_id
+        }
+            return success_response
         except Exception as e:
             return f"Error deleting chat: {e}"
         
 
     def get_specific_chats(self, username, chat_id, chatname):
+        """
+        Retrieves specific chat messages based on chat_id, chatname, and username.
+
+        Parameters:
+        - username (str): The username associated with the chat.
+        - chat_id (int): The ID of the chat.
+        - chatname (str): The name of the chat.
+
+        Returns:
+        - dict: A dictionary containing messages associated with the specified chat.
+        """
     
-        
-            if chatname is None:
-                return {"error": "Chatname is missing in the session"}, 400
+    
+        if chatname is None:
+            return {"error": "Chatname is missing in the session"}, 400
 
-            try:
-                # SQL query to retrieve messages based on chat_id
-                # query = f"SELECT message FROM chat_master WHERE chat_id = {chat_id} AND chatname = '{chatname}' AND username = '{username}'"
-                query = get_chat_query.format(chat_id=chat_id, chatname=chatname, username=username)
-                # Execute the query
-                result_set = self.db_manager.execute_query(query)
-             
+        try:
+            # SQL query to retrieve messages based on chat_id
+            # query = f"SELECT message FROM chat_master WHERE chat_id = {chat_id} AND chatname = '{chatname}' AND username = '{username}'"
+            query = get_chat_query.format(chat_id=chat_id, chatname=chatname, username=username)
+            # Execute the query
+            result_set = self.db_manager.execute_query(query)
+            
 
-                # Check if the result_set is not empty
-                if result_set:
-                    print("rsult set",result_set)
-                    # Decode the nested JSON strings and format the messages
-                    messages = [json.loads((msg[0])['chat']) for msg in result_set]
-                  
-                    print("mesages are ******************************************",messages)
-                    return {"messages": messages}
-                else:
-                    return {"messages": []}  # Return an empty list if result_set is empty
-            except Exception as e:
-                print(e)
-                # Handle exceptions and close the session
-                return {"error": str(e)}, 500
+            # Check if the result_set is not empty
+            if result_set:
+                # print("rsult set",result_set)
+                # Decode the nested JSON strings and format the messages
+                messages = [json.loads((msg[0])['chat']) for msg in result_set]
+                
+                # print("mesages are ******************************************",messages)
+                return {"messages": messages}
+            else:
+                return {"messages": []}  # Return an empty list if result_set is empty
+        except Exception as e:
+            print(e)
+            # Handle exceptions and close the session
+            return {"error": str(e)}, 500
     
             
     def get_chats_for_user(self, username):
+        """
+        Retrieves a list of chats associated with a given username.
+
+        Parameters:
+        - username (str): The username for which chats are retrieved.
+
+        Returns:
+        - dict: A dictionary containing a list of chat names and IDs for the specified user.
+        """
         try:
             # Ensure that a username is provided
             if username is None:
