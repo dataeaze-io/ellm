@@ -8,7 +8,8 @@ import { DataSet } from 'vis-data/peer/umd/vis-data.min.js';
 import { Network } from 'vis-network';
 import { readString } from 'react-papaparse';
 // import 'vis-network/styles/vis-network.css';
-import csvFile from '/home/ubuntu/bankereaze/frontend/src/circular_file_final.csv'
+// import csvFile from '/home/ubuntu/bankereaze/frontend/src/circular_file_final.csv'
+import csvFile from '../../circular_file_final.csv'
 import { DataGrid, GridToolbarExport } from "@mui/x-data-grid";
 import Modal from './Modal';
 const ChatUI = () => {

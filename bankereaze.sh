@@ -2,7 +2,7 @@
 
 BACKEND_PORT=5000
 PDF_SERVER_PORT=8000
-BACKEND_PATH="/home/ubuntu/bankereaze/backend/venv"
+BACKEND_PATH="backend/venv"
 
 function install_deps() {  
     echo "1. Updating linux packages"
@@ -42,6 +42,7 @@ function install_deps() {
 
 
 function backend_start() {
+    mkdir -p "../bankeaze_data"
     if [ "`lsof -t -i :${BACKEND_PORT}`" != '' ]
     then
         echo "Killing the process already running on ${BACKEND_PORT}"
@@ -49,13 +50,13 @@ function backend_start() {
         cd $BACKEND_PATH
         mamba activate bot
         nohup gunicorn --bind "0.0.0.0:${BACKEND_PORT}" wsgi:app &
-        nohup sudo /home/ubuntu/mambaforge/envs/bot/bin/python /home/ubuntu/mambaforge/envs/bot/bin/gunicorn -w 4 -b :${PDF_SERVER_PORT} --certfile=/etc/letsencrypt/live/complieaze.ai/fullchain.pem --keyfile=/etc/letsencrypt/live/complieaze.ai/privkey.pem pdfview:application &
+        # nohup sudo python gunicorn -w 4 -b :${PDF_SERVER_PORT} --certfile=/etc/letsencrypt/live/complieaze.ai/fullchain.pem --keyfile=/etc/letsencrypt/live/complieaze.ai/privkey.pem pdfview:application &
         cd ..
     else
         cd $BACKEND_PATH
         mamba activate bot
         nohup gunicorn --bind "0.0.0.0:${BACKEND_PORT}" wsgi:app &
-        nohup sudo /home/ubuntu/mambaforge/envs/bot/bin/python /home/ubuntu/mambaforge/envs/bot/bin/gunicorn -w 4 -b :${PDF_SERVER_PORT} --certfile=/etc/letsencrypt/live/complieaze.ai/fullchain.pem --keyfile=/etc/letsencrypt/live/complieaze.ai/privkey.pem pdfview:application &
+        # nohup sudo python gunicorn -w 4 -b :${PDF_SERVER_PORT} --certfile=/etc/letsencrypt/live/complieaze.ai/fullchain.pem --keyfile=/etc/letsencrypt/live/complieaze.ai/privkey.pem pdfview:application &
         echo "Bot is now ready"
         cd .. 
     fi

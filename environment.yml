@@ -1,37 +1,46 @@
 name: bot
 channels:
   - pytorch
-  - nvidia 
+#  - nvidia 
   - conda-forge
   - defaults
 dependencies:
   - nodejs
   - postgresql
   - python=3.11.5
-  - pip:      
-    - accelerate
-    - faiss-cpu
-    - huggingface-hub
-    - langchain
-    - openai
-    - sentence-transformers
-    - torch
-    - transformers
+  - numpy      
+  - accelerate
+  - faiss-cpu
+  # - huggingface-hub
+  - langchain
+  - openai
+  - sentence-transformers
+  # - torch
+  - pytorch::pytorch
+  - transformers
+  # - bitsandbytes
+  - Flask
+  - gunicorn
+  - Authlib
+  # - PyMuPDF
+  - rich
+  - pandas
+  # - vllm
+  # - text_generation
+  - Flask-Session
+  - mkdocs
+  # - neo4j
+  - tabulate
+  - boto3
+  - pdfplumber
+  - psycopg2
+  - pip:
     - bitsandbytes
-    - Flask
-    - gunicorn
-    - Authlib
-    - PyMuPDF
-    - rich
-    - pandas
-    - vllm
-    - text_generation
-    - Flask-Session
-    - mkdocs
+    - huggingface-hub
     - neo4j
-    - tabulate
-    - boto3
-    - pdfplumber
-    - psycopg2
+    - PyMuPDF
+    - text_generation
+    # - vllm
+  
 
-prefix: /home/ubuntu/mambaforge/envs/bot
+#prefix: /home/ubuntu/mambaforge/envs/bot
