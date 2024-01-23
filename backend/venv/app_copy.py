@@ -126,7 +126,7 @@ neo4j_driver = GraphDatabase.driver(cfg.NEO4J_URI, auth=(cfg.NEO4J_USERNAME, cfg
 
 # Reading metadata file for action plan
 csv_file = pd.read_csv(cfg.CSV_PATH)
-circular_file_path = os.path.join(cfg.PROJECT_FOLDER_PATH, "backend/venv/circular_file_final.csv")
+circular_file_path = cfg.CIRCULAR_FILE_PATH
 path_csv = pd.read_csv(circular_file_path)
 
 # Loading LLM
