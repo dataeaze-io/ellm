@@ -233,7 +233,7 @@ def explanation():
 # ---------------frontend api--------------
 @app.route("/chat")
 @login_required
-def chat_display():
+def chat():
     """
     Serve the chat interface static file.
 
@@ -1742,7 +1742,9 @@ def authorize():
     session["authenticated"] = True
     session["token"] = token
     session.permanent = True  # make the session permanant so it keeps existing after broweser gets closed
-    return redirect("/chat")
+    chat_uri = url_for("chat", _external=True)
+    print("Redirecting to chat ... ", chat_uri)
+    return redirect(chat_uri)
 
 # authenticated_users = set()
 
