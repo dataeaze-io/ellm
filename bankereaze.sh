@@ -1,8 +1,9 @@
 #!/bin/bash
+set -vx
 
 BACKEND_PORT=5000
 PDF_SERVER_PORT=8000
-BACKEND_PATH="backend/venv"
+BACKEND_PATH="backend"
 
 function install_deps() {  
     echo "1. Updating linux packages"

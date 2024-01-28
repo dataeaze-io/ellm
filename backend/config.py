@@ -25,16 +25,16 @@ ORG_ID = "org-EF2WIoQvY7Pt3k0ejIZzUQCS"
 
 # ---------- vector database paths ----------
 
-DB_FAISS_PATH = "../../../bankereaze_data/vectorstore/db_500_50"
-FAISS_INDEX_PATH = "../../../bankereaze_data/faiss_index_12000"
-CUSTOM_ACC_PATH = "../../../bankereaze_data/custom_index/Accounting Standard"
-CUSTOM_ASSET_PATH = "../../../bankereaze_data/custom_index/Asset Liability Management"
-CUSTOM_CREDIT_PATH = "../../../bankereaze_data/custom_index/Credit card"
-CUSTOM_DER_PATH = "../../../bankereaze_data/custom_index/Derivatives"
-CUSTOM_DIS_PATH = "../../../bankereaze_data/custom_index/Disclosures"
-CUSTOM_FIN_PATH = "../../../bankereaze_data/custom_index/Financial statements"
-CUSTOM_REP_PATH = "../../../bankereaze_data/custom_index/Repo Transactions"
-CUSTOM_SEBI_PATH = "../../../bankereaze_data/sebi_circulars/sebi_index"
+DB_FAISS_PATH = "../../bankereaze_data/vectorstore/db_500_50"
+FAISS_INDEX_PATH = "../../bankereaze_data/faiss_index_12000"
+CUSTOM_ACC_PATH = "../../bankereaze_data/custom_index/Accounting Standard"
+CUSTOM_ASSET_PATH = "../../bankereaze_data/custom_index/Asset Liability Management"
+CUSTOM_CREDIT_PATH = "../../bankereaze_data/custom_index/Credit card"
+CUSTOM_DER_PATH = "../../bankereaze_data/custom_index/Derivatives"
+CUSTOM_DIS_PATH = "../../bankereaze_data/custom_index/Disclosures"
+CUSTOM_FIN_PATH = "../../bankereaze_data/custom_index/Financial statements"
+CUSTOM_REP_PATH = "../../bankereaze_data/custom_index/Repo Transactions"
+CUSTOM_SEBI_PATH = "../../bankereaze_data/sebi_circulars/sebi_index"
 
 
 # ----------- Vector database ----------
@@ -63,13 +63,13 @@ NEO4J_URI = "neo4j+s://39c77bb7.databases.neo4j.io"
 
 #---------------Metadata Path-----------------------------
 
-PROJECT_FOLDER_PATH = "../../../bankereaze"
-CSV_PATH = "../../../bankereaze_data/metadata_with_status_gpt4_new_test_ok_new.csv" 
-PDF_PATH = "../../../bankereaze_data/pdf"
-SEBI_PDF_PATH = "../../../bankereaze_data/sebi_circulars/pdf"
+PROJECT_FOLDER_PATH = "../../bankereaze"
+CSV_PATH = "../../bankereaze_data/metadata_with_status_gpt4_new_test_ok_new.csv" 
+PDF_PATH = "../../bankereaze_data/pdf"
+SEBI_PDF_PATH = "../../bankereaze_data/sebi_circulars/pdf"
 # DOMAIN_NAME = "https://complieaze.ai"
 DOMAIN_NAME = "https://0.0.0.0"
-CIRCULAR_FILE_PATH = "../../../bankereaze_data/circular_file_final.csv"
+CIRCULAR_FILE_PATH = "../../bankereaze_data/circular_file_final.csv"
 
 #---------------Web sever Path-----------------------------
 WEB_SERVER_PATH = "/opt/homebrew/var/www"
