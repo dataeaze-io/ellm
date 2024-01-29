@@ -1,14 +1,13 @@
-from dynaconf import Dynaconf, FlaskDynaconf
+from dynaconf import Dynaconf
 from flask import Flask
 from werkzeug.middleware.proxy_fix import ProxyFix
 import os
 
 
-
 class ELLMBackendApp(Flask):
     def __init__(self):
        
-        self.cfg = Dynaconf(envvar_prefix="DYNACONF",
+        self.cfg = Dynaconf(envvar_prefix="ELLM",
                             settings_files=['config/settings.toml', 'config/.secrets.toml']
                             )
         self.app = Flask(__name__,
