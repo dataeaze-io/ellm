@@ -1,6 +1,20 @@
-# from authlib.integrations.flask_client import OAuth
 from authlib.integrations.flask_client import OAuth as AuthlibOAuth
 from flask_oauthlib.client import OAuth as azure
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+GOOGLE_CLIENT_ID = os.getenv('GOOGLE_CLIENT_ID')
+GOOGLE_CLIENT_SECRET = os.getenv('GOOGLE_CLIENT_SECRET')
+GOOGLE_REDIRECT_URI = os.getenv('GOOGLE_REDIRECT_URI')
+
+
+MICROSOFT_CUSTOMER_KEY = os.getenv('MICROSOFT_CUSTOMER_KEY')
+MICROSOFT_SECRET = os.getenv('MICROSOFT_SECRET')
+
+
+
+
 class GoogleAuth:
     @classmethod
     def authorization(cls, app):
@@ -8,13 +22,13 @@ class GoogleAuth:
 
         google = google_oauth.register(
             name="google",
-            client_id='25883412839-gl8cc1vbisglk2g11mvgrk9kdbahghik.apps.googleusercontent.com',
-            client_secret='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',
+            client_id=GOOGLE_CLIENT_ID,
+            client_secret=GOOGLE_CLIENT_SECRET,
             access_token_url="https://accounts.google.com/o/oauth2/token",
             access_token_params=None,
             authorize_url="https://accounts.google.com/o/oauth2/auth",
             authorize_params=None,
-            redirect_uri="http://127.0.0.1:5000/authorize",
+            redirect_uri=GOOGLE_REDIRECT_URI,
             api_base_url="https://www.googleapis.com/oauth2/v1/",
             userinfo_endpoint="https://openidconnect.googleapis.com/v1/userinfo",  # This is only needed if using openId to fetch user info
             client_kwargs={"scope": "openid email profile"},
@@ -30,8 +44,8 @@ class MicrosoftAuth:
 
         Azure = azure_oauth.remote_app(
             'microsoft',
-            consumer_key='a3152aef-1a5c-468b-8173-4eaed394dcc3',
-            consumer_secret='IFf8Q~He_C5DlLWK_Jw~kynHRpO-jCjb~9Wowb6T',
+            consumer_key=MICROSOFT_CUSTOMER_KEY,
+            consumer_secret=MICROSOFT_SECRET,
             request_token_params={'scope': 'User.Read User.ReadBasic.All'},
             base_url='https://graph.microsoft.com/v1.0/',
             request_token_url=None,

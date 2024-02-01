@@ -1,21 +1,71 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faTrash } from '@fortawesome/free-solid-svg-icons';
-import MobileMenu from './MobileMenu';
-import ReactMarkdown from 'react-markdown';
-import './Chat.css';
-import { DataSet } from 'vis-data/peer/umd/vis-data.min.js';
-import { Network } from 'vis-network';
-import { readString } from 'react-papaparse';
+import React, { useState, useRef, useEffect } from "react";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faTrash } from "@fortawesome/free-solid-svg-icons";
+import MobileMenu from "./MobileMenu";
+import ReactMarkdown from "react-markdown";
+import "./Chat.css";
+import GraphComponent from "./GraphComponent";
+import { DataSet } from "vis-data/peer/umd/vis-data.min.js";
+import { Network } from "vis-network";
+import { readString } from "react-papaparse";
 // import 'vis-network/styles/vis-network.css';
-import csvFile from '/home/ubuntu/bankereaze/frontend/src/circular_file_final.csv'
+//import csvFile from "/home/user/Desktop/dataeaze/complieaze/bankereaze/frontend/src/metadata_with_status_gpt4_new_test_ok.csv";
 import { DataGrid, GridToolbarExport } from "@mui/x-data-grid";
-import Modal from './Modal';
+import Modal from "./Modal";
+import ApiDataList from "./ApiDataList";
+
+//
+//
+// const data = {
+//    Order_ID: [10000, 10001, 10002, 10003, 10004],
+//    Order_Date: ["2023-06-16", "2023-06-13", "2023-03-05", "2023-02-04", "2023-01-23"],
+//    Total_Amount: [626, 406.12, 471.36, 27.03, 471.36],
+//
+//  };
+//
+
+// const data = [
+//   {
+//     Order_ID: 10000,
+//     Order_Date: "2023-06-16",
+//     Customer_ID: 85252,
+//     Customer_Name: "Paul Gonzalez",
+//     Customer_Email: "lisagonzales@example.org",
+//     Customer_Phone: "(592)443-5692x96887",
+//     Product_ID: "P0015",
+//     Product_Name: "Baby Car Seat",
+//     Product_Category: "Diapers",
+//     Product_Price: 156.5,
+//     Quantity: 4,
+//     Total_Amount: 626.0,
+//     Shipping_Address: "PSC 6329 Box 1181\nAPO AP 20712",
+//     Billing_Address: "183 Chad Meadow Suite 340\nLake James AZ 06209",
+//     Payment_Method: "PayPal",
+//   },
+//   {
+//     Order_ID: 10001,
+//     Order_Date: "2023-06-13",
+//     Customer_ID: 20487,
+//     Customer_Name: "Mary Solomon",
+//     Customer_Email: "bparker@example.org",
+//     Customer_Phone: "989-295-5725x2431",
+//     Product_ID: "P0031",
+//     Product_Name: "Baby Rattle",
+//     Product_Category: "Feeding",
+//     Product_Price: 101.53,
+//     Quantity: 4,
+//     Total_Amount: 406.12,
+//     Shipping_Address: "9327 Daniels Highway Apt. 423\nSouth Robert AS 91688",
+//     Billing_Address: "9533 Wright Ramp\nRebeccastad OH 30064",
+//     Payment_Method: "Credit Card",
+//   },
+// ];
+
 const ChatUI = () => {
   // const fs = require('fs');
   const [messages, setMessages] = useState([]);
   const [chatHistory, setChatHistory] = useState([]);
-  const [inputText, setInputText] = useState('');
+  const [inputText, setInputText] = useState("");
   const [activeChatIndex, setActiveChatIndex] = useState(null);
   const chatContainerRef = useRef(null);
   const [isLogoutVisible, setIsLogoutVisible] = useState(false);
@@ -25,42 +75,43 @@ const ChatUI = () => {
   const [responseData, setResponseData] = useState(null);
   const [suggestionsVisible, setSuggestionsVisible] = useState(false);
   const [allSuggestions, setAllSuggestions] = useState([
-    '/search',
-    '/new',
-    '/compliance',
-    '/references',
-    // '/relevance',
-    '/changes',
-    '/checklist',
-    '/chat',
-    '/help',
-    'What is KYC?',
-    'What is AML?',
-    'What are the safeguards that banks should take for preventing misuse of lost/stolen cards?',
-    'List the steps that banks with foreign branches should do to translate their financial statements',
-    'What should banks do to obtain consent for sharing customer information?',
-    'What should banks do to ensure that the consumer knows about the calculation of finance charges?',
-    'What should banks do before reporting the default status of a credit card holder to CIBIL?',
-    'What should banks do so that the identity of the person withdrawing cash from the ATM can be established?',
-    'How should the request for closure of credit card be treated by the bank ?',
-    '@Accounting Standards',
-    '@Asset Liability Management',
-    '@Financial statements',
-    '@Credit card',
-    '@global',
-    '@sebi'
-
+    //    '/search',
+    //    '/new',
+    //    '/compliance',
+    //    '/references',
+    //    // '/relevance',
+    //    '/changes',
+    //    '/checklist',
+    //    '/chat',
+    //    '/help',
+    //    'What is KYC?',
+    //    'What is AML?',
+    //    'What are the safeguards that banks should take for preventing misuse of lost/stolen cards?',
+    //    'List the steps that banks with foreign branches should do to translate their financial statements',
+    //    'What should banks do to obtain consent for sharing customer information?',
+    //    'What should banks do to ensure that the consumer knows about the calculation of finance charges?',
+    //    'What should banks do before reporting the default status of a credit card holder to CIBIL?',
+    //    'What should banks do so that the identity of the person withdrawing cash from the ATM can be established?',
+    //    'How should the request for closure of credit card be treated by the bank ?',
+    //    '@Accounting Standards',
+    //    '@Asset Liability Management',
+    //    '@Financial statements',
+    //    '@Credit card',
+    //    '@global',
+    //    '@sebi'
   ]);
   const handleButtonClick = (commandText) => {
     setInputText(commandText);
-    setChatPlaceholder('');
+    setChatPlaceholder("");
   };
   const [modalOpen, setModalOpen] = useState(false);
   const [modalData, setModalData] = useState(null);
+  // const [loadChatData, setLoadChatData] = useState(false);
 
   const placeholderText = (
     <div>
-      Hi, I am Complieaze 🤖. These are some commands that you can use to control how I should respond to you.<br /><br />
+      Ask question to get results: Ex. What is total revenue
+      {/* Hi, I am Complieaze 🤖. These are some commands that you can use to control how I should respond to you.<br /><br />
 
       <strong>Switching the modes</strong><br />
       Following are the commands you can use to switch the modes:<br />
@@ -81,7 +132,7 @@ const ChatUI = () => {
       <button onClick={() => handleButtonClick('@Asset Liability Management')}> @Asset Liability Management</button><br />
       <button onClick={() => handleButtonClick('@Financial statements')}>@Financial statements</button><br />
       <button onClick={() => handleButtonClick('@global')}>@global</button><br />
-      <button onClick={() => handleButtonClick('@sebi')}>@sebi</button><br />
+      <button onClick={() => handleButtonClick('@sebi')}>@sebi</button><br /> */}
       {/* <button onClick={() => handleButtonClick('@Repo Transactions')}>@Repo Transactions</button><br /> */}
       {/* @Credit card<br />
       @Asset Liability Management<br />
@@ -89,8 +140,27 @@ const ChatUI = () => {
       @Repo Transactions */}
     </div>
   );
+
+  const [reports, setReports] = useState([]);
+
+  const fetchReports = async () => {
+    try {
+      const response = await fetch("/chat_history_list");
+      const data = await response.json();
+      setReports(data);
+      console.log(data);
+    } catch (error) {
+      console.error("Error fetching reports:", error);
+    }
+  };
+  
+  useEffect(() => {
+    fetchReports();
+  }, []);
+
   const [chatPlaceholder, setChatPlaceholder] = useState(placeholderText);
-  const [isUserProfileDropdownOpen, setIsUserProfileDropdownOpen] = useState(false);
+  const [isUserProfileDropdownOpen, setIsUserProfileDropdownOpen] =
+    useState(false);
   const toggleUserProfileDropdown = () => {
     setIsUserProfileDropdownOpen(!isUserProfileDropdownOpen);
   };
@@ -105,37 +175,38 @@ const ChatUI = () => {
       suggestion.toLowerCase().startsWith(newText.toLowerCase())
     );
 
-
     setSuggestions(filteredSuggestions);
-    setSuggestionsVisible(newText.trim() !== '' && filteredSuggestions.length > 0);
-    setChatPlaceholder(newText.trim() === '' ? placeholderText : '');
+    setSuggestionsVisible(
+      newText.trim() !== "" && filteredSuggestions.length > 0
+    );
+    setChatPlaceholder(newText.trim() === "" ? placeholderText : "");
   };
 
-
-
   const handleSendMessage = async () => {
-    if (inputText.trim() !== '') {
+    if (inputText.trim() !== "") {
+      fetchReports();
+    
       const userMessage = { text: inputText, isUser: true };
 
       setMessages([...messages, userMessage]);
-      setInputText('');
-      const response = await fetch('/get_response', {
-        method: 'POST',
+      setInputText("");
+      const response = await fetch("/get_response", {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({ user_input: inputText }),
       });
-      if (inputText.includes('/compliance')) {
+      if (inputText.includes("/compliance")) {
         const ComplianceMessages = await response.json();
-        console.log(ComplianceMessages)
-        const circular_list = ComplianceMessages['circular_list'];
-        const date = ComplianceMessages['date_list'];
-        const title = ComplianceMessages['title_list'];
-        const deadline = ComplianceMessages['deadline_list'];
-        const status = ComplianceMessages['status_list'];
-        const recipients = ComplianceMessages['recipient_list'];
-        const sender = ComplianceMessages['sender_list'];
+        console.log(ComplianceMessages);
+        const circular_list = ComplianceMessages["circular_list"];
+        const date = ComplianceMessages["date_list"];
+        const title = ComplianceMessages["title_list"];
+        const deadline = ComplianceMessages["deadline_list"];
+        const status = ComplianceMessages["status_list"];
+        const recipients = ComplianceMessages["recipient_list"];
+        const sender = ComplianceMessages["sender_list"];
 
         const circularTableData = circular_list.map((circular, index) => ({
           id: index,
@@ -145,7 +216,7 @@ const ChatUI = () => {
           Deadline: deadline[index],
           Status: status[index],
           Recipients: recipients[index],
-          Sender: sender[index]
+          Sender: sender[index],
         }));
 
         const circularTable = (
@@ -187,10 +258,13 @@ const ChatUI = () => {
 
         const CustomCell = (params) => (
           <div className="compliance-dropdown">
-            <a href="#" onClick={(e) => {
-              handleCircularClick2(params.value);
-              handleCircularClick(e, params.value);
-            }}>
+            <a
+              href="#"
+              onClick={(e) => {
+                handleCircularClick2(params.value);
+                handleCircularClick(e, params.value);
+              }}
+            >
               {params.value}
             </a>
             <div className="dropdown-content">
@@ -246,17 +320,32 @@ const ChatUI = () => {
           text: (
             <div>
               <span>
-                Welcome to compliance mode. These are some commands you can use to control how I should assist you. <br />
-                These are the 10 latest circulars from SEBI. Choose one from the list or you can search for a particular document with the following options:<br />
-                After selecting a circular, you can perform any of the following actions: <br />
+                Welcome to compliance mode. These are some commands you can use
+                to control how I should assist you. <br />
+                These are the 10 latest circulars from SEBI. Choose one from the
+                list or you can search for a particular document with the
+                following options:
+                <br />
+                After selecting a circular, you can perform any of the following
+                actions: <br />
                 <ul>
                   {/* <li>/relevance -- Who are the recipients of this circular? For whom is the circular relevant? </li> */}
-                  <li>/action -- What are the action items mentioned in the circular? What should be the action mitigation plan? </li>
-                  <li>/reference -- What all Circulars/Acts/Regulations are referred in this circular? </li>
-                  <li>/changes -- What are the new changes mentioned in this circular? </li>
+                  <li>
+                    /action -- What are the action items mentioned in the
+                    circular? What should be the action mitigation plan?{" "}
+                  </li>
+                  <li>
+                    /reference -- What all Circulars/Acts/Regulations are
+                    referred in this circular?{" "}
+                  </li>
+                  <li>
+                    /changes -- What are the new changes mentioned in this
+                    circular?{" "}
+                  </li>
                 </ul>
               </span>
               <br />
+
               <span className="headClass">Circulars:</span>
               <div style={{ height: 500, width: "100%" }}>
                 <DataGrid
@@ -322,7 +411,7 @@ const ChatUI = () => {
                       field: "Recipients",
                       headerName: "Recipients",
                       flex: 1,
-                      height: 100
+                      height: 100,
                     },
                     {
                       field: "Sender",
@@ -334,7 +423,7 @@ const ChatUI = () => {
                   pageSize={20}
                   pagination={true}
                   rowsPerPageOptions={[20, 50, 100]}
-                  onRowClick={(params) => { }}
+                  onRowClick={(params) => {}}
                   components={{
                     Toolbar: CustomToolbar,
                   }}
@@ -342,20 +431,24 @@ const ChatUI = () => {
               </div>
             </div>
           ),
+
           isTable: true,
         };
         setMessages((prevMessages) => [...prevMessages, botResponse]);
-      } else if (inputText.includes('/references')) {
+      } else if (inputText.includes("/references")) {
         // Code to render the graph
         const graphData_unparsed = await response.json();
-        console.log(graphData_unparsed.asstresponse)
+        console.log(graphData_unparsed.asstresponse);
 
         // Main logic to check the type of response and set the bot message accordingly.
         let botResponse;
         if (graphData_unparsed.asstresponse === "Error: No context provided.") {
           // It's an error message string.
           botResponse = setBotResponse(graphData_unparsed.asstresponse);
-        } else if (graphData_unparsed.asstresponse === "No relationships for this document") {
+        } else if (
+          graphData_unparsed.asstresponse ===
+          "No relationships for this document"
+        ) {
           botResponse = setBotResponse(graphData_unparsed.asstresponse);
         } else {
           // It's a valid object with circulars and referredDocuments.
@@ -411,7 +504,7 @@ const ChatUI = () => {
           isTable: true,
         };
         setMessages((prevMessages) => [...prevMessages, botResponse]);
-      } else if (inputText.includes('/changes')) {
+      } else if (inputText.includes("/changes")) {
         // Code to render the graph
         const graphData_unparsed = await response.json();
         // console.log(graphData_unparsed.asstresponse)
@@ -444,37 +537,43 @@ const ChatUI = () => {
         // Set the messages with the new bot response.
         setMessages((prevMessages) => [...prevMessages, botResponse]);
       } else {
-        console.log("function get called :")
+        console.log("function get called :");
         const assistantMessages = await response.json();
-        console.log('Assistant Messages:', assistantMessages);
-        const pdfName = assistantMessages['pdf_name'];
-        console.log('this is pdf_name:', pdfName);
-        const pdfLink = assistantMessages['pdf_link'];
-        console.log('this is pdf_link:', pdfLink);
-        const assistantResponse = assistantMessages['asstresponse'];
-        const pageNum = assistantMessages['page_num'];
-        console.log('this is page_number:', pageNum);
-        const distance = assistantMessages['distance'];
-        console.log('this is similarity score:', distance);
-        // Construct assistant's response messages
+        console.log("Assistant Messages:", assistantMessages);
+        const pdfName = assistantMessages["pdf_name"];
+        console.log("this is pdf_name:", pdfName);
+        const pdfLink = assistantMessages["pdf_link"];
+        console.log("this is pdf_link:", pdfLink);
+        const assistantResponse = assistantMessages["asstresponse"];
+        const pageNum = assistantMessages["page_num"];
+        console.log("this is page_number:", pageNum);
+        const distance = assistantMessages["distance"];
+        console.log("this is similarity score:", distance);
+
+        const is_dataframe = assistantMessages["is_dataframe"];
+        console.log("this is dataframe of not :", is_dataframe);
+
+        var data1;
+        data1 = JSON.parse(assistantResponse);
+        console.log("this is 1st data ", data1);
 
         const pdf_name = [
-
           <a
             href="/tmp/pdf_name"
             onClick={(e) => openPdfInMinimizedWindow(e, "/tmp/pdf_name")}
           >
             pdf
-          </a>
-
+          </a>,
         ];
-
-
+        console.log("this is final data", data1);
         let botResponse = {
           text: (
             <span>
-              <div dangerouslySetInnerHTML={{ __html: assistantResponse }} />
+              <div dangerouslySetInnerHTML={{ __html: is_dataframe }} />
               <br />
+              <div>
+                <GraphComponent data={data1} />
+              </div>
               {pdfLink ? (
                 <div>
                   <table className="pdf-table">
@@ -552,29 +651,33 @@ const ChatUI = () => {
                 </div>
               ) : null}
             </span>
-          )
+          ),
         };
-        console.log('bot Messages:', botResponse);
+        console.log("bot Messages:", botResponse);
         setMessages((prevMessages) => [...prevMessages, botResponse]);
         if (activeChatIndex !== null) {
           const updatedHistory = [...chatHistory];
           const updatedChat = updatedHistory[activeChatIndex];
           if (updatedChat && updatedChat.messages) {
-            updatedChat.messages = [...updatedChat.messages, userMessage, botResponse];
+            updatedChat.messages = [
+              ...updatedChat.messages,
+              userMessage,
+              botResponse,
+            ];
             setChatHistory(updatedHistory);
             if (assistantMessages.chatId && assistantMessages.chatName) {
-              const saveChatResponse = await fetch('/save_chat', {
-                method: 'POST',
+              const saveChatResponse = await fetch("/save_chat", {
+                method: "POST",
                 headers: {
-                  'Content-Type': 'application/json'
+                  "Content-Type": "application/json",
                 },
                 body: JSON.stringify({
                   chatId: assistantMessages.chatId,
                   chatName: assistantMessages.chatName,
-                  messages: updatedChat.messages
-                })
+                  messages: updatedChat.messages,
+                }),
               });
-              console.log('Chat saved:', saveChatResponse);
+              console.log("Chat saved:", saveChatResponse);
             }
           }
         }
@@ -582,7 +685,7 @@ const ChatUI = () => {
         // setInputText('');
         scrollToBottom();
       }
-    };
+    }
   };
 
   const openPdfInMinimizedWindow2 = (pdfUrl) => {
@@ -610,21 +713,17 @@ const ChatUI = () => {
     }
   };
 
-
   const openPdfInMinimizedWindow = (e, pdfUrl) => {
     e.preventDefault();
 
-
     const screenWidth = window.screen.availWidth;
     const screenHeight = window.screen.availHeight;
-
 
     const windowWidthPercentage = 60;
     const windowHeightPercentage = 60;
 
     const windowWidth = (screenWidth * windowWidthPercentage) / 100;
     const windowHeight = (screenHeight * windowHeightPercentage) / 100;
-
 
     const topPosition = screenHeight / 2 - windowHeight / 2;
     const leftPosition = screenWidth / 2 - windowWidth / 2;
@@ -645,7 +744,7 @@ const ChatUI = () => {
       complete: (results, file) => {
         if (results.errors.length === 0) {
           const parsedData = results.data;
-          const prefixPath = 'Circular_Files'
+          const prefixPath = "Circular_Files";
           // Find the index of the row where the "nodeId" matches the provided value
           const rowIndex = parsedData.findIndex((row) => row[0] === nodeId);
 
@@ -653,59 +752,65 @@ const ChatUI = () => {
             // Extract the "File_Name" from the matching row
             const filename = parsedData[rowIndex][1]; // Assuming "File_Name" is in the second column (index 1)
             const fileurl = `${prefixPath}/${filename}`;
-            console.log('Filename for Node ID', nodeId, ':', filename, 'File path: ', fileurl);
+            console.log(
+              "Filename for Node ID",
+              nodeId,
+              ":",
+              filename,
+              "File path: ",
+              fileurl
+            );
             openPdfInMinimizedWindow2(fileurl);
           } else {
-            console.log('Node ID not found in CSV data:', nodeId);
+            console.log("Node ID not found in CSV data:", nodeId);
           }
         } else {
-          console.error('Parsing Errors:', results.errors);
+          console.error("Parsing Errors:", results.errors);
         }
       },
       download: true,
       error: (error, file) => {
-        console.log('Error while parsing:', error, file);
+        console.log("Error while parsing:", error, file);
       },
     };
 
-    readString(csvFile, papaConfig);
-    console.log(nodeId)
+//    readString(csvFile, papaConfig);
+    console.log(nodeId);
   };
 
   const handleCircularClick = (event, circularName) => {
     event.preventDefault();
 
-    fetch('/update-session', {
-      method: 'POST',
+    fetch("/update-session", {
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
       },
       body: JSON.stringify({ circularName }),
     })
-      .then(response => {
+      .then((response) => {
         if (!response.ok) {
           throw new Error(`HTTP error! Status: ${response.status}`);
         }
         return response.json();
       })
-      .then(data => {
-
+      .then((data) => {
         console.log(data);
       })
-      .catch(error => {
-        console.error('There was a problem with your fetch operation:', error);
+      .catch((error) => {
+        console.error("There was a problem with your fetch operation:", error);
       });
   };
 
   const determineGroup = (doc) => {
     const label = doc.Nodelabel[0];
 
-    if (label === 'Circulars') {
-      return 'group3'; // The name of the group defined in options
-    } else if (label === 'Acts') {
-      return 'group2';
+    if (label === "Circulars") {
+      return "group3"; // The name of the group defined in options
+    } else if (label === "Acts") {
+      return "group2";
     } else {
-      return 'group1';
+      return "group1";
     }
   };
 
@@ -713,7 +818,6 @@ const ChatUI = () => {
     const graphRef = useRef(null);
 
     useEffect(() => {
-
       // Function to transform JSON data to Vis.js format
       const menu = document.querySelector(".custom-menu");
       const transformData = (data) => {
@@ -727,14 +831,14 @@ const ChatUI = () => {
             label: data.circular[0].name,
             title: data.circular[0].CurrSubject,
             norm: data.circular[0].norm_name,
-            group: 'group3',
-            shape: 'dot',
+            group: "group3",
+            shape: "dot",
             font: {
-              color: 'black'
+              color: "black",
             },
-            physics: false
+            physics: false,
           });
-          let nodeid = 0
+          let nodeid = 0;
           // Add referred document nodes and edges
           data.referredDocuments.forEach((doc, index) => {
             const groupId = determineGroup(doc);
@@ -745,19 +849,19 @@ const ChatUI = () => {
               label: doc.document,
               norm: doc.norm_name,
               title: `${doc.ReferredSubject} - Date: ${doc.date}`,
-              shape: 'box',
+              shape: "box",
               group: groupId,
-              margin:20,
-              fixedsize:true,
+              margin: 20,
+              fixedsize: true,
             });
 
             let edge = {
               from: data.circular[0].name,
               to: uniqueId,
-              label: data.relationship
+              label: data.relationship,
             };
 
-            if (data.relationship === 'refers to') {
+            if (data.relationship === "refers to") {
               edge.title = doc.explanation;
             }
 
@@ -775,67 +879,66 @@ const ChatUI = () => {
       const options = {
         groups: {
           group1: {
-            color: { background: '#ef898e', border: 'black' },
+            color: { background: "#ef898e", border: "black" },
           },
           group2: {
-            color: { background: '#80f5a0', border: 'black' },
+            color: { background: "#80f5a0", border: "black" },
           },
           group3: {
-            color: { background: '#8ed8f3', border: 'black' }
-          }
+            color: { background: "#8ed8f3", border: "black" },
+          },
         },
         nodes: {
           font: {
-            color: 'black',
-            face:'Roboto',
+            color: "black",
+            face: "Roboto",
           },
           size: 40,
           borderWidth: 2,
           shadow: true,
           shapeProperties: {
-            useBorderWithImage: true
-          }
+            useBorderWithImage: true,
+          },
         },
         edges: {
           width: 2,
           shadow: true,
           color: {
-            color: '#848484',
-            highlight: '#848484',
-            hover: '#848484',
+            color: "#848484",
+            highlight: "#848484",
+            hover: "#848484",
           },
           font: {
-            
-            face:'Roboto',
+            face: "Roboto",
           },
           arrows: {
-            to: { enabled: true, scaleFactor: 1, type: 'arrow' }
-          }
+            to: { enabled: true, scaleFactor: 1, type: "arrow" },
+          },
         },
         layout: {
           improvedLayout: true,
           hierarchical: {
-            enabled: false
-          }
+            enabled: false,
+          },
         },
         physics: {
           barnesHut: {
             gravitationalConstant: -50000,
             centralGravity: 0,
-            springLength: 200
+            springLength: 200,
           },
           maxVelocity: 10,
           minVelocity: 0,
           wind: {
             x: 0,
-            y: 0
-          }
+            y: 0,
+          },
         },
         interaction: {
           hover: true,
           tooltipDelay: 200,
-          hoverConnectedEdges: true
-        }
+          hoverConnectedEdges: true,
+        },
       }; // You can add options here
 
       // Initialize network
@@ -845,19 +948,19 @@ const ChatUI = () => {
       network.on("hoverEdge", function (params) {
         var edgeId = params.edge;
         var edgeData = network.body.edges[edgeId];
-        if (edgeData.options.label === 'makes changes to') {
-          network.canvas.body.container.style.cursor = 'pointer';
+        if (edgeData.options.label === "makes changes to") {
+          network.canvas.body.container.style.cursor = "pointer";
         }
       });
       network.on("blurEdge", function () {
-        network.canvas.body.container.style.cursor = 'default';
+        network.canvas.body.container.style.cursor = "default";
       });
 
       network.on("click", function (params) {
         if (params.nodes.length > 0) {
           const nodeId = params.nodes[0];
           const nodeLabel = nodes.get(nodeId).norm;
-          console.log(nodeLabel)
+          console.log(nodeLabel);
           handleNodeClick(nodeLabel);
         } else if (params.edges.length > 0) {
           var edgeId = params.edges[0]; // get the id of the clicked edge
@@ -870,26 +973,26 @@ const ChatUI = () => {
             var endNode = network.body.data.nodes.get(endNodeId.id);
             var data = {
               startNode: startNode.norm,
-              endNode: endNode.norm
+              endNode: endNode.norm,
             };
-            console.log(data)
+            console.log(data);
 
             // Send data to backend
-            fetch('/explanation', {
-              method: 'POST',
+            fetch("/explanation", {
+              method: "POST",
               headers: {
-                'Content-Type': 'application/json'
+                "Content-Type": "application/json",
               },
-              body: JSON.stringify(data)
+              body: JSON.stringify(data),
             })
-              .then(response => response.json())
-              .then(data => {
+              .then((response) => response.json())
+              .then((data) => {
                 console.log("this is different data", data);
                 setModalData(data);
                 setModalOpen(true);
               })
               .catch((error) => {
-                console.error('Error:', error);
+                console.error("Error:", error);
               });
           }
         }
@@ -906,7 +1009,7 @@ const ChatUI = () => {
         if (nodeId) {
           // Display the context menu
           handleCircularClick(params.event, docid);
-          menu.style.display = 'block';
+          menu.style.display = "block";
 
           // Get the bounding rectangle of the graph container
           const x = params.event.clientX;
@@ -916,27 +1019,29 @@ const ChatUI = () => {
           menu.style.top = `${y}px`;
           menu.style.left = `${x}px`;
 
-
           // Add your custom logic here
         }
 
-
         // Add your custom logic here
       });
 
-      document.getElementById('menu-option1').addEventListener('click', function () {
-        console.log('Option 1 clicked');
-        setInputText('/references')
-        // Add your custom logic here
-        menu.style.display = 'none';
-      });
+      document
+        .getElementById("menu-option1")
+        .addEventListener("click", function () {
+          console.log("Option 1 clicked");
+          setInputText("/references");
+          // Add your custom logic here
+          menu.style.display = "none";
+        });
 
-      document.getElementById('menu-option2').addEventListener('click', function () {
-        console.log('Option 2 clicked');
-        setInputText('/changes')
-        // Add your custom logic here
-        menu.style.display = 'none';
-      });
+      document
+        .getElementById("menu-option2")
+        .addEventListener("click", function () {
+          console.log("Option 2 clicked");
+          setInputText("/changes");
+          // Add your custom logic here
+          menu.style.display = "none";
+        });
 
       // document.getElementById('menu-option3').addEventListener('click', function() {
       //   console.log('Option 3 clicked');
@@ -945,25 +1050,37 @@ const ChatUI = () => {
       //   menu.style.display = 'none';
       // });
 
-      document.getElementById('menu-option4').addEventListener('click', function () {
-        console.log('Option 4 clicked');
-        setInputText('/action')
-        // Add your custom logic here
-        menu.style.display = 'none';
-      });
+      document
+        .getElementById("menu-option4")
+        .addEventListener("click", function () {
+          console.log("Option 4 clicked");
+          setInputText("/action");
+          // Add your custom logic here
+          menu.style.display = "none";
+        });
 
       // Hide context menu when clicking anywhere else
-      document.addEventListener('click', function (event) {
-        if (event.target.closest('.custom-menu') === null) {
-          menu.style.display = 'none';
+      document.addEventListener("click", function (event) {
+        if (event.target.closest(".custom-menu") === null) {
+          menu.style.display = "none";
         }
       });
-
-
     }, [jsonData]); // Make sure to include jsonData in the dependency array
 
     return (
-      <div style={{ display: 'flex', justifyContent: 'center', flexDirection: 'column', alignItems: 'flex-start', height: '100%', width: '985px', transform: "none", transition: "none", overflow: "hidden" }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "center",
+          flexDirection: "column",
+          alignItems: "flex-start",
+          height: "100%",
+          width: "985px",
+          transform: "none",
+          transition: "none",
+          overflow: "hidden",
+        }}
+      >
         {/* <div style={{ marginBottom: '20px', textAlign: 'left', padding: '10px', borderRadius: '5px', width: '300px' }}>
       <ul style={{marginBottom: '5px' }}>
         <li>Hover over nodes and edges for more information</li>
@@ -971,7 +1088,7 @@ const ChatUI = () => {
         <li>Left click to open PDF</li>
       </ul>
       </div> */}
-        <div ref={graphRef} style={{ width: '100%', height: '600px' }} />
+        <div ref={graphRef} style={{ width: "100%", height: "600px" }} />
         <div class="custom-menu">
           <p id="menu-option1">/references</p>
           <p id="menu-option2">/changes</p>
@@ -979,7 +1096,6 @@ const ChatUI = () => {
           <p id="menu-option4">/action</p>
         </div>
       </div>
-
     );
   };
 
@@ -988,48 +1104,66 @@ const ChatUI = () => {
       complete: (results, file) => {
         if (results.errors.length === 0) {
           const parsedData = results.data;
-          const prefixPath = 'Circular_Files'
+          const prefixPath = "Circular_Files";
           // Find the index of the row where the "nodeId" matches the provided value
-          console.log(nodeId, "Circular number")
+          console.log(nodeId, "Circular number");
           const rowIndex = parsedData.findIndex((row) => row[0] === nodeId);
 
           if (rowIndex !== -1) {
             // Extract the "File_Name" from the matching row
             const filename = parsedData[rowIndex][1]; // Assuming "File_Name" is in the second column (index 1)
             const fileurl = `${prefixPath}/${filename}`;
-            console.log('Filename for Node ID', nodeId, ':', filename, 'File path: ', fileurl);
+            console.log(
+              "Filename for Node ID",
+              nodeId,
+              ":",
+              filename,
+              "File path: ",
+              fileurl
+            );
             openPdfInMinimizedWindow2(fileurl);
           } else {
-            console.log('Node ID not found in CSV data:', nodeId);
+            console.log("Node ID not found in CSV data:", nodeId);
           }
         } else {
-          console.error('Parsing Errors:', results.errors);
+          console.error("Parsing Errors:", results.errors);
         }
       },
       download: true,
       error: (error, file) => {
-        console.log('Error while parsing:', error, file);
+        console.log("Error while parsing:", error, file);
       },
     };
 
-    readString(csvFile, papaConfig);
-    console.log(nodeId)
+//    readString(csvFile, papaConfig);
+    console.log(nodeId);
   };
-
 
   // This function converts the JSON data to DOT format.
   function convertToDot(data) {
     let dot = `digraph G {
       node [shape=rectangle, color="#F0F8FF", fontname="Helvetica"];
       edge [color="#A9A9A9", fontname="Helvetica"];
-      "${data.circular[0].name}" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0"><TR><TD HREF="file:/home/ubuntu/pdf/0.pdf">${data.circular[0].name}</TD></TR></TABLE>>, style=filled, color=lightblue, tooltip="${data.circular[0].CurrSubject + ' - Date: ' + data.circular[0].date}"];\n`;
+      "${
+        data.circular[0].name
+      }" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0"><TR><TD HREF="file:/home/ubuntu/pdf/0.pdf">${
+      data.circular[0].name
+    }</TD></TR></TABLE>>, style=filled, color=lightblue, tooltip="${
+      data.circular[0].CurrSubject + " - Date: " + data.circular[0].date
+    }"];\n`;
 
     for (let doc of data.referredDocuments) {
-      dot += `    "${doc.document}" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0"><TR><TD HREF="www.google.com">${doc.document}</TD></TR></TABLE>>, tooltip="${doc.ReferredSubject + ' - Date: ' + doc.date}", style=filled] \n`;
+      dot += `    "${
+        doc.document
+      }" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0"><TR><TD HREF="www.google.com">${
+        doc.document
+      }</TD></TR></TABLE>>, tooltip="${
+        doc.ReferredSubject + " - Date: " + doc.date
+      }", style=filled] \n`;
       dot += `    "${data.circular[0].name}" -> "${doc.document}" [label="${data.relationship}", labeltooltip="${doc.specificPart}", headtooltip="${doc.explanation}"]\n`;
     }
 
-    dot += '}';
+    dot += "}";
     return dot;
   }
 
@@ -1037,18 +1171,19 @@ const ChatUI = () => {
   function setBotResponse(content, isGraph = false) {
     return {
       text: (
-
-        <div style={{
-          border: '1px solid #ddd',
-          borderRadius: '4px',
-          overflow: 'hidden', // Use 'auto' if you want to allow scrolling
-          boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-          maxWidth: '90vw', // The graph can now go up to 90% of the viewport width
-          width: '100%', // The div will take the full width of its container
-          margin: '20px auto', // Centers the div on the page with some margin from the top and bottom
-          padding: '10px', // Optional: adds some space inside the div, around the Graphviz component
-          backgroundColor: '#fff', // Optional: sets a background color for the div that contains the graph
-        }}>
+        <div
+          style={{
+            border: "1px solid #ddd",
+            borderRadius: "4px",
+            overflow: "hidden", // Use 'auto' if you want to allow scrolling
+            boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
+            maxWidth: "90vw", // The graph can now go up to 90% of the viewport width
+            width: "100%", // The div will take the full width of its container
+            margin: "20px auto", // Centers the div on the page with some margin from the top and bottom
+            padding: "10px", // Optional: adds some space inside the div, around the Graphviz component
+            backgroundColor: "#fff", // Optional: sets a background color for the div that contains the graph
+          }}
+        >
           {content}
         </div>
       ),
@@ -1057,152 +1192,142 @@ const ChatUI = () => {
   }
 
   const handleInputKeyDown = (event) => {
-    if (event.key === 'Enter') {
-      console.log("getting called ")
+    if (event.key === "Enter") {
+      console.log("getting called ");
       handleSendMessage();
-
     }
   };
 
   const handleNewChat = async () => {
-    try {
-      if (messages.length > 0) {
-        let saveChatResponse = null;
-        if (activeChatIndex !== null) {
-          const updatedHistory = [...chatHistory];
-          const updatedChat = updatedHistory[activeChatIndex];
+    window.location.href = "/report";
+    // try {
+    //   if (messages.length > 0) {
+    //     let saveChatResponse = null;
+    //     if (activeChatIndex !== null) {
+    //       const updatedHistory = [...chatHistory];
+    //       const updatedChat = updatedHistory[activeChatIndex];
 
-          if (updatedChat && updatedChat.id && updatedChat.name) {
-            updatedChat.messages = [...messages];
-            saveChatResponse = await fetch('/save_chat', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify({
-                chatId: updatedChat.id,
-                chatName: updatedChat.name,
-                messages: updatedChat.messages,
-              }),
+    //       if (updatedChat && updatedChat.id && updatedChat.name) {
+    //         updatedChat.messages = [...messages];
+    //         saveChatResponse = await fetch("/save_chat", {
+    //           method: "POST",
+    //           headers: {
+    //             "Content-Type": "application/json",
+    //           },
+    //           body: JSON.stringify({
+    //             chatId: updatedChat.id,
+    //             chatName: updatedChat.name,
+    //             messages: updatedChat.messages,
+    //           }),
+    //         });
+    //         console.log("Chat messages:", updatedChat.messages);
+    //         console.log("Chat updated:", saveChatResponse);
+    //       }
 
-            });
-            console.log('Chat messages:', updatedChat.messages);
-            console.log('Chat updated:', saveChatResponse);
-          }
+    //       setChatHistory(updatedHistory);
+    //     } else {
+    //       const firstUserMessage = messages.find((message) => message.isUser);
+    //       const chatName = firstUserMessage.text
+    //         .split(" ")
+    //         .slice(0, 5)
+    //         .join(" ");
+    //       const newChat = { name: chatName, messages: messages };
+    //       saveChatResponse = await fetch("/save_chat", {
+    //         method: "POST",
+    //         headers: {
+    //           "Content-Type": "application/json",
+    //         },
+    //         body: JSON.stringify({ chat: messages }),
+    //       });
+    //       setChatHistory([newChat, ...chatHistory]);
+    //     }
 
-          setChatHistory(updatedHistory);
+    //     const savedChatData = await saveChatResponse.json();
+    //     if (savedChatData && savedChatData.chatId) {
+    //       await fetch(`/get_chatnames?chatId=${savedChatData.chatId}`, {
+    //         method: "GET",
+    //         headers: {
+    //           "Content-Type": "application/json",
+    //         },
+    //       });
+    //     }
 
-        } else {
-          const firstUserMessage = messages.find((message) => message.isUser);
-          const chatName = firstUserMessage.text.split(' ').slice(0, 5).join(' ');
-          const newChat = { name: chatName, messages: messages };
-          saveChatResponse = await fetch('/save_chat', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ chat: messages }),
-          });
-          setChatHistory([newChat, ...chatHistory]);
-        }
+    //     const getResponse = await fetch("/get_response", {
+    //       method: "POST",
+    //       headers: {
+    //         "Content-Type": "application/json",
+    //       },
+    //       body: JSON.stringify({ user_input: "/new" }),
+    //     });
 
-        const savedChatData = await saveChatResponse.json();
-        if (savedChatData && savedChatData.chatId) {
-
-          await fetch(`/get_chatnames?chatId=${savedChatData.chatId}`, {
-            method: 'GET',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-          });
-        }
-
-
-
-        const getResponse = await fetch('/get_response', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ user_input: '/new' }),
-        });
-
-        const assistantMessages = await getResponse.json();
-
-
-      }
-      setResponseData(null);
-      setMessages([]);
-      setActiveChatIndex(null);
-      setChatPlaceholder(placeholderText);
-    } catch (error) {
-
-      console.error('Error in handleNewChat:', error);
-    }
-
+    //     const assistantMessages = await getResponse.json();
+    //   }
+    //   setResponseData(null);
+    //   setMessages([]);
+    //   setActiveChatIndex(null);
+    //   setChatPlaceholder(placeholderText);
+    // } catch (error) {
+    //   console.error("Error in handleNewChat:", error);
+    // }
   };
 
   useEffect(() => {
-    const apiUrl = '/get_chatnames';
+    const apiUrl = "/get_chatnames";
     fetch(apiUrl)
       .then((response) => response.json())
       .then((data) => {
-
         if (Array.isArray(data.chats)) {
           setChatHistory(data.chats);
 
           console.log(setChatHistory);
         } else {
-          console.error('Invalid data format received from the API');
+          console.error("Invalid data format received from the API");
         }
       })
       .catch((error) => {
-        console.error('Error fetching chat names:', error);
+        console.error("Error fetching chat names:", error);
       });
   }, []);
 
-
   const handleChatHistoryClick = async (index) => {
     setActiveChatIndex(index);
-    console.log("history method------")
+    console.log("history method------");
     if (index >= 0 && index < chatHistory.length) {
       const selectedChat = chatHistory[index];
       const chatId = selectedChat.id;
-      console.log('Selected Chat:', selectedChat);
+      console.log("Selected Chat:", selectedChat);
       const chatName = selectedChat.name;
-      console.log('Chat Name:', chatName);
+      console.log("Chat Name:", chatName);
       try {
-
-        const response = await fetch('/get_chatnames_api', {
-          method: 'POST',
+        const response = await fetch("/get_chatnames_api", {
+          method: "POST",
           headers: {
-            'Content-Type': 'application/json',
+            "Content-Type": "application/json",
           },
           body: JSON.stringify({ chatId, chatName }),
         });
 
         if (response.ok) {
-
-          const secondApiResponse = await fetch('/get_messages', {
-            method: 'GET',
+          const secondApiResponse = await fetch("/get_messages", {
+            method: "GET",
           });
 
           if (secondApiResponse.ok) {
             const responseData = await secondApiResponse.json();
-            console.log('Response Data from Second API:', responseData);
+            console.log("Response Data from Second API:", responseData);
 
             setResponseData(responseData);
           } else {
-            console.error('Error fetching response from the second API.');
+            console.error("Error fetching response from the second API.");
           }
         } else {
-          console.error('Error sending chat name to the first API.');
+          console.error("Error sending chat name to the first API.");
         }
       } catch (error) {
-        console.error('Error handling chat history click:', error);
+        console.error("Error handling chat history click:", error);
       }
     }
-    setChatPlaceholder('');
+    setChatPlaceholder("");
   };
 
   const handleDeleteChat = async (index, event) => {
@@ -1222,11 +1347,10 @@ const ChatUI = () => {
     }
 
     try {
-
-      const deleteChatResponse = await fetch('/delete_chat', {
-        method: 'POST',
+      const deleteChatResponse = await fetch("/delete_chat", {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
           chatname: chatToDelete.name,
@@ -1234,61 +1358,59 @@ const ChatUI = () => {
         }),
       });
 
-      console.log('Chat deleted:', deleteChatResponse);
-
+      console.log("Chat deleted:", deleteChatResponse);
+    } catch (error) {
+      console.error("Error deleting chat:", error);
     }
-    catch (error) {
-      console.error('Error deleting chat:', error);
-    }
-
   };
 
   const handleUserOptionClick = (option) => {
     console.log(option); // This will help you understand what is being clicked
     switch (option) {
-      case 'Profile':
-        console.log('Profile clicked');
-        window.location.href = '/profile';
+      case "Profile":
+        console.log("Profile clicked");
+        window.location.href = "/profile";
         break;
-      case 'Logout':
-        console.log('Logout clicked'); // Check if this logs when Logout is clicked
-        fetch('/logout', {
-          method: 'GET', // or 'GET', depending on your backend setup
-          credentials: 'include', // if you need to include cookies for auth
+      case "Logout":
+        console.log("Logout clicked"); // Check if this logs when Logout is clicked
+        fetch("/logout", {
+          method: "GET", // or 'GET', depending on your backend setup
+          credentials: "include", // if you need to include cookies for auth
           // headers: { ... } // if you need to set any headers
         })
-          .then(response => {
+          .then((response) => {
             // Redirect to login after successful logout
             if (response.ok) {
-              window.location.href = '/';
+              window.location.href = "/";
             } else {
-              console.error('Logout failed:', response);
+              console.error("Logout failed:", response);
             }
           })
-          .catch(error => {
-            console.error('There was an error logging out', error);
+          .catch((error) => {
+            console.error("There was an error logging out", error);
           });
         break;
-      case 'Sidebar Toggle':
-        console.log('Sidebar Toggle clicked');
+      case "Sidebar Toggle":
+        console.log("Sidebar Toggle clicked");
         // Add your logic for sidebar toggle here
         break;
       default:
-        console.log('Default case');
+        console.log("Default case");
         break;
     }
   };
 
   const scrollToBottom = () => {
     if (chatContainerRef.current) {
-      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+      chatContainerRef.current.scrollTop =
+        chatContainerRef.current.scrollHeight;
     }
   };
 
   const handleLogout = () => {
     //localStorage.removeItem('userToken');
-    console.log("button clicked")
-    window.location.href = '/logout';
+    console.log("button clicked");
+    window.location.href = "/logout";
   };
 
   const toggleLogout = () => {
@@ -1302,13 +1424,14 @@ const ChatUI = () => {
   const handleSuggestionClick = (suggestion) => {
     setInputText(suggestion);
     setSuggestionsVisible(false);
-
   };
-
+  
   return (
-    <div className={`chat-container ${isDarkMode ? 'dark-mode' : 'light-mode'}`}>
+    <div
+      className={`chat-container ${isDarkMode ? "dark-mode" : "light-mode"}`}
+    >
       <button
-        className={`hamburger-button ${isMobileMenuOpen ? 'open' : ''}`}
+        className={`hamburger-button ${isMobileMenuOpen ? "open" : ""}`}
         onClick={toggleMobileMenu}
       >
         <div className="hamburger-icon"></div>
@@ -1330,40 +1453,50 @@ const ChatUI = () => {
           handleDeleteChat={handleDeleteChat}
         />
       )}
-      <div className="logo" >
-      <span style={{ color: "#4FC2C9" }}>Compli</span><span style={{ color: "#000" }}>eaze</span>
+      <div className="logo">
+        <span style={{ color: "#4FC2C9" }}>DZ</span>
+        <span style={{ color: "#000" }}>Data Assistant</span>
       </div>
-      <h2 className="titlee">Regulatory compliance assistant</h2>
+      <h2 className="titlee">AI Analytics</h2>
 
-      <div className={`sidebar ${isDarkMode ? 'dark-mode' : 'light-mode'}`}>
+      <div className={`sidebar ${isDarkMode ? "dark-mode" : "light-mode"}`}>
         <div className="sidebar-header">
           <div className="recent-chat-label">Recent Chat</div>
           <div className="divider-container">
             <hr className="divider-below-recent-chat" />
           </div>
-
-          <div className="chat-history">
+          <div>
+            {/* Other components or content */}
+            <ApiDataList data={reports} />
+          </div>
+          {/* <div className="chat-history">
             {chatHistory.map((chat, index) => (
               <div
                 key={index}
-                className={`chat-history-entry ${index === activeChatIndex ? 'active' : ''}`}
-                onClick={() => handleChatHistoryClick(index)}>
+                className={`chat-history-entry ${
+                  index === activeChatIndex ? "active" : ""
+                }`}
+                onClick={() => handleChatHistoryClick(index)}
+              >
                 {chat.name}
 
                 {index === activeChatIndex && (
-                  <button className="delete-button" onClick={(event) => handleDeleteChat(index, event)}>
+                  <button
+                    className="delete-button"
+                    onClick={(event) => handleDeleteChat(index, event)}
+                  >
                     <FontAwesomeIcon icon={faTrash} />
                   </button>
                 )}
               </div>
             ))}
-          </div>
+          </div> */}
         </div>
       </div>
-      <div className="bottom-left-section">
+      {/* <div className="bottom-left-section">
         <p className="bottom-left-text">Product From</p>
         <img src="dataease-logo.png" alt="Product Image" className="bottom-left-image" />
-      </div>
+      </div> */}
       <div className="user-profile-container">
         {/* <label className="mode-switch">
           <input
@@ -1376,9 +1509,16 @@ const ChatUI = () => {
             <span className="mode-label dark-label">Dark</span>
           </span>
         </label> */}
-        <button className="user-profile-button" type="button" onClick={toggleUserProfileDropdown}>
+        <button
+          className="user-profile-button"
+          type="button"
+          onClick={toggleUserProfileDropdown}
+        >
           <div className="user-profile-image">
-            <img src={process.env.PUBLIC_URL + '/user-3-line.png'} alt="User Profile" />
+            <img
+              src={process.env.PUBLIC_URL + "/user-3-line.png"}
+              alt="User Profile"
+            />
           </div>
         </button>
         {/* {isLogoutVisible && (
@@ -1388,20 +1528,34 @@ const ChatUI = () => {
         )} */}
         {isUserProfileDropdownOpen && (
           <div className="user-profile-dropdown">
-            <div onClick={() => handleUserOptionClick('Profile')}>Profile</div>
-            <div onClick={() => handleUserOptionClick('Logout')}>Logout</div>
-            <div onClick={() => handleUserOptionClick('Sidebar Toggle')}>Sidebar Toggle</div>
+            <div onClick={() => handleUserOptionClick("Profile")}>Profile</div>
+            <div onClick={() => handleUserOptionClick("Logout")}>Logout</div>
+            <div onClick={() => handleUserOptionClick("Sidebar Toggle")}>
+              Sidebar Toggle
+            </div>
           </div>
         )}
       </div>
-      <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} data={modalData} />
-      <div className={`chat-content ${isDarkMode ? 'dark-mode' : 'light-mode'}`}>
+      <Modal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        data={modalData}
+      />
+      <div
+        className={`chat-content ${isDarkMode ? "dark-mode" : "light-mode"}`}
+      >
         <div className="header-buttons">
-          <button className="clear-chat-button" onClick={() => { setResponseData([]); setMessages([]); }}>
+          <button
+            className="clear-chat-button"
+            onClick={() => {
+              setResponseData([]);
+              setMessages([]);
+            }}
+          >
             Clear Chat
           </button>
           <button className="new-chat-button" onClick={handleNewChat}>
-            New Chat
+            Reports
           </button>
         </div>
         <div className="header-text">
@@ -1409,16 +1563,29 @@ const ChatUI = () => {
         </div>
         <hr className="divider" />
         <div className="chat-messages" ref={chatContainerRef}>
-          <div className={`chat-placeholder ${chatPlaceholder ? 'visible' : ''}`}>
+          <div
+            className={`chat-placeholder ${chatPlaceholder ? "visible" : ""}`}
+          >
             {chatPlaceholder}
           </div>
           <div className="chat-history-response">
-            {responseData && responseData.messages && responseData.messages.length > 0 ? (
+            {responseData &&
+            responseData.messages &&
+            responseData.messages.length > 0 ? (
               responseData.messages.map((messageGroup, groupIndex) => (
                 <div key={groupIndex}>
                   {messageGroup.chat.map((message, index) => (
-                    <div key={index} className={`message ${message.isUser ? 'user-message' : 'bot-message'}`}>
-                      <div className={`message-content ${message.isUser ? 'user-content' : 'bot-content'}`}>
+                    <div
+                      key={index}
+                      className={`message ${
+                        message.isUser ? "user-message" : "bot-message"
+                      }`}
+                    >
+                      <div
+                        className={`message-content ${
+                          message.isUser ? "user-content" : "bot-content"
+                        }`}
+                      >
                         {message.isUser ? (
                           <div className="user-icon">
                             <img src="/user-3-black.png" alt="User" />
@@ -1428,21 +1595,33 @@ const ChatUI = () => {
                             <img src="bot-removebg-preview.png" alt="Bot" />
                           </div>
                         )}
-                        <div className={`message-text ${message.isUser ? 'user-text' : 'bot-text'}`}>
-                          {message.isUser ?
+                        <div
+                          className={`message-text ${
+                            message.isUser ? "user-text" : "bot-text"
+                          }`}
+                        >
+                          {message.isUser ? (
                             message.text
-                            :
-                            message.text.type === 'span' ? (
-                              <div
-                                dangerouslySetInnerHTML={{ __html: message.text.props.children[0].props.dangerouslySetInnerHTML.__html }}
-                              />
-                            ) : (
-                              message.text
-                            )
-                          }
+                          ) : message.text.type === "span" ? (
+                            <div
+                              dangerouslySetInnerHTML={{
+                                __html:
+                                  message.text.props.children[0].props
+                                    .dangerouslySetInnerHTML.__html,
+                              }}
+                            />
+                          ) : (
+                            message.text
+                          )}
                         </div>
                       </div>
-                      {message.isUser ? null : <hr className={`message-divider ${message.isUser ? 'user-divider' : 'bot-divider'}`} />}
+                      {message.isUser ? null : (
+                        <hr
+                          className={`message-divider ${
+                            message.isUser ? "user-divider" : "bot-divider"
+                          }`}
+                        />
+                      )}
                     </div>
                   ))}
                 </div>
@@ -1454,9 +1633,15 @@ const ChatUI = () => {
           {messages.map((message, index) => (
             <div
               key={index}
-              className={`message ${message.isUser ? 'user-message' : 'bot-message'}`}
+              className={`message ${
+                message.isUser ? "user-message" : "bot-message"
+              }`}
             >
-              <div className={`message-content ${message.isUser ? 'user-content' : 'bot-content'}`}>
+              <div
+                className={`message-content ${
+                  message.isUser ? "user-content" : "bot-content"
+                }`}
+              >
                 {message.isUser ? (
                   <div className="user-icon">
                     <img src="/user-3-black.png" alt="User" />
@@ -1466,19 +1651,27 @@ const ChatUI = () => {
                     <img src="bot-removebg-preview.png" alt="User" />
                   </div>
                 )}
-                <div className={`message-text ${message.isUser ? 'user-text' : 'bot-text'}`}>
+                <div
+                  className={`message-text ${
+                    message.isUser ? "user-text" : "bot-text"
+                  }`}
+                >
                   {message.isUser ? (
                     message.text
                   ) : (
                     <>
-                      <div className="bot-response">
-                        {message.text}
-                      </div>
+                      <div className="bot-response">{message.text}</div>
                     </>
                   )}
                 </div>
               </div>
-              {message.isUser ? null : <hr className={`message-divider ${message.isUser ? 'user-divider' : 'bot-divider'}`} />}
+              {message.isUser ? null : (
+                <hr
+                  className={`message-divider ${
+                    message.isUser ? "user-divider" : "bot-divider"
+                  }`}
+                />
+              )}
             </div>
           ))}
           <div ref={scrollToBottom}></div>
@@ -1492,7 +1685,11 @@ const ChatUI = () => {
             placeholder="Enter your query"
             className="input-box"
           />
-          <div className={`suggestions-container ${suggestionsVisible ? 'visible' : ''}`}>
+          <div
+            className={`suggestions-container ${
+              suggestionsVisible ? "visible" : ""
+            }`}
+          >
             {suggestionsVisible && (
               <ul className="suggestions-list">
                 {suggestions.map((suggestion, index) => (
@@ -1522,20 +1719,21 @@ const ChatUI = () => {
           )} */}
           <button onClick={handleSendMessage} className="send-button">
             <div className="send-button-image">
-              <img src={process.env.PUBLIC_URL + '/paper-plane.png'} alt="User Profile" />
+              <img
+                src={process.env.PUBLIC_URL + "/paper-plane.png"}
+                alt="User Profile"
+              />
             </div>
           </button>
         </div>
       </div>
       <div className="bottom-left-secton">
-  {/* <p className="bottom-left-text">Powered By</p> */}
-  <a href="https://aws.amazon.com/what-is-cloud-computing" target="_blank" rel="noopener noreferrer">
-    <img src="https://d0.awsstatic.com/logos/powered-by-aws.png" alt="Powered by AWS Cloud Computing" className="bottom-left-imge" />
-  </a>
-  
-</div>
+        {/* <p className="bottom-left-text">Powered By</p> */}
+       
+      </div>
     </div>
   );
 };
+
 
 export default ChatUI;

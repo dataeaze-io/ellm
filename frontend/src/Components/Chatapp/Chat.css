@@ -747,7 +747,7 @@ object-fit: cover;
 }
 .input-box {
   flex-grow: 1;
-  padding: 8px;
+  padding: 8px ;
   border: 1px solid #ccc;
   border-radius: 4px;
   color: #131111;
@@ -1087,7 +1087,7 @@ background:linear-gradient(#dde3f1,white) ;
 .light-mode .input-box {
   height: 25px;
   flex-grow: 1;
-  padding: 8px;
+  padding: 20px ;
   border: 1px solid #ccc;
   border-radius: 4px;
   color: #0b0b0b;
