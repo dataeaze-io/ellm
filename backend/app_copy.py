@@ -30,7 +30,10 @@ from neo4j import GraphDatabase
 # Local imports
 import config as cfg
 
-from model import get_llm
+# from app_platform.platform_service import PlatformServiceProvider
+from app_platform.platform_service import DzPlaformClient, AWS_Service, Azure_Service
+
+# from model import get_llm
 from retriever import (
     vectordb,
     global_retriever,
@@ -73,10 +76,11 @@ app.secret_key = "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k8B"
 oauth = OAuth(app)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
-# ------------------ database declarations-----------------
-engine = create_engine(f"{cfg.DB_URL}/{cfg.Table_name}")
-print(f"{cfg.DB_URL}/{cfg.Table_name}")
-Session = sessionmaker(bind=engine)
+# # ------------------ database declarations-----------------
+# engine = create_engine(f"{cfg.DB_URL}/{cfg.Table_name}")
+# print(f"{cfg.DB_URL}/{cfg.Table_name}")
+# Session = sessionmaker(bind=engine)
+# ##.......................
 Base = declarative_base()
 
 def extract_html(output):
@@ -121,16 +125,55 @@ def allow_cors(response):
     ] = "Content-Type"  # Add Content-Type header
     return response
 
-# Loading Neo4J driver
-neo4j_driver = GraphDatabase.driver(cfg.NEO4J_URI, auth=(cfg.NEO4J_USERNAME, cfg.NEO4J_PASSWORD))
+# # # Loading Neo4J driver
+# neo4j_driver = GraphDatabase.driver(cfg.NEO4J_URI, auth=(cfg.NEO4J_USERNAME, cfg.NEO4J_PASSWORD))
 
-# Reading metadata file for action plan
+# Reading metadata file for action 
+print(os.getcwd())
+print(f"csv_path:{cfg.CSV_PATH}")
 csv_file = pd.read_csv(cfg.CSV_PATH)
 circular_file_path = cfg.CIRCULAR_FILE_PATH
 path_csv = pd.read_csv(circular_file_path)
 
-# Loading LLM
-llm = get_llm()
+
+##............
+## using abc class for platform service provider
+
+provider = cfg.SERVICE
+
+if provider.upper() == 'AZURE':
+    service = Azure_Service(cfg)
+elif provider.upper() == 'AWS':
+    service = AWS_Service(cfg)
+else:
+    raise ValueError(f"Unsupported service provider: {provider}")
+
+dz_platform = DzPlaformClient(service) 
+llm = dz_platform.dz_llm()
+neo4j_driver = dz_platform.dz_graph_db()
+# Session = dz_platform.dz_rdbms_db()
+
+
+##...........................
+
+
+
+#............. testing llm with platfrom_service :  using normal classes
+# usage
+# platform_service = PlatformServiceProvider(cfg)
+# selected_service = platform_service.get_service_instance()
+
+# Now you can use the selected service
+# selected_service.perform_operation()
+# print(selected_service.get_llm())
+# llm =selected_service.get_llm()
+
+### ....................................
+
+# neo4j_driver = selected_service.get_graph_database()
+
+# # Loading LLM
+# llm = get_llm()
 llm_chain = LLMChain(llm=llm, prompt=PromptTemplate.from_template(rag_template))
 qa = ConversationalRetrievalChain.from_llm(
     llm,
@@ -141,15 +184,18 @@ qa = ConversationalRetrievalChain.from_llm(
 
 model_name = cfg.MODEL_PATH
 
-if cfg.MODEL_API == "TGI":
-    url = cfg.SERVE_URL
-    res = requests.get(url + "info")
-    # res_status = res.status_code
-    if res.ok:
-        res_json = res.json()
-        model_name = res_json['model_id']
-    else:
-        print(f"Model is not available at {cfg.SERVE_URL}")
+### .TGI model ...............
+# if cfg.MODEL_API == "TGI":
+#     url = cfg.SERVE_URL
+#     res = requests.get(url + "info")
+#     # res_status = res.status_code
+#     if res.ok:
+#         res_json = res.json()
+#         model_name = res_json['model_id']
+#     else:
+#         print(f"Model is not available at {cfg.SERVE_URL}")
+
+###....................
 
 print("llm " + cfg.MODEL_API + "::" + cfg.MODEL_PATH + " " + "loaded")
 
@@ -232,7 +278,7 @@ def explanation():
         return jsonify("The changed document is not accessible")
 # ---------------frontend api--------------
 @app.route("/chat")
-@login_required
+# @login_required
 def chat():
     """
     Serve the chat interface static file.
@@ -1034,11 +1080,12 @@ def mode_search(user_input, history, *args, **kwargs):
         doc_links[int(i)]["doc_name"] for i in session["doc_names_temp"]
         ]
         save_paths = [
-            os.path.join(cfg.PROJECT_FOLDER_PATH, f"backend/venv/tmp/{i}.pdf")
+            os.path.join(cfg.PROJECT_FOLDER_PATH, f"tmp/{i}.pdf")
             for i in session["doc_names_temp"]
         ]
         # save_path = f"/home/atharva_inamdar/bankereaze/backend/venv/tmp/{session['doc_names_temp'][0]}.pdf"
-        save_path = os.path.join(cfg.PROJECT_FOLDER_PATH, f"backend/venv/tmp/{session['doc_names_temp'][0]}.pdf")
+        # tmp_path = 
+        save_path = os.path.join(cfg.PROJECT_FOLDER_PATH, f"tmp/{session['doc_names_temp'][0]}.pdf")
         for i, j in zip(session["doc_paths"], save_paths):
             shutil.copyfile(i, j)
         # shutil.copyfile(session['doc_paths'][0], save_path)
@@ -1063,10 +1110,10 @@ def mode_search(user_input, history, *args, **kwargs):
         os.path.join(sebi_pdf_folder_path, i + ".pdf") for i in session["doc_names_temp"]
         ]
         save_paths = [
-            os.path.join(cfg.PROJECT_FOLDER_PATH, f"backend/venv/tmp/{i}.pdf") 
+            os.path.join(cfg.PROJECT_FOLDER_PATH, f"tmp/{i}.pdf") 
             for i in session["doc_names_temp"]
         ]
-        save_path = os.path.join(cfg.PROJECT_FOLDER_PATH, f"backend/venv/tmp/{session['doc_names_temp'][0]}.pdf") 
+        save_path = os.path.join(cfg.PROJECT_FOLDER_PATH, f"tmp/{session['doc_names_temp'][0]}.pdf") 
         for i, j in zip(session["doc_paths"], save_paths):
             shutil.copyfile(i, j)
         # shutil.copyfile(session['doc_paths'][0], save_path)
@@ -1092,7 +1139,7 @@ def mode_search(user_input, history, *args, **kwargs):
             f"output_{str(uuid.uuid4())}.pdf"
             for _ in range(len(session["input_pdf_names"]))
         ]
-        tmp_folder = os.path.join(cfg.PROJECT_FOLDER_PATH, "backend/venv/tmp")
+        tmp_folder = os.path.join(cfg.PROJECT_FOLDER_PATH, "tmp")
         session["pdf_url"] = [
             f"{cfg.DOMAIN_NAME}:8000/tmp/{i}#page={j}"
             for i, j in zip(session["output_pdf_filenames"], session["page_nums"])

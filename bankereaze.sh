@@ -50,13 +50,13 @@ function backend_start() {
         kill -9 $(lsof -t -i :${BACKEND_PORT})
         cd $BACKEND_PATH
         mamba activate bot
-        nohup gunicorn --bind "0.0.0.0:${BACKEND_PORT}" wsgi:app &
+        nohup gunicorn --bind "0.0.0.0:${BACKEND_PORT}" --timeout 180 wsgi:app &
         # nohup sudo python gunicorn -w 4 -b :${PDF_SERVER_PORT} --certfile=/etc/letsencrypt/live/complieaze.ai/fullchain.pem --keyfile=/etc/letsencrypt/live/complieaze.ai/privkey.pem pdfview:application &
         cd ..
     else
         cd $BACKEND_PATH
         mamba activate bot
-        nohup gunicorn --bind "0.0.0.0:${BACKEND_PORT}" wsgi:app &
+        nohup gunicorn --bind "0.0.0.0:${BACKEND_PORT}" --timeout 180 wsgi:app &
         # nohup sudo python gunicorn -w 4 -b :${PDF_SERVER_PORT} --certfile=/etc/letsencrypt/live/complieaze.ai/fullchain.pem --keyfile=/etc/letsencrypt/live/complieaze.ai/privkey.pem pdfview:application &
         echo "Bot is now ready"
         cd .. 

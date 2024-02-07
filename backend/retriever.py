@@ -20,12 +20,14 @@ class Retriever:
             raise Exception("Please provide a proper path to the faiss index")
         else:
             info_path = os.path.join(self.path, "index_info.json")
+            # print(f"info_path:{info_path}")
             with open(info_path) as f:
                 info = json.load(f)
             emb_model_name = info["emb_model_name"]
             self.emb_model = SentenceTransformer(emb_model_name, device="cpu")
 
             index_path = os.path.join(faiss_index_path, "index.faiss")
+            # print(f"index_path:{index_path}")
             self.index = faiss.read_index(index_path)
             if use_gpu:
                 if faiss.get_num_gpus() > 0:
