@@ -15,6 +15,7 @@ from tabulate import tabulate
 import requests
 import platform 
 from amazon_metadata import get_metadata_list
+import importlib
 
 from rich import print
 from flask import Flask, redirect, url_for, session, jsonify, request
@@ -31,11 +32,11 @@ from neo4j import GraphDatabase
 import config as cfg
 
 # from app_platform.platform_service import PlatformServiceProvider
-from app_platform.platform_service import DzPlaformClient, AWS_Service, Azure_Service
+from app_platform.platform_service import DzPlaformClient
 
-# from model import get_llm
+from model import get_llm
 from retriever import (
-    vectordb,
+    # vectordb,
     global_retriever,
     accounting_retriever,
     creditcard_retriever,
@@ -137,49 +138,26 @@ path_csv = pd.read_csv(circular_file_path)
 
 
 ##............
-## using abc class for platform service provider
 
-provider = cfg.SERVICE
-
-if provider.upper() == 'AZURE':
-    service = Azure_Service(cfg)
-elif provider.upper() == 'AWS':
-    service = AWS_Service(cfg)
-else:
-    raise ValueError(f"Unsupported service provider: {provider}")
-
-dz_platform = DzPlaformClient(service) 
-llm = dz_platform.dz_llm()
+dz_platform = DzPlaformClient(cfg) 
+# llm = dz_platform.dz_llm()
 neo4j_driver = dz_platform.dz_graph_db()
 # Session = dz_platform.dz_rdbms_db()
+embedding_model = dz_platform.dz_embedding_model()
+vectordb = dz_platform.dz_vector_db()
 
 
-##...........................
-
-
-
-#............. testing llm with platfrom_service :  using normal classes
-# usage
-# platform_service = PlatformServiceProvider(cfg)
-# selected_service = platform_service.get_service_instance()
-
-# Now you can use the selected service
-# selected_service.perform_operation()
-# print(selected_service.get_llm())
-# llm =selected_service.get_llm()
 
 ### ....................................
 
 # neo4j_driver = selected_service.get_graph_database()
 
 # # Loading LLM
-# llm = get_llm()
+llm = get_llm()
 llm_chain = LLMChain(llm=llm, prompt=PromptTemplate.from_template(rag_template))
 qa = ConversationalRetrievalChain.from_llm(
     llm,
-    vectordb.as_retriever(
-        search_kwargs={"k": 5}, return_source_documents=cfg.RETURN_SOURCE_DOCUMENTS
-    ),
+    vectordb.as_retriever(),
 )
 
 model_name = cfg.MODEL_PATH

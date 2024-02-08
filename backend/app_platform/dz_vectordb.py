@@ -1,72 +1,67 @@
 from abc import ABC, abstractmethod
-from neo4j import GraphDatabase
 from langchain.vectorstores import FAISS
+from langchain.embeddings import HuggingFaceEmbeddings
+import importlib
+import os
 
 # from backend import config as cfg
 
-class AbstractGraphDB(ABC):
-    @abstractmethod
-    def close(self):
-        pass
+class AbstractVectorDB(ABC):
     
     @abstractmethod
-    def session(self):
+    def load(self):
         pass
 
 
-class FasissVectorDB(AbstractGraphDB):
-    def __init__(self, uri, username, password):
-        vectordb = FAISS.load_local(cfg.DB_FAISS_PATH, embedding_model)
-        print('Neo4jDB')
+class FaissDB(AbstractVectorDB):  
     
-    def close(self):
-        print("neo4j_driver_close")
-        self._driver.close()
+    def __init__(self, config, embedding_model):
         
-    def session(self):
-        print("neo4j_session")
-        return self._driver.session()
-        
-        
-class AWSGraphDatabaseDB(AbstractGraphDB):
-    def __init__(self, uri, username, password):
-        self._driver = GraphDatabase.driver(uri, auth=(username, password))
-        print('AWSGraphDatabaseDB')
+        self.config =  config
+        self.DB_FAISS_PATH = self.config.DB_FAISS_PATH
+  
+        self.embedding_model = embedding_model
     
-    def close(self):
-        print("AWSGraphDatabaseDB_driver_close")
-        self._driver.close()
-    
-    def session(self):
-        print("AWSGraphDatabaseDB_driver_close")
-        return self._driver.session()
+        self.vectordb = FAISS.load_local(self.DB_FAISS_PATH, self.embedding_model)
         
+        # self._index = faiss.read_index(index_path)
+        # print('FaissDB')
+    
+    def load(self):
+        # print("faiss_db")
+        return self.vectordb
+    
+    def as_retriever(self):
+        return self.vectordb.as_retriever(search_kwargs={"k": 5}, return_source_documents=self.config.RETURN_SOURCE_DOCUMENTS)
+    
+class DZVectorDatabaseHandler():
+    
+    def __init__(self, config,dz_embedding_model):
+        
+        self._embedding_model = dz_embedding_model
+        
+        self.vector_database = str(config.VECTOR_DB).capitalize() + 'DB'
+        self.vectordb = getattr(importlib.import_module(__name__), self.vector_database)
+        self._driver = self.vectordb(config,self._embedding_model)
+              
+    def load(self):
+        # print("dz_vector_db")
+        return self._driver.load()
+    
+# # # # print(os.getcwd())
+# embedding_model = HuggingFaceEmbeddings(model_name=cfg.EMB_MODEL_NAME)
+# vector_db = DZVectorDB(cfg,embedding_model)
+# p = vector_db
+# q = p.load()
+# print(f"obj:{p}")
+# print("......")
+# print(p.load())
+# print("......")
+# print(p.load().as_retriever())
+# print("......")
+# print(q.as_retriever())
+# print("......")
+# # # p = vector_db.load()
 
 
-class DZGraphDB():
-    
-    def __init__(self,config):
-        self._uri = config.NEO4J_URI
-        self._username = config.NEO4J_USERNAME
-        self._password = config.NEO4J_PASSWORD
-        
-        if config.SERVICE.upper() == "AZURE":
-            self._driver = Neo4jDB(self._uri,self._username,self._password)
-             
-        if config.SERVICE.upper() == "AWS":
-            self._driver = AWSGraphDatabaseDB(self._uri,self._username,self._password)
-            
-    def close(self):
-        # self._driver.close()
-        print("dz_driver_close")
-        
-    def session(self):
-        print('dz_session')
-        return self._driver.session()
-        
-    
-# vector = DZGraphDB(cfg)
-# print(vector.session())
-        
 
-    

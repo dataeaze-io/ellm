@@ -137,7 +137,7 @@ def get_llm():
             llm = ChatOpenAI(
                 model_name=cfg.MODEL_PATH,
                 temperature=0.01,
-                openai_api_key=cfg.OPEANAI_KEY,
+                openai_api_key=cfg.OPENAI_KEY,
                 openai_organization = cfg.ORG_ID,
                 max_tokens=512,
             )
