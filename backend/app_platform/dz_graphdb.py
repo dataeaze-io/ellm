@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from neo4j import GraphDatabase
-
+import importlib
 # from backend import config as cfg
 
 class AbstractGraphDB(ABC):
@@ -14,16 +14,19 @@ class AbstractGraphDB(ABC):
 
 
 class Neo4jDB(AbstractGraphDB):
-    def __init__(self, uri, username, password):
-        self._driver = GraphDatabase.driver(uri, auth=(username, password))
-        print('Neo4jDB')
+    def __init__(self, config):
+        self._uri = config.NEO4J_URI
+        self._username = config.NEO4J_USERNAME
+        self._password = config.NEO4J_PASSWORD
+        self._driver = GraphDatabase.driver(self._uri, auth=(self._username, self._password))
+        # print('Neo4jDB')
     
     def close(self):
-        print("neo4j_driver_close")
+        # print("neo4j_driver_close")
         self._driver.close()
         
     def session(self):
-        print("neo4j_session")
+        # print("neo4j_session")
         return self._driver.session()
         
         
@@ -39,33 +42,28 @@ class AWSGraphDatabaseDB(AbstractGraphDB):
     def session(self):
         print("AWSGraphDatabaseDB_driver_close")
         return self._driver.session()
+    
         
-
-
-class DZGraphDB():
+class DZGraphDatabaseHandler():
     
     def __init__(self,config):
-        self._uri = config.NEO4J_URI
-        self._username = config.NEO4J_USERNAME
-        self._password = config.NEO4J_PASSWORD
-        
-        if config.SERVICE.upper() == "AZURE":
-            self._driver = Neo4jDB(self._uri,self._username,self._password)
-             
-        if config.SERVICE.upper() == "AWS":
-            self._driver = AWSGraphDatabaseDB(self._uri,self._username,self._password)
+        self.graph_database = str(config.GRAPH_DB).capitalize() + 'DB'
+        self.service = getattr(importlib.import_module(__name__), self.graph_database)
+        self._driver = self.service(config)
             
     def close(self):
-        # self._driver.close()
-        print("dz_driver_close")
+        self._driver.close()
+        # print("dz_driver_close")
         
     def session(self):
-        print('dz_session')
+        # print('dz_session')
         return self._driver.session()
         
     
 # vector = DZGraphDB(cfg)
+# print(vector)
 # print(vector.session())
+
         
 
     
