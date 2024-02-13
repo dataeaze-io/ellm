@@ -8,6 +8,9 @@ class AbstractEmbeddingModel(ABC):
     @abstractmethod
     def load(self):
         pass
+    
+    def get_emb(self):
+        pass
 
 class HuggingfaceEmbeddingModel(AbstractEmbeddingModel):
     def __init__(self, config):
@@ -19,6 +22,19 @@ class HuggingfaceEmbeddingModel(AbstractEmbeddingModel):
         # print("embedding_model_loaded")
         self.embedding_model = HuggingFaceEmbeddings(self.model_name)
         return self.embedding_model
+    
+class AzureEmbeddingModel(AbstractEmbeddingModel):
+    def __init__(self, config):
+        self.model_name = config.EMB_MODEL_NAME
+        # print(self.model_name)
+        # print('HuggingFaceEmbeddingModel')
+
+    def load(self):
+        # print("embedding_model_loaded")
+        self.embedding_model = HuggingFaceEmbeddings(self.model_name)
+        return self.embedding_model
+    
+    
 
 class DZEmbeddingModel():
     def __init__(self, config):

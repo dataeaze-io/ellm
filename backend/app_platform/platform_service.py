@@ -89,7 +89,7 @@ class AzureService(PlatformService):
     
     def dz_vector_db(self):
         vector_db = DZVectorDatabaseHandler(self.config,self.embedding_model)
-        return vector_db
+        return vector_db.load_index()
     
     def dz_embedding_model(self):
         self.embedding_model = DZEmbeddingModel(self.config)
@@ -116,7 +116,7 @@ class DzPlaformClient:
     
     def dz_vector_db(self):
         vector_db = self.service.dz_vector_db(self)
-        return vector_db.load()
+        return vector_db
     
     def dz_embedding_model(self):
         embedding_model = self.service.dz_embedding_model(self)
