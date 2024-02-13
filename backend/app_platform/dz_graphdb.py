@@ -31,16 +31,18 @@ class Neo4jDB(AbstractGraphDB):
         
         
 class AWSGraphDatabaseDB(AbstractGraphDB):
-    def __init__(self, uri, username, password):
-        self._driver = GraphDatabase.driver(uri, auth=(username, password))
-        print('AWSGraphDatabaseDB')
+    
+    def __init__(self, config):
+        self._uri = config.NEO4J_URI
+        self._username = config.NEO4J_USERNAME
+        self._password = config.NEO4J_PASSWORD
     
     def close(self):
-        print("AWSGraphDatabaseDB_driver_close")
+        # print("neo4j_driver_close")
         self._driver.close()
-    
+        
     def session(self):
-        print("AWSGraphDatabaseDB_driver_close")
+        # print("neo4j_session")
         return self._driver.session()
     
         
