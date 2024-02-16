@@ -4,49 +4,40 @@ from langchain.embeddings import HuggingFaceEmbeddings
 import importlib
 import os
 
-# from backend import config as cfg
 
 class AbstractVectorDB(ABC):
     
     @abstractmethod
-    def load(self):
+    def load(self, **kwargs):
         pass
+    
+    # @abstractmethod
+    # def retrieve_chunks(self, user_input: str):
+    #     pass
 
 
 class FaissDB(AbstractVectorDB):  
     
-    def __init__(self, config, embedding_model):
-        
-        self.config =  config
-        self.DB_FAISS_PATH = self.config.DB_FAISS_PATH
-  
-        self.embedding_model = embedding_model
+    def load(self, **kwargs):
+        db_path = kwargs["db_path"]
+        embedding_model = kwargs["embedding_model"]
+        vectordb = FAISS.load_local(db_path, embedding_model)
+        return vectordb
     
-        self.vectordb = FAISS.load_local(self.DB_FAISS_PATH, self.embedding_model)
-        
-        # self._index = faiss.read_index(index_path)
-        # print('FaissDB')
+    # def retrieve_chunks(self, user_input: str):
+    #     docs_and_scores = self.vector_db.similarity_search_with_score(user_input, k=4)
+
     
-    def load(self):
-        # print("faiss_db")
-        return self.vectordb
-    
-    def as_retriever(self):
-        return self.vectordb.as_retriever(search_kwargs={"k": 5}, return_source_documents=self.config.RETURN_SOURCE_DOCUMENTS)
-    
+
 class DZVectorDatabaseHandler():
     
-    def __init__(self, config,dz_embedding_model):
-        
-        self._embedding_model = dz_embedding_model
-        
-        self.vector_database = str(config.VECTOR_DB).capitalize() + 'DB'
+    def __init__(self, config):        
+        self.vector_database = str(config.VECTOR_DB)
         self.vectordb = getattr(importlib.import_module(__name__), self.vector_database)
-        self._driver = self.vectordb(config,self._embedding_model)
+        self._driver = self.vectordb()
               
-    def load(self):
-        # print("dz_vector_db")
-        return self._driver.load()
+    def load(self, **kwargs):
+        return self._driver.load(**kwargs)
     
 # # # # print(os.getcwd())
 # embedding_model = HuggingFaceEmbeddings(model_name=cfg.EMB_MODEL_NAME)

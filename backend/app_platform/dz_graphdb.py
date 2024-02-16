@@ -60,9 +60,6 @@ class DZGraphDatabaseHandler():
         return self._driver.session()
         
     
-# vector = DZGraphDB(cfg)
-# print(vector)
-# print(vector.session())
 
         
 
