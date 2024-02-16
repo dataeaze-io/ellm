@@ -1,68 +1,25 @@
-# ---------- model api selection ------------
-# MODEL_API = "ChatOpenAI"
-# MODEL_API = "VLLM"
-# MODEL_API = "TGI"
-MODEL_API = "BEDROCK"
+Complieaze_FRONTEND_STATIC_FOLDER = "/home/user/LLM/generic/bankereaze/build/build"
+# "/home/user/LLM/dz/build-20240108T092115Z-001/build"
+AUTHENTICATION = "DZGoogleAuth"
+Support_FRONTEND_STATIC_FOLDER = "abd"
+SERVICE = "Azure"
+SEBI_ALL_PDFS = "/home/user/LLM/dz/Circular_files"
+GOOGLE_CLIENT_ID = "257598232195-n003u8u8dks7e3qb7oimga3q7ud0vura.apps.googleusercontent.com"
+MICROSOFT_CUNSUMER_KEY = "a3152aef-1a5c-468b-8173-4eaed394dcc3"
+MICROSOFT_CUNSUMER_SECRET = "IFf8Q~He_C5DlLWK_Jw~kynHRpO-jCjb~9Wowb6T"
+GPT_MODEL = "gpt-3.5-turbo-16k"
 
-# ---------- model selection -----------
-# MODEL_PATH = "gpt-4-1106-preview"
-# MODEL_PATH = "gpt-4-vision-preview"
-# MODEL_PATH = "gpt-3.5-turbo-16k"
-# MODEL_PATH = "meta-llama/Llama-2-7b-chat-hf"
-MODEL_PATH = "anthropic.claude-v2"
-
-# ---------- serve url selection -----------
-# SERVE_URL = 'https://mighty-maps-remain.loca.lt'
-SERVE_URL = "http://104.197.93.30:3010/"
-
-
-# ---------- vector database paths ----------
-
-DB_FAISS_PATH = "../../bankereaze_data/vectorstore/db_500_50"
-FAISS_INDEX_PATH = "../../bankereaze_data/faiss_index_12000"
-CUSTOM_ACC_PATH = "../../bankereaze_data/custom_index/Accounting Standard"
-CUSTOM_ASSET_PATH = "../../bankereaze_data/custom_index/Asset Liability Management"
-CUSTOM_CREDIT_PATH = "../../bankereaze_data/custom_index/Credit card"
-CUSTOM_DER_PATH = "../../bankereaze_data/custom_index/Derivatives"
-CUSTOM_DIS_PATH = "../../bankereaze_data/custom_index/Disclosures"
-CUSTOM_FIN_PATH = "../../bankereaze_data/custom_index/Financial statements"
-CUSTOM_REP_PATH = "../../bankereaze_data/custom_index/Repo Transactions"
-CUSTOM_SEBI_PATH = "../../bankereaze_data/sebi_circulars/sebi_index"
-
-
-# ----------- Vector database ----------
-DATA_PATH = "data/"
-CHUNK_SIZE = 500
-CHUNK_OVERLAP = 50
+EMBEDDER = "HuggingfaceEmbeddingModel"
 EMB_MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
-VECTOR_COUNT = 2
-RETURN_SOURCE_DOCUMENTS = "True"
+DB_FAISS_PATH = "/home/user/LLM/dz/compliance_db1"
+VECTOR_DB = "FaissDB"
+RETRIEVER = "DZLangchainFAISSRetrieve"
+GENERATOR = "DZLangchainGenerate"
+MODEL_API = "ChatOpenAI"
+VECTORSTORE_API = "FAISS"
+RAG_MANAGER = "DZLangchainChatRAG"
+SAVE_PATH = "/home/user/LLM/www/html/test"
 
-#--------db details--------
 
-DB_URL="postgresql://postgres:postgresPass@35.192.113.126"
 
-Table_name="bankereaze"
-# ----------- Neo4j database credentials ----------
-NEO4J_USERNAME = "neo4j"
 
-# Tony's creds
-# NEO4J_PASSWORD = "s6xUkdBDQlk8MfhR_FAMGvo3fbUEy4Q27AHasZLIHEg"
-# NEO4J_URI = "neo4j+s://caf75088.databases.neo4j.io"
-
-# Nayan's creds
-NEO4J_PASSWORD = "cr3lwNe4jOp-GAJ5_4tczb1oEAxtt2WCF6URxI-MVhM"
-NEO4J_URI = "neo4j+s://39c77bb7.databases.neo4j.io"
-
-#---------------Metadata Path-----------------------------
-
-PROJECT_FOLDER_PATH = "../../bankereaze"
-CSV_PATH = "/home/user/Dataeaze/DataSci/Enterprise_llm/bankereaze_data/metadata_with_status_gpt4_new_test_ok_new.csv" 
-PDF_PATH = "../../bankereaze_data/pdf"
-SEBI_PDF_PATH = "../../bankereaze_data/sebi_circulars/pdf"
-# DOMAIN_NAME = "https://complieaze.ai"
-DOMAIN_NAME = "https://0.0.0.0"
-CIRCULAR_FILE_PATH = "../../bankereaze_data/circular_file_final.csv"
-
-#---------------Web sever Path-----------------------------
-WEB_SERVER_PATH = "/opt/homebrew/var/www"
