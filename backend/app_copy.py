@@ -141,7 +141,7 @@ path_csv = pd.read_csv(circular_file_path)
 
 dz_platform = DzPlaformClient(cfg) 
 # llm = dz_platform.dz_llm()
-neo4j_driver = dz_platform.dz_graph_db()
+graph_driver = dz_platform.dz_graph_db()
 # Session = dz_platform.dz_rdbms_db()
 embedding_model = dz_platform.dz_embedding_model()
 vectordb = dz_platform.dz_vector_db()
@@ -224,9 +224,9 @@ def explanation():
     return r.explanation_final as Explanation
 """
     try:
-        with neo4j_driver.session() as neo_session:
-            result = neo_session.run(explain_query)
-            data = result.data()
+        # with neo4j_driver.session() as neo_session:
+        result = graph_driver.run(explain_query)
+        data = result.data()
         if data[0]['Explanation']:
             print(data[0]['Explanation'])
             return jsonify(data[0]['Explanation'])
@@ -248,8 +248,9 @@ def explanation():
             update_query = f"""MATCH (c:Circulars {{normalized_name:"{start_node}"}})-[r:makes_changes_to]->(c2:Circulars {{normalized_name: "{end_node}"}})
             SET r.explanation_final = "{explanation_result}"
             """
-            with neo4j_driver.session() as neo_session:
-                neo_session.run(update_query)
+            # with neo4j_driver.session() as neo_session:
+            
+            graph_driver.run(update_query)
             return jsonify(explanation_result)
 
     except Exception as e:
@@ -1544,49 +1545,50 @@ def mode_references(context):
     n.name AS Name, n.date AS Date, n.year AS Year, n.normalized_name as ChangeNormName,
     r.explanation as Explanation, 
     n_title.subject AS ReferredSubject,labels(n) AS NodeLabels; """
-    with neo4j_driver.session() as neo_session:
-        result = neo_session.run(cypher_query)
-        data = result.data()
-        if len(data)>=1:
-            for record in data:
-                print("Node Label", record['NodeLabels'])
-                # specific_part = record['specific_part'] if record['specific_part'] else "Specific part not provided"
-                Explanation = record['Explanation'] if record['Explanation'] else "Explanation not provided"
-                referred_subject = record['ReferredSubject'] if record['ReferredSubject'] else "No alternative title"
-                current_document = {
-                    "name": record["CircularName"],
-                    "date": record["CurrDate"],
-                    "norm_name": record["NormName"],
-                    "CurrSubject": record['CircularSubject']
-                }
-                if record['Date'] is None:
-                    #return_references += f"Referred document: {record['Name']}, Year: {record['Year']}, Specific part: {specific_part}, Explanation : {Explanation} <br> "
-                    referred_document = {
-                    "document": record["Name"],
-                    "date": record["Year"],
-                    "norm_name": record["ChangeNormName"],
-                    # "specificPart": specific_part,
-                    "explanation": Explanation,
-                    "ReferredSubject": referred_subject,
-                    "Nodelabel": record['NodeLabels']
-                }
-                    result_json["referredDocuments"].append(referred_document)
-                elif record['Year'] is None:
-                    #return_references += f"Referred document: {record['Name']}, Date: {record['Date']}, Specific part: {specific_part}, Explanation : {Explanation} <br> "
-                    referred_document = {
-                    "document": record["Name"],
-                    "date": record["Date"],
-                    "norm_name": record["ChangeNormName"],
-                    # "specificPart": specific_part,
-                    "explanation": Explanation,
-                    "ReferredSubject": referred_subject,
-                    "Nodelabel": record['NodeLabels']
-                }
-                    result_json["referredDocuments"].append(referred_document)
-            result_json['circular'].append(current_document)
-            return json.dumps(result_json)
-        else:
-            return "No relationships for this document"
+    # with neo4j_driver.session() as neo_session:
+    
+    result = graph_driver.run(cypher_query)
+    data = result.data()
+    if len(data)>=1:
+        for record in data:
+            print("Node Label", record['NodeLabels'])
+            # specific_part = record['specific_part'] if record['specific_part'] else "Specific part not provided"
+            Explanation = record['Explanation'] if record['Explanation'] else "Explanation not provided"
+            referred_subject = record['ReferredSubject'] if record['ReferredSubject'] else "No alternative title"
+            current_document = {
+                "name": record["CircularName"],
+                "date": record["CurrDate"],
+                "norm_name": record["NormName"],
+                "CurrSubject": record['CircularSubject']
+            }
+            if record['Date'] is None:
+                #return_references += f"Referred document: {record['Name']}, Year: {record['Year']}, Specific part: {specific_part}, Explanation : {Explanation} <br> "
+                referred_document = {
+                "document": record["Name"],
+                "date": record["Year"],
+                "norm_name": record["ChangeNormName"],
+                # "specificPart": specific_part,
+                "explanation": Explanation,
+                "ReferredSubject": referred_subject,
+                "Nodelabel": record['NodeLabels']
+            }
+                result_json["referredDocuments"].append(referred_document)
+            elif record['Year'] is None:
+                #return_references += f"Referred document: {record['Name']}, Date: {record['Date']}, Specific part: {specific_part}, Explanation : {Explanation} <br> "
+                referred_document = {
+                "document": record["Name"],
+                "date": record["Date"],
+                "norm_name": record["ChangeNormName"],
+                # "specificPart": specific_part,
+                "explanation": Explanation,
+                "ReferredSubject": referred_subject,
+                "Nodelabel": record['NodeLabels']
+            }
+                result_json["referredDocuments"].append(referred_document)
+        result_json['circular'].append(current_document)
+        return json.dumps(result_json)
+    else:
+        return "No relationships for this document"
 
 
 
@@ -1654,48 +1656,49 @@ def mode_changes(context):
     d.explanation as Explanation, 
     n_title.subject AS ReferredSubject, labels(n) AS NodeLabels;
     """
-    with neo4j_driver.session() as neo_session:
-        result = neo_session.run(cypher_query)
-        data = result.data()
-        if len(data) >= 1:
-            for record in data:
-                Explanation = record['Explanation'] if record['Explanation'] else "Explanation not provided"
-                #Portion = record['Portion'] if record['Portion'] else "Specific part not provided"
-                referred_subject = record['ReferredSubject'] if record['ReferredSubject'] else "No alternative title"
-                current_document = {
-                    "name": record["CircularName"],
-                    "date": record["CurrDate"],
-                    "norm_name": record["NormName"],
-                    "CurrSubject": record['CircularSubject']
-                }
-                if record['Date'] is None:
-                    #return_changes += f"Changed document: {record['Name']}, Year: {record['Year']}, Change: {Change}, Portion : {Portion} <br> "
-                    change_documents = {
-                    "document": record["Name"],
-                    "date": record["Year"],
-                    "explanation": Explanation,
-                    "norm_name": record["ChangeNormName"],
-                    # "specificPart": Portion,
-                    "ReferredSubject": referred_subject,
-                    "Nodelabel": record['NodeLabels']
-                }
-                    result_json["referredDocuments"].append(change_documents)
-                elif record['Year'] is None:
-                    #return_changes += f"Changed document: {record['Name']}, Date: {record['Date']}, Change: {Change}, Portion : {Portion} <br> "
-                    change_documents = {
-                    "document": record["Name"],
-                    "date": record["Date"],
-                    "explanation": Explanation,
-                    "norm_name": record["ChangeNormName"],
-                    # "specificPart": Portion,
-                    "ReferredSubject": referred_subject,
-                    "Nodelabel": record['NodeLabels']
-                }
-                    result_json["referredDocuments"].append(change_documents)
-            result_json['circular'].append(current_document)        
-            return json.dumps(result_json)
-        else:
-            return "No changes mentioned"
+    # with neo4j_driver.session() as neo_session:
+    
+    result = graph_driver.run(cypher_query)
+    data = result.data()
+    if len(data) >= 1:
+        for record in data:
+            Explanation = record['Explanation'] if record['Explanation'] else "Explanation not provided"
+            #Portion = record['Portion'] if record['Portion'] else "Specific part not provided"
+            referred_subject = record['ReferredSubject'] if record['ReferredSubject'] else "No alternative title"
+            current_document = {
+                "name": record["CircularName"],
+                "date": record["CurrDate"],
+                "norm_name": record["NormName"],
+                "CurrSubject": record['CircularSubject']
+            }
+            if record['Date'] is None:
+                #return_changes += f"Changed document: {record['Name']}, Year: {record['Year']}, Change: {Change}, Portion : {Portion} <br> "
+                change_documents = {
+                "document": record["Name"],
+                "date": record["Year"],
+                "explanation": Explanation,
+                "norm_name": record["ChangeNormName"],
+                # "specificPart": Portion,
+                "ReferredSubject": referred_subject,
+                "Nodelabel": record['NodeLabels']
+            }
+                result_json["referredDocuments"].append(change_documents)
+            elif record['Year'] is None:
+                #return_changes += f"Changed document: {record['Name']}, Date: {record['Date']}, Change: {Change}, Portion : {Portion} <br> "
+                change_documents = {
+                "document": record["Name"],
+                "date": record["Date"],
+                "explanation": Explanation,
+                "norm_name": record["ChangeNormName"],
+                # "specificPart": Portion,
+                "ReferredSubject": referred_subject,
+                "Nodelabel": record['NodeLabels']
+            }
+                result_json["referredDocuments"].append(change_documents)
+        result_json['circular'].append(current_document)        
+        return json.dumps(result_json)
+    else:
+        return "No changes mentioned"
 
 app.after_request(allow_cors)
 
