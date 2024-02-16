@@ -10,5 +10,5 @@ class DZCommandHandler():
         self._driver = self.command()
               
     def run(self, input_text):
-        return self._driver.generate_response(input_text)
+        return self._driver.run(input_text)
 
