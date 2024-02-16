@@ -36,16 +36,26 @@ NEO4J_PASSWORD = "cr3lwNe4jOp-GAJ5_4tczb1oEAxtt2WCF6URxI-MVhM"
 NEO4J_URI = "neo4j+s://39c77bb7.databases.neo4j.io"
 
 #----------- Generator -------------
-GENERATOR = 'ChatOpenAI'
+FRAMEWORK = 'LangChain'
 MODEL_API = "ChatOpenAI"
 MODEL_PATH = "gpt-4-vision-preview"
 OPENAI_KEY = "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"
 ORG_ID = "org-EF2WIoQvY7Pt3k0ejIZzUQCS"
+TEMPERATURE = 0.01
 
 #----------- Text-Embedder ------------
 EMBEDDER = 'Huggingface'
 HF_TOKEN = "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"
 EMB_MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
+
+
+#......................
+#  "framework_name":"LangChain",
+#                      "model_api":"ChatOpenAI",
+#                      "model_name": "gpt-3.5-turbo-16k",
+#                      "temperature": 0.01,
+#                      "openai_api_key": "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",
+#                      "max_tokens": 512,
 
 
 # ---------- model api selection ------------
