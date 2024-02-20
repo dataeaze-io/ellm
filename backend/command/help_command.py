@@ -1,6 +1,6 @@
 
 from command.command import DZCommand
-from config.prompt import help_message
+from utils.prompt import help_message
 
 class DZHelpCommand(DZCommand):
 

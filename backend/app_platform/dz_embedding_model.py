@@ -21,8 +21,8 @@ class HuggingfaceEmbeddingModel(AbstractEmbeddingModel):
 
     def load(self):
         # print("embedding_model_loaded")
-        self.embedding_model = HuggingFaceEmbeddings(self.embedding_model_name)
-        return self.embedding_model
+        embedding_model = HuggingFaceEmbeddings(model_name =self.embedding_model_name,model_kwargs = {"device" : "cpu"})
+        return embedding_model
     
     def get_embedding(self,chunk_texts):
         SentenceTransformer(self.embedding_model_name)
@@ -54,7 +54,7 @@ class AzureEmbeddingModel(AbstractEmbeddingModel):
 #         self.embedding_model = HuggingFaceEmbeddings(self.model_name)
 #         return self.embedding_model
         # print("embedding_model_loaded")
-        pass
+        # pass
         # return 
         
     def get_embedding(self):
@@ -66,13 +66,13 @@ class DZEmbeddingModel():
     def __init__(self, config):
         self.embedding_name = str(config.EMBEDDER)
         self.service = getattr(importlib.import_module(__name__), self.embedding_name)
-        self.embedding_model = self.service(config)
+        self._embedding_model = self.service(config)
         
     def load(self):
         # print("dz_embedding_model")
-        return self.embedding_model.load()
+        return self._embedding_model.load()
     
     def get_embedding(self):
-        return self.embedding_model.get_embedding()
+        return self._embedding_model.get_embedding()
         
 

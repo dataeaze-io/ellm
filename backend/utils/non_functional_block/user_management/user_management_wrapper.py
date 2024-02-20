@@ -1,11 +1,11 @@
 from utils.non_functional_block.user_management.user_management_handler import DZUserManagementHandler
 
 class DZUserManagementWrapper:
-    def __init__(self):
+    def __init__(self, cfg):
         """
         Initializes the UserManagementWrapper with a UserManagementHandler instance.
         """
-        self.handler = DZUserManagementHandler()
+        self.handler = DZUserManagementHandler(cfg=cfg)
 
     def create_user(self, username, firstname, lastname, login_type):
         """

@@ -4,11 +4,15 @@ from authlib.integrations.flask_client import OAuth as AuthlibOAuth
 import requests
 from flask import url_for, redirect
 from utils.authentication.authentication import DZAbstractAuthentication
-
+# from flask import session
+from functools import wraps
 
 class DZGoogleAuth(DZAbstractAuthentication):
-    def __init__(self, cfg, app) -> None:
+    def __init__(self, cfg, app, audit, user_management, session) -> None:
         self.app = app
+        self.audit = audit
+        self.user_management = user_management
+        self.session = session
         self.google_oauth = AuthlibOAuth(app)
         # app.config["SESSION_COOKIE_NAME"] = "google-login-session"
         # app.config["SESSION_PERMANENT"] = True
@@ -26,6 +30,7 @@ class DZGoogleAuth(DZAbstractAuthentication):
             client_kwargs={"scope": "openid email profile"},
             jwks_uri="https://www.googleapis.com/oauth2/v3/certs",
         )
+        self.register_routes()
 
     def login(self, **kwargs):
         self.app.config["SESSION_COOKIE_NAME"] = "google-login-session"
@@ -35,8 +40,10 @@ class DZGoogleAuth(DZAbstractAuthentication):
         return google.authorize_redirect(redirect_uri)
     
     def logout(self, **kwargs):
-        session = kwargs["session"]
-        audit = kwargs["audit"]
+        # session = kwargs["session"]
+        # audit = kwargs["audit"]
+        session = self.session
+        audit = self.audit
         try:
             username = session.get('profile', {}).get('email')
             access_token = session.get("token", {}).get("access_token")
@@ -55,9 +62,12 @@ class DZGoogleAuth(DZAbstractAuthentication):
             return f"Error: {str(e)}"
         
     def authorize(self, **kwargs): 
-        session = kwargs["session"]
-        audit = kwargs["audit"]
-        user_management = kwargs["user_management"]
+        # session = kwargs["session"]
+        # audit = kwargs["audit"]
+        # user_management = kwargs["user_management"]
+        session = self.session
+        audit = self.audit
+        user_management = self.user_management
         try:
             google = self.google_oauth.create_client("google")  # create the google oauth client
             token = (
@@ -67,7 +77,9 @@ class DZGoogleAuth(DZAbstractAuthentication):
             user_info = resp.json()
             user = self.google_oauth.google.userinfo() 
             print(user_info)
-            self.process_user_details(user_info, token, session)
+            self.session['profile'] = user_info
+            self.session['token'] = token
+            # self.process_user_details(user_info, token, session)
             username = user_info.get('email')
             firstname = user_info.get('given_name')
             lastname = user_info.get('family_name')
@@ -84,9 +96,41 @@ class DZGoogleAuth(DZAbstractAuthentication):
             audit.handle_login(username, str(e), None)
             return f"Error: {str(e)}"
         
-    def process_user_details(self, user_info, token,session):
-        session['profile'] = user_info
-        session['token'] = token
+    def register_routes(self):
+        self.app.route("/authorize")(self.authorize)
+        self.app.route("/login", methods=["GET", "POST"])(self.login)
+        self.app.route("/logout", methods=["GET", "POST"])(self.logout)
+
+
+    # @staticmethod
+    # def login_required(self,f):
+    #     print("function for login required:-",f, flush=True)
+    #     @wraps(f)
+    #     def decorated_function(*args, **kwargs):
+    #         print("in decorated_function", flush=True)
+    #         if 'profile' in self.session.keys():
+    #             user = self.session['profile']
+    #             print(user, flush=True)
+    #             return f(*args, **kwargs)
+    #         else:
+    #             return redirect(url_for('index'))
+    #     print("bfore decorated_function", flush=True)
+    #     return decorated_function
+
+    # def login(self):
+    #     return self.authorizer.login()
+    
+    # def authorize(self):
+    #     return self.authorizer.authorize(session= session, audit=self.audit, user_management= self.user_management)
+        
+    # def logout(self):
+    #     return self.authorizer.logout(session=session, audit = self.audit)
+
+        # return super().register_routes(**kwargs)
+        
+    # def process_user_details(self, user_info, token,session):
+    #     session['profile'] = user_info
+    #     session['token'] = token
         
 
         
