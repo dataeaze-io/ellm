@@ -14,4 +14,8 @@ class DZAbstractAuthentication(ABC):
     def authorize(self, **kwargs):
         pass
 
+    @abstractmethod
+    def register_routes(self):
+        pass
+
         

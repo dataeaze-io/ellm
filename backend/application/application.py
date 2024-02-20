@@ -9,21 +9,21 @@ class DZApplication(ABC):
         pass
 
 
-    @abstractmethod
-    def login(self):
-        pass
+    # @abstractmethod
+    # def login(self):
+    #     pass
     
-    @abstractmethod
-    def authorize(self):
-        pass
+    # @abstractmethod
+    # def authorize(self):
+    #     pass
 
-    @abstractmethod  
-    def logout(self):
-        pass
+    # @abstractmethod  
+    # def logout(self):
+    #     pass
 
-    @abstractmethod
-    def chat_bot(self):
-        pass
+    # @abstractmethod
+    # def get_response(self):
+    #     pass
 
    
 
