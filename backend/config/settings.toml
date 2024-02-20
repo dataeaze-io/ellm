@@ -8,6 +8,8 @@ GOOGLE_CLIENT_ID = "257598232195-n003u8u8dks7e3qb7oimga3q7ud0vura.apps.googleuse
 MICROSOFT_CUNSUMER_KEY = "a3152aef-1a5c-468b-8173-4eaed394dcc3"
 MICROSOFT_CUNSUMER_SECRET = "IFf8Q~He_C5DlLWK_Jw~kynHRpO-jCjb~9Wowb6T"
 GPT_MODEL = "gpt-3.5-turbo-16k"
+CSV_PATH = "/home/user/LLM/complieaze/bankereaze/backend/llm/metadata_with_status_gpt4_new_test_ok.csv" 
+
 
 EMBEDDER = "HuggingfaceEmbeddingModel"
 EMB_MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
@@ -16,10 +18,14 @@ VECTOR_DB = "FaissDB"
 RETRIEVER = "DZLangchainFAISSRetrieve"
 GENERATOR = "DZLangchainGenerate"
 MODEL_API = "ChatOpenAI"
+GRAPH_DB = "Neo4j"
 VECTORSTORE_API = "FAISS"
 RAG_MANAGER = "DZLangchainChatRAG"
 SAVE_PATH = "/home/user/LLM/www/html/test"
+DOMAIN = "DZComplieaze"
 
+NEO4J_USERNAME = "neo4j"
+NEO4J_URI = "neo4j+s://39c77bb7.databases.neo4j.io"
 
-
-
+USER_MANAGEMENT_URL = "postgresql://postgres:postgresPass@35.192.113.126"
+USER_MANAGEMENT_DB = "bankereaze"

@@ -16,11 +16,11 @@ update_user_query = """UPDATE cfg_users SET firstname = '{firstname}', lastname 
 
 
 class DZUserManagementHandler:
-    def __init__(self):
+    def __init__(self, cfg):
         """
         Initializes the UserManagementHandler with a StateDBManager instance.
         """
-        self.db_manager = DZStateDBManager('postgresql://postgres:postgresPass@35.192.113.126', 'bankereaze')
+        self.db_manager = DZStateDBManager(cfg.USER_MANAGEMENT_URL, cfg.USER_MANAGEMENT_DB)
 
     def create_user(self, username, firstname, lastname, login_type):
         """

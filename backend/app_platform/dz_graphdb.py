@@ -9,7 +9,7 @@ class AbstractGraphDB(ABC):
         pass
     
     @abstractmethod
-    def session(self):
+    def run_query(self, query):
         pass
 
 
@@ -25,11 +25,16 @@ class Neo4jDB(AbstractGraphDB):
         # print("neo4j_driver_close")
         self.graph_driver.close()
         
-    def session(self,query):
-        with self.graph_driver.session() as session:
-            result = session.run(query)
-            
-        return result
+    def run_query(self,query):
+        # query="MATCH (n) RETURN n;"
+
+        with self.graph_driver.session() as graph_session:
+            print(query, flush=True)
+            result = graph_session.run(query)
+            # print("result.data",result.data(), flush=True)
+            record = result.data()
+
+        return record
         
         
 class AWSGraphDatabaseDB(AbstractGraphDB):
@@ -43,7 +48,7 @@ class AWSGraphDatabaseDB(AbstractGraphDB):
         # print("neo4j_driver_close")
         self._driver.close()
         
-    def session(self):
+    def run_query(self):
         # print("neo4j_session")
         return self._driver.session()
     
@@ -59,9 +64,9 @@ class DZGraphDatabaseHandler():
         self._driver.close()
         # print("dz_driver_close")
         
-    def session(self):
+    def run_query(self, query):
         # print('dz_session')
-        return self._driver.session()
+        return self._driver.run_query(query)
         
     
 
