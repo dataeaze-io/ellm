@@ -1,7 +1,7 @@
 
 
 from command.command import DZCommand
-
+from flask import jsonify
 import pandas as pd
 import json
 
@@ -10,7 +10,8 @@ class DZChangesCommand(DZCommand):
 
     def run(self, **kwargs):
         graph_db = kwargs["graph_db"]
-        context = kwargs["context"]
+        session = kwargs["session"]
+        context = session.get('context_document', None)
         print("$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$",context)
 
         if context is None:
@@ -74,7 +75,12 @@ class DZChangesCommand(DZCommand):
                     "Nodelabel": record['NodeLabels']
                 }
                     result_json["referredDocuments"].append(change_documents)
-            result_json['circular'].append(current_document)        
-            return json.dumps(result_json)
+            result_json['circular'].append(current_document)     
+            print("********************8",result_json, flush=True) 
+            json.dumps(result_json)
+
+            # response = self.response_jsonify(result_json)
+            return jsonify({"asstresponse": json.dumps(result_json)})
         else:
-            return "No changes mentioned"
+            return jsonify({"asstresponse": "No changes mentioned"})
+        
