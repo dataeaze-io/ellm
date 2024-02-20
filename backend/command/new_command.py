@@ -1,3 +1,5 @@
+from flask import jsonify
+
 from command.command import DZCommand
 
 class DZNewCommand(DZCommand):
@@ -8,4 +10,4 @@ class DZNewCommand(DZCommand):
         print("cleared history")
         session["mode"] = "search"
         session["topic"] = "global"
-        return "You have started a new chat with seach mode."
+        return jsonify({"asstresponse": "You have started a new chat with seach mode."})

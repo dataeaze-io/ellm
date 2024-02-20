@@ -1,6 +1,7 @@
 
 from command.command import DZCommand
 import pandas as pd
+from flask import jsonify
 
 class DZComplianceCommand(DZCommand):
 
@@ -28,5 +29,19 @@ class DZComplianceCommand(DZCommand):
             recipient_list.append(latest_rows['recipients'][i])
             sender_list.append(latest_rows['sender'][i])
 
-        
-        return (circular_list, date_list, title_list, deadline_list, status_list, recipient_list, sender_list)
+        response = self.response_jsonify((circular_list, date_list, title_list, deadline_list, status_list, recipient_list, sender_list))
+        return response
+    
+    def response_jsonify(self, assistant_response):
+        a = jsonify(
+                    {
+                        "circular_list" : assistant_response[0],
+                        "date_list" : assistant_response[1],
+                        "title_list" : assistant_response[2], 
+                        "deadline_list" : assistant_response[3],
+                        "status_list" : assistant_response[4],
+                        "recipient_list": assistant_response[5],
+                        "sender_list" : assistant_response[6]
+                    }
+                )
+        return a
