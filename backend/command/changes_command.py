@@ -15,7 +15,7 @@ class DZChangesCommand(DZCommand):
         print("$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$",context)
 
         if context is None:
-            return "Error: No context provided."
+            return jsonify({"asstresponse": "Error: No context provided."})
         result_json = {
         "circular": [],
         "referredDocuments": [],
