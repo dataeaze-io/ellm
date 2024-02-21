@@ -7,13 +7,14 @@ from dynaconf import Dynaconf
 
 
 class DZLLMMeteringManagerWrapper:
-    def __init__(self):
+    def __init__(self, cfg: Dynaconf):
         """
         Initializes an instance of LLMMeteringManagerWrapper with an LLMMeteringManagerHandler and a TokenCounter.
         """
-        self.cfg = Dynaconf(envvar_prefix="Complieaze",
-                            settings_files=["/home/user/LLM/complieaze_3/bankereaze/backend/config/settings.toml","/home/user/LLM/complieaze_3/bankereaze/backend/config/.secrets.toml"]
-                            )
+        # self.cfg = Dynaconf(envvar_prefix="Complieaze",
+        #                     settings_files=["backend/config/settings.toml","backend/config/.secrets.toml"]
+        #                     )
+        self.cfg = cfg
         self.token_counter = DZTokenCounter(model_name=self.cfg.GPT_MODEL,api_key=self.cfg.OPENAI_API_KEY)
 
         self.metering = DZLLMMeteringManagerHandler()

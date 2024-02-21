@@ -42,7 +42,8 @@ class DZComplieazeApp(DZApplication):
         self.cfg = Dynaconf(envvar_prefix=env_prefix,
                             settings_files=[settings,secret]
                             )
-        self.app = Flask(__name__, static_folder=self.cfg.Complieaze_FRONTEND_STATIC_FOLDER, static_url_path="/")
+        self.app = Flask(__name__, static_folder=os.path.abspath(os.path.realpath(self.cfg.COMPLIEAZE_FRONTEND_STATIC_FOLDER)),
+                          static_url_path="/")
         # self.embedding_model = DZEmbeddingModel(config=self.cfg).load()
         # self.vector_db = DZVectorDatabaseHandler(config=self.cfg)
         # self.retriever = DZRetrieveHandler(config=self.cfg)
@@ -56,7 +57,7 @@ class DZComplieazeApp(DZApplication):
         self.user_management = DZUserManagementWrapper(cfg=self.cfg)
         self.authorizer = DZAuthentication(cfg=self.cfg, app=self.app, audit = self.audit, user_management=self.user_management, session=session)
         # self.chat_history = DZChatHistoryWrapper()
-        self.metering = DZLLMMeteringManagerWrapper()
+        self.metering = DZLLMMeteringManagerWrapper(cfg=self.cfg)
         self.usage_limit_controller = DZUsageLimitControllerWrapper()
         self.register_routes()  
 
@@ -98,7 +99,7 @@ class DZComplieazeApp(DZApplication):
         # self.authorizer.login_required(self.chat_display)
 
 
-    @login_required
+    # @login_required
     def chat_display(self):
         return self.app.send_static_file("index.html")
     
