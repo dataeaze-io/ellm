@@ -29,3 +29,9 @@ NEO4J_URI = "neo4j+s://39c77bb7.databases.neo4j.io"
 
 USER_MANAGEMENT_URL = "postgresql://postgres:postgresPass@35.192.113.126"
 USER_MANAGEMENT_DB = "bankereaze"
+
+REDIRECT_URL = "http://127.0.0.1:3000/chat"
+DOCUMENTS_URL ="http://localhost:80/test"
+
+DOC_LINKS = "/home/user/LLM/complieaze_3/bankereaze/backend/doc_links.json"
+PDF_PATH = "/home/user/LLM/dz/pdf/home/atharvainamdar/pdf"
