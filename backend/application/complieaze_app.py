@@ -12,20 +12,10 @@ import pandas as pd
 #-------------------Flask import
 from flask import request, session, jsonify
 from utils.authentication.auth_decorator import login_required
-# from domain.compliance_functional_blocks.compliance_wrapper import DZComplianceWrapper
-# from app_platform.dz_embedding_model import DZEmbeddingModel
-# from app_platform.dz_vectordb import DZVectorDatabaseHandler
-# from app_platform.retrieve.dz_retrieve import DZRetrieveHandler
-# from app_platform.generate.dz_generate import DZGeneratorHandler
-# from app_platform.RAG.dz_rag_handler import DZRAGHandler
 from utils.authentication.dz_authentication import DZAuthentication
-from utils.authentication.google_auth import DZGoogleAuth
-# from app_platform.dz_graphdb import DZGraphDatabaseHandler
-# from utils.authentication.dz_authentication import login_required
 
 from utils.chatbot import DZChatBot
 #----non functional blocks imports
-from utils.non_functional_block.chat_history.llm_core_chat_history_manager_wrapper import DZChatHistoryWrapper
 from utils.non_functional_block.user_management.user_management_wrapper import DZUserManagementWrapper
 from utils.non_functional_block.metering.llm_metering_manager_wrapper import DZLLMMeteringManagerWrapper
 from utils.non_functional_block.audit.llm_audit_manager_wrapper import DZLLMAuditManagerWrapper
@@ -43,22 +33,15 @@ class DZComplieazeApp(DZApplication):
                             settings_files=[settings,secret]
                             )
         self.app = Flask(__name__, static_folder=self.cfg.Complieaze_FRONTEND_STATIC_FOLDER, static_url_path="/")
-        # self.embedding_model = DZEmbeddingModel(config=self.cfg).load()
-        # self.vector_db = DZVectorDatabaseHandler(config=self.cfg)
-        # self.retriever = DZRetrieveHandler(config=self.cfg)
-        # self.generater = DZGeneratorHandler(config=self.cfg)
-        # self.rag = DZRAGHandler(config= self.cfg)
-        # self.graph_db = DZGraphDatabaseHandler(config=self.cfg)
         self.app_configuration(self.app)
         self.chat_bot = DZChatBot(config=self.cfg, session=session)
-        # self.complieaze_wrapper = DZComplianceWrapper(config=self.cfg, vector_db=self.vector_db, retriever=self.retriever, generator=self.generater, embedding_model=self.embedding_model, rag=self.rag, graph_db= self.graph_db)
         self.audit = DZLLMAuditManagerWrapper()
         self.user_management = DZUserManagementWrapper(cfg=self.cfg)
         self.authorizer = DZAuthentication(cfg=self.cfg, app=self.app, audit = self.audit, user_management=self.user_management, session=session)
-        # self.chat_history = DZChatHistoryWrapper()
-        self.metering = DZLLMMeteringManagerWrapper()
+        self.metering = DZLLMMeteringManagerWrapper(cfg=self.cfg)
         self.usage_limit_controller = DZUsageLimitControllerWrapper()
         self.register_routes()  
+
 
     def app_configuration(self, app):
         app.secret_key = self.cfg.Complieaze_secret_key

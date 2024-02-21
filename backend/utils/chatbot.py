@@ -8,9 +8,10 @@ from app_platform.generate.dz_generate import DZGeneratorHandler
 from app_platform.RAG.dz_rag_handler import DZRAGHandler
 from command.dz_command import DZCommandHandler
 from app_platform.dz_embedding_model import DZEmbeddingModel
-from app_platform.retrieve.dz_retrieve import DZRetrieveHandler
+# from app_platform.retrieve.dz_retrieve import DZRetrieveHandler
 from domain.dz_domain import DZDomainHandler
-# from utils.session_handler import DZSessionHandler
+from utils.session_handler import DZSessionHandler
+from retriever import global_retriever,sebi_retriever, fin_retriever, asset_retriever, creditcard_retriever, accounting_retriever
 
 class DZChatBot:
     def __init__(self, config, session) -> None:
@@ -20,11 +21,11 @@ class DZChatBot:
         self.vector_db = DZVectorDatabaseHandler(config=self.cfg)
         self.graph_db = DZGraphDatabaseHandler(config=self.cfg)
         self.embedding_model = DZEmbeddingModel(config=self.cfg).load()
-        self.retriever = DZRetrieveHandler(config=self.cfg)
+        # self.retriever = DZRetrieveHandler(config=self.cfg)
         self.generator = DZGeneratorHandler(config=self.cfg)
         self.rag = DZRAGHandler(config= self.cfg)
         self.domain = DZDomainHandler(config=self.cfg, session=self.session, vector_db=self.vector_db, embedding_model=self.embedding_model)
-        # self.session_handler = DZSessionHandler()
+        # self.session_handler = DZSessionHandler(session=session)
 
 
 
@@ -41,11 +42,23 @@ class DZChatBot:
         user_input = request.json["user_input"]
         if user_input[0] == '/':
             command = DZCommandHandler(user_input[1:].capitalize())
-            response = command.run(user_input=user_input, generator=self.generator, session=self.session, retriever=self.retriever, domain=self.domain, cfg = self.cfg, rag = self.rag, graph_db = self.graph_db, metadata_df = pd.read_csv(self.cfg.CSV_PATH))
+            response = command.run(user_input=user_input, generator=self.generator, session=self.session, retriever=self.get_vector_db(), cfg = self.cfg, rag = self.rag, graph_db = self.graph_db, metadata_df = pd.read_csv(self.cfg.CSV_PATH))
         else:
             command = DZCommandHandler(self.session["mode"].capitalize())
-            response = command.run(user_input=user_input, generator=self.generator, session=self.session, retriever=self.retriever, domain=self.domain, cfg = self.cfg, rag = self.rag)
+            response = command.run(user_input=user_input, generator=self.generator, session=self.session, retriever=self.get_vector_db(), cfg = self.cfg, rag = self.rag, embedding_model = self.embedding_model)
         return response
+    
+    def get_vector_db(self):
+        if self.session['topic'] == 'global':
+            vector_db_handler = global_retriever
+        elif self.session['topic'] == "Accounting Standards":
+            vector_db_handler = accounting_retriever
+        elif self.session['topic'] == "Credit card":
+            vector_db_handler = creditcard_retriever
+        elif self.session['topic'] == "Asset Liability Management":
+            vector_db_handler = creditcard_retriever
+        return vector_db_handler
+
     
 
 

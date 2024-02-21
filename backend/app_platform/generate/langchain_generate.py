@@ -1,5 +1,4 @@
-# from langchain import LLMChain
-# from langchain.prompts.prompt import PromptTemplate
+
 import langchain.chat_models
 from app_platform.generate.generate import DZAbstractGenerate
 
