@@ -9,13 +9,12 @@ from functools import wraps
 
 class DZGoogleAuth(DZAbstractAuthentication):
     def __init__(self, cfg, app, audit, user_management, session) -> None:
+        self.cfg = cfg
         self.app = app
         self.audit = audit
         self.user_management = user_management
         self.session = session
         self.google_oauth = AuthlibOAuth(app)
-        # app.config["SESSION_COOKIE_NAME"] = "google-login-session"
-        # app.config["SESSION_PERMANENT"] = True
         self.google = self.google_oauth.register(
             name="google",
             client_id=cfg.GOOGLE_CLIENT_ID,
@@ -40,8 +39,6 @@ class DZGoogleAuth(DZAbstractAuthentication):
         return google.authorize_redirect(redirect_uri)
     
     def logout(self, **kwargs):
-        # session = kwargs["session"]
-        # audit = kwargs["audit"]
         session = self.session
         audit = self.audit
         try:
@@ -62,9 +59,6 @@ class DZGoogleAuth(DZAbstractAuthentication):
             return f"Error: {str(e)}"
         
     def authorize(self, **kwargs): 
-        # session = kwargs["session"]
-        # audit = kwargs["audit"]
-        # user_management = kwargs["user_management"]
         session = self.session
         audit = self.audit
         user_management = self.user_management
@@ -89,7 +83,7 @@ class DZGoogleAuth(DZAbstractAuthentication):
                 user_management.create_user(username,firstname,lastname,login_type)
                 audit.record_user_login(login_type, username)
             
-            return redirect("http://127.0.0.1:3000/chat")
+            return redirect(self.cfg.REDIRECT_URL)
         
         except Exception as e:
             username = user_info.get('email', 'Unknown') if 'user_info' in locals() else 'Unknown'
@@ -101,65 +95,6 @@ class DZGoogleAuth(DZAbstractAuthentication):
         self.app.route("/login", methods=["GET", "POST"])(self.login)
         self.app.route("/logout", methods=["GET", "POST"])(self.logout)
 
-
-    # @staticmethod
-    # def login_required(self,f):
-    #     print("function for login required:-",f, flush=True)
-    #     @wraps(f)
-    #     def decorated_function(*args, **kwargs):
-    #         print("in decorated_function", flush=True)
-    #         if 'profile' in self.session.keys():
-    #             user = self.session['profile']
-    #             print(user, flush=True)
-    #             return f(*args, **kwargs)
-    #         else:
-    #             return redirect(url_for('index'))
-    #     print("bfore decorated_function", flush=True)
-    #     return decorated_function
-
-    # def login(self):
-    #     return self.authorizer.login()
-    
-    # def authorize(self):
-    #     return self.authorizer.authorize(session= session, audit=self.audit, user_management= self.user_management)
-        
-    # def logout(self):
-    #     return self.authorizer.logout(session=session, audit = self.audit)
-
-        # return super().register_routes(**kwargs)
-        
-    # def process_user_details(self, user_info, token,session):
-    #     session['profile'] = user_info
-    #     session['token'] = token
-        
-
-        
-
-
-
-
-
-
-
-
-    # @classmethod
-    # def authorization(cls, app):
-    #     google_oauth = AuthlibOAuth(app)
-    #     google = google_oauth.register(
-    #         name="google",
-    #         client_id='257598232195-n003u8u8dks7e3qb7oimga3q7ud0vura.apps.googleusercontent.com',
-    #         client_secret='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',
-    #         access_token_url="https://accounts.google.com/o/oauth2/token",
-    #         access_token_params=None,
-    #         authorize_url="https://accounts.google.com/o/oauth2/auth",
-    #         authorize_params=None,
-    #         redirect_uri="http://127.0.0.1:5000/authorize",
-    #         api_base_url="https://www.googleapis.com/oauth2/v1/",
-    #         userinfo_endpoint="https://openidconnect.googleapis.com/v1/userinfo",  # This is only needed if using openId to fetch user info
-    #         client_kwargs={"scope": "openid email profile"},
-    #         jwks_uri="https://www.googleapis.com/oauth2/v3/certs",
-    #     )
-    #     return google_oauth
 
 
     
