@@ -43,6 +43,10 @@ class DZChatBot:
         if user_input[0] == '/':
             command = DZCommandHandler(user_input[1:].capitalize())
             response = command.run(user_input=user_input, generator=self.generator, session=self.session, retriever=self.get_vector_db(), cfg = self.cfg, rag = self.rag, graph_db = self.graph_db, metadata_df = pd.read_csv(self.cfg.CSV_PATH))
+
+        elif user_input[0] == "@":
+            text = self.get_topic_response(user_input=user_input)
+            response = jsonify({"asstresponse": text})
         else:
             command = DZCommandHandler(self.session["mode"].capitalize())
             response = command.run(user_input=user_input, generator=self.generator, session=self.session, retriever=self.get_vector_db(), cfg = self.cfg, rag = self.rag, embedding_model = self.embedding_model)
@@ -58,6 +62,29 @@ class DZChatBot:
         elif self.session['topic'] == "Asset Liability Management":
             vector_db_handler = creditcard_retriever
         return vector_db_handler
+    
+    def get_topic_response(self, user_input):
+        if user_input == "@Accounting Standards":
+            self.session['topic'] = 'Accounting Standards'
+            tex = "Now you can ask your query about Accounting Standard guidelines prescribed by RBI"
+            return tex
+        elif user_input == "@Asset Liability Management":
+            self.session["topic"] = "Asset Liability Management"
+            tex = "Now you can ask your query about Asset Liability Management guidelines prescribed by RBI"
+            return tex
+        elif user_input == "@Financial statements":
+            self.session["topic"] = "Financial statements"
+            tex = "Now you can ask your query about Captal regulation guidelines prescribed by RBI"
+            return tex
+        elif user_input == "@Credit card":
+            self.session["topic"] = "Credit card"
+            tex = "Now you can ask your query about Credit card guidelines prescribed by RBI"
+            return tex
+        else:
+            self.session['topic'] = 'global'
+            tex = "Now you can ask questions about any RBI guidelines"
+            return tex
+
 
     
 
