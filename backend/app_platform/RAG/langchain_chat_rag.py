@@ -18,11 +18,19 @@ class DZLangchainChatRAG(DZAbstractRAG):
         # )
         # result = qa({"question": question, "chat_history": history})
         # return result["answer"]
-        docs_and_scores = retriever.retrieve_chunks(question=question, vector_db=vector_db)
-        context= ""
-        for i,D in docs_and_scores:
-            i = dict(i)
-            context += i['page_content']
+        ret_res = retriever.retrieve(question)
+        ret_response = [dict(i) for i in ret_res[0]]
+        texts = [i["page_content"] for i in ret_response]
+        context = "\n".join(texts)
+
+
+
+
+        # docs_and_scores = retriever.retrieve_chunks(question=question, vector_db=vector_db)
+        # context= ""
+        # for i,D in docs_and_scores:
+        #     i = dict(i)
+        #     context += i['page_content']
 
         user_input = CHAT_TEMPLATE.format(question=question, context=context, chat_history=chat_history)
         response = generator.generate_response(user_input)   

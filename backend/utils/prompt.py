@@ -1,9 +1,4 @@
-RFP_PROMPT="""Please refer to the provided context, which is a Request for Proposal(RFP), to answer the question at the 
-                    end. If you cannot find the answer in the context, simply state that you don't know; please refrain from 
-                    attempting to make up an answer.  
-                    Context: {context}
-                    Question: {question}
-                    Answer within fourty word:"""
+
 
 CHAT_TEMPLATE = """Consider the context and chat history provided below to answer the question at the end.\n\nContext: {context}\n\nChat History: {chat_history}\n\nQuestion: {question}\nAnswer:"""
 

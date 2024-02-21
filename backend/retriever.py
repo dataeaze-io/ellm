@@ -4,7 +4,7 @@ import json
 import logging
 import os
 import pickle
-import config as cfg
+# import config as cfg
 from langchain.vectorstores import FAISS
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain.document_loaders import PyPDFLoader, DirectoryLoader, TextLoader
@@ -58,30 +58,30 @@ class Retriever:
         return doc_names
 
 
-embedding_model = HuggingFaceEmbeddings(model_name=cfg.EMB_MODEL_NAME)
-vectordb = FAISS.load_local(cfg.DB_FAISS_PATH, embedding_model)
+# embedding_model = HuggingFaceEmbeddings(model_name=cfg.EMB_MODEL_NAME)
+# vectordb = FAISS.load_local(cfg.DB_FAISS_PATH, embedding_model)
 global_retriever = Retriever(
-    faiss_index_path=cfg.FAISS_INDEX_PATH,
+    faiss_index_path="/home/user/LLM/custom_index/faiss_index_12000",
     use_gpu=False,
 )
 accounting_retriever = Retriever(
-    faiss_index_path=cfg.CUSTOM_ACC_PATH,
+    faiss_index_path="/home/user/LLM/custom_index/Accounting Standard",
     use_gpu=False,
 )
 creditcard_retriever = Retriever(
-    faiss_index_path=cfg.CUSTOM_CREDIT_PATH,
+    faiss_index_path="/home/user/LLM/custom_index/Credit card",
     use_gpu=False,
 )
 asset_retriever = Retriever(
-    faiss_index_path=cfg.CUSTOM_ASSET_PATH,
+    faiss_index_path="/home/user/LLM/custom_index/Asset Liability Management",
     use_gpu=False,
 )
 fin_retriever = Retriever(
-    faiss_index_path=cfg.CUSTOM_FIN_PATH,
+    faiss_index_path="/home/user/LLM/custom_index/Financial statements",
     use_gpu=False,
 )
 
 sebi_retriever = Retriever(
-    faiss_index_path = cfg.CUSTOM_SEBI_PATH,
+    faiss_index_path = "/home/user/LLM/custom_index/Financial statements",
     use_gpu=False
 )
