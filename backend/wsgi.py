@@ -6,7 +6,7 @@ from application.complieaze_app import DZComplieazeApp
 # app = ELLMBackendApp()
 def get_application(app_handler: DZApplication):
     return app_handler.app
-app = get_application(DZComplieazeApp(env_prefix="Complieaze",settings="/home/user/LLM/complieaze_3/bankereaze/backend/config/settings.toml",secret="/home/user/LLM/complieaze_3/bankereaze/backend/config/.secrets.toml"))
+app = get_application(DZComplieazeApp(env_prefix="Complieaze",settings="config/settings.toml",secret="config/.secrets.toml"))
 if __name__ == "__main__": 
     app.run()
 

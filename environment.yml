@@ -43,6 +43,7 @@ dependencies:
     - PyMuPDF
     - text_generation
     # - vllm
+    - tiktoken
   
 
 #prefix: /home/ubuntu/mambaforge/envs/bot
