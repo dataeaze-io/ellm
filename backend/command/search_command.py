@@ -26,17 +26,18 @@ class DZSearchCommand(DZCommand):
         response=generator.generate_response(user_input)
         session['history'] = [(question, response)]
         print(session["history"], flush=True)
-        assistant_response=self.response_jsonify([response,citation[1],citation[2],citation[3],citation[4]])
+        # assistant_response=self.response_jsonify([response,citation[1],citation[2],citation[3],citation[4]])
+        assistant_response=self.response_jsonify([response])
         return(assistant_response)
             
     
     def response_jsonify(self, assistant_response):
         a = jsonify({
                     "asstresponse": assistant_response[0],
-                    "pdf_link": assistant_response[2],
-                    "pdf_name": assistant_response[4],
-                    "page_num": assistant_response[3],
-                    "distance": assistant_response[1],
+                    # "pdf_link": assistant_response[2],
+                    # "pdf_name": assistant_response[4],
+                    # "page_num": assistant_response[3],
+                    # "distance": assistant_response[1],
                     })
         return a
 
@@ -53,18 +54,19 @@ class DZSearchCommand(DZCommand):
         for i,D in docs_and_scores:
             i = dict(i)
             context.append(i['page_content'])
-            distance.append(D)
-            pdf_path.append(i['metadata']['source'])
-            pdf_name.append(i['metadata']['file_name'])
-            page.append(i['metadata']['page'])
-        distance =["{:.0%}".format(1 / math.exp(i)) for i in distance]
-        for i in range(len(context)):
-            save_path = cfg["SAVE_PATH"]
-            file_path = self.highlight_chunk(text_instances=context[i], pdf_path=pdf_path[i], save_path=save_path+'/'+pdf_path[i].split('/')[-1], page_number=page[i])
-            pdf_url.append(f"http://localhost:80/test/{pdf_path[i].split('/')[-1]}#page={page[i]+1}")
+        #     distance.append(D)
+        #     pdf_path.append(i['metadata']['source'])
+        #     pdf_name.append(i['metadata']['file_name'])
+        #     page.append(i['metadata']['page'])
+        # distance =["{:.0%}".format(1 / math.exp(i)) for i in distance]
+        # for i in range(len(context)):
+        #     save_path = cfg["SAVE_PATH"]
+        #     file_path = self.highlight_chunk(text_instances=context[i], pdf_path=pdf_path[i], save_path=save_path+'/'+pdf_path[i].split('/')[-1], page_number=page[i])
+        #     pdf_url.append(f"http://localhost:80/test/{pdf_path[i].split('/')[-1]}#page={page[i]+1}")
 
-        page = [i + 1 for i in page]
-        return(context, distance, pdf_url,page, pdf_name)
+        # page = [i + 1 for i in page]
+        # return(context, distance, pdf_url,page, pdf_name)
+        return context
     
     def highlight_chunk(self, text_instances, pdf_path, save_path, page_number):
         doc = fitz.open(pdf_path)
