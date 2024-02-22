@@ -27,27 +27,27 @@ class DZSearchCommand(DZCommand):
         response=generator.generate_response(user_input)
         session['history'] = [(question, response)]
         print(session["history"], flush=True)
-        # assistant_response=self.response_jsonify([response,citation[1],citation[2],citation[3],citation[4]])
-        assistant_response=self.response_jsonify([response])
+        assistant_response=self.response_jsonify([response,citation[1],citation[2],citation[3],citation[4]])
         return(assistant_response)
             
     
     def response_jsonify(self, assistant_response):
         response = jsonify({
                     "asstresponse": assistant_response[0],
-                    # "pdf_link": assistant_response[2],
-                    # "pdf_name": assistant_response[4],
-                    # "page_num": assistant_response[3],
-                    # "distance": assistant_response[1],
+                    "pdf_link": assistant_response[2],
+                    "pdf_name": assistant_response[4],
+                    "page_num": assistant_response[3],
+                    "distance": assistant_response[1],
                     })
         return response
-
-
+    
+    
     def get_citation(self, user_input, retriever, cfg):
         with open(cfg.DOC_LINKS, mode="r") as f:
             doc_links = f.readlines()[1:-2]
             doc_links = [eval(eval(i)[0]) for i in doc_links]
         pdf_folder_path = cfg.PDF_PATH
+
         ret_res = retriever.retrieve(user_input)
         distance = ["{:.0%}".format(1 / math.exp(i)) for i in ret_res[1][0]]
         ret_response = [dict(i) for i in ret_res[0]]
@@ -70,9 +70,21 @@ class DZSearchCommand(DZCommand):
         print("doc_name !!!!!!!!!!!",doc_names, flush=True)
         save_path = cfg["SAVE_PATH"]
         pdf_url = []
-        for i,D in docs_and_scores:
-            i = dict(i)
-            context.append(i['page_content'])
+        for i in range(len(doc_paths)):
+            # save_path = cfg["SAVE_PATH"]
+            file_path = self.highlight_chunk(text_instances=texts[i], pdf_path=doc_paths[i], save_path=save_path+'/'+doc_paths[i].split('/')[-1], page_number=page_nums[i])
+            pdf_url.append(f"{cfg.DOCUMENTS_URL}/{doc_names_temp[i].split('/')[-1]}.pdf#page={page_nums[i]+1}")
+        # vector_db = domain.get_vector_db()
+        # docs_and_scores = retriever.retrieve_chunks(question=user_input, vector_db= vector_db)
+        # context = []
+        # distance=[]
+        # pdf_path = []
+        # page = []
+        # pdf_name = []
+        # pdf_url = []
+        # for i,D in docs_and_scores:
+        #     i = dict(i)
+        #     context.append(i['page_content'])
         #     distance.append(D)
         #     pdf_path.append(i['metadata']['source'])
         #     pdf_name.append(i['metadata']['file_name'])
@@ -81,11 +93,14 @@ class DZSearchCommand(DZCommand):
         # for i in range(len(context)):
         #     save_path = cfg["SAVE_PATH"]
         #     file_path = self.highlight_chunk(text_instances=context[i], pdf_path=pdf_path[i], save_path=save_path+'/'+pdf_path[i].split('/')[-1], page_number=page[i])
-        #     pdf_url.append(f"http://localhost:80/test/{pdf_path[i].split('/')[-1]}#page={page[i]+1}")
+        #     pdf_url.append(f"{cfg.DOCUMENTS_URL}/{pdf_path[i].split('/')[-1]}#page={page[i]+1}")
 
         # page = [i + 1 for i in page]
-        # return(context, distance, pdf_url,page, pdf_name)
-        return context
+        return(context, distance, pdf_url,page_nums, doc_names)
+
+
+
+
     
     def highlight_chunk(self, text_instances, pdf_path, save_path, page_number):
         print("############",text_instances, page_number)
