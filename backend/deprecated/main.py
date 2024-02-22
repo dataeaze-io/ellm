@@ -7,7 +7,7 @@ from transformers import pipeline
 # import os
 # import json
 import config as cfg
-from model import get_model, get_tokenizer
+from bankereaze.backend.deprecated.model import get_model, get_tokenizer
 # from torch import cuda, bfloat16
 from langchain.llms import HuggingFacePipeline
 # import csv
@@ -149,8 +149,8 @@ if __name__ == "__main__":
                     print("Exiting the search mode")
                     break
                 elif user_input.lower() == "/checklist":
-                    response = get_response(last, mode="checklist")
-                    print(response)
+                    # response = get_response(last, mode="checklist")
+                    # print(response)
                     print(
                         "[bold red]You are in search mode. Please type exit to exit[/bold red]"
                     )

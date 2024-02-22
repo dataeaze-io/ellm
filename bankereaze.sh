@@ -43,7 +43,7 @@ function install_deps() {
 
 
 function backend_start() {
-    mkdir -p "../bankeaze_data"
+    # mkdir -p "../bankeaze_data"
     if [ "`lsof -t -i :${BACKEND_PORT}`" != '' ]
     then
         echo "Killing the process already running on ${BACKEND_PORT}"

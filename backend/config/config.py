@@ -58,7 +58,7 @@ NEO4J_URI = "neo4j+s://39c77bb7.databases.neo4j.io"
 #---------------Metadata Path-----------------------------
 
 PROJECT_FOLDER_PATH = "../../bankereaze"
-CSV_PATH = "/home/user/Dataeaze/DataSci/Enterprise_llm/bankereaze_data/metadata_with_status_gpt4_new_test_ok_new.csv" 
+CSV_PATH = "/home/user/Dataeaze/DataSci/Enterprise_llm/bankereaze_data/metadata_with_status_gpt4_new_test_ok.csv" 
 PDF_PATH = "../../bankereaze_data/pdf"
 SEBI_PDF_PATH = "../../bankereaze_data/sebi_circulars/pdf"
 # DOMAIN_NAME = "https://complieaze.ai"

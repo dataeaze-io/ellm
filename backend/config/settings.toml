@@ -8,10 +8,10 @@ GOOGLE_CLIENT_ID = "257598232195-n003u8u8dks7e3qb7oimga3q7ud0vura.apps.googleuse
 MICROSOFT_CUNSUMER_KEY = "a3152aef-1a5c-468b-8173-4eaed394dcc3"
 MICROSOFT_CUNSUMER_SECRET = "IFf8Q~He_C5DlLWK_Jw~kynHRpO-jCjb~9Wowb6T"
 GPT_MODEL = "gpt-3.5-turbo-16k"
-CSV_PATH = "../../bankereaze_data/metadata_with_status_gpt4_new_test_ok_new.csv" 
+CSV_PATH = "../../bankereaze_data/metadata_with_status_gpt4_new_test_ok.csv" 
 
 
-EMBEDDER = "HuggingfaceEmbeddingModel"
+EMBEDDER = "HuggingFaceEmbeddings"
 EMB_MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 DB_FAISS_PATH = "../../bankereaze_data/faiss_index_12000"
 VECTOR_DB = "FaissDB"
@@ -33,5 +33,5 @@ USER_MANAGEMENT_DB = "bankereaze"
 REDIRECT_URL = "http://127.0.0.1:3000/chat"
 DOCUMENTS_URL ="http://localhost:80/test"
 
-DOC_LINKS = "/home/user/LLM/complieaze_3/bankereaze/backend/doc_links.json"
-PDF_PATH = "/home/user/LLM/dz/pdf/home/atharvainamdar/pdf"
+DOC_LINKS = "../../bankereaze_data/doc_links.json"
+PDF_PATH = "../../bankereaze_data/pdf"
