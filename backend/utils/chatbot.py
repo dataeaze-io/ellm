@@ -9,9 +9,7 @@ from app_platform.RAG.dz_rag_handler import DZRAGHandler
 from command.dz_command import DZCommandHandler
 from app_platform.dz_embedding_model import DZEmbeddingModel
 # from app_platform.retrieve.dz_retrieve import DZRetrieveHandler
-from domain.dz_domain import DZDomainHandler
-from utils.session_handler import DZSessionHandler
-from retriever import global_retriever,sebi_retriever, fin_retriever, asset_retriever, creditcard_retriever, accounting_retriever
+from retriever import global_retriever,fin_retriever, asset_retriever, creditcard_retriever, accounting_retriever
 
 class DZChatBot:
     def __init__(self, config, session) -> None:
@@ -20,11 +18,10 @@ class DZChatBot:
         self.chat_history = DZChatHistoryWrapper()
         self.vector_db = DZVectorDatabaseHandler(config=self.cfg)
         self.graph_db = DZGraphDatabaseHandler(config=self.cfg)
-        self.embedding_model = DZEmbeddingModel(config=self.cfg).load()
+        self.embedding_model = DZEmbeddingModel(config=self.cfg)
         # self.retriever = DZRetrieveHandler(config=self.cfg)
         self.generator = DZGeneratorHandler(config=self.cfg)
         self.rag = DZRAGHandler(config= self.cfg)
-        self.domain = DZDomainHandler(config=self.cfg, session=self.session, vector_db=self.vector_db, embedding_model=self.embedding_model)
         # self.session_handler = DZSessionHandler(session=session)
 
 
@@ -60,7 +57,9 @@ class DZChatBot:
         elif self.session['topic'] == "Credit card":
             vector_db_handler = creditcard_retriever
         elif self.session['topic'] == "Asset Liability Management":
-            vector_db_handler = creditcard_retriever
+            vector_db_handler = asset_retriever
+        elif self.session['topic'] == 'Financial statements':
+            vector_db_handler == fin_retriever
         return vector_db_handler
     
     def get_topic_response(self, user_input):

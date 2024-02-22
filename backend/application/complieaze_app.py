@@ -52,7 +52,7 @@ class DZComplieazeApp(DZApplication):
 
 
     def app_configuration(self, app):
-        app.secret_key = self.cfg.Complieaze_secret_key
+        app.secret_key = self.cfg.COMPLIEAZE_SECRET_KEY
         app.config["SESSION_PERMANENT"] = False
         app.config["SESSION_TYPE"] = "filesystem"
         app.config["SESSION_USE_SIGNER"] = True 
