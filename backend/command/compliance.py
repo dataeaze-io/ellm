@@ -3,7 +3,7 @@ from command.command import DZCommand
 import pandas as pd
 from flask import jsonify
 
-class DZComplianceCommand(DZCommand):
+class Compliance(DZCommand):
 
     def run(self, **kwargs):
         # csv_file = pd.read_csv("/home/user/LLM/complieaze/bankereaze/backend/venv/metadata_with_status_gpt4_new_test_ok.csv")

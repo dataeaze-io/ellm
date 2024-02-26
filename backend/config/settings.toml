@@ -14,8 +14,9 @@ CSV_PATH = "../../bankereaze_data/metadata_with_status_gpt4_new_test_ok.csv"
 EMBEDDER = "HuggingFaceEmbeddings"
 EMB_MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 DB_FAISS_PATH = "../../bankereaze_data/faiss_index_12000"
-VECTOR_DB = "FaissDB"
+VECTOR_DB = "FaissVectorDB"
 RETRIEVER = "DZLangchainFAISSRetrieve"
+RETRIEVE_NO_CHUNKS = 4
 GENERATOR = "DZLangchainGenerate"
 MODEL_API = "ChatOpenAI"
 GRAPH_DB = "Neo4j"
@@ -35,3 +36,14 @@ DOCUMENTS_URL ="http://localhost:80/test"
 
 DOC_LINKS = "../../bankereaze_data/doc_links.json"
 PDF_PATH = "../../bankereaze_data/pdf"
+
+global_retriever = '../../bankereaze_data/vectorstore/db_500_50'
+
+
+# global_retriever = "../../bankereaze_data/faiss_index_12000"
+accounting_retriever = "../../bankereaze_data/custom_index/Accounting Standard"
+creditcard_retriever = "../../bankereaze_data/custom_index/Credit card"
+asset_retriever = "../../bankereaze_data/custom_index/Asset Liability Management"
+fin_retriever = "../../bankereaze_data/custom_index/Financial statements"
+sebi_retriever = "../../bankereaze_data/sebi_circulars/sebi_index"
+

@@ -18,9 +18,9 @@ class DZNeo4jDB(AbstractGraphDB,Neo4jGraph):
     
     def __init__(self, config):
 
-        url=config.NEO4J_URI
-        username=config.NEO4J_USERNAME
-        password=config.NEO4J_PASSWORD
+        url=config['GRAPH']['URI']
+        username=config['GRAPH']['USERNAME']
+        password=config['ON_PREMISE']['NEO4J_PASSWORD']
         
         super().__init__(url=url,username=username,password=password)
  
@@ -32,7 +32,8 @@ class DZGraphDatabaseHandler():
     
     def __init__(self,config):
         
-        self.graph_database = 'DZ' + str(config.GRAPH_DB) + 'DB'
+        
+        self.graph_database = 'DZ' + str(config['GRAPH']['GRAPH_DATABASE']) + 'DB'
         self.service = getattr(importlib.import_module(__name__), self.graph_database)
         self._driver = self.service(config)
             

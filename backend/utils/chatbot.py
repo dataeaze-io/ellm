@@ -2,26 +2,25 @@
 from flask import request, jsonify
 import pandas as pd
 from utils.non_functional_block.chat_history.llm_core_chat_history_manager_wrapper import DZChatHistoryWrapper
-from app_platform.dz_graphdb import DZGraphDatabaseHandler
-from app_platform.dz_vectordb import DZVectorDatabaseHandler
+from app_platform.graphdb import DZGraphDatabaseHandler
+from app_platform.vectordb import DzVectorDatabase
 from app_platform.generate.dz_generate import DZGeneratorHandler
-from app_platform.RAG.dz_rag_handler import DZRAGHandler
+from app_platform.RAG.rag_handler import DZRAGHandler
 from command.dz_command import DZCommandHandler
-from app_platform.dz_embedding_model import DZEmbeddingModel
-# from app_platform.retrieve.dz_retrieve import DZRetrieveHandler
-from retriever import global_retriever,fin_retriever, asset_retriever, creditcard_retriever, accounting_retriever
+from app_platform.embedding_model import DZEmbeddingModel
+# from bankereaze.backend.deprecated.retriever import global_retriever,fin_retriever, asset_retriever, creditcard_retriever, accounting_retriever
 
 class DZChatBot:
     def __init__(self, config, session) -> None:
         self.session = session
         self.cfg = config
         self.chat_history = DZChatHistoryWrapper()
-        self.vector_db = DZVectorDatabaseHandler(config=self.cfg)
-        self.graph_db = DZGraphDatabaseHandler(config=self.cfg)
         self.embedding_model = DZEmbeddingModel(config=self.cfg)
+        self.vector_db = DzVectorDatabase(config=self.cfg,embedding = self.embedding_model)
+        self.graph_db = DZGraphDatabaseHandler(config=self.cfg)
         # self.retriever = DZRetrieveHandler(config=self.cfg)
         self.generator = DZGeneratorHandler(config=self.cfg)
-        self.rag = DZRAGHandler(config= self.cfg)
+        self.rag = DZRAGHandler(vector_db = self.vector_db,generator = self.generator)
         # self.session_handler = DZSessionHandler(session=session)
 
 
@@ -39,28 +38,29 @@ class DZChatBot:
         user_input = request.json["user_input"]
         if user_input[0] == '/':
             command = DZCommandHandler(user_input[1:].capitalize())
-            response = command.run(user_input=user_input, generator=self.generator, session=self.session, retriever=self.get_vector_db(), cfg = self.cfg, rag = self.rag, graph_db = self.graph_db, metadata_df = pd.read_csv(self.cfg.CSV_PATH))
+            metadata_df = pd.read_csv(self.cfg['DATA']['CSV_PATH'])
+            response = command.run(user_input=user_input, generator=self.generator, session=self.session, vector_db=self.vector_db, cfg = self.cfg, rag = self.rag, graph_db = self.graph_db, metadata_df = metadata_df)
 
         elif user_input[0] == "@":
             text = self.get_topic_response(user_input=user_input)
             response = jsonify({"asstresponse": text})
         else:
             command = DZCommandHandler(self.session["mode"].capitalize())
-            response = command.run(user_input=user_input, generator=self.generator, session=self.session, retriever=self.get_vector_db(), cfg = self.cfg, rag = self.rag, embedding_model = self.embedding_model)
+            response = command.run(user_input=user_input, generator=self.generator, session=self.session, vector_db=self.vector_db, cfg = self.cfg, rag = self.rag, embedding_model = self.embedding_model)
         return response
     
-    def get_vector_db(self):
-        if self.session['topic'] == 'global':
-            vector_db_handler = global_retriever
-        elif self.session['topic'] == "Accounting Standards":
-            vector_db_handler = accounting_retriever
-        elif self.session['topic'] == "Credit card":
-            vector_db_handler = creditcard_retriever
-        elif self.session['topic'] == "Asset Liability Management":
-            vector_db_handler = asset_retriever
-        elif self.session['topic'] == 'Financial statements':
-            vector_db_handler == fin_retriever
-        return vector_db_handler
+    # def get_vector_db(self):
+    #     if self.session['topic'] == 'global':
+    #         vector_db_handler = global_retriever
+    #     elif self.session['topic'] == "Accounting Standards":
+    #         vector_db_handler = accounting_retriever
+    #     elif self.session['topic'] == "Credit card":
+    #         vector_db_handler = creditcard_retriever
+    #     elif self.session['topic'] == "Asset Liability Management":
+    #         vector_db_handler = asset_retriever
+    #     elif self.session['topic'] == 'Financial statements':
+    #         vector_db_handler == fin_retriever
+    #     return vector_db_handler
     
     def get_topic_response(self, user_input):
         if user_input == "@Accounting Standards":
