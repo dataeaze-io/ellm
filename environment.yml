@@ -44,6 +44,7 @@ dependencies:
     - text_generation
     # - vllm
     - tiktoken
+    - faiss
   
 
 #prefix: /home/ubuntu/mambaforge/envs/bot

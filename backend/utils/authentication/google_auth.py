@@ -17,8 +17,8 @@ class DZGoogleAuth(DZAbstractAuthentication):
         self.google_oauth = AuthlibOAuth(app)
         self.google = self.google_oauth.register(
             name="google",
-            client_id=cfg.GOOGLE_CLIENT_ID,
-            client_secret=cfg.GOOGLE_CLIENT_SECRET,
+            client_id=cfg['AUTHENTICATION']['GOOGLE']['GOOGLE_CLIENT_ID'],
+            client_secret=cfg['GOOGLE_CLIENT_SECRET'],
             access_token_url="https://accounts.google.com/o/oauth2/token",
             access_token_params=None,
             authorize_url="https://accounts.google.com/o/oauth2/auth",
@@ -83,7 +83,7 @@ class DZGoogleAuth(DZAbstractAuthentication):
                 user_management.create_user(username,firstname,lastname,login_type)
                 audit.record_user_login(login_type, username)
             
-            return redirect(self.cfg.REDIRECT_URL)
+            return redirect(self.cfg['AUTHENTICATION']['REDIRECT_URL'])
         
         except Exception as e:
             username = user_info.get('email', 'Unknown') if 'user_info' in locals() else 'Unknown'

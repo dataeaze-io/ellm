@@ -20,8 +20,10 @@ class DZUserManagementHandler:
         """
         Initializes the UserManagementHandler with a StateDBManager instance.
         """
-        self.db_manager = DZStateDBManager(cfg.USER_MANAGEMENT_URL, cfg.USER_MANAGEMENT_DB)
-
+        self.RDBMS_USER_MANAGEMENT_URL = cfg['RDBMS']['USER_MANAGEMENT_URL']
+        self.RDBMS_USER_MANAGEMENT_DB = cfg['RDBMS']['USER_MANAGEMENT_DB']
+        self.db_manager = DZStateDBManager(self.RDBMS_USER_MANAGEMENT_URL, self.RDBMS_USER_MANAGEMENT_DB)
+       
     def create_user(self, username, firstname, lastname, login_type):
         """
         Creates a new user in the system or returns the existing user ID if the user already exists.

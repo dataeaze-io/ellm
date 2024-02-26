@@ -4,7 +4,7 @@ from flask import jsonify
 from command.command import DZCommand
 
 
-class DZChecklistCommand(DZCommand):
+class Checklist(DZCommand):
 
     def run(self, **kwargs):
         session = kwargs["session"]

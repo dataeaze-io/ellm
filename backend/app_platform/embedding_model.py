@@ -1,10 +1,7 @@
 from abc import ABC, abstractmethod
 from langchain.embeddings import HuggingFaceEmbeddings
 from langchain.embeddings import AzureOpenAIEmbeddings
-from sentence_transformers import SentenceTransformer
 import importlib
-
-# import backend.config as cfg
 
 class AbstractEmbeddings(ABC):
      
@@ -16,7 +13,7 @@ class AbstractEmbeddings(ABC):
 class DZHuggingFaceEmbeddings(AbstractEmbeddings,HuggingFaceEmbeddings):
     
     def __init__(self,config):
-        super().__init__(model_name = config.EMB_MODEL_NAME)
+        super().__init__(model_name = config["EMBEDDING"]["EMBEDDING_MODEL_NAME"])
 
     def get_embeddings(self,query):
         return self.embed_query(query)
@@ -40,15 +37,21 @@ class DZAzureEmbeddings(AbstractEmbeddings,AzureOpenAIEmbeddings):
     def get_embeddings(self,query):
         return self.embed_query(query)
     
+
+def DZEmbeddingModel(config):
+    embedding_model_name = 'DZ' +  str(config['EMBEDDING']['EMBEDDER'])
+    embedding_class = getattr(importlib.import_module(__name__), embedding_model_name)
+    embedding_model = embedding_class(config)
+    return embedding_model  
     
 
-class DZEmbeddingModel():
-    def __init__(self, config):
-        self.embedding_name = 'DZ' + str(config.EMBEDDER)
-        self.service = getattr(importlib.import_module(__name__), self.embedding_name)
-        self._embedding_model = self.service(config)
+# class DZEmbeddingModel():
+#     def __init__(self, config):
+#         self.embedding_name = 'DZ' + str(config.EMBEDDER)
+#         self.service = getattr(importlib.import_module(__name__), self.embedding_name)
+#         self._embedding_model = self.service(config)
             
-    def get_embedding(self):
-        return self._embedding_model.get_embedding()
+#     def get_embedding(self):
+#         return self._embedding_model.get_embedding()
         
 

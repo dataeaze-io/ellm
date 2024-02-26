@@ -64,24 +64,46 @@ global_retriever = Retriever(
     faiss_index_path="../../bankereaze_data/faiss_index_12000",
     use_gpu=False,
 )
+
 accounting_retriever = Retriever(
-    faiss_index_path="../../bankereaze_data/custom_index/Accounting Standard",
+    faiss_index_path="../../bankereaze_data/faiss_index_12000",
     use_gpu=False,
 )
 creditcard_retriever = Retriever(
-    faiss_index_path="../../bankereaze_data/custom_index/Credit card",
+    faiss_index_path="../../bankereaze_data/faiss_index_12000",
     use_gpu=False,
 )
 asset_retriever = Retriever(
-    faiss_index_path="../../bankereaze_data/custom_index/Asset Liability Management",
+    faiss_index_path="../../bankereaze_data/faiss_index_12000",
     use_gpu=False,
 )
 fin_retriever = Retriever(
-    faiss_index_path="../../bankereaze_data/custom_index/Financial statements",
+    faiss_index_path="../../bankereaze_data/faiss_index_12000",
     use_gpu=False,
 )
 
 sebi_retriever = Retriever(
-    faiss_index_path = "../../bankereaze_data/sebi_circulars/sebi_index",
+    faiss_index_path = "../../bankereaze_data/faiss_index_12000",
     use_gpu=False
 )
+# accounting_retriever = Retriever(
+#     faiss_index_path="../../bankereaze_data/custom_index/Accounting Standard",
+#     use_gpu=False,
+# )
+# creditcard_retriever = Retriever(
+#     faiss_index_path="../../bankereaze_data/custom_index/Credit card",
+#     use_gpu=False,
+# )
+# asset_retriever = Retriever(
+#     faiss_index_path="../../bankereaze_data/custom_index/Asset Liability Management",
+#     use_gpu=False,
+# )
+# fin_retriever = Retriever(
+#     faiss_index_path="../../bankereaze_data/custom_index/Financial statements",
+#     use_gpu=False,
+# )
+
+# sebi_retriever = Retriever(
+#     faiss_index_path = "../../bankereaze_data/sebi_circulars/sebi_index",
+#     use_gpu=False
+# )

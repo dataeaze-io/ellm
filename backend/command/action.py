@@ -1,18 +1,17 @@
-
-
+from flask import jsonify
 from command.command import DZCommand
 
 import pandas as pd
 
-class DZActionCommand(DZCommand):
+class Action(DZCommand):
 
     def run(self, **kwargs):
-
-        circular_number = kwargs["context"]
+        session = kwargs["session"]
+        circular_number = session.get('context_document', None)
         metadata_df = kwargs["metadata_df"]
 
         if circular_number is None:
-            return "Error: No context provided"
+            return jsonify({"asstresponse": "Error: No context provided."})
 
         filtered_data = metadata_df[metadata_df['Circular number'] == circular_number]
         action_required = filtered_data['ActionRequired'].values[0]
@@ -28,4 +27,13 @@ class DZActionCommand(DZCommand):
         if not (pd.notnull(new_deadline) and new_deadline != ''):
             new_deadline = "No New Deadline mentioned"
 
-        return (action_required,previous_deadline,new_deadline)
+        return self.response_jsonify((action_required,previous_deadline,new_deadline))
+    
+    def response_jsonify(self,assistant_response):
+        a = jsonify(
+            {
+                "action": assistant_response[0],
+                "prevdeadline": assistant_response[1],
+                "newdeadline": assistant_response[2]
+            })
+        return a

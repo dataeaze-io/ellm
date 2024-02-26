@@ -6,7 +6,7 @@ import pandas as pd
 import json
 
 
-class DZChangesCommand(DZCommand):
+class Changes(DZCommand):
 
     def run(self, **kwargs):
         graph_db = kwargs["graph_db"]
