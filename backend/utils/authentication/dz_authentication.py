@@ -5,7 +5,7 @@ from utils.authentication.auth_decorator import login_required
 
 class DZAuthentication:
     def __init__(self,cfg, app, audit, user_management, session):
-        self.authentication_type = str(cfg.AUTHENTICATION)
+        self.authentication_type = str(cfg['AUTHENTICATION']['GOOGLE']['AUTHENTICATION_CLASS_NAME'])
         self.authentication = getattr(importlib.import_module(__name__), self.authentication_type)
         self.authentication_obj = self.authentication(cfg, app, audit, user_management, session)
 

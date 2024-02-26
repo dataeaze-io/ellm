@@ -2,7 +2,7 @@ from flask import jsonify
 
 from command.command import DZCommand
 
-class DZNewCommand(DZCommand):
+class New(DZCommand):
 
     def run(self, **kwargs):
         session = kwargs["session"]

@@ -15,7 +15,9 @@ class DZLLMMeteringManagerWrapper:
         #                     settings_files=["backend/config/settings.toml","backend/config/.secrets.toml"]
         #                     )
         self.cfg = cfg
-        self.token_counter = DZTokenCounter(model_name=self.cfg.GPT_MODEL,api_key=self.cfg.OPENAI_API_KEY)
+        self.GENERATOR_NAME = cfg['GENERATOR']['MODEL_NAME']
+        self.GENERATOR_API_KEY = cfg['ON_PREMISE']['OPENAI_API_KEY']
+        self.token_counter = DZTokenCounter(model_name=self.GENERATOR_NAME,api_key=self.GENERATOR_API_KEY)
 
         self.metering = DZLLMMeteringManagerHandler()
         

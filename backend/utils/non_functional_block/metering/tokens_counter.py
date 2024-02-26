@@ -13,6 +13,7 @@ class DZTokenCounter:
         Returns:
         - None
         """
+        
         self.encoding = tiktoken.encoding_for_model(model_name)
         self.api_key = api_key
         openai.api_key = self.api_key
