@@ -1,117 +1,195 @@
-
 from flask import request, jsonify
 import pandas as pd
-from utils.non_functional_block.chat_history.llm_core_chat_history_manager_wrapper import DZChatHistoryWrapper
-from app_platform.graphdb import DZGraphDatabaseHandler
-from app_platform.vectordb import DzVectorDatabase
-from app_platform.generate.dz_generate import DZGeneratorHandler
-from app_platform.RAG.rag_handler import DZRAGHandler
-from command.dz_command import DZCommandHandler
-from app_platform.embedding_model import DZEmbeddingModel
-# from bankereaze.backend.deprecated.retriever import global_retriever,fin_retriever, asset_retriever, creditcard_retriever, accounting_retriever
+from backend.utils.non_functional_block.chat_history.llm_chat_history import DZChatHistory
+from backend.app_platform.graphdb import DZGraphDatabaseHandler
+from backend.app_platform.vectordb import DzVectorDatabase
+from backend.app_platform.generate.dz_generate import DZGeneratorHandler
+from backend.app_platform.RAG.rag_handler import DZRAGHandler
+from backend.command.dz_command import DZCommandHandler
+from backend.app_platform.embedding_model import DZEmbeddingModel
 
 class DZChatBot:
-    def __init__(self, config, session) -> None:
+    """Class representing the chatbot functionality."""
+
+    def __init__(self, config, session, app_instance) -> None:
+        """
+        Initialize the DZChatBot.
+
+        Args:
+            config (Dynaconf): Configuration object.
+            session (dict): Session object.
+            app_instance (Flask): Flask application instance.
+
+        Returns:
+            None
+        """
+        self.app = app_instance
         self.session = session
         self.cfg = config
-        self.chat_history = DZChatHistoryWrapper()
-        self.embedding_model = DZEmbeddingModel(config=self.cfg)
-        self.vector_db = DzVectorDatabase(config=self.cfg,embedding = self.embedding_model)
-        self.graph_db = DZGraphDatabaseHandler(config=self.cfg)
-        # self.retriever = DZRetrieveHandler(config=self.cfg)
-        self.generator = DZGeneratorHandler(config=self.cfg)
-        self.rag = DZRAGHandler(vector_db = self.vector_db,generator = self.generator)
-        # self.session_handler = DZSessionHandler(session=session)
+        try:
+            self.chat_history = DZChatHistory(cfg=self.cfg, app=self.app, session=self.session)
+            self.embedding_model = DZEmbeddingModel(config=self.cfg)
+            self.vector_db = DzVectorDatabase(config=self.cfg,embedding = self.embedding_model)
+            self.graph_db = DZGraphDatabaseHandler(config=self.cfg)
+            self.generator = DZGeneratorHandler(config=self.cfg)
+            self.rag = DZRAGHandler(cfg = self.cfg, vector_db = self.vector_db,generator = self.generator)
+        except Exception as e:
+            print(f"Error occurred during initialization: {e}")
+            # Handle initialization error
 
+        self.register_routes() 
 
+    def register_routes(self):
+        """
+        Register routes for the Flask application.
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        try:
+            self.app.add_url_rule("/get_response", 'get_response',self.get_response, methods=['GET', 'POST'])
+            # self.app.add_url_rule("/get_chatnames", 'get_chatnames',self.get_chats_for_user, methods=['GET'])
+            # self.app.add_url_rule("/get_messages", 'get_messages',self.get_specific_chats, methods=['GET'])
+            # self.app.add_url_rule("/delete_chat", 'delete_chat',self.delete_chat, methods=['POST'])
+            # self.app.add_url_rule("/save_chat", 'save_chat',self.save_chat, methods=['POST'])
+            # self.app.add_url_rule("/get_chatnames_api", 'get_chatnames_api',self.set_chatnames, methods=['POST'])
+        except Exception as e:
+            print(f"Error occurred while registering routes: {e}")
+            # Handle route registration error
 
     def get_response(self):
-        # self.session_handler.start_session(session=self.session)
-        if "history" not in self.session.keys():
-            print("initialized history")
-            self.session["history"] = []
-        if "mode" not in self.session.keys():
-            self.session["mode"] = "search"
-        if "topic" not in self.session.keys():
-            self.session["topic"] = "global"
+        """
+        Handles user input and returns appropriate responses.
 
-        user_input = request.json["user_input"]
-        if user_input[0] == '/':
-            command = DZCommandHandler(user_input[1:].capitalize())
-            metadata_df = pd.read_csv(self.cfg['DATA']['CSV_PATH'])
-            response = command.run(user_input=user_input, generator=self.generator, session=self.session, vector_db=self.vector_db, cfg = self.cfg, rag = self.rag, graph_db = self.graph_db, metadata_df = metadata_df)
+        Returns:
+            Response: JSON response containing the chatbot's response.
+        """
+        try:
+            if "history" not in self.session.keys():
+                print("initialized history")
+                self.session["history"] = []
+            if "mode" not in self.session.keys():
+                self.session["mode"] = "search"
+            if "topic" not in self.session.keys():
+                self.session["topic"] = "global"
 
-        elif user_input[0] == "@":
-            text = self.get_topic_response(user_input=user_input)
-            response = jsonify({"asstresponse": text})
-        else:
-            command = DZCommandHandler(self.session["mode"].capitalize())
-            response = command.run(user_input=user_input, generator=self.generator, session=self.session, vector_db=self.vector_db, cfg = self.cfg, rag = self.rag, embedding_model = self.embedding_model)
-        return response
-    
-    # def get_vector_db(self):
-    #     if self.session['topic'] == 'global':
-    #         vector_db_handler = global_retriever
-    #     elif self.session['topic'] == "Accounting Standards":
-    #         vector_db_handler = accounting_retriever
-    #     elif self.session['topic'] == "Credit card":
-    #         vector_db_handler = creditcard_retriever
-    #     elif self.session['topic'] == "Asset Liability Management":
-    #         vector_db_handler = asset_retriever
-    #     elif self.session['topic'] == 'Financial statements':
-    #         vector_db_handler == fin_retriever
-    #     return vector_db_handler
-    
+            user_input = request.json["user_input"]
+            if user_input[0] == '/':
+                command = DZCommandHandler(user_input[1:].capitalize())
+                metadata_df = pd.read_csv(self.cfg['DATA']['CSV_PATH'])
+                response = command.run(user_input=user_input, generator=self.generator, session=self.session, vector_db=self.vector_db, cfg = self.cfg, rag = self.rag, graph_db = self.graph_db, metadata_df = metadata_df)
+
+            elif user_input[0] == "@":
+                text = self.get_topic_response(user_input=user_input)
+                response = jsonify({"asstresponse": text})
+            else:
+                command = DZCommandHandler(self.session["mode"].capitalize())
+                response = command.run(user_input=user_input, generator=self.generator, session=self.session, vector_db=self.vector_db, cfg = self.cfg, rag = self.rag, embedding_model = self.embedding_model)
+            return response
+        except Exception as e:
+            return jsonify({"asstresponse": f"An error occurred: {e}"})
+
     def get_topic_response(self, user_input):
-        if user_input == "@Accounting Standards":
-            self.session['topic'] = 'Accounting Standards'
-            tex = "Now you can ask your query about Accounting Standard guidelines prescribed by RBI"
-            return tex
-        elif user_input == "@Asset Liability Management":
-            self.session["topic"] = "Asset Liability Management"
-            tex = "Now you can ask your query about Asset Liability Management guidelines prescribed by RBI"
-            return tex
-        elif user_input == "@Financial statements":
-            self.session["topic"] = "Financial statements"
-            tex = "Now you can ask your query about Captal regulation guidelines prescribed by RBI"
-            return tex
-        elif user_input == "@Credit card":
-            self.session["topic"] = "Credit card"
-            tex = "Now you can ask your query about Credit card guidelines prescribed by RBI"
-            return tex
-        else:
-            self.session['topic'] = 'global'
-            tex = "Now you can ask questions about any RBI guidelines"
-            return tex
+        """
+        Returns responses based on the specified topic.
 
+        Args:
+            user_input: User input specifying the topic.
 
-    
-
-
-
-#----------Chat-History-------------------
+        Returns:
+            str: Response text based on the specified topic.
+        """
+        try:
+            if user_input == "@Accounting Standards":
+                self.session['topic'] = 'Accounting Standards'
+                tex = "Now you can ask your query about Accounting Standard guidelines prescribed by RBI"
+                return tex
+            elif user_input == "@Asset Liability Management":
+                self.session["topic"] = "Asset Liability Management"
+                tex = "Now you can ask your query about Asset Liability Management guidelines prescribed by RBI"
+                return tex
+            elif user_input == "@Financial statements":
+                self.session["topic"] = "Financial statements"
+                tex = "Now you can ask your query about Captal regulation guidelines prescribed by RBI"
+                return tex
+            elif user_input == "@Credit card":
+                self.session["topic"] = "Credit card"
+                tex = "Now you can ask your query about Credit card guidelines prescribed by RBI"
+                return tex
+            else:
+                self.session['topic'] = 'global'
+                tex = "Now you can ask questions about any RBI guidelines"
+                return tex
+        except Exception as e:
+            return f"An error occurred: {e}"
 
     def delete_chat(self):
-        username= self.session.get('profile', {}).get('email')
-        data = request.get_json(force =True)
-        print("data...",data)
-        return jsonify(self.chat_history.delete_chat(username,data))
-        
+        """
+        Deletes chat history for a user.
+
+        Returns:
+            Response: JSON response indicating the result of the operation.
+        """
+        try:
+            username= self.session.get('profile', {}).get('email')
+            data = request.get_json(force =True)
+            print("data...",data)
+            return jsonify(self.chat_history.delete_chat(username,data))
+        except Exception as e:
+            return jsonify({"asstresponse": f"An error occurred: {e}"})
     
     def save_chat(self):
-        username= self.session.get('profile', {}).get('email')
-        data = request.get_json(force=True)
-        return self.chat_history.save_chat(username,data)
+        """
+        Saves chat history for a user.
+
+        Returns:
+            Response: JSON response indicating the result of the operation.
+        """
+        try:
+            username= self.session.get('profile', {}).get('email')
+            data = request.get_json(force=True)
+            return self.chat_history.save_chat(username,data)
+        except Exception as e:
+            return jsonify({"asstresponse": f"An error occurred: {e}"})
 
     def get_chats_for_user(self):
-        username = self.session.get('profile', {}).get('email')
-        return jsonify(self.chat_history.get_chats_for_user(username))
+        """
+        Retrieves chat history for a user.
 
+        Returns:
+            Response: JSON response containing the chat history for the user.
+        """
+        try:
+            username = self.session.get('profile', {}).get('email')
+            return jsonify(self.chat_history.get_chats_for_user(username))
+        except Exception as e:
+            return jsonify({"asstresponse": f"An error occurred: {e}"})
     
     def get_specific_chats(self):
-        username = self.session.get('profile', {}).get('email')
-        return (self.chat_history.get_specific_chats(username,self.session))
+        """
+        Retrieves specific chats for a user.
+
+        Returns:
+            Response: JSON response containing specific chats for the user.
+        """
+        try:
+            username = self.session.get('profile', {}).get('email')
+            return (self.chat_history.get_specific_chats(username,self.session))
+        except Exception as e:
+            return jsonify({"asstresponse": f"An error occurred: {e}"})
     
-    def set_chatnames(self):   
-        data = request.get_json()
-        return self.chat_history.set_chatnames(self.session,data)        
+    def set_chatnames(self): 
+        """
+        Sets chat names.
+
+        Returns:
+            Response: JSON response indicating the result of the operation.
+        """  
+        try:
+            data = request.get_json()
+            return self.chat_history.set_chatnames(self.session,data)
+        except Exception as e:
+            return jsonify({"asstresponse": f"An error occurred: {e}"})

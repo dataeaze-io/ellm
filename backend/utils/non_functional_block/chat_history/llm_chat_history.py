@@ -1,88 +1,37 @@
-from utils.non_functional_block.chat_history.llm_core_chat_history_manager_handler import DZChatHistoryHandler
+from backend.utils.non_functional_block.chat_history.llm_core_chat_history_manager_handler import DZChatHistoryHandler
 import json
+from flask import request, jsonify
 
-class DZChatHistoryWrapper    :
-    def __init__(self):
-        self.chat_handler = DZChatHistoryHandler()
 
-    def delete_chat(self, username,data):
+class DZChatHistory:
+    def __init__(self, cfg, app, session):
+        self.session=session
+        self.app=app
+        self.chat_handler = DZChatHistoryHandler(cfg=cfg)
+        self.register_routes()
+
+
+    def register_routes(self):
         """
-        Deletes a chat record along with associated questions and answers.
+        Register routes for the Flask application.
 
-        Parameters:
-        - username (str): The username associated with the chat.
-        - data (dict): Dictionary containing chatname and chatid.
+        Args:
+            None
 
         Returns:
-        - dict: A success message and the deleted chat_id.
-        """
-        chat_name = data.get("chatname")
-        chat_id = data.get("chatid")
-        # Call the delete_chat method from ChatHandler
-        return self.chat_handler.delete_chat(chat_id, chat_name,username)
-    
-    def get_chats_for_user(self, username):
-        """
-        Retrieves a list of chats associated with a given username.
-
-        Parameters:
-        - username (str): The username for which chats are retrieved.
-
-        Returns:
-        - dict: A dictionary containing a list of chat names and IDs for the specified user.
+            None
         """
         try:
-            return self.chat_handler.get_chats_for_user(username)
-        
+            self.app.add_url_rule("/get_chatnames", 'get_chatnames',self.get_chats_for_user, methods=['GET'])
+            self.app.add_url_rule("/get_messages", 'get_messages',self.get_specific_chats, methods=['GET'])
+            self.app.add_url_rule("/delete_chat", 'delete_chat',self.delete_chat, methods=['POST'])
+            self.app.add_url_rule("/save_chat", 'save_chat',self.save_chat, methods=['POST'])
+            self.app.add_url_rule("/get_chatnames_api", 'get_chatnames_api',self.set_chatnames, methods=['POST'])
         except Exception as e:
-            return ({"error": str(e)}), 500
-        
-    
-    def get_specific_chats(self, username, session):
-        """
-        Retrieves specific chat messages based on chat_id, chatname, and username.
-
-        Parameters:
-        - username (str): The username associated with the chat.
-        - session (dict): Dictionary containing chatname and chatid.
-
-        Returns:
-        - dict: A dictionary containing messages associated with the specified chat.
-        """
-        try:
-            chatname = session.get("chatname")
-            chat_id = session.get("chatid")
-            return self.chat_handler.get_specific_chats(username, chat_id, chatname)
-
-        except Exception as e:
-            print(e)  # For debugging purposes
-            return {"error": "Failed to process the request"}, 500
-        
-    def set_chatnames(self,session,data):
-        """
-        Sets chatname and chatid in the user's session.
-
-        Parameters:
-        - session (dict): The user's session.
-        - data (dict): Dictionary containing chatName and chatId.
-
-        Returns:
-        - dict: A success message.
-        """
-        try:
-            chat_name = data.get("chatName")
-            chat_id = data.get("chatId")
-
-            session["chatname"] = chat_name
-            session["chatid"] = chat_id
-            return {"message": "Chat name received and session variable set successfully"}, 200
-        
-        except Exception as e:
-            print(e)
-            return ({"error": "Failed to process the request"}), 500
+            print(f"Error occurred while registering routes: {e}")
 
 
-    def save_chat(self, username, data):
+    def save_chat_method(self, username, data):
         """
         Saves a chat record or updates an existing one in the database.
 
@@ -134,14 +83,9 @@ class DZChatHistoryWrapper    :
                                     answer_list.append(answer_text)
                                 is_answer_returned = True
                        
-
-                # print("Question List:", question_list)
-                # print("Answer List:", answer_list)
                 is_answer_returned = is_answer_returned
 
                 existing_messages["chat"] += new_messages["chat"]
-                # existing_messages["chat"].extend(new_messages["chat"])
-                # existing_messages.extend(new_messages["chat"])
 
                 message = json.dumps(existing_messages,ensure_ascii=False)
                     # Ensure ASCII is False for non-ASCII characters
@@ -158,22 +102,17 @@ class DZChatHistoryWrapper    :
                 chatname = " ".join(words[:5])
                 message = json.dumps(data, ensure_ascii=False)  # Convert JSON object to string, Ensure ASCII is False for non-ASCII characters
                 print("message..",message)
-                # question = "; ".join([
-                #     msg["text"] for msg in data["chat"] if msg.get("isUser") and isinstance(msg.get("text"), str)
-                # ])
+
                 question_list = [
                     msg["text"] for msg in data["chat"] if msg.get("isUser") and isinstance(msg.get("text"), str)
                 ]
-                # print("New chat record created with query_question:", question_list)
 
                 answer_returned_list = [
                     message["text"]["props"]["children"][0]["props"]["dangerouslySetInnerHTML"]["__html"]
                     for message in data["chat"][1:]
                     if isinstance(message.get("text"), dict)
                 ]
-                # answer = ";".join(answer_returned_list)
                 answer_list = answer_returned_list
-                # print("answe...",answer_list)
 
                 is_answer_returned = True if answer else False
 
@@ -189,4 +128,85 @@ class DZChatHistoryWrapper    :
             return json.dumps({"error": "Invalid JSON format or failed to process the request"}), 400
     
     
+
+
+#---------------------------------------
+
+    def delete_chat(self):
+        """
+        Deletes chat history for a user.
+
+        Returns:
+            Response: JSON response indicating the result of the operation.
+        """
+        try:
+            username= self.session.get('profile', {}).get('email')
+            data = request.get_json(force =True)
+            print("data...",data)
+            chat_name = data.get("chatname")
+            chat_id = data.get("chatid")
+            return jsonify(self.chat_handler.delete_chat(chat_id, chat_name,username))
+        except Exception as e:
+            return jsonify({"asstresponse": f"An error occurred: {e}"})
     
+    def save_chat(self):
+        """
+        Saves chat history for a user.
+
+        Returns:
+            Response: JSON response indicating the result of the operation.
+        """
+        try:
+            username= self.session.get('profile', {}).get('email')
+            data = request.get_json(force=True)
+            return self.save_chat_method(username,data)
+        except Exception as e:
+            return jsonify({"asstresponse": f"An error occurred: {e}"})
+
+    def get_chats_for_user(self):
+        """
+        Retrieves chat history for a user.
+
+        Returns:
+            Response: JSON response containing the chat history for the user.
+        """
+        try:
+            username = self.session.get('profile', {}).get('email')
+            result = self.chat_handler.get_chats_for_user(username)
+            return jsonify(result)
+        except Exception as e:
+            return jsonify({"asstresponse": f"An error occurred: {e}"})
+    
+    def get_specific_chats(self):
+        """
+        Retrieves specific chats for a user.
+
+        Returns:
+            Response: JSON response containing specific chats for the user.
+        """
+        try:
+
+            username = self.session.get('profile', {}).get('email')
+            chatname = self.session.get("chatname")
+            chat_id = self.session.get("chatid")
+            return (self.chat_handler.get_specific_chats(username, chat_id, chatname))
+        except Exception as e:
+            return jsonify({"asstresponse": f"An error occurred: {e}"})
+    
+    def set_chatnames(self): 
+        """
+        Sets chat names.
+
+        Returns:
+            Response: JSON response indicating the result of the operation.
+        """  
+        try:
+            data = request.get_json()
+            chat_name = data.get("chatName")
+            chat_id = data.get("chatId")
+
+            self.session["chatname"] = chat_name
+            self.session["chatid"] = chat_id
+            return {"message": "Chat name received and session variable set successfully"}, 200
+        except Exception as e:
+            return jsonify({"asstresponse": f"An error occurred: {e}"})   

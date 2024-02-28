@@ -1,6 +1,6 @@
 
 import langchain.chat_models
-from app_platform.generate.generate import DZAbstractGenerate
+from backend.app_platform.generate.generate import DZAbstractGenerate
 
 
 class DZLangchainGenerate(DZAbstractGenerate):

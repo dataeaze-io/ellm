@@ -1,5 +1,5 @@
 import importlib
-from app_platform.generate.langchain_generate import DZLangchainGenerate
+from backend.app_platform.generate.langchain_generate import DZLangchainGenerate
 # from generate.OpenAI_generate import ChatOpenAI
 
 class DZGeneratorHandler():

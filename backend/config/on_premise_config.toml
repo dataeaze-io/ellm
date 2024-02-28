@@ -1,7 +1,7 @@
 COMPLIEAZE_FRONTEND_STATIC_FOLDER = "../frontend/build"
 
 [AUTHENTICATION]
-REDIRECT_URL = "http://127.0.0.1:3000/chat"
+REDIRECT_URL = "http://127.0.0.1:5000/chat"
 
 [AUTHENTICATION.GOOGLE]
 AUTHENTICATION_CLASS_NAME = "DZGoogleAuth"
@@ -12,12 +12,12 @@ MICROSOFT_CUNSUMER_KEY = "a3152aef-1a5c-468b-8173-4eaed394dcc3"
 MICROSOFT_CUNSUMER_SECRET = "IFf8Q~He_C5DlLWK_Jw~kynHRpO-jCjb~9Wowb6T"
 
 [DATA]
-DOC_LINKS = "../../bankereaze_data/doc_links.json"
-CSV_PATH = "../../bankereaze_data/metadata_with_status_gpt4_new_test_ok.csv"
-global_retriever = '../../bankereaze_data/vectorstore/db_500_50'
-SEBI_ALL_PDFS = "../../bankereaze_data/sebi_circulars/pdf"
-PDF_PATH = "../../bankereaze_data/pdf"
-TMP_SAVE_PATH = "../../bankereaze_data/tmp"
+DOC_LINKS = "../../complieaze_6/bankereaze_data/doc_links.json"
+CSV_PATH = "../../complieaze_6/bankereaze_data/metadata_with_status_gpt4_new_test_ok.csv"
+global_retriever = '../../complieaze_6/bankereaze_data/vectorstore/db_500_50'
+SEBI_ALL_PDFS = "../../complieaze_6/bankereaze_data/sebi_circulars/pdf"
+PDF_PATH = "../../complieaze_6/bankereaze_data/pdf"
+TMP_SAVE_PATH = "../../complieaze_6/bankereaze_data/tmp"
 DOCUMENTS_URL ="http://localhost:80/test"
 
 [RDBMS]
@@ -44,7 +44,44 @@ GRAPH_DATABASE = "Neo4j"
 USERNAME = "neo4j"
 URI = "neo4j+s://39c77bb7.databases.neo4j.io"
 
+[TEMPLATES]
+CHAT_TEMPLATE = """Consider the context and chat history provided below to answer the question at the end.\n\nContext: {context}\n\nChat History: {chat_history}\n\nQuestion: {question}\nAnswer:"""
 
+CHECKLIST_TEMPLATE = """Please create a checklist based on the text below. Keep only the points that are in the checklist. The checklist should be a HTML form.\n\ntext: {text}\n\nChecklist:\n"""
 
+RAG_TEMPLATE = """Use the following pieces of context to answer the question at the end. Please use only the context to answer the question. Don't try to make up an answer. Please output the answer in HTML.\n\nContext: {context}\n\nQuestion: {question}\n\nYour Answer:\n"""
+
+HELP_MESSAGE = """
+Hi, I am BankerEaze &#129302;. These are some commands that you can use to control how I should respond to you.<br>
+<br>
+
+<h3> Switching the modes </h3>
+Following are the commands you can use to switch the modes:
+<ul>
+<li> <button>/search</button>: Enter into search mode </li>
+<li> <button>/chat</button>: Enter into chat mode</li>
+</ul>
+
+<h3> Helper commands </h3>
+Following are the commands you can use as helpers:
+<ul>
+<li> <button>/checklist</button>: Create a checklist out of your latest response </li>
+<li> <button>/new</button>: Start a new chat with search mode enabled by default </li>
+</ul>
+
+<h3> Topic commands </h3>
+While you are in search mode you can refine your search if you know the topic you want to search for. This will give you better responses. <br>
+Following are the topics which you can type to enter into a refined search mode.
+<ul>
+<li> <button>@Accounting Standards</button> </li>
+<li> <button>@Credt card</button> </li>
+<li> <button>@Asset Liability Management</button> </li>
+<li> <button>@Derivatives</button> </li>
+<li> <button>@Disclosures</button> </li>
+<li> <button>@Financial statements</button> </li>
+<li> <button>@Repo Transactions</button> </li>
+</ul>
+
+"""
 
 

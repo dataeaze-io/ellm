@@ -1,4 +1,4 @@
-from utils.functional_blocks.state_db_manager import DZStateDBManager
+from backend.utils.functional_blocks.state_db_manager import DZStateDBManager
 from datetime import datetime,timezone
 import json
 
@@ -26,11 +26,13 @@ get_chat_for_user_query ="SELECT chat_id, chatname FROM chat_master WHERE userna
           
 
 class DZChatHistoryHandler:
-    def __init__(self):
+    def __init__(self, cfg):
         """
         Initializes an instance of ChatHistoryHandler with a StateDBManager for handling database interactions.
         """
-        self.db_manager = DZStateDBManager('postgresql://postgres:postgresPass@35.192.113.126', 'bankereaze')
+        self.RDBMS_USER_MANAGEMENT_URL = cfg['RDBMS']['USER_MANAGEMENT_URL']
+        self.RDBMS_USER_MANAGEMENT_DB = cfg['RDBMS']['USER_MANAGEMENT_DB']
+        self.db_manager = DZStateDBManager(self.RDBMS_USER_MANAGEMENT_URL, self.RDBMS_USER_MANAGEMENT_DB)
 
     def create_chat(self, username, message, chatname, question_list, answer_list, is_answer_returned, user_feedback_incorrect_flag, user_feedback_irrelevant_flag):
         """
