@@ -1,26 +1,28 @@
-from utils.non_functional_block.metering.llm_metering_manager_handler import DZLLMMeteringManagerHandler
-from utils.non_functional_block.metering.tokens_counter import DZTokenCounter
-# import config.config as cfg
+from backend.utils.non_functional_block.metering.llm_metering_manager_handler import DZLLMMeteringManagerHandler
+from backend.utils.non_functional_block.metering.tokens_counter import DZTokenCounter
 from datetime import datetime
-from dynaconf import Dynaconf
+from flask import request, jsonify
 
 
-
-class DZLLMMeteringManagerWrapper:
-    def __init__(self, cfg: Dynaconf):
+class DZLLMMeteringManager:
+    def __init__(self, cfg, app, session):
         """
         Initializes an instance of LLMMeteringManagerWrapper with an LLMMeteringManagerHandler and a TokenCounter.
-        """
-        # self.cfg = Dynaconf(envvar_prefix="Complieaze",
-        #                     settings_files=["backend/config/settings.toml","backend/config/.secrets.toml"]
-        #                     )
+        """ 
+        self.session = session
+        self.app = app                  
         self.cfg = cfg
         self.GENERATOR_NAME = cfg['GENERATOR']['MODEL_NAME']
         self.GENERATOR_API_KEY = cfg['ON_PREMISE']['OPENAI_API_KEY']
         self.token_counter = DZTokenCounter(model_name=self.GENERATOR_NAME,api_key=self.GENERATOR_API_KEY)
+        self.metering = DZLLMMeteringManagerHandler(cfg=cfg)
+        self.register_routes()
 
-        self.metering = DZLLMMeteringManagerHandler()
-        
+    def register_routes(self):
+        """Registers routes for handling API endpoints."""
+        self.app.add_url_rule("/dz/assistant/metering/get_total_tokens_count_for_user", 'get_total_tokens_count_for_user',self.get_total_tokens_count_for_user, methods=['GET'])
+        self.app.add_url_rule("/dz/assistant/metering/get_tokens_count_for_user_in_timerange", 'get_tokens_count_for_user_in_timerange',self.get_tokens_count_for_user_in_timerange, methods=['GET'])
+
     def add_input_token_count(self, login_user_id, input_tokens_count, timestamp):
         """
         Adds the count of input tokens for a user on a specific date.
@@ -136,7 +138,7 @@ class DZLLMMeteringManagerWrapper:
             return ({'error': 'Data not found for the user'}), 404 
         
     
-    def get_total_tokens_count_for_user(self,username):
+    def get_total_tokens_count_for_user_method(self,username):
         """
         Retrieves and formats total token counts for a user.
 
@@ -153,7 +155,7 @@ class DZLLMMeteringManagerWrapper:
      
          
         
-    def get_tokens_count_for_user_in_timerange(self,username,timerange):
+    def get_tokens_count_for_user_in_timerange_method(self,username,timerange):
         """
         Retrieves and formats token counts for a user within a specific time range.
 
@@ -168,3 +170,29 @@ class DZLLMMeteringManagerWrapper:
         return self.get_data(data)  # Need to return the result from 'get_data()'
 
 
+# #-----------------metering api ---------------------
+    
+    def get_total_tokens_count_for_user(self):
+        """
+        Retrieves the total token count for a user.
+
+        Returns:
+            Response: JSON response containing the total token count.
+        """
+        username = self.session.get('profile', {}).get('email')
+        result = self.get_total_tokens_count_for_user_method(username)
+        print("resultttt...",result)
+        return jsonify(result)
+
+    
+    def get_tokens_count_for_user_in_timerange(self):
+        """
+        Retrieves token count for a user within a specified time range.
+
+        Returns:
+            Response: JSON response containing the token count within the specified time range.
+        """
+        username = self.session.get('profile', {}).get('email')
+        timerange = request.args.get('time_range')
+        result = self.get_tokens_count_for_user_in_timerange_method(username,timerange)
+        return jsonify(result)

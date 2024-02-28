@@ -1,4 +1,4 @@
-from utils.functional_blocks.state_db_manager import DZStateDBManager
+from backend.utils.functional_blocks.state_db_manager import DZStateDBManager
 
 get_plan_query = """
             SELECT pm.plan_id, pm.plan_name, pd.limiting_kpi, pd.limit_kpi_value

@@ -1,5 +1,5 @@
 from datetime import datetime
-from utils.functional_blocks.state_db_manager import DZStateDBManager
+from backend.utils.functional_blocks.state_db_manager import DZStateDBManager
 from dateutil.relativedelta import relativedelta  # Import relativedelta for date calculations
 
 select_input_tokens_query = "SELECT input_tokens FROM audit_llm_metering2 WHERE user_id = '{login_user_id}' AND DATE(date) = '{timestamp}'"
@@ -23,11 +23,13 @@ get_counts_query_in_timerange = '''
 
 
 class DZLLMMeteringManagerHandler:
-    def __init__(self):
+    def __init__(self, cfg):
         """
         Initializes an instance of LLMMeteringManagerHandler with a StateDBManager for database interactions.
         """
-        self.db_manager = DZStateDBManager('postgresql://postgres:postgresPass@35.192.113.126', 'bankereaze')
+        self.RDBMS_USER_MANAGEMENT_URL = cfg['RDBMS']['USER_MANAGEMENT_URL']
+        self.RDBMS_USER_MANAGEMENT_DB = cfg['RDBMS']['USER_MANAGEMENT_DB']
+        self.db_manager = DZStateDBManager(self.RDBMS_USER_MANAGEMENT_URL, self.RDBMS_USER_MANAGEMENT_DB)
         
     def add_input_token_count(self, login_user_id, input_tokens_count, timestamp):
         """

@@ -1,6 +1,6 @@
-from utils.non_functional_block.user_management.user_management_handler import DZUserManagementHandler
+from backend.utils.non_functional_block.user_management.user_management_handler import DZUserManagementHandler
 
-class DZUserManagementWrapper:
+class DZUserManagement:
     def __init__(self, cfg):
         """
         Initializes the UserManagementWrapper with a UserManagementHandler instance.

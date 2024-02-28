@@ -1,5 +1,4 @@
-from utils.functional_blocks.state_db_manager import DZStateDBManager
-from datetime import datetime
+from backend.utils.functional_blocks.state_db_manager import DZStateDBManager
 
 audit_insert_query ='''INSERT INTO user_actions_audit (user_id, action, action_ts, action_status, action_error, action_details,creation_ts,update_ts)
             VALUES ('{user_id}', '{action}', '{action_ts}', '{action_status}', '{action_error}', '{action_details}','{creation_ts}','{update_ts}')
@@ -10,11 +9,13 @@ audit_record_insert_query = '''INSERT INTO unique_users (login_type, login_usern
             '''
             
 class DZLLMAuditManagerHandler:
-    def __init__(self):
+    def __init__(self, cfg):
         """
         Initializes an instance of LLMAuditManagerHandler with a StateDBManager for database interaction.
         """
-        self.db_manager = DZStateDBManager('postgresql://postgres:postgresPass@35.192.113.126', 'bankereaze')
+        self.RDBMS_USER_MANAGEMENT_URL = cfg['RDBMS']['USER_MANAGEMENT_URL']
+        self.RDBMS_USER_MANAGEMENT_DB = cfg['RDBMS']['USER_MANAGEMENT_DB']
+        self.db_manager = DZStateDBManager(self.RDBMS_USER_MANAGEMENT_URL, self.RDBMS_USER_MANAGEMENT_DB)
 
     def record_audit_event(self, user_id, action, action_ts, action_status, action_error, action_details,creation_ts,update_ts):
         """
