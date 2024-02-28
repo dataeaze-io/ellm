@@ -1,9 +1,31 @@
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
-# import app.config.config as cfg
 
 class DZStateDBManager:
+    """
+    Class for managing interactions with a state database using SQLAlchemy.
+
+    This class provides methods to create a connection, execute queries, and close the connection to a state database.
+
+    Attributes:
+        db_url (str): The URL of the database.
+        db_name (str): The name of the database.
+        engine: The SQLAlchemy engine object.
+        Session: The sessionmaker object for creating sessions.
+
+    Methods:
+        create_connection: Creates a connection to the database.
+        execute_query: Executes a SQL query on the database.
+        close: Closes the connection to the database.
+    """
     def __init__(self, db_url, db_name):
+        """
+        Initializes the DZStateDBManager instance.
+
+        Args:
+            db_url (str): The URL of the database.
+            db_name (str): The name of the database.
+        """
         # Read configuration for database connection
         self.db_url = db_url
         self.db_name = db_name
@@ -11,6 +33,9 @@ class DZStateDBManager:
         self.Session = None
 
     def create_connection(self):
+        """
+        Creates a connection to the database.
+        """
         # SQLAlchemy engine creation
         try:
             self.engine = create_engine(self.db_url + '/' + self.db_name)
@@ -20,6 +45,15 @@ class DZStateDBManager:
             print(f"Error creating connection: {e}")
 
     def execute_query(self, query):
+        """
+        Executes a SQL query on the database.
+
+        Args:
+            query (str): The SQL query to execute.
+
+        Returns:
+            Union[None, int, list]: The result of the query. If the query is an INSERT, UPDATE, or DELETE, returns the count of affected rows. If the query is a SELECT, returns a list of rows.
+        """
         # Query execution
         try:
             if self.Session is None:
@@ -45,7 +79,9 @@ class DZStateDBManager:
 
 
     def close(self):
-        # Connection close
+        """
+        Closes the connection to the database.
+        """
         try:
             if self.engine:
                 self.engine.dispose()

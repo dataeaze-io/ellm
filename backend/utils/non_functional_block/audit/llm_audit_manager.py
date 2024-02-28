@@ -1,12 +1,12 @@
-from utils.non_functional_block.audit.llm_audit_manager_handler import DZLLMAuditManagerHandler
+from backend.utils.non_functional_block.audit.llm_audit_manager_handler import DZLLMAuditManagerHandler
 from datetime import datetime          
           
-class DZLLMAuditManagerWrapper:
-    def __init__(self):
+class DZLLMAuditManager:
+    def __init__(self, cfg):
         """
         Initializes an instance of LLMAuditManagerWrapper with an internal LLMAuditManagerHandler for managing audit events.
         """
-        self.audit = DZLLMAuditManagerHandler()
+        self.audit = DZLLMAuditManagerHandler(cfg=cfg)
 
     def record_audit_event(self, user_id, action, action_ts, action_status, action_error, action_details,creation_ts,update_ts):
         """

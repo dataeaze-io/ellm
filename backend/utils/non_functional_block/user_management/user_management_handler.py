@@ -1,4 +1,4 @@
-from utils.functional_blocks.state_db_manager import DZStateDBManager
+from backend.utils.functional_blocks.state_db_manager import DZStateDBManager
 from datetime import datetime
 import json
 
