@@ -1,5 +1,5 @@
 from backend.app_platform.core.generator import AbstractGenrator
-from langchain_openai import ChatOpenAI
+from langchain.chat_models import ChatOpenAI
 
 class DzChatOpenAI(AbstractGenrator,ChatOpenAI):
     def __init__(self,config) -> None:
