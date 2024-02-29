@@ -1,4 +1,4 @@
-from complieaze_app import DZComplieazeApp
+from backend.domain.complieaze_app import DZComplieazeApp
 
 
 # config_file = "backend/config/settings.toml"
@@ -6,7 +6,7 @@ config_file = "backend/config/on_premise_config.toml"
 # config_file = "backend/config/azure_config.toml"
 
 
-secret_config_file = '/home/user/Dataeaze/DataSci/Enterprise_llm/.secrets.toml'
+secret_config_file = 'backend/config/.secrets.toml'
 # secret_config_file = "backend/config/.secrets.toml"
 
 
