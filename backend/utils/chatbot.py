@@ -1,12 +1,12 @@
 from flask import request, jsonify
+import os
 import pandas as pd
-from backend.utils.non_functional_block.chat_history.llm_chat_history import DZChatHistory
-from backend.app_platform.graphdb import DZGraphDatabaseHandler
-from backend.app_platform.vectordb import DzVectorDatabase
-from backend.app_platform.generate.dz_generate import DZGeneratorHandler
 from backend.app_platform.RAG.rag_handler import DZRAGHandler
 from backend.command.dz_command import DZCommandHandler
-from backend.app_platform.embedding_model import DZEmbeddingModel
+from backend.utils.non_functional_block.chat_history.llm_chat_history import DZChatHistory
+from backend.app_platform.core.handler import generator_handler,embedding_handler,\
+                                              vectordb_handler,graphdb_handler
+
 
 class DZChatBot:
     """Class representing the chatbot functionality."""
@@ -26,15 +26,15 @@ class DZChatBot:
         self.app = app_instance
         self.session = session
         self.cfg = config
-        try:
-            self.chat_history = DZChatHistory(cfg=self.cfg, app=self.app, session=self.session)
-            self.embedding_model = DZEmbeddingModel(config=self.cfg)
-            self.vector_db = DzVectorDatabase(config=self.cfg,embedding = self.embedding_model)
-            self.graph_db = DZGraphDatabaseHandler(config=self.cfg)
-            self.generator = DZGeneratorHandler(config=self.cfg)
-            self.rag = DZRAGHandler(cfg = self.cfg, vector_db = self.vector_db,generator = self.generator)
-        except Exception as e:
-            print(f"Error occurred during initialization: {e}")
+        # try:
+        self.chat_history = DZChatHistory(cfg=self.cfg, app=self.app, session=self.session)
+        self.generator = generator_handler(config=self.cfg)
+        self.embedding_model = embedding_handler(config=self.cfg)
+        self.vector_db = vectordb_handler(config=self.cfg,embedding = self.embedding_model)
+        self.graph_db = graphdb_handler(config=self.cfg)
+        self.rag = DZRAGHandler(cfg = self.cfg, vector_db = self.vector_db,generator = self.generator)
+        # except Exception as e:
+        #     print(f"Error occurred during initialization: {e}")
             # Handle initialization error
 
         self.register_routes() 
@@ -67,30 +67,34 @@ class DZChatBot:
         Returns:
             Response: JSON response containing the chatbot's response.
         """
-        try:
-            if "history" not in self.session.keys():
-                print("initialized history")
-                self.session["history"] = []
-            if "mode" not in self.session.keys():
-                self.session["mode"] = "search"
-            if "topic" not in self.session.keys():
-                self.session["topic"] = "global"
+        # try:
+        if "history" not in self.session.keys():
+            print("initialized history")
+            self.session["history"] = []
+        if "mode" not in self.session.keys():
+            self.session["mode"] = "search"
+        if "topic" not in self.session.keys():
+            self.session["topic"] = "global"
 
-            user_input = request.json["user_input"]
-            if user_input[0] == '/':
-                command = DZCommandHandler(user_input[1:].capitalize())
-                metadata_df = pd.read_csv(self.cfg['DATA']['CSV_PATH'])
-                response = command.run(user_input=user_input, generator=self.generator, session=self.session, vector_db=self.vector_db, cfg = self.cfg, rag = self.rag, graph_db = self.graph_db, metadata_df = metadata_df)
+        user_input = request.json["user_input"]
+        print(f"current_path:{os.getcwd()}",flush=True)
+        if user_input[0] == '/':
+            command = DZCommandHandler(user_input[1:].capitalize())
+            print(f"current_path1:{os.getcwd()}",flush=True)
+            dirname = os.getcwd()
+            filename = os.path.join(dirname, self.cfg['DATA']['CSV_PATH'])
+            metadata_df = pd.read_csv(filename)
+            response = command.run(user_input=user_input, generator=self.generator, session=self.session, vector_db=self.vector_db, cfg = self.cfg, rag = self.rag, graph_db = self.graph_db, metadata_df = metadata_df)
 
-            elif user_input[0] == "@":
-                text = self.get_topic_response(user_input=user_input)
-                response = jsonify({"asstresponse": text})
-            else:
-                command = DZCommandHandler(self.session["mode"].capitalize())
-                response = command.run(user_input=user_input, generator=self.generator, session=self.session, vector_db=self.vector_db, cfg = self.cfg, rag = self.rag, embedding_model = self.embedding_model)
-            return response
-        except Exception as e:
-            return jsonify({"asstresponse": f"An error occurred: {e}"})
+        elif user_input[0] == "@":
+            text = self.get_topic_response(user_input=user_input)
+            response = jsonify({"asstresponse": text})
+        else:
+            command = DZCommandHandler(self.session["mode"].capitalize())
+            response = command.run(user_input=user_input, generator=self.generator, session=self.session, vector_db=self.vector_db, cfg = self.cfg, rag = self.rag, embedding_model = self.embedding_model)
+        return response
+        # except Exception as e:
+        #     return jsonify({"asstresponse": f"An error occurred: {e}"})
 
     def get_topic_response(self, user_input):
         """

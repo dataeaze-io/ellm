@@ -1,0 +1,30 @@
+import importlib
+
+def generator_handler(config):
+    generator_name = "Dz" +  str(config['GENERATOR']['MODEL_API'])
+    full_import_path = f"backend.app_platform.{config['PLATFORM'].lower()}.generator"
+    generator_class = getattr(importlib.import_module(full_import_path), generator_name)
+    generator = generator_class(config)
+    return generator
+
+def embedding_handler(config):
+    embedding_model_name = "Dz" +  str(config['EMBEDDING']['MODEL_API'])
+    full_import_path = f"backend.app_platform.{config['PLATFORM'].lower()}.embedding"
+    embedding_class = getattr(importlib.import_module(full_import_path), embedding_model_name)
+    embedding_model = embedding_class(config)
+    return embedding_model 
+
+def vectordb_handler(config,embedding):
+    vectordb_model_name = "Dz" +  str(config['VECTOR']['VECTOR_STORE_API'])
+    full_import_path = f"backend.app_platform.{config['PLATFORM'].lower()}.vectordb"
+    vectordb_class = getattr(importlib.import_module(full_import_path), vectordb_model_name)
+    vectordb =vectordb_class(config,embedding)
+    return vectordb
+
+def graphdb_handler(config):
+    graphdb_model_name = "Dz" +  str(config['GRAPH']['GRAPH_DATABASE_API'])
+    full_import_path = f"backend.app_platform.{config['PLATFORM'].lower()}.graphdb"
+    graphdb_class = getattr(importlib.import_module(full_import_path), graphdb_model_name)
+    graphdb =graphdb_class(config)
+    return graphdb
+
