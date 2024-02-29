@@ -1,5 +1,5 @@
 import importlib
-from backend.utils.authentication.google_auth import DZGoogleAuth
+from backend.utils.authentication.google_auth import DzGoogleAuth
 
 
 class DZAuthentication:
@@ -34,8 +34,9 @@ class DZAuthentication:
             user_management: The user management instance.
             session: The session instance.
         """
-
+        
         self.authentication_type = str(cfg['AUTHENTICATION']['GOOGLE']['AUTHENTICATION_CLASS_NAME'])
+        
         self.authentication = getattr(importlib.import_module(__name__), self.authentication_type)
         self.authentication_obj = self.authentication(cfg, app, audit, user_management, session)
 

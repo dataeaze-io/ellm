@@ -4,7 +4,7 @@ from flask import url_for, redirect
 import functools
 from backend.utils.authentication.authentication import DZAbstractAuthentication
 
-class DZGoogleAuth(DZAbstractAuthentication):
+class DzGoogleAuth(DZAbstractAuthentication):
     """
     Class for handling Google OAuth authentication.
 
@@ -46,7 +46,7 @@ class DZGoogleAuth(DZAbstractAuthentication):
             self.google = self.google_oauth.register(
                 name="google",
                 client_id=cfg['AUTHENTICATION']['GOOGLE']['GOOGLE_CLIENT_ID'],
-                client_secret=cfg['GOOGLE_CLIENT_SECRET'],
+                client_secret=cfg['GOOGLE']['GOOGLE_CLIENT_SECRET'],
                 access_token_url="https://accounts.google.com/o/oauth2/token",
                 access_token_params=None,
                 authorize_url="https://accounts.google.com/o/oauth2/auth",

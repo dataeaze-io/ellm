@@ -1,10 +1,12 @@
 COMPLIEAZE_FRONTEND_STATIC_FOLDER = "../frontend/build"
 
+PLATFORM = 'ON_PREMISE'
+
 [AUTHENTICATION]
 REDIRECT_URL = "http://127.0.0.1:5000/chat"
 
 [AUTHENTICATION.GOOGLE]
-AUTHENTICATION_CLASS_NAME = "DZGoogleAuth"
+AUTHENTICATION_CLASS_NAME = "DzGoogleAuth"
 GOOGLE_CLIENT_ID = "257598232195-n003u8u8dks7e3qb7oimga3q7ud0vura.apps.googleusercontent.com"
 
 [AUTHENTICATION.MICROSOFT]
@@ -12,12 +14,12 @@ MICROSOFT_CUNSUMER_KEY = "a3152aef-1a5c-468b-8173-4eaed394dcc3"
 MICROSOFT_CUNSUMER_SECRET = "IFf8Q~He_C5DlLWK_Jw~kynHRpO-jCjb~9Wowb6T"
 
 [DATA]
-DOC_LINKS = "../../complieaze_6/bankereaze_data/doc_links.json"
-CSV_PATH = "../../complieaze_6/bankereaze_data/metadata_with_status_gpt4_new_test_ok.csv"
-global_retriever = '../../complieaze_6/bankereaze_data/vectorstore/db_500_50'
-SEBI_ALL_PDFS = "../../complieaze_6/bankereaze_data/sebi_circulars/pdf"
-PDF_PATH = "../../complieaze_6/bankereaze_data/pdf"
-TMP_SAVE_PATH = "../../complieaze_6/bankereaze_data/tmp"
+DB_FAISS_PATH = "../../bankereaze_data/faiss_index_12000"
+DOC_LINKS = "../../bankereaze_data/doc_links.json"
+CSV_PATH = "../../bankereaze_data/metadata_with_status_gpt4_new_test_ok.csv"
+SEBI_ALL_PDFS = "../../bankereaze_data/sebi_circulars/pdf"
+PDF_PATH = "../../bankereaze_data/pdf"
+TMP_SAVE_PATH = "../../bankereaze_data/tmp"
 DOCUMENTS_URL ="http://localhost:80/test"
 
 [RDBMS]
@@ -27,22 +29,25 @@ USER_MANAGEMENT_DB = "bankereaze"
 [GENERATOR]
 MODEL_API = "ChatOpenAI"
 MODEL_NAME = 'gpt-3.5-turbo-16k'
-GENERATOR_CLASS_NAME = "DZLangchainGenerate"
+TEMPERATURE = 0.01
+MAX_TOKENS = 512
+
 
 [EMBEDDING]
-EMBEDDER = "HuggingFaceEmbeddings"
-EMBEDDING_MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
+MODEL_API = "HuggingFaceEmbeddings"
+MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 
 [VECTOR]
-VECTORSTORE_API = "FAISS"
-VECTOR_DB_CLASS_NAME = "FaissVectorDB"
+VECTOR_STORE_API = "Faiss"
 RETRIEVE_NO_CHUNKS = 4
-DB_FAISS_PATH = "../../bankereaze_data/faiss_index_12000"
+INDEX_NAME = 'index'
+INDEX_PATH = '../../bankereaze_data/vectorstore/db_500_50'
 
 [GRAPH]
-GRAPH_DATABASE = "Neo4j"
+GRAPH_DATABASE_API = "Neo4jGraph"
 USERNAME = "neo4j"
 URI = "neo4j+s://39c77bb7.databases.neo4j.io"
+
 
 [TEMPLATES]
 CHAT_TEMPLATE = """Consider the context and chat history provided below to answer the question at the end.\n\nContext: {context}\n\nChat History: {chat_history}\n\nQuestion: {question}\nAnswer:"""
