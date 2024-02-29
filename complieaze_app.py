@@ -71,7 +71,8 @@ class DZComplieazeApp(Flask):
     def register_routes(self):
         """Registers routes for handling API endpoints."""
         self.add_url_rule("/", 'index',self.index)
-        self.add_url_rule("/chat",'chat',self.authorize.login_required(self.chat_display))
+        # self.add_url_rule("/chat",'chat',self.authorize.login_required(self.chat_display))
+        self.add_url_rule("/chat",'chat',self.chat_display)
         self.add_url_rule('/update-session', 'update-session',self.update_session, methods=['POST'])
 
 
