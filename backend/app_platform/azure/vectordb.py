@@ -1,4 +1,4 @@
-from backend.app_platform.core.vectordb import AbstractVectorDB
+from backend.core.vectordb import AbstractVectorDB
 from langchain_community.vectorstores.azuresearch import AzureSearch
 
 class DzAzureSearch(AbstractVectorDB,AzureSearch):

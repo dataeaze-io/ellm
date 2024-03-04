@@ -1,4 +1,4 @@
-from backend.app_platform.core.embedding import AbstractEmbeddings
+from backend.core.embedding import AbstractEmbeddings
 from langchain.embeddings import AzureOpenAIEmbeddings
                 
 class DzAzureOpenAIEmbeddings(AbstractEmbeddings,AzureOpenAIEmbeddings):

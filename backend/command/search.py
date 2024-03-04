@@ -2,7 +2,7 @@ from flask import jsonify
 import math
 import fitz
 import os
-from backend.command.core.command import DZCommand
+from backend.core.command import DZCommand
 
 class Search(DZCommand):
     """

@@ -1,5 +1,5 @@
 
-from backend.app_platform.core.generator import AbstractGenrator
+from backend.core.generator import AbstractGenrator
 from langchain_community.chat_models.azure_openai import AzureChatOpenAI
 
 

@@ -2,13 +2,13 @@ from backend.non_functional_block.Usage_limit_controller.usage_limit_controller_
 from flask import jsonify
 
 class DZUsageLimitController:
-    def __init__(self, session,app):
+    def __init__(self, session,app,cfg):
         """
         Initializes the UsageLimitControllerWrapper with a UsageLimitControllerHandler instance.
         """
         self.app = app
         self.session=session
-        self.usage_limit_controller = DZUsageLimitControllerHandler()  # Assuming this class is properly defined
+        self.usage_limit_controller = DZUsageLimitControllerHandler(cfg)  # Assuming this class is properly defined
         self.register_routes()
 
     def register_routes(self):

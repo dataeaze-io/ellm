@@ -1,4 +1,4 @@
-from backend.app_platform.core.vectordb import AbstractVectorDB
+from backend.core.vectordb import AbstractVectorDB
 from langchain_community.vectorstores import FAISS
 from pathlib import Path
 import faiss

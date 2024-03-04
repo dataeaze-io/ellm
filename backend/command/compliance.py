@@ -1,4 +1,4 @@
-from backend.command.core.command import DZCommand
+from backend.core.command import DZCommand
 import pandas as pd
 from flask import jsonify
 

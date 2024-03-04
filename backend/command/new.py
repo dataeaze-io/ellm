@@ -1,6 +1,6 @@
 from flask import jsonify
 
-from backend.command.core.command import DZCommand
+from backend.core.command import DZCommand
 
 class New(DZCommand):
     """

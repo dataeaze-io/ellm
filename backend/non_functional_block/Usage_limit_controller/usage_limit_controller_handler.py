@@ -36,12 +36,21 @@ plan_reached_limits_query = """
             """
 
 class DZUsageLimitControllerHandler:
-    def __init__(self):
+    def __init__(self,cfg):
         """
         Initializes the UsageLimitControllerHandler with a StateDBManager instance.
         """
         
-        self.db_manager = DZStateDBManager('postgresql://postgres:postgresPass@35.192.113.126', 'bankereaze')
+        rdbms_name = cfg['RDBMS']['RDBMS_NAME']
+        username = cfg['RDBMS']['USERNAME']
+        password = cfg['RDBMS_PASSWORD']['PASSWORD']
+        host = cfg['RDBMS']['HOST']
+        database_name = cfg['RDBMS']['DATABASE_NAME']
+        
+        self.RDBMS_USER_MANAGEMENT_URL = f'{rdbms_name}://{username}:{password}@{host}'
+        self.RDBMS_USER_MANAGEMENT_DB = database_name
+        
+        self.db_manager = DZStateDBManager(self.RDBMS_USER_MANAGEMENT_URL, self.RDBMS_USER_MANAGEMENT_DB)
 
     def get_plans_list(self):
         """
