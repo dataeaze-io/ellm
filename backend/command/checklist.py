@@ -1,7 +1,6 @@
 # from utils.prompt import CHECKLIST_TEMPLATE
 from flask import jsonify
-
-from backend.command.core.command import DZCommand
+from backend.core.command import DZCommand
 
 
 class Checklist(DZCommand):

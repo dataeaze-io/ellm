@@ -12,7 +12,7 @@ from backend.non_functional_block.metering.llm_metering import DZLLMMeteringMana
 from backend.non_functional_block.audit.llm_audit_manager import DZLLMAuditManager
 from backend.non_functional_block.Usage_limit_controller.usage_limit_controller import DZUsageLimitController
 
-class DZComplieazeApp(Flask):
+class DzComplieaze(Flask):
     """Custom Flask application class for DZComplieaze."""
 
 
@@ -34,7 +34,7 @@ class DZComplieazeApp(Flask):
         self.audit = DZLLMAuditManager(cfg=self.cfg)
         self.user_management = DZUserManagement(cfg=self.cfg)
         self.authorize = authentication_handler(cfg=self.cfg, app=self, audit = self.audit, user_management=self.user_management, session=session)
-        self.usage_limit_control = DZUsageLimitController(session=session, app=self)
+        self.usage_limit_control = DZUsageLimitController(session=session, app=self,cfg=self.cfg)
         self.register_routes()  
 
     def app_configuration(self):
@@ -71,7 +71,8 @@ class DZComplieazeApp(Flask):
     def register_routes(self):
         """Registers routes for handling API endpoints."""
         self.add_url_rule("/", 'index',self.index)
-        self.add_url_rule("/chat",'chat',self.authorize.login_required(self.chat_display))
+        # self.add_url_rule("/chat",'chat',self.authorize.login_required(self.chat_display))
+        self.add_url_rule("/chat",'chat',self.chat_display)
         self.add_url_rule('/update-session', 'update-session',self.update_session, methods=['POST'])
 
 

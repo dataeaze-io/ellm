@@ -20,8 +20,15 @@ class DZUserManagementHandler:
         """
         Initializes the UserManagementHandler with a StateDBManager instance.
         """
-        self.RDBMS_USER_MANAGEMENT_URL = cfg['RDBMS']['USER_MANAGEMENT_URL']
-        self.RDBMS_USER_MANAGEMENT_DB = cfg['RDBMS']['USER_MANAGEMENT_DB']
+        rdbms_name = cfg['RDBMS']['RDBMS_NAME']
+        username = cfg['RDBMS']['USERNAME']
+        password = cfg['RDBMS_PASSWORD']['PASSWORD']
+        host = cfg['RDBMS']['HOST']
+        database_name = cfg['RDBMS']['DATABASE_NAME']
+        
+        self.RDBMS_USER_MANAGEMENT_URL = f'{rdbms_name}://{username}:{password}@{host}'
+        self.RDBMS_USER_MANAGEMENT_DB = database_name
+        
         self.db_manager = DZStateDBManager(self.RDBMS_USER_MANAGEMENT_URL, self.RDBMS_USER_MANAGEMENT_DB)
        
     def create_user(self, username, firstname, lastname, login_type):

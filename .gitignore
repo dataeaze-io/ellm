@@ -48,6 +48,10 @@ Thumbs.db
 *.mov
 *.wmv
 
+#flask session files
+backend/flask_session
+
+#ignore files
 backend/venv/__pycache__/
 backend/venv/__pycache__/config.cpython-311.pyc
 backend/venv/__pycache__/config.cpython-311.pyc

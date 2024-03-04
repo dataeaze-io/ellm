@@ -1,4 +1,4 @@
-from backend.command.core.command import DZCommand
+from backend.core.command import DZCommand
 from tabulate import tabulate
 
 

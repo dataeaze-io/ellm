@@ -2,18 +2,6 @@ from datetime import datetime
 from backend.functional_blocks.state_db_manager import DZStateDBManager
 from dateutil.relativedelta import relativedelta  # Import relativedelta for date calculations
 
-# select_input_tokens_query = "SELECT input_tokens FROM audit_llm_metering2 WHERE user_id = '{login_user_id}' AND DATE(date) = '{timestamp}'"
-# update_input_tokens_query = "UPDATE audit_llm_metering2 SET input_tokens = {new_count} WHERE user_id = '{login_user_id}' AND DATE(date) = '{timestamp}' "
-# insert_input_tokens_query = "INSERT INTO audit_llm_metering2 (user_id, date, input_tokens) VALUES ('{login_user_id}', '{timestamp}', {input_tokens_count})"
-
-# select_output_tokens_query = "SELECT output_tokens FROM audit_llm_metering2 WHERE user_id = '{login_user_id}' AND DATE(date) = '{timestamp}'"
-# update_output_tokens_query = "UPDATE audit_llm_metering2 SET output_tokens = {new_count} WHERE user_id = '{login_user_id}' AND DATE(date) = '{timestamp}'"
-# insert_output_tokens_query = "INSERT INTO audit_llm_metering2 (user_id, date, output_tokens) VALUES ('{login_user_id}', '{timestamp}', {output_tokens_count})"
-
-# select_question_count_query = "SELECT questions_count FROM audit_llm_metering2 WHERE user_id = '{login_user_id}' AND DATE(date) = '{timestamp}'"
-# update_question_count_query = "UPDATE audit_llm_metering2 SET questions_count = {new_count} WHERE user_id = '{login_user_id}' AND DATE(date) = '{timestamp}'"
-# insert_question_count_query = "INSERT INTO audit_llm_metering2 (user_id, date, questions_count) VALUES ('{login_user_id}', '{timestamp}', {questions_count})"
-
 get_counts_query = "SELECT input_tokens, output_tokens, questions_count, date FROM audit_llm_metering2 WHERE user_id = '{username}'"
 get_counts_query_in_timerange = '''
     SELECT input_tokens, output_tokens, questions_count, date 
@@ -25,21 +13,20 @@ update_counts_query = "UPDATE audit_llm_metering2 SET input_tokens = {new_input_
 insert_counts_query = "INSERT INTO audit_llm_metering2 (user_id, date, input_tokens, output_tokens, questions_count) VALUES ('{login_user_id}', '{timestamp}', {input_tokens}, {output_tokens}, {questions})"
 
 
-# get_counts_query = "SELECT input_tokens, output_tokens, questions_count, date FROM audit_llm_metering2 WHERE user_id = '{username}'"
-# get_counts_query_in_timerange = '''
-#     SELECT input_tokens, output_tokens, questions_count, date 
-#     FROM audit_llm_metering2 
-#     WHERE user_id = '{username}' AND date >= '{start_date}'
-# '''
-
-
 class DZLLMMeteringManagerHandler:
     def __init__(self, cfg):
         """
         Initializes an instance of LLMMeteringManagerHandler with a StateDBManager for database interactions.
         """
-        self.RDBMS_USER_MANAGEMENT_URL = cfg['RDBMS']['USER_MANAGEMENT_URL']
-        self.RDBMS_USER_MANAGEMENT_DB = cfg['RDBMS']['USER_MANAGEMENT_DB']
+        rdbms_name = cfg['RDBMS']['RDBMS_NAME']
+        username = cfg['RDBMS']['USERNAME']
+        password = cfg['RDBMS_PASSWORD']['PASSWORD']
+        host = cfg['RDBMS']['HOST']
+        database_name = cfg['RDBMS']['DATABASE_NAME']
+        
+        self.RDBMS_USER_MANAGEMENT_URL = f'{rdbms_name}://{username}:{password}@{host}'
+        self.RDBMS_USER_MANAGEMENT_DB = database_name
+        
         self.db_manager = DZStateDBManager(self.RDBMS_USER_MANAGEMENT_URL, self.RDBMS_USER_MANAGEMENT_DB)
 
     def get_counts(self, login_user_id, timestamp):

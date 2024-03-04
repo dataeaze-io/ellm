@@ -1,4 +1,4 @@
-from backend.command.core.command import DZCommand
+from backend.core.command import DZCommand
 from flask import jsonify
 import json
 
@@ -31,7 +31,7 @@ class Changes(DZCommand):
                 "referredDocuments": [],
                 "relationship": "makes changes to"
             }
-
+            print(f'context:{context}',flush=True)
             cypher_query = f"""
             MATCH (c:Circulars {{normalized_name: '{context}'}})
             MATCH (c)-[:has_title]->(c_title)
