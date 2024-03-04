@@ -1,4 +1,4 @@
-from backend.app_platform.core.generator import AbstractGenrator
+from backend.core.generator import AbstractGenrator
 from langchain.chat_models import ChatOpenAI
 
 class DzChatOpenAI(AbstractGenrator,ChatOpenAI):

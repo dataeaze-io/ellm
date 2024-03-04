@@ -45,6 +45,7 @@ dependencies:
     # - vllm
     - tiktoken
     - faiss
+    - opensearch-py
   
 
 #prefix: /home/ubuntu/mambaforge/envs/bot

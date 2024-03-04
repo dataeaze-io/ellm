@@ -1,4 +1,4 @@
-from backend.app_platform.core.graphdb import AbstractGraphDB
+from backend.core.graphdb import AbstractGraphDB
 from langchain_community.graphs.neo4j_graph import Neo4jGraph
 
 class DzNeo4jGraph(AbstractGraphDB,Neo4jGraph):

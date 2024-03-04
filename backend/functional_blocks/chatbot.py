@@ -1,10 +1,10 @@
 from flask import request, jsonify
 import pandas as pd
 from backend.non_functional_block.chat_history.llm_chat_history import DZChatHistory
-from backend.app_platform.core.handler import generator_handler,embedding_handler,\
+from backend.core.handler import command_handler,generator_handler,embedding_handler,\
                                               vectordb_handler,graphdb_handler
-from backend.app_platform.RAG.rag_handler import DZRAGHandler
-from backend.command.core.handler import command_handler
+from backend.functional_blocks.rag_handler import DZRAGHandler
+
 
 class DZChatBot:
     """Class representing the chatbot functionality."""
@@ -67,7 +67,7 @@ class DZChatBot:
         if user_input[0] == '/':
             command = command_handler(user_input[1:].capitalize())
             metadata_df = pd.read_csv(self.cfg['DATA']['CSV_PATH'])
-            response = command.run(user_input=user_input, generator=self.generator, session=self.session, vector_db=self.vector_db, cfg = self.cfg, rag = self.rag, graph_db = self.graph_db, metadata_df = metadata_df)
+            response = command.run(user_input=user_input, generator=self.generator, session=self.session, vector_db=self.vector_db, cfg = self.cfg, rag = self.rag, graph_db = self.graph_db, metadata_df = metadata_df,meter=self.meter)
 
         elif user_input[0] == "@":
             text = self.get_topic_response(user_input=user_input)

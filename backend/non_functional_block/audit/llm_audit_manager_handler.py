@@ -13,8 +13,15 @@ class DZLLMAuditManagerHandler:
         """
         Initializes an instance of LLMAuditManagerHandler with a StateDBManager for database interaction.
         """
-        self.RDBMS_USER_MANAGEMENT_URL = cfg['RDBMS']['USER_MANAGEMENT_URL']
-        self.RDBMS_USER_MANAGEMENT_DB = cfg['RDBMS']['USER_MANAGEMENT_DB']
+        rdbms_name = cfg['RDBMS']['RDBMS_NAME']
+        username = cfg['RDBMS']['USERNAME']
+        password = cfg['RDBMS_PASSWORD']['PASSWORD']
+        host = cfg['RDBMS']['HOST']
+        database_name = cfg['RDBMS']['DATABASE_NAME']
+        
+        self.RDBMS_USER_MANAGEMENT_URL = f'{rdbms_name}://{username}:{password}@{host}'
+        self.RDBMS_USER_MANAGEMENT_DB = database_name
+        
         self.db_manager = DZStateDBManager(self.RDBMS_USER_MANAGEMENT_URL, self.RDBMS_USER_MANAGEMENT_DB)
 
     def record_audit_event(self, user_id, action, action_ts, action_status, action_error, action_details,creation_ts,update_ts):
