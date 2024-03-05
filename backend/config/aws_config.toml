@@ -16,16 +16,18 @@ MICROSOFT_CUNSUMER_SECRET = "IFf8Q~He_C5DlLWK_Jw~kynHRpO-jCjb~9Wowb6T"
 
 [DATA]
 DB_FAISS_PATH = "../../Enterprise_llm/bankereaze_data/faiss_index_12000"
-DOC_LINKS = "../../Enterprise_llm/bankereaze_data/doc_links.json"
-CSV_PATH = "../../Enterprise_llm/bankereaze_data/metadata_with_status_gpt4_new_test_ok.csv"
+DOC_LINKS = "/home/ubuntu/doc_links.json"
+CSV_PATH = "/home/ubuntu/metadata_with_status_gpt4_new_test_ok_new.csv"
 SEBI_ALL_PDFS = "../../Enterprise_llm/bankereaze_data/sebi_circulars/pdf"
-PDF_PATH = "../../Enterprise_llm/bankereaze_data/pdf"
-TMP_SAVE_PATH = "../../Enterprise_llm/bankereaze_data/tmp"
+PDF_PATH = "/home/ubuntu/pdf"
+TMP_SAVE_PATH = "/home/ubuntu/complieaze/bankereaze/tmp"
 DOCUMENTS_URL ="http://localhost:80/test"
 
 [RDBMS]
-USER_MANAGEMENT_URL = "postgresql://postgres:postgresPass@35.192.113.126"
-USER_MANAGEMENT_DB = "bankereaze"
+RDBMS_NAME = 'postgresql'
+USERNAME = 'postgres'
+HOST = '35.192.113.126'
+DATABASE_NAME = "bankereaze"
 
 [GENERATOR]
 MODEL_API = "BedrockChat"
@@ -47,14 +49,15 @@ ACCESS_ID = 'AKIATXE7IRNS2YTJULWD'
 REGION_NAME = 'us-west-2'
 RETRIEVE_NO_CHUNKS = 4
 INDEX_NAME = 'index'
-OPENSEARCH_URL = 'https://k68twg32f5g25cllwwfc.us-west-2.aoss.amazonaws.com'
-BULK_SIZE = 1000
+OPENSEARCH_URL = 'https://rs9tcmpchvno3o2wmyi2.us-west-2.aoss.amazonaws.com'
+BULK_SIZE = 2000
 ENGINE = 'faiss'
 
 [GRAPH]
-GRAPH_DATABASE_API = "Neo4jGraph"
-USERNAME = "neo4j"
-URI = "neo4j+s://39c77bb7.databases.neo4j.io"
+GRAPH_DATABASE_API = "NeptuneDB"
+USERNAME = "username"
+URL = "db-neptune-2-instance-1.ckhe5g8r9kbo.ap-south-1.neptune.amazonaws.com"
+
 
 
 [TEMPLATES]
