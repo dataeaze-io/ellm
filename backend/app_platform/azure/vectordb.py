@@ -3,10 +3,12 @@ from langchain_community.vectorstores.azuresearch import AzureSearch
 
 class DzAzureSearch(AbstractVectorDB,AzureSearch):
     def __init__(self,config,embedding):
-
+        
+        platform_name  = config['PLATFORM']
+        
         index_name = config['VECTOR']['INDEX_NAME']
         azure_search_endpoint = config['VECTOR']['AZURE_SEARCH_ENDPOINT']
-        azure_search_key = config['AZURE']['AZURE_SEARCH_KEY']
+        azure_search_key = config[platform_name]['AZURE_SEARCH_KEY']
 
         super().__init__(azure_search_endpoint=azure_search_endpoint,
                          azure_search_key=azure_search_key,

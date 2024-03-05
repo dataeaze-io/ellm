@@ -1,16 +1,20 @@
 from backend.core.graphdb import AbstractGraphDB
-from langchain_community.graphs.neo4j_graph import Neo4jGraph
+from neo4j import GraphDatabase
 
-class DzNeo4jGraph(AbstractGraphDB,Neo4jGraph):
+class DzNeptuneDB(AbstractGraphDB):
     
     def __init__(self, config):
 
-        url=config['GRAPH']['URI']
-        username=config['GRAPH']['USERNAME']
-        password=config['ON_PREMISE']['NEO4J_PASSWORD']
+        platform_name  = config['PLATFORM']
         
-        super().__init__(url=url,username=username,password=password)
+        url=  "bolt://" + config['GRAPH']['URL'] + ":8182"
+        username=config['GRAPH']['USERNAME']
+        password=config[platform_name]['NEO4J_PASSWORD']
+        
+        self.driver = GraphDatabase.driver(url, auth=(username, password), encrypted=True)
+        
+        # super().__init__(url=url,username=username,password=password)
  
     def run_query(self,query):
-        return self.query(query)
+        return self.driver.query(query)
             

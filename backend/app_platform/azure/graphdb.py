@@ -5,9 +5,11 @@ class DzNeo4jGraph(AbstractGraphDB,Neo4jGraph):
     
     def __init__(self, config):
 
-        url=config['GRAPH']['URI']
+        platform_name  = config['PLATFORM']
+        
+        url=config['GRAPH']['URL']
         username=config['GRAPH']['USERNAME']
-        password=config['AZURE']['NEO4J_PASSWORD']
+        password=config[platform_name]['NEO4J_PASSWORD']
         
         super().__init__(url=url,username=username,password=password)
  

@@ -1,4 +1,4 @@
-name: bot
+name: bot1
 channels:
   - pytorch
 #  - nvidia 
@@ -46,6 +46,16 @@ dependencies:
     - tiktoken
     - faiss
     - opensearch-py
+    - dynaconf
+    - tiktoken
+    - neo4j
+    - psycopg2-binary 
+    - opensearch-py
+    - azure-identity==1.12.0
+    - azure-search-documents
+    - langchain-google-genai
+
+
   
 
-#prefix: /home/ubuntu/mambaforge/envs/bot
+prefix: /home/ubuntu/mambaforge/envs/bot
