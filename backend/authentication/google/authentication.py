@@ -46,7 +46,7 @@ class DzGoogleAuth(DZAbstractAuthentication):
             self.google = self.google_oauth.register(
                 name="google",
                 client_id=cfg['AUTHENTICATION']['GOOGLE']['GOOGLE_CLIENT_ID'],
-                client_secret=cfg['GOOGLE_CLIENT_SECRET'],
+                client_secret=cfg['GOOGLE']['GOOGLE_CLIENT_SECRET'],
                 access_token_url="https://accounts.google.com/o/oauth2/token",
                 access_token_params=None,
                 authorize_url="https://accounts.google.com/o/oauth2/auth",

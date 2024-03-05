@@ -3,7 +3,10 @@ from langchain.chat_models import ChatOpenAI
 
 class DzChatOpenAI(AbstractGenrator,ChatOpenAI):
     def __init__(self,config) -> None:
-        OPENAI_API_KEY= config['ON_PREMISE']['OPENAI_API_KEY']
+        
+        platform_name  = config['PLATFORM']
+        
+        OPENAI_API_KEY= config[platform_name]['OPENAI_API_KEY']
         MODEL_NAME = config['GENERATOR']['MODEL_NAME']
         TEMPERATURE = config['GENERATOR']['TEMPERATURE']
         MAX_TOKENS = config['GENERATOR']['MAX_TOKENS']
