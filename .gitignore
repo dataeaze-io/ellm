@@ -50,6 +50,7 @@ Thumbs.db
 
 #flask session files
 backend/flask_session
+tmp/
 
 #ignore files
 backend/venv/__pycache__/
