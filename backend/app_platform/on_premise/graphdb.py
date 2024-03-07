@@ -7,7 +7,7 @@ class DzNeo4jGraph(AbstractGraphDB,Neo4jGraph):
         
         platform_name  = config['PLATFORM']
         
-        url=config['GRAPH']['URI']
+        url=config['GRAPH']['URL']
         username=config['GRAPH']['USERNAME']
         password=config[platform_name]['NEO4J_PASSWORD']
         
