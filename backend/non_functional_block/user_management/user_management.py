@@ -1,11 +1,15 @@
 from backend.non_functional_block.user_management.user_management_handler import DZUserManagementHandler
+from flask import jsonify
 
 class DZUserManagement:
-    def __init__(self, cfg):
+    def __init__(self, session,app,cfg):
         """
         Initializes the UserManagementWrapper with a UserManagementHandler instance.
         """
+        self.app = app
+        self.session=session
         self.handler = DZUserManagementHandler(cfg=cfg)
+        self.register_routes()
 
     def create_user(self, username, firstname, lastname, login_type):
         """
@@ -25,7 +29,7 @@ class DZUserManagement:
             return result
         except Exception as e:
             print(f"Error creating user: {e}")
-            return None
+            return jsonify({"error": "Error creating user"}), 500
 
     def get_users_list(self):
         """
@@ -42,9 +46,9 @@ class DZUserManagement:
             return result
         except Exception as e:
             print(f"Error getting user list: {e}")
-            return None
+            return jsonify({"error":"Error getting user list"}),500
 
-    def get_user_details(self, user_name):
+    def get_user_details(self):
         """
         Retrieves details of a user by their username.
 
@@ -55,11 +59,18 @@ class DZUserManagement:
         - str: A JSON string containing user details.
         """
         try:
-            result = self.handler.get_user_details(user_name)
-            return result
+            username = self.session.get('profile', {}).get('email')
+            user_details = self.handler.get_user_details(username)
+            if user_details is not None:
+                return jsonify(user_details)
+            else:
+                return jsonify({"error": "User details not found"}), 404
+
+        
         except Exception as e:
             print(f"Error getting user details: {e}")
-            return None
+            return jsonify({"error": "Error getting user details"}), 500
+
 
     def upsert_user(self,user_name, firstname, lastname, login_type):
         """
@@ -75,8 +86,13 @@ class DZUserManagement:
         - None
         """
         try:
-            result = self.handler.upsert_user(user_name, firstname, lastname, login_type)
-            return result
+            self.handler.upsert_user(user_name, firstname, lastname, login_type)
+            return None
         except Exception as e:
             print(f"Error upserting user: {e}")
-            return None
+            return jsonify({"error": "Error upserting user"}), 500
+                
+    def register_routes(self):
+        """Registers routes for handling API endpoints."""
+        self.app.add_url_rule('/dz/assistant/users/list', 'list',self.get_users_list, methods=['GET'])
+        self.app.add_url_rule('/dz/assistant/users/details', 'details',self.get_user_details, methods=['GET'])
