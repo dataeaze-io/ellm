@@ -1,6 +1,7 @@
 from backend.core.command import DZCommand
 from flask import jsonify
 import json
+from typing import Optional 
 
 class References(DZCommand):
     """
@@ -15,7 +16,7 @@ class References(DZCommand):
         run: Executes the references command.
     """
 
-    def run(self, **kwargs):
+    def run(self, context_document: Optional[str] = None, **kwargs):
         """
         Executes the references command.
 
@@ -31,7 +32,10 @@ class References(DZCommand):
         try:
             graph_db = kwargs["graph_db"]
             session = kwargs["session"]
-            context = session.get('context_document', None)
+            if context_document:
+                context = context_document
+            else:
+                context = session.get('context_document', None)
 
             result_json = {
                 "circular": [],

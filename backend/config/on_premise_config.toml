@@ -1,4 +1,4 @@
-COMPLIEAZE_FRONTEND_STATIC_FOLDER = "/home/ubuntu/complieaze/bankereaze/frontend/build"
+COMPLIEAZE_FRONTEND_STATIC_FOLDER = "/home/atharvainamdar/bankereaze/frontend/build"
 
 PLATFORM = 'ON_PREMISE'
 
@@ -12,15 +12,15 @@ GOOGLE_CLIENT_ID = "257598232195-n003u8u8dks7e3qb7oimga3q7ud0vura.apps.googleuse
 
 [AUTHENTICATION.MICROSOFT]
 MICROSOFT_CUNSUMER_KEY = "a3152aef-1a5c-468b-8173-4eaed394dcc3"
-MICROSOFT_CUNSUMER_SECRET = "IFf8Q~He_C5DlLWK_Jw~kynHRpO-jCjb~9Wowb6T"
+MICROSOFT_CUNSUMER_SECRET = "IFf8QHe_C5DlLWK_JwkynHRpO-jCjb~9Wowb6T"
 
 [DATA]
-DB_FAISS_PATH = "../../Enterprise_llm/bankereaze_data/faiss_index_12000"
-DOC_LINKS = "/home/ubuntu/doc_links.json"
-CSV_PATH = "/home/ubuntu/metadata_with_status_gpt4_new_test_ok_new.csv"
-SEBI_ALL_PDFS = "../../Enterprise_llm/bankereaze_data/sebi_circulars/pdf"
-PDF_PATH = "/home/ubuntu/pdf"
-TMP_SAVE_PATH = "/home/ubuntu/complieaze/bankereaze/tmp"
+DB_FAISS_PATH = "/home/atharvainamdar/bankereaze_data/faiss_index_12000"
+DOC_LINKS = "/home/atharvainamdar/bankereaze_data/doc_links.json"
+CSV_PATH = "/home/atharvainamdar/bankereaze_data/metadata_with_status_gpt4_new_test_ok.csv"
+SEBI_ALL_PDFS = "/home/atharvainamdar/bankereaze_data/sebi_circulars/pdf"
+PDF_PATH = "./home/atharvainamdar/bankereaze_data/pdf"
+TMP_SAVE_PATH = "/home/atharvainamdar/bankereaze_data/tmp"
 DOCUMENTS_URL ="http://localhost:80/test"
 
 [RDBMS]
@@ -43,7 +43,7 @@ MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 VECTOR_STORE_API = "Faiss"
 RETRIEVE_NO_CHUNKS = 4
 INDEX_NAME = 'index'
-INDEX_PATH = '/home/ubuntu/vectorstore/db_500_50'
+INDEX_PATH = '/home/atharvainamdar/bankereaze_data/vectorstore/db_500_50'
 
 [GRAPH]
 GRAPH_DATABASE_API = "Neo4jGraph"
@@ -89,5 +89,3 @@ Following are the topics which you can type to enter into a refined search mode.
 </ul>
 
 """
-
-
