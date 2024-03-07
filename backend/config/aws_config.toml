@@ -15,12 +15,12 @@ MICROSOFT_CUNSUMER_KEY = "a3152aef-1a5c-468b-8173-4eaed394dcc3"
 MICROSOFT_CUNSUMER_SECRET = "IFf8Q~He_C5DlLWK_Jw~kynHRpO-jCjb~9Wowb6T"
 
 [DATA]
-DB_FAISS_PATH = "../../Enterprise_llm/bankereaze_data/faiss_index_12000"
-DOC_LINKS = "/home/ubuntu/doc_links.json"
-CSV_PATH = "/home/ubuntu/metadata_with_status_gpt4_new_test_ok_new.csv"
-SEBI_ALL_PDFS = "../../Enterprise_llm/bankereaze_data/sebi_circulars/pdf"
-PDF_PATH = "/home/ubuntu/pdf"
-TMP_SAVE_PATH = "/home/ubuntu/complieaze/bankereaze/tmp"
+DB_FAISS_PATH = "../../bankereaze_data/faiss_index_12000"
+DOC_LINKS = "../../bankereaze_data/doc_links.json"
+GRAPH_METADATA_CSV_PATH = "../../bankereaze_data/graph_metadata.csv"
+SEBI_ALL_PDFS = "../../bankereaze_data/sebi_circulars/pdf"
+PDF_PATH = "../../bankereaze_data/pdf"
+TMP_SAVE_PATH = "../../bankereaze_data/tmp"
 DOCUMENTS_URL ="http://localhost:80/test"
 
 [RDBMS]
@@ -49,7 +49,7 @@ ACCESS_ID = 'AKIATXE7IRNS2YTJULWD'
 REGION_NAME = 'us-west-2'
 RETRIEVE_NO_CHUNKS = 4
 INDEX_NAME = 'index'
-OPENSEARCH_URL = 'https://rs9tcmpchvno3o2wmyi2.us-west-2.aoss.amazonaws.com'
+OPENSEARCH_URL = 'https://3dg7u23s6x9z8y5ciu68.us-west-2.aoss.amazonaws.com'
 BULK_SIZE = 2000
 ENGINE = 'faiss'
 
