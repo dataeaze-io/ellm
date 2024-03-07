@@ -36,7 +36,7 @@ class DZChatBot:
         self.text_db = relationaldb_handler(config = self.cfg)
         self.register_routes() 
         self.llm = ChatOpenAI(openai_api_key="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", model_name="gpt-4-turbo-preview", temperature=0.3)
-        self.metadata_df = pd.read_csv(self.cfg['DATA']['CSV_PATH'])
+        self.metadata_df = pd.read_csv(self.cfg['DATA']['GRAPH_METADATA_CSV_PATH'])
         self.tools = [ChangesInsightTool(tsession=self.session, graph_db=self.graph_db), ReferenceInsightTool(tsession=self.session, graph_db=self.graph_db), SearchInsightTool(generator=self.generator, tsession=self.session, vector_db=self.vector_db, rag=self.rag, cfg=self.cfg, embedding_model=self.embedding_model, meter=self.meter)]
         self.agent_chain = initialize_agent(self.tools,
                                self.llm,
