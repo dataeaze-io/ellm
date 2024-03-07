@@ -29,6 +29,8 @@ RDBMS_NAME = 'postgresql'
 USERNAME = 'postgres'
 HOST = '35.192.113.126'
 DATABASE_NAME = "bankereaze"
+TEXT_DATABASE_NAME = "CompliDataBase"
+TEXT_DATABASE_LINK = "postgresql://postgres:pass@localhost:5432/test"
 
 [GENERATOR]
 MODEL_API = "AzureChatOpenAI"
