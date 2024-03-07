@@ -108,30 +108,6 @@ class Search(DZCommand):
             doc_names = [i['meta'].get("subject", "") for i in doc_meta]
             distance = [i['meta'].get("date", "") for i in doc_meta]
             context = ""
-            # pdf_folder_path = cfg['DATA']['PDF_PATH']
-            # doc_links = cfg['DATA']['DOC_LINKS']
-            # doc_url = cfg['DATA']['DOCUMENTS_URL']
-            # save_path = cfg["DATA"]["TMP_SAVE_PATH"]
-
-            # with open(doc_links, mode="r") as f:
-            #     doc_links = f.readlines()[1:-2]
-            #     doc_links = [eval(eval(i)[0]) for i in doc_links]
-
-            # ret_res= docs
-
-            # distance = ["{:.0%}".format(1 / math.exp(i[1])) for i in ret_res]
-            # ret_response = [dict(i[0]) for i in ret_res]
-            # texts = [i["page_content"] for i in ret_response]
-            # context = "\n".join(texts)
-            # page_nums = [i["metadata"]["page"] + 1 for i in ret_response]
-            # doc_names_temp = [os.path.splitext(os.path.basename(i["metadata"]["source"]))[0] for i in ret_response]
-            # doc_paths = [os.path.join(pdf_folder_path, i + ".pdf") for i in doc_names_temp]
-            # doc_names = [doc_links[int(i)]["doc_name"] for i in doc_names_temp]
-
-            # pdf_url = []
-            # for i in range(len(doc_paths)):
-            #     self.highlight_chunk(text_instances=texts[i], pdf_path=doc_paths[i], save_path=save_path+'/'+doc_paths[i].split('/')[-1], page_number=page_nums[i])
-            #     pdf_url.append(f"{doc_url}/{doc_names_temp[i].split('/')[-1]}.pdf#page={page_nums[i]+1}")
             return(context, distance, pdf_url,page_nums, doc_names)
         except Exception as e:
             print(e)
