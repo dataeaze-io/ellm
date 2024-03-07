@@ -28,6 +28,14 @@ def graphdb_handler(config):
     graphdb =graphdb_class(config)
     return graphdb
 
+def relationaldb_handler(config):
+    text_database_name = str(config['RDBMS']["TEXT_DATABASE_NAME"])
+    text_database_link = str(config['RDBMS']['TEXT_DATABASE_LINK'])
+    full_import_path = "backend.core.database"
+    textdb_class = getattr(importlib.import_module(full_import_path), text_database_name)
+    textdb = textdb_class(text_database_link)
+    return textdb 
+
 def command_handler(mode):
     mode = str(mode)
     full_import_path = f"backend.command.{mode.lower()}"
