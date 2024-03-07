@@ -1,5 +1,6 @@
 from backend.core.command import DZCommand
 from tabulate import tabulate
+from flask import jsonify
 
 
 class Info(DZCommand):
@@ -30,16 +31,18 @@ class Info(DZCommand):
         """
         try:
             cfg = kwargs['cfg']
-            keys = ["Model name", "Model API"]
-            values = [cfg['GENERATOR']['MODEL_NAME'], cfg['GENERATOR']['MODEL_API']]
+            
+            keys = ["GENERATOR"]
+            values = [cfg['GENERATOR']]
             headers = ["Key", "Value"]
             table_list = []
             for k, v in zip(keys, values):
                 table_list.append([k, v])
 
             tab = tabulate(table_list, headers, tablefmt="html")
-            print(tab)
-            return tab
+            # print(tab,flush=True)
+            return jsonify({"asstresponse": tab})
+            # return tab
         except KeyError as e:
             return f"Error: {e}"
         except Exception as e:
