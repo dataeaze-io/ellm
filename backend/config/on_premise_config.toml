@@ -12,7 +12,7 @@ GOOGLE_CLIENT_ID = "257598232195-n003u8u8dks7e3qb7oimga3q7ud0vura.apps.googleuse
 
 [AUTHENTICATION.MICROSOFT]
 MICROSOFT_CUNSUMER_KEY = "a3152aef-1a5c-468b-8173-4eaed394dcc3"
-MICROSOFT_CUNSUMER_SECRET = "IFf8Q~He_C5DlLWK_Jw~kynHRpO-jCjb~9Wowb6T"
+MICROSOFT_CUNSUMER_SECRET = "IFf8QHe_C5DlLWK_JwkynHRpO-jCjb~9Wowb6T"
 
 [DATA]
 DB_FAISS_PATH = "../../bankereaze_data/faiss_index_12000"
@@ -91,5 +91,3 @@ Following are the topics which you can type to enter into a refined search mode.
 </ul>
 
 """
-
-

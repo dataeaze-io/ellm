@@ -1,7 +1,7 @@
 from backend.core.command import DZCommand
 from flask import jsonify
 import json
-
+from typing import Optional
 
 class Changes(DZCommand):
     """
@@ -9,7 +9,7 @@ class Changes(DZCommand):
     Inherits from DZCommand.
     """
 
-    def run(self, **kwargs):
+    def run(self, context_document: Optional[str] = None, **kwargs):
         """
         Executes the command to retrieve changes made to circular documents.
 
@@ -22,7 +22,10 @@ class Changes(DZCommand):
         try:
             graph_db = kwargs["graph_db"]
             session = kwargs["session"]
-            context = session.get('context_document', None)
+            if context_document:
+                context = context_document
+            else:
+                context = session.get('context_document', None)
 
             if context is None:
                 return jsonify({"asstresponse": "Error: No context provided."})
@@ -44,7 +47,6 @@ class Changes(DZCommand):
             """
             print(type(graph_db), flush=True)
             result = graph_db.run_query(cypher_query)
-
             if len(result) >= 1:
                 for record in result:
                     print(record, flush=True)
