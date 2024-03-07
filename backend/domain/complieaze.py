@@ -32,7 +32,7 @@ class DzComplieaze(Flask):
         self.meter = DZLLMMeteringManager(cfg=self.cfg, app=self, session=session)
         self.chat_bot = DZChatBot(config=self.cfg, session=session, app_instance=self, meter=self.meter)
         self.audit = DZLLMAuditManager(cfg=self.cfg)
-        self.user_management = DZUserManagement(cfg=self.cfg)
+        self.user_management = DZUserManagement(cfg=self.cfg, app=self, session=session)
         self.authorize = authentication_handler(cfg=self.cfg, app=self, audit = self.audit, user_management=self.user_management, session=session)
         self.usage_limit_control = DZUsageLimitController(session=session, app=self,cfg=self.cfg)
         self.register_routes()  
