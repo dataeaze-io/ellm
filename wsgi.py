@@ -2,13 +2,13 @@ from backend.domain.complieaze import DzComplieaze
 
 
 # config_file = "backend/config/settings.toml"
-config_file = "complieaze/bankereaze/backend/config/aws_config.toml"
+config_file = "/home/atharvainamdar/bankereaze/backend/config/on_premise_config.toml"
 # config_file = "backend/config/azure_config.toml"
 # config_file = "backend/config/aws_config.toml"
 
 
 # secret_config_file = 'backend/config/.secrets.toml'
-secret_config_file ='/home/ubuntu/.secrets.toml'
+secret_config_file ='/home/atharvainamdar/bankereaze/backend/config/.secrets.toml'
 # secret_config_file = '/home/user/Dataeaze/DataSci/Enterprise_llm/.secrets.toml'
 
 

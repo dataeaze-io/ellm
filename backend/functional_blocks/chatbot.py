@@ -4,7 +4,9 @@ from backend.non_functional_block.chat_history.llm_chat_history import DZChatHis
 from backend.core.handler import command_handler,generator_handler,embedding_handler,\
                                               vectordb_handler,graphdb_handler
 from backend.functional_blocks.rag_handler import DZRAGHandler
-
+from backend.core.agents import ChangesInsightTool, ReferenceInsightTool, SearchInsightTool
+from langchain.agents import initialize_agent, AgentType
+from langchain.chat_models import ChatOpenAI
 
 class DZChatBot:
     """Class representing the chatbot functionality."""
@@ -32,6 +34,14 @@ class DZChatBot:
         self.generator = generator_handler(config=self.cfg)
         self.rag = DZRAGHandler(cfg = self.cfg, vector_db = self.vector_db,generator = self.generator)
         self.register_routes() 
+        self.llm = ChatOpenAI(openai_api_key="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", model_name="gpt-4-turbo-preview", temperature=0.3)
+        self.metadata_df = pd.read_csv(self.cfg['DATA']['CSV_PATH'])
+        self.tools = [ChangesInsightTool(tsession=self.session, graph_db=self.graph_db), ReferenceInsightTool(tsession=self.session, graph_db=self.graph_db), SearchInsightTool(generator=self.generator, tsession=self.session, vector_db=self.vector_db, rag=self.rag, cfg=self.cfg, embedding_model=self.embedding_model, meter=self.meter)]
+        self.agent_chain = initialize_agent(self.tools,
+                               self.llm,
+                               agent=AgentType.ZERO_SHOT_REACT_DESCRIPTION,
+                               return_intermediate_steps=True,
+                               verbose=True)
 
     def register_routes(self):
         """
@@ -66,16 +76,20 @@ class DZChatBot:
         user_input = request.json["user_input"]
         if user_input[0] == '/':
             command = command_handler(user_input[1:].capitalize())
-            metadata_df = pd.read_csv(self.cfg['DATA']['CSV_PATH'])
-            response = command.run(user_input=user_input, generator=self.generator, session=self.session, vector_db=self.vector_db, cfg = self.cfg, rag = self.rag, graph_db = self.graph_db, metadata_df = metadata_df,meter=self.meter)
+            response = command.run(user_input=user_input, generator=self.generator, session=self.session, vector_db=self.vector_db, cfg = self.cfg, rag = self.rag, graph_db = self.graph_db, metadata_df = self.metadata_df,meter=self.meter)
 
         elif user_input[0] == "@":
             text = self.get_topic_response(user_input=user_input)
             response = jsonify({"asstresponse": text})
         else:
-            command = command_handler(self.session["mode"].capitalize())
-            response = command.run(user_input=user_input, generator=self.generator, session=self.session, vector_db=self.vector_db, cfg = self.cfg, rag = self.rag, embedding_model = self.embedding_model, meter=self.meter)
-
+            # command = command_handler(self.session["mode"].capitalize())
+            # response = command.run(user_input=user_input, generator=self.generator, session=self.session, vector_db=self.vector_db, cfg = self.cfg, rag = self.rag, embedding_model = self.embedding_model, meter=self.meter)
+            
+            response = self.agent_chain(user_input)
+            print(response,"THE FULL RESPONSE", flush=True)
+            # print(response["output"],"OUTPUT", flush=True)
+            # print(response,"RESPONSE", flush=True)
+            response = response['intermediate_steps'][0][1]
         return response
 
 
