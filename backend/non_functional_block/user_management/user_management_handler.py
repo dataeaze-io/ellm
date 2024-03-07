@@ -1,6 +1,5 @@
 from backend.functional_blocks.state_db_manager import DZStateDBManager
 from datetime import datetime
-import json
 
 
 check_user_query = "SELECT user_id FROM cfg_users WHERE user_name = '{username}';"
@@ -95,8 +94,7 @@ class DZUserManagementHandler:
                                 'login_type': platform, 
                                 'datetime_field': str(time)}
 
-            print("user_details: ", user_details_dict)
-            return json.dumps(user_details_dict)
+            return user_details_dict
         else:
             print("user_details: None")
             return None
