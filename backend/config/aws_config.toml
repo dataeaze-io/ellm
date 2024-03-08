@@ -19,10 +19,9 @@ DB_FAISS_PATH = "../../bankereaze_data/faiss_index_12000"
 DOC_LINKS = "../../bankereaze_data/doc_links.json"
 GRAPH_METADATA_CSV_PATH = "../../bankereaze_data/graph_metadata.csv"
 SEBI_ALL_PDFS = "../../bankereaze_data/sebi_circulars/pdf"
-PDF_PATH = "../../bankereaze_data/pdf"
+PDF_PATH = "/home/ubuntu/bankereaze_data/pdf"
 TMP_SAVE_PATH = "../../bankereaze_data/tmp"
 DOCUMENTS_URL ="http://localhost:80/test"
-
 
 [RDBMS]
 RDBMS_NAME = 'postgresql'
@@ -51,7 +50,7 @@ VECTOR_STORE_API = "OpenSearchVectorSearch"
 ACCESS_ID = 'AKIATXE7IRNS2YTJULWD'
 REGION_NAME = 'us-west-2'
 RETRIEVE_NO_CHUNKS = 4
-INDEX_NAME = 'index'
+INDEX_NAME = 'rbi_index'
 OPENSEARCH_URL = 'https://3dg7u23s6x9z8y5ciu68.us-west-2.aoss.amazonaws.com'
 BULK_SIZE = 2000
 ENGINE = 'faiss'
@@ -60,8 +59,6 @@ ENGINE = 'faiss'
 GRAPH_DATABASE_API = "NeptuneDB"
 USERNAME = "username"
 URL = "db-neptune-2-instance-1.ckhe5g8r9kbo.ap-south-1.neptune.amazonaws.com"
-
-
 
 [TEMPLATES]
 CHAT_TEMPLATE = """Consider the context and chat history provided below to answer the question at the end.\n\nContext: {context}\n\nChat History: {chat_history}\n\nQuestion: {question}\nAnswer:"""
