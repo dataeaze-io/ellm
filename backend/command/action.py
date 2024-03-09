@@ -55,9 +55,19 @@ class Action(DZCommand):
 
             return self.response_jsonify((action_required,previous_deadline,new_deadline))
         except KeyError as e:
-            return jsonify({"asstresponse": f"KeyError: {e}"})
+            return jsonify(
+                    {
+                        "content_type": "DzTextUiComponent",
+                        "content":{"asstresponse": "No action items found"}
+                        }
+                        )
         except Exception as e:
-            return jsonify({"asstresponse": f"An error occurred: {e}"})
+            return jsonify(
+                    {
+                        "content_type": "DzTextUiComponent",
+                        "content":{"asstresponse": "No action items found"}
+                        }
+                        )
     
     def response_jsonify(self,assistant_response):
         """
@@ -70,12 +80,19 @@ class Action(DZCommand):
             JSON response: A JSON formatted response containing action, previous deadline, and new deadline information.
         """
         try:
-            a = jsonify(
-                {
+            a = jsonify({
+                "content_type": "DzActionUiComponent",
+                "content":{
                     "action": assistant_response[0],
                     "prevdeadline": assistant_response[1],
                     "newdeadline": assistant_response[2]
+                    }
                 })
             return a
         except Exception as e:
-            return jsonify({"asstresponse": f"An error occurred while formatting response: {e}"})
+            jsonify(
+                    {
+                        "content_type": "DzTextUiComponent",
+                        "content":{"asstresponse": "No action items found"}
+                        }
+                        )

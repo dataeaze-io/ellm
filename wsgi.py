@@ -2,8 +2,8 @@ from backend.domain.complieaze import DzComplieaze
 
 
 # config_file = "backend/config/settings.toml"
-# config_file = "backend/config/on_premise_config.toml"
-config_file = "backend/config/aws_config.toml"
+config_file = "backend/config/on_premise_config.toml"
+# config_file = "backend/config/aws_config.toml"
 # config_file = "complieaze/bankereaze/backend/config/on_premise_config.toml"
 
 # secret_config_file ='backend/config/.secrets.toml'
