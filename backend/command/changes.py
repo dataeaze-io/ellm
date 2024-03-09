@@ -80,12 +80,31 @@ class Changes(DZCommand):
                         result_json["referredDocuments"].append(change_documents)
                 result_json['circular'].append(current_document)
                 print("********************8", result_json, flush=True)
-                json.dumps(result_json)
-
-                return jsonify({"asstresponse": json.dumps(result_json)})
+                result = json.dumps(result_json)
+                print(result)
+            
+                return jsonify(
+                    {
+                        "content_type":"DzChangesUiComponent",
+                        "content": result}
+                    )
             else:
-                return jsonify({"asstresponse": "No changes mentioned"})
+                return jsonify(
+                    {
+                        "content_type": "DzTextUiComponent",
+                        "content":{"asstresponse": "No changes found"}
+                        }
+                        )
         except KeyError as e:
-            return jsonify({"error": f"KeyError: {e}"})
+            return jsonify(
+                    {
+                        "content_type": "DzTextUiComponent",
+                        "content":{"asstresponse": "No changes found"}
+                                                })
         except Exception as e:
-            return jsonify({"error": f"An error occurred: {e}"})
+            return jsonify(
+                    {
+                        "content_type": "DzTextUiComponent",
+                        "content":{"asstresponse": "No changes found"}
+                        }
+                        )

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, Component } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTrash } from '@fortawesome/free-solid-svg-icons';
 import MobileMenu from './MobileMenu';
@@ -113,55 +113,53 @@ const ChatUI = () => {
     setChatPlaceholder(newText.trim() === '' ? placeholderText : '');
   };
 
-  class DzUiComponent extends React.Component {
+  class DzUiComponent {
 
-  
     constructor() {
-      super();
       if (this.constructor === DzUiComponent) {
         throw new Error("Abstract classes can't be instantiated.");
       }
     }
-  
-    render(response) {
-      return response;
-      // throw new Error("Method 'render()' must be implemented.");
+
+    transform(response) {
+      throw new Error("Not implemented");
     }
-    
+
   }
-  
-   class DzGraphUiComponent extends DzUiComponent {
-    constructor(){
+
+  class DzChangesUiComponent extends DzUiComponent {
+    constructor() {
       super();
     }
-    async transform(response) {
-      const graphData_unparsed = await response.json();
-  
+    transform(response) {
+      const graphData_unparsed = response['content'];
+
       let botResponse = "";
       if (graphData_unparsed.asstresponse === "Error: No context provided.") {
-        botResponse = setBotResponse(graphData_unparsed.asstresponse);
+        botResponse = setBotResponse(graphData_unparsed);
       } else if (graphData_unparsed.asstresponse === "No changes mentioned") {
-        botResponse = setBotResponse(graphData_unparsed.asstresponse);
+        botResponse = setBotResponse(graphData_unparsed);
       } else {
         try {
-          const graphData = JSON.parse(graphData_unparsed.asstresponse);
+          const graphData = JSON.parse(graphData_unparsed);
           const graphComponent = <Graph jsonData={graphData} />;
           botResponse = setBotResponse(graphComponent, true);
         } catch (error) {
-          botResponse = setBotResponse("Error parsing graph data.");
+          botResponse = setBotResponse("Error parsing graph data due to");
+          console.log(error);
         }
       }
       setMessages((prevMessages) => [...prevMessages, botResponse]);
     }
   }
-  
-   class DzActionUiComponent extends DzUiComponent {
-    constructor(){
+
+  class DzActionUiComponent extends DzUiComponent {
+    constructor() {
       super();
     }
-    async transform(response) {
-      const actionCirculars = await response.json();
-  
+    transform(response) {
+      const actionCirculars = response['content'];
+
       const action_required = actionCirculars["action"];
       const previous_deadline = actionCirculars["prevdeadline"];
       const new_deadline = actionCirculars["newdeadline"];
@@ -183,7 +181,7 @@ const ChatUI = () => {
           </tbody>
         </table>
       );
-  
+
       let botResponse = {
         text: (
           <div>
@@ -196,58 +194,53 @@ const ChatUI = () => {
       setMessages((prevMessages) => [...prevMessages, botResponse]);
     }
   }
-  
-  // export class DzReferencesUiComponent extends DzUiComponent {
-  //   async transform(response) {
-  //     const graphData_unparsed = await response.json();
-  
-  //     let botResponse;
-  //     if (graphData_unparsed.asstresponse === "Error: No context provided.") {
-  //       botResponse = setBotResponse(graphData_unparsed.asstresponse);
-  //     } else if (graphData_unparsed.asstresponse === "No relationships for this document") {
-  //       botResponse = setBotResponse(graphData_unparsed.asstresponse);
-  //     } else {
-  //       try {
-  //         const graphData = JSON.parse(graphData_unparsed.asstresponse);
-  //         console.log("graphdata", graphData)
-  //         const graphComponent = <Graph jsonData={graphData} />;
-  //         console.log("graphComponent", graphComponent)
-  //         botResponse = setBotResponse(graphComponent, true);
-  //         console.log("botresponse", botResponse)
-  //         return botResponse;
-  //       } catch (error) {
-  //         console.log("Error in component")
-  //         console.log(error)
-  //         botResponse = setBotResponse("Error parsing graph data.");
-  //         return "";
-  //       }
-  //     }
-  //     // setMessages((prevMessages) => [...prevMessages, botResponse]);
-  //     // console.log(setMessages)
-  //   }
-  // }
-  
-   class DzReferencesUiComponent extends DzUiComponent {
-    constructor(){
+  class DzTextUiComponent extends DzUiComponent {
+    constructor() {
       super();
     }
-    async transform(response) {
+
+    transform(res) {
       try {
-        const graphData_unparsed = await response.json();
-  
+        const content = res['content'];
+        const asstResponse = content['asstresponse'];
+
+        let botResponse = {
+          text: (
+            <span>
+              <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
+            </span>
+          ),
+        };
+
+        setMessages((prevMessages) => [...prevMessages, botResponse]);
+      } catch (error) {
+        console.error("Error in transforming search UI component:", error);
+        return setBotResponse("Error: Failed to process response data.");
+      }
+    }
+  }
+  class DzReferencesUiComponent extends DzUiComponent {
+    constructor() {
+      super();
+    }
+    transform(response) {
+      try {
+        const graphData_unparsed = response['content'];
+        console.log(graphData_unparsed)
         let botResponse;
         if (graphData_unparsed.asstresponse === "Error: No context provided.") {
-          botResponse = setBotResponse(graphData_unparsed.asstresponse);
+          botResponse = setBotResponse(graphData_unparsed);
         } else if (graphData_unparsed.asstresponse === "No relationships for this document") {
-          botResponse = setBotResponse(graphData_unparsed.asstresponse);
+          botResponse = setBotResponse(graphData_unparsed);
         } else {
-          const graphData = JSON.parse(graphData_unparsed.asstresponse);
+          const graphData = JSON.parse(graphData_unparsed);
           console.log("graphdata", graphData)
           const graphComponent = <Graph jsonData={graphData} />;
           console.log("graphComponent", graphComponent)
           botResponse = setBotResponse(graphComponent, true);
           console.log("botresponse", botResponse)
         }
+        setMessages((prevMessages) => [...prevMessages, botResponse]);
         return botResponse;
       } catch (error) {
         console.log("Error in component")
@@ -256,308 +249,36 @@ const ChatUI = () => {
       }
     }
   }
-  
- 
-  
 
-  const handleSendMessage = async () => {
-    if (inputText.trim() !== '') {
-      const userMessage = { text: inputText, isUser: true };
+  class DzSearchUiComponent extends DzUiComponent {
+    constructor() {
+      super();
+    }
 
-      setMessages([...messages, userMessage]);
-      setInputText('');
-      const response = await fetch('/get_response', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ user_input: inputText }),
-      });
+    transform(res) {
+      try {
+        const assistantMessages = res;
+        console.log(assistantMessages)
+        const content = assistantMessages['content'];
+        console.log(content['asstresponse'])
+        console.log(content['pdf_link'])
 
-      if (inputText.includes('/compliance')) {
-        const ComplianceMessages = await response.json();
-        const circular_list = ComplianceMessages['circular_list'];
-        const date = ComplianceMessages['date_list'];
-        const title = ComplianceMessages['title_list'];
-        const deadline = ComplianceMessages['deadline_list'];
-        const status = ComplianceMessages['status_list'];
-        const recipients = ComplianceMessages['recipient_list'];
-        const sender = ComplianceMessages['sender_list'];
-
-        const circularTableData = circular_list.map((circular, index) => ({
-          id: index,
-          Circular: circular,
-          Date: date[index],
-          Title: title[index],
-          Deadline: deadline[index],
-          Status: status[index],
-          Recipients: recipients[index],
-          Sender: sender[index]
-        }));
-
-        const circularTable = (
-          <table className="compliance-table">
-            <thead>
-              <tr>
-                <th>Circular</th>
-                <th>Date</th>
-                <th>Title</th>
-                <th>Deadline</th>
-                <th>Status</th>
-                <th>Recipients</th>
-                <th>Sender</th>
-              </tr>
-            </thead>
-            <tbody>
-              {circularTableData.map((row, index) => (
-                <tr key={index}>
-                  <td>{row.Circular}</td>
-                  <td>{row.Date}</td>
-                  <td>{row.Title}</td>
-                  <td>{row.Deadline}</td>
-                  <td>{row.Status}</td>
-                  <td>{row.Recipients}</td>
-                  <td>{row.Sender}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        );
-        const CustomToolbar = () => {
-          return (
-            <div style={{ padding: "10px" }}>
-              <GridToolbarExport />
-            </div>
-          );
-        };
-
-        const CustomCell = (params) => (
-          <div className="compliance-dropdown">
-            <a href="#" onClick={(e) => {
-              handleCircularClick2(params.value);
-              handleCircularClick(e, params.value);
-            }}>
-              {params.value}
-            </a>
-            <div className="dropdown-content">
-              <a
-                href="#"
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleCircularClick(e, params.value);
-                  // const selectedOption = e.target.textContent;
-                  setInputText("/references");
-                }}
-              >
-                What are the documents referred?
-              </a>
-              <a
-                href="#"
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleCircularClick(e, params.value);
-                  // const selectedOption = e.target.textContent;
-                  setInputText("/changes");
-                }}
-              >
-                What are the documents changed?
-              </a>
-              {/* <a
-                        href="#"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          handleCircularClick(e, params.value);
-                          // const selectedOption = e.target.textContent;
-                          setInputText("/relevance");
-                        }}
-                      >
-                        Who is it addressed to?
-                      </a> */}
-              <a
-                href="#"
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleCircularClick(e, params.value);
-                  // const selectedOption = e.target.textContent;
-                  setInputText("/action");
-                }}
-              >
-                What are the main action item(s)?
-              </a>
-            </div>
-          </div>
-        );
-        let botResponse = {
-          text: (
-            <div>
-              <span>
-                Welcome to compliance mode. These are some commands you can use to control how I should assist you. <br />
-                These are the 10 latest circulars from SEBI. Choose one from the list or you can search for a particular document with the following options:<br />
-                After selecting a circular, you can perform any of the following actions: <br />
-                <ul>
-                  <li>/action -- What are the action items mentioned in the circular? What should be the action mitigation plan? </li>
-                  <li>/reference -- What all Circulars/Acts/Regulations are referred in this circular? </li>
-                  <li>/changes -- What are the new changes mentioned in this circular? </li>
-                </ul>
-              </span>
-              <br />
-              <span className="headClass">Circulars:</span>
-              <div style={{ height: 500, width: "100%" }}>
-                <DataGrid
-                  rows={circularTableData}
-                  columns={[
-                    {
-                      field: "id",
-                      headerName: "Sr.Number",
-                      width: 80,
-                      hide: true,
-                      height: 100,
-                    },
-                    {
-                      field: "Circular",
-                      headerName: "Circular",
-                      cellClassName: "circularStyle",
-                      renderCell: CustomCell,
-                      height: 100,
-                      flex: 1,
-                    },
-                    {
-                      field: "Date",
-                      headerName: "Date",
-                      width: 100,
-                      type: "date",
-                      height: 100,
-                      valueGetter: (params) => {
-                        const [day, month, year] = params.value.split("-");
-                        return new Date(year, month - 1, day);
-                      },
-                    },
-                    {
-                      field: "Title",
-                      headerName: "Title",
-                      flex: 1,
-                      height: 100,
-                    },
-                    {
-                      field: "Deadline",
-                      headerName: "Deadline",
-                      flex: 1,
-                      height: 100,
-                    },
-                    {
-                      field: "Status",
-                      headerName: "Status",
-                      height: 100,
-                      width: 80,
-                    },
-                    {
-                      field: "Recipients",
-                      headerName: "Recipients",
-                      flex: 1,
-                      height: 100
-                    },
-                    {
-                      field: "Sender",
-                      headerName: "Sender",
-                      flex: 1,
-                      height: 100,
-                    },
-                  ]}
-                  pageSize={20}
-                  pagination={true}
-                  rowsPerPageOptions={[20, 50, 100]}
-                  onRowClick={(params) => { }}
-                  components={{
-                    Toolbar: CustomToolbar,
-                  }}
-                />
-              </div>
-            </div>
-          ),
-          isTable: true,
-        };
-        setMessages((prevMessages) => [...prevMessages, botResponse]);
-      } else if (inputText.includes('/references')) {
-        let ReferenceUiComponent = new DzReferencesUiComponent();
-        let botResponse = await ReferenceUiComponent.transform(response);
-        // console.log(botResponse)
-        // const graphData_unparsed = await response.json();
-        // let botResponse;
-        // if (graphData_unparsed.asstresponse === "Error: No context provided.") {
-        //   botResponse = setBotResponse(graphData_unparsed.asstresponse);
-        // } else if (graphData_unparsed.asstresponse === "No relationships for this document") {
-        //   botResponse = setBotResponse(graphData_unparsed.asstresponse);
-        // } else {
-        //   const graphData = JSON.parse(graphData_unparsed.asstresponse);
-        //   const graphComponent = <Graph jsonData={graphData} />;
-        //   botResponse = setBotResponse(graphComponent, true);
+        // if (!content || !content['asstresponse'] || !content['pdf_link'] || !content['page_num'] || !content['distance']) {
+        //   return setBotResponse("Error: Incomplete response data.");
         // }
-        await setMessages((prevMessages) => [...prevMessages, botResponse]);
-        console.log(messages)
-      } else if (inputText.includes("/action")) {
-        const actionUiComponent = new DzActionUiComponent();
-        await actionUiComponent.transform(response);
-        // const actionCirculars = await response.json();
-        // const action_required = actionCirculars["action"];
-        // const previous_deadline = actionCirculars["prevdeadline"];
-        // const new_deadline = actionCirculars["newdeadline"];
-        // const actionTable = (
-        //   <table className="compliance-table">
-        //     <thead>
-        //       <tr>
-        //         <th>Action Required</th>
-        //         <th>Previous Deadline</th>
-        //         <th>New Deadline </th>
-        //       </tr>
-        //     </thead>
-        //     <tbody>
-        //       <tr>
-        //         <td>{action_required}</td>
-        //         <td>{previous_deadline}</td>
-        //         <td>{new_deadline}</td>
-        //       </tr>
-        //     </tbody>
-        //   </table>
-        // );
-        // let botResponse = {
-        //   text: (
-        //     <div>
-        //       <span>Action Tables:</span>
-        //       {actionTable}
-        //     </div>
-        //   ),
-        //   isTable: true,
-        // };
-        // await setMessages((prevMessages) => [...prevMessages, botResponse]);
-      } else if (inputText.includes('/changes')) {
-        const graphUiComponent = new DzGraphUiComponent
-        await graphUiComponent.transform(response);
-        // const graphData_unparsed = await response.json();
-        // let botResponse;
-        // if (graphData_unparsed.asstresponse === "Error: No context provided.") {
-        //   botResponse = setBotResponse(graphData_unparsed.asstresponse);
-        // } else if (graphData_unparsed.asstresponse === "No changes mentioned") {
-        //   botResponse = setBotResponse(graphData_unparsed.asstresponse);
-        // } else {
-        //   const graphData = JSON.parse(graphData_unparsed.asstresponse);
-        //   const graphComponent = <Graph jsonData={graphData} />;
-        //   botResponse = setBotResponse(graphComponent, true);
-        // }
-        // await setMessages((prevMessages) => [...prevMessages, botResponse]);
-      } else {
-        const assistantMessages = await response.json();
-        const pdfName = assistantMessages['pdf_name'];
-        const pdfLink = assistantMessages['pdf_link'];
-        const assistantResponse = assistantMessages['asstresponse'];
-        const pageNum = assistantMessages['page_num'];
-        const distance = assistantMessages['distance'];
+
+        const asstResponse = content['asstresponse'];
+        const pdfLinks = content['pdf_link'];
+        const pageNumbers = content['page_num'];
+        const distances = content['distance'];
+        const pdfNames = content['pdf_name'] || []; // Using empty array as default if pdf_name is not provided
 
         let botResponse = {
           text: (
             <span>
-              <div dangerouslySetInnerHTML={{ __html: assistantResponse }} />
+              <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
               <br />
-              {pdfLink ? (
+              {pdfLinks && pdfLinks.length > 0 && (
                 <div>
                   <table className="pdf-table">
                     <thead>
@@ -569,75 +290,291 @@ const ChatUI = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      <tr>
-                        <td>1</td>
-                        <td>
-                          <a
-                            href={pdfLink[0]}
-                            onClick={(e) => {
-                              openPdfInMinimizedWindow(e, pdfLink[0]);
-                            }}
-                          >
-                            {pdfName[0]}
-                          </a>
-                        </td>
-                        <td>{pageNum[0]}</td>
-                        <td>{distance[0]}</td>
-                      </tr>
-                      <tr>
-                        <td>2</td>
-                        <td>
-                          <a
-                            href={pdfLink[1]}
-                            onClick={(e) => {
-                              openPdfInMinimizedWindow(e, pdfLink[1]);
-                            }}
-                          >
-                            {pdfName[1]}
-                          </a>
-                        </td>
-                        <td>{pageNum[1]}</td>
-                        <td>{distance[1]}</td>
-                      </tr>
-                      <tr>
-                        <td>3</td>
-                        <td>
-                          <a
-                            href={pdfLink[2]}
-                            onClick={(e) => {
-                              openPdfInMinimizedWindow(e, pdfLink[2]);
-                            }}
-                          >
-                            {pdfName[2]}
-                          </a>
-                        </td>
-                        <td>{pageNum[2]}</td>
-                        <td>{distance[2]}</td>
-                      </tr>
-                      <tr>
-                        <td>4</td>
-                        <td>
-                          <a
-                            href={pdfLink[3]}
-                            onClick={(e) => {
-                              openPdfInMinimizedWindow(e, pdfLink[3]);
-                            }}
-                          >
-                            {pdfName[3]}
-                          </a>
-                        </td>
-                        <td>{pageNum[3]}</td>
-                        <td>{distance[3]}</td>
-                      </tr>
+                      {pdfLinks.map((pdfLink, index) => (
+                        <tr key={index}>
+                          <td>{index + 1}</td>
+                          <td>
+                            <a href={pdfLink} onClick={(e) => openPdfInMinimizedWindow(e, pdfLink)}>
+                              {pdfNames[index] || `PDF ${index + 1}`}
+                            </a>
+                          </td>
+                          <td>{pageNumbers[index]}</td>
+                          <td>{distances[index]}</td>
+                        </tr>
+                      ))}
                     </tbody>
                   </table>
                 </div>
-              ) : null}
+              )}
             </span>
-          )
+          ),
         };
+
         setMessages((prevMessages) => [...prevMessages, botResponse]);
+      } catch (error) {
+        console.error("Error in transforming search UI component:", error);
+        return setBotResponse("Error: Failed to process response data.");
       }
+    }
+  }
+
+
+  class DzTableUiComponent extends DzUiComponent {
+    constructor() {
+      super();
+    }
+    transform(response) {
+      const responseData = response;
+      const content = responseData['content'];
+      const circular_list = content['circular_list'];
+      const date = content['date_list'];
+      const title = content['title_list'];
+      const deadline = content['deadline_list'];
+      const status = content['status_list'];
+      const recipients = content['recipient_list'];
+      const sender = content['sender_list'];
+
+      const circularTableData = circular_list.map((circular, index) => ({
+        id: index,
+        Circular: circular,
+        Date: date[index],
+        Title: title[index],
+        Deadline: deadline[index],
+        Status: status[index],
+        Recipients: recipients[index],
+        Sender: sender[index]
+      }));
+
+      const circularTable = (
+        <table className="compliance-table">
+          <thead>
+            <tr>
+              <th>Circular</th>
+              <th>Date</th>
+              <th>Title</th>
+              <th>Deadline</th>
+              <th>Status</th>
+              <th>Recipients</th>
+              <th>Sender</th>
+            </tr>
+          </thead>
+          <tbody>
+            {circularTableData.map((row, index) => (
+              <tr key={index}>
+                <td>{row.Circular}</td>
+                <td>{row.Date}</td>
+                <td>{row.Title}</td>
+                <td>{row.Deadline}</td>
+                <td>{row.Status}</td>
+                <td>{row.Recipients}</td>
+                <td>{row.Sender}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      );
+      const CustomToolbar = () => {
+        return (
+          <div style={{ padding: "10px" }}>
+            <GridToolbarExport />
+          </div>
+        );
+      };
+
+      const CustomCell = (params) => (
+        <div className="compliance-dropdown">
+          <a href="#" onClick={(e) => {
+            handleCircularClick2(params.value);
+            handleCircularClick(e, params.value);
+          }}>
+            {params.value}
+          </a>
+          <div className="dropdown-content">
+            <a
+              href="#"
+              onClick={(e) => {
+                e.preventDefault();
+                handleCircularClick(e, params.value);
+                // const selectedOption = e.target.textContent;
+                setInputText("/references");
+              }}
+            >
+              What are the documents referred?
+            </a>
+            <a
+              href="#"
+              onClick={(e) => {
+                e.preventDefault();
+                handleCircularClick(e, params.value);
+                // const selectedOption = e.target.textContent;
+                setInputText("/changes");
+              }}
+            >
+              What are the documents changed?
+            </a>
+            {/* <a
+                        href="#"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          handleCircularClick(e, params.value);
+                          // const selectedOption = e.target.textContent;
+                          setInputText("/relevance");
+                        }}
+                      >
+                        Who is it addressed to?
+                      </a> */}
+            <a
+              href="#"
+              onClick={(e) => {
+                e.preventDefault();
+                handleCircularClick(e, params.value);
+                // const selectedOption = e.target.textContent;
+                setInputText("/action");
+              }}
+            >
+              What are the main action item(s)?
+            </a>
+          </div>
+        </div>
+      );
+      let botResponse = {
+        text: (
+          <div>
+            <span>
+              Welcome to compliance mode. These are some commands you can use to control how I should assist you. <br />
+              These are the 10 latest circulars from SEBI. Choose one from the list or you can search for a particular document with the following options:<br />
+              After selecting a circular, you can perform any of the following actions: <br />
+              <ul>
+                <li>/action -- What are the action items mentioned in the circular? What should be the action mitigation plan? </li>
+                <li>/reference -- What all Circulars/Acts/Regulations are referred in this circular? </li>
+                <li>/changes -- What are the new changes mentioned in this circular? </li>
+              </ul>
+            </span>
+            <br />
+            <span className="headClass">Circulars:</span>
+            <div style={{ height: 500, width: "100%" }}>
+              <DataGrid
+                rows={circularTableData}
+                columns={[
+                  {
+                    field: "id",
+                    headerName: "Sr.Number",
+                    width: 80,
+                    hide: true,
+                    height: 100,
+                  },
+                  {
+                    field: "Circular",
+                    headerName: "Circular",
+                    cellClassName: "circularStyle",
+                    renderCell: CustomCell,
+                    height: 100,
+                    flex: 1,
+                  },
+                  {
+                    field: "Date",
+                    headerName: "Date",
+                    width: 100,
+                    type: "date",
+                    height: 100,
+                    valueGetter: (params) => {
+                      const [day, month, year] = params.value.split("-");
+                      return new Date(year, month - 1, day);
+                    },
+                  },
+                  {
+                    field: "Title",
+                    headerName: "Title",
+                    flex: 1,
+                    height: 100,
+                  },
+                  {
+                    field: "Deadline",
+                    headerName: "Deadline",
+                    flex: 1,
+                    height: 100,
+                  },
+                  {
+                    field: "Status",
+                    headerName: "Status",
+                    height: 100,
+                    width: 80,
+                  },
+                  {
+                    field: "Recipients",
+                    headerName: "Recipients",
+                    flex: 1,
+                    height: 100
+                  },
+                  {
+                    field: "Sender",
+                    headerName: "Sender",
+                    flex: 1,
+                    height: 100,
+                  },
+                ]}
+                pageSize={20}
+                pagination={true}
+                rowsPerPageOptions={[20, 50, 100]}
+                onRowClick={(params) => { }}
+                components={{
+                  Toolbar: CustomToolbar,
+                }}
+              />
+            </div>
+          </div>
+        ),
+        isTable: true,
+      };
+      setMessages((prevMessages) => [...prevMessages, botResponse]);
+    }
+  }
+
+  const handleSendMessage = async () => {
+    if (inputText.trim() !== '') {
+      const userMessage = { text: inputText, isUser: true };
+      setMessages([...messages, userMessage]);
+      setInputText('');
+
+      const response = await fetch('/get_response', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ user_input: inputText }),
+      });
+
+      const Response_body = await response.clone().json()
+      const content = Response_body['content']
+      const content_type = Response_body['content_type']
+
+      console.log(content_type)
+      Component = UIComponentFactory(content_type);
+      console.log(Component)
+      Component.transform(Response_body);
+    }
+  };
+
+  function UIComponentFactory(content_type) {
+    switch (content_type) {
+      case "DzTableUiComponent":
+        return new DzTableUiComponent();
+        break;
+      case "DzReferencesUiComponent":
+        return new DzReferencesUiComponent();
+        break;
+      case "DzActionUiComponent":
+        return new DzActionUiComponent();
+        break;
+      case "DzChangesUiComponent":
+        return new DzChangesUiComponent();
+        break;
+      case "DzTextUiComponent":
+        return new DzTextUiComponent();
+        break;
+      default:
+        return new DzSearchUiComponent();
+        break;
     }
   };
 
@@ -2067,5 +2004,7 @@ const ChatUI = () => {
     </div>
   );
 };
+
+
 
 export default ChatUI;
