@@ -55,9 +55,17 @@ class Compliance(DZCommand):
             response = self.response_jsonify((circular_list, date_list, title_list, deadline_list, status_list, recipient_list, sender_list))
             return response
         except KeyError as e:
-            return jsonify({"error": f"KeyError: {e}"})
+            return jsonify({
+                "content_type":"DzTextUiComponent",
+                "content":{
+                        "asstreponse": "No compliance circulars found",
+                        }})
         except Exception as e:
-            return jsonify({"error": f"An error occurred: {e}"})
+            return jsonify({
+                "content_type":"DzTextUiComponent",
+                "content":{
+                        "asstreponse": "No compliance circulars found",
+                        }})
     
     def response_jsonify(self, assistant_response):
         """
@@ -70,17 +78,22 @@ class Compliance(DZCommand):
             JSON response: A JSON formatted response containing compliance data.
         """
         try:
-            a = jsonify(
-                        {
-                            "circular_list" : assistant_response[0],
-                            "date_list" : assistant_response[1],
-                            "title_list" : assistant_response[2], 
-                            "deadline_list" : assistant_response[3],
-                            "status_list" : assistant_response[4],
-                            "recipient_list": assistant_response[5],
-                            "sender_list" : assistant_response[6]
-                        }
-                    )
+            a = jsonify({
+                "content_type": "DzTableUiComponent",
+                "content":{
+                    "circular_list" : assistant_response[0],
+                    "date_list" : assistant_response[1],
+                    "title_list" : assistant_response[2], 
+                    "deadline_list" : assistant_response[3],
+                    "status_list" : assistant_response[4],
+                    "recipient_list": assistant_response[5],
+                    "sender_list" : assistant_response[6]
+                    }
+                    })
             return a
         except Exception as e:
-            return jsonify({"error": f"An error occurred while formatting response: {e}"})
+            return jsonify({
+                "content_type":"DzTextUiComponent",
+                "content":{
+                        "asstresponse": "No compliance circulars found",
+                        }})

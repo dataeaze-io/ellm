@@ -89,10 +89,29 @@ class References(DZCommand):
                         }
                         result_json["referredDocuments"].append(referred_document)
                 result_json['circular'].append(current_document)
-                return jsonify({"asstresponse": json.dumps(result_json)})
+                return jsonify(
+                    {
+                        "content_type":"DzReferencesUiComponent",
+                        "content": json.dumps(result_json)}
+                    )
             else:
-                return jsonify({"asstresponse": "No relationships for this document"})
+                return jsonify(
+                    {
+                        "content_type": "DzTextUiComponent",
+                        "content":{"asstresponse": "No relationships for this document"}
+                        }
+                        )
         except KeyError as e:
-            return jsonify({"error": f"KeyError: {e}"})
+            return jsonify(
+                    {
+                        "content_type": "DzTextUiComponent",
+                        "content":{"asstresponse": "No relationships for this document"}
+                        }
+                        )
         except Exception as e:
-            return jsonify({"error": f"An error occurred: {e}"})
+            return jsonify(
+                    {
+                        "content_type": "DzTextUiComponent",
+                        "content":{"asstresponse": "No relationships for this document"}
+                        }
+                        )

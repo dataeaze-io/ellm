@@ -58,9 +58,17 @@ class Search(DZCommand):
             assistant_response=self.response_jsonify([response,citation[1],citation[2],citation[3],citation[4]])
             return(assistant_response)
         except KeyError as e:
-            return jsonify({"error": f"KeyError: {e}"})
+            return jsonify({
+                "content_type":"DzTextUiComponent",
+                "content":{
+                        "asstresponse": "No search results found",
+                        }})
         except Exception as e:
-            return jsonify({"error": f"An error occurred: {e}"})
+            return jsonify({
+                "content_type":"DzTextUiComponent",
+                "content":{
+                        "asstresponse": "No search results found",
+                        }})
             
     
     def response_jsonify(self, assistant_response):
@@ -75,15 +83,21 @@ class Search(DZCommand):
         """
         try:
             response = jsonify({
+                "content_type":"DzSearchUiComponent",
+                "content":{
                         "asstresponse": assistant_response[0],
                         "pdf_link": assistant_response[2],
                         "pdf_name": assistant_response[4],
                         "page_num": assistant_response[3],
                         "distance": assistant_response[1],
-                        })
+                        }})
             return response
         except Exception as e:
-            return jsonify({"error": f"An error occurred while formatting response: {e}"})
+            return jsonify({
+                "content_type":"DzTextUiComponent",
+                "content":{
+                        "asstresponse": "No search results found",
+                        }})
     
     
     def get_citation(self, docs,cfg, text_db):
