@@ -1,7 +1,18 @@
+from abc import ABCMeta
 from backend.core.command import DZCommand
+from backend.core.application import DZApplication
+from dynaconf import Dynaconf
 from flask import jsonify
 import json
 from typing import Optional
+from flask import request
+import pandas as pd
+import os
+import pdfplumber
+from langchain.prompts.prompt import PromptTemplate
+from copy import deepcopy
+from pprint import pprint
+
 
 class Changes(DZCommand):
     """
@@ -108,3 +119,168 @@ class Changes(DZCommand):
                         "content":{"asstresponse": "No changes found"}
                         }
                         )
+        
+    def __init__(self, cfg: Dynaconf, app: DZApplication, *args, **kwargs) -> None:
+        """
+        Initializes a new instance of the Changes class.
+
+        Parameters:
+        - cfg (Dynaconf): The configuration object.
+        - app (DZApplication): The application object.
+        - *args: Variable length argument list.
+        - **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+        None
+        """
+        self.cfg = cfg
+        self.app = app
+        super().__init__(cfg, app, *args, **kwargs)
+        self.graph_db = self.app.chat_bot.graph_db
+        self.graph_driver = self.graph_db.driver
+        self.register_routes()
+
+
+    def register_routes(self):
+        """
+        Registers routes for the command.
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        self.app.add_url_rule(
+            "/explanation",
+            endpoint="explanation",
+            view_func=self.explanation,
+            methods=["POST"]
+        )
+
+    def explanation(self):
+        """
+        Handles the explanation route.
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        # Add your implementation here
+        circ1_text = " "
+        circ2_text = " "
+        data = request.json
+        start_node = data.get('startNode')
+        end_node = data.get('endNode')
+        print(start_node, end_node)
+        explain_query = f"""
+        match (c:Circulars {{normalized_name:"{start_node}"}})-[r:makes_changes_to]-> (c2:Circulars {{normalized_name: "{end_node}"}})
+        return r.explanation_final as Explanation
+    """
+        try:
+            data = None
+            with self.graph_driver.session() as neo_session:
+                # result = self.graph_driver.run(explain_query)
+                result = neo_session.execute_query(explain_query)
+                data = deepcopy(result.data())
+
+            if data is None:
+                return jsonify("The changed document is not accessible")
+
+            if data[0]['Explanation']:  # graph database lookup
+                print(data[0]['Explanation'])
+                return jsonify(data[0]['Explanation'])
+            else:
+                path_csv = pd.read_csv(self.cfg['DATA']['GRAPH_METADATA_CSV_PATH'])
+                sebi_all_pdfs = self.cfg['DATA']['SEBI_ALL_PDFS']
+                file1_name = path_csv.loc[path_csv['Circular number'] == start_node, 'File Name'].values[0]
+                file2_name = path_csv.loc[path_csv['Circular number'] == end_node, 'File Name'].values[0]
+                circ1_path = os.path.join(sebi_all_pdfs, file1_name)
+                circ2_path = os.path.join(sebi_all_pdfs, file2_name)
+                # if os.path.exists(circ1_path) and os.path.exists(circ2_path):
+                circ1_text = self._read_pdf_file(circ1_path)
+                circ2_text = self._read_pdf_file(circ2_path)
+                prompt = PromptTemplate(template=self.cfg["TEMPLATES"]["EXPLANATION_PROMPT"],
+                                        input_variables=["circular1","circular2"])
+                
+                # explanation_chain = LLMChain(llm=llm, prompt=prompt)
+                # explanation_result = explanation_chain.run(circular1 = circ1_text, circular2 = circ2_text)
+                # if cfg.MODEL_PATH == "gpt-4-1106-preview":
+                #     explanation_result = self._extract_html(explanation_result)
+
+                prompt_str = prompt.format(circular1=circ1_text, circular2=circ2_text)
+                explanation_result = self.app.chat_bot.generator.generate_response(prompt_str)
+
+                if explanation_result == "The was an error extracting the text":
+                    return jsonify("We encountered an error, please try again.")
+                
+                # memoisation 
+                update_query = f"""MATCH (c:Circulars {{normalized_name:"{start_node}"}})-[r:makes_changes_to]->(c2:Circulars {{normalized_name: "{end_node}"}})
+                SET r.explanation_final = "{explanation_result}"
+                """
+                
+                with self.graph_driver.session() as neo_session:
+                    # self.graph_driver.run(update_query)
+                    neo_session.run(update_query)
+                
+                return jsonify(explanation_result)
+
+        except Exception as e:
+            print(e)
+            return jsonify("The changed document is not accessible")
+
+    def _read_pdf_file(self, file_name):
+            """
+            Reads the text content from a PDF file.
+
+            Args:
+                file_name (str): The path to the PDF file.
+
+            Returns:
+                str: The extracted text content from the PDF file.
+            """
+            text = ""
+            with pdfplumber.open(file_name) as pdf:
+                print(pdf.pages)
+                for page in pdf.pages:
+                    page_text = page.extract_text()
+                    text += page_text
+            return text
+
+
+    def _extract_html(self, output: str):
+        """
+        Extracts HTML content from a given output string.
+
+        Args:
+            output (str): The output string to extract HTML content from.
+
+        Returns:
+            str: The extracted HTML content, or an error message if extraction fails.
+        """
+        start_marker = '```html'
+        end_marker = '```'
+        start_index = output.lower().find(start_marker)
+        if start_index != -1:
+            # Adjust the start_index to exclude '```json'
+            start_index += len(start_marker)
+            
+            # Extract the content from '```json' onwards
+            content_after_start = output[start_index:]
+            
+            # Find the end of the code block
+            end_index = content_after_start.find(end_marker)
+            if end_index != -1:
+                # Extract the content within the code block
+                result_text = content_after_start[:end_index].strip()
+                result_text = result_text.replace('"', '\\"')
+            else:
+                print(output)
+                result_text = "There was an error extracting the text"
+        else:
+            print(output)
+            result_text = "There was an error extracting the text"
+
+        return result_text

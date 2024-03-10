@@ -1,7 +1,10 @@
-from flask import Flask, request, session, jsonify, send_file
+from backend.core.application import DZApplication
+from flask import request, session, jsonify, send_file
 from flask_session import Session
 from werkzeug.middleware.proxy_fix import ProxyFix
 from dynaconf import Dynaconf
+from flask import Flask
+import os
 
 #-------------------Flask import
 from backend.authentication.core.handler import authentication_handler
@@ -11,12 +14,16 @@ from backend.non_functional_block.user_management.user_management import DZUserM
 from backend.non_functional_block.metering.llm_metering import DZLLMMeteringManager
 from backend.non_functional_block.audit.llm_audit_manager import DZLLMAuditManager
 from backend.non_functional_block.Usage_limit_controller.usage_limit_controller import DZUsageLimitController
+# import pdb
 
-class DzComplieaze(Flask):
+class DzComplieaze(DZApplication, Flask):
     """Custom Flask application class for DZComplieaze."""
 
 
-    def __init__(self, import_name, config_file, secret_config_file, *args, **kwargs) -> None:
+    def __init__(self, import_name, config_file, secret_config_file,
+                static_folder="frontend/build",
+                static_url_path="/",
+                **kwargs) -> None:
         """
         Initialize the DZComplieazeApp.
 
@@ -26,11 +33,25 @@ class DzComplieaze(Flask):
         Returns:
             None
         """
+        # self.check_app_config(config_file=config_file, 
+        #                       secret_config_file=secret_config_file)
         self.cfg = Dynaconf(settings_files=[config_file,secret_config_file])
-        super().__init__(import_name, *args, **kwargs)
+        self.import_name = import_name
+        self.config_file = config_file
+        self.secret_config_file = secret_config_file
+        DZApplication.__init__(self,
+                              import_name=import_name,
+                              config_file=config_file,
+                              secret_config_file=secret_config_file,
+                              static_folder=static_folder,
+                              static_url_path=static_url_path,
+                              **kwargs)
+        Flask.__init__(self, import_name=import_name, static_folder=static_folder, static_url_path=static_url_path, **kwargs)
         self.app_configuration()
         self.meter = DZLLMMeteringManager(cfg=self.cfg, app=self, session=session)
+        # print("After meter => ", self.meter, flush=True)
         self.chat_bot = DZChatBot(config=self.cfg, session=session, app_instance=self, meter=self.meter)
+        # print("After chatbot => ", self.chat_bot, flush=True)
         self.audit = DZLLMAuditManager(cfg=self.cfg)
         self.user_management = DZUserManagement(cfg=self.cfg, app=self, session=session)
         self.authorize = authentication_handler(cfg=self.cfg, app=self, audit = self.audit, user_management=self.user_management, session=session)
@@ -124,3 +145,42 @@ class DzComplieaze(Flask):
             Output of the run method.
         """
         return self.run()
+
+    def check_app_config(self,
+        config_file: str,
+        secret_config_file: str,
+        static_folder: str = "frontend/build",
+    ):
+        """
+        Check if app config files are present.
+
+        Args:
+            app_name (str): The name of the application.
+            config_file (str): The path to the configuration file.
+            secret_config_file (str): The path to the secret configuration file.
+            static_folder (str, optional): The path to the static folder. Defaults to "frontend/build".
+
+        Raises:
+            FileNotFoundError: If any of the required files or folders are not found.
+
+        """
+        if (
+            os.path.exists(config_file)
+            and os.path.exists(secret_config_file)
+            and os.path.isfile(config_file)
+            and os.path.isfile(secret_config_file)
+            and os.path.getsize(config_file) > 0
+            and os.path.getsize(secret_config_file) > 0
+            and os.path.exists(static_folder)
+            and os.path.isdir(static_folder)
+            and os.path.exists(os.path.join(static_folder, "index.html"))
+        ):
+            
+            pass
+        else:
+            print("Please check the config files", flush=True)
+            print("Config file: ", config_file, flush=True)
+            print("Secret config file: ", secret_config_file, flush=True)
+            print("Static folder: ", static_folder, flush=True)
+            raise FileNotFoundError("Config file not found.")
+3

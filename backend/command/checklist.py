@@ -1,6 +1,8 @@
 # from utils.prompt import CHECKLIST_TEMPLATE
 from flask import jsonify
 from backend.core.command import DZCommand
+from backend.core.application import DZApplication
+from dynaconf import Dynaconf
 
 
 class Checklist(DZCommand):
@@ -48,3 +50,19 @@ class Checklist(DZCommand):
         a = jsonify({"asstresponse": res})
         return a
         
+    def __init__(self, cfg: Dynaconf, app: DZApplication, *args, **kwargs) -> None:
+        """
+        Initializes a new instance of the Changes class.
+
+        Parameters:
+        - cfg (Dynaconf): The configuration object.
+        - app (DZApplication): The application object.
+        - *args: Variable length argument list.
+        - **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+        None
+        """
+        self.cfg = cfg
+        self.app = app
+        super().__init__(cfg, app, *args, **kwargs)

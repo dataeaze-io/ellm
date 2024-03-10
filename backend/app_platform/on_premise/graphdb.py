@@ -14,5 +14,14 @@ class DzNeo4jGraph(AbstractGraphDB,Neo4jGraph):
         super().__init__(url=url,username=username,password=password)
  
     def run_query(self,query):
-        return self.query(query)
+        try:
+            # print("GraphDB Query: ", query, flush=True)
+            res = self.query(query)
+            # print("GraphDB Response: ", res, flush=True)
+            # print("GraphDB Response Type: ", type(res), flush=True)
+
+            return res
+        except Exception as e:
+            print("GraphDB Error: ", e)
+        
             

@@ -1,6 +1,8 @@
 from backend.core.command import DZCommand
 import pandas as pd
 from flask import jsonify
+from backend.core.application import DZApplication
+from dynaconf import Dynaconf
 
 class Compliance(DZCommand):
     """
@@ -97,3 +99,20 @@ class Compliance(DZCommand):
                 "content":{
                         "asstresponse": "No compliance circulars found",
                         }})
+
+    def __init__(self, cfg: Dynaconf, app: DZApplication, *args, **kwargs) -> None:
+        """
+        Initializes a new instance of the Changes class.
+
+        Parameters:
+        - cfg (Dynaconf): The configuration object.
+        - app (DZApplication): The application object.
+        - *args: Variable length argument list.
+        - **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+        None
+        """
+        self.cfg = cfg
+        self.app = app
+        super().__init__(cfg, app, *args, **kwargs)

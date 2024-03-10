@@ -20,16 +20,19 @@ class ChangesInsightTool(BaseTool):
   name = "changes_insight"
   description = "Provides information about changes in circulars"
   args_schema: Type[GetCircularnumber] = GetCircularnumber
+  app: Any = Field(None)
   graph_db: Any = Field(None)
   tsession: Any = Field(None)
+  
 
   
-  def __init__(self, graph_db, tsession, **kwargs):
-    super(ChangesInsightTool, self).__init__(graph_db=graph_db, tsession=tsession, **kwargs)
+  def __init__(self, app, graph_db, tsession, **kwargs):
+    super(ChangesInsightTool, self).__init__(app=app, graph_db=graph_db, tsession=tsession, **kwargs)
 
   def _run(self, circular_number: Optional[str] = None, run_manager: Optional[CallbackManagerForToolRun] = None):
     object_name = circular_number or "No circular number"
-    changes_instance = changes.Changes()
+    # changes_instance = changes.Changes()
+    changes_instance = self.app.commands["changes"]
     data = changes_instance.run(context_document=object_name, session=self.tsession, graph_db=self.graph_db)
     return data
 
@@ -41,16 +44,18 @@ class ReferenceInsightTool(BaseTool):
   description = "Provides information about the references made by a circular"
 
   args_schema: Type[GetCircularnumber] = GetCircularnumber
+  app: Any = Field(None)
   graph_db: Any = Field(None)
   tsession: Any = Field(None)
 
   
-  def __init__(self, graph_db, tsession, **kwargs):
-    super(ReferenceInsightTool, self).__init__(graph_db=graph_db, tsession=tsession, **kwargs)
+  def __init__(self, app, graph_db, tsession, **kwargs):
+    super(ReferenceInsightTool, self).__init__(app=app, graph_db=graph_db, tsession=tsession, **kwargs)
 
   def _run(self, circular_number: Optional[str] = None, run_manager: Optional[CallbackManagerForToolRun] = None):
     object_name = circular_number or "No circular number"
-    reference_instance = references.References()
+    # reference_instance = references.References()
+    reference_instance = self.app.commands["references"]
     data = reference_instance.run(context_document=object_name, session=self.tsession, graph_db=self.graph_db)
     return data
 
@@ -60,6 +65,7 @@ class SearchInsightTool(BaseTool):
   name = "search_insight"
   description = "USe this tool when the user asks a general query"
   args_schema: Type[Getqueryschema] = Getqueryschema
+  app: Any = Field(None)
   tsession: Any = Field(None)
   rag: Any = Field(None)
   cfg: Any = Field(None)
@@ -68,11 +74,12 @@ class SearchInsightTool(BaseTool):
   vector_db: Any = Field(None)
   embedding_model: Any = Field(None)
 
-  def __init__(self, generator, tsession, vector_db, rag, cfg, embedding_model, meter, **kwargs):
-    super(SearchInsightTool, self).__init__(generator=generator, tsession=tsession, vector_db=vector_db, rag=rag, cfg=cfg, embedding_model=embedding_model, meter=meter, **kwargs)
+  def __init__(self, app, generator, tsession, vector_db, rag, cfg, embedding_model, meter, **kwargs):
+    super(SearchInsightTool, self).__init__(app=app, generator=generator, tsession=tsession, vector_db=vector_db, rag=rag, cfg=cfg, embedding_model=embedding_model, meter=meter, **kwargs)
 
   def _run(self, user_query: Optional[str] = None, run_manager: Optional[CallbackManagerForToolRun] = None):
     user_input = user_query or "No circular number"
-    search_instance = search.Search()
+    # search_instance = search.Search()
+    search_instance = self.app.commands["search"]
     data = search_instance.run(user_input=user_input, generator=self.generator, session=self.tsession, vector_db=self.vector_db, rag = self.rag, cfg=self.cfg, embedding_model = self.embedding_model, meter=self.meter)
     return data
