@@ -73,13 +73,14 @@ class SearchInsightTool(BaseTool):
   generator: Any = Field(None)
   vector_db: Any = Field(None)
   embedding_model: Any = Field(None)
+  text_db: Any = Field(None)
 
-  def __init__(self, app, generator, tsession, vector_db, rag, cfg, embedding_model, meter, **kwargs):
-    super(SearchInsightTool, self).__init__(app=app, generator=generator, tsession=tsession, vector_db=vector_db, rag=rag, cfg=cfg, embedding_model=embedding_model, meter=meter, **kwargs)
+  def __init__(self, app, generator, tsession, vector_db, rag, cfg, embedding_model, meter, text_db, **kwargs):
+    super(SearchInsightTool, self).__init__(app=app, generator=generator, tsession=tsession, vector_db=vector_db, rag=rag, cfg=cfg, embedding_model=embedding_model, meter=meter, text_db = text_db, **kwargs)
 
   def _run(self, user_query: Optional[str] = None, run_manager: Optional[CallbackManagerForToolRun] = None):
     user_input = user_query or "No circular number"
     # search_instance = search.Search()
-    search_instance = self.app.commands["search"]
-    data = search_instance.run(user_input=user_input, generator=self.generator, session=self.tsession, vector_db=self.vector_db, rag = self.rag, cfg=self.cfg, embedding_model = self.embedding_model, meter=self.meter)
+    search_instance = self.app.chat_bot.commands['search']
+    data = search_instance.run(user_input=user_input, generator=self.generator, session=self.tsession, vector_db=self.vector_db, rag = self.rag, cfg=self.cfg, embedding_model = self.embedding_model, meter=self.meter, text_db = self.text_db)
     return data
