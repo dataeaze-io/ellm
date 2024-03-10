@@ -55,7 +55,7 @@ class ReferenceInsightTool(BaseTool):
   def _run(self, circular_number: Optional[str] = None, run_manager: Optional[CallbackManagerForToolRun] = None):
     object_name = circular_number or "No circular number"
     # reference_instance = references.References()
-    reference_instance = self.app.commands["references"]
+    reference_instance = self.app.chat_bot.commands["references"]
     data = reference_instance.run(context_document=object_name, session=self.tsession, graph_db=self.graph_db)
     return data
 
