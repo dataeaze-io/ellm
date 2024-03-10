@@ -46,7 +46,11 @@ class Search(DZCommand):
 
             if question == '/search':
                 session['mode'] = 'search'
-                response = jsonify({"asstresponse": 'You are in Search mode.'})
+                response = jsonify({
+                "content_type":"DzTextUiComponent",
+                "content":{
+                        "asstresponse": "Now you are in search mode",
+                        }})
                 return response
 
             retrieve_no_chunks = cfg['VECTOR']['RETRIEVE_NO_CHUNKS']
@@ -55,19 +59,19 @@ class Search(DZCommand):
             meter(question, response, username)
             session['history'] = [(question, response)]
 
-            citation = self.get_citation(docs,cfg=cfg, text_db= text_db)
+            citation = self.get_citation(docs,cfg = cfg, text_db = text_db)
             print(session["history"], flush=True)
             assistant_response=self.response_jsonify([response,citation[1],citation[2],citation[3],citation[4]])
             return(assistant_response)
         except KeyError as e:
-            # print(e)
+            print(f"key error in search command: {e}")
             return jsonify({
                 "content_type":"DzTextUiComponent",
                 "content":{
                         "asstresponse": "No search results found",
                         }})
         except Exception as e:
-            # print(e)
+            print(f"2nd exception in search command: {e}")
             return jsonify({
                 "content_type":"DzTextUiComponent",
                 "content":{
@@ -97,7 +101,7 @@ class Search(DZCommand):
                         }})
             return response
         except Exception as e:
-            # print(e)
+            print(f"3rd excepttion in search command: {e}")
             return jsonify({
                 "content_type":"DzTextUiComponent",
                 "content":{
@@ -129,7 +133,7 @@ class Search(DZCommand):
             context = ""
             return(context, distance, pdf_url,page_nums, doc_names)
         except Exception as e:
-            print(e)
+            print(f"4th exception in search command: {e}")
             return ("", [], [], [], [])
 
 

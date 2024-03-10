@@ -45,7 +45,7 @@ class DZChatBot:
         self.metadata_df = pd.read_csv(self.cfg['DATA']['GRAPH_METADATA_CSV_PATH'])
         self.tools = [ChangesInsightTool(app=self.app, tsession=self.session, graph_db=self.graph_db),
                       ReferenceInsightTool(app=self.app, tsession=self.session, graph_db=self.graph_db),
-                      SearchInsightTool(app=self.app, generator=self.generator, tsession=self.session, vector_db=self.vector_db, rag=self.rag, cfg=self.cfg, embedding_model=self.embedding_model, meter=self.meter)]
+                      SearchInsightTool(app=self.app, generator=self.generator, tsession=self.session, vector_db=self.vector_db, rag=self.rag, cfg=self.cfg, embedding_model=self.embedding_model, meter=self.meter, text_db = self.text_db)]
         self.agent_chain = initialize_agent(self.tools,
                                self.llm,
                                agent=AgentType.ZERO_SHOT_REACT_DESCRIPTION,
@@ -99,8 +99,19 @@ class DZChatBot:
         if user_input[0] == '/':
             command = self.commands.get(user_input[1:].lower())
             # metadata_df = pd.read_csv(self.cfg['DATA']['GRAPH_METADATA_CSV_PATH'])
-            # response = command.run(user_input=user_input, generator=self.generator, session=self.session, vector_db=self.vector_db, cfg = self.cfg, rag = self.rag, graph_db = self.graph_db, metadata_df = metadata_df,meter=self.meter, text_db = self.text_db)
-            response = command.run(user_input=user_input, generator=self.generator, session=self.session, vector_db=self.vector_db, cfg = self.cfg, rag = self.rag, graph_db = self.graph_db, metadata_df = self.metadata_df,meter=self.meter)
+            response = command.run(
+                user_input=user_input, 
+                generator=self.generator,
+                session=self.session,
+                vector_db=self.vector_db, 
+                cfg = self.cfg, 
+                rag = self.rag, 
+                graph_db = self.graph_db, 
+                metadata_df = self.metadata_df,
+                meter=self.meter, 
+                text_db = self.text_db
+                )
+            # response = command.run(user_input=user_input, generator=self.generator, session=self.session, vector_db=self.vector_db, cfg = self.cfg, rag = self.rag, graph_db = self.graph_db, metadata_df = self.metadata_df,meter=self.meter)
         elif user_input[0] == "@":
             text = self.get_topic_response(user_input=user_input)
             response = jsonify({"asstresponse": text})
