@@ -50,7 +50,7 @@ VECTOR_STORE_API = "OpenSearchVectorSearch"
 ACCESS_ID = 'AKIATXE7IRNS2YTJULWD'
 REGION_NAME = 'us-west-2'
 RETRIEVE_NO_CHUNKS = 4
-INDEX_NAME = 'rbi_index'
+INDEX_NAME = 'rbi_index1'
 OPENSEARCH_URL = 'https://3dg7u23s6x9z8y5ciu68.us-west-2.aoss.amazonaws.com'
 BULK_SIZE = 2000
 ENGINE = 'faiss'
@@ -100,4 +100,16 @@ Following are the topics which you can type to enter into a refined search mode.
 
 """
 
+EXPLANATION_PROMPT = """
+## Instructions
+From the circulars below, explain the changes Circular 1 makes to Circular 2 in bullet points. Do not talk about the changes made to other circulars. Mention the Circulars by their actual name (Circular number) when talking about them instead of Circular 1 and Circular 2. Please give the output in html format.
 
+## Circular 1:
+
+{circular1}
+
+## Circular 2:
+
+{circular2}
+
+"""
