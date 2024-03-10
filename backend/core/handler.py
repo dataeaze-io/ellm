@@ -36,10 +36,11 @@ def relationaldb_handler(config):
     textdb = textdb_class(text_database_link)
     return textdb 
 
-def command_handler(mode):
+def command_handler(mode, config, app):
     mode = str(mode)
     full_import_path = f"backend.command.{mode.lower()}"
-    command_class = getattr(importlib.import_module(full_import_path), mode)
-    command = command_class()
+    command_class = getattr(importlib.import_module(full_import_path),
+                            mode.capitalize())
+    command = command_class(cfg=config, app=app)
     return command
 

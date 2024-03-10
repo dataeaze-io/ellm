@@ -1,4 +1,7 @@
 from abc import ABC, abstractmethod
+from dynaconf import Dynaconf
+from backend.core.application import DZApplication
+
 
 class DZCommand(ABC):
     """
@@ -27,3 +30,7 @@ class DZCommand(ABC):
             Any: The result of the command execution, can vary based on the implementation.
         """
         # pass
+
+    @abstractmethod
+    def __init__(self, cfg: Dynaconf, app: DZApplication, *args, **kwargs) -> None:
+       pass

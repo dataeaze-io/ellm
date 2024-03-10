@@ -1,7 +1,9 @@
 from backend.core.command import DZCommand
 from flask import jsonify
 import json
-from typing import Optional 
+from typing import Optional
+from backend.core.application import DZApplication
+from dynaconf import Dynaconf
 
 class References(DZCommand):
     """
@@ -98,20 +100,38 @@ class References(DZCommand):
                 return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
-                        "content":{"asstresponse": "No relationships for this document"}
+                        "content":{"asstresponse": "No relationships for this document [1]"}
                         }
                         )
         except KeyError as e:
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
-                        "content":{"asstresponse": "No relationships for this document"}
+                        "content":{"asstresponse": "No relationships for this document [2]"}
                         }
                         )
         except Exception as e:
+            # print(e, flush=True)
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
-                        "content":{"asstresponse": "No relationships for this document"}
+                        "content":{"asstresponse": "No relationships for this document [3]"}
                         }
                         )
+
+    def __init__(self, cfg: Dynaconf, app: DZApplication, *args, **kwargs) -> None:
+        """
+        Initializes a new instance of the Changes class.
+
+        Parameters:
+        - cfg (Dynaconf): The configuration object.
+        - app (DZApplication): The application object.
+        - *args: Variable length argument list.
+        - **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+        None
+        """
+        self.cfg = cfg
+        self.app = app
+        super().__init__(cfg, app, *args, **kwargs)

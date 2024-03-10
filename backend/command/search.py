@@ -3,6 +3,8 @@ import math
 import fitz
 import os
 from backend.core.command import DZCommand
+from backend.core.application import DZApplication
+from dynaconf import Dynaconf
 
 class Search(DZCommand):
     """
@@ -58,12 +60,14 @@ class Search(DZCommand):
             assistant_response=self.response_jsonify([response,citation[1],citation[2],citation[3],citation[4]])
             return(assistant_response)
         except KeyError as e:
+            # print(e)
             return jsonify({
                 "content_type":"DzTextUiComponent",
                 "content":{
                         "asstresponse": "No search results found",
                         }})
         except Exception as e:
+            # print(e)
             return jsonify({
                 "content_type":"DzTextUiComponent",
                 "content":{
@@ -93,6 +97,7 @@ class Search(DZCommand):
                         }})
             return response
         except Exception as e:
+            # print(e)
             return jsonify({
                 "content_type":"DzTextUiComponent",
                 "content":{
@@ -148,3 +153,20 @@ class Search(DZCommand):
             doc.save(save_path, garbage=4, deflate=True, clean=True)
         except Exception as e:
             print(f"Error while highlighting chunk: {e}")
+
+    def __init__(self, cfg: Dynaconf, app: DZApplication, *args, **kwargs) -> None:
+        """
+        Initializes a new instance of the Changes class.
+
+        Parameters:
+        - cfg (Dynaconf): The configuration object.
+        - app (DZApplication): The application object.
+        - *args: Variable length argument list.
+        - **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+        None
+        """
+        self.cfg = cfg
+        self.app = app
+        super().__init__(cfg, app, *args, **kwargs)
