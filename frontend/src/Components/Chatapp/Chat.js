@@ -358,7 +358,7 @@ const ChatUI = () => {
                         <th>Sr. Number</th>
                         <th>PDF Name</th>
                         <th>Page Number</th>
-                        <th>Score</th>
+                        <th>Date</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1052,7 +1052,7 @@ const ChatUI = () => {
   //                       <th>Sr. Number</th>
   //                       <th>PDF Name</th>
   //                       <th>Page Number</th>
-  //                       <th>Score</th>
+  //                       <th>Date</th>
   //                     </tr>
   //                   </thead>
   //                   <tbody>
