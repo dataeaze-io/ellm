@@ -42,7 +42,7 @@ class New(DZCommand):
         except Exception as e:
             return jsonify({"error": f"An error occurred: {e}"})
 
-    def __init__(self, cfg: Dynaconf, app: DZApplication, *args, **kwargs) -> None:
+    def __init__(self, *args, **kwargs) -> None:
         """
         Initializes a new instance of the Changes class.
 
@@ -55,6 +55,6 @@ class New(DZCommand):
         Returns:
         None
         """
-        self.cfg = cfg
-        self.app = app
-        super().__init__(cfg, app, *args, **kwargs)
+        # self.cfg = cfg
+        # self.app = app
+        super().__init__(*args, **kwargs)

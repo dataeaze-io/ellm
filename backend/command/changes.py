@@ -12,7 +12,7 @@ import pdfplumber
 from langchain.prompts.prompt import PromptTemplate
 from copy import deepcopy
 from pprint import pprint
-
+# from backend.domain.complieaze import DzComplieaze as application
 
 class Changes(DZCommand):
     """
@@ -120,7 +120,7 @@ class Changes(DZCommand):
                         }
                         )
         
-    def __init__(self, cfg: Dynaconf, app: DZApplication, *args, **kwargs) -> None:
+    def __init__(self, *args, **kwargs) -> None:
         """
         Initializes a new instance of the Changes class.
 
@@ -132,13 +132,21 @@ class Changes(DZCommand):
 
         Returns:
         None
-        """
-        self.cfg = cfg
-        self.app = app
-        super().__init__(cfg, app, *args, **kwargs)
-        self.graph_db = self.app.chat_bot.graph_db
+        # """
+        self.cfg = kwargs.get('cfg')
+        # self.app = kwargs.get('app')
+        super().__init__(*args, **kwargs)
+        # print(app)
+        # print(isinstance(app, application))
+        # print(isinstance(app, application))
+        # self.meter = self.app.import_name
+        self.graph_db = kwargs.get('graph_db')
+        self.generator = kwargs.get('generator')
+        print(f"Type of generator inside change: {type(self.generator)}")
+        # self.graph_db = self.app.chat_bot.graph_db
         self.graph_driver = self.graph_db.driver
-        self.register_routes()
+        # self.register_routes()
+        # pass
 
 
     def register_routes(self):
@@ -181,11 +189,11 @@ class Changes(DZCommand):
     """
         try:
             data = None
-            with self.graph_driver.session() as neo_session:
-                # result = self.graph_driver.run(explain_query)
-                result = neo_session.execute_query(explain_query)
-                data = deepcopy(result.data())
-
+            # with self.graph_driver.session() as neo_session:
+            #     # result = self.graph_driver.run(explain_query)
+            #     result = neo_session.execute_query(explain_query)
+            #     data = deepcopy(result.data())
+            data = self.graph_db.run_query(explain_query)
             if data is None:
                 return jsonify("The changed document is not accessible")
 
@@ -193,10 +201,14 @@ class Changes(DZCommand):
                 print(data[0]['Explanation'])
                 return jsonify(data[0]['Explanation'])
             else:
-                path_csv = pd.read_csv(self.cfg['DATA']['GRAPH_METADATA_CSV_PATH'])
-                sebi_all_pdfs = self.cfg['DATA']['SEBI_ALL_PDFS']
+                # path_csv = pd.read_csv(self.cfg['DATA']['GRAPH_METADATA_CSV_PATH'])
+                path_csv = pd.read_csv("/home/ubuntu/bankereaze_data/metadata_new.csv")
+                # sebi_all_pdfs = self.cfg['DATA']['SEBI_ALL_PDFS']
+                sebi_all_pdfs = "/home/ubuntu/bankereaze/frontend/build/Circular_Files"
                 file1_name = path_csv.loc[path_csv['Circular number'] == start_node, 'File Name'].values[0]
                 file2_name = path_csv.loc[path_csv['Circular number'] == end_node, 'File Name'].values[0]
+                print(f"{file1_name=}")
+                print(f"{file2_name=}")
                 circ1_path = os.path.join(sebi_all_pdfs, file1_name)
                 circ2_path = os.path.join(sebi_all_pdfs, file2_name)
                 # if os.path.exists(circ1_path) and os.path.exists(circ2_path):
@@ -211,7 +223,7 @@ class Changes(DZCommand):
                 #     explanation_result = self._extract_html(explanation_result)
 
                 prompt_str = prompt.format(circular1=circ1_text, circular2=circ2_text)
-                explanation_result = self.app.chat_bot.generator.generate_response(prompt_str)
+                explanation_result = self.generator.generate_response(prompt_str)
 
                 if explanation_result == "The was an error extracting the text":
                     return jsonify("We encountered an error, please try again.")

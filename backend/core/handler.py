@@ -36,11 +36,13 @@ def relationaldb_handler(config):
     textdb = textdb_class(text_database_link)
     return textdb 
 
-def command_handler(mode, config, app):
+def command_handler(mode, **kwargs):
     mode = str(mode)
     full_import_path = f"backend.command.{mode.lower()}"
     command_class = getattr(importlib.import_module(full_import_path),
                             mode.capitalize())
-    command = command_class(cfg=config, app=app)
+    generator = kwargs.get('generator')
+    print(f"Type of generator inside command handler: {type(generator)}")
+    command = command_class(**kwargs)
     return command
 
