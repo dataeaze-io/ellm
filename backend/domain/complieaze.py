@@ -183,4 +183,6 @@ class DzComplieaze(DZApplication):
             print("Secret config file: ", secret_config_file, flush=True)
             print("Static folder: ", static_folder, flush=True)
             raise FileNotFoundError("Config file not found.")
-3
+        
+    def get_application(self):
+        return self.app
