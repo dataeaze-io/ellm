@@ -13,10 +13,14 @@ class DZUsageLimitController:
 
     def register_routes(self):
         """Registers routes for handling API endpoints."""
-        self.app.add_url_rule('/dz/assistant/usage_limit_controller/get_plans_list', 'get_plans_list',self.get_plans_list, methods=['GET'])
-        self.app.add_url_rule('/dz/assistant/usage_limit_controller/get_user_current_plan', 'get_user_current_plan',self.get_user_current_plan, methods=['GET'])
-        self.app.add_url_rule('/dz/assistant/usage_limit_controller/get_user_plan_usage', 'get_user_plan_usage',self.get_user_plan_usage, methods=['GET'])
-        self.app.add_url_rule('/dz/assistant/usage_limit_controller/check_plan_limit_reached_for_user', 'check_plan_limit_reached_for_user',self.check_plan_limit_reached_for_user, methods=['GET'])
+        # self.app.add_url_rule('/dz/assistant/usage_limit_controller/get_plans_list', 'get_plans_list',self.get_plans_list, methods=['GET'])
+        self.app.route('/dz/assistant/usage_limit_controller/get_plans_list')(self.get_plans_list)
+        # self.app.add_url_rule('/dz/assistant/usage_limit_controller/get_user_current_plan', 'get_user_current_plan',self.get_user_current_plan, methods=['GET'])
+        self.app.route('/dz/assistant/usage_limit_controller/get_user_current_plan')(self.get_user_current_plan)
+        # self.app.add_url_rule('/dz/assistant/usage_limit_controller/get_user_plan_usage', 'get_user_plan_usage',self.get_user_plan_usage, methods=['GET'])
+        self.app.route('/dz/assistant/usage_limit_controller/get_user_plan_usage')(self.get_user_plan_usage)
+        # self.app.add_url_rule('/dz/assistant/usage_limit_controller/check_plan_limit_reached_for_user', 'check_plan_limit_reached_for_user',self.check_plan_limit_reached_for_user, methods=['GET'])
+        self.app.route('/dz/assistant/usage_limit_controller/check_plan_limit_reached_for_user')(self.check_plan_limit_reached_for_user)
 
 
     def upsert_user_plan(self, user_id, plan_id):

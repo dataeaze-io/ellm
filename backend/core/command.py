@@ -32,5 +32,5 @@ class DZCommand(ABC):
         # pass
 
     @abstractmethod
-    def __init__(self, cfg: Dynaconf, app: DZApplication, *args, **kwargs) -> None:
+    def __init__(self, *args, **kwargs) -> None:
        pass

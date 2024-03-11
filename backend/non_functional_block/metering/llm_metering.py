@@ -10,7 +10,7 @@ class DZLLMMeteringManager:
         Initializes an instance of LLMMeteringManagerWrapper with an LLMMeteringManagerHandler and a TokenCounter.
         """ 
         self.session = session
-        self.app = app                  
+        self.app = app                 
         self.cfg = cfg
         self.GENERATOR_NAME = 'gpt-3.5-turbo-16k'
         self.GENERATOR_API_KEY = cfg['ON_PREMISE']['OPENAI_API_KEY']
@@ -20,8 +20,10 @@ class DZLLMMeteringManager:
 
     def register_routes(self):
         """Registers routes for handling API endpoints."""
-        self.app.add_url_rule("/dz/assistant/metering/get_total_tokens_count_for_user", 'get_total_tokens_count_for_user',self.get_total_tokens_count_for_user, methods=['GET'])
-        self.app.add_url_rule("/dz/assistant/metering/get_tokens_count_for_user_in_timerange", 'get_tokens_count_for_user_in_timerange',self.get_tokens_count_for_user_in_timerange, methods=['GET'])
+        # self.app.add_url_rule("/dz/assistant/metering/get_total_tokens_count_for_user", 'get_total_tokens_count_for_user',self.get_total_tokens_count_for_user, methods=['GET'])
+        self.app.route("/dz/assistant/metering/get_total_tokens_count_for_user",  methods=['GET'])(self.get_total_tokens_count_for_user)
+        # self.app.add_url_rule("/dz/assistant/metering/get_tokens_count_for_user_in_timerange", 'get_tokens_count_for_user_in_timerange',self.get_tokens_count_for_user_in_timerange, methods=['GET'])
+        self.app.route("/dz/assistant/metering/get_tokens_count_for_user_in_timerange",methods=['GET'])(self.get_tokens_count_for_user_in_timerange)
 
 
     def get_counts(self,login_user_id, timestamp):
