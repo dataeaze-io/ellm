@@ -7,6 +7,9 @@ import './Chat.css';
 import { DataSet } from 'vis-data/peer/umd/vis-data.min.js';
 import { Network } from 'vis-network';
 import { readString } from 'react-papaparse';
+import { faVolumeUp } from '@fortawesome/free-solid-svg-icons';
+import { faMicrophone } from '@fortawesome/free-solid-svg-icons';
+import { faCircleNotch } from '@fortawesome/free-solid-svg-icons';
 // import 'vis-network/styles/vis-network.css';
 // import csvFile from '/home/ubuntu/bankereaze/frontend/src/circular_file_final.csv'
 import csvFile from '../../circular_file_final.csv'
@@ -18,6 +21,8 @@ const ChatUI = () => {
   const [messages, setMessages] = useState([]);
   const [chatHistory, setChatHistory] = useState([]);
   const [inputText, setInputText] = useState('');
+  const [isLoading, setLoading] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
   const [activeChatIndex, setActiveChatIndex] = useState(null);
   const chatContainerRef = useRef(null);
   const [isLogoutVisible, setIsLogoutVisible] = useState(false);
@@ -59,37 +64,100 @@ const ChatUI = () => {
   };
   const [modalOpen, setModalOpen] = useState(false);
   const [modalData, setModalData] = useState(null);
-
+  const [isRecording, setIsRecording] = useState(false);
   const placeholderText = (
     <div>
       Hi, I am Complieaze 🤖. These are some commands that you can use to control how I should respond to you.<br /><br />
 
-      <strong>Switching the modes</strong><br />
-      Following are the commands you can use to switch the modes:<br />
-      <button onClick={() => handleButtonClick('/search')}>/search</button>: Enter into search mode<br />
-      <button onClick={() => handleButtonClick('/chat')}>/chat</button>: Enter into chat mode<br />
-      <button onClick={() => handleButtonClick('/compliance')}>/compliance</button>: Enter into compliance mode<br /><br />
+      <strong>Command to switch the mode</strong><br />
+      <br />
+      {/* <div class="button-container"> */}
+      <div class="button-card">
+        <div class="button-card-content">
+          <button onClick={() => handleButtonClick('/search')}>/search</button>
+          <p>Response with reference documents</p>
+        </div>
+      </div>
+      <div class="button-card">
+        <div class="button-card-content">
+          <button onClick={() => handleButtonClick('/chat')}>/chat</button>
+          <p>Response only</p>
+        </div>
+      </div>
+      <div class="button-card">
+        <div class="button-card-content">
+          <button onClick={() => handleButtonClick('/compliance')}>/compliance</button>
+          <p> Response, reference document, citation & knowledge graph.</p>
+        </div>
+      </div>
+      <br />
 
       <strong>Helper commands</strong><br />
-      Following are the commands you can use as helpers:<br />
-      <button onClick={() => handleButtonClick('/checklist')}>/checklist</button>: Create a checklist out of your latest response<br />
-      <button onClick={() => handleButtonClick('/new')}>/new</button>: Start a new chat with search mode enabled by default<br /><br />
+       <br />
+      <div class="button-card">
+        <div class="button-card-content">
+          <button onClick={() => handleButtonClick('/checklist')}>/checklist</button>
+          <p>Create a checklist based on the response.</p>
+        </div>
+      </div>
+      <div class="button-card">
+        <div class="button-card-content">
+          <button onClick={() => handleButtonClick('/new')}>/new</button>
+          <p>Clear all the responses and enter search mode</p>
+        </div>
+      </div>
+      <br />
 
       <strong>Topic commands</strong><br />
-      While you are in search mode you can refine your search if you know the topic you want to search for. This will give you better responses.<br />
-      Following are the topics which you can type to enter into a refined search mode:<br />
-      <button onClick={() => handleButtonClick('@Accounting Standards')}>@Accounting Standards</button><br />
-      <button onClick={() => handleButtonClick('@Credit card')}>@Credit card</button><br />
-      <button onClick={() => handleButtonClick('@Asset Liability Management')}> @Asset Liability Management</button><br />
-      <button onClick={() => handleButtonClick('@Financial statements')}>@Financial statements</button><br />
-      <button onClick={() => handleButtonClick('@global')}>@global</button><br />
-      <button onClick={() => handleButtonClick('@sebi')}>@sebi</button><br />
-      {/* <button onClick={() => handleButtonClick('@Repo Transactions')}>@Repo Transactions</button><br /> */}
+      Use the below commands for a refined search mode (Better accuracy):<br />
+       <div class="button-container">
+      <div class="button-card">
+        <div class="button-card-content">
+          <button onClick={() => handleButtonClick('@Accounting Standards')}>@Accounting Standards</button>
+        </div>
+      </div>
+      <div class="button-card">
+        <div class="button-card-content">
+          <button onClick={() => handleButtonClick('@Asset Liability Management')}>@Asset Liability Management</button>
+        </div>
+      </div>
+      <div class="button-card">
+        <div class="button-card-content">
+          <button onClick={() => handleButtonClick('@Financial statements')}>@Financial statements</button>
+        </div>
+      </div>
+      <div class="button-card">
+        <div class="button-card-content">
+          <button onClick={() => handleButtonClick('@Credit card')}>@Credit card</button>
+        </div>
+      </div>
+      <div class="button-card">
+        <div class="button-card-content">
+          <button onClick={() => handleButtonClick('@global')}>@global</button>
+        </div>
+      </div>
+      <div class="button-card">
+        <div class="button-card-content">
+          <button onClick={() => handleButtonClick('@sebi')}>@sebi</button>
+        </div>
+      </div>
+      <div class="button-card">
+        <div class="button-card-content">
+          <button onClick={() => handleButtonClick('@payments')}>@payments</button>
+        </div>
+      </div>
+      {/* <div class="button-card">
+              <div class="button-card-content">
+                <button onClick={() => handleButtonClick('@Repo Transactions')}>@Repo Transactions</button>
+              </div>
+            </div> */}
       {/* @Credit card<br />
-      @Asset Liability Management<br />
-      @Financial statements<br />
-      @Repo Transactions */}
+            @Asset Liability Management<br />
+            @Financial statements<br />
+            @Repo Transactions */}
     </div>
+     </div>
+
   );
   const [chatPlaceholder, setChatPlaceholder] = useState(placeholderText);
   const [isUserProfileDropdownOpen, setIsUserProfileDropdownOpen] = useState(false);
@@ -150,6 +218,7 @@ const ChatUI = () => {
         }
       }
       setMessages((prevMessages) => [...prevMessages, botResponse]);
+      setLoading(false);
     }
   }
 
@@ -192,6 +261,7 @@ const ChatUI = () => {
         isTable: true,
       };
       setMessages((prevMessages) => [...prevMessages, botResponse]);
+      setLoading(false);
     }
   }
   class DzTextUiComponent extends DzUiComponent {
@@ -213,6 +283,7 @@ const ChatUI = () => {
         };
 
         setMessages((prevMessages) => [...prevMessages, botResponse]);
+        setLoading(false);
       } catch (error) {
         console.error("Error in transforming search UI component:", error);
         return setBotResponse("Error: Failed to process response data.");
@@ -241,6 +312,7 @@ const ChatUI = () => {
           console.log("botresponse", botResponse)
         }
         setMessages((prevMessages) => [...prevMessages, botResponse]);
+        setLoading(false);
         return botResponse;
       } catch (error) {
         console.log("Error in component")
@@ -306,11 +378,38 @@ const ChatUI = () => {
                   </table>
                 </div>
               )}
+               <FontAwesomeIcon
+                  icon={isPlaying ? faCircleNotch : faVolumeUp}
+                  spin={isPlaying}
+                  onClick={() => {
+                    const extractTextContent = (element) => {
+                      if (typeof element === 'string') {
+                        return element; 
+                      } else if (Array.isArray(element)) {
+                        return element.map(extractTextContent).join(' '); 
+                      } else if (element.props && element.props.children) {
+                        return extractTextContent(element.props.children); 
+                      } else if (element.props && element.props.dangerouslySetInnerHTML) {
+                        return element.props.dangerouslySetInnerHTML.__html; 
+                      } else {
+                        return ''; 
+                      }
+                    };
+
+                    const textContent = extractTextContent(botResponse.text);
+                    handleTextToSpeech(textContent);
+                  }}
+                  style={{ marginLeft: '5px', cursor: 'pointer', opacity: isPlaying ? 0.5 : 1 }}
+                  disabled={isPlaying}
+                />
+
+
             </span>
           ),
         };
 
         setMessages((prevMessages) => [...prevMessages, botResponse]);
+        setLoading(false);
       } catch (error) {
         console.error("Error in transforming search UI component:", error);
         return setBotResponse("Error: Failed to process response data.");
@@ -527,6 +626,7 @@ const ChatUI = () => {
         isTable: true,
       };
       setMessages((prevMessages) => [...prevMessages, botResponse]);
+      setLoading(false);
     }
   }
 
@@ -534,7 +634,9 @@ const ChatUI = () => {
     if (inputText.trim() !== '') {
       const userMessage = { text: inputText, isUser: true };
       setMessages([...messages, userMessage]);
+      setLoading(true);
       setInputText('');
+      setSuggestionsVisible(false);
 
       const response = await fetch('/get_response', {
         method: 'POST',
@@ -1173,6 +1275,108 @@ const ChatUI = () => {
       return 'group2';
     } else {
       return 'group1';
+    }
+  };
+
+  const handleTextToSpeech = async (text) => {
+    if (!isPlaying) {
+      setIsPlaying(true);
+      console.log(isPlaying)
+    
+    try {
+      const response = await fetch('https://api.openai.com/v1/audio/speech', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer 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',
+        },
+        body: JSON.stringify({
+          input: text,
+          model: 'tts-1',
+          voice: 'alloy',
+        }),
+      });
+  
+      if (!response.ok) {
+        throw new Error(`HTTP error! Status: ${response.status}`);
+      }
+  
+      const contentType = response.headers.get('content-type');
+      if (contentType && contentType.startsWith('audio')) {
+        // Handle audio response
+        const audioBlob = await response.blob();
+        const audioUrl = URL.createObjectURL(audioBlob);
+        const audio = new Audio(audioUrl);
+        audio.play();
+        audio.onended = () => setIsPlaying(false);
+      } else {
+        // Handle JSON response
+        const data = await response.json();
+        console.log('OpenAI API response:', data);
+        setIsPlaying(false);
+      }
+    } catch (error) {
+      console.error('Error occurred while converting text to speech:', error);
+      setIsPlaying(false);
+    }
+  }
+  };
+
+  const handleRecordAndTranscribe = async () => {
+    if (!isRecording) {
+      setIsRecording(true);
+  
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mediaRecorder = new MediaRecorder(stream);
+        const chunks = [];
+  
+        mediaRecorder.addEventListener("dataavailable", event => {
+          chunks.push(event.data);
+        });
+  
+        mediaRecorder.addEventListener("stop", async () => {
+          const blob = new Blob(chunks, { type: 'audio/wav' });
+  
+        
+          const formData = new FormData();
+          formData.append('file', blob); 
+          formData.append('model', 'whisper-1');
+  
+          try {
+            const response = await fetch('https://api.openai.com/v1/audio/transcriptions', {
+              method: 'POST',
+              body: formData,
+              headers: {
+                'Authorization': 'Bearer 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',
+              },
+            });
+  
+            const data = await response.json();
+            console.log("Response:", data); 
+  
+            if (data && data.text) {
+              // setTranscript(data.text);
+              setInputText(data.text)
+              setChatPlaceholder("");
+              console.log("Transcription:", data.text); 
+            } else {
+              console.log("No transcription data found in the response");
+            }
+          } catch (error) {
+            console.error('Error transcribing speech:', error);
+          }
+        });
+  
+        mediaRecorder.start();
+        setTimeout(() => {
+          mediaRecorder.stop();
+          setIsRecording(false);
+        }, 5000); 
+      } catch (error) {
+        console.error('Error starting recording:', error);
+        setIsRecording(false);
+      }
     }
   };
 
@@ -1950,7 +2154,19 @@ const ChatUI = () => {
           ))}
           <div ref={scrollToBottom}></div>
         </div>
+        {isLoading && (
+            <div className="loader-container">
+              <div className="loader"></div>
+            </div>
+          )}
         <div className="input-box-container">
+        <button
+        onClick={handleRecordAndTranscribe}
+        disabled={isRecording}
+        className="microphone-button"
+      >
+         <FontAwesomeIcon icon={isRecording ? faCircleNotch : faMicrophone} spin={isRecording} />
+      </button>
           <input
             type="text"
             value={inputText}
