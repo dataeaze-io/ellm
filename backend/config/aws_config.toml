@@ -3,7 +3,7 @@ COMPLIEAZE_FRONTEND_STATIC_FOLDER = "../frontend/build"
 PLATFORM = 'AWS'
 
 [AUTHENTICATION]
-REDIRECT_URL = "http://127.0.0.1:5000/chat"
+REDIRECT_URL = "http://complieaze.ai:5002/chat"
 
 [AUTHENTICATION.GOOGLE]
 AUTHENTICATION_TYPE = "google"
@@ -21,6 +21,11 @@ GRAPH_METADATA_CSV_PATH = "../../bankereaze_data/graph_metadata.csv"
 SEBI_ALL_PDFS = "../../bankereaze_data/sebi_circulars/pdf"
 PDF_PATH = "/home/ubuntu/bankereaze_data/pdf"
 TMP_SAVE_PATH = "../../bankereaze_data/tmp"
+
+[AGENT]
+ENABLED = "False"
+
+[URL]
 DOCUMENTS_URL ="http://localhost:80/test"
 
 [RDBMS]
@@ -28,6 +33,7 @@ RDBMS_NAME = 'postgresql'
 USERNAME = 'postgres'
 HOST = '35.192.113.126'
 DATABASE_NAME = "bankereaze"
+
 TEXT_DATABASE_NAME = "CompliDataBase"
 TEXT_DATABASE_LINK = "postgresql://postgres:pass@localhost:5432/test"
 
