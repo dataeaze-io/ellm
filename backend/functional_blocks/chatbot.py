@@ -50,13 +50,18 @@ class DZCompliEazeChatBot(DzChatBot):
             ReferenceInsightTool(commands = self.commands, tsession=self.session, graph_db=self.graph_db),
             SearchInsightTool(commands = self.commands, generator=self.generator, tsession=self.session, vector_db=self.vector_db, rag=self.rag, cfg=self.cfg, embedding_model=self.embedding_model, meter=self.meter, text_db = self.text_db)
             ]
-        self.agent_chain = initialize_agent(
-            self.tools,
-            self.llm,
-            agent=AgentType.ZERO_SHOT_REACT_DESCRIPTION,
-            return_intermediate_steps=True,
-            verbose=True
-            )
+        self.agent_chain = None
+        if self.cfg['AGENT']['ENABLED'].lower() == "true":
+            self.agent_chain = initialize_agent(
+                self.tools,
+                self.generator,
+                # self.llm,
+                handle_parsing_errors=True,
+                max_iterations=2,
+                agent=AgentType.ZERO_SHOT_REACT_DESCRIPTION,
+                return_intermediate_steps=True,
+                verbose=True
+                )
         # command_handler("changes", self.cfg, self.app)
             
         print("Chatbot initialized", flush=True)
@@ -129,6 +134,7 @@ class DZCompliEazeChatBot(DzChatBot):
         if "topic" not in self.session.keys():
             self.session["topic"] = "global"
 
+        response = None
         user_input = request.json["user_input"]
         if user_input[0] == '/':
             command = self.commands.get(user_input[1:].lower())
@@ -152,11 +158,18 @@ class DZCompliEazeChatBot(DzChatBot):
         else:
             # command = command_handler(self.session["mode"].capitalize())
             # response = command.run(user_input=user_input, generator=self.generator, session=self.session, vector_db=self.vector_db, cfg = self.cfg, rag = self.rag, embedding_model = self.embedding_model, meter=self.meter, text_db = self.text_db)
-            response = self.agent_chain(user_input)
+            if self.cfg['AGENT']['ENABLED'].lower() == "true":
+                response = self.agent_chain(user_input)
+                if response['intermediate_steps']:
+                    response = response['intermediate_steps'][0][1]
+            else:
+                command = command_handler(self.session["mode"].capitalize())
+                response = command.run(user_input=user_input, generator=self.generator, session=self.session, vector_db=self.vector_db, cfg = self.cfg, rag = self.rag, embedding_model = self.embedding_model, meter=self.meter, text_db = self.text_db)
+
             # print(response["output"],"OUTPUT", flush=True)
             # print(response,"RESPONSE", flush=True)
-            response = response['intermediate_steps'][0][1]
-            print(response)
+            # print(response['intermediate_steps'])
+            # print(response)
         return response
 
 
