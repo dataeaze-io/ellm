@@ -8,7 +8,7 @@ import os
 
 #-------------------Flask import
 from backend.authentication.core.handler import authentication_handler
-from backend.functional_blocks.chatbot import DZChatBot
+from backend.functional_blocks.chatbot import DZCompliEazeChatBot
 #----non functional blocks imports
 from backend.non_functional_block.user_management.user_management import DZUserManagement
 from backend.non_functional_block.metering.llm_metering import DZLLMMeteringManager
@@ -16,7 +16,7 @@ from backend.non_functional_block.audit.llm_audit_manager import DZLLMAuditManag
 from backend.non_functional_block.Usage_limit_controller.usage_limit_controller import DZUsageLimitController
 # import pdb
 
-class DzComplieaze(DZApplication, Flask):
+class DzComplieaze(DZApplication):
     """Custom Flask application class for DZComplieaze."""
 
 
@@ -35,10 +35,6 @@ class DzComplieaze(DZApplication, Flask):
         """
         # self.check_app_config(config_file=config_file, 
         #                       secret_config_file=secret_config_file)
-        self.cfg = Dynaconf(settings_files=[config_file,secret_config_file])
-        self.import_name = import_name
-        self.config_file = config_file
-        self.secret_config_file = secret_config_file
         DZApplication.__init__(self,
                               import_name=import_name,
                               config_file=config_file,
@@ -46,31 +42,33 @@ class DzComplieaze(DZApplication, Flask):
                               static_folder=static_folder,
                               static_url_path=static_url_path,
                               **kwargs)
-        Flask.__init__(self, import_name=import_name, static_folder=static_folder, static_url_path=static_url_path, **kwargs)
+        self.app = Flask(import_name, static_folder = static_folder, static_url_path=static_url_path)
+        self.cfg = Dynaconf(settings_files=[config_file,secret_config_file])
+        self.import_name = import_name
+        self.config_file = config_file
+        self.secret_config_file = secret_config_file
+        meter = DZLLMMeteringManager(cfg=self.cfg, app = self.app, session=session)
+        chat_bot = DZCompliEazeChatBot(config=self.cfg, session=session, app=self.app, meter=meter)
+        audit = DZLLMAuditManager(cfg=self.cfg)
+        user_management = DZUserManagement(cfg=self.cfg, app=self.app, session=session)
+        authorize = authentication_handler(cfg=self.cfg, app=self.app, audit = audit, user_management=user_management, session=session)
+        usage_limit_control = DZUsageLimitController(session=session, app=self.app, cfg=self.cfg)
         self.app_configuration()
-        self.meter = DZLLMMeteringManager(cfg=self.cfg, app=self, session=session)
-        # print("After meter => ", self.meter, flush=True)
-        self.chat_bot = DZChatBot(config=self.cfg, session=session, app_instance=self, meter=self.meter)
-        # print("After chatbot => ", self.chat_bot, flush=True)
-        self.audit = DZLLMAuditManager(cfg=self.cfg)
-        self.user_management = DZUserManagement(cfg=self.cfg, app=self, session=session)
-        self.authorize = authentication_handler(cfg=self.cfg, app=self, audit = self.audit, user_management=self.user_management, session=session)
-        self.usage_limit_control = DZUsageLimitController(session=session, app=self,cfg=self.cfg)
+         
         self.register_routes()  
 
     def app_configuration(self):
         """
         Configures the Flask application.
         """
-        self.secret_key = self.cfg.COMPLIEAZE_SECRET_KEY
-        self.config['DEBUG'] = True
-        self.config["SESSION_PERMANENT"] = False
-        self.config["SESSION_TYPE"] = "filesystem"
-        self.config["SESSION_USE_SIGNER"] = True 
-        self.after_request(self.allow_cors)
-        self.wsgi_app = ProxyFix(self.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
-        Session(self) 
-
+        self.app.secret_key = self.cfg.COMPLIEAZE_SECRET_KEY
+        self.app.config['DEBUG'] = True
+        self.app.config["SESSION_PERMANENT"] = False
+        self.app.config["SESSION_TYPE"] = "filesystem"
+        self.app.config["SESSION_USE_SIGNER"] = True 
+        self.app.after_request(self.allow_cors)
+        self.app.wsgi_app = ProxyFix(self.app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
+        Session(self.app) 
 
     def allow_cors(self, response):
         """
@@ -91,11 +89,13 @@ class DzComplieaze(DZApplication, Flask):
 
     def register_routes(self):
         """Registers routes for handling API endpoints."""
-        self.add_url_rule("/", 'index',self.index)
-        # self.add_url_rule("/chat",'chat',self.authorize.login_required(self.chat_display))
-        self.add_url_rule("/chat",'chat',self.chat_display)
-        self.add_url_rule('/update-session', 'update-session',self.update_session, methods=['POST'])
-
+        # self.add_url_rule("/", 'index',self.index)
+        # # self.add_url_rule("/chat",'chat',self.authorize.login_required(self.chat_display))
+        # self.add_url_rule("/chat",'chat',self.chat_display)
+        # self.add_url_rule('/update-session', 'update-session',self.update_session, methods=['POST'])
+        self.app.route("/",)(self.index)
+        self.app.route("/chat")(self.chat_display)
+        self.app.route('/update-session', methods=['POST'])(self.update_session)  
 
     def chat_display(self):
         """
@@ -144,7 +144,7 @@ class DzComplieaze(DZApplication, Flask):
         Returns:
             Output of the run method.
         """
-        return self.run()
+        return self.app.run(host = "0.0.0.0", port=5002)
 
     def check_app_config(self,
         config_file: str,

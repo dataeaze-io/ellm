@@ -94,5 +94,7 @@ class DZUserManagement:
                 
     def register_routes(self):
         """Registers routes for handling API endpoints."""
-        self.app.add_url_rule('/dz/assistant/users/list', 'list',self.get_users_list, methods=['GET'])
-        self.app.add_url_rule('/dz/assistant/users/details', 'details',self.get_user_details, methods=['GET'])
+        # self.app.add_url_rule('/dz/assistant/users/list', 'list',self.get_users_list, methods=['GET'])
+        self.app.route('/dz/assistant/users/list')(self.get_users_list)
+        # self.app.add_url_rule('/dz/assistant/users/details', 'details',self.get_user_details, methods=['GET'])
+        self.app.route('/dz/assistant/users/details')(self.get_user_details)

@@ -8,15 +8,14 @@ from backend.core.agents import ChangesInsightTool, ReferenceInsightTool, Search
 from langchain.agents import initialize_agent, AgentType
 from langchain.chat_models import ChatOpenAI
 
-from backend.core.agents import ChangesInsightTool, ReferenceInsightTool, SearchInsightTool
-from langchain.agents import initialize_agent, AgentType
-from langchain.chat_models import ChatOpenAI
 # import pdb
+import importlib
+from backend.core.chatbot import DzChatBot
 
-class DZChatBot:
+class DZCompliEazeChatBot(DzChatBot):
     """Class representing the chatbot functionality."""
 
-    def __init__(self, config, session, app_instance, meter) -> None:
+    def __init__(self, config, session, app, meter) -> None:
         """
         Initialize the DZChatBot.
 
@@ -29,11 +28,11 @@ class DZChatBot:
             None
         """
         print("Initializing chatbot...", flush=True)
-        self.app = app_instance
+        self.app =app
         self.session = session
         self.cfg = config
         self.meter = meter
-        self.chat_history = DZChatHistory(cfg=self.cfg, app=self.app, session=self.session)
+        self.chat_history = DZChatHistory(cfg=self.cfg, app = app, session=self.session)
         self.embedding_model = embedding_handler(config=self.cfg)
         self.vector_db = vectordb_handler(config=self.cfg,embedding = self.embedding_model)
         self.graph_db = graphdb_handler(config=self.cfg)
@@ -43,28 +42,63 @@ class DZChatBot:
         self.register_routes() 
         self.llm = ChatOpenAI(openai_api_key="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", model_name="gpt-4-turbo-preview", temperature=0.3)
         self.metadata_df = pd.read_csv(self.cfg['DATA']['GRAPH_METADATA_CSV_PATH'])
-        self.tools = [ChangesInsightTool(app=self.app, tsession=self.session, graph_db=self.graph_db),
-                      ReferenceInsightTool(app=self.app, tsession=self.session, graph_db=self.graph_db),
-                      SearchInsightTool(app=self.app, generator=self.generator, tsession=self.session, vector_db=self.vector_db, rag=self.rag, cfg=self.cfg, embedding_model=self.embedding_model, meter=self.meter, text_db = self.text_db)]
-        self.agent_chain = initialize_agent(self.tools,
-                               self.llm,
-                               agent=AgentType.ZERO_SHOT_REACT_DESCRIPTION,
-                               return_intermediate_steps=True,
-                               verbose=True)
+
+        self.register_commands(generator = self.generator, graph_db = self.graph_db)
+        self.register_command_routes()  
+        self.tools = [
+            ChangesInsightTool(commands = self.commands, tsession=self.session, graph_db=self.graph_db, generator= self.generator),
+            ReferenceInsightTool(commands = self.commands, tsession=self.session, graph_db=self.graph_db),
+            SearchInsightTool(commands = self.commands, generator=self.generator, tsession=self.session, vector_db=self.vector_db, rag=self.rag, cfg=self.cfg, embedding_model=self.embedding_model, meter=self.meter, text_db = self.text_db)
+            ]
+        self.agent_chain = initialize_agent(
+            self.tools,
+            self.llm,
+            agent=AgentType.ZERO_SHOT_REACT_DESCRIPTION,
+            return_intermediate_steps=True,
+            verbose=True
+            )
         # command_handler("changes", self.cfg, self.app)
-        self.commands = {"action": command_handler("action", self.cfg, self.app),
-                        #  "changes": command_handler("changes", self.cfg, self.app),
-                         "chat": command_handler("chat", self.cfg, self.app),
-                         "checklist": command_handler("checklist", self.cfg, self.app),
-                         "compliance": command_handler("compliance", self.cfg, self.app),
-                         "help": command_handler("help", self.cfg, self.app),
-                         "info": command_handler("info", self.cfg, self.app),
-                         "new": command_handler("new", self.cfg, self.app),
-                         "references": command_handler("references", self.cfg, self.app),
-                         "search": command_handler("search", self.cfg, self.app)}
-                         
+            
         print("Chatbot initialized", flush=True)
 
+    def register_commands(self, **kwargs):
+        self.commands = {
+            "action" : command_handler("action"),
+            "changes" : command_handler("changes", graph_db = kwargs.get("graph_db"), generator = kwargs.get("generator")),
+            "chat" : command_handler("chat"),
+            "checklist" : command_handler("checklist"),
+            "compliance" : command_handler("compliance"),
+            "help" : command_handler("help"),
+            "info" : command_handler("info"),
+            "new" : command_handler("new"),
+            "references" : command_handler("references"),
+            "search" : command_handler("search"),
+            } 
+        # self.commands = {command: command_handler(command, graph_db = self.graph_db, generator = self.generator) for command in self.command_routes.keys()}
+    
+    def register_command_routes(self):
+        self.command_routes = {
+            "action":[ ],
+            "changes":["explanation"],
+            "chat":[ ],
+            "checklist":[ ],
+            "compliance":[ ],
+            "help":[ ],
+            "info":[ ],
+            "new":[ ],
+            "references":[ ],
+            "search":[ ]
+            }
+        
+        for command, routes in self.command_routes.items():
+            if len(routes) > 0:
+                for route_name in routes:
+                    full_import_path = f"backend.command.{command}"
+                    command_class = getattr(importlib.import_module(full_import_path), command.capitalize())
+                    route = getattr(command_class(graph_db = self.graph_db, cfg = self.cfg, generator = self.generator), route_name)
+
+                    self.app.add_url_rule(f"/{route_name}", f'{route_name}', route, methods=['GET', 'POST'])
+                
     def register_routes(self):
         """
         Register routes for the Flask application.
@@ -75,8 +109,8 @@ class DZChatBot:
         Returns:
             None
         """
-        self.app.add_url_rule("/get_response", 'get_response',self.get_response, methods=['GET', 'POST'])
-
+        # self.app.add_url_rule("/get_response", 'get_response',self.get_response, methods=['GET', 'POST'])
+        self.app.route("/get_response", methods=['GET', 'POST'])(self.get_response)
 
 
     def get_response(self):

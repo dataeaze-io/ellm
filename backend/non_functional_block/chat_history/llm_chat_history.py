@@ -22,11 +22,16 @@ class DZChatHistory:
             None
         """
         try:
-            self.app.add_url_rule("/get_chatnames", 'get_chatnames',self.get_chats_for_user, methods=['GET'])
-            self.app.add_url_rule("/get_messages", 'get_messages',self.get_specific_chats, methods=['GET'])
-            self.app.add_url_rule("/delete_chat", 'delete_chat',self.delete_chat, methods=['POST'])
-            self.app.add_url_rule("/save_chat", 'save_chat',self.save_chat, methods=['POST'])
-            self.app.add_url_rule("/get_chatnames_api", 'get_chatnames_api',self.set_chatnames, methods=['POST'])
+            # self.app.add_url_rule("/get_chatnames", 'get_chatnames',self.get_chats_for_user, methods=['GET'])
+            # self.app.add_url_rule("/get_messages", 'get_messages',self.get_specific_chats, methods=['GET'])
+            # self.app.add_url_rule("/delete_chat", 'delete_chat',self.delete_chat, methods=['POST'])
+            # self.app.add_url_rule("/save_chat", 'save_chat',self.save_chat, methods=['POST'])
+            # self.app.add_url_rule("/get_chatnames_api", 'get_chatnames_api',self.set_chatnames, methods=['POST'])
+            self.app.route("/get_chatnames", methods=['GET'])(self.get_chats_for_user)
+            self.app.route("/get_messages", methods=['GET'])(self.get_specific_chats)
+            self.app.route("/delete_chat", methods=['POST'])(self.delete_chat, )
+            self.app.route("/save_chat", methods=['POST'])(self.save_chat)
+            self.app.route("/get_chatnames_api", methods=['POST'])(self.set_chatnames)
         except Exception as e:
             print(f"Error occurred while registering routes: {e}")
 
