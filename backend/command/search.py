@@ -5,6 +5,8 @@ import os
 from backend.core.command import DZCommand
 from backend.core.application import DZApplication
 from dynaconf import Dynaconf
+import uuid
+
 
 class Search(DZCommand):
     """
@@ -60,7 +62,7 @@ class Search(DZCommand):
             session['history'] = [(question, response)]
 
             citation = self.get_citation(docs,cfg = cfg, text_db = text_db)
-            print(session["history"], flush=True)
+            # print(session["history"], flush=True)
             assistant_response=self.response_jsonify([response,citation[1],citation[2],citation[3],citation[4]])
             return(assistant_response)
         except KeyError as e:
@@ -120,24 +122,38 @@ class Search(DZCommand):
         Returns:
             tuple: A tuple containing context, distance, PDF URL, page numbers, and document names.
         """
+        pdf_folder_path = "/home/ubuntu/bankereaze_data/rbi_pdfs"
         try:
             chunk_ids = [i[0].metadata['id'] for i in docs]
+            # print(f"{chunk_ids=}")
             page_ids = [text_db.get_parent(id = i)['parent_id'] for i in chunk_ids]
             doc_ids = [text_db.get_parent(i)['parent_id'] for i in page_ids]
+            pdf_paths = [os.path.join(pdf_folder_path, str(i) + ".pdf") for i in doc_ids]
+            # print(f"pdf paths are {pdf_paths}")
+            chunk_meta = [text_db.get_metadata(i) for i in chunk_ids]
             page_meta = [text_db.get_metadata(i) for i in page_ids]
             doc_meta = [text_db.get_metadata(i) for i in doc_ids]
+            # print(f"{page_meta=}")
             page_nums = [i['meta'].get('page', "") for i in page_meta]
-            pdf_url = [i['meta'].get('link', "") for i in doc_meta]
+            text_instances = [eval(i['meta'].get('chunk_cors', []))  for i in chunk_meta]
+            save_paths = [os.path.join("/tmp", str(uuid.uuid4()) +".pdf") for i in doc_ids]
+            # print(f"save paths are {save_paths}")
+            # print(f"Type of text instances: {type(text_instances)}")
+            for ind in range(len(pdf_paths)):
+                self.highlight_chunk(pdf_path=pdf_paths[ind], save_path = save_paths[ind], page_number=page_nums[ind], text_instances= text_instances[ind])
             doc_names = [i['meta'].get("subject", "") for i in doc_meta]
-            distance = [i['meta'].get("date", "") for i in doc_meta]
+            date = [i['meta'].get("date", "") for i in doc_meta]
+            file_names = [os.path.basename(i) for i in save_paths]
+            show_path = [f"https://complieaze.ai:8000/tmp/{i}#page={str(int(j) + 1)}" for i, j in zip(file_names, page_nums)]
+            # print(f"show paths are {show_path[0]}")
             context = ""
-            return(context, distance, pdf_url,page_nums, doc_names)
+            return(context, date, show_path, page_nums, doc_names)
         except Exception as e:
             print(f"4th exception in search command: {e}")
             return ("", [], [], [], [])
 
 
-    def highlight_chunk(self, text_instances, pdf_path, save_path, page_number):
+    def highlight_chunk(self, pdf_path, save_path, page_number, text_instances):
         """
         Highlights the relevant text chunk in the PDF document.
 
@@ -147,16 +163,16 @@ class Search(DZCommand):
             save_path (str): The path to save the highlighted PDF document.
             page_number (int): The page number where the text chunk is located.
         """
+        doc = fitz.open(pdf_path)
         try:
-            doc = fitz.open(pdf_path)
             page = doc[page_number]
-            text_instances = page.search_for(text_instances)
             for inst in text_instances:
                 highlight = page.add_highlight_annot(inst)
                 highlight.update()
             doc.save(save_path, garbage=4, deflate=True, clean=True)
-        except Exception as e:
-            print(f"Error while highlighting chunk: {e}")
+        except:
+            doc.save(save_path, garbage=4, deflate=True, clean=True)
+        return doc
 
     def __init__(self, *args, **kwargs) -> None:
         """
