@@ -1,9 +1,12 @@
 from backend.core.vectordb import AbstractVectorDB
+from backend.core.mixin_text_connection import MixinTestConnection
 from langchain_community.vectorstores.opensearch_vector_search import OpenSearchVectorSearch
 from opensearchpy import RequestsHttpConnection, AWSV4SignerAuth
+from opensearchpy.exceptions import AuthorizationException
+
 import boto3
 
-class DzOpenSearchVectorSearch(AbstractVectorDB,OpenSearchVectorSearch):
+class DzOpenSearchVectorSearch(AbstractVectorDB,MixinTestConnection,OpenSearchVectorSearch):
     
     def __init__(self,config,embeddings):
         
@@ -38,17 +41,25 @@ class DzOpenSearchVectorSearch(AbstractVectorDB,OpenSearchVectorSearch):
         docs = self.similarity_search_with_score(query,k)
         return docs
     
-# from backend.app_platform.aws.embedding import DzBedrockEmbeddings
+    def test_connection(self):
 
-# from dynaconf import Dynaconf
-# config_file = '/home/user/Dataeaze/DataSci/Enterprise_llm/bankereaze/backend/config/aws_config.toml'
-# secret_config_file = '/home/user/Dataeaze/DataSci/Enterprise_llm/.secrets.toml'
-# cfg = Dynaconf(settings_files=[config_file,secret_config_file])
-
-# embeddings = DzBedrockEmbeddings(config=cfg)    
+        try:
+            if bool(self.query_similarity_search_with_score('what is credit card?', k=1)):
+                print('Connection to Vector Database succeed.')
+                return True
+            
+        except ValueError as ve:
+            print('Connection to Opensearch Database Failed.')
+            print("Error raised by config file: Please check your config file", ve)
+        except AuthorizationException as ae:
+            print('Connection to Opensearch Database Failed.')
+            print("Authorization error: The request is forbidden. Please check your credentials.",ae)
+        except Exception as e:
+            print('Connection to Opensearch Database Failed.')
+            print("Unexpected error occurred:", e)
+        
+        return False
     
-# query = 'What are the safeguards that banks should take for preventing misuse of lost/stolen cards?'
-# test = DzOpenSearchVectorSearch(config=cfg,embeddings=embeddings)
-# print(test.query_similarity_search_with_score(query))
+
     
 

@@ -21,11 +21,11 @@ def vectordb_handler(config,embedding):
     vectordb =vectordb_class(config,embedding)
     return vectordb
 
-def graphdb_handler(config):
+def graphdb_handler(config,url):
     graphdb_model_name = "Dz" +  str(config['GRAPH']['GRAPH_DATABASE_API'])
     full_import_path = f"backend.app_platform.{config['PLATFORM'].lower()}.graphdb"
     graphdb_class = getattr(importlib.import_module(full_import_path), graphdb_model_name)
-    graphdb =graphdb_class(config)
+    graphdb =graphdb_class(config=config,url=url)
     return graphdb
 
 def relationaldb_handler(config):
