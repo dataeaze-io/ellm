@@ -1,18 +1,19 @@
 from backend.core.graphdb import AbstractGraphDB
+from backend.core.mixin_text_connection import MixinTestConnection
 from neo4j import GraphDatabase
 
-class DzNeptuneDB(AbstractGraphDB):
+class DzNeptuneDB(AbstractGraphDB,MixinTestConnection):
     
-    def __init__(self, config):
+    def __init__(self, config,url):
 
         platform_name  = config['PLATFORM']
         
-        url=  "bolt://" + config['GRAPH']['URL'] + ":8182"
+        bolt_url=  "bolt://" + url + ":8182"
         username=config['GRAPH']['USERNAME']
         password=config[platform_name]['NEO4J_PASSWORD']
         
-        self.driver = GraphDatabase.driver(url, auth=(username, password), encrypted=True)
-        self.driver.verify_connectivity()
+        self.driver = GraphDatabase.driver(bolt_url, auth=(username, password), encrypted=True)
+        # self.driver.verify_connectivity()
         
         # super().__init__(url=url,username=username,password=password)
  
@@ -25,4 +26,16 @@ class DzNeptuneDB(AbstractGraphDB):
             return res
         except Exception as e:
             print("GraphDB Error: ", e)
+            
+    def test_connection(self):
+
+        try:
+            with self.driver.session() as session:
+                session.run("MATCH (n) RETURN COUNT(n) AS count")
+            print("Connection to Neptune DB is successful.")
+            return True
+        except Exception as e:
+            print('Execution region and Neptune DB instance running region must be same.')
+            print("Connection failed:Please check your config file credentials", e)
+            return False
             

@@ -5,3 +5,4 @@ class AbstractEmbeddings(ABC):
     @abstractmethod
     def get_embeddings(self):
         pass
+    

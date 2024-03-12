@@ -1,9 +1,10 @@
 from backend.core.generator import AbstractGenrator
 from langchain_community.chat_models import BedrockChat
+from backend.core.mixin_text_connection import MixinTestConnection
 import boto3
 
 
-class DzBedrockChat(AbstractGenrator,BedrockChat):
+class DzBedrockChat(AbstractGenrator,MixinTestConnection,BedrockChat):
     def __init__(self,config) -> None:
         
         platform_name = config['PLATFORM']
@@ -29,4 +30,18 @@ class DzBedrockChat(AbstractGenrator,BedrockChat):
     def generate_response(self, input_text):
         response = self.predict(input_text)
         return(response)
+    
+    def test_connection(self):
+        try:
+            if bool(self.invoke('What is aws?')):
+                print('Connection to AWS bedrock generator succeed.')
+                return True
+            
+        except ValueError as ve:
+            print('Connection to AWS bedrock generator failed.')
+            print("Error raised by bedrock service: Please check your config file", ve)
+        except Exception as e:
+            print("Unexpected error occurred:", e)
+            
+        return False
     
