@@ -37,7 +37,11 @@ class Chat(DZCommand):
             if question == '/chat':
                 session['mode'] = 'chat'
                 session['history'] = []
-                return jsonify({"asstresponse": 'You are in Chat mode.'})
+                return jsonify({
+                "content_type":"DzTextUiComponent",
+                "content":{
+                        "asstresponse": "Now you are in chat mode",
+                        }})
             meter=kwargs['meter']
             cfg = kwargs['cfg']
             retrieve_no_chunks = cfg['VECTOR']['RETRIEVE_NO_CHUNKS']
@@ -46,11 +50,23 @@ class Chat(DZCommand):
             meter(question, assistant_response, username)
             session['history'].append((question, assistant_response))
             print(session["history"], flush=True)
-            return jsonify({"asstresponse": assistant_response})
+            return jsonify({
+                "content_type":"DzTextUiComponent",
+                "content":{
+                        "asstresponse": assistant_response,
+                        }})
         except KeyError as e:
-            return jsonify({"error": f"KeyError: {e}"})
+            return jsonify({
+                "content_type":"DzTextUiComponent",
+                "content":{
+                        "asstresponse": "Sorry I am unable to answer the question at this time",
+                        }})
         except Exception as e:
-            return jsonify({"error": f"An error occurred: {e}"})
+            return jsonify({
+                "content_type":"DzTextUiComponent",
+                "content":{
+                        "asstresponse": "Sorry I am unable to answer the question at this time",
+                        }})
 
     def __init__(self, *args, **kwargs) -> None:
         """
