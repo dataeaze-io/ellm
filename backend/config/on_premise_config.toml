@@ -21,6 +21,8 @@ GRAPH_METADATA_CSV_PATH = "../../bankereaze_data/graph_metadata.csv"
 SEBI_ALL_PDFS = "../../bankereaze_data/sebi_circulars/pdf"
 PDF_PATH = "../../bankereaze_data/pdf"
 TMP_SAVE_PATH = "../../bankereaze_data/tmp"
+
+[URL]
 DOCUMENTS_URL ="http://localhost:80/test"
 
 [RDBMS]
@@ -29,7 +31,7 @@ USERNAME = 'postgres'
 HOST = '35.192.113.126'
 DATABASE_NAME = "bankereaze"
 TEXT_DATABASE_NAME = "CompliDataBase"
-TEXT_DATABASE_LINK = "postgresql://postgres:pass@localhost:5432/test"
+TEXT_DATABASE_LINK = "postgresql://postgres:pass@localhost:5432/rbi_text_db"
 
 [GENERATOR]
 MODEL_API = "ChatOpenAI"
