@@ -154,7 +154,11 @@ class DZCompliEazeChatBot(DzChatBot):
             # response = command.run(user_input=user_input, generator=self.generator, session=self.session, vector_db=self.vector_db, cfg = self.cfg, rag = self.rag, graph_db = self.graph_db, metadata_df = self.metadata_df,meter=self.meter)
         elif user_input[0] == "@":
             text = self.get_topic_response(user_input=user_input)
-            response = jsonify({"asstresponse": text})
+            response = jsonify({
+                "content_type":"DzTextUiComponent",
+                "content":{
+                        "asstresponse": f"{text}",
+                        }})
         else:
             # command = command_handler(self.session["mode"].capitalize())
             # response = command.run(user_input=user_input, generator=self.generator, session=self.session, vector_db=self.vector_db, cfg = self.cfg, rag = self.rag, embedding_model = self.embedding_model, meter=self.meter, text_db = self.text_db)
