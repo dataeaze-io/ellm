@@ -5,6 +5,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from dynaconf import Dynaconf
 from flask import Flask
 import os
+import sys
 
 #-------------------Flask import
 from backend.authentication.core.handler import authentication_handler
@@ -15,6 +16,8 @@ from backend.non_functional_block.metering.llm_metering import DZLLMMeteringMana
 from backend.non_functional_block.audit.llm_audit_manager import DZLLMAuditManager
 from backend.non_functional_block.Usage_limit_controller.usage_limit_controller import DZUsageLimitController
 # import pdb
+#--------------------Validation impoer
+from backend.core.validator import validation
 
 class DzComplieaze(DZApplication):
     """Custom Flask application class for DZComplieaze."""
@@ -44,6 +47,11 @@ class DzComplieaze(DZApplication):
                               **kwargs)
         self.app = Flask(import_name, static_folder = static_folder, static_url_path=static_url_path)
         self.cfg = Dynaconf(settings_files=[config_file,secret_config_file])
+        
+        #check validation 
+        if not validation(config=self.cfg):
+            sys.exit()
+        
         self.import_name = import_name
         self.config_file = config_file
         self.secret_config_file = secret_config_file
