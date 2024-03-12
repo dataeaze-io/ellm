@@ -144,7 +144,10 @@ class Search(DZCommand):
             doc_names = [i['meta'].get("subject", "") for i in doc_meta]
             date = [i['meta'].get("date", "") for i in doc_meta]
             file_names = [os.path.basename(i) for i in save_paths]
-            show_path = [f"https://complieaze.ai:8000/tmp/{i}#page={str(int(j) + 1)}" for i, j in zip(file_names, page_nums)]
+
+            # Increment page_nums by 1 to show
+            page_nums = [str(int(i) + 1) for i in page_nums]
+            show_path = [f"https://complieaze.ai:8000/tmp/{i}#page={j}" for i, j in zip(file_names, page_nums)]
             # print(f"show paths are {show_path[0]}")
             context = ""
             return(context, date, show_path, page_nums, doc_names)
@@ -174,6 +177,51 @@ class Search(DZCommand):
             doc.save(save_path, garbage=4, deflate=True, clean=True)
         return doc
 
+    # def search(self):   
+    #     """
+    #     Executes the search command.
+
+    #     Retrieves user input, session data, and configuration settings.
+    #     Performs a search based on the user input using the RAG model.
+    #     Retrieves citation information for the search results and formats the response.
+
+    #     Args:
+    #         **kwargs (dict): Keyword arguments containing user input, session data, RAG model, and configuration settings.
+
+    #     Returns:
+    #         JSON response: A JSON formatted response containing search results and citation information.
+    #     """
+    #     try:
+    #         request_content = request.json
+    #         question = request_content['query']
+    #         regulator = request_content['regulator']
+ 
+    #         cfg = self.cfg
+    #         text_db = self.text_db
+    #         docs, response = self.rag.search_response(question=question,RETRIEVE_NO_CHUNKS = 4)
+    #         citation = self.get_citation(docs, cfg = cfg, text_db = text_db)
+    #         assistant_response= {"query": question, "regulator": regulator, "answer" : response, "citations": [i['meta'] for i in citation]}
+    #         return(jsonify(assistant_response))
+    #     except KeyError as e:
+    #         assistant_response= {"query": question, "regulator": regulator, "answer" : "sorry", "citations": "sorry"}
+    #         return(jsonify(assistant_response))
+    #     except Exception as e:
+    #         assistant_response= {"query": question, "regulator": regulator, "answer" : "sorry", "citations": "sorry"}
+    #         return(jsonify(assistant_response))
+
+    
+    # def get_citation_api(self, docs,cfg, text_db):
+
+    #     try:
+    #         chunk_ids = [i[0].metadata['id'] for i in docs]
+    #         page_ids = [self.text_db.get_parent(id = i)['parent_id'] for i in chunk_ids]
+    #         doc_ids = [self.text_db.get_parent(i)['parent_id'] for i in page_ids]
+    #         doc_meta = [self.text_db.get_metadata(i) for i in doc_ids]
+    #         return doc_meta
+    #     except Exception as e:
+    #         print(f"4th exception in search command: {e}")
+    #         return ([]) 
+        
     def __init__(self, *args, **kwargs) -> None:
         """
         Initializes a new instance of the Changes class.
