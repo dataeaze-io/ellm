@@ -47,7 +47,11 @@ class Checklist(DZCommand):
             print(e)
             res =  "Sorry you have nothing to convert to checklist"
         
-        a = jsonify({"asstresponse": res})
+        a = jsonify({
+                "content_type":"DzTextUiComponent",
+                "content":{
+                        "asstresponse": res,
+                        }})
         return a
         
     def __init__(self, *args, **kwargs) -> None:
