@@ -1,8 +1,8 @@
 COMPLIEAZE_FRONTEND_STATIC_FOLDER = "../frontend/build"
 
 PLATFORM = 'AWS'
-REGULATOR = 'RBI'
 
+REGULATOR = 'RBI'
 
 [AUTHENTICATION]
 AUTHORIZED_REDIRECT_URI = "https://complieaze.ai/chat"
@@ -31,7 +31,7 @@ RBI_PDFS_PATH = "../../bankereaze_data/rbi_pdfs"
 GRAPH_PDF_PATH = "../../bankereaze_data/rbi_pdf_knowledge_graph"
 
 [AGENT]
-ENABLED = "True"
+ENABLED = "False"
 
 [URL]
 DOCUMENTS_URL ="http://localhost:80/test"
@@ -43,7 +43,7 @@ HOST = '35.192.113.126'
 DATABASE_NAME = "bankereaze"
 
 TEXT_DATABASE_NAME = "CompliDataBase"
-TEXT_DATABASE_LINK = "postgresql://postgres:pass@localhost:5432/test"
+TEXT_DATABASE_LINK = "postgresql://postgres:pass@localhost:5432/rbi_text_db"
 
 [GENERATOR]
 MODEL_API = "BedrockChat"
