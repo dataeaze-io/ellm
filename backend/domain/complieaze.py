@@ -48,11 +48,11 @@ class DzComplieaze(DZApplication):
         self.config_file = config_file
         self.secret_config_file = secret_config_file
         meter = DZLLMMeteringManager(cfg=self.cfg, app = self.app, session=session)
-        chat_bot = DZCompliEazeChatBot(config=self.cfg, session=session, app=self.app, meter=meter)
-        audit = DZLLMAuditManager(cfg=self.cfg)
-        user_management = DZUserManagement(cfg=self.cfg, app=self.app, session=session)
-        authorize = authentication_handler(cfg=self.cfg, app=self.app, audit = audit, user_management=user_management, session=session)
-        usage_limit_control = DZUsageLimitController(session=session, app=self.app, cfg=self.cfg)
+        self.chat_bot = DZCompliEazeChatBot(config=self.cfg, session=session, app=self.app, meter=meter)
+        self.audit = DZLLMAuditManager(cfg=self.cfg)
+        self.user_management = DZUserManagement(cfg=self.cfg, app=self.app, session=session)
+        self.authorize = authentication_handler(cfg=self.cfg, app=self.app, audit = self.audit, user_management=self.user_management, session=session)
+        self.usage_limit_control = DZUsageLimitController(session=session, app=self.app, cfg=self.cfg)
         self.app_configuration()
          
         self.register_routes()  
@@ -90,11 +90,11 @@ class DzComplieaze(DZApplication):
     def register_routes(self):
         """Registers routes for handling API endpoints."""
         # self.add_url_rule("/", 'index',self.index)
-        # # self.add_url_rule("/chat",'chat',self.authorize.login_required(self.chat_display))
+        self.app.route("/chat")(self.authorize.login_required(self.chat_display))
         # self.add_url_rule("/chat",'chat',self.chat_display)
         # self.add_url_rule('/update-session', 'update-session',self.update_session, methods=['POST'])
-        self.app.route("/",)(self.index)
-        self.app.route("/chat")(self.chat_display)
+        self.app.route("/")(self.index)
+        # self.app.route("/chat")(self.chat_display)
         self.app.route('/update-session', methods=['POST'])(self.update_session)  
 
     def chat_display(self):
