@@ -38,7 +38,9 @@ class References(DZCommand):
                 context = context_document
             else:
                 context = session.get('context_document', None)
-
+            print(context, "Context before removing spaces", flush=True)
+            context = context.replace(" ", "")
+            print(context,"CONTEXT VARIABLE", flush=True)
             result_json = {
                 "circular": [],
                 "referredDocuments": [],
@@ -49,7 +51,7 @@ class References(DZCommand):
                 return jsonify({"asstresponse": "Error: No context provided."})
 
             cypher_query = f"""
-                MATCH (c:Circulars {{normalized_name: '{context}'}})
+                MATCH (c:CIRCULAR {{normalized_name: '{context}'}})
                 MATCH (c)-[:has_title]->(c_title)
                 MATCH (c)-[r:refers_to]->(n)
                 OPTIONAL MATCH (n)-[:has_title]->(n_title)
@@ -59,7 +61,7 @@ class References(DZCommand):
                 n_title.subject AS ReferredSubject, labels(n) AS NodeLabels; """
 
             data = graph_db.run_query(cypher_query)
-
+            print(data,"THIS IS THE DATA",flush=True)
             if len(data) >= 1:
                 for record in data:
                     Explanation = record['Explanation'] if record['Explanation'] else "Explanation not provided"
@@ -119,7 +121,7 @@ class References(DZCommand):
                         }
                         )
 
-    def __init__(self, *args, **kwargs) -> None:
+    def __init__(self, rule, methods, *args, **kwargs) -> None:
         """
         Initializes a new instance of the Changes class.
 
@@ -132,6 +134,8 @@ class References(DZCommand):
         Returns:
         None
         """
-        # self.cfg = cfg
-        # self.app = app
+        self.cfg = kwargs['cfg']
+        self.app = kwargs['app']
         super().__init__(*args, **kwargs)
+        print("In references ", kwargs, flush=True)
+        self.add_endpoint(rule=rule, methods=methods, view_func=self.run, **kwargs)
