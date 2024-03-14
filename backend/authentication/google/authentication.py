@@ -1,8 +1,9 @@
 from authlib.integrations.flask_client import OAuth as AuthlibOAuth
 import requests
-from flask import url_for, redirect
+from flask import url_for, redirect, request
 import functools
 from backend.authentication.core.authentication import DZAbstractAuthentication
+import secrets
 
 class DzGoogleAuth(DZAbstractAuthentication):
     """
@@ -55,7 +56,7 @@ class DzGoogleAuth(DZAbstractAuthentication):
                 api_base_url="https://www.googleapis.com/oauth2/v1/",
                 userinfo_endpoint="https://openidconnect.googleapis.com/v1/userinfo",  # This is only needed if using openId to fetch user info
                 client_kwargs={"scope": "openid email profile"},
-                jwks_uri="https://www.googleapis.com/oauth2/v3/certs",
+                jwks_uri="https://www.googleapis.com/oauth2/v3/certs"
             )
             self.register_routes()
         except Exception as e:
@@ -72,8 +73,10 @@ class DzGoogleAuth(DZAbstractAuthentication):
             self.app.config["SESSION_COOKIE_NAME"] = "google-login-session"
             self.app.config["SESSION_PERMANENT"] = True
             google = self.google_oauth.create_client("google")  # create the google oauth client
+            state = secrets.token_urlsafe(32)
+            self.session['oauth_state'] = state
             redirect_uri = url_for("authorize", _external=True, _scheme='https')
-            return google.authorize_redirect(redirect_uri)
+            return google.authorize_redirect(redirect_uri, state=state)
         except Exception as e:
             return f"Error in login: {e}"
     
@@ -114,6 +117,15 @@ class DzGoogleAuth(DZAbstractAuthentication):
             session = self.session
             audit = self.audit
             user_management = self.user_management
+            returned_state = request.args.get('state')
+            stored_state = session.get('oauth_state')
+            # print('!!!!!!!!!!!!!!!',returned_state, stored_state, flush=True)
+            # Check if the state parameters match
+            if returned_state != stored_state:
+                return "Something went wrong. Please try login again."
+
+            # Clear the state parameter from the session
+            session.pop('oauth_state', None)
             google = self.google_oauth.create_client("google")  # create the google oauth client
             token = google.authorize_access_token()  # Access token from google (needed to get user info)
             resp = google.get("userinfo")  # userinfo contains stuff u specificed in the scrope
