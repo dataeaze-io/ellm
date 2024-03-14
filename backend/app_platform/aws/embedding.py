@@ -6,14 +6,14 @@ import boto3
 class DzBedrockEmbeddings(AbstractEmbeddings,MixinTestConnection,BedrockEmbeddings):
     
     def __init__(self,config):
-        platform_name = config['PLATFORM']
+        platform_name:str = config['PLATFORM']
         
-        aws_secret_access_key = config[platform_name]['ACCESS_KEY']
+        aws_secret_access_key:str = config[platform_name]['ACCESS_KEY']
 
-        aws_access_key_id = config['EMBEDDING']['ACCESS_ID']
-        region_name = config['EMBEDDING']['REGION_NAME']
+        aws_access_key_id:str = config['EMBEDDING']['ACCESS_ID']
+        region_name:str = config['EMBEDDING']['REGION_NAME']
         
-        model_id = config['EMBEDDING']['MODEL_ID']
+        model_id:str = config['EMBEDDING']['MODEL_ID']
 
         # Create a boto3 client for a specific AWS service
         BEDROCK_CLIENT = boto3.client(

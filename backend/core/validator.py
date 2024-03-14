@@ -10,11 +10,10 @@ def validation(config):
     generator = generator_handler(config=config).test_connection()
     embedder = embedding_handler(config=config).test_connection()
     vector = vectordb_handler(config=config,embedding=embedding_handler(config=config)).test_connection()
-    graph1 = graphdb_handler(config=config,url = config['GRAPH']['SEBI_URL']).test_connection() 
-    graph2 = graphdb_handler(config=config,url = config['GRAPH']['RBI_URL']).test_connection() 
+    graph = graphdb_handler(config=config).test_connection() 
     
         # Check if any connection test failed
-    if not all([data_path,generator, embedder, vector, graph1,graph2]):
+    if not all([data_path,generator, embedder, vector, graph]):
         print("Connection test failed. Exiting...")
         return False
     else:

@@ -1,4 +1,5 @@
 import importlib
+import pandas as pd
 
 def generator_handler(config):
     generator_name = "Dz" +  str(config['GENERATOR']['MODEL_API'])
@@ -21,11 +22,11 @@ def vectordb_handler(config,embedding):
     vectordb =vectordb_class(config,embedding)
     return vectordb
 
-def graphdb_handler(config,url):
+def graphdb_handler(config):
     graphdb_model_name = "Dz" +  str(config['GRAPH']['GRAPH_DATABASE_API'])
     full_import_path = f"backend.app_platform.{config['PLATFORM'].lower()}.graphdb"
     graphdb_class = getattr(importlib.import_module(full_import_path), graphdb_model_name)
-    graphdb =graphdb_class(config=config,url=url)
+    graphdb =graphdb_class(config=config)
     return graphdb
 
 def relationaldb_handler(config):
@@ -45,4 +46,13 @@ def command_handler(mode, **kwargs):
     print(f"Type of generator inside command handler: {type(generator)}")
     command = command_class(**kwargs)
     return command
+
+def metadata_handler(config):
+    
+    regulator = config['REGULATOR']
+    file_name = regulator + "_GRAPH_METADATA_CSV_PATH"
+    metadata_df = pd.read_csv(config['DATA'][file_name])
+    return metadata_df
+
+    
 

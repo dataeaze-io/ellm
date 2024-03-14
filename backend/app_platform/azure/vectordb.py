@@ -1,7 +1,9 @@
 from backend.core.vectordb import AbstractVectorDB
+from backend.core.mixin_text_connection import MixinTestConnection
+
 from langchain_community.vectorstores.azuresearch import AzureSearch
 
-class DzAzureSearch(AbstractVectorDB,AzureSearch):
+class DzAzureSearch(AbstractVectorDB,MixinTestConnection,AzureSearch):
     def __init__(self,config,embedding):
         
         platform_name  = config['PLATFORM']
@@ -19,4 +21,19 @@ class DzAzureSearch(AbstractVectorDB,AzureSearch):
     def query_similarity_search_with_score(self,query,k):
         docs = self.vector_search_with_score(query=query,k=k)
         return docs
+    
+    def test_connection(self):
+
+        try:
+            if bool(self.query_similarity_search_with_score('what is credit card?', k=1)):
+                print('Connection to AzureSearch Vector Database succeed.')
+                return True
+        except ValueError as ve:
+            print('Connection to AzureSearch Vector Database Failed.')
+            print("Error raised by config file: Please check your config file", ve)
+        except Exception as e:
+            print('Connection to AzureSearch Vector Database Failed.')
+            print("Unexpected error occurred:", e)
+        
+        return False
     
