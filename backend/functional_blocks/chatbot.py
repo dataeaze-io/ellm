@@ -2,11 +2,11 @@ from flask import request, jsonify
 import pandas as pd
 from backend.non_functional_block.chat_history.llm_chat_history import DZChatHistory
 from backend.core.handler import command_handler,generator_handler,embedding_handler,\
-                                              vectordb_handler,graphdb_handler, relationaldb_handler
+                                            vectordb_handler,graphdb_handler, relationaldb_handler,\
+                                            metadata_handler
 from backend.functional_blocks.rag_handler import DZRAGHandler
 from backend.core.agents import ChangesInsightTool, ReferenceInsightTool, SearchInsightTool
 from langchain.agents import initialize_agent, AgentType
-from langchain.chat_models import ChatOpenAI
 
 # import pdb
 import importlib
@@ -28,7 +28,7 @@ class DZCompliEazeChatBot(DzChatBot):
             None
         """
         print("Initializing chatbot...", flush=True)
-        self.app =app
+        self.app = app
         self.session = session
         self.cfg = config
         self.meter = meter
@@ -40,16 +40,20 @@ class DZCompliEazeChatBot(DzChatBot):
         self.rag = DZRAGHandler(cfg = self.cfg, vector_db = self.vector_db,generator = self.generator)
         self.text_db = relationaldb_handler(config = self.cfg)
         self.register_routes() 
-        self.llm = ChatOpenAI(openai_api_key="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", model_name="gpt-4-turbo-preview", temperature=0.3)
-        self.metadata_df = pd.read_csv(self.cfg['DATA']['GRAPH_METADATA_CSV_PATH'])
+        
+        self.metadata_df = metadata_handler(config=self.cfg)
 
-        self.register_commands(generator = self.generator, graph_db = self.graph_db)
+        self.register_commands(generator = self.generator, graph_db = self.graph_db, session=self.session, meter=self.meter, rag=self.rag, cfg=self.cfg, app=self.app)
         self.register_command_routes()  
+
+        # Register all the tools to be used by the agent
         self.tools = [
             ChangesInsightTool(commands = self.commands, tsession=self.session, graph_db=self.graph_db, generator= self.generator),
             ReferenceInsightTool(commands = self.commands, tsession=self.session, graph_db=self.graph_db),
             SearchInsightTool(commands = self.commands, generator=self.generator, tsession=self.session, vector_db=self.vector_db, rag=self.rag, cfg=self.cfg, embedding_model=self.embedding_model, meter=self.meter, text_db = self.text_db)
             ]
+        
+        # Initialize an agent
         self.agent_chain = None
         if self.cfg['AGENT']['ENABLED'].lower() == "true":
             self.agent_chain = initialize_agent(
@@ -67,16 +71,17 @@ class DZCompliEazeChatBot(DzChatBot):
         print("Chatbot initialized", flush=True)
 
     def register_commands(self, **kwargs):
+        print("In chatbot ", kwargs, flush=True)
         self.commands = {
             "action" : command_handler("action"),
             "changes" : command_handler("changes", graph_db = kwargs.get("graph_db"), generator = kwargs.get("generator")),
-            "chat" : command_handler("chat"),
+            "chat" : command_handler("chat", rule='/chat_api', methods=['GET', 'POST'], **kwargs),
             "checklist" : command_handler("checklist"),
             "compliance" : command_handler("compliance"),
             "help" : command_handler("help"),
             "info" : command_handler("info"),
             "new" : command_handler("new"),
-            "references" : command_handler("references"),
+            "references" : command_handler("references", rule='/references', methods=['GET', 'POST'], **kwargs),
             "search" : command_handler("search"),
             } 
         # self.commands = {command: command_handler(command, graph_db = self.graph_db, generator = self.generator) for command in self.command_routes.keys()}
@@ -116,6 +121,7 @@ class DZCompliEazeChatBot(DzChatBot):
         """
         # self.app.add_url_rule("/get_response", 'get_response',self.get_response, methods=['GET', 'POST'])
         self.app.route("/get_response", methods=['GET', 'POST'])(self.get_response)
+        # self.app.route("/complieaze1", methods=['GET', 'POST'])(self.get_response1)
 
 
     def get_response(self):
@@ -137,7 +143,8 @@ class DZCompliEazeChatBot(DzChatBot):
         response = None
         user_input = request.json["user_input"]
         if user_input[0] == '/':
-            command = self.commands.get(user_input[1:].lower())
+            user_input = user_input[1:].lower().split(" ")
+            command = self.commands.get(user_input[0])
             # metadata_df = pd.read_csv(self.cfg['DATA']['GRAPH_METADATA_CSV_PATH'])
             response = command.run(
                 user_input=user_input, 

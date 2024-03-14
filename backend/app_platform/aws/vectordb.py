@@ -45,17 +45,17 @@ class DzOpenSearchVectorSearch(AbstractVectorDB,MixinTestConnection,OpenSearchVe
 
         try:
             if bool(self.query_similarity_search_with_score('what is credit card?', k=1)):
-                print('Connection to Vector Database succeed.')
+                print('Connection to Opensearch Vector Database succeed.')
                 return True
             
         except ValueError as ve:
-            print('Connection to Opensearch Database Failed.')
+            print('Connection to Opensearch Vector Database Failed.')
             print("Error raised by config file: Please check your config file", ve)
         except AuthorizationException as ae:
-            print('Connection to Opensearch Database Failed.')
+            print('Connection to Opensearch Vector Database Failed.')
             print("Authorization error: The request is forbidden. Please check your credentials.",ae)
         except Exception as e:
-            print('Connection to Opensearch Database Failed.')
+            print('Connection to Opensearch Vector Database Failed.')
             print("Unexpected error occurred:", e)
         
         return False

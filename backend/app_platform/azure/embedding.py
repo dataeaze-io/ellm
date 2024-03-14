@@ -1,7 +1,8 @@
 from backend.core.embedding import AbstractEmbeddings
+from backend.core.mixin_text_connection import MixinTestConnection
 from langchain.embeddings import AzureOpenAIEmbeddings
                 
-class DzAzureOpenAIEmbeddings(AbstractEmbeddings,AzureOpenAIEmbeddings):
+class DzAzureOpenAIEmbeddings(AbstractEmbeddings,MixinTestConnection,AzureOpenAIEmbeddings):
     
     def __init__(self, config):
         
@@ -20,3 +21,18 @@ class DzAzureOpenAIEmbeddings(AbstractEmbeddings,AzureOpenAIEmbeddings):
     
     def get_embeddings(self,query):
         return self.embed_query(query)
+    
+    def test_connection(self):
+        try:
+            if bool(self.get_embeddings('what')):
+                print('Connection to Azure Embedding succeed.')
+                return True
+            
+        except ValueError as ve:
+            print('Connection to Azure Embedding failed.')
+            print("Error raised by Azure service: Please check your config file", ve)
+        except Exception as e:
+            print("Unexpected error occurred:", e)
+            
+        return False
+    

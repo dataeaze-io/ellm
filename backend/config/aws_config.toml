@@ -22,8 +22,8 @@ MICROSOFT_CUNSUMER_SECRET = "IFf8Q~He_C5DlLWK_Jw~kynHRpO-jCjb~9Wowb6T"
 [DATA]
 DB_FAISS_PATH = "../../bankereaze_data/faiss_index_12000"
 DOC_LINKS = "../../bankereaze_data/doc_links.json"
-GRAPH_METADATA_CSV_PATH = "../../bankereaze_data/graph_metadata_v2.csv"
-RBI_GRAPH_METADATA_CSV_PATH = "../../bankereaze_data/rbi_metadata_v4.csv"
+SEBI_GRAPH_METADATA_CSV_PATH = "../../bankereaze_data/graph_metadata_v2.csv"
+RBI_GRAPH_METADATA_CSV_PATH = "../../bankereaze_data/rbi_metadata_v5.csv"
 SEBI_ALL_PDFS = "../../bankereaze_data/sebi_circulars/pdf"
 PDF_PATH = "/home/ubuntu/bankereaze_data/pdf"
 TMP_SAVE_PATH = "../../bankereaze_data/tmp"
@@ -31,7 +31,7 @@ RBI_PDFS_PATH = "../../bankereaze_data/rbi_pdfs"
 GRAPH_PDF_PATH = "../../bankereaze_data/rbi_pdf_knowledge_graph"
 
 [AGENT]
-ENABLED = "False"
+ENABLED = "True"
 
 [URL]
 DOCUMENTS_URL ="http://localhost:80/test"
