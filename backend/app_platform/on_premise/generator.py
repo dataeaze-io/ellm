@@ -1,7 +1,9 @@
 from backend.core.generator import AbstractGenrator
+from backend.core.mixin_text_connection import MixinTestConnection
+
 from langchain_community.chat_models import ChatOpenAI
 
-class DzChatOpenAI(AbstractGenrator,ChatOpenAI):
+class DzChatOpenAI(AbstractGenrator,MixinTestConnection,ChatOpenAI):
     def __init__(self,config) -> None:
         
         platform_name  = config['PLATFORM']
@@ -18,6 +20,20 @@ class DzChatOpenAI(AbstractGenrator,ChatOpenAI):
     def generate_response(self, input_text):
         response = self.predict(input_text)
         return(response)
+    
+    def test_connection(self):
+        try:
+            if bool(self.invoke('What is openai?')):
+                print('Connection to On_premise generator succeed.')
+                return True
+            
+        except ValueError as ve:
+            print('Connection to On_premise generator failed.')
+            print("Please check your config file", ve)
+        except Exception as e:
+            print("Unexpected error occurred:", e)
+            
+        return False
     
     
 

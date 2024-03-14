@@ -4,9 +4,12 @@ from neo4j import GraphDatabase
 
 class DzNeptuneDB(AbstractGraphDB,MixinTestConnection):
     
-    def __init__(self, config,url):
+    def __init__(self, config):
 
         platform_name  = config['PLATFORM']
+        regulator = config['REGULATOR']
+        url_name = regulator + "_URL"
+        url = config['GRAPH'][url_name]
         
         bolt_url=  "bolt://" + url + ":8182"
         username=config['GRAPH']['USERNAME']
@@ -32,10 +35,10 @@ class DzNeptuneDB(AbstractGraphDB,MixinTestConnection):
         try:
             with self.driver.session() as session:
                 session.run("MATCH (n) RETURN COUNT(n) AS count")
-            print("Connection to Neptune DB is successful.")
+            print("Connection to Neptune Graph Database succeed")
             return True
         except Exception as e:
             print('Execution region and Neptune DB instance running region must be same.')
-            print("Connection failed:Please check your config file credentials", e)
+            print("Connection to Neptune Graph Database failed:Please check your config file credentials", e)
             return False
             
