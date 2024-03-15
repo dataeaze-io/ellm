@@ -3,9 +3,9 @@ from datetime import datetime,timezone
 import json
 
 create_chat_master_query = """
-            INSERT INTO chat_master (chatname, username, message, creation_date) 
-            VALUES ('{chatname}', '{username}', '{message}', '{creation_date}');
-        """
+        INSERT INTO chat_master (chatname, username, message, creation_date) 
+        VALUES ('{chatname}', '{username}', '{message}', '{creation_date}');
+    """
 chat_id_query = """SELECT MAX(chat_id) FROM chat_master; """
 chat_questions_master_query = """
                         INSERT INTO chat_question_master (chat_id, question, answer, is_answer_returned, user_feedback_incorrect_flag, user_feedback_irrelevant_flag, creation_date) 
@@ -60,15 +60,14 @@ class DZChatHistoryHandler:
         """
         # Format datetime objects to string
         creation_date = datetime.now(timezone.utc)
-        print("creation_date_create........",creation_date)
-        message_json = json.dumps({"chat": message})
+        chatname_formatted = chatname.replace("'", "''")
+        message_json = json.dumps({"chat": message}).replace("'", "''")
 
-        chat_meta_query = create_chat_master_query.format(chatname=chatname, username=username, message=message_json, creation_date=creation_date)
+        chat_meta_query = create_chat_master_query.format(chatname=chatname_formatted, username=username, message=message_json, creation_date=creation_date)
 
 
         # Execute the chat_meta_query and commit the changes
         rows_inserted = self.db_manager.execute_query(chat_meta_query)
-        # print("rows_inserted-----",rows_inserted)
 
         # Check if rows_inserted contains data
         if rows_inserted is not None and rows_inserted > 0:
@@ -81,8 +80,8 @@ class DZChatHistoryHandler:
                 chat_id = chat_id_result[0][0]
                 
                 for question,answer in zip(question_list,answer_list):
-                    # print("question is",question)
-                    # print("answer is",answer)
+                    question = question.replace("'", "''")
+                    answer = answer.replace("'", "''")
 
                     chat_questions_query = chat_questions_master_query.format(
                         chat_id=chat_id,
@@ -93,7 +92,6 @@ class DZChatHistoryHandler:
                         user_feedback_irrelevant_flag=user_feedback_irrelevant_flag,
                         creation_date=creation_date
                     )
-                    # print("chat_questions_query..",chat_questions_query)
 
                     # Execute the chat_questions_query and commit the changes
                     rows_inserted_question = self.db_manager.execute_query(chat_questions_query)
@@ -123,23 +121,16 @@ class DZChatHistoryHandler:
         - int: The updated chat_id.
         """
         
-        # Format datetime objects to string
-        # print("mesage",message)
+       
         creation_date=datetime.now(timezone.utc)
-        print("creation_date_update........",creation_date)
-
         update_date = datetime.now(timezone.utc)
-        print("update_date_update........",update_date)
 
-        message_json = json.dumps({"chat": message})
+        message_json = json.dumps({"chat": message}).replace("'", "''")
        
         chat_meta_query = chat_update_query.format(message=message_json, update_date=update_date, chat_id=chat_id)
 
-        # print("Chat meta query",chat_meta_query)
-
         # Execute the chat_meta_query and commit the changes
         rows_inserted = self.db_manager.execute_query(chat_meta_query)
-        # print("rows_inserted-----",rows_inserted)
 
         # Check if rows_inserted contains data
         if rows_inserted is not None and rows_inserted > 0:
@@ -149,8 +140,8 @@ class DZChatHistoryHandler:
             if chat_id_result:
                 chat_id = chat_id_result[0][0]
                 for question,answer in zip(question_list,answer_list):
-                    # print("question is",question)
-                    # print("answer is",answer)
+                    question = question.replace("'", "''")
+                    answer = answer.replace("'", "''")
                    
                     chat_questions_query = chat_questions_master_query.format(
                         chat_id=chat_id,
@@ -219,13 +210,11 @@ class DZChatHistoryHandler:
             if chat_name is None or chat_id is None or username is None:
                 return {"error": "Invalid request parameters"}, 400
 
-            # Update chat_id references to NULL in chat_question_master
-            # update_query = f"UPDATE chat_question_master SET chat_id = NULL WHERE chat_id = {chat_id};"
+            
             update_query = update_message_query.format(chat_id=chat_id)
             self.db_manager.execute_query(update_query)
 
-            # Delete the record from chat_master
-            # delete_query = f"DELETE FROM chat_master WHERE chat_id = {chat_id} AND chatname = '{chat_name}' AND username = '{username}';"
+            chat_name = chat_name.replace("'", "''")
             delete_query = delete_message_query.format(chat_id = chat_id,chat_name = chat_name,username = username)
             self.db_manager.execute_query(delete_query)
 
@@ -256,8 +245,7 @@ class DZChatHistoryHandler:
             return {"error": "Chatname is missing in the session"}, 400
 
         try:
-            # SQL query to retrieve messages based on chat_id
-            # query = f"SELECT message FROM chat_master WHERE chat_id = {chat_id} AND chatname = '{chatname}' AND username = '{username}'"
+            chatname = chatname.replace("'", "''")
             query = get_chat_query.format(chat_id=chat_id, chatname=chatname, username=username)
             # Execute the query
             result_set = self.db_manager.execute_query(query)
@@ -294,8 +282,6 @@ class DZChatHistoryHandler:
             if username is None:
                 return ({"error": "Username is missing in the query parameter"}), 400
             try:
-                # SQL query to retrieve chat names and IDs for a given user
-                # query = f"SELECT chat_id, chatname FROM chat_master WHERE username = '{username}' ORDER BY chat_id DESC;"
                 
                 query = get_chat_for_user_query.format(username=username)
                 # Execute the query
