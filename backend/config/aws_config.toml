@@ -20,12 +20,14 @@ MICROSOFT_CUNSUMER_KEY = "a3152aef-1a5c-468b-8173-4eaed394dcc3"
 MICROSOFT_CUNSUMER_SECRET = "IFf8Q~He_C5DlLWK_Jw~kynHRpO-jCjb~9Wowb6T"
 
 [DATA]
+CIRCULARS_PATH = "../../bankereaze_data/circulars/sebi_rbi_circulars/Circular_Files"
+CIRCULARS_FILENAME_CSV_PATH = "../../bankereaze_data/circulars/circular_filename_csv/circular_filenames_rbi_sebi_v3.csv"
 DB_FAISS_PATH = "../../bankereaze_data/faiss_index_12000"
 DOC_LINKS = "../../bankereaze_data/doc_links.json"
-SEBI_GRAPH_METADATA_CSV_PATH = "../../bankereaze_data/graph_metadata_v2.csv"
-RBI_GRAPH_METADATA_CSV_PATH = "../../bankereaze_data/rbi_metadata_v5.csv"
+SEBI_GRAPH_METADATA_CSV_PATH = "../../bankereaze_data/metadata/sebi_metadata/sebi_metadata_v2.csv"
+RBI_GRAPH_METADATA_CSV_PATH = "../../bankereaze_data/metadata/rbi_metadata/rbi_metadata_v5.csv"
 SEBI_ALL_PDFS = "../../bankereaze_data/sebi_circulars/pdf"
-PDF_PATH = "/home/ubuntu/bankereaze_data/pdf"
+PDF_PATH = "../../bankereaze_data/pdf"
 TMP_SAVE_PATH = "../../bankereaze_data/tmp"
 RBI_PDFS_PATH = "../../bankereaze_data/rbi_pdfs"
 GRAPH_PDF_PATH = "../../bankereaze_data/rbi_pdf_knowledge_graph"
@@ -83,35 +85,87 @@ CHECKLIST_TEMPLATE = """Please create a checklist based on the text below. Keep 
 RAG_TEMPLATE = """Use the following pieces of context to answer the question at the end. Please use only the context to answer the question. Don't try to make up an answer. Please output the answer in HTML.\n\nContext: {context}\n\nQuestion: {question}\n\nYour Answer:\n"""
 
 HELP_MESSAGE = """
-Hi, I am BankerEaze &#129302;. These are some commands that you can use to control how I should respond to you.<br>
-<br>
+    <div>
+      Hi, I am Complieaze 🤖. These are some commands that you can use to control how I should respond to you.<br /><br />
 
-<h3> Switching the modes </h3>
-Following are the commands you can use to switch the modes:
-<ul>
-<li> <button>/search</button>: Enter into search mode </li>
-<li> <button>/chat</button>: Enter into chat mode</li>
-</ul>
+      <strong>Command to switch the mode</strong><br />
+      <br />
+      <div class="button-card">
+        <div class="button-card-content">
+          <button>/search</button>
+          <p>Response with reference documents</p>
+        </div>
+      </div>
+      <div class="button-card">
+        <div class="button-card-content">
+          <button>/chat</button>
+          <p>Response only</p>
+        </div>
+      </div>
+      <div class="button-card">
+        <div class="button-card-content">
+          <button>/compliance</button>
+          <p> Response, reference document, citation & knowledge graph.</p>
+        </div>
+      </div>
+      <br />
 
-<h3> Helper commands </h3>
-Following are the commands you can use as helpers:
-<ul>
-<li> <button>/checklist</button>: Create a checklist out of your latest response </li>
-<li> <button>/new</button>: Start a new chat with search mode enabled by default </li>
-</ul>
+      <strong>Helper commands</strong><br />
+       <br />
+      <div class="button-card">
+        <div class="button-card-content">
+          <button>/checklist</button>
+          <p>Create a checklist based on the response.</p>
+        </div>
+      </div>
+      <div class="button-card">
+        <div class="button-card-content">
+          <button>/new</button>
+          <p>Clear all the responses and enter search mode</p>
+        </div>
+      </div>
+      <br />
 
-<h3> Topic commands </h3>
-While you are in search mode you can refine your search if you know the topic you want to search for. This will give you better responses. <br>
-Following are the topics which you can type to enter into a refined search mode.
-<ul>
-<li> <button>@Accounting Standards</button> </li>
-<li> <button>@Credt card</button> </li>
-<li> <button>@Asset Liability Management</button> </li>
-<li> <button>@Derivatives</button> </li>
-<li> <button>@Disclosures</button> </li>
-<li> <button>@Financial statements</button> </li>
-<li> <button>@Repo Transactions</button> </li>
-</ul>
+      <strong>Topic commands</strong><br />
+      Use the below commands for a refined search mode (Better accuracy):<br />
+       <div class="button-container">
+      <div class="button-card">
+        <div class="button-card-content">
+          <button>@Accounting Standards</button>
+        </div>
+      </div>
+      <div class="button-card">
+        <div class="button-card-content">
+          <button>@Asset Liability Management</button>
+        </div>
+      </div>
+      <div class="button-card">
+        <div class="button-card-content">
+          <button>@Financial statements</button>
+        </div>
+      </div>
+      <div class="button-card">
+        <div class="button-card-content">
+          <button>@Credit card</button>
+        </div>
+      </div>
+      <div class="button-card">
+        <div class="button-card-content">
+          <button>@global</button>
+        </div>
+      </div>
+      <div class="button-card">
+        <div class="button-card-content">
+          <button>@sebi</button>
+        </div>
+      </div>
+      <div class="button-card">
+        <div class="button-card-content">
+          <button>@payments</button>
+        </div>
+      </div>
+    </div>
+     </div>
 
 """
 
