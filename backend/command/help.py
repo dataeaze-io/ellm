@@ -31,7 +31,13 @@ class Help(DZCommand):
         try:
             cfg = kwargs["cfg"]
             help_message = cfg["TEMPLATES"]["HELP_MESSAGE"]
-            return jsonify({"asstresponse": help_message})
+            print("!!!!!!!!!!!!!!!!!!!!!!!!!!in help command",help_message, flush=True)
+            # return jsonify({"asstresponse": help_message})
+            return jsonify({
+                "content_type":"DzTextUiComponent",
+                "content":{
+                        "asstresponse": help_message,
+                        }})
         except Exception as e:
             return jsonify({"error": f"An error occurred: {e}"})
 
