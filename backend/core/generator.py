@@ -1,6 +1,24 @@
 from abc import ABC, abstractmethod
+
 class AbstractGenrator(ABC):
-     
+    """
+    An abstract base class defining the interface for response generation.
+
+    This class defines a common interface for generating responses from input text.
+
+    Methods:
+        generate_response: Abstract method to be implemented by subclasses for generating responses.
+    """
+
     @abstractmethod
-    def generate_response(self):
+    def generate_response(self, input_text):
+        """
+        Generate a response for the given input text.
+
+        Args:
+            input_text (str): The input text for which response needs to be generated.
+
+        Returns:
+            str: The generated response for the given input text.
+        """
         pass

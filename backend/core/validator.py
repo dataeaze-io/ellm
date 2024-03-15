@@ -4,7 +4,17 @@ from backend.core.handler import generator_handler,embedding_handler,\
 import os 
                                         
 def validation(config):  
+    """
+    Validate the configuration parameters and test connections to various services.
+
+    Args:
+        config (dict): Configuration parameters.
+
+    Returns:
+        bool: True if all validations pass and connections are successful, False otherwise.
+    """
     print('Checking validation... wait for few seconds...')
+    
     data_path = validate_data_paths(config)                                  
     # rdbms = relationaldb_handler(config=config).test_connection()
     generator = generator_handler(config=config).test_connection()
@@ -23,6 +33,15 @@ def validation(config):
         return True
     
 def validate_data_paths(config):
+    """
+    Validate the data paths specified in the configuration.
+
+    Args:
+        config (dict): Configuration parameters.
+
+    Returns:
+        bool: True if all data paths are valid, False otherwise.
+    """
     
     def is_valid_path(path):
         # Check if the path exists

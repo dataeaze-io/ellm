@@ -7,9 +7,37 @@ from opensearchpy.exceptions import AuthorizationException
 import boto3
 
 class DzOpenSearchVectorSearch(AbstractVectorDB,MixinTestConnection,OpenSearchVectorSearch):
-    
+   
+    """
+    A class for interacting with the OpenSearch Vector Search service.
+
+    This class inherits from AbstractVectorDB for general vector database functionality,
+    MixinTestConnection for testing connection to the database, and OpenSearchVectorSearch for
+    interfacing with the OpenSearch Vector Search service.
+
+    Args:
+        config (dict): A dictionary containing configuration parameters including
+            'VECTOR', 'OPENSEARCH_URL', 'INDEX_NAME', 'ACCESS_ID', 'REGION_NAME',
+            'BULK_SIZE', 'ENGINE', and 'PLATFORM' necessary for initializing the 
+            OpenSearchVectorSearch instance.
+        embeddings (callable): A function for generating embeddings.
+
+    Attributes:
+        None
+
+    Methods:
+        __init__: Initializes the DzOpenSearchVectorSearch instance with the provided configuration.
+        query_similarity_search_with_score: Executes a similarity search query with scores.
+        test_connection: Tests the connection to the OpenSearch Vector Search service.
+    """ 
     def __init__(self,config,embeddings):
-        
+        """
+        Initialize the DzOpenSearchVectorSearch instance.
+
+        Args:
+            config (dict): A dictionary containing configuration parameters.
+            embeddings (callable): A function for generating embeddings.
+        """
         index_name = config['VECTOR']["INDEX_NAME"]
         url = config['VECTOR']['OPENSEARCH_URL']
         bulk_size = config['VECTOR']["BULK_SIZE"]
@@ -38,10 +66,26 @@ class DzOpenSearchVectorSearch(AbstractVectorDB,MixinTestConnection,OpenSearchVe
                              http_auth = auth)
         
     def query_similarity_search_with_score(self,query,k: int = 4):
+        """
+        Execute a similarity search query with scores.
+
+        Args:
+            query (str): The query for which similarity search needs to be performed.
+            k (int, optional): The number of results to return. Defaults to 4.
+
+        Returns:
+            list: A list of documents with scores.
+        """
         docs = self.similarity_search_with_score(query,k)
         return docs
     
     def test_connection(self):
+        """
+        Test the connection to the OpenSearch Vector Search service.
+
+        Returns:
+            bool: True if connection succeeded, False otherwise.
+        """
 
         try:
             if bool(self.query_similarity_search_with_score('what is credit card?', k=1)):
