@@ -1,8 +1,6 @@
 from backend.core.command import DZCommand
 from tabulate import tabulate
 from flask import jsonify
-from backend.core.application import DZApplication
-from dynaconf import Dynaconf
 
 
 class Info(DZCommand):
@@ -43,12 +41,24 @@ class Info(DZCommand):
 
             tab = tabulate(table_list, headers, tablefmt="html")
             # print(tab,flush=True)
-            return jsonify({"asstresponse": tab})
+            return jsonify({
+                "content_type":"DzTextUiComponent",
+                "content":{
+                        "asstresponse":tab, 
+                        }})
             # return tab
-        except KeyError as e:
-            return f"Error: {e}"
-        except Exception as e:
-            return f"An error occurred: {e}"
+        except KeyError:
+            return jsonify({
+                "content_type":"DzTextUiComponent",
+                "content":{
+                        "asstresponse":"Sorry info is not available at this moment. PLease check later", 
+                        }})
+        except Exception:
+            return jsonify({
+                "content_type":"DzTextUiComponent",
+                "content":{
+                        "asstresponse":"Sorry info is not available at this moment. PLease check later", 
+                        }})
 
     def __init__(self, *args, **kwargs) -> None:
         """
