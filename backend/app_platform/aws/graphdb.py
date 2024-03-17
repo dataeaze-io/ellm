@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import logging
+
 from backend.core.graphdb import AbstractGraphDB
 from backend.core.mixin_text_connection import MixinTestConnection
 from neo4j import GraphDatabase
+
+logging.basicConfig(level=logging.INFO)
 
 
 class DzNeptuneDB(AbstractGraphDB,MixinTestConnection):
