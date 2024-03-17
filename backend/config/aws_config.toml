@@ -51,7 +51,6 @@ TEXT_DATABASE_LINK = "postgresql://postgres:pass@localhost:5432/rbi_text_db"
 MODEL_API = "BedrockChat"
 # MODEL_ID = 'anthropic.claude-v2'
 MODEL_ID = 'anthropic.claude-3-sonnet-20240229-v1:0'
-ACCESS_ID = 'AKIATXE7IRNS2YTJULWD'
 REGION_NAME = 'us-west-2'
 TEMPERATURE = 0.01
 MAX_TOKENS = 512
@@ -59,12 +58,10 @@ MAX_TOKENS = 512
 [EMBEDDING]
 MODEL_API = "BedrockEmbeddings"
 MODEL_ID = 'amazon.titan-embed-text-v1'
-ACCESS_ID = 'AKIATXE7IRNS2YTJULWD'
 REGION_NAME = 'us-west-2'
 
 [VECTOR]
 VECTOR_STORE_API = "OpenSearchVectorSearch"
-ACCESS_ID = 'AKIATXE7IRNS2YTJULWD'
 REGION_NAME = 'us-west-2'
 RETRIEVE_NO_CHUNKS = 4
 INDEX_NAME = 'rbi_index'
