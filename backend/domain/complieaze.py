@@ -19,6 +19,9 @@ from backend.non_functional_block.Usage_limit_controller.usage_limit_controller 
 #--------------------Validation impoer
 from backend.core.validator import validation
 
+import logging
+logging.basicConfig(level=logging.INFO)
+
 class DzComplieaze(DZApplication):
     """Custom Flask application class for DZComplieaze."""
 
@@ -50,6 +53,7 @@ class DzComplieaze(DZApplication):
         
         #check validation 
         if not validation(config=self.cfg):
+            logging.info("%s Configuration validation failed. Exiting...",self.cfg["PLATFORM"])
             sys.exit()
         
         self.import_name = import_name

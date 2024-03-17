@@ -38,7 +38,8 @@ def embedding_handler(config: dict)-> object:
     """
     embedding_model_name = "Dz" +  str(config["EMBEDDING"]["MODEL_API"])
     full_import_path = f"backend.app_platform.{config['PLATFORM'].lower()}.embedding"
-    embedding_class = getattr(importlib.import_module(full_import_path), embedding_model_name)
+    embedding_class = \
+        getattr(importlib.import_module(full_import_path), embedding_model_name)
     return embedding_class(config)
 
 def vectordb_handler(config: dict,embedding: object) -> object:
@@ -57,7 +58,8 @@ def vectordb_handler(config: dict,embedding: object) -> object:
     """
     vectordb_model_name = "Dz" +  str(config["VECTOR"]["VECTOR_STORE_API"])
     full_import_path = f"backend.app_platform.{config['PLATFORM'].lower()}.vectordb"
-    vectordb_class = getattr(importlib.import_module(full_import_path), vectordb_model_name)
+    vectordb_class = \
+        getattr(importlib.import_module(full_import_path), vectordb_model_name)
     return vectordb_class(config,embedding)
 
 def graphdb_handler(config: dict) -> object:
@@ -75,7 +77,8 @@ def graphdb_handler(config: dict) -> object:
     """
     graphdb_model_name = "Dz" +  str(config["GRAPH"]["GRAPH_DATABASE_API"])
     full_import_path = f"backend.app_platform.{config['PLATFORM'].lower()}.graphdb"
-    graphdb_class = getattr(importlib.import_module(full_import_path), graphdb_model_name)
+    graphdb_class = \
+        getattr(importlib.import_module(full_import_path), graphdb_model_name)
     return graphdb_class(config=config)
 
 def relationaldb_handler(config: dict) -> object:
@@ -91,10 +94,19 @@ def relationaldb_handler(config: dict) -> object:
         obj: An instance of the relational database handler class.
 
     """
-    text_database_name = str(config["RDBMS"]["TEXT_DATABASE_NAME"])
-    text_database_link = str(config["RDBMS"]["TEXT_DATABASE_LINK"])
+    text_database_name = str(config["RDBMS"]["TEXTDB"]["CLASS_NAME"])
+    rdbms_name = str(config["RDBMS"]["TEXTDB"]["RDBMS_NAME"])
+    username = str(config["RDBMS"]["TEXTDB"]["USERNAME"])
+    password = str(config["RDBMS_PASSWORD"]["TEXTDB_PASSWORD"])
+    host = str(config["RDBMS"]["TEXTDB"]["HOST"])
+    port = int(config["RDBMS"]["TEXTDB"]["PORT"])
+    database_name = str(config["RDBMS"]["TEXTDB"]["DATABASE_NAME"])
+    text_database_link  = \
+        f"{rdbms_name}://{username}:{password}@{host}:{port}/{database_name}"
+
     full_import_path = "backend.core.database"
-    textdb_class = getattr(importlib.import_module(full_import_path), text_database_name)
+    textdb_class = \
+        getattr(importlib.import_module(full_import_path), text_database_name)
     return textdb_class(text_database_link)
 
 def command_handler(mode: str, **kwargs: dict) -> object:

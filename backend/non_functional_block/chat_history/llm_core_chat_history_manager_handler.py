@@ -30,11 +30,11 @@ class DZChatHistoryHandler:
         """
         Initializes an instance of ChatHistoryHandler with a StateDBManager for handling database interactions.
         """
-        rdbms_name = cfg['RDBMS']['RDBMS_NAME']
-        username = cfg['RDBMS']['USERNAME']
-        password = cfg['RDBMS_PASSWORD']['PASSWORD']
-        host = cfg['RDBMS']['HOST']
-        database_name = cfg['RDBMS']['DATABASE_NAME']
+        rdbms_name = cfg['RDBMS']['USER']['RDBMS_NAME']
+        username = cfg['RDBMS']['USER']['USERNAME']
+        password = cfg['RDBMS_PASSWORD']['USER_PASSWORD']
+        host = cfg['RDBMS']['USER']['HOST']
+        database_name = cfg['RDBMS']['USER']['DATABASE_NAME']
         
         self.RDBMS_USER_MANAGEMENT_URL = f'{rdbms_name}://{username}:{password}@{host}'
         self.RDBMS_USER_MANAGEMENT_DB = database_name
