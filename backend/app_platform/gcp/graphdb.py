@@ -42,15 +42,15 @@ class DzNeo4jGraph(AbstractGraphDB,MixinTestConnection,Neo4jGraph):
         super().__init__(url=url,username=username,password=password)
 
     def run_query(self: DzNeo4jGraph,query: str) -> list:
-        """Run a query on the Neo4j Graph database.
+        """Execute a Cypher query on the Neo4j Graph Database.
 
         Args:
         ----
-        query (str): The query to run on the database.
+            query (str): The Cypher query to be executed.
 
         Returns:
         -------
-        Union[None, Any]: The result of the query if successful, otherwise None.
+            list: A list of dictionaries representing the query results.
 
         """
         return self.query(query)
@@ -60,8 +60,8 @@ class DzNeo4jGraph(AbstractGraphDB,MixinTestConnection,Neo4jGraph):
 
         Returns
         -------
-        bool: True if connection succeeded, \
-            False if failed, None if an exception occurred.
+            bool: True if connection succeeded, \
+                False if failed, None if an exception occurred.
 
         """
         return bool(self.query("MATCH (n) RETURN COUNT(n) AS count"))

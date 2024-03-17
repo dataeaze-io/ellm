@@ -38,7 +38,7 @@ class DzFaiss(AbstractVectorDB,MixinTestConnection,FAISS):
         Args:
         ----
         config (dict): A dictionary containing configuration parameters.
-        embeddings (Any): A function for generating embeddings.
+        embeddings (callable): A model for generating embeddings.
 
         """
         index_name = config["VECTOR"]["INDEX_NAME"]
@@ -63,7 +63,7 @@ class DzFaiss(AbstractVectorDB,MixinTestConnection,FAISS):
 
         Returns:
         -------
-        list: A list of documents with scores.
+            list: A list of documents with scores.
 
         """
         return self.similarity_search_with_score(query,k)
@@ -73,7 +73,7 @@ class DzFaiss(AbstractVectorDB,MixinTestConnection,FAISS):
 
         Returns
         -------
-        bool: True if connection succeeded, False otherwise.
+            bool: True if connection succeeded, False otherwise.
 
         """
         return bool(self.query_similarity_search_with_score("what \
