@@ -1,32 +1,67 @@
+"""A class for interacting with the Neo4j Graph database."""
+from __future__ import annotations
+
 from backend.core.graphdb import AbstractGraphDB
 from backend.core.mixin_text_connection import MixinTestConnection
-
 from langchain_community.graphs.neo4j_graph import Neo4jGraph
 
-class DzNeo4jGraph(AbstractGraphDB,MixinTestConnection,Neo4jGraph):
-    
-    def __init__(self, config):
 
-        platform_name  = config['PLATFORM']
-        
-        url=config['GRAPH']['URL']
-        username=config['GRAPH']['USERNAME']
-        password=config[platform_name]['NEO4J_PASSWORD']
-        
+class DzNeo4jGraph(AbstractGraphDB,MixinTestConnection,Neo4jGraph):
+    """A class for interacting with the Neo4j Graph database.
+
+    This class inherits from AbstractGraphDB for general graph database functionality,
+    MixinTestConnection for testing connection to the database, and Neo4jGraph
+    for interfacing with the Neo4j Graph database.
+
+    Attributes
+    ----------
+    None
+
+    Methods
+    -------
+    __init__: Initializes the DzNeo4jGraph instance with the provided configuration.
+    run_query: Runs a query on the Neo4j Graph database.
+    test_connection: Tests the connection to the Neo4j Graph database.
+
+    """
+
+    def __init__(self: DzNeo4jGraph, config: dict) -> None:
+        """Initialize the DzNeo4jGraph instance.
+
+        Args:
+        ----
+        config (dict): A dictionary containing configuration parameters.
+
+        """
+        platform_name  = config["PLATFORM"]
+
+        url=config["GRAPH"]["URL"]
+        username=config["GRAPH"]["USERNAME"]
+        password=config[platform_name]["NEO4J_PASSWORD"]
+
         super().__init__(url=url,username=username,password=password)
- 
-    def run_query(self,query):
-        try:
-            res = self.query(query)
-            return res
-        except Exception as e:
-            print("GraphDB Error: ", e)
-    
-    def test_connection(self):
-        try:
-            if bool(self.query("MATCH (n) RETURN COUNT(n) AS count")):
-                print("Connection to Neo4j Graph Database succeed")
-                return True
-        except Exception as e:
-            print("Connection to Neo4j Graph Database failed:Please check your config file credentials", e)
-            return False
+
+    def run_query(self: DzNeo4jGraph,query: str) -> list:
+        """Run a query on the Neo4j Graph database.
+
+        Args:
+        ----
+        query (str): The query to run on the database.
+
+        Returns:
+        -------
+        Union[None, Any]: The result of the query if successful, otherwise None.
+
+        """
+        return self.query(query)
+
+    def test_connection(self: DzNeo4jGraph) -> bool:
+        """Test the connection to the Neo4j Graph database.
+
+        Returns
+        -------
+        bool: True if connection succeeded, \
+            False if failed, None if an exception occurred.
+
+        """
+        return bool(self.query("MATCH (n) RETURN COUNT(n) AS count"))
