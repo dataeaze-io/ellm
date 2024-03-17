@@ -34,7 +34,7 @@ class DzMatchingEngine(AbstractVectorDB,MixinTestConnection,MatchingEngine):
         Args:
         ----
         config (dict): A dictionary containing configuration parameters.
-        embedding (Any): The embedding to use for similarity search.
+        embedding (callable): The embedding to use for similarity search.
 
         """
         credentials_json = config["GCP"]["GCP_CREDENTIALS"]

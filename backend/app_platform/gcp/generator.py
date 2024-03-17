@@ -33,7 +33,7 @@ class DzChatGoogleGenerativeAI(AbstractGenrator,MixinTestConnection,\
 
         Args:
         ----
-        config (dict): A dictionary containing configuration parameters.
+            config (dict): A dictionary containing configuration parameters.
 
         """
         platform = config["PLATFORM"]
@@ -51,11 +51,11 @@ class DzChatGoogleGenerativeAI(AbstractGenrator,MixinTestConnection,\
 
         Args:
         ----
-        input_text (str): The input text for which a response needs to be generated.
+            input_text (str): The input text for which a response needs to be generated.
 
         Returns:
         -------
-        Any: The generated response.
+            str: The generated response.
 
         """
         return self.predict(input_text)
@@ -65,7 +65,7 @@ class DzChatGoogleGenerativeAI(AbstractGenrator,MixinTestConnection,\
 
         Returns
         -------
-        bool: True if connection succeeded, False otherwise.
+            bool: True if connection succeeded, False otherwise.
 
         """
         return bool(self.invoke("What is aws?"))

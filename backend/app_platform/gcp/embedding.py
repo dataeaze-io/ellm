@@ -33,7 +33,7 @@ class DzGoogleGenerativeAIEmbeddings(AbstractEmbeddings,MixinTestConnection,\
 
         Args:
         ----
-        config (dict): A dictionary containing configuration parameters.
+            config (dict): A dictionary containing configuration parameters.
 
         """
         platform = config["PLATFORM"]
@@ -47,11 +47,11 @@ class DzGoogleGenerativeAIEmbeddings(AbstractEmbeddings,MixinTestConnection,\
 
         Args:
         ----
-        query (str): The text query for which embeddings are to be obtained.
+            query (str): The text query for which embeddings are to be obtained.
 
         Returns:
         -------
-        Any: The embeddings for the given query.
+            str: The embeddings for the given query.
 
         """
         return self.embed_query(query)
@@ -61,7 +61,7 @@ class DzGoogleGenerativeAIEmbeddings(AbstractEmbeddings,MixinTestConnection,\
 
         Returns
         -------
-        bool: True if connection succeeded, False otherwise.
+            bool: True if connection succeeded, False otherwise.
 
         """
         return bool(self.get_embeddings("what"))
