@@ -1,8 +1,6 @@
 from flask import jsonify
 
 from backend.core.command import DZCommand
-from backend.core.application import DZApplication
-from dynaconf import Dynaconf
 
 class New(DZCommand):
     """
@@ -36,11 +34,23 @@ class New(DZCommand):
             print("cleared history")
             session["mode"] = "search"
             session["topic"] = "global"
-            return jsonify({"asstresponse": "You have started a new chat with search mode."})
-        except KeyError as e:
-            return jsonify({"error": f"KeyError: {e}"})
-        except Exception as e:
-            return jsonify({"error": f"An error occurred: {e}"})
+            return jsonify({
+                "content_type":"DzTextUiComponent",
+                "content":{
+                        "asstresponse":"You have started a new chat in search mode", 
+                        }})
+        except KeyError:
+            return jsonify({
+                "content_type":"DzTextUiComponent",
+                "content":{
+                        "asstresponse":"Sorry!! /new command is still under development please try again later.", 
+                        }})
+        except Exception:
+            return jsonify({
+                "content_type":"DzTextUiComponent",
+                "content":{
+                        "asstresponse":"Sorry!! /new command is still under development please try again later.", 
+                        }})
 
     def __init__(self, *args, **kwargs) -> None:
         """
