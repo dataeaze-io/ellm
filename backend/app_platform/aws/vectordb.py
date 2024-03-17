@@ -1,6 +1,8 @@
 """A class for interacting with the OpenSearch Vector Search service."""
 from __future__ import annotations
 
+import logging
+
 import boto3
 from backend.core.mixin_text_connection import MixinTestConnection
 from backend.core.vectordb import AbstractVectorDB
@@ -8,6 +10,8 @@ from langchain_community.vectorstores.opensearch_vector_search import (
     OpenSearchVectorSearch,
 )
 from opensearchpy import AWSV4SignerAuth, RequestsHttpConnection
+
+logging.basicConfig(level=logging.INFO)
 
 
 class DzOpenSearchVectorSearch(AbstractVectorDB, MixinTestConnection, \

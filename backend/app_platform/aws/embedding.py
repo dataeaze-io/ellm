@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import logging
+
 import boto3
 from backend.core.embedding import AbstractEmbeddings
 from backend.core.mixin_text_connection import MixinTestConnection
 from langchain_community.embeddings import BedrockEmbeddings
 
+logging.basicConfig(level=logging.INFO)
 
 class DzBedrockEmbeddings(AbstractEmbeddings,MixinTestConnection,\
     BedrockEmbeddings):

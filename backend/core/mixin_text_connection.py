@@ -12,7 +12,8 @@ class MixinTestConnection(ABC):
 
     Methods
     -------
-        test_connection: Abstract method to be implemented by subclasses for testing connection.
+        test_connection: Abstract method to be \
+            implemented by subclasses for testing connection.
 
     """
 

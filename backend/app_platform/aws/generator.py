@@ -1,10 +1,14 @@
 """A class for interacting with the Bedrock Chat model for generating responses."""
 from __future__ import annotations
 
+import logging
+
 import boto3
 from backend.core.generator import AbstractGenrator
 from backend.core.mixin_text_connection import MixinTestConnection
 from langchain_community.chat_models import BedrockChat
+
+logging.basicConfig(level=logging.INFO)
 
 
 class DzBedrockChat(AbstractGenrator,MixinTestConnection,BedrockChat):
