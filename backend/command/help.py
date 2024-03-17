@@ -1,7 +1,5 @@
 from flask import jsonify
 from backend.core.command import DZCommand
-from backend.core.application import DZApplication
-from dynaconf import Dynaconf
 
 class Help(DZCommand):
     """
@@ -38,8 +36,13 @@ class Help(DZCommand):
                 "content":{
                         "asstresponse": help_message,
                         }})
-        except Exception as e:
-            return jsonify({"error": f"An error occurred: {e}"})
+        except Exception:
+            
+            return jsonify({
+                "content_type":"DzTextUiComponent",
+                "content":{
+                        "asstresponse": "Sorry help command is currently under development. Please come back later to see it in action",
+                        }})  
 
     def __init__(self, *args, **kwargs) -> None:
         """
