@@ -1,6 +1,7 @@
 """user management handler module."""
 
-from datetime import datetime, timezone
+from datetime import datetime
+from pytz import timezone
 
 from backend.functional_blocks.state_db_manager import DZStateDBManager
 from dynaconf import Dynaconf
@@ -78,7 +79,8 @@ class DZUserManagementHandler:
             return existing_user[0][0]
 
         # Insert new user
-        creation_datetime = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+        creation_datetime = (datetime.now(timezone('Asia/Kolkata')).
+                             strftime("%Y-%m-%d %H:%M:%S"))
         insert_query = insert_user_query.format(username=username,
                                                 firstname=firstname,
                                                 lastname=lastname,
