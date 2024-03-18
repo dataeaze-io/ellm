@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 from datetime import datetime
-from pytz import timezone
-from typing import TYPE_CHECKING, Any, list
+from typing import TYPE_CHECKING, Any
 
 from backend.non_functional_block.metering.llm_metering_manager_handler import (
     DZLLMMeteringManagerHandler,
 )
 from backend.non_functional_block.metering.tokens_counter import DZTokenCounter
-from flask import Flask, session, jsonify, request
+from flask import Flask, jsonify, request, session
+from pytz import timezone
 
 if TYPE_CHECKING:
     from dynaconf import Dynaconf
@@ -96,15 +96,15 @@ class DZLLMMeteringManager:
         None
 
         """
-        timestamp = datetime.now(timezone('Asia/Kolkata')).date()
+        timestamp = datetime.now(timezone("Asia/Kolkata")).date()
         input_tokens_count = self.token_counter.count_tokens(user_input)
         question_count = 1
         output_tokens_count =  self.token_counter.count_tokens(response)
         self.metering.update_counts(username,
                                     input_tokens_count,
                                     output_tokens_count,
-                                    question_count,
-                                    timestamp)
+                                    question_count=question_count,
+                                    timestamp=timestamp)
 
     def __call__(self: DZLLMMeteringManager, user_input: str,\
         response: str, username: str) -> None:

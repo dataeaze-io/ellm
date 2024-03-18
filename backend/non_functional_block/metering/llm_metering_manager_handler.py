@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 from datetime import datetime
-from pytz import timezone
 from typing import TYPE_CHECKING, Any
 
 from backend.functional_blocks.state_db_manager import DZStateDBManager
 from dateutil.relativedelta import (
     relativedelta,
 )
+from pytz import timezone
 
 if TYPE_CHECKING:
     from dynaconf import Dynaconf
@@ -50,13 +50,13 @@ class DZLLMMeteringManagerHandler:
             The configuration object containing RDBMS settings.
 
         """
-        rdbms_name = cfg['RDBMS.USER']['RDBMS_NAME']
-        username = cfg['RDBMS.USER']['USERNAME']
-        password = cfg['RDBMS_PASSWORD']['USER_PASSWORD']
-        host = cfg['RDBMS.USER']['HOST']
-        database_name = cfg['RDBMS.USER']['DATABASE_NAME']
-        
-        self.RDBMS_USER_MANAGEMENT_URL = f'{rdbms_name}://{username}:{password}@{host}'
+        rdbms_name = cfg["RDBMS.USER"]["RDBMS_NAME"]
+        username = cfg["RDBMS.USER"]["USERNAME"]
+        password = cfg["RDBMS_PASSWORD"]["USER_PASSWORD"]
+        host = cfg["RDBMS.USER"]["HOST"]
+        database_name = cfg["RDBMS.USER"]["DATABASE_NAME"]
+
+        self.RDBMS_USER_MANAGEMENT_URL = f"{rdbms_name}://{username}:{password}@{host}"
         self.RDBMS_USER_MANAGEMENT_DB = database_name
 
         self.db_manager = DZStateDBManager(self.RDBMS_USER_MANAGEMENT_URL,\
@@ -94,8 +94,7 @@ class DZLLMMeteringManagerHandler:
                   login_user_id: str,
                   input_tokens: int,
                   output_tokens: int,
-                  questions: int,
-                  timestamp: str) -> str:
+                  **kwargs: dict) -> str:
         """Update the counts for a user on a specific date.
 
         Parameters
@@ -106,10 +105,9 @@ class DZLLMMeteringManagerHandler:
             The count of input tokens to be added.
         output_tokens : int
             The count of output tokens to be added.
-        questions : int
-            The count of questions to be added.
-        timestamp : str
-            The date for which the counts are recorded in the format 'YYYY-MM-DD'.
+        kwargs : dict
+            Other optional keyword arguments
+            'questions', and 'timestamp
 
         Returns
         -------
@@ -117,6 +115,8 @@ class DZLLMMeteringManagerHandler:
             A string indicating the success or failure of the operation.
 
         """
+        questions=kwargs.get("questions",int)
+        timestamp=kwargs.get("timestamp",str)
         current_counts = self.get_counts(login_user_id, timestamp)
         new_input_tokens = current_counts[0] + input_tokens
         new_output_tokens = current_counts[1] + output_tokens
@@ -183,7 +183,7 @@ class DZLLMMeteringManagerHandler:
 
         """
         if time_range:
-            current_datetime = datetime.now(timezone('Asia/Kolkata'))
+            current_datetime = datetime.now(timezone("Asia/Kolkata"))
             if time_range == "last_3_months":
                 start_date = current_datetime - relativedelta(months=3)
             elif time_range == "last_6_months":
@@ -192,7 +192,7 @@ class DZLLMMeteringManagerHandler:
                 start_date = datetime(current_datetime.year,
                                       current_datetime.month,
                                       1,
-                                      tzinfo=timezone('Asia/Kolkata'))
+                                      tzinfo=timezone("Asia/Kolkata"))
             else:
                 error_message = "Invalid time range"
                 raise ValueError(error_message)
