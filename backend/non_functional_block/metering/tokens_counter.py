@@ -5,23 +5,23 @@ import tiktoken
 
 
 class DZTokenCounter:
-    """A class for counting tokens using a specified GPT model and OpenAI API key.
-
-    Attributes
-    ----------
-    encoding: The encoding for the specified GPT model.
-    api_key: The OpenAI API key for making requests.
-
-    Parameters
-    ----------
-    model_name : str
-        The name of the GPT model to use for token counting.
-    api_key : str
-        The OpenAI API key for making requests.
-
-    """
+    """A class for counting tokens using a specified GPT model and OpenAI API key."""
 
     def __init__(self: "DZTokenCounter", model_name: str, api_key: str) -> None:
+        """Initialize a DZTokenCounter object.
+
+        Parameters
+        ----------
+        model_name : str
+            The name of the model for token encoding.
+        api_key : str
+            The API key for authentication.
+
+        Returns
+        -------
+        None
+
+        """
         self.encoding = tiktoken.encoding_for_model(model_name)
         self.api_key = api_key
         openai.api_key = self.api_key
