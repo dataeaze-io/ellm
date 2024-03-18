@@ -51,7 +51,7 @@ plan_reached_limits_query = """
             """
 
 class DZUsageLimitControllerHandler:
-    def __init__(self,cfg):
+    def __init__(self: "DZUsageLimitControllerHandler",cfg: Dynaconf):
         """
         Initializes the UsageLimitControllerHandler with a StateDBManager instance.
         """

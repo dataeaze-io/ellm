@@ -1,7 +1,8 @@
 """Module for the DZLLMAuditManager class."""
 
 import json
-from datetime import datetime, timezone
+from datetime import datetime
+from pytz import timezone
 
 import Dynaconf
 from backend.non_functional_block.audit.llm_audit_manager_handler import (
@@ -72,7 +73,7 @@ class DZLLMAuditManager:
             The username used for login.
 
         """
-        login_ts = datetime.now(timezone.utc)
+        login_ts = datetime.now(timezone('Asia/Kolkata'))
         return self.audit.record_user_login(login_type,
                                             login_username, login_ts)
 
@@ -97,7 +98,7 @@ class DZLLMAuditManager:
             None
 
         """
-        current_date = datetime.now(timezone.utc)
+        current_date = datetime.now(timezone('Asia/Kolkata'))
         action_status = "Success" if usr_info else "Fail"
         action_details = ("User logged in successfully" if usr_info
                           else "User login failed")
@@ -132,7 +133,7 @@ class DZLLMAuditManager:
             None
 
         """
-        current_date = datetime.now(timezone.utc)
+        current_date = datetime.now(timezone('Asia/Kolkata'))
         action_status = "Success" if access_token else "Fail"
         action_details = ("User logged out successfully" if access_token
                           else "User login failed")
