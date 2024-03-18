@@ -1,34 +1,97 @@
-class DZRAGHandler():
-    def __init__(self, cfg, vector_db, generator) -> None:
+"""Module for RAG Handle."""
+from typing import Mapping
+
+from dynaconf import Dynaconf
+
+
+class DZRAGHandler:
+    """Handles RAG (Retrieve and Generate) operations.
+
+    Attributes
+    ----------
+        cfg (dict): Configuration settings.
+        vector_db: Database for vector operations.
+        generator: Generator for response generation.
+    """
+
+    def __init__(self: "DZRAGHandler", cfg: Dynaconf, vector_db: object, \
+                 generator: object) -> None:
+        """Initialize the RAG handler.
+
+        Args:
+        ----
+            cfg (dict): Configuration settings.
+            vector_db: Database for vector operations.
+            generator: Generator for response generation.
+        """
         self.cfg = cfg
         self.vector_db = vector_db
         self.generator = generator
 
-    def search_response(self,**kwargs):
+    def search_response(self: "DZRAGHandler", **kwargs: Mapping) -> tuple:
+        """Search for a response to a given question.
+
+        Args:
+        ----
+            **kwargs: Arbitrary keyword arguments.
+                question (str): The question for which a response is sought.
+                RETRIEVE_NO_CHUNKS (int): The number of chunks to retrieve.
+
+        Returns:
+        -------
+            tuple or None: A tuple containing the retrieved documents
+                           and the generated response, or None if an
+                           error occurs.
+
+        Raises:
+        ------
+            Exception: If an error occurs during the search process.
+        """
         try:
             question = kwargs["question"]
-            retrieve_no_chunks = kwargs['RETRIEVE_NO_CHUNKS']
-            docs = self.vector_db.query_similarity_search_with_score(query = question, k=retrieve_no_chunks)
+            retrieve_no_chunks = kwargs["RETRIEVE_NO_CHUNKS"]
+            docs = (self.vector_db.query_similarity_search_with_score
+                    (query=question, k=retrieve_no_chunks))
             ret_response = [dict(i[0]) for i in docs]
             texts = [i["page_content"] for i in ret_response]
             context = "\n".join(texts)
-            user_input = str(self.cfg['TEMPLATES']['RAG_TEMPLATE']).format(context=context, question=question)
-            response=self.generator.generate_response(user_input)
-            return docs, response
-        except Exception as e:
+            user_input = (str(self.cfg["TEMPLATES"]["RAG_TEMPLATE"]).format
+                          (context=context, question=question))
+            return docs, self.generator.generate_response(user_input)
+        except KeyError as e:
             return None, f"An error occurred in search_response: {e}"
-    
-    def chat_response(self,**kwargs):
+
+    def chat_response(self: "DZRAGHandler", **kwargs: Mapping) -> str:
+        """Generate a response to a given question in a chat context.
+
+        Args:
+        ----
+            **kwargs: Arbitrary keyword arguments.
+                question (str): The question to respond to.
+                history (str): Chat history.
+                RETRIEVE_NO_CHUNKS (int): The number of chunks to retrieve.
+
+        Returns:
+        -------
+            str: The generated response.
+
+        Raises:
+        ------
+            Exception: If an error occurs during the response
+                       generation process.
+        """
         try:
             question = kwargs["question"]
             history = kwargs["history"]
-            retrieve_no_chunks = kwargs['RETRIEVE_NO_CHUNKS']
-            docs = self.vector_db.query_similarity_search_with_score(query = question, k=retrieve_no_chunks)
+            retrieve_no_chunks = kwargs["RETRIEVE_NO_CHUNKS"]
+            docs = (self.vector_db.query_similarity_search_with_score
+                    (query=question, k=retrieve_no_chunks))
             ret_response = [dict(i[0]) for i in docs]
             texts = [i["page_content"] for i in ret_response]
             context = "\n".join(texts)
-            user_input = self.cfg['TEMPLATES']['CHAT_TEMPLATE'].format(context=context, question=question, chat_history= history)
-            response=self.generator.generate_response(user_input)
-            return response
-        except Exception as e:
+            user_input = (self.cfg["TEMPLATES"]["CHAT_TEMPLATE"].format
+                          (context=context, question=question,
+                           chat_history=history))
+            return self.generator.generate_response(user_input)
+        except KeyError as e:
             return f"An error occurred in chat_response: {e}"
