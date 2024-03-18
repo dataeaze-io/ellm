@@ -6,14 +6,14 @@ from backend.non_functional_block.Usage_limit_controller.usage_limit_controller_
     DZUsageLimitControllerHandler,
 )
 from dynaconf import Dynaconf
-from flask import Flask, Session, jsonify
+from flask import Flask, session, jsonify
 
 
 class DZUsageLimitController:
     """Class for route handling usage limit controller operations."""
 
     def __init__(self: "DZUsageLimitController",
-                 session: Session,
+                 session: session,
                  app:Flask,
                  cfg: Dynaconf) -> None:
         """Initialize the instance.

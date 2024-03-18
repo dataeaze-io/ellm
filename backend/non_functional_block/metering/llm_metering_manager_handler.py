@@ -18,11 +18,11 @@ class DZLLMMeteringManagerHandler:
         """
         Initializes an instance of LLMMeteringManagerHandler with a StateDBManager for database interactions.
         """
-        rdbms_name = cfg['RDBMS']['USER']['RDBMS_NAME']
-        username = cfg['RDBMS']['USER']['USERNAME']
+        rdbms_name = cfg['RDBMS.USER']['RDBMS_NAME']
+        username = cfg['RDBMS.USER']['USERNAME']
         password = cfg['RDBMS_PASSWORD']['USER_PASSWORD']
-        host = cfg['RDBMS']['USER']['HOST']
-        database_name = cfg['RDBMS']['USER']['DATABASE_NAME']
+        host = cfg['RDBMS.USER']['HOST']
+        database_name = cfg['RDBMS.USER']['DATABASE_NAME']
         
         self.RDBMS_USER_MANAGEMENT_URL = f'{rdbms_name}://{username}:{password}@{host}'
         self.RDBMS_USER_MANAGEMENT_DB = database_name

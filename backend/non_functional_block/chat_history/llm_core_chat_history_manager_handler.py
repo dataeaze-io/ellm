@@ -1,7 +1,8 @@
 """chat history handler module."""
 
 import json
-from datetime import datetime, timezone
+from datetime import datetime
+from pytz import timezone
 
 from backend.functional_blocks.state_db_manager import DZStateDBManager
 from dynaconf import Dynaconf
@@ -41,11 +42,11 @@ class DZChatHistoryHandler:
         """
         Initializes an instance of ChatHistoryHandler with a StateDBManager for handling database interactions.
         """
-        rdbms_name = cfg['RDBMS']['USER']['RDBMS_NAME']
-        username = cfg['RDBMS']['USER']['USERNAME']
+        rdbms_name = cfg['RDBMS.USER']['RDBMS_NAME']
+        username = cfg['RDBMS.USER']['USERNAME']
         password = cfg['RDBMS_PASSWORD']['USER_PASSWORD']
-        host = cfg['RDBMS']['USER']['HOST']
-        database_name = cfg['RDBMS']['USER']['DATABASE_NAME']
+        host = cfg['RDBMS.USER']['HOST']
+        database_name = cfg['RDBMS.USER']['DATABASE_NAME']
         
         self.RDBMS_USER_MANAGEMENT_URL = f'{rdbms_name}://{username}:{password}@{host}'
         self.RDBMS_USER_MANAGEMENT_DB = database_name
@@ -92,7 +93,7 @@ class DZChatHistoryHandler:
         user_feedback_irrelevant_flag = (kwargs.get
         ("user_feedback_irrelevant_flag", False))
         answer_list = kwargs.get("answer_list")
-        creation_date = datetime.now(timezone.utc)
+        creation_date = datetime.now(timezone('Asia/Kolkata'))
         chatname_formatted = chatname.replace("'", "''")
         message_json = json.dumps({"chat": message}).replace("'", "''")
 
@@ -159,8 +160,8 @@ class DZChatHistoryHandler:
         ("user_feedback_incorrect_flag ", False))
         user_feedback_irrelevant_flag = (kwargs.get
         ("user_feedback_irrelevant_flag", False))
-        creation_date=datetime.now(timezone.utc)
-        update_date = datetime.now(timezone.utc)
+        creation_date=datetime.now(timezone('Asia/Kolkata'))
+        update_date = datetime.now(timezone('Asia/Kolkata'))
 
         message_json = json.dumps({"chat": message}).replace("'", "''")
 

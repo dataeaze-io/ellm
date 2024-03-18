@@ -1,6 +1,7 @@
 """user management handler module."""
 
-from datetime import datetime, timezone
+from datetime import datetime
+from pytz import timezone
 
 from backend.functional_blocks.state_db_manager import DZStateDBManager
 from dynaconf import Dynaconf
@@ -36,11 +37,11 @@ class DZUserManagementHandler:
             Configuration object containing database connection details.
 
         """
-        rdbms_name = cfg['RDBMS']['USER']['RDBMS_NAME']
-        username = cfg['RDBMS']['USER']['USERNAME']
+        rdbms_name = cfg['RDBMS.USER']['RDBMS_NAME']
+        username = cfg['RDBMS.USER']['USERNAME']
         password = cfg['RDBMS_PASSWORD']['USER_PASSWORD']
-        host = cfg['RDBMS']['USER']['HOST']
-        database_name = cfg['RDBMS']['USER']['DATABASE_NAME']
+        host = cfg['RDBMS.USER']['HOST']
+        database_name = cfg['RDBMS.USER']['DATABASE_NAME']
         
         self.RDBMS_USER_MANAGEMENT_URL = f'{rdbms_name}://{username}:{password}@{host}'
         self.RDBMS_USER_MANAGEMENT_DB = database_name
@@ -78,7 +79,7 @@ class DZUserManagementHandler:
             return existing_user[0][0]
 
         # Insert new user
-        creation_datetime = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+        creation_datetime = datetime.now(timezone('Asia/Kolkata')).strftime("%Y-%m-%d %H:%M:%S")
         insert_query = insert_user_query.format(username=username,
                                                 firstname=firstname,
                                                 lastname=lastname,
