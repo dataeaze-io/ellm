@@ -1,17 +1,11 @@
-from abc import ABCMeta
 from backend.core.command import DZCommand
-from backend.core.application import DZApplication
-from dynaconf import Dynaconf
 from flask import jsonify
 import json
 from typing import Optional
 from flask import request
-import pandas as pd
 import os
 import pdfplumber
 from langchain.prompts.prompt import PromptTemplate
-from copy import deepcopy
-from pprint import pprint
 # from backend.domain.complieaze import DzComplieaze as application
 
 class Changes(DZCommand):
@@ -25,11 +19,17 @@ class Changes(DZCommand):
         Executes the command to retrieve changes made to circular documents.
 
         Args:
+        context_document (Optional[str], optional): The normalized name of the circular document to use as context.
+            Defaults to None. If not provided, the function attempts to retrieve the context document from the session.
         **kwargs: Arbitrary keyword arguments. Expected to contain 'graph_db' and 'session'.
 
         Returns:
         JSON response containing information about changes made to circular documents.
         """
+        try:
+            context_document = request.json["context_document"]
+        except Exception:
+            pass
         try:
             graph_db = kwargs["graph_db"]
             session = kwargs["session"]
@@ -37,7 +37,7 @@ class Changes(DZCommand):
                 context = context_document
             else:
                 context = session.get('context_document', None)
-
+            context = context.replace(" ", "")
             if context is None:
                 return jsonify({"asstresponse": "Error: No context provided."})
             result_json = {
@@ -47,7 +47,7 @@ class Changes(DZCommand):
             }
             print(f'context:{context}',flush=True)
             cypher_query = f"""
-            MATCH (c:Circulars {{normalized_name: '{context}'}})
+            MATCH (c:CIRCULAR {{normalized_name: '{context}'}})
             MATCH (c)-[:has_title]->(c_title)
             MATCH (c)-[d:makes_changes_to]->(n)
             OPTIONAL MATCH (n)-[:has_title]->(n_title)
@@ -107,12 +107,14 @@ class Changes(DZCommand):
                         }
                         )
         except KeyError as e:
+            print(e, flush=True)
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
                         "content":{"asstresponse": "No changes found"}
                                                 })
         except Exception as e:
+            print(e, flush=True)
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
@@ -120,7 +122,8 @@ class Changes(DZCommand):
                         }
                         )
         
-    def __init__(self, *args, **kwargs) -> None:
+    def __init__(self, rule=None, methods=None, *args, **kwargs) -> None:
+    # def __init__(self, *args, **kwargs) -> None:
         """
         Initializes a new instance of the Changes class.
 
@@ -134,19 +137,29 @@ class Changes(DZCommand):
         None
         # """
         self.cfg = kwargs.get('cfg')
+        
         # self.app = kwargs.get('app')
         super().__init__(*args, **kwargs)
         # print(app)
         # print(isinstance(app, application))
         # print(isinstance(app, application))
         # self.meter = self.app.import_name
+        
+        self.circulars_path = self.cfg['DATA']['CIRCULARS_PATH']
+        self.circulars_filename_csv_path = self.cfg['DATA']['CIRCULARS_FILENAME_CSV_PATH']
+        
         self.graph_db = kwargs.get('graph_db')
         self.generator = kwargs.get('generator')
         print(f"Type of generator inside change: {type(self.generator)}")
+        try:
+            self.add_endpoint(rule=rule, methods=methods, view_func=self.run, **kwargs)
+        except Exception:
+            pass
         # self.graph_db = self.app.chat_bot.graph_db
-        self.graph_driver = self.graph_db.driver
+        # self.graph_driver = self.graph_db
         # self.register_routes()
         # pass
+        
 
 
     def register_routes(self):
@@ -184,7 +197,7 @@ class Changes(DZCommand):
         end_node = data.get('endNode')
         print(start_node, end_node)
         explain_query = f"""
-        match (c:Circulars {{normalized_name:"{start_node}"}})-[r:makes_changes_to]-> (c2:Circulars {{normalized_name: "{end_node}"}})
+        match (c:CIRCULAR {{normalized_name:"{start_node}"}})-[r:makes_changes_to]-> (c2:CIRCULAR {{normalized_name: "{end_node}"}})
         return r.explanation_final as Explanation
     """
         try:
@@ -194,19 +207,22 @@ class Changes(DZCommand):
             #     result = neo_session.execute_query(explain_query)
             #     data = deepcopy(result.data())
             data = self.graph_db.run_query(explain_query)
-            if data is None:
-                return jsonify("The changed document is not accessible")
+            # if data is None:
+            #     return jsonify("The changed document is not accessible")
 
             if data[0]['Explanation']:  # graph database lookup
                 print(data[0]['Explanation'])
                 return jsonify(data[0]['Explanation'])
             else:
                 # path_csv = pd.read_csv(self.cfg['DATA']['GRAPH_METADATA_CSV_PATH'])
-                path_csv = pd.read_csv("/home/ubuntu/bankereaze_data/metadata_new.csv")
+                # path_csv = pd.read_csv("/home/ubuntu/complieaze/bankereaze/frontend/src/circular_filenames_rbi_sebi_v3.csv")
                 # sebi_all_pdfs = self.cfg['DATA']['SEBI_ALL_PDFS']
-                sebi_all_pdfs = "/home/ubuntu/bankereaze/frontend/build/Circular_Files"
-                file1_name = path_csv.loc[path_csv['Circular number'] == start_node, 'File Name'].values[0]
-                file2_name = path_csv.loc[path_csv['Circular number'] == end_node, 'File Name'].values[0]
+                # sebi_all_pdfs = "/home/ubuntu/complieaze/bankereaze/frontend/build/Circular_Files/"
+                
+                path_csv = self.circulars_filename_csv_path
+                sebi_all_pdfs = self.circulars_path
+                file1_name = path_csv.loc[path_csv['norm_number'] == start_node, 'File Name'].values[0]
+                file2_name = path_csv.loc[path_csv['norm_number'] == end_node, 'File Name'].values[0]
                 print(f"{file1_name=}")
                 print(f"{file2_name=}")
                 circ1_path = os.path.join(sebi_all_pdfs, file1_name)
@@ -229,18 +245,19 @@ class Changes(DZCommand):
                     return jsonify("We encountered an error, please try again.")
                 
                 # memoisation 
-                update_query = f"""MATCH (c:Circulars {{normalized_name:"{start_node}"}})-[r:makes_changes_to]->(c2:Circulars {{normalized_name: "{end_node}"}})
+                update_query = f"""MATCH (c:CIRCULAR {{normalized_name:"{start_node}"}})-[r:makes_changes_to]->(c2:CIRCULAR {{normalized_name: "{end_node}"}})
                 SET r.explanation_final = "{explanation_result}"
                 """
                 
-                with self.graph_driver.session() as neo_session:
-                    # self.graph_driver.run(update_query)
-                    neo_session.run(update_query)
+                self.graph_db.run_query(update_query)
+                # with self.graph_driver.session() as neo_session:
+                #     # self.graph_driver.run(update_query)
+                #     neo_session.run(update_query)
                 
                 return jsonify(explanation_result)
 
         except Exception as e:
-            print(e)
+            print(e, flush=True)
             return jsonify("The changed document is not accessible")
 
     def _read_pdf_file(self, file_name):

@@ -1,8 +1,6 @@
 # from utils.prompt import CHECKLIST_TEMPLATE
 from flask import jsonify
 from backend.core.command import DZCommand
-from backend.core.application import DZApplication
-from dynaconf import Dynaconf
 
 
 class Checklist(DZCommand):
@@ -45,7 +43,7 @@ class Checklist(DZCommand):
             # return res
         except Exception as e: 
             print(e)
-            res =  "Sorry you have nothing to convert to checklist"
+            res =  "Please make sure that you have something to convert into a checklist!!"
         
         a = jsonify({
                 "content_type":"DzTextUiComponent",

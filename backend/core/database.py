@@ -1,17 +1,8 @@
-import shutil
-import os
-import uuid
-from typing import List, Dict, Tuple, Union, Optional
-from pathlib import Path
-import requests
 from abc import ABC, abstractmethod
+from typing import Dict, NoReturn, Optional
 
-import psycopg2
-from psycopg2 import OperationalError
-from sqlmodel import SQLModel, Field, Column, create_engine, Session, JSON, text 
-from langchain.text_splitter import RecursiveCharacterTextSplitter
-from langchain.document_loaders import PyPDFLoader
-from langchain_core.documents import Document
+from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text
+
 
 class DzTextDB(ABC):
     class DocText(SQLModel, table = True):
@@ -21,16 +12,16 @@ class DzTextDB(ABC):
 
     class DocRelation(SQLModel, table = True):
         id:str = Field(default = None, primary_key = True)
-        parent_id:str 
+        parent_id:str
         __table_args__ = {"extend_existing": True}
 
     class DocMeta(SQLModel, table = True):
         id: str = Field(default= None, primary_key= True)
-        meta: Dict = Field(default={}, sa_column=Column('meta', JSON))
+        meta: Dict = Field(default={}, sa_column=Column("meta", JSON))
         __table_args__ = {"extend_existing": True}
 
     @abstractmethod
-    def execute_query():
+    def execute_query() -> NoReturn:
         raise NotImplementedError
 
 
@@ -44,19 +35,19 @@ class CompliDataBase:
 
     class DocRelation(SQLModel, table = True):
         id:str = Field(default = None, primary_key = True)
-        parent_id:str 
+        parent_id:str
         __table_args__ = {"extend_existing": True}
 
     class DocMeta(SQLModel, table = True):
         id: str = Field(default= None, primary_key= True)
-        meta: Dict = Field(default={}, sa_column=Column('meta', JSON))
+        meta: Dict = Field(default={}, sa_column=Column("meta", JSON))
         __table_args__ = {"extend_existing": True}
 
     def __init__(
-            self, 
-            database_link: str = 'postgresql://atharvainamdar:atharvainamdar@localhost:5432/rbi',
-            ):
-         
+            self,
+            database_link: Optional[str] = None,
+            ) -> None:
+
         self.database_link = database_link
 
         # Create the engine to perform operations on database
@@ -67,7 +58,7 @@ class CompliDataBase:
 
     def execute_query(
             self,
-            query: str = None
+            query: Optional[str] = None,
             ):
        with Session(self.engine) as session:
             result = session.exec(text(query))
@@ -78,14 +69,13 @@ class CompliDataBase:
                 lis.append(dic)
             try:
                 session.commit()
-            except Exception as e:
-                print(e)
+            except Exception:
                 session.rollback()
             return lis
-       
+
     def get_metadata(
         self,
-        id: str = None
+        id: Optional[str] = None,
         ) -> Dict[str, str]:
         query = f"""SELECT id, meta FROM docmeta WHERE id = '{id}'"""
         res = self.execute_query(query = query)
@@ -93,15 +83,15 @@ class CompliDataBase:
 
     def get_text(
         self,
-        id: str = None
+        id: Optional[str] = None,
         ) -> Dict[str, str]:
         query = f"""SELECT id, text FROM doctext WHERE id = '{id}'"""
         res = self.execute_query(query = query)
         return res[0]
-    
+
     def get_parent(
         self,
-        id: str = None
+        id: Optional[str] = None,
         ) -> Dict[str, str]:
         query = f"""SELECT id, parent_id FROM docrelation WHERE id = '{id}'"""
         res = self.execute_query(query = query)
