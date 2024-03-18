@@ -4,14 +4,14 @@ from backend.non_functional_block.user_management.user_management_handler import
     DZUserManagementHandler,
 )
 from dynaconf import Dynaconf
-from flask import Flask, Session, jsonify
+from flask import Flask, session, jsonify
 
 
 class DZUserManagement:
     """Class for handling user management routes."""
 
     def __init__(self: "DZUserManagement",
-                 session: Session,
+                 session: session,
                  app: Flask,
                  cfg: Dynaconf) -> None:
         """Initialize the UserManagementWrapper with a UserManagementHandler instance.
