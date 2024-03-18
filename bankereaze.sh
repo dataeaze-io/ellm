@@ -1,9 +1,16 @@
 #!/bin/bash
-set -vx
+# set -vx
 
 BACKEND_PORT=5000
 PDF_SERVER_PORT=8000
-BACKEND_PATH="bankereaze"
+#BACKEND_PATH="bankereaze"
+echo $1
+echo $0
+
+BACKEND_PATH="$(dirname "$(realpath $0)")"
+echo $BACKEND_PATH
+NUM_WORKERS=5
+MENV_NAME="bot1"
 
 function install_deps() {  
     echo "1. Updating linux packages"
@@ -49,14 +56,17 @@ function backend_start() {
         echo "Killing the process already running on ${BACKEND_PORT}"
         kill -9 $(lsof -t -i :${BACKEND_PORT})
         cd $BACKEND_PATH
-        mamba activate bot
-        nohup gunicorn --bind "0.0.0.0:${BACKEND_PORT}" --timeout 180 wsgi:app &
+        mamba activate ${MENV_NAME}
+        # nohup gunicorn --bind "0.0.0.0:${BACKEND_PORT}" --timeout 180 wsgi:app &
+        # nohup gunicorn --bind "0.0.0.0:${BACKEND_PORT}" -w ${NUM_WORKERS} --timeout 180 --certfile=/etc/letsencrypt/live/complieaze.ai/fullchain.pem --keyfile=/etc/letsencrypt/live/complieaze.ai/privkey.pem wsgi:flask_app &
+        nohup gunicorn --bind "0.0.0.0:${BACKEND_PORT}" -w ${NUM_WORKERS} --timeout 180  wsgi:flask_app &
         # nohup sudo python gunicorn -w 4 -b :${PDF_SERVER_PORT} --certfile=/etc/letsencrypt/live/complieaze.ai/fullchain.pem --keyfile=/etc/letsencrypt/live/complieaze.ai/privkey.pem pdfview:application &
         # cd ..
     else
         cd $BACKEND_PATH
-        mamba activate bot
-        nohup gunicorn --bind "0.0.0.0:${BACKEND_PORT}" --timeout 180 wsgi:app &
+        mamba activate ${MENV_NAME}
+        # nohup gunicorn --bind "0.0.0.0:${BACKEND_PORT}" --timeout 180 wsgi:app &
+        nohup gunicorn --bind "0.0.0.0:${BACKEND_PORT}" -w ${NUM_WORKERS} --timeout 180  wsgi:flask_app &
         # nohup sudo python gunicorn -w 4 -b :${PDF_SERVER_PORT} --certfile=/etc/letsencrypt/live/complieaze.ai/fullchain.pem --keyfile=/etc/letsencrypt/live/complieaze.ai/privkey.pem pdfview:application &
         echo "Bot is now ready"
         # cd .. 
