@@ -1,5 +1,6 @@
 """Module description: LLMAuditManagerHandler."""
 
+from dynaconf import Dynaconf
 from backend.functional_blocks.state_db_manager import DZStateDBManager
 
 audit_insert_query ="""
@@ -22,7 +23,7 @@ first_login_date_ts)VALUES ('{login_type}',
 class DZLLMAuditManagerHandler:
     """Handles auditing operations for user actions and logins."""
 
-    def __init__(self: "DZLLMAuditManagerHandler", cfg: dict) -> None:
+    def __init__(self: "DZLLMAuditManagerHandler", cfg: Dynaconf) -> None:
         """Initialize the LLMAuditManagerHandler.
 
         Parameters
