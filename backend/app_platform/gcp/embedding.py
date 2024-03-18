@@ -14,11 +14,17 @@ class DzGoogleGenerativeAIEmbeddings(AbstractEmbeddings,MixinTestConnection,\
     MixinTestConnection for testing connection to the embedding service,
     and GoogleGenerativeAIEmbeddings for interfacing with Google Generative AI.
 
-    Attributes
-    ----------
-    None
+    Args:
+    ----
+        config (dict): A dictionary containing configuration parameters including
+            'PLATFORM', 'EMBEDDING', 'API_KEY', 'MODEL_NAME' necessary for \
+                initializing the DzGoogleGenerativeAIEmbeddings instance.
 
-    Methods
+    Attributes:
+    ----------
+        None
+
+    Methods:
     -------
     __init__: Initializes the DzGoogleGenerativeAIEmbeddings \
         instance with the provided configuration.
@@ -29,16 +35,10 @@ class DzGoogleGenerativeAIEmbeddings(AbstractEmbeddings,MixinTestConnection,\
     """
 
     def __init__(self: DzGoogleGenerativeAIEmbeddings,config: dict) -> None:
-        """Initialize the DzGoogleGenerativeAIEmbeddings instance.
 
-        Args:
-        ----
-            config (dict): A dictionary containing configuration parameters.
-
-        """
         platform = config["PLATFORM"]
         api_key = config[platform]["API_KEY"]
-        model=config["EMBEDDING"]["MODEL"]
+        model=config["EMBEDDING"]["MODEL_NAME"]
         super().__init__(google_api_key=api_key,model=model)
 
 
