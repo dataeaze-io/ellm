@@ -1,6 +1,6 @@
 """Module for authentication handler."""
 import importlib
-import Dynaconf
+from dynaconf import Dynaconf
 from flask import Flask, session
 from backend.non_functional_block.user_management.user_management \
     import DZUserManagement
@@ -24,8 +24,7 @@ def authentication_handler(cfg: Dynaconf, app: Flask, audit: DZLLMAuditManager, 
         based on the authentication type specified in the configuration.
     """
     authentication_type = str(cfg["AUTHENTICATION"]["GOOGLE"]["AUTHENTICATION_TYPE"])
-    full_import_path = f"backend.authentication.{authentication_type.lower()}\
-        .authentication"
+    full_import_path = f"backend.authentication.{authentication_type.lower()}.authentication"
     authentication_class_name = "Dz" + authentication_type.capitalize()+"Auth"
     authentication_class = getattr(importlib.import_module(full_import_path), \
                                    authentication_class_name)
