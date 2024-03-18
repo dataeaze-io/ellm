@@ -770,6 +770,7 @@
   height: 40px;
   margin-left: 8px;
 } */
+
 .suggestions-container {
   position: absolute;
   left: 30px;
@@ -781,6 +782,9 @@
   border-radius: 4px;
   background-color: #d6d6d6;
   z-index: 1;
+}
+.selected-suggestion {
+  background-color: #f0f0f0; /* Add your desired highlight color here */
 }
 
 .suggestions-list {
