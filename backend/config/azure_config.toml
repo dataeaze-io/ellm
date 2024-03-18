@@ -20,12 +20,14 @@ MICROSOFT_CUNSUMER_KEY = "a3152aef-1a5c-468b-8173-4eaed394dcc3"
 MICROSOFT_CUNSUMER_SECRET = "IFf8Q~He_C5DlLWK_Jw~kynHRpO-jCjb~9Wowb6T"
 
 [DATA]
+CIRCULARS_PATH = "../../bankereaze_data/circulars/sebi_rbi_circulars/Circular_Files"
+CIRCULARS_FILENAME_CSV_PATH = "../../bankereaze_data/circulars/circular_filename_csv/circular_filenames_rbi_sebi_v3.csv"
 DB_FAISS_PATH = "../../bankereaze_data/faiss_index_12000"
 DOC_LINKS = "../../bankereaze_data/doc_links.json"
-SEBI_GRAPH_METADATA_CSV_PATH = "../../bankereaze_data/graph_metadata_v2.csv"
-RBI_GRAPH_METADATA_CSV_PATH = "../../bankereaze_data/rbi_metadata_v5.csv"
+SEBI_GRAPH_METADATA_CSV_PATH = "../../bankereaze_data/metadata/sebi_metadata/sebi_metadata_v2.csv"
+RBI_GRAPH_METADATA_CSV_PATH = "../../bankereaze_data/metadata/rbi_metadata/rbi_metadata_v5.csv"
 SEBI_ALL_PDFS = "../../bankereaze_data/sebi_circulars/pdf"
-PDF_PATH = "/home/ubuntu/bankereaze_data/pdf"
+PDF_PATH = "../../bankereaze_data/pdf"
 TMP_SAVE_PATH = "../../bankereaze_data/tmp"
 RBI_PDFS_PATH = "../../bankereaze_data/rbi_pdfs"
 GRAPH_PDF_PATH = "../../bankereaze_data/rbi_pdf_knowledge_graph"
@@ -36,14 +38,20 @@ ENABLED = "True"
 [URL]
 DOCUMENTS_URL ="http://localhost:80/test"
 
-[RDBMS]
+[RDBMS.USER]
 RDBMS_NAME = 'postgresql'
 USERNAME = 'postgres'
 HOST = '35.192.113.126'
+PORT = '5432'
 DATABASE_NAME = "bankereaze"
 
-TEXT_DATABASE_NAME = "CompliDataBase"
-TEXT_DATABASE_LINK = "postgresql://postgres:pass@localhost:5432/rbi_text_db"
+[RDBMS.TEXTDB]
+CLASS_NAME = "CompliDataBase"
+RDBMS_NAME = 'postgresql'
+USERNAME = 'postgres'
+HOST = 'localhost'
+PORT = '5432'
+DATABASE_NAME = "rbi_text_db"
 
 [GENERATOR]
 MODEL_API = "AzureChatOpenAI"
@@ -61,8 +69,8 @@ OPENAI_API_VERSION = "2023-05-15"
 
 [VECTOR]
 VECTOR_STORE_API = 'AzureSearch'
-AZURE_SEARCH_ENDPOINT = "https://dzcomplieaze.search.windows.net"
-INDEX_NAME = "index"
+AZURE_SEARCH_ENDPOINT = "https://complieaze.search.windows.net"
+INDEX_NAME = "rbi_index"
 RETRIEVE_NO_CHUNKS = 4
 
 [GRAPH]

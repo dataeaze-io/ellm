@@ -12,7 +12,7 @@ import { faMicrophone } from '@fortawesome/free-solid-svg-icons';
 import { faCircleNotch } from '@fortawesome/free-solid-svg-icons';
 // import 'vis-network/styles/vis-network.css';
 // import csvFile from '/home/ubuntu/bankereaze/frontend/src/circular_file_final.csv'
-import csvFile from '../../circular_file_final.csv'
+import csvFile from '../../circular_filenames_rbi_sebi_v5.csv'
 import { DataGrid, GridToolbarExport } from "@mui/x-data-grid";
 import Modal from './Modal';
 // import { DzGraphUiComponent, DzActionUiComponent, DzReferencesUiComponent } from './component';
@@ -58,6 +58,9 @@ const ChatUI = () => {
     '@sebi'
 
   ]);
+  const suggestionIndexRef = useRef(-1);
+  const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState(-1);
+  const inputRef = useRef(null);
   const handleButtonClick = (commandText) => {
     setInputText(commandText);
     setChatPlaceholder('');
@@ -1215,6 +1218,7 @@ const ChatUI = () => {
         if (results.errors.length === 0) {
           const parsedData = results.data;
           const prefixPath = 'Circular_Files'
+          console.log(nodeId, 'This is the node id')
           // Find the index of the row where the "nodeId" matches the provided value
           const rowIndex = parsedData.findIndex((row) => row[0] === nodeId);
 
@@ -1269,12 +1273,14 @@ const ChatUI = () => {
   const determineGroup = (doc) => {
     const label = doc.Nodelabel[0];
 
-    if (label === 'Circulars') {
-      return 'group3'; // The name of the group defined in options
-    } else if (label === 'Acts') {
+    if (label.toLowerCase().includes('circular')) {
+      return 'group3'; 
+    } else if (label.toLowerCase().includes('act')) {
       return 'group2';
-    } else {
+    } else if (label.toLowerCase().includes('direction')) {
       return 'group1';
+    } else {
+      return 'group0'
     }
   };
 
@@ -1453,6 +1459,9 @@ const ChatUI = () => {
           },
           group3: {
             color: { background: '#8ed8f3', border: 'black' }
+          },
+          group0: {
+            color: { background: '#FFFFED', border: 'black' }
           }
         },
         nodes: {
@@ -1572,7 +1581,7 @@ const ChatUI = () => {
         // Display the context menu
         const nodeId = network.getNodeAt(params.pointer.DOM);
         const docid = nodes.get(nodeId).norm;
-
+        console.log(docid, "This is the DOC id")
         // Only show the context menu if a node was clicked
         if (nodeId) {
           // Display the context menu
@@ -1662,9 +1671,29 @@ const ChatUI = () => {
           const prefixPath = 'Circular_Files'
           // Find the index of the row where the "nodeId" matches the provided value
           console.log(nodeId, "Circular number")
-          const rowIndex = parsedData.findIndex((row) => row[0] === nodeId);
-
+          const nodeIdWithHyphen = nodeId.replace(/–/g, '-');
+          console.log(nodeIdWithHyphen, 'with hyphen')
+          // const rowIndex = parsedData.findIndex((row) => row[2] === nodeId);
+          const rowIndex = parsedData.findIndex((row) => {
+            // Try exact match first using ===
+            if (row && row[2]) {
+              // Try exact match first using ===
+              if (row[2] === nodeId) {
+                console.log("returning from equal to")
+                return row[2] === nodeId; // Exit if exact match found
+              } else if (row[2].includes(nodeIdWithHyphen)) {
+                // Check for substring using includes
+                console.log("returning from hyphen")
+                return row[2].includes(nodeIdWithHyphen);
+              }
+            } else {
+              console.log("returning from -1")
+              // You can also return -1 or a specific value to indicate no match
+              return row[2] === -1; // Or any other handling as needed
+            }
+          });
           if (rowIndex !== -1) {
+            console.log(rowIndex, "The row index")
             // Extract the "File_Name" from the matching row
             const filename = parsedData[rowIndex][1]; // Assuming "File_Name" is in the second column (index 1)
             const fileurl = `${prefixPath}/${filename}`;
@@ -1727,14 +1756,51 @@ const ChatUI = () => {
     };
   }
 
+  // const handleInputKeyDown = (event) => {
+  //   if (event.key === 'Enter') {
+  //     console.log("getting called ")
+  //     handleSendMessage();
+
+  //   }
+  // };
+  // const handleInputKeyDown = (event) => {
+  //   if (event.key === 'Enter') {
+  //     if (suggestionsVisible && suggestionIndexRef.current !== -1) {
+  //       event.preventDefault();
+  //       handleSuggestionClick(suggestions[suggestionIndexRef.current]);
+  //       setSuggestionsVisible(false);
+  //       suggestionIndexRef.current = -1;
+  //     } else {
+  //       handleSendMessage();
+  //     }
+  //   } else if (event.key === 'ArrowUp') {
+  //     event.preventDefault();
+  //     suggestionIndexRef.current = Math.max(0, suggestionIndexRef.current - 1);
+  //   } else if (event.key === 'ArrowDown') {
+  //     event.preventDefault();
+  //     suggestionIndexRef.current = Math.min(suggestions.length - 1, suggestionIndexRef.current + 1);
+  //   }
+  // };
+  
   const handleInputKeyDown = (event) => {
     if (event.key === 'Enter') {
-      console.log("getting called ")
-      handleSendMessage();
-
+      if (suggestionsVisible && selectedSuggestionIndex !== -1) {
+        event.preventDefault();
+        handleSuggestionClick(suggestions[selectedSuggestionIndex]);
+        setSuggestionsVisible(false);
+        setSelectedSuggestionIndex(-1);
+      } else {
+        handleSendMessage();
+      }
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setSelectedSuggestionIndex((prevIndex) => Math.max(0, prevIndex - 1));
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setSelectedSuggestionIndex((prevIndex) => Math.min(suggestions.length - 1, prevIndex + 1));
     }
   };
-
+  
   const handleNewChat = async () => {
     try {
       if (messages.length > 0) {
@@ -1973,6 +2039,7 @@ const ChatUI = () => {
   const handleSuggestionClick = (suggestion) => {
     setInputText(suggestion);
     setSuggestionsVisible(false);
+    suggestionIndexRef.current = -1;
 
   };
 
@@ -2168,6 +2235,7 @@ const ChatUI = () => {
          <FontAwesomeIcon icon={isRecording ? faCircleNotch : faMicrophone} spin={isRecording} />
       </button>
           <input
+            ref={inputRef}
             type="text"
             value={inputText}
             onChange={handleInputChange}
@@ -2181,7 +2249,7 @@ const ChatUI = () => {
                 {suggestions.map((suggestion, index) => (
                   <li
                     key={index}
-                    className="suggestion-item"
+                    className={`suggestion-item ${index === selectedSuggestionIndex ? 'selected-suggestion' : ''}`}
                     onClick={() => handleSuggestionClick(suggestion)}
                   >
                     {suggestion}
