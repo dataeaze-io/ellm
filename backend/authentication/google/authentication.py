@@ -4,7 +4,7 @@ import functools
 import secrets
 from typing import Mapping, Sequence
 
-import Dynaconf
+from dynaconf import Dynaconf
 import requests
 from authlib.integrations.flask_client import OAuth as AuthlibOAuth
 from flask import Flask, redirect, request, session, url_for
