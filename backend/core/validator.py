@@ -1,69 +1,156 @@
-from backend.core.handler import generator_handler,embedding_handler,\
-                                              vectordb_handler,graphdb_handler, relationaldb_handler
-                                              
-import os 
-                                        
-def validation(config):  
-    print('Checking validation... wait for few seconds...')
-    data_path = validate_data_paths(config)                                  
-    # rdbms = relationaldb_handler(config=config).test_connection()
+"""Validate the configuration parameters and test connections to various services."""
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+
+import psycopg2
+from backend.core.handler import (
+    embedding_handler,
+    generator_handler,
+    graphdb_handler,
+    vectordb_handler,
+)
+
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+
+def validation(config: dict) -> bool:
+    """Validate the configuration parameters and test connections to various services.
+
+    Args:
+    ----
+        config (dict): Configuration parameters.
+
+    Returns:
+    -------
+        bool: True if all validations pass and\
+        connections are successful, False otherwise.
+
+    """
+    data_path = validate_data_paths(config)
+    rdbms_user = rdbms_validator(config=config, rdbms_type="USER")
+    rdbms_textdb = rdbms_validator(config=config, rdbms_type="TEXTDB")
     generator = generator_handler(config=config).test_connection()
-    embedder = embedding_handler(config=config).test_connection()
-    vector = vectordb_handler(config=config,embedding=embedding_handler(config=config)).test_connection()
-    graph = graphdb_handler(config=config).test_connection() 
-    
-        # Check if any connection test failed
-    if not all([data_path,generator, embedder, vector, graph]):
-        print("Connection test failed. Exiting...")
-        return False
+    if generator:
+        logging.info("Connection to %s generator successful .",config["PLATFORM"])
     else:
-        # All connection tests passed, proceed with processing
-        print("All connections successful. Proceeding with processing...")
-        # Your processing code here
-        return True
-    
-def validate_data_paths(config):
-    
-    def is_valid_path(path):
+        logging.info("Connection to %s generator failed .",config["PLATFORM"])
+    embedder = embedding_handler(config=config).test_connection()
+    if embedder:
+        logging.info("Connection to %s embedding model successful .",config["PLATFORM"])
+    else:
+        logging.info("Connection to %s embedding model failed .",config["PLATFORM"])
+    vector = vectordb_handler(config=config,\
+        embedding=embedding_handler(config=config)).test_connection()
+    if vector:
+        logging.info("Connection to %s vector database successful .",config["PLATFORM"])
+    else:
+        logging.info("Connection to %s vector database failed .",config["PLATFORM"])
+    graph = graphdb_handler(config=config).test_connection()
+    if graph:
+        logging.info("Connection to %s graph database successful .",config["PLATFORM"])
+    else:
+        logging.info("Connection to %s graph database failed .",config["PLATFORM"])
+
+    # Check if any connection test failed
+    return all([data_path,rdbms_textdb,rdbms_user,generator, embedder, vector, graph])
+
+def validate_data_paths(config: dict) -> bool:
+    """Validate the data paths specified in the configuration.
+
+    Args:
+    ----
+        config (dict): Configuration parameters.
+
+    Returns:
+    -------
+        bool: True if all data paths are valid, False otherwise.
+
+    """
+
+    def is_valid_path(path: str) -> bool:
         # Check if the path exists
-        return os.path.exists(path)
+        return Path(path).exists()
 
     # Track if any validation fails
     validation_failed = False
-    
-    if config['PLATFORM'] == 'ON_PREMISE':
-        index_path = config['VECTOR']['INDEX_PATH'] + '/index.faiss'
-        pkl_path = config['VECTOR']['INDEX_PATH'] + '/index.faiss'
-        path_to_check = {'vector_index_path': index_path,'vector_pickle_path': pkl_path}
-        for key, value in path_to_check.items():
-            if isinstance(value, str) and is_valid_path(value):
-                pass
-                    # print(f"Path '{value}' in config section is valid.")
-            else:
-                print(f"Error in config section: '{value}' is not a valid path.")
-                validation_failed = True 
-                
-    # Check paths in config section
-    if 'DATA' in config:
-        config_section = config['DATA']
-        for key, value in config_section.items():
-            if isinstance(value, str) and is_valid_path(value):
-                pass
-#                 print(f"Path '{value}' in config section is valid.")
 
-            else:
-                print(f"Error in config section: '{value}' is not a valid path.")
+    if config["PLATFORM"] == "ON_PREMISE":
+        index_path = config["VECTOR"]["INDEX_PATH"] + "/index.faiss"
+        pkl_path = config["VECTOR"]["INDEX_PATH"] + "/index.faiss"
+        path_to_check = {"vector_index_path": index_path,"vector_pickle_path": pkl_path}
+        for value in path_to_check.values():
+            if not isinstance(value, str) and is_valid_path(value):
+                logging.info("Error in vector section: %s is not a valid path.",value)
+                validation_failed = True
+
+    # Check paths in config section
+    if "DATA" in config:
+        config_section = config["DATA"]
+        for value in config_section.values():
+            if not isinstance(value, str) and is_valid_path(value):
+                logging.info("Error in DATA section: %s is not a valid path.",value)
                 validation_failed = True
 
     # If any validation failed, return False
     if validation_failed:
         return False
-    
+
     # Validation passed for all paths
-    print("All paths validation successful.")
+    logging.info("All paths validation successful.")
     return True
 
+def rdbms_validator(config: dict, rdbms_type: str) -> bool:
+    """Test the connection to the relational database specified in the configuration.
 
-    
-                                 
-                                        
+    Args:
+    ----
+        config (dict): Configuration parameters.
+        rdbms_type (str): The type of relational database to test.
+
+    Returns:
+    -------
+        bool: True if the connection is successful, False otherwise.
+
+    """
+    try:
+        # Define the database connection parameters
+        str(config["RDBMS"][rdbms_type]["RDBMS_NAME"])
+        username = str(config["RDBMS"][rdbms_type]["USERNAME"])
+        password = str(config["RDBMS_PASSWORD"][f"{rdbms_type}_PASSWORD"])
+        host = str(config["RDBMS"][rdbms_type]["HOST"])
+        database_name = str(config["RDBMS"][rdbms_type]["DATABASE_NAME"])
+        port = int(config["RDBMS"][rdbms_type]["PORT"])
+
+        # Establish a connection to the database
+        conn = psycopg2.connect(
+            dbname=database_name,
+            user=username,
+            host=host,
+            password=password,
+            port=port,
+        )
+
+        # Open a cursor to perform database operations
+        cursor = conn.cursor()
+
+        # Execute a sample query to check if the connection is successful
+        cursor.execute("SELECT version();")
+        cursor.fetchone()
+
+        # Close communication with the database
+        cursor.close()
+        conn.close()
+        logging.info("Connection to %s - rdbms successful.",rdbms_type)
+        return True
+    except psycopg2.OperationalError:
+        pass
+    else:
+        logging.info("Connection to %s - rdbms  failed.",rdbms_type)
+        return False
+
+
+
+
+

@@ -1,8 +1,5 @@
-from flask import jsonify, request
+from flask import jsonify
 from backend.core.command import DZCommand
-from backend.core.application import DZApplication
-from dynaconf import Dynaconf
-from functools import partial
 
 
 class Chat(DZCommand):
@@ -31,23 +28,25 @@ class Chat(DZCommand):
         Raises:
             KeyError: If required keys are missing in the kwargs dictionary.
         """
-        print(0, flush=True)
-        print("In chat run ", kwargs, flush=True)
-        try:
-            kwargs["user_input"] = request.json["user_input"]
-        except:
-            pass
+        # print(0, flush=True)
+        # print("In chat run ", kwargs, flush=True)
+        # try:
+        #     kwargs["user_input"] = request.json["user_input"]
+        # except:
+        #     pass
 
-        print(kwargs['user_input'])
+        # print(kwargs['user_input'])
 
         try:
-            print(1, flush=True)
+            # print(1, flush=True)
             session = kwargs["session"]
-            print(2, flush=True)
+            # print(dir(session), flush=True)
+            # print(session, flush=True)
+            # print(2, flush=True)
             question = kwargs["user_input"]
-            print(3, flush=True)
+            # print(3, flush=True)
             rag = kwargs["rag"]
-            print(4, flush=True)
+            # print(4, flush=True)
             if question == '/chat':
                 session['mode'] = 'chat'
                 session['history'] = []
@@ -56,43 +55,46 @@ class Chat(DZCommand):
                 "content":{
                         "asstresponse": "Now you are in chat mode",
                         }})
-            print(5, flush=True)
+            # print(5, flush=True)
             meter=kwargs['meter']
             cfg = kwargs['cfg']
-            print(6, flush=True)
+            # print(6, flush=True)
             retrieve_no_chunks = cfg['VECTOR']['RETRIEVE_NO_CHUNKS']
-            print(7, flush=True)
+            # print(7, flush=True)
+            if "history" not in session.keys():
+                print("initialized history")
+                session["history"] = []
             assistant_response = rag.chat_response(question=question, history=session['history'], RETRIEVE_NO_CHUNKS=retrieve_no_chunks)
-            print(8, flush=True)
+            # print(8, flush=True)
             username= session.get('profile', {}).get('email')
-            print(9, flush=True)
+            # print(9, flush=True)
             meter(question, assistant_response, username)
-            print(10, flush=True)
+            # print(10, flush=True)
             session['history'].append((question, assistant_response))
-            print(11, flush=True)
-            print('asdfgh ', session["history"], flush=True)
-            print('asst_response ', assistant_response, flush=True)
+            # print(11, flush=True)
+            # print('asdfgh ', session["history"], flush=True)
+            # print('asst_response ', assistant_response, flush=True)
             return jsonify({
                 "content_type":"DzTextUiComponent",
                 "content":{
                         "asstresponse": assistant_response,
                         }})
-        except KeyError as e:
-            print('key error', e, flush=True)
+        except KeyError:
+            # print('key error', e, flush=True)
             return jsonify({
                 "content_type":"DzTextUiComponent",
                 "content":{
                         "asstresponse": "Sorry I am unable to answer the question at this time",
                         }})
-        except Exception as e:
-            print('exception', e, flush=True)
+        except Exception:
+            # print('exception', e, flush=True)
             return jsonify({
                 "content_type":"DzTextUiComponent",
                 "content":{
                         "asstresponse": "Sorry I am unable to answer the question at this time",
                         }})
 
-    def __init__(self, rule, methods, *args, **kwargs) -> None:
+    def __init__(self, *args, **kwargs) -> None:
         """
         Initializes a new instance of the Changes class.
 
@@ -105,8 +107,8 @@ class Chat(DZCommand):
         Returns:
         None
         """
-        self.cfg = kwargs['cfg']
-        self.app = kwargs['app']
+        # self.cfg = kwargs['cfg']
+        # self.app = kwargs['app']
         super().__init__(*args, **kwargs)
-        print("In chat ", kwargs, flush=True)
-        self.add_endpoint(rule=rule, methods=methods, view_func=self.run, **kwargs)
+        # print("In chat ", kwargs, flush=True)
+        # self.add_endpoint(rule=rule, methods=methods, view_func=self.run, **kwargs)

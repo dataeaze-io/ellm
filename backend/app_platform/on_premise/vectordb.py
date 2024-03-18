@@ -1,42 +1,81 @@
-from backend.core.vectordb import AbstractVectorDB
-from backend.core.mixin_text_connection import MixinTestConnection
+"""A class for interacting with the FAISS vector search engine."""
 
-from langchain_community.vectorstores import FAISS
-from pathlib import Path
-import faiss
+from __future__ import annotations
+
 import pickle
+from pathlib import Path
+
+import faiss
+from backend.core.mixin_text_connection import MixinTestConnection
+from backend.core.vectordb import AbstractVectorDB
+from langchain_community.vectorstores import FAISS
+
 
 class DzFaiss(AbstractVectorDB,MixinTestConnection,FAISS):
-    
-    def __init__(self,config,embeddings):
-        
-        index_name = config['VECTOR']["INDEX_NAME"]
-        self.folder_path = config['VECTOR']['INDEX_PATH']
+    """A class for interacting with the FAISS vector search engine.
+
+    This class inherits from AbstractVectorDB for general vector database functionality,
+    MixinTestConnection for testing connection to \
+        the database, and FAISS for interfacing
+    with the FAISS vector search engine.
+
+    Attributes
+    ----------
+    folder_path (str): The folder path where the FAISS \
+        index and pickle file are located.
+
+    Methods
+    -------
+    __init__: Initializes the DzFaiss instance with the provided configuration.
+    query_similarity_search_with_score: Executes a similarity search query with scores.
+    test_connection: Tests the connection to the FAISS vector search engine.
+
+    """
+
+    def __init__(self: DzFaiss,config: dict,embeddings: callable) -> None:
+        """Initialize the DzFaiss instance.
+
+        Args:
+        ----
+        config (dict): A dictionary containing configuration parameters.
+        embeddings (callable): A model for generating embeddings.
+
+        """
+        index_name = config["VECTOR"]["INDEX_NAME"]
+        self.folder_path = config["VECTOR"]["INDEX_PATH"]
         path = Path(self.folder_path)
-        
+
         index = faiss.read_index(
-            str(path / "{index_name}.faiss".format(index_name=index_name)))
-        
-        with open(path / "{index_name}.pkl".format(index_name=index_name), "rb") as f:
+            str(path / f"{index_name}.faiss"))
+
+        with Path.open(path / f"{index_name}.pkl", "rb") as f:
             docstore, index_to_docstore_id = pickle.load(f)
 
         super().__init__(embeddings, index, docstore, index_to_docstore_id)
-        
-    def query_similarity_search_with_score(self,query,k: int = 4):
-        docs = self.similarity_search_with_score(query,k)
-        return docs
-    
-    def test_connection(self):
 
-        try:
-            if bool(self.query_similarity_search_with_score('what is credit card?', k=1)):
-                print('Connection to Faiss Vector Database succeed.')
-                return True
-        except ValueError as ve:
-            print('Connection to Faiss Vector Database Failed.')
-            print("Error raised by config file: Please check your config file", ve)
-        except Exception as e:
-            print('Connection to Faiss Vector Database Failed.')
-            print("Unexpected error occurred:", e)
-        
-        return False
+    def query_similarity_search_with_score(self:DzFaiss,query: str,k: int = 4) -> list:
+        """Execute a similarity search query with scores.
+
+        Args:
+        ----
+        query (str): The query for which similarity search needs to be performed.
+        k (int, optional): The number of results to return. Defaults to 4.
+
+        Returns:
+        -------
+            list: A list of documents with scores.
+
+        """
+        return self.similarity_search_with_score(query,k)
+
+    def test_connection(self:DzFaiss) -> bool:
+        """Test the connection to the FAISS vector search engine.
+
+        Returns
+        -------
+            bool: True if connection succeeded, False otherwise.
+
+        """
+        return bool(self.query_similarity_search_with_score("what \
+            is credit card?", k=1))
+

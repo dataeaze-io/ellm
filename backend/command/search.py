@@ -1,11 +1,9 @@
-from flask import jsonify
-import math
-import fitz
 import os
-from backend.core.command import DZCommand
-from backend.core.application import DZApplication
-from dynaconf import Dynaconf
 import uuid
+
+import fitz
+from backend.core.command import DZCommand
+from flask import jsonify, request
 
 
 class Search(DZCommand):
@@ -39,48 +37,64 @@ class Search(DZCommand):
             JSON response: A JSON formatted response containing search results and citation information.
         """
         try:
+            kwargs["user_input"] = request.json["user_input"]
+        except Exception:
+            pass
+        try:
             question = kwargs["user_input"]
             session = kwargs["session"]
-            rag = kwargs['rag']
+            rag = kwargs["rag"]
             cfg = kwargs["cfg"]
-            meter = kwargs['meter']
-            text_db = kwargs['text_db']
+            meter = kwargs["meter"]
+            text_db = kwargs["text_db"]
 
-            if question == '/search':
-                session['mode'] = 'search'
-                response = jsonify({
-                "content_type":"DzTextUiComponent",
-                "content":{
-                        "asstresponse": "Now you are in search mode",
-                        }})
+            if question == "/search":
+                session["mode"] = "search"
+                response = jsonify(
+                    {
+                        "content_type": "DzTextUiComponent",
+                        "content": {
+                            "asstresponse": "Now you are in search mode",
+                        },
+                    }
+                )
                 return response
 
-            retrieve_no_chunks = cfg['VECTOR']['RETRIEVE_NO_CHUNKS']
-            docs, response = rag.search_response(question=question,RETRIEVE_NO_CHUNKS = retrieve_no_chunks)
-            username= session.get('profile', {}).get('email')
+            retrieve_no_chunks = cfg["VECTOR"]["RETRIEVE_NO_CHUNKS"]
+            docs, response = rag.search_response(
+                question=question, RETRIEVE_NO_CHUNKS=retrieve_no_chunks
+            )
+            username = session.get("profile", {}).get("email")
             meter(question, response, username)
-            session['history'] = [(question, response)]
+            session["history"] = [(question, response)]
 
-            citation = self.get_citation(docs,cfg = cfg, text_db = text_db)
+            citation = self.get_citation(docs, cfg=cfg, text_db=text_db)
             # print(session["history"], flush=True)
-            assistant_response=self.response_jsonify([response,citation[1],citation[2],citation[3],citation[4]])
-            return(assistant_response)
+            assistant_response = self.response_jsonify(
+                [response, citation[1], citation[2], citation[3], citation[4]]
+            )
+            return assistant_response
         except KeyError as e:
-            print(f"key error in search command: {e}")
-            return jsonify({
-                "content_type":"DzTextUiComponent",
-                "content":{
+            print(f"key error in search command: {e}", flush=True)
+            return jsonify(
+                {
+                    "content_type": "DzTextUiComponent",
+                    "content": {
                         "asstresponse": "No search results found",
-                        }})
+                    },
+                }
+            )
         except Exception as e:
-            print(f"2nd exception in search command: {e}")
-            return jsonify({
-                "content_type":"DzTextUiComponent",
-                "content":{
+            print(f"2nd exception in search command: {e}", flush=True)
+            return jsonify(
+                {
+                    "content_type": "DzTextUiComponent",
+                    "content": {
                         "asstresponse": "No search results found",
-                        }})
-            
-    
+                    },
+                }
+            )
+
     def response_jsonify(self, assistant_response):
         """
         Formats the response data into JSON format.
@@ -92,26 +106,31 @@ class Search(DZCommand):
             JSON response: A JSON formatted response containing search results and citation information.
         """
         try:
-            response = jsonify({
-                "content_type":"DzSearchUiComponent",
-                "content":{
+            response = jsonify(
+                {
+                    "content_type": "DzSearchUiComponent",
+                    "content": {
                         "asstresponse": assistant_response[0],
                         "pdf_link": assistant_response[2],
                         "pdf_name": assistant_response[4],
                         "page_num": assistant_response[3],
                         "distance": assistant_response[1],
-                        }})
+                    },
+                }
+            )
             return response
         except Exception as e:
             print(f"3rd excepttion in search command: {e}")
-            return jsonify({
-                "content_type":"DzTextUiComponent",
-                "content":{
+            return jsonify(
+                {
+                    "content_type": "DzTextUiComponent",
+                    "content": {
                         "asstresponse": "No search results found",
-                        }})
-    
-    
-    def get_citation(self, docs,cfg, text_db):
+                    },
+                }
+            )
+
+    def get_citation(self, docs, cfg, text_db):
         """
         Retrieves citation information for the search results.
 
@@ -122,39 +141,50 @@ class Search(DZCommand):
         Returns:
             tuple: A tuple containing context, distance, PDF URL, page numbers, and document names.
         """
-        pdf_folder_path = "/home/ubuntu/bankereaze_data/rbi_pdfs"
+        pdf_folder_path = cfg["DATA"]["RBI_PDFS_PATH"]
         try:
-            chunk_ids = [i[0].metadata['id'] for i in docs]
+            chunk_ids = [i[0].metadata["id"] for i in docs]
             # print(f"{chunk_ids=}")
-            page_ids = [text_db.get_parent(id = i)['parent_id'] for i in chunk_ids]
-            doc_ids = [text_db.get_parent(i)['parent_id'] for i in page_ids]
-            pdf_paths = [os.path.join(pdf_folder_path, str(i) + ".pdf") for i in doc_ids]
+            page_ids = [text_db.get_parent(id=i)["parent_id"] for i in chunk_ids]
+            doc_ids = [text_db.get_parent(i)["parent_id"] for i in page_ids]
+            pdf_paths = [
+                os.path.join(pdf_folder_path, str(i) + ".pdf") for i in doc_ids
+            ]
             # print(f"pdf paths are {pdf_paths}")
             chunk_meta = [text_db.get_metadata(i) for i in chunk_ids]
             page_meta = [text_db.get_metadata(i) for i in page_ids]
             doc_meta = [text_db.get_metadata(i) for i in doc_ids]
             # print(f"{page_meta=}")
-            page_nums = [i['meta'].get('page', "") for i in page_meta]
-            text_instances = [eval(i['meta'].get('chunk_cors', []))  for i in chunk_meta]
-            save_paths = [os.path.join("/tmp", str(uuid.uuid4()) +".pdf") for i in doc_ids]
+            page_nums = [i["meta"].get("page", "") for i in page_meta]
+            text_instances = [eval(i["meta"].get("chunk_cors", [])) for i in chunk_meta]
+            save_paths = [
+                os.path.join("/tmp", str(uuid.uuid4()) + ".pdf") for i in doc_ids
+            ]
             # print(f"save paths are {save_paths}")
             # print(f"Type of text instances: {type(text_instances)}")
             for ind in range(len(pdf_paths)):
-                self.highlight_chunk(pdf_path=pdf_paths[ind], save_path = save_paths[ind], page_number=page_nums[ind], text_instances= text_instances[ind])
-            doc_names = [i['meta'].get("subject", "") for i in doc_meta]
-            date = [i['meta'].get("date", "") for i in doc_meta]
+                self.highlight_chunk(
+                    pdf_path=pdf_paths[ind],
+                    save_path=save_paths[ind],
+                    page_number=page_nums[ind],
+                    text_instances=text_instances[ind],
+                )
+            doc_names = [i["meta"].get("subject", "") for i in doc_meta]
+            date = [i["meta"].get("date", "") for i in doc_meta]
             file_names = [os.path.basename(i) for i in save_paths]
 
             # Increment page_nums by 1 to show
             page_nums = [str(int(i) + 1) for i in page_nums]
-            show_path = [f"https://complieaze.ai:8000/tmp/{i}#page={j}" for i, j in zip(file_names, page_nums)]
+            show_path = [
+                f"https://complieaze.ai:8000/tmp/{i}#page={j}"
+                for i, j in zip(file_names, page_nums)
+            ]
             # print(f"show paths are {show_path[0]}")
             context = ""
-            return(context, date, show_path, page_nums, doc_names)
+            return (context, date, show_path, page_nums, doc_names)
         except Exception as e:
             print(f"4th exception in search command: {e}")
             return ("", [], [], [], [])
-
 
     def highlight_chunk(self, pdf_path, save_path, page_number, text_instances):
         """
@@ -173,11 +203,11 @@ class Search(DZCommand):
                 highlight = page.add_highlight_annot(inst)
                 highlight.update()
             doc.save(save_path, garbage=4, deflate=True, clean=True)
-        except:
+        except Exception:
             doc.save(save_path, garbage=4, deflate=True, clean=True)
         return doc
 
-    # def search(self):   
+    # def search(self):
     #     """
     #     Executes the search command.
 
@@ -195,7 +225,7 @@ class Search(DZCommand):
     #         request_content = request.json
     #         question = request_content['query']
     #         regulator = request_content['regulator']
- 
+
     #         cfg = self.cfg
     #         text_db = self.text_db
     #         docs, response = self.rag.search_response(question=question,RETRIEVE_NO_CHUNKS = 4)
@@ -209,7 +239,6 @@ class Search(DZCommand):
     #         assistant_response= {"query": question, "regulator": regulator, "answer" : "sorry", "citations": "sorry"}
     #         return(jsonify(assistant_response))
 
-    
     # def get_citation_api(self, docs,cfg, text_db):
 
     #     try:
@@ -220,9 +249,9 @@ class Search(DZCommand):
     #         return doc_meta
     #     except Exception as e:
     #         print(f"4th exception in search command: {e}")
-    #         return ([]) 
-        
-    def __init__(self, *args, **kwargs) -> None:
+    #         return ([])
+
+    def __init__(self, rule, methods, *args, **kwargs) -> None:
         """
         Initializes a new instance of the Changes class.
 
@@ -238,3 +267,4 @@ class Search(DZCommand):
         # self.cfg = cfg
         # self.app = app
         super().__init__(*args, **kwargs)
+        self.add_endpoint(rule=rule, methods=methods, view_func=self.run, **kwargs)
