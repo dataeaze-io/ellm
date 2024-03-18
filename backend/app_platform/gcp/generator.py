@@ -15,11 +15,17 @@ class DzChatGoogleGenerativeAI(AbstractGenrator,MixinTestConnection,\
         and ChatGoogleGenerativeAI
     for interfacing with the Google Generative AI chat model.
 
-    Attributes
-    ----------
-    None
+    Args:
+    ----
+        config (dict): A dictionary containing configuration parameters including
+            'PLATFORM', 'GENERATOR', 'API_KEY', 'MODEL_NAME', 'TEMPERATURE',
+            and 'MAX_TOKENS' necessary for initializing the ChatGoogleGenerativeAI instance.
 
-    Methods
+    Attributes:
+    ----------
+        None
+
+    Methods:
     -------
     __init__: Initializes the DzChatGoogleGenerativeAI instance\
         with the provided configuration.
@@ -29,13 +35,7 @@ class DzChatGoogleGenerativeAI(AbstractGenrator,MixinTestConnection,\
     """
 
     def __init__(self: DzChatGoogleGenerativeAI, config: dict) -> None:
-        """Initialize the DzChatGoogleGenerativeAI instance.
 
-        Args:
-        ----
-            config (dict): A dictionary containing configuration parameters.
-
-        """
         platform = config["PLATFORM"]
 
         model_name = config["GENERATOR"]["MODEL_NAME"]
