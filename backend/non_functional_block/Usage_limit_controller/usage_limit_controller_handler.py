@@ -51,18 +51,38 @@ plan_reached_limits_query = """
             """
 
 class DZUsageLimitControllerHandler:
-    def __init__(self: "DZUsageLimitControllerHandler",cfg: Dynaconf):
+    """class of DZUsageLimitControllerHandler."""
+
+    def __init__(self: "DZUsageLimitControllerHandler",cfg: Dynaconf) -> None:
+        """Initialize a UsageLimitControllerHandler object.
+
+        Parameters
+        ----------
+            cfg : Dynaconf
+                The configuration object.
+
+        Attributes
+        ----------
+            RDBMS_USER_MANAGEMENT_URL : str
+                The URL for accessing the RDBMS user management system.
+            RDBMS_USER_MANAGEMENT_DB : str
+                The name of the database used for user management.
+            db_manager: DZStateDBManager
+                The database manager object for
+                interacting with the user management database.
+
+        Returns
+        -------
+            None
+
         """
-        Initializes the UsageLimitControllerHandler with a StateDBManager instance.
-        """
-        
-        rdbms_name = cfg['RDBMS.USER']['RDBMS_NAME']
-        username = cfg['RDBMS.USER']['USERNAME']
-        password = cfg['RDBMS_PASSWORD']['USER_PASSWORD']
-        host = cfg['RDBMS.USER']['HOST']
-        database_name = cfg['RDBMS.USER']['DATABASE_NAME']
-        
-        self.RDBMS_USER_MANAGEMENT_URL = f'{rdbms_name}://{username}:{password}@{host}'
+        rdbms_name = cfg["RDBMS.USER"]["RDBMS_NAME"]
+        username = cfg["RDBMS.USER"]["USERNAME"]
+        password = cfg["RDBMS_PASSWORD"]["USER_PASSWORD"]
+        host = cfg["RDBMS.USER"]["HOST"]
+        database_name = cfg["RDBMS.USER"]["DATABASE_NAME"]
+
+        self.RDBMS_USER_MANAGEMENT_URL = f"{rdbms_name}://{username}:{password}@{host}"
         self.RDBMS_USER_MANAGEMENT_DB = database_name
 
         self.db_manager = DZStateDBManager(self.RDBMS_USER_MANAGEMENT_URL,
