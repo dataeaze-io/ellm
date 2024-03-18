@@ -1,7 +1,7 @@
 """Module description: LLMAuditManagerHandler."""
 
-from dynaconf import Dynaconf
 from backend.functional_blocks.state_db_manager import DZStateDBManager
+from dynaconf import Dynaconf
 
 audit_insert_query ="""
 INSERT INTO user_actions_audit (user_id, action,
@@ -32,11 +32,11 @@ class DZLLMAuditManagerHandler:
             Configuration dictionary containing RDBMS information.
 
         """
-        rdbms_name = cfg['RDBMS.USER']['RDBMS_NAME']
-        username = cfg['RDBMS.USER']['USERNAME']
-        password = cfg['RDBMS_PASSWORD']['USER_PASSWORD']
-        host = cfg['RDBMS.USER']['HOST']
-        database_name = cfg['RDBMS.USER']['DATABASE_NAME']
+        rdbms_name = cfg["RDBMS.USER"]["RDBMS_NAME"]
+        username = cfg["RDBMS.USER"]["USERNAME"]
+        password = cfg["RDBMS_PASSWORD"]["USER_PASSWORD"]
+        host = cfg["RDBMS.USER"]["HOST"]
+        database_name = cfg["RDBMS.USER"]["DATABASE_NAME"]
 
         self.RDBMS_USER_MANAGEMENT_URL = f"{rdbms_name}://{username}:{password}@{host}"
         self.RDBMS_USER_MANAGEMENT_DB = database_name
