@@ -1,8 +1,6 @@
-from flask import jsonify
+from flask import jsonify, request
 from backend.core.command import DZCommand
 import pandas as pd
-from backend.core.application import DZApplication
-from dynaconf import Dynaconf
 
 class Action(DZCommand):
     """
@@ -33,18 +31,35 @@ class Action(DZCommand):
         Returns:
             JSON response: A JSON formatted response containing action, previous deadline, and new deadline information.
         """
+        # print(0, flush=True)
         try:
+            # print(1, flush=True)
             session = kwargs["session"]
+            # print(2, flush=True)
             circular_number = session.get('context_document', None)
+            # print(3, flush=True)
             metadata_df = kwargs["metadata_df"]
+
+            try:
+                # print(4, flush=True)
+                circular_number = request.json["circular_number"]
+                # print(circular_number)
+            except Exception:
+                pass
 
             if circular_number is None:
                 return jsonify({"asstresponse": "Error: No context provided."})
+            
+            # print(5, flush=True)
 
             filtered_data = metadata_df[metadata_df['Circular number'] == circular_number]
+            # print(6, flush=True)
             action_required = filtered_data['ActionRequired'].values[0]
+            # print(7, flush=True)
             previous_deadline = filtered_data['PreviousDeadline'].values[0]
+            # print(8, flush=True)
             new_deadline = filtered_data['NewDeadline'].values[0]
+            # print(9, flush=True)
 
             if not (pd.notnull(action_required) and action_required != ''):
                 action_required = "No action mentioned"
@@ -57,6 +72,7 @@ class Action(DZCommand):
 
             return self.response_jsonify((action_required,previous_deadline,new_deadline))
         except KeyError as e:
+            print('key error ', e, flush=True)
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
@@ -64,6 +80,7 @@ class Action(DZCommand):
                         }
                         )
         except Exception as e:
+            print('exception ', e, flush=True)
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
@@ -92,6 +109,7 @@ class Action(DZCommand):
                 })
             return a
         except Exception as e:
+            print(e, flush=True)
             jsonify(
                     {
                         "content_type": "DzTextUiComponent",
@@ -99,7 +117,7 @@ class Action(DZCommand):
                         }
                         )
             
-    def __init__(self, *args, **kwargs) -> None:
+    def __init__(self, rule, methods, *args, **kwargs) -> None:
         """
         Initializes a new instance of the Changes class.
 
@@ -113,3 +131,4 @@ class Action(DZCommand):
         None
         """ 
         super().__init__( *args, **kwargs)
+        self.add_endpoint(rule=rule, methods=methods, view_func=self.run, **kwargs)
