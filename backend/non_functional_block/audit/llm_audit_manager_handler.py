@@ -46,9 +46,8 @@ class DZLLMAuditManagerHandler:
 
     def record_audit_event(self: "DZLLMAuditManagerHandler",user_id: str,
                            action: str, action_ts: str,
-                           action_status: str, action_error: str,
-                           action_details: str, creation_ts: str,
-                           update_ts: str) -> None:
+                           action_status: str,
+                           **kwargs: dict) -> None:
         """Record an audit event in the user_actions_audit table.
 
         Parameters
@@ -61,16 +60,14 @@ class DZLLMAuditManagerHandler:
             The timestamp when the action occurred.
         action_status : str
             The status of the action.
-        action_error : str
-            Details of any error that occurred during the action (empty if no error).
-        action_details : str
-            Additional details about the action.
-        creation_ts : str
-            The timestamp when the audit record was created.
-        update_ts : str
-            The timestamp when the audit record was last updated.
+        kwargs : dict
+            added parameters 'action_error','action_details','creation_ts','update_ts'.
 
         """
+        action_error=kwargs.get("action_error",str)
+        action_details=kwargs.get("action_details",str)
+        creation_ts=kwargs.get("creation_ts",str)
+        update_ts=kwargs.get("update_ts",str)
         insert_query = audit_insert_query.format(user_id=user_id, action=action,
                                                 action_ts=action_ts,
                                                 action_status=action_status,

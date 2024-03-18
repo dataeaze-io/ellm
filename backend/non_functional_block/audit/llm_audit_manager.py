@@ -2,9 +2,10 @@
 
 import json
 from datetime import datetime
-from backend.non_functional_block.audit.\
-    llm_audit_manager_handler\
-    import ( DZLLMAuditManagerHandler)
+
+from backend.non_functional_block.audit.llm_audit_manager_handler import (
+    DZLLMAuditManagerHandler,
+)
 from dynaconf import Dynaconf
 from pytz import timezone
 
@@ -27,10 +28,8 @@ class DZLLMAuditManager:
                            user_id: str, action: str,
                            action_ts: str,
                            action_status: str,
-                           action_error: str,
-                           action_details: str,
-                           creation_ts: str,
-                           update_ts: str) -> None:
+                           **kwargs: dict,
+                           ) -> None:
         """Record an audit event using the underlying LLMAuditManagerHandler.
 
         Parameters
@@ -43,21 +42,19 @@ class DZLLMAuditManager:
             The timestamp when the action occurred.
         action_status : str
             The status of the action.
-        action_error : str
-            Details of any error that occurred during the action
-            (empty if no error).
-        action_details : str
-            Additional details about the action.
-        creation_ts : str
-            The timestamp when the audit record was created.
-        update_ts : str
-            The timestamp when the audit record was last updated.
+        kwargs : dict
+            added parameters 'action_error','action_details','creation_ts','update_ts'.
 
         """
+        action_error=kwargs.get("action_error",str)
+        action_details=kwargs.get("action_details",str)
+        creation_ts=kwargs.get("creation_ts",str)
+        update_ts=kwargs.get("update_ts",str)
         return self.audit.record_audit_event(user_id, action, action_ts,
-                                             action_status, action_error,
-                                             action_details, creation_ts,
-                                             update_ts)
+                                             action_status, action_error=action_error,
+                                             action_details=action_details,
+                                             creation_ts=creation_ts,
+                                             update_ts=update_ts)
 
     def record_user_login(self: "DZLLMAuditManager",
                           login_type: str,
