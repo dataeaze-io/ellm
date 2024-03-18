@@ -1,9 +1,7 @@
 from backend.core.command import DZCommand
-from flask import jsonify
+from flask import jsonify, request
 import json
 from typing import Optional
-from backend.core.application import DZApplication
-from dynaconf import Dynaconf
 
 class References(DZCommand):
     """
@@ -26,6 +24,8 @@ class References(DZCommand):
         Formats the retrieved data into JSON format and returns it as a response.
 
         Args:
+            context_document (Optional[str], optional): The normalized name of the circular document to use as context.
+                Defaults to None. If not provided, the function attempts to retrieve the context document from the session.
             **kwargs (dict): Keyword arguments containing the graph database and session data.
 
         Returns:
@@ -34,6 +34,10 @@ class References(DZCommand):
         try:
             graph_db = kwargs["graph_db"]
             session = kwargs["session"]
+            try:
+                context_document = request.json["context_document"]
+            except Exception:
+                pass
             if context_document:
                 context = context_document
             else:
@@ -106,6 +110,7 @@ class References(DZCommand):
                         }
                         )
         except KeyError as e:
+            print(e, flush=True)
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
@@ -113,7 +118,7 @@ class References(DZCommand):
                         }
                         )
         except Exception as e:
-            # print(e, flush=True)
+            print(e, flush=True)
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
