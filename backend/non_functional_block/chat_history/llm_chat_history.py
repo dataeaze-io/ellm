@@ -6,14 +6,14 @@ from backend.non_functional_block.chat_history.llm_core_chat_history_manager_han
     DZChatHistoryHandler,
 )
 from dynaconf import Dynaconf
-from flask import Flask, Session, jsonify, request
+from flask import Flask, session, jsonify, request
 
 
 class DZChatHistory:
     """Class representing chat history functionality."""
 
     def __init__(self: "DZChatHistory", cfg: Dynaconf,
-                 app: Flask, session: Session) -> None:
+                 app: Flask, session: session) -> None:
         """Initialize the DZChatHistory class.
 
         Parameters
