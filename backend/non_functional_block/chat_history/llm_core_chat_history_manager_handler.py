@@ -2,10 +2,10 @@
 
 import json
 from datetime import datetime
-from pytz import timezone
 
 from backend.functional_blocks.state_db_manager import DZStateDBManager
 from dynaconf import Dynaconf
+from pytz import timezone
 
 create_chat_master_query = """
         INSERT INTO chat_master (chatname, username, message, creation_date)
@@ -38,17 +38,24 @@ get_chat_for_user_query ="""SELECT chat_id, chatname FROM
 
 
 class DZChatHistoryHandler:
-    def __init__(self, cfg):
+    """Handler for DZChatHistoryHandler."""
+
+    def __init__(self: "DZChatHistoryHandler", cfg: Dynaconf) -> None:
+        """Initialize an instance of DZChatHistoryHandler.
+
+        Parameters
+        ----------
+        cfg : Dynaconf
+            The configuration object containing RDBMS settings.
+
         """
-        Initializes an instance of ChatHistoryHandler with a StateDBManager for handling database interactions.
-        """
-        rdbms_name = cfg['RDBMS.USER']['RDBMS_NAME']
-        username = cfg['RDBMS.USER']['USERNAME']
-        password = cfg['RDBMS_PASSWORD']['USER_PASSWORD']
-        host = cfg['RDBMS.USER']['HOST']
-        database_name = cfg['RDBMS.USER']['DATABASE_NAME']
-        
-        self.RDBMS_USER_MANAGEMENT_URL = f'{rdbms_name}://{username}:{password}@{host}'
+        rdbms_name = cfg["RDBMS.USER"]["RDBMS_NAME"]
+        username = cfg["RDBMS.USER"]["USERNAME"]
+        password = cfg["RDBMS_PASSWORD"]["USER_PASSWORD"]
+        host = cfg["RDBMS.USER"]["HOST"]
+        database_name = cfg["RDBMS.USER"]["DATABASE_NAME"]
+
+        self.RDBMS_USER_MANAGEMENT_URL = f"{rdbms_name}://{username}:{password}@{host}"
         self.RDBMS_USER_MANAGEMENT_DB = database_name
 
         self.db_manager = DZStateDBManager(self.RDBMS_USER_MANAGEMENT_URL,
@@ -84,7 +91,8 @@ class DZChatHistoryHandler:
 
         Returns
         -------
-        - int: The chat_id of the newly created chat.
+        int:
+            The chat_id of the newly created chat.
 
         """
         is_answer_returned = kwargs.get("is_answer_returned", False)
@@ -93,7 +101,7 @@ class DZChatHistoryHandler:
         user_feedback_irrelevant_flag = (kwargs.get
         ("user_feedback_irrelevant_flag", False))
         answer_list = kwargs.get("answer_list")
-        creation_date = datetime.now(timezone('Asia/Kolkata'))
+        creation_date = datetime.now(timezone("Asia/Kolkata"))
         chatname_formatted = chatname.replace("'", "''")
         message_json = json.dumps({"chat": message}).replace("'", "''")
 
@@ -160,8 +168,8 @@ class DZChatHistoryHandler:
         ("user_feedback_incorrect_flag ", False))
         user_feedback_irrelevant_flag = (kwargs.get
         ("user_feedback_irrelevant_flag", False))
-        creation_date=datetime.now(timezone('Asia/Kolkata'))
-        update_date = datetime.now(timezone('Asia/Kolkata'))
+        creation_date=datetime.now(timezone("Asia/Kolkata"))
+        update_date = datetime.now(timezone("Asia/Kolkata"))
 
         message_json = json.dumps({"chat": message}).replace("'", "''")
 
