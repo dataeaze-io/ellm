@@ -2,48 +2,37 @@
 
 import functools
 import secrets
-from typing import Mapping, Sequence
+from typing import Callable, Mapping, Sequence
 
-from dynaconf import Dynaconf
 import requests
 from authlib.integrations.flask_client import OAuth as AuthlibOAuth
-from flask import Flask, redirect, request, session, url_for
+from flask import redirect, request, url_for
 
 from backend.authentication.core.authentication import DZAbstractAuthentication
-from backend.non_functional_block.audit.llm_audit_manager import DZLLMAuditManager
-from backend.non_functional_block.user_management.user_management import (
-    DZUserManagement,
-)
 
 
 class DzGoogleAuth(DZAbstractAuthentication):
-    """Class for handling Google OAuth authentication.
+    """Class for handling Google OAuth authentication."""
 
-    Initialize the DZGoogleAuth instance.
+    def __init__(self: "DzGoogleAuth", **kwargs: Mapping) -> None:
+        """Initialize the DZGoogleAuth instance.
 
-    Args:
-    ----
-        cfg (dict): Configuration settings.
-        app: The Flask application object.
-        audit: The audit object.
-        user_management: The user management object.
-    session: The Flask session object.
-    """
+        Args:
+        ----
+            kwargs: Key word arguments.
 
-    def __init__(self: "DzGoogleAuth", cfg: Dynaconf, app: Flask, audit: \
-                 DZLLMAuditManager, user_management: DZUserManagement, \
-                    session: session) -> None:
-        self.cfg = cfg
-        self.app = app
-        self.audit = audit
-        self.user_management = user_management
-        self.session = session
-        self.google_oauth = AuthlibOAuth(app)
+        """
+        self.cfg = kwargs["cfg"]
+        self.app = kwargs["app"]
+        self.audit = kwargs["audit"]
+        self.user_management = kwargs["user_management"]
+        self.session = kwargs["session"]
+        self.google_oauth = AuthlibOAuth(self.app)
         self.google = self.google_oauth.register(
             name="google",
-            client_id=cfg["AUTHENTICATION"]["GOOGLE"]["GOOGLE_CLIENT_ID"],
-            client_secret=cfg["GOOGLE"]["GOOGLE_CLIENT_SECRET"],
-            access_token_url="https://accounts.google.com/o/oauth2/token",
+            client_id=self.cfg["AUTHENTICATION"]["GOOGLE"]["GOOGLE_CLIENT_ID"],
+            client_secret=self.cfg["GOOGLE"]["GOOGLE_CLIENT_SECRET"],
+            access_token_url=self.cfg["AUTHENTICATION"]["GOOGLE"]["ACCESS_TOKEN_URL"],
             access_token_params=None,
             authorize_url="https://accounts.google.com/o/oauth2/auth",
             authorize_params=None,
@@ -63,6 +52,7 @@ class DzGoogleAuth(DZAbstractAuthentication):
         -------
             Redirect: Redirects the user to the Google OAuth authorization
             page.
+
         """
         try:
             self.app.config["SESSION_COOKIE_NAME"] = "google-login-session"
@@ -72,7 +62,7 @@ class DzGoogleAuth(DZAbstractAuthentication):
             self.session["oauth_state"] = state
             redirect_uri = url_for("authorize", _external=True, _scheme="https")
             return google.authorize_redirect(redirect_uri, state=state)
-        except Exception as e:
+        except KeyError as e:
             return f"Error in login: {e}"
 
     def logout(self: "DzGoogleAuth") -> str:
@@ -81,6 +71,7 @@ class DzGoogleAuth(DZAbstractAuthentication):
         Returns
         -------
             Redirect: Redirects the user to the index page after logout.
+
         """
         try:
             session = self.session
@@ -91,11 +82,11 @@ class DzGoogleAuth(DZAbstractAuthentication):
             if access_token:
                 revoke_endpoint = "https://accounts.google.com/o/oauth2/revoke"
                 params = {"token": access_token}
-                requests.get(revoke_endpoint, params=params)
+                requests.get(revoke_endpoint, params=params,  timeout=100)
             audit.handle_logout(username, None, access_token)
             session.clear()
             return redirect(url_for("index"))
-        except Exception as e:
+        except KeyError as e:
             username = session.get("profile", {}).get("email", "Unknown")
             audit.handle_logout(username, None, access_token)
             return f"Error in logout: {e}"
@@ -107,6 +98,7 @@ class DzGoogleAuth(DZAbstractAuthentication):
         -------
             Redirect: Redirects the user to the configured redirect
             URL after authorization.
+
         """
         try:
             session = self.session
@@ -136,7 +128,7 @@ class DzGoogleAuth(DZAbstractAuthentication):
                 user_management.create_user(username, firstname, lastname, login_type)
                 audit.record_user_login(login_type, username)
             return redirect(self.cfg["AUTHENTICATION"]["AUTHORIZED_REDIRECT_URI"])
-        except Exception as e:
+        except KeyError as e:
             username = (
                 user_info.get("email", "Unknown")
                 if "user_info" in locals()
@@ -145,13 +137,13 @@ class DzGoogleAuth(DZAbstractAuthentication):
             audit.handle_login(username, str(e), None)
             return f"Error in authorize: {e}"
 
-    def register_routes(self: "DzGoogleAuth"):
+    def register_routes(self: "DzGoogleAuth") -> None:
         """Register authentication routes for Google OAuth."""
         self.app.route("/authorize", methods=["GET", "POST"])(self.authorize)
         self.app.route("/login", methods=["GET", "POST"])(self.login)
         self.app.route("/logout", methods=["GET", "POST"])(self.logout)
 
-    def login_required(self: "DzGoogleAuth", f):
+    def login_required(self: "DzGoogleAuth", f: Callable) -> Callable:
         """Decorate to enforce login requirement for accessing certain routes.
 
         This decorator checks if the 'profile' key exists in the session.
@@ -169,13 +161,15 @@ class DzGoogleAuth(DZAbstractAuthentication):
         Returns:
         -------
             function: The decorated function.
+
         """
 
         @functools.wraps(f)
-        def decorated_function(*args: Sequence, **kwargs: Mapping):
+        def decorated_function(*args: Sequence, **kwargs: Mapping) -> str:
             if "profile" in self.session:
-                return f(*args, **kwargs)
+                a=f(*args, **kwargs)
             else:
-                return redirect(url_for("index"))
+                a=redirect(url_for("index"))
+            return a
 
         return decorated_function
