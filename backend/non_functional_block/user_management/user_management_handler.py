@@ -79,7 +79,8 @@ class DZUserManagementHandler:
             return existing_user[0][0]
 
         # Insert new user
-        creation_datetime = datetime.now(timezone('Asia/Kolkata')).strftime("%Y-%m-%d %H:%M:%S")
+        creation_datetime = (datetime.now(timezone('Asia/Kolkata')).
+                             strftime("%Y-%m-%d %H:%M:%S"))
         insert_query = insert_user_query.format(username=username,
                                                 firstname=firstname,
                                                 lastname=lastname,
