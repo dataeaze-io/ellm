@@ -4,7 +4,7 @@ from backend.non_functional_block.user_management.user_management_handler import
     DZUserManagementHandler,
 )
 from dynaconf import Dynaconf
-from flask import Flask, session, jsonify
+from flask import Flask, jsonify, session
 
 
 class DZUserManagement:
