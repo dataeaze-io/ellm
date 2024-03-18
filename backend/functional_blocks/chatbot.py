@@ -1,11 +1,10 @@
 from flask import request, jsonify
-import pandas as pd
 from backend.non_functional_block.chat_history.llm_chat_history import DZChatHistory
 from backend.core.handler import command_handler,generator_handler,embedding_handler,\
                                             vectordb_handler,graphdb_handler, relationaldb_handler,\
                                             metadata_handler
 from backend.functional_blocks.rag_handler import DZRAGHandler
-from backend.core.agents import ChangesInsightTool, ReferenceInsightTool, SearchInsightTool
+from backend.core.agents import ChangesInsightTool, ReferenceInsightTool, SearchInsightTool, ListCircularsTool, SystemDateTool
 from langchain.agents import initialize_agent, AgentType
 
 # import pdb
@@ -33,24 +32,26 @@ class DZCompliEazeChatBot(DzChatBot):
         self.cfg = config
         self.meter = meter
         self.chat_history = DZChatHistory(cfg=self.cfg, app = app, session=self.session)
+        self.generator = generator_handler(config=self.cfg)
         self.embedding_model = embedding_handler(config=self.cfg)
         self.vector_db = vectordb_handler(config=self.cfg,embedding = self.embedding_model)
         self.graph_db = graphdb_handler(config=self.cfg)
-        self.generator = generator_handler(config=self.cfg)
         self.rag = DZRAGHandler(cfg = self.cfg, vector_db = self.vector_db,generator = self.generator)
         self.text_db = relationaldb_handler(config = self.cfg)
+        self.metadata_df = metadata_handler(config=self.cfg)
         self.register_routes() 
         
-        self.metadata_df = metadata_handler(config=self.cfg)
 
-        self.register_commands(generator = self.generator, graph_db = self.graph_db, session=self.session, meter=self.meter, rag=self.rag, cfg=self.cfg, app=self.app)
+        self.register_commands(generator = self.generator, graph_db = self.graph_db, session=self.session, meter=self.meter, rag=self.rag, cfg=self.cfg, app=self.app, metadata_df=self.metadata_df, text_db=self.text_db)
         self.register_command_routes()  
 
         # Register all the tools to be used by the agent
         self.tools = [
             ChangesInsightTool(commands = self.commands, tsession=self.session, graph_db=self.graph_db, generator= self.generator),
             ReferenceInsightTool(commands = self.commands, tsession=self.session, graph_db=self.graph_db),
-            SearchInsightTool(commands = self.commands, generator=self.generator, tsession=self.session, vector_db=self.vector_db, rag=self.rag, cfg=self.cfg, embedding_model=self.embedding_model, meter=self.meter, text_db = self.text_db)
+            SearchInsightTool(commands = self.commands, generator=self.generator, tsession=self.session, vector_db=self.vector_db, rag=self.rag, cfg=self.cfg, embedding_model=self.embedding_model, meter=self.meter, text_db = self.text_db),
+            ListCircularsTool(metadata_df = self.metadata_df, commands=self.commands),
+            SystemDateTool()
             ]
         
         # Initialize an agent
@@ -61,7 +62,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 self.generator,
                 # self.llm,
                 handle_parsing_errors=True,
-                max_iterations=2,
+                # max_iterations=5,
                 agent=AgentType.ZERO_SHOT_REACT_DESCRIPTION,
                 return_intermediate_steps=True,
                 verbose=True
@@ -73,17 +74,17 @@ class DZCompliEazeChatBot(DzChatBot):
     def register_commands(self, **kwargs):
         print("In chatbot ", kwargs, flush=True)
         self.commands = {
-            "action" : command_handler("action"),
-            "changes" : command_handler("changes", graph_db = kwargs.get("graph_db"), generator = kwargs.get("generator")),
-            "chat" : command_handler("chat", rule='/chat_api', methods=['GET', 'POST'], **kwargs),
+            "action" : command_handler("action", rule='/action', methods=['GET', 'POST'], **kwargs),
+            "changes" : command_handler("changes", rule='/changes', methods=['GET', 'POST'], **kwargs),
+            "chat" : command_handler("chat"),
             "checklist" : command_handler("checklist"),
             "compliance" : command_handler("compliance"),
             "help" : command_handler("help"),
             "info" : command_handler("info"),
             "new" : command_handler("new"),
             "references" : command_handler("references", rule='/references', methods=['GET', 'POST'], **kwargs),
-            "search" : command_handler("search"),
-            } 
+            "search" : command_handler("search", rule='/search', methods=['GET', 'POST'], **kwargs),
+            }
         # self.commands = {command: command_handler(command, graph_db = self.graph_db, generator = self.generator) for command in self.command_routes.keys()}
     
     def register_command_routes(self):
@@ -172,7 +173,11 @@ class DZCompliEazeChatBot(DzChatBot):
             if self.cfg['AGENT']['ENABLED'].lower() == "true":
                 response = self.agent_chain(user_input)
                 if response['intermediate_steps']:
-                    response = response['intermediate_steps'][0][1]
+                    for i in response['intermediate_steps']:
+                        response = i[1]
+                    # response = response['intermediate_steps'][0][1]
+                print("Response Intermediate Steps:", response,flush=True)
+                
             else:
                 command = command_handler(self.session["mode"].capitalize())
                 response = command.run(user_input=user_input, generator=self.generator, session=self.session, vector_db=self.vector_db, cfg = self.cfg, rag = self.rag, embedding_model = self.embedding_model, meter=self.meter, text_db = self.text_db)
