@@ -43,11 +43,13 @@ class Chat(DZCommand):
             # print(dir(session), flush=True)
             # print(session, flush=True)
             # print(2, flush=True)
-            question = kwargs["user_input"]
+            # question = kwargs["user_input"]
+            question = " ".join(kwargs["user_input"][1:])
+            print(question, flush=True)
             # print(3, flush=True)
             rag = kwargs["rag"]
             # print(4, flush=True)
-            if question == '/chat':
+            if kwargs["user_input"][0] == 'chat' and not question:
                 session['mode'] = 'chat'
                 session['history'] = []
                 return jsonify({
@@ -55,6 +57,10 @@ class Chat(DZCommand):
                 "content":{
                         "asstresponse": "Now you are in chat mode",
                         }})
+            elif question:
+                session['mode'] = 'chat'
+                session['history'] = []
+
             # print(5, flush=True)
             meter=kwargs['meter']
             cfg = kwargs['cfg']
