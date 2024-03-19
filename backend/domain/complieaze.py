@@ -1,4 +1,4 @@
-"""Managing interactions with a state database."""
+"""Module for complieaze application."""
 import logging
 import sys
 from pathlib import Path
