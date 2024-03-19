@@ -42,7 +42,7 @@ class Action(DZCommand):
 
             try:
                 # print(4, flush=True)
-                circular_number = request.json["circular_number"]
+                circular_number = request.json["context_document"]
                 # print(circular_number)
             except Exception:
                 pass
