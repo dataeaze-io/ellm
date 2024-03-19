@@ -201,8 +201,11 @@ class DzComplieaze(DZApplication):
 
     
     def generate_token(self):
-        session = request.json  # Example session data
-        email = session.get('email')
+        # session = request.json  # Example session data
+        try:
+            email = session['profile'].get('email')
+        except Exception as e:
+            print("Profile key not found --> {e}")
 
         payload = {
             'username': email,
