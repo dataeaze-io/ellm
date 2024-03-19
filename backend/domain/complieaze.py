@@ -6,7 +6,8 @@ from dynaconf import Dynaconf
 from flask import Flask
 import os
 import sys
-
+import datetime
+import jwt 
 #-------------------Flask import
 from backend.authentication.core.handler import authentication_handler
 from backend.functional_blocks.chatbot import DZCompliEazeChatBot
@@ -14,7 +15,7 @@ from backend.functional_blocks.chatbot import DZCompliEazeChatBot
 from backend.non_functional_block.user_management.user_management import DZUserManagement
 from backend.non_functional_block.metering.llm_metering import DZLLMMeteringManager
 from backend.non_functional_block.audit.llm_audit_manager import DZLLMAuditManager
-from backend.non_functional_block.Usage_limit_controller.usage_limit_controller import DZUsageLimitController
+from backend.non_functional_block.usage_limit_controller.usage_limit_controller import DZUsageLimitController
 # import pdb
 #--------------------Validation impoer
 from backend.core.validator import validation
@@ -60,10 +61,10 @@ class DzComplieaze(DZApplication):
         self.config_file = config_file
         self.secret_config_file = secret_config_file
         meter = DZLLMMeteringManager(cfg=self.cfg, app = self.app, session=session)
-        self.chat_bot = DZCompliEazeChatBot(config=self.cfg, session=session, app=self.app, meter=meter)
         self.audit = DZLLMAuditManager(cfg=self.cfg)
         self.user_management = DZUserManagement(cfg=self.cfg, app=self.app, session=session)
         self.authorize = authentication_handler(cfg=self.cfg, app=self.app, audit = self.audit, user_management=self.user_management, session=session)
+        self.chat_bot = DZCompliEazeChatBot(config=self.cfg, session=session, app=self.app, meter=meter, auth_handler=self.authorize)
         self.usage_limit_control = DZUsageLimitController(session=session, app=self.app, cfg=self.cfg)
         self.app_configuration()
          
@@ -102,12 +103,13 @@ class DzComplieaze(DZApplication):
     def register_routes(self):
         """Registers routes for handling API endpoints."""
         # self.add_url_rule("/", 'index',self.index)
-        self.app.route("/chat")(self.authorize.login_required(self.chat_display))
+        self.app.route("/chat")(self.authorize.login_or_token_required(self.chat_display))
         # self.add_url_rule("/chat",'chat',self.chat_display)
         # self.add_url_rule('/update-session', 'update-session',self.update_session, methods=['POST'])
         self.app.route("/")(self.index)
         # self.app.route("/chat")(self.chat_display)
         self.app.route('/update-session', methods=['POST'])(self.update_session)  
+        self.app.route('/generate_token', methods = ['POST'])(self.generate_token)
 
     def chat_display(self):
         """
@@ -180,7 +182,7 @@ class DzComplieaze(DZApplication):
             os.path.exists(config_file)
             and os.path.exists(secret_config_file)
             and os.path.isfile(config_file)
-            and os.path.isfile(secret_config_file)
+            and os.path.isfile(secret_config_file   )
             and os.path.getsize(config_file) > 0
             and os.path.getsize(secret_config_file) > 0
             and os.path.exists(static_folder)
@@ -195,6 +197,21 @@ class DzComplieaze(DZApplication):
             print("Secret config file: ", secret_config_file, flush=True)
             print("Static folder: ", static_folder, flush=True)
             raise FileNotFoundError("Config file not found.")
-        
+    
+
+    
+    def generate_token(self):
+        session = request.json  # Example session data
+        email = session.get('email')
+
+        payload = {
+            'username': email,
+            'exp': datetime.datetime.utcnow() + datetime.timedelta(hours=1)
+        }
+        secret_key = "dummy_key"
+        # secret_key = self.app.config['SECRET_KEY']
+        token = jwt.encode(payload, secret_key, algorithm='HS256')
+
+        return jsonify({'token': token})
     def get_application(self):
         return self.app
