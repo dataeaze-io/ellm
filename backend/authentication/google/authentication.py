@@ -3,17 +3,18 @@
 import functools
 import secrets
 from typing import Callable, Mapping, Sequence
+
+import jwt
 import requests
 from authlib.integrations.flask_client import OAuth as AuthlibOAuth
-from dynaconf import Dynaconf
-from flask import Flask, redirect, request, session, url_for, current_app, jsonify
-
 from backend.authentication.core.authentication import DZAbstractAuthentication
 from backend.non_functional_block.audit.llm_audit_manager import DZLLMAuditManager
 from backend.non_functional_block.user_management.user_management import (
     DZUserManagement,
 )
-import jwt
+from dynaconf import Dynaconf
+from flask import Flask, jsonify, redirect, request, session, url_for
+
 
 class DzGoogleAuth(DZAbstractAuthentication):
     """Class for handling Google OAuth authentication."""
@@ -194,49 +195,50 @@ class DzGoogleAuth(DZAbstractAuthentication):
         If the 'profile' key does not exist, it checks for a JWT token in the request.
         If a valid token is found, it allows access to the route by calling the original function.
         If neither the 'profile' key nor a valid token is found, it returns a 401 Unauthorized response.
+
         Args:
         ----
             f (function): The function to be decorated.
+
         Returns:
         -------
             function: The decorated function.
+
         """
         @functools.wraps(f)
         def decorated_function(*args, **kwargs):
             # Check if 'profile' key exists in session
             if "profile" in self.session:
-                print("----------Got profile in session-------------")
                 return f(*args, **kwargs)
             else:
-                print("--------Didn't get profile in session")
                 # Check for token in Authorization header
-                auth_header = request.headers.get('Authorization')
+                auth_header = request.headers.get("Authorization")
                 # if not auth_header:
                 #     return jsonify({'error': 'Authorization header is missing'}), 401
                 if not auth_header:
-                    if request.headers.get('Accept') and 'text/html' in request.headers.get('Accept'):
-                        return redirect(url_for('index'))  # Redirect to index if no profile in session and no token in headers
+                    if request.headers.get("Accept") and "text/html" in request.headers.get("Accept"):
+                        return redirect(url_for("index"))  # Redirect to index if no profile in session and no token in headers
 
-                    return jsonify({'error': 'Authorization header is missing'}), 401  # Error response for API call
+                    return jsonify({"error": "Authorization header is missing"}), 401  # Error response for API call
 
-                token = auth_header.split('Bearer ')[1] if auth_header.startswith('Bearer ') else None
+                token = auth_header.split("Bearer ")[1] if auth_header.startswith("Bearer ") else None
 
                 if not token:
-                    return jsonify({'error': 'Token is missing in Authorization header'}), 401
+                    return jsonify({"error": "Token is missing in Authorization header"}), 401
 
                 try:
                     secret_key = "dummy_key"
                     # decoded_token = jwt.decode(token, current_app.config['SECRET_KEY'], algorithms=['HS256'])
-                    decoded_token = jwt.decode(token, secret_key, algorithms=['HS256']) 
+                    decoded_token = jwt.decode(token, secret_key, algorithms=["HS256"])
                     request.decoded_token = decoded_token  # Store the decoded token in the request object
                     return f(*args, **kwargs)
                 except jwt.ExpiredSignatureError:
-                    return jsonify({'error': 'Token has expired'}), 401
+                    return jsonify({"error": "Token has expired"}), 401
                 except jwt.InvalidTokenError:
-                    return jsonify({'error': 'Invalid token'}), 401
+                    return jsonify({"error": "Invalid token"}), 401
 
             # Return 200 OK if the session or token is valid
-            return '', 200
+            return "", 200
 
         return decorated_function
 
