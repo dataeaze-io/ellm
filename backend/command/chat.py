@@ -1,3 +1,9 @@
+"""Module for Chat command functionality."""
+
+from typing import Mapping, Sequence
+
+from flask import jsonify
+
 from backend.core.command import DZCommand
 from flask import jsonify
 
@@ -15,8 +21,8 @@ class Chat(DZCommand):
 
     """
 
-    def run(self, **kwargs):
-        """Executes the chat command.
+    def run(self: "Chat", **kwargs: Mapping) -> jsonify:
+        """Execute the chat command.
 
         Args:
         ----
@@ -33,17 +39,7 @@ class Chat(DZCommand):
             KeyError: If required keys are missing in the kwargs dictionary.
 
         """
-        # print(0, flush=True)
-        # print("In chat run ", kwargs, flush=True)
-        # try:
-        #     kwargs["user_input"] = request.json["user_input"]
-        # except:
-        #     pass
-
-        # print(kwargs['user_input'])
-
         try:
-            # print(1, flush=True)
             session = kwargs["session"]
             # print(dir(session), flush=True)
             # print(session, flush=True)
@@ -90,37 +86,32 @@ class Chat(DZCommand):
                         "asstresponse": assistant_response,
                         }})
         except KeyError:
-            # print('key error', e, flush=True)
             return jsonify({
                 "content_type":"DzTextUiComponent",
                 "content":{
-                        "asstresponse": "Sorry I am unable to answer the question at this time",
+                        "asstresponse": "Sorry I am unable to \
+                            answer the question at this time",
                         }})
         except Exception:
-            # print('exception', e, flush=True)
             return jsonify({
                 "content_type":"DzTextUiComponent",
                 "content":{
-                        "asstresponse": "Sorry I am unable to answer the question at this time",
+                        "asstresponse": "Sorry I am unable to \
+                            answer the question at this time",
                         }})
 
-    def __init__(self, *args, **kwargs) -> None:
-        """Initializes a new instance of the Changes class.
+    def __init__(self: "Chat", *args: Sequence, **kwargs: Mapping) -> None:
+        """Initialize a new instance of the Changes class.
 
-        Parameters
-        ----------
-        - cfg (Dynaconf): The configuration object.
-        - app (DZApplication): The application object.
-        - *args: Variable length argument list.
-        - **kwargs: Arbitrary keyword arguments.
+        Args:
+        ----
+            *args: Variable length argument list.
+            **kwargs: Arbitrary keyword arguments.
 
-        Returns
+        Returns:
         -------
-        None
+            None
 
         """
-        # self.cfg = kwargs['cfg']
-        # self.app = kwargs['app']
         super().__init__(*args, **kwargs)
-        # print("In chat ", kwargs, flush=True)
-        # self.add_endpoint(rule=rule, methods=methods, view_func=self.run, **kwargs)
+

@@ -1,15 +1,21 @@
+"""Module for Compliance command functionality."""
+
+from __future__ import annotations
+
 from datetime import datetime
-from typing import Optional
+from typing import Mapping, Sequence
 
 import pandas as pd
-from backend.core.command import DZCommand
 from flask import jsonify
+
+from backend.core.command import DZCommand
 
 
 class Compliance(DZCommand):
     """Represents a compliance command class.
 
-    This class inherits from DZCommand and provides functionality to retrieve and format compliance data.
+    This class inherits from DZCommand and provides functionality
+    to retrieve and format compliance data.
 
     Attributes
     ----------
@@ -22,18 +28,25 @@ class Compliance(DZCommand):
 
     """
 
-    def run(self, start_date: Optional[str] = None, end_date: Optional[str] = None, **kwargs):
-        """Executes the compliance command.
+    def run(self: Compliance, start_date: str | None = None,
+            end_date: str | None = None, **kwargs: Mapping) -> jsonify:
+        """Execute the compliance command.
 
-        Retrieves metadata dataframe from the keyword arguments, processes it to extract relevant information,
-        and formats the data into lists. Then calls the response_jsonify method to format the response.
+        Retrieves metadata dataframe from the keyword arguments, processes
+        it to extract relevant information,
+        and formats the data into lists. Then calls the response_jsonify
+        method to format the response.
 
         Args:
         ----
-            start_date (Optional[str], optional): The start date (format: DD-MM-YYYY) to filter compliance circulars. Defaults to None (no filtering).
-            end_date (Optional[str], optional): The end date (format: DD-MM-YYYY) to filter compliance circulars. Defaults to None (no filtering).
-            If both `start_date` and `end_date` are provided, only circulars with dates between these two dates (inclusive) are included.
-            If only `start_date` is provided, circulars with dates after the start date (inclusive) are included.
+            start_date (Optional[str], optional): The start date (format: DD-MM-YYYY)
+            to filter compliance circulars. Defaults to None (no filtering).
+            end_date (Optional[str], optional): The end date (format: DD-MM-YYYY)
+            to filter compliance circulars. Defaults to None (no filtering).
+            If both `start_date` and `end_date` are provided, only circulars
+            with dates between these two dates (inclusive) are included.
+            If only `start_date` is provided, circulars with dates after
+            the start date (inclusive) are included.
             **kwargs (dict): Keyword arguments containing metadata dataframe.
 
         Returns:
@@ -43,8 +56,6 @@ class Compliance(DZCommand):
         """
         try:
             metadata_df = kwargs["metadata_df"]
-            start_date = start_date
-            end_date = end_date
             circular_list = []
             date_list = []
             title_list = []
@@ -52,8 +63,11 @@ class Compliance(DZCommand):
             deadline_list = []
             recipient_list = []
             sender_list = []
-            metadata_df["Date"] = pd.to_datetime(metadata_df["Date"], format="%d-%m-%Y", errors="coerce")#.dt.strftime('%d %b %Y') #.date
-            metadata_df = metadata_df.sort_values("Date",ascending=False).reset_index(drop=True)
+            metadata_df["Date"] = (pd.to_datetime(metadata_df["Date"],
+                                                  format="%d-%m-%Y",
+                                                  errors="coerce"))
+            metadata_df = (metadata_df.sort_values("Date",ascending=False)
+                           .reset_index(drop=True))
             if start_date is not None:
                 start_date = datetime.strptime(start_date, "%d-%m-%Y")
                 if end_date is not None:
@@ -62,11 +76,12 @@ class Compliance(DZCommand):
                 else:
                     latest_rows = metadata_df[metadata_df["Date"] > start_date]
             else:
-                metadata_df = metadata_df.sort_values("Date",ascending=False).reset_index(drop=True)
+                metadata_df = (metadata_df.sort_values
+                               ("Date",ascending=False).reset_index(drop=True))
                 latest_rows = metadata_df
             latest_rows = latest_rows.reset_index()
-            latest_rows["Date"] = latest_rows["Date"].apply(lambda x: x.strftime("%d-%m-%Y"))
-            # latest_rows = latest_rows.reset_index()
+            latest_rows["Date"] = (latest_rows["Date"].apply
+                                   (lambda x: x.strftime("%d-%m-%Y")))
             for i in range(len(latest_rows)):
                 circular_list.append(latest_rows["Circular number"][i])
                 title_list.append(latest_rows["Subject"][i])
@@ -76,7 +91,9 @@ class Compliance(DZCommand):
                 recipient_list.append(latest_rows["recipients"][i])
                 sender_list.append(latest_rows["sender"][i])
 
-            return self.response_jsonify((circular_list, date_list, title_list, deadline_list, status_list, recipient_list, sender_list))
+            return self.response_jsonify((circular_list, date_list, title_list,
+                                          deadline_list, status_list,
+                                          recipient_list, sender_list))
         except KeyError:
             return jsonify({
                 "content_type":"DzTextUiComponent",
@@ -90,8 +107,8 @@ class Compliance(DZCommand):
                         "asstreponse": "No compliance circulars found",
                         }})
 
-    def response_jsonify(self, assistant_response):
-        """Formats the response data into a JSON format.
+    def response_jsonify(self: Compliance, assistant_response: tuple) -> jsonify:
+        """Format the response data into a JSON format.
 
         Args:
         ----
@@ -115,28 +132,25 @@ class Compliance(DZCommand):
                     "sender_list" : assistant_response[6],
                     },
                     })
-        except Exception:
+
+        except KeyError:
             return jsonify({
                 "content_type":"DzTextUiComponent",
                 "content":{
                         "asstresponse": "No compliance circulars found",
                         }})
 
-    def __init__(self, *args, **kwargs) -> None:
-        """Initializes a new instance of the Changes class.
+    def __init__(self: Compliance, *args: Sequence, **kwargs: Mapping) -> None:
+        """Initialize a new instance of the Changes class.
 
-        Parameters
-        ----------
-        - cfg (Dynaconf): The configuration object.
-        - app (DZApplication): The application object.
-        - *args: Variable length argument list.
-        - **kwargs: Arbitrary keyword arguments.
+        Args:
+        ----
+            *args: Variable length argument list.
+            **kwargs: Arbitrary keyword arguments.
 
-        Returns
+        Returns:
         -------
-        None
+            None
 
         """
-        # self.cfg = cfg
-        # self.app = app
         super().__init__(*args, **kwargs)

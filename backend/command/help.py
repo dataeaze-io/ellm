@@ -1,11 +1,17 @@
-from backend.core.command import DZCommand
+"""Module for Help command functionality."""
+
+from typing import Mapping, Sequence
+
 from flask import jsonify
+
+from backend.core.command import DZCommand
 
 
 class Help(DZCommand):
-    """Represents a help command class.
+    """Represent a help command class.
 
-    This class inherits from DZCommand and provides functionality to retrieve help message.
+    This class inherits from DZCommand and provides
+    functionality to retrieve help message.
 
     Attributes
     ----------
@@ -17,14 +23,15 @@ class Help(DZCommand):
 
     """
 
-    def run(self, **kwargs):
-        """Executes the help command.
+    def run(self: "Help", **kwargs: Mapping) -> jsonify:
+        """Execute the help command.
 
         Returns the help message in JSON format.
 
         Args:
         ----
-            **kwargs (dict): Keyword arguments containing necessary data for the command execution.
+            **kwargs (dict): Keyword arguments containing
+            necessary data for the command execution.
 
         Returns:
         -------
@@ -34,7 +41,6 @@ class Help(DZCommand):
         try:
             cfg = kwargs["cfg"]
             help_message = cfg["TEMPLATES"]["HELP_MESSAGE"]
-            # return jsonify({"asstresponse": help_message})
             return jsonify({
                 "content_type":"DzTextUiComponent",
                 "content":{
@@ -45,24 +51,22 @@ class Help(DZCommand):
             return jsonify({
                 "content_type":"DzTextUiComponent",
                 "content":{
-                        "asstresponse": "Sorry help command is currently under development. Please come back later to see it in action",
+                        "asstresponse": "Sorry help command is currently \
+                            under development. Please come back later to \
+                                see it in action",
                         }})
 
-    def __init__(self, *args, **kwargs) -> None:
-        """Initializes a new instance of the Changes class.
+    def __init__(self: "Help", *args: Sequence, **kwargs: Mapping) -> None:
+        """Initialize a new instance of the Changes class.
 
-        Parameters
-        ----------
-        - cfg (Dynaconf): The configuration object.
-        - app (DZApplication): The application object.
-        - *args: Variable length argument list.
-        - **kwargs: Arbitrary keyword arguments.
+        Args:
+        ----
+            *args: Variable length argument list.
+            **kwargs: Arbitrary keyword arguments.
 
-        Returns
+        Returns:
         -------
-        None
+            None
 
         """
-        # self.cfg = cfg
-        # self.app = app
         super().__init__(*args, **kwargs)
