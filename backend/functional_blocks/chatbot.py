@@ -3,10 +3,6 @@
 import importlib
 from typing import Mapping
 
-from dynaconf import Dynaconf
-from flask import Flask, jsonify, request, session
-from langchain.agents import AgentType, initialize_agent
-
 from backend.core.agents import (
     ChangesInsightTool,
     ListCircularsTool,
@@ -26,6 +22,9 @@ from backend.core.handler import (
 )
 from backend.functional_blocks.rag_handler import DZRAGHandler
 from backend.non_functional_block.chat_history.llm_chat_history import DZChatHistory
+from dynaconf import Dynaconf
+from flask import Flask, jsonify, request, session
+from langchain.agents import AgentType, initialize_agent
 
 
 class DZCompliEazeChatBot(DzChatBot):
@@ -216,8 +215,11 @@ class DZCompliEazeChatBot(DzChatBot):
 
         response = None
         user_input = request.json["user_input"]
+        # print(user_input, flush=True)
         if user_input[0] == "/":
-            user_input = user_input[1:].lower().split(" ")
+            # user_input = user_input[1:].lower().split(" ")
+            user_input = user_input[1:].split(" ")
+            # print(user_input, flush=True)
             command = self.commands.get(user_input[0])
             response = command.run(
                 user_input=user_input,
@@ -239,12 +241,7 @@ class DZCompliEazeChatBot(DzChatBot):
                         "asstresponse": f"{text}",
                         }})
         elif self.cfg["AGENT"]["ENABLED"].lower() == "true":
-            prompt = f"""
-            Use the available tools to find the information needed to answer the query. 
-            When picking search_insights tool do not switch to another tool during iterations
-            Query: {user_input}
-            """
-            response = self.agent_chain(prompt)
+            response = self.agent_chain(user_input)
             print(response, flush=True)
             if response["intermediate_steps"]:
                 for i in response["intermediate_steps"]:

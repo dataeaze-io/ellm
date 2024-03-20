@@ -1,12 +1,13 @@
 from functools import partial
 
+
 class ExposeAPIMixin:
 
     def add_endpoint(self, rule, methods=None, endpoint=None, view_func=None, provide_automatic_options=None, **kwargs) -> None:
         if methods is None:
             methods = ["GET", "POST"]
         app = kwargs["app"]
-        auth_handler = kwargs['auth_handler']
+        auth_handler = kwargs["auth_handler"]
         _partial_view_func = partial(view_func, **kwargs)
         _partial_view_func.__name__ = f"{rule}_{view_func.__name__}"
         app.route(rule, methods=methods)(auth_handler.login_or_token_required(_partial_view_func))
