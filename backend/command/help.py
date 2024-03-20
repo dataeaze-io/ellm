@@ -20,6 +20,7 @@ class Help(DZCommand):
     Methods
     -------
         run: Executes the help command.
+
     """
 
     def run(self: "Help", **kwargs: Mapping) -> jsonify:
@@ -35,6 +36,7 @@ class Help(DZCommand):
         Returns:
         -------
             JSON response: A JSON formatted response containing the help message.
+
         """
         try:
             cfg = kwargs["cfg"]

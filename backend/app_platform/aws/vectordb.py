@@ -47,14 +47,7 @@ class DzOpenSearchVectorSearch(AbstractVectorDB, MixinTestConnection, \
 
     def __init__(self:DzOpenSearchVectorSearch, \
         config: dict, embeddings: callable) -> None:
-        """Initialize the DzOpenSearchVectorSearch instance.
 
-        Args:
-        ----
-            config (dict): A dictionary containing configuration parameters.
-            embeddings (callable): A function for generating embeddings.
-
-        """
         index_name = config["VECTOR"]["INDEX_NAME"]
         url = config["VECTOR"]["OPENSEARCH_URL"]
         bulk_size = config["VECTOR"]["BULK_SIZE"]
