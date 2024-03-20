@@ -1,3 +1,4 @@
+import contextlib
 import os
 import uuid
 
@@ -7,62 +8,70 @@ from flask import jsonify, request
 
 
 class Search(DZCommand):
-    """
-    Represents a search command class.
+    """Represents a search command class.
 
     This class inherits from DZCommand and provides functionality to search for relevant documents and retrieve citations.
 
-    Attributes:
+    Attributes
+    ----------
         None
 
-    Methods:
+    Methods
+    -------
         run: Executes the search command.
         response_jsonify: Formats the response data into JSON format.
         get_citation: Retrieves citation information for the search results.
         highlight_chunk: Highlights the relevant text chunk in the PDF document.
+
     """
 
     def run(self, **kwargs):
-        """
-        Executes the search command.
+        """Executes the search command.
 
         Retrieves user input, session data, and configuration settings.
         Performs a search based on the user input using the RAG model.
         Retrieves citation information for the search results and formats the response.
 
         Args:
+        ----
             **kwargs (dict): Keyword arguments containing user input, session data, RAG model, and configuration settings.
 
         Returns:
+        -------
             JSON response: A JSON formatted response containing search results and citation information.
+
         """
-        try:
+        with contextlib.suppress(Exception):
             kwargs["user_input"] = request.json["user_input"]
-        except Exception:
-            pass
         try:
-            question = kwargs["user_input"]
+            # question = kwargs["user_input"]
+            question = "".join(kwargs["user_input"][1:])
             session = kwargs["session"]
             rag = kwargs["rag"]
             cfg = kwargs["cfg"]
             meter = kwargs["meter"]
             text_db = kwargs["text_db"]
 
-            if question == "/search":
+            # print('qqqqqqqqq', kwargs["user_input"], flush=True)
+            # print('wwwwwwwww', question, flush=True)
+
+            if kwargs["user_input"][0] == "search" and not question:
                 session["mode"] = "search"
-                response = jsonify(
+                return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
                         "content": {
                             "asstresponse": "Now you are in search mode",
                         },
-                    }
+                    },
                 )
-                return response
+            elif question:
+                session["mode"] = "search"
+                session["history"] = []
 
             retrieve_no_chunks = cfg["VECTOR"]["RETRIEVE_NO_CHUNKS"]
             docs, response = rag.search_response(
-                question=question, RETRIEVE_NO_CHUNKS=retrieve_no_chunks
+                question=question, RETRIEVE_NO_CHUNKS=retrieve_no_chunks,
             )
             username = session.get("profile", {}).get("email")
             meter(question, response, username)
@@ -70,43 +79,44 @@ class Search(DZCommand):
 
             citation = self.get_citation(docs, cfg=cfg, text_db=text_db)
             # print(session["history"], flush=True)
-            assistant_response = self.response_jsonify(
-                [response, citation[1], citation[2], citation[3], citation[4]]
+            return self.response_jsonify(
+                [response, citation[1], citation[2], citation[3], citation[4]],
             )
-            return assistant_response
         except KeyError as e:
-            print(f"key error in search command: {e}", flush=True)
+            # print(e, flush=True)
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
                     "content": {
                         "asstresponse": "No search results found",
                     },
-                }
+                },
             )
         except Exception as e:
-            print(f"2nd exception in search command: {e}", flush=True)
+            # print(e, flush=True)
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
                     "content": {
                         "asstresponse": "No search results found",
                     },
-                }
+                },
             )
 
     def response_jsonify(self, assistant_response):
-        """
-        Formats the response data into JSON format.
+        """Formats the response data into JSON format.
 
         Args:
+        ----
             assistant_response (list): A list containing response, distance, PDF link, page number, and PDF name.
 
         Returns:
+        -------
             JSON response: A JSON formatted response containing search results and citation information.
+
         """
         try:
-            response = jsonify(
+            return jsonify(
                 {
                     "content_type": "DzSearchUiComponent",
                     "content": {
@@ -116,30 +126,30 @@ class Search(DZCommand):
                         "page_num": assistant_response[3],
                         "distance": assistant_response[1],
                     },
-                }
+                },
             )
-            return response
-        except Exception as e:
-            print(f"3rd excepttion in search command: {e}")
+        except Exception:
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
                     "content": {
                         "asstresponse": "No search results found",
                     },
-                }
+                },
             )
 
     def get_citation(self, docs, cfg, text_db):
-        """
-        Retrieves citation information for the search results.
+        """Retrieves citation information for the search results.
 
         Args:
+        ----
             docs (list): A list of search results.
             cfg (dict): Configuration settings.
 
         Returns:
+        -------
             tuple: A tuple containing context, distance, PDF URL, page numbers, and document names.
+
         """
         pdf_folder_path = cfg["DATA"]["RBI_PDFS_PATH"]
         try:
@@ -182,19 +192,19 @@ class Search(DZCommand):
             # print(f"show paths are {show_path[0]}")
             context = ""
             return (context, date, show_path, page_nums, doc_names)
-        except Exception as e:
-            print(f"4th exception in search command: {e}")
+        except Exception:
             return ("", [], [], [], [])
 
     def highlight_chunk(self, pdf_path, save_path, page_number, text_instances):
-        """
-        Highlights the relevant text chunk in the PDF document.
+        """Highlights the relevant text chunk in the PDF document.
 
         Args:
+        ----
             text_instances (str): The relevant text chunk.
             pdf_path (str): The path to the PDF document.
             save_path (str): The path to save the highlighted PDF document.
             page_number (int): The page number where the text chunk is located.
+
         """
         doc = fitz.open(pdf_path)
         try:
@@ -252,17 +262,19 @@ class Search(DZCommand):
     #         return ([])
 
     def __init__(self, rule, methods, *args, **kwargs) -> None:
-        """
-        Initializes a new instance of the Changes class.
+        """Initializes a new instance of the Changes class.
 
-        Parameters:
+        Parameters
+        ----------
         - cfg (Dynaconf): The configuration object.
         - app (DZApplication): The application object.
         - *args: Variable length argument list.
         - **kwargs: Arbitrary keyword arguments.
 
-        Returns:
+        Returns
+        -------
         None
+
         """
         # self.cfg = cfg
         # self.app = app

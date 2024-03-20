@@ -4,35 +4,46 @@ import functools
 import secrets
 from typing import Callable, Mapping, Sequence
 
+import jwt
 import requests
 from authlib.integrations.flask_client import OAuth as AuthlibOAuth
-from flask import redirect, request, url_for
-
 from backend.authentication.core.authentication import DZAbstractAuthentication
+from backend.non_functional_block.audit.llm_audit_manager import DZLLMAuditManager
+from backend.non_functional_block.user_management.user_management import (
+    DZUserManagement,
+)
+from dynaconf import Dynaconf
+from flask import Flask, jsonify, redirect, request, session, url_for
 
 
 class DzGoogleAuth(DZAbstractAuthentication):
     """Class for handling Google OAuth authentication."""
 
-    def __init__(self: "DzGoogleAuth", **kwargs: Mapping) -> None:
+    def __init__(self: "DzGoogleAuth", cfg: Dynaconf, app: Flask, audit: \
+                 DZLLMAuditManager, user_management: DZUserManagement, \
+                    session: session) -> None:
         """Initialize the DZGoogleAuth instance.
 
         Args:
         ----
-            kwargs: Key word arguments.
+            cfg (dict): Configuration settings.
+            app: The Flask application object.
+            audit: The audit object.
+            user_management: The user management object.
+            session: The Flask session object.
 
         """
-        self.cfg = kwargs["cfg"]
-        self.app = kwargs["app"]
-        self.audit = kwargs["audit"]
-        self.user_management = kwargs["user_management"]
-        self.session = kwargs["session"]
-        self.google_oauth = AuthlibOAuth(self.app)
+        self.cfg = cfg
+        self.app = app
+        self.audit = audit
+        self.user_management = user_management
+        self.session = session
+        self.google_oauth = AuthlibOAuth(app)
         self.google = self.google_oauth.register(
             name="google",
-            client_id=self.cfg["AUTHENTICATION"]["GOOGLE"]["GOOGLE_CLIENT_ID"],
-            client_secret=self.cfg["GOOGLE"]["GOOGLE_CLIENT_SECRET"],
-            access_token_url=self.cfg["AUTHENTICATION"]["GOOGLE"]["ACCESS_TOKEN_URL"],
+            client_id=cfg["AUTHENTICATION"]["GOOGLE"]["GOOGLE_CLIENT_ID"],
+            client_secret=cfg["GOOGLE"]["GOOGLE_CLIENT_SECRET"],
+            access_token_url=cfg["AUTHENTICATION"]["GOOGLE"]["ACCESS_TOKEN_URL"],
             access_token_params=None,
             authorize_url="https://accounts.google.com/o/oauth2/auth",
             authorize_params=None,
@@ -82,7 +93,7 @@ class DzGoogleAuth(DZAbstractAuthentication):
             if access_token:
                 revoke_endpoint = "https://accounts.google.com/o/oauth2/revoke"
                 params = {"token": access_token}
-                requests.get(revoke_endpoint, params=params,  timeout=100)
+                requests.get(revoke_endpoint, params=params)
             audit.handle_logout(username, None, access_token)
             session.clear()
             return redirect(url_for("index"))
@@ -173,3 +184,61 @@ class DzGoogleAuth(DZAbstractAuthentication):
             return a
 
         return decorated_function
+
+
+
+
+    def login_or_token_required(self: "DzGoogleAuth", f: Callable):
+        """Decorate to enforce login or token requirement for accessing certain routes.
+        This decorator checks if the 'profile' key exists in the session.
+        If the 'profile' key exists, it allows access to the route by calling the original function.
+        If the 'profile' key does not exist, it checks for a JWT token in the request.
+        If a valid token is found, it allows access to the route by calling the original function.
+        If neither the 'profile' key nor a valid token is found, it returns a 401 Unauthorized response.
+
+        Args:
+        ----
+            f (function): The function to be decorated.
+
+        Returns:
+        -------
+            function: The decorated function.
+
+        """
+        @functools.wraps(f)
+        def decorated_function(*args, **kwargs):
+            # Check if 'profile' key exists in session
+            if "profile" in self.session:
+                return f(*args, **kwargs)
+            else:
+                # Check for token in Authorization header
+                auth_header = request.headers.get("Authorization")
+                # if not auth_header:
+                #     return jsonify({'error': 'Authorization header is missing'}), 401
+                if not auth_header:
+                    if request.headers.get("Accept") and "text/html" in request.headers.get("Accept"):
+                        return redirect(url_for("index"))  # Redirect to index if no profile in session and no token in headers
+
+                    return jsonify({"error": "Authorization header is missing"}), 401  # Error response for API call
+
+                token = auth_header.split("Bearer ")[1] if auth_header.startswith("Bearer ") else None
+
+                if not token:
+                    return jsonify({"error": "Token is missing in Authorization header"}), 401
+
+                try:
+                    secret_key = "dummy_key"
+                    # decoded_token = jwt.decode(token, current_app.config['SECRET_KEY'], algorithms=['HS256'])
+                    decoded_token = jwt.decode(token, secret_key, algorithms=["HS256"])
+                    request.decoded_token = decoded_token  # Store the decoded token in the request object
+                    return f(*args, **kwargs)
+                except jwt.ExpiredSignatureError:
+                    return jsonify({"error": "Token has expired"}), 401
+                except jwt.InvalidTokenError:
+                    return jsonify({"error": "Invalid token"}), 401
+
+            # Return 200 OK if the session or token is valid
+            return "", 200
+
+        return decorated_function
+
