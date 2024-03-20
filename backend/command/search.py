@@ -74,7 +74,7 @@ class Search(DZCommand):
                 question=question, RETRIEVE_NO_CHUNKS=retrieve_no_chunks,
             )
             username = session.get("profile", {}).get("email")
-            meter(question, response, username)
+            # meter(question, response, username)
             session["history"] = [(question, response)]
 
             citation = self.get_citation(docs, cfg=cfg, text_db=text_db)
@@ -83,7 +83,7 @@ class Search(DZCommand):
                 [response, citation[1], citation[2], citation[3], citation[4]],
             )
         except KeyError as e:
-            # print(e, flush=True)
+            print(e, flush=True)
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
@@ -93,7 +93,7 @@ class Search(DZCommand):
                 },
             )
         except Exception as e:
-            # print(e, flush=True)
+            print(e, flush=True)
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
