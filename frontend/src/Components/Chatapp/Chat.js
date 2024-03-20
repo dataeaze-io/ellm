@@ -165,7 +165,7 @@ const ChatUI = () => {
   const [isUserProfileDropdownOpen, setIsUserProfileDropdownOpen] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState('');
-  const [isRecording, setIsRecording] = useState(false);
+  // const [isRecording, setIsRecording] = useState(false);
   const colors = ['orange', 'white', 'green'];
   const dotStyle = { marginRight: '5px' };
   const [dotSequence, setDotSequence] = useState(0);
@@ -182,71 +182,71 @@ const ChatUI = () => {
     return () => clearInterval(interval);
   }, [isRecording]);
 
-  const handleRecordAndTranscribe = async () => {
-    setIsRecording(true);
-    try {
-      const response = await axios.get('http://127.0.0.1:5000/asr');
-      //setTranscript(response.data);
-      setInputText(response.data);
-    } catch (error) {
-      console.error('Error:', error);
-    } finally {
-      setIsRecording(false);
-    }
-  };
-const handleKebabMenuClick = (event) => {
-    event.stopPropagation();
-    setKebabMenuOpen(!kebabMenuOpen);
-  };
-useEffect(() => {
-    const fetchAudio = async () => {
-      try {
-        const response = await axios.get('http://127.0.0.1:5000/tts', {
-        params: { text: assistantResponse },
-        responseType: 'blob',
-      });
-        console.log('TTS Response:', response);
+  // const handleRecordAndTranscribe = async () => {
+  //   setIsRecording(true);
+  //   try {
+  //     const response = await axios.get('http://127.0.0.1:5000/asr');
+  //     //setTranscript(response.data);
+  //     setInputText(response.data);
+  //   } catch (error) {
+  //     console.error('Error:', error);
+  //   } finally {
+  //     setIsRecording(false);
+  //   }
+  // };
+// const handleKebabMenuClick = (event) => {
+//     event.stopPropagation();
+//     setKebabMenuOpen(!kebabMenuOpen);
+//   };
+// useEffect(() => {
+//     const fetchAudio = async () => {
+//       try {
+//         const response = await axios.get('http://127.0.0.1:5000/tts', {
+//         params: { text: assistantResponse },
+//         responseType: 'blob',
+//       });
+//         console.log('TTS Response:', response);
 
-        const blob = new Blob([response.data], { type: 'audio/mp3' });
+//         const blob = new Blob([response.data], { type: 'audio/mp3' });
 
-        if (blob.size > 0) {
-          setAudioUrl(URL.createObjectURL(blob));
-          // Trigger audio playback immediately
-          const audio = new Audio(URL.createObjectURL(blob));
-          audio.play().catch((error) => console.error('Error playing audio:', error));
-        } else {
-          console.error('Empty audio received from the TTS service.');
-        }
-      } catch (error) {
-        console.error('Error fetching audio', error);
-      }
-    };
+//         if (blob.size > 0) {
+//           setAudioUrl(URL.createObjectURL(blob));
+//           // Trigger audio playback immediately
+//           const audio = new Audio(URL.createObjectURL(blob));
+//           audio.play().catch((error) => console.error('Error playing audio:', error));
+//         } else {
+//           console.error('Empty audio received from the TTS service.');
+//         }
+//       } catch (error) {
+//         console.error('Error fetching audio', error);
+//       }
+//     };
 
   
-    if (fetchAudioTrigger) {
-      fetchAudio();
+//     if (fetchAudioTrigger) {
+//       fetchAudio();
    
-      setFetchAudioTrigger(false);
-    }
-  }, [assistantResponse, fetchAudioTrigger]);
+//       setFetchAudioTrigger(false);
+//     }
+//   }, [assistantResponse, fetchAudioTrigger]);
 
   
-  const handleOptionClick = (option, event) => {
-    event.stopPropagation();
-    console.log(`Option "${option}" clicked!`);
-    setKebabMenuOpen(false);
-  };
-  const renderRecordingText = () => {
-    let dots = [];
-    for (let i = 0; i < dotSequence + 1; i++) {
-      dots.push(
-        <span key={i} style={{ ...dotStyle, color: colors[i] }}>
-          •
-        </span>
-      );
-    }
-    return dots;
-  };
+//   const handleOptionClick = (option, event) => {
+//     event.stopPropagation();
+//     console.log(`Option "${option}" clicked!`);
+//     setKebabMenuOpen(false);
+//   };
+//   const renderRecordingText = () => {
+//     let dots = [];
+//     for (let i = 0; i < dotSequence + 1; i++) {
+//       dots.push(
+//         <span key={i} style={{ ...dotStyle, color: colors[i] }}>
+//           •
+//         </span>
+//       );
+//     }
+//     return dots;
+//   };
   const toggleUserProfileDropdown = () => {
     setIsUserProfileDropdownOpen(!isUserProfileDropdownOpen);
   };

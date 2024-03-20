@@ -13,7 +13,7 @@ from backend.core.validator import validation
 from backend.functional_blocks.chatbot import DZCompliEazeChatBot
 from backend.non_functional_block.audit.llm_audit_manager import DZLLMAuditManager
 from backend.non_functional_block.metering.llm_metering import DZLLMMeteringManager
-from backend.non_functional_block.Usage_limit_controller.usage_limit_controller import (
+from backend.non_functional_block.usage_limit_controller.usage_limit_controller import (
     DZUsageLimitController,
 )
 from backend.non_functional_block.user_management.user_management import (
@@ -73,10 +73,6 @@ class DzComplieaze(DZApplication):
         meter = DZLLMMeteringManager(cfg=self.cfg,
                                      app = self.app,
                                      session=session)
-        self.chat_bot = DZCompliEazeChatBot(config=self.cfg,
-                                            session=session,
-                                            app=self.app,
-                                            meter=meter)
         self.audit = DZLLMAuditManager(cfg=self.cfg)
         self.user_management = DZUserManagement(cfg=self.cfg,
                                                  app=self.app,
@@ -85,6 +81,11 @@ class DzComplieaze(DZApplication):
                                                  app=self.app, audit = self.audit,
                                                  user_management=self.user_management,
                                                  session=session)
+        self.chat_bot = DZCompliEazeChatBot(config=self.cfg,
+                                            session=session,
+                                            app=self.app,
+                                            meter=meter,
+                                            auth_handler = self.authorize)
         self.usage_limit_control = (DZUsageLimitController
                                     (session=session,
                                      app=self.app,
