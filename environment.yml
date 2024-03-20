@@ -1,29 +1,64 @@
-name: bot
+name: bot1
 channels:
   - pytorch
-  - nvidia 
+#  - nvidia 
   - conda-forge
   - defaults
 dependencies:
   - nodejs
-  - pip:      
-    - accelerate
-    - faiss-cpu
-    - huggingface-hub
-    - langchain
-    - openai
-    - sentence-transformers
-    - torch
-    - transformers
+  - postgresql
+  - python=3.11.5
+  - numpy      
+  - accelerate
+  - faiss-cpu
+  # - huggingface-hub
+  - langchain
+  - openai
+  - sentence-transformers
+  # - torch
+  - pytorch::pytorch
+  - transformers
+  # - bitsandbytes
+  - Flask
+  - gunicorn
+  - Authlib
+  # - PyMuPDF
+  - rich
+  - pandas
+  # - vllm
+  # - text_generation
+  - Flask-Session
+  - mkdocs
+  # - neo4j
+  - tabulate
+  - boto3
+  - pdfplumber
+  - psycopg2
+  - dynaconf
+  - ruff
+  - pip:
     - bitsandbytes
-    - Flask
-    - gunicorn
-    - Authlib
+    - huggingface-hub
+    - neo4j
     - PyMuPDF
-    - rich
-    - pandas
-    - vllm
     - text_generation
-    - Flask-Session
-    - mkdocs
-prefix: /home/atharva_inamdar/mambaforge/envs/bot
+    # - vllm
+    - tiktoken
+    - faiss
+    - opensearch-py
+    - dynaconf
+    - tiktoken
+    - neo4j
+    - psycopg2-binary 
+    - opensearch-py
+    - azure-identity==1.12.0
+    - azure-search-documents
+    - langchain-google-genai
+    - tabulate
+    - sqlmodel
+    - opensearch-py
+    - google-cloud-storage
+    - google-cloud-aiplatform 
+
+
+prefix: /home/atharvainamdar/mambaforge/envs/bot

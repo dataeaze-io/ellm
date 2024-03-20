@@ -1,0 +1,66 @@
+"""A class for interacting with the Hugging Face Embeddings model."""
+
+from __future__ import annotations
+
+from backend.core.embedding import AbstractEmbeddings
+from backend.core.mixin_text_connection import MixinTestConnection
+from langchain_community.embeddings import HuggingFaceEmbeddings
+
+
+class DzHuggingFaceEmbeddings(AbstractEmbeddings,MixinTestConnection,\
+    HuggingFaceEmbeddings):
+    """A class for interacting with the Hugging Face Embeddings model.
+
+    This class inherits from AbstractEmbeddings for general embedding functionality,
+    MixinTestConnection for testing connection to the model, \
+        and HuggingFaceEmbeddings for
+    interfacing with the Hugging Face Embeddings model.
+
+    Args:
+    ----
+        config (dict): A dictionary containing configuration parameters including
+            'EMBEDDING' and 'MODEL_NAME' necessary for initializing \
+                the HuggingFaceEmbeddings instance.
+
+    Attributes:
+    ----------
+        None
+
+    Methods:
+    -------
+        __init__: Initializes the DzHuggingFaceEmbeddings instance\
+            with the provided configuration.
+        get_embeddings: Retrieves embeddings for a given query from \
+            the Hugging Face Embeddings model.
+        test_connection: Tests the connection to the Hugging Face Embeddings model.
+
+    """
+
+    def __init__(self: DzHuggingFaceEmbeddings,config: dict) -> None:
+
+        super().__init__(model_name = config["EMBEDDING"]["MODEL_NAME"])
+
+    def get_embeddings(self: DzHuggingFaceEmbeddings,query: str) -> str:
+        """Retrieve embeddings for a query from the Hugging Face Embeddings model.
+
+        Args:
+        ----
+            query (str): The query for which embeddings need to be generated.
+
+        Returns:
+        -------
+            str: The embeddings generated for the given query.
+
+        """
+        return self.embed_query(query)
+
+    def test_connection(self: DzHuggingFaceEmbeddings) -> bool:
+        """Test the connection to the Hugging Face Embeddings model.
+
+        Returns
+        -------
+            bool: True if connection succeeded, False otherwise.
+
+        """
+        return bool(self.get_embeddings("what"))
+
