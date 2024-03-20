@@ -12,6 +12,7 @@ class DZRAGHandler:
         cfg (dict): Configuration settings.
         vector_db: Database for vector operations.
         generator: Generator for response generation.
+
     """
 
     def __init__(self: "DZRAGHandler", cfg: Dynaconf, vector_db: object, \
@@ -23,6 +24,7 @@ class DZRAGHandler:
             cfg (dict): Configuration settings.
             vector_db: Database for vector operations.
             generator: Generator for response generation.
+
         """
         self.cfg = cfg
         self.vector_db = vector_db
@@ -46,6 +48,7 @@ class DZRAGHandler:
         Raises:
         ------
             Exception: If an error occurs during the search process.
+
         """
         try:
             question = kwargs["question"]
@@ -79,6 +82,7 @@ class DZRAGHandler:
         ------
             Exception: If an error occurs during the response
                        generation process.
+
         """
         try:
             question = kwargs["question"]
