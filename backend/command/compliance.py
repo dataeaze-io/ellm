@@ -25,6 +25,7 @@ class Compliance(DZCommand):
     -------
         run: Executes the compliance command.
         response_jsonify: Formats the response data into a JSON format.
+
     """
 
     def run(self: Compliance, start_date: str | None = None,
@@ -51,6 +52,7 @@ class Compliance(DZCommand):
         Returns:
         -------
             JSON response: A JSON formatted response containing compliance data.
+
         """
         try:
             metadata_df = kwargs["metadata_df"]
@@ -67,11 +69,10 @@ class Compliance(DZCommand):
             metadata_df = (metadata_df.sort_values("Date",ascending=False)
                            .reset_index(drop=True))
             if start_date is not None:
-                start_date = datetime.strptime(start_date, "%d-%m-%Y").astimezone()
+                start_date = datetime.strptime(start_date, "%d-%m-%Y")
                 if end_date is not None:
-                    end_date = datetime.strptime(end_date, "%d-%m-%Y").astimezone()
-                    latest_rows = (metadata_df[metadata_df["Date"]
-                                               .between(start_date, end_date)])
+                    end_date = datetime.strptime(end_date, "%d-%m-%Y")
+                    latest_rows = metadata_df[metadata_df["Date"].between(start_date, end_date)]
                 else:
                     latest_rows = metadata_df[metadata_df["Date"] > start_date]
             else:
@@ -116,6 +117,7 @@ class Compliance(DZCommand):
         Returns:
         -------
             JSON response: A JSON formatted response containing compliance data.
+
         """
         try:
             return jsonify({

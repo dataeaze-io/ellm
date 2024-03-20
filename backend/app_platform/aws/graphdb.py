@@ -37,13 +37,7 @@ class DzNeptuneDB(AbstractGraphDB,MixinTestConnection):
     """
 
     def __init__(self: DzNeptuneDB, config: dict) -> None:
-        """Initialize the DzNeptuneDB instance.
 
-        Args:
-        ----
-            config (dict): A dictionary containing configuration parameters.
-
-        """
         platform_name  = config["PLATFORM"]
         regulator = config["REGULATOR"]
         url_name = regulator + "_URL"

@@ -13,11 +13,17 @@ class DzNeo4jGraph(AbstractGraphDB,MixinTestConnection,Neo4jGraph):
     MixinTestConnection for testing connection to the database, and Neo4jGraph
     for interfacing with the Neo4j Graph database.
 
-    Attributes
+    Args:
+    ----
+        config (dict): A dictionary containing configuration parameters including
+            'PLATFORM', 'GRAPH', 'URL', 'USERNAME', and 'NEO4J_PASSWORD' necessary
+            for initializing the Neo4jGraph instance.
+
+    Attributes:
     ----------
     None
 
-    Methods
+    Methods:
     -------
     __init__: Initializes the DzNeo4jGraph instance with the provided configuration.
     run_query: Runs a query on the Neo4j Graph database.
@@ -26,13 +32,7 @@ class DzNeo4jGraph(AbstractGraphDB,MixinTestConnection,Neo4jGraph):
     """
 
     def __init__(self: DzNeo4jGraph, config: dict) -> None:
-        """Initialize the DzNeo4jGraph instance.
 
-        Args:
-        ----
-        config (dict): A dictionary containing configuration parameters.
-
-        """
         platform_name  = config["PLATFORM"]
 
         url=config["GRAPH"]["URL"]

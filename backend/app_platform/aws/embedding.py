@@ -27,8 +27,7 @@ class DzBedrockEmbeddings(AbstractEmbeddings,MixinTestConnection,\
 
     Attributes:
     ----------
-        BEDROCK_CLIENT (boto3.client): A boto3 client for the Bedrock Runtime service
-            used for interacting with the model.
+        None
 
     Methods:
     -------
@@ -41,13 +40,7 @@ class DzBedrockEmbeddings(AbstractEmbeddings,MixinTestConnection,\
     """
 
     def __init__(self:DzBedrockEmbeddings,config: dict) -> None:
-        """Initialize the DzBedrockEmbeddings instance.
 
-        Args:
-        ----
-            config (dict): A dictionary containing configuration parameters.
-
-        """
         platform_name:str = config["PLATFORM"]
 
         aws_secret_access_key:str = config[platform_name]["ACCESS_KEY"]

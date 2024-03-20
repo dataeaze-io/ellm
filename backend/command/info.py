@@ -21,6 +21,7 @@ class Info(DZCommand):
     Methods
     -------
         run: Executes the info command.
+
     """
 
     def run(self: "Info", **kwargs: Mapping) -> jsonify:
@@ -37,6 +38,7 @@ class Info(DZCommand):
         Returns:
         -------
             str: An HTML formatted table containing the information.
+
         """
         try:
             cfg = kwargs["cfg"]
@@ -80,5 +82,6 @@ class Info(DZCommand):
         Returns:
         -------
         None
+
         """
         super().__init__(*args, **kwargs)
