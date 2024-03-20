@@ -1,12 +1,18 @@
+"""module for action command functionality."""
+import contextlib
+import logging
+from typing import Mapping, Sequence
+
 import pandas as pd
 from backend.core.command import DZCommand
 from flask import jsonify, request
 
 
 class Action(DZCommand):
-    """Represents an action command class.
+    """Represent an action command class.
 
-    This class inherits from DZCommand and provides functionality to retrieve and process metadata
+    This class inherits from DZCommand and provides
+        functionality to retrieve and process metadata
     information based on a provided circular number.
 
     Attributes
@@ -20,30 +26,30 @@ class Action(DZCommand):
 
     """
 
-    def run(self, **kwargs):
-        """Executes the action command.
+    def run(self: "Action", **kwargs:Mapping) -> jsonify:
+        """Execute the action command.
 
-        Retrieves the circular number and metadata dataframe from the session and keyword arguments.
-        Filters the metadata dataframe based on the circular number and extracts relevant information.
+        Retrieves the circular number and metadata
+            dataframe from the session and keyword arguments.
+        Filters the metadata dataframe based on the,
+            circular number and extracts relevant information.
         If certain information is missing, it replaces it with default messages.
         Returns the formatted response.
 
         Args:
         ----
-            **kwargs (dict): Keyword arguments containing session and metadata dataframe.
+            **kwargs (mapping): Keyword arguments
+            containing session and metadata dataframe.
 
         Returns:
         -------
-            JSON response: A JSON formatted response containing action, previous deadline, and new deadline information.
+            JSON response: A JSON formatted response containing action,
+            previous deadline, and new deadline information.
 
         """
-        # print(0, flush=True)
         try:
-            # print(1, flush=True)
             session = kwargs["session"]
-            # print(2, flush=True)
-            circular_number = session.get('context_document', None)
-            # print(3, flush=True)
+            circular_number = session.get("context_document", None)
             metadata_df = kwargs["metadata_df"]
 
             try:
@@ -109,11 +115,13 @@ class Action(DZCommand):
 
         Args:
         ----
-            assistant_response (tuple): A tuple containing action, previous deadline, and new deadline information.
+            assistant_response (tuple): A tuple containing action,
+            previous deadline, and new deadline information.
 
         Returns:
         -------
-            JSON response: A JSON formatted response containing action, previous deadline, and new deadline information.
+            JSON response: A JSON formatted response containing action,
+            previous deadline, and new deadline information.
 
         """
         try:
@@ -133,15 +141,18 @@ class Action(DZCommand):
                         },
                         )
 
-    def __init__(self, rule, methods, *args, **kwargs) -> None:
-        """Initializes a new instance of the Changes class.
+    def __init__(self: "Action", rule: str,
+                 methods: list,
+                 *args:Sequence,
+                 **kwargs: Mapping) -> None:
+        """Initialize a new instance of the Changes class.
 
-        Parameters
+        PParameters
         ----------
-        - cfg (Dynaconf): The configuration object.
-        - app (DZApplication): The application object.
-        - *args: Variable length argument list.
-        - **kwargs: Arbitrary keyword arguments.
+        rule (str): The endpoint rule.
+        methods (list): The allowed HTTP methods.
+        *args: Variable length argument list.
+        **kwargs: Arbitrary keyword arguments.
 
         Returns
         -------

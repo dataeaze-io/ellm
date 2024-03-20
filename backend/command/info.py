@@ -1,12 +1,18 @@
-from backend.core.command import DZCommand
+"""Module for Info command functionality."""
+
+from typing import Mapping, Sequence
+
 from flask import jsonify
 from tabulate import tabulate
 
+from backend.core.command import DZCommand
+
 
 class Info(DZCommand):
-    """Represents an info command class.
+    """Represent an info command class.
 
-    This class inherits from DZCommand and provides functionality to display information.
+    This class inherits from DZCommand and provides
+    functionality to display information.
 
     Attributes
     ----------
@@ -18,10 +24,11 @@ class Info(DZCommand):
 
     """
 
-    def run(self, **kwargs):
-        """Executes the info command.
+    def run(self: "Info", **kwargs: Mapping) -> jsonify:
+        """Execute the info command.
 
-        Retrieves configuration data from keyword arguments and formats it into an HTML table using tabulate.
+        Retrieves configuration data from keyword arguments
+        and formats it into an HTML table using tabulate.
         Prints the HTML table and returns it as a string.
 
         Args:
@@ -44,41 +51,37 @@ class Info(DZCommand):
                 table_list.append([k, v])
 
             tab = tabulate(table_list, headers, tablefmt="html")
-            # print(tab,flush=True)
             return jsonify({
                 "content_type":"DzTextUiComponent",
                 "content":{
                         "asstresponse":tab,
                         }})
-            # return tab
         except KeyError:
             return jsonify({
                 "content_type":"DzTextUiComponent",
                 "content":{
-                        "asstresponse":"Sorry info is not available at this moment. PLease check later",
+                        "asstresponse":"Sorry info is not available \
+                            at this moment. PLease check later",
                         }})
         except Exception:
             return jsonify({
                 "content_type":"DzTextUiComponent",
                 "content":{
-                        "asstresponse":"Sorry info is not available at this moment. PLease check later",
+                        "asstresponse":"Sorry info is not available \
+                            at this moment. PLease check later",
                         }})
 
-    def __init__(self, *args, **kwargs) -> None:
-        """Initializes a new instance of the Changes class.
+    def __init__(self: "Info", *args: Sequence, **kwargs: Mapping) -> None:
+        """Initialize a new instance of the Changes class.
 
-        Parameters
-        ----------
-        - cfg (Dynaconf): The configuration object.
-        - app (DZApplication): The application object.
-        - *args: Variable length argument list.
-        - **kwargs: Arbitrary keyword arguments.
+        Args:
+        ----
+            *args: Variable length argument list.
+            **kwargs: Arbitrary keyword arguments.
 
-        Returns
+        Returns:
         -------
         None
 
         """
-        # self.cfg = cfg
-        # self.app = app
         super().__init__(*args, **kwargs)

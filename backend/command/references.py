@@ -1,15 +1,22 @@
-import contextlib
+"""Module for References command functionality."""
+
 import json
-from typing import Optional
+from typing import Mapping, Optional, Sequence
+
+from flask import jsonify, request
 
 from backend.core.command import DZCommand
-from flask import jsonify, request
+
+import contextlib
+
+from backend.core.command import DZCommand
 from datetime import datetime 
 
 class References(DZCommand):
-    """Represents a references command class.
+    """Represent a references command class.
 
-    This class inherits from DZCommand and provides functionality to retrieve and format reference information.
+    This class inherits from DZCommand and provides
+    functionality to retrieve and format reference information.
 
     Attributes
     ----------
@@ -31,17 +38,21 @@ class References(DZCommand):
         
         return new_date_str
 
-    def run(self, context_document: Optional[str] = None, **kwargs):
-        """Executes the references command.
+    def run(self: "References", context_document: Optional[str] = None,
+            **kwargs: Mapping) -> jsonify:
+        """Execute the references command.
 
-        Retrieves the context document from the session and fetches reference information from the graph database.
-        Formats the retrieved data into JSON format and returns it as a response.
+        Retrieves the context document from the session and fetches
+        reference information from the graph database.
 
         Args:
         ----
-            context_document (Optional[str], optional): The normalized name of the circular document to use as context.
-                Defaults to None. If not provided, the function attempts to retrieve the context document from the session.
-            **kwargs (dict): Keyword arguments containing the graph database and session data.
+            context_document (Optional[str], optional): The normalized name
+            of the circular document to use as context.
+                Defaults to None. If not provided, the function attempts
+                to retrieve the context document from the session.
+            **kwargs (dict): Keyword arguments containing the graph
+            database and session data.
 
         Returns:
         -------
@@ -72,6 +83,7 @@ class References(DZCommand):
             result_json = {
                 "circular": [],
                 "referredDocuments": [],
+                "relationship": "refers to",
                 "relationship": "refers to",
             }
 
@@ -187,8 +199,9 @@ class References(DZCommand):
                 },
             )
 
-    def __init__(self, rule, methods, *args, **kwargs) -> None:
-        """Initializes a new instance of the Changes class.
+    def __init__(self: "References", rule, methods,
+                 *args: Sequence, **kwargs: Mapping) -> None:
+        """Initialize a new instance of the Changes class.
 
         Parameters
         ----------

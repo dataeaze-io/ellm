@@ -3,6 +3,9 @@ import json
 import os
 from typing import Optional
 
+import os
+from typing import Mapping, Optional, Sequence
+
 import pdfplumber
 from backend.core.command import DZCommand
 from flask import jsonify, request
@@ -11,27 +14,19 @@ from datetime import datetime
 # from backend.domain.complieaze import DzComplieaze as application
 
 class Changes(DZCommand):
-    """A class representing a command to retrieve changes made to circular documents.
-    Inherits from DZCommand.
-    """
+    """A class representing a command to retrieve changes made to circular documents."""
 
-    def convert_date_format(self, date_str):
-    # Parse the date string into a datetime object
-        date_obj = datetime.strptime(date_str, "%d-%m-%Y")
-        
-        # Format the datetime object into the desired format
-        new_date_str = date_obj.strftime("%d-%-m-%Y")
-    
-        return new_date_str
-
-    def run(self, context_document: Optional[str] = None, **kwargs):
-        """Executes the command to retrieve changes made to circular documents.
+    def run(self: "Changes", context_document: Optional[str] = None, **kwargs: Mapping):
+        """Execute the command to retrieve changes made to circular documents.
 
         Args:
         ----
-        context_document (Optional[str], optional): The normalized name of the circular document to use as context.
-            Defaults to None. If not provided, the function attempts to retrieve the context document from the session.
-        **kwargs: Arbitrary keyword arguments. Expected to contain 'graph_db' and 'session'.
+        context_document (Optional[str], optional): The normalized name
+        of the circular document to use as context.
+            Defaults to None. If not provided, the function attempts to
+            retrieve the context document from the session.
+        **kwargs: Arbitrary keyword arguments. Expected to contain
+        'graph_db' and 'session'.
 
         Returns:
         -------
@@ -63,6 +58,7 @@ class Changes(DZCommand):
             result_json = {
                 "circular": [],
                 "referredDocuments": [],
+                "relationship": "makes changes to",
                 "relationship": "makes changes to",
             }
             if context_date is None:
@@ -107,6 +103,7 @@ class Changes(DZCommand):
                         "name": record["CircularName"],
                         "date": record["CurrDate"],
                         "norm_name": record["NormName"],
+                        "CurrSubject": record["CircularSubject"],
                         "CurrSubject": record["CircularSubject"],
                     }
                     if record["Date"] is None:
@@ -160,8 +157,7 @@ class Changes(DZCommand):
                         },
                         )
 
-    def __init__(self, rule=None, methods=None, *args, **kwargs) -> None:
-    # def __init__(self, *args, **kwargs) -> None:
+    def __init__(self: "Changes", rule=None, methods=None, *args: Sequence, **kwargs: Mapping) -> None:
         """Initializes a new instance of the Changes class.
 
         Parameters
@@ -200,27 +196,8 @@ class Changes(DZCommand):
 
 
 
-    def register_routes(self) -> None:
-        """Registers routes for the command.
-
-        Args:
-        ----
-            None
-
-        Returns:
-        -------
-            None
-
-        """
-        self.app.add_url_rule(
-            "/explanation",
-            endpoint="explanation",
-            view_func=self.explanation,
-            methods=["POST"],
-        )
-
-    def explanation(self):
-        """Handles the explanation route.
+    def explanation(self: "Changes"):
+        """Handle the explanation route.
 
         Args:
         ----
@@ -238,43 +215,32 @@ class Changes(DZCommand):
         start_node = data.get("startNode")
         end_node = data.get("endNode")
         explain_query = f"""
-        match (c:CIRCULAR {{normalized_name:"{start_node}"}})-[r:makes_changes_to]-> (c2:CIRCULAR {{normalized_name: "{end_node}"}})
+        match (c:CIRCULAR {{normalized_name:"{start_node}"}})-
+        [r:makes_changes_to]-> (c2:CIRCULAR
+        {{normalized_name: "{end_node}"}})
         return r.explanation_final as Explanation
     """
         try:
             data = None
-            # with self.graph_driver.session() as neo_session:
-            #     # result = self.graph_driver.run(explain_query)
-            #     result = neo_session.execute_query(explain_query)
-            #     data = deepcopy(result.data())
             data = self.graph_db.run_query(explain_query)
-            # if data is None:
-            #     return jsonify("The changed document is not accessible")
 
             if data[0]["Explanation"]:  # graph database lookup
                 return jsonify(data[0]["Explanation"])
             else:
-                # path_csv = pd.read_csv(self.cfg['DATA']['GRAPH_METADATA_CSV_PATH'])
-                # path_csv = pd.read_csv("/home/ubuntu/complieaze/bankereaze/frontend/src/circular_filenames_rbi_sebi_v3.csv")
-                # sebi_all_pdfs = self.cfg['DATA']['SEBI_ALL_PDFS']
-                # sebi_all_pdfs = "/home/ubuntu/complieaze/bankereaze/frontend/build/Circular_Files/"
 
                 path_csv = self.circulars_filename_csv_path
                 sebi_all_pdfs = self.circulars_path
-                file1_name = path_csv.loc[path_csv["norm_number"] == start_node, "File Name"].values[0]
-                file2_name = path_csv.loc[path_csv["norm_number"] == end_node, "File Name"].values[0]
+                file1_name = (path_csv.loc[path_csv["norm_number"]
+                                           == start_node, "File Name"].values[0])
+                file2_name = (path_csv.loc[path_csv["norm_number"]
+                                           == end_node, "File Name"].values[0])
                 circ1_path = os.path.join(sebi_all_pdfs, file1_name)
                 circ2_path = os.path.join(sebi_all_pdfs, file2_name)
-                # if os.path.exists(circ1_path) and os.path.exists(circ2_path):
                 circ1_text = self._read_pdf_file(circ1_path)
                 circ2_text = self._read_pdf_file(circ2_path)
-                prompt = PromptTemplate(template=self.cfg["TEMPLATES"]["EXPLANATION_PROMPT"],
-                                        input_variables=["circular1","circular2"])
-
-                # explanation_chain = LLMChain(llm=llm, prompt=prompt)
-                # explanation_result = explanation_chain.run(circular1 = circ1_text, circular2 = circ2_text)
-                # if cfg.MODEL_PATH == "gpt-4-1106-preview":
-                #     explanation_result = self._extract_html(explanation_result)
+                prompt = (PromptTemplate(template=self.cfg["TEMPLATES"]
+                                         ["EXPLANATION_PROMPT"],
+                                        input_variables=["circular1","circular2"]))
 
                 prompt_str = prompt.format(circular1=circ1_text, circular2=circ2_text)
                 explanation_result = self.generator.generate_response(prompt_str)
@@ -283,22 +249,22 @@ class Changes(DZCommand):
                     return jsonify("We encountered an error, please try again.")
 
                 # memoisation
-                update_query = f"""MATCH (c:CIRCULAR {{normalized_name:"{start_node}"}})-[r:makes_changes_to]->(c2:CIRCULAR {{normalized_name: "{end_node}"}})
+                update_query = f"""MATCH (c:CIRCULAR \
+                    {{normalized_name:"{start_node}"}})-\
+                    [r:makes_changes_to]->(c2:CIRCULAR \
+                        {{normalized_name: "{end_node}"}})
                 SET r.explanation_final = "{explanation_result}"
                 """
 
                 self.graph_db.run_query(update_query)
-                # with self.graph_driver.session() as neo_session:
-                #     # self.graph_driver.run(update_query)
-                #     neo_session.run(update_query)
 
                 return jsonify(explanation_result)
 
         except Exception:
             return jsonify("The changed document is not accessible")
 
-    def _read_pdf_file(self, file_name):
-            """Reads the text content from a PDF file.
+    def _read_pdf_file(self: "Changes", file_name):
+            """Read the text content from a PDF file.
 
             Args:
             ----
@@ -317,8 +283,8 @@ class Changes(DZCommand):
             return text
 
 
-    def _extract_html(self, output: str):
-        """Extracts HTML content from a given output string.
+    def _extract_html(self: "Changes", output: str):
+        """Extract HTML content from a given output string.
 
         Args:
         ----
