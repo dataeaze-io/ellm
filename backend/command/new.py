@@ -20,6 +20,7 @@ class New(DZCommand):
     Methods
     -------
         run: Executes the new command.
+
     """
 
     def run(self: "New", **kwargs: Mapping) -> jsonify:

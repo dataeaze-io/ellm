@@ -2,7 +2,6 @@ import React, { useState, useRef, useEffect, Component } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTrash } from '@fortawesome/free-solid-svg-icons';
 import MobileMenu from './MobileMenu';
-import ReactMarkdown from 'react-markdown';
 import './Chat.css';
 import { DataSet } from 'vis-data/peer/umd/vis-data.min.js';
 import { Network } from 'vis-network';
@@ -12,7 +11,7 @@ import { faMicrophone } from '@fortawesome/free-solid-svg-icons';
 import { faCircleNotch } from '@fortawesome/free-solid-svg-icons';
 // import 'vis-network/styles/vis-network.css';
 // import csvFile from '/home/ubuntu/bankereaze/frontend/src/circular_file_final.csv'
-import csvFile from '../../circular_filenames_rbi_sebi_v5.csv'
+import csvFile from '../../circular_filenames_rbi_sebi_v6.csv'
 import { DataGrid, GridToolbarExport } from "@mui/x-data-grid";
 import Modal from './Modal';
 // import { DzGraphUiComponent, DzActionUiComponent, DzReferencesUiComponent } from './component';
@@ -31,7 +30,7 @@ const ChatUI = () => {
   const [suggestions, setSuggestions] = useState([]);
   const [responseData, setResponseData] = useState(null);
   const [suggestionsVisible, setSuggestionsVisible] = useState(false);
-  const [allSuggestions, setAllSuggestions] = useState([
+  const [allSuggestions] = useState([
     '/search',
     '/new',
     '/compliance',
@@ -486,8 +485,10 @@ const ChatUI = () => {
       const CustomCell = (params) => (
         <div className="compliance-dropdown">
           <a href="#" onClick={(e) => {
-            handleCircularClick2(params.value);
-            handleCircularClick(e, params.value);
+            handleCircularClick2(params.value, params.row.Date);
+            console.log('Circular:', params.value);
+            console.log('Date:', params.row.Date);
+            handleCircularClick(e, params.value, params.row.Date);
           }}>
             {params.value}
           </a>
@@ -496,7 +497,7 @@ const ChatUI = () => {
               href="#"
               onClick={(e) => {
                 e.preventDefault();
-                handleCircularClick(e, params.value);
+                handleCircularClick(e, params.value, params.row.Date);
                 // const selectedOption = e.target.textContent;
                 setInputText("/references");
               }}
@@ -507,7 +508,7 @@ const ChatUI = () => {
               href="#"
               onClick={(e) => {
                 e.preventDefault();
-                handleCircularClick(e, params.value);
+                handleCircularClick(e, params.value, params.row.Date);
                 // const selectedOption = e.target.textContent;
                 setInputText("/changes");
               }}
@@ -529,7 +530,7 @@ const ChatUI = () => {
               href="#"
               onClick={(e) => {
                 e.preventDefault();
-                handleCircularClick(e, params.value);
+                handleCircularClick(e, params.value, params.row.Date);
                 // const selectedOption = e.target.textContent;
                 setInputText("/action");
               }}
@@ -1167,7 +1168,6 @@ const ChatUI = () => {
     const windowWidth = (screenWidth * windowWidthPercentage) / 100;
     const windowHeight = (screenHeight * windowHeightPercentage) / 100;
 
-    // Calculate the top and left positions to center the window
     const topPosition = screenHeight / 2 - windowHeight / 2;
     const leftPosition = screenWidth / 2 - windowWidth / 2;
 
@@ -1212,7 +1212,17 @@ const ChatUI = () => {
     }
   };
 
-  const handleCircularClick2 = (nodeId) => {
+  const parseDate = (dateString) => {
+    if (dateString.includes('-')) {
+      // Assume the date format in the CSV row is "d-m-yyyy"
+      const [day, month, year] = dateString.split('-');
+      return new Date(`${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`);
+    } else {
+      // Assume the date format is "yyyy"
+      return parseInt(dateString);
+    }
+  };
+  const handleCircularClick2 = (nodeId, nodeDate) => {
     const papaConfig = {
       complete: (results, file) => {
         if (results.errors.length === 0) {
@@ -1220,14 +1230,25 @@ const ChatUI = () => {
           const prefixPath = 'Circular_Files'
           console.log(nodeId, 'This is the node id')
           // Find the index of the row where the "nodeId" matches the provided value
-          const rowIndex = parsedData.findIndex((row) => row[0] === nodeId);
+          const matchingRows = parsedData.filter((row) => row[0] === nodeId);
 
-          if (rowIndex !== -1) {
-            // Extract the "File_Name" from the matching row
-            const filename = parsedData[rowIndex][1]; // Assuming "File_Name" is in the second column (index 1)
-            const fileurl = `${prefixPath}/${filename}`;
-            console.log('Filename for Node ID', nodeId, ':', filename, 'File path: ', fileurl);
-            openPdfInMinimizedWindow2(fileurl);
+          if (matchingRows.length > 0) {
+            matchingRows.forEach((row) => {
+              console.log("Date", nodeDate)
+              const rowDate = parseDate(row[3]); // Parse the date from the CSV row
+              const providedDate = parseDate(nodeDate); // Parse the provided nodeDate
+              console.log("rowDate", rowDate)
+              console.log("providedDate", providedDate)
+              // Check if the date in the fourth column (index 3) matches the provided nodeDate
+              if (rowDate.getTime() === providedDate.getTime()) {
+                // Extract the "File_Name" from the matching row
+                const filename = row[1]; // Assuming "File_Name" is in the second column (index 1)
+                const fileurl = `${prefixPath}/${filename}`;
+  
+                console.log('Filename for Node ID', nodeId, 'and Date', nodeDate, ':', filename, 'File path: ', fileurl);
+                openPdfInMinimizedWindow2(fileurl);
+              }
+            });
           } else {
             console.log('Node ID not found in CSV data:', nodeId);
           }
@@ -1245,7 +1266,7 @@ const ChatUI = () => {
     console.log(nodeId)
   };
 
-  const handleCircularClick = (event, circularName) => {
+  const handleCircularClick = (event, circularName, circularDate) => {
     event.preventDefault();
 
     fetch('/update-session', {
@@ -1253,7 +1274,7 @@ const ChatUI = () => {
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ circularName }),
+      body: JSON.stringify({ circularName, circularDate }),
     })
       .then(response => {
         if (!response.ok) {
@@ -1402,8 +1423,9 @@ const ChatUI = () => {
           nodes.push({
             id: data.circular[0].name,
             label: data.circular[0].name,
-            title: data.circular[0].CurrSubject,
+            title:`${data.circular[0].CurrSubject} - Date: ${data.circular[0].date}`,
             norm: data.circular[0].norm_name,
+            date: data.circular[0].date,
             group: 'group3',
             shape: 'dot',
             font: {
@@ -1421,6 +1443,7 @@ const ChatUI = () => {
               docid: doc.document,
               label: doc.document,
               norm: doc.norm_name,
+              date : doc.date,
               title: `${doc.ReferredSubject} - Date: ${doc.date}`,
               shape: 'box',
               group: groupId,
@@ -1537,8 +1560,10 @@ const ChatUI = () => {
         if (params.nodes.length > 0) {
           const nodeId = params.nodes[0];
           const nodeLabel = nodes.get(nodeId).norm;
+          const nodeDate = nodes.get(nodeId).date;
           console.log(nodeLabel)
-          handleNodeClick(nodeLabel);
+          console.log(nodeDate)
+          handleNodeClick(nodeLabel, nodeDate);
         } else if (params.edges.length > 0) {
           var edgeId = params.edges[0]; // get the id of the clicked edge
           var edge = network.body.edges[edgeId];
@@ -1581,11 +1606,12 @@ const ChatUI = () => {
         // Display the context menu
         const nodeId = network.getNodeAt(params.pointer.DOM);
         const docid = nodes.get(nodeId).norm;
+        const nodeDate = nodes.get(nodeId).date;
         console.log(docid, "This is the DOC id")
         // Only show the context menu if a node was clicked
         if (nodeId) {
           // Display the context menu
-          handleCircularClick(params.event, docid);
+          handleCircularClick(params.event, docid, nodeDate);
           menu.style.display = 'block';
 
           // Get the bounding rectangle of the graph container
@@ -1663,7 +1689,7 @@ const ChatUI = () => {
     );
   };
 
-  const handleNodeClick = (nodeId) => {
+  const handleNodeClick = (nodeId, nodeDate) => {
     const papaConfig = {
       complete: (results, file) => {
         if (results.errors.length === 0) {
@@ -1671,34 +1697,59 @@ const ChatUI = () => {
           const prefixPath = 'Circular_Files'
           // Find the index of the row where the "nodeId" matches the provided value
           console.log(nodeId, "Circular number")
+          console.log(nodeDate, "nodeDate")
           const nodeIdWithHyphen = nodeId.replace(/–/g, '-');
           console.log(nodeIdWithHyphen, 'with hyphen')
+          let parsedNodeDate;
+          if (nodeDate && nodeDate.toLowerCase() !== 'none') {
+            parsedNodeDate = parseDate(nodeDate);
+          } else {
+            parsedNodeDate = null; // Set parsedNodeDate to null if nodeDate is falsy or 'none'
+          }
+
           // const rowIndex = parsedData.findIndex((row) => row[2] === nodeId);
-          const rowIndex = parsedData.findIndex((row) => {
-            // Try exact match first using ===
+          const matchingRowIndices = [];
+          
+          parsedData.forEach((row, index) => {
             if (row && row[2]) {
-              // Try exact match first using ===
-              if (row[2] === nodeId) {
-                console.log("returning from equal to")
-                return row[2] === nodeId; // Exit if exact match found
-              } else if (row[2].includes(nodeIdWithHyphen)) {
-                // Check for substring using includes
-                console.log("returning from hyphen")
-                return row[2].includes(nodeIdWithHyphen);
+              const rowDate = row[3];
+          
+              if (rowDate && rowDate.toLowerCase() !== 'none') {
+                const parsedRowDate = parseDate(rowDate);
+          
+                if (parsedNodeDate === null) {
+                  // If nodeDate is falsy or 'none', match only based on nodeId or nodeIdWithHyphen
+                  if (row[2] === nodeId) {
+                    matchingRowIndices.push(index);
+                  } else if (row[2].includes(nodeIdWithHyphen)) {
+                    matchingRowIndices.push(index);
+                  }
+                } else {
+                  // Match based on nodeId or nodeIdWithHyphen, and date comparison
+                  if (row[2] === nodeId && parsedRowDate.getTime() === parsedNodeDate.getTime()) {
+                    matchingRowIndices.push(index);
+                  } else if (row[2].includes(nodeIdWithHyphen) && parsedRowDate.getTime() === parsedNodeDate.getTime()) {
+                    matchingRowIndices.push(index);
+                  }
+                }
+              } else {
+                // If row[3] is falsy or 'none', skip date comparison
+                if (row[2] === nodeId) {
+                  matchingRowIndices.push(index);
+                } else if (row[2].includes(nodeIdWithHyphen)) {
+                  matchingRowIndices.push(index);
+                }
               }
-            } else {
-              console.log("returning from -1")
-              // You can also return -1 or a specific value to indicate no match
-              return row[2] === -1; // Or any other handling as needed
             }
           });
-          if (rowIndex !== -1) {
-            console.log(rowIndex, "The row index")
-            // Extract the "File_Name" from the matching row
-            const filename = parsedData[rowIndex][1]; // Assuming "File_Name" is in the second column (index 1)
-            const fileurl = `${prefixPath}/${filename}`;
-            console.log('Filename for Node ID', nodeId, ':', filename, 'File path: ', fileurl);
-            openPdfInMinimizedWindow2(fileurl);
+
+          if (matchingRowIndices.length > 0) {
+            matchingRowIndices.forEach(rowIndex => {
+              const filename = parsedData[rowIndex][1];
+              const fileurl = `${prefixPath}/${filename}`;
+              console.log('Filename for Node ID', nodeId, ':', filename, 'File path: ', fileurl);
+              openPdfInMinimizedWindow2(fileurl);
+            });
           } else {
             console.log('Node ID not found in CSV data:', nodeId);
           }
@@ -1979,42 +2030,110 @@ const ChatUI = () => {
     }
 
   };
-
-  const handleUserOptionClick = (option) => {
-    console.log(option); // This will help you understand what is being clicked
+  const openPdfInMinimizedWindow3 = (htmlContent) => {
+    const screenWidth = window.screen.availWidth;
+    const screenHeight = window.screen.availHeight;
+  
+    const windowWidthPercentage = 60;
+    const windowHeightPercentage = 60;
+  
+    const windowWidth = (screenWidth * windowWidthPercentage) / 100;
+    const windowHeight = (screenHeight * windowHeightPercentage) / 100;
+  
+    const topPosition = screenHeight / 2 - windowHeight / 2;
+    const leftPosition = screenWidth / 2 - windowWidth / 2;
+  
+    const newWindow = window.open(
+      '',
+      '_blank',
+      `width=${windowWidth}, height=${windowHeight}, top=${topPosition}, left=${leftPosition}`
+    );
+  
+    if (newWindow) {
+      newWindow.focus();
+      newWindow.document.write(htmlContent);
+      newWindow.document.close();
+    }
+  };
+  
+  const handleUserOptionClick = async (option) => {
+    console.log(option); 
     switch (option) {
       case 'Profile':
         console.log('Profile clicked');
         window.location.href = '/profile';
         break;
       case 'Logout':
-        console.log('Logout clicked'); // Check if this logs when Logout is clicked
-        fetch('/logout', {
-          method: 'GET', // or 'GET', depending on your backend setup
-          credentials: 'include', // if you need to include cookies for auth
-          // headers: { ... } // if you need to set any headers
-        })
-          .then(response => {
-            // Redirect to login after successful logout
-            if (response.ok) {
-              window.location.href = '/';
-            } else {
-              console.error('Logout failed:', response);
-            }
+        console.log('Logout clicked'); 
+        try {
+          const response = await fetch('/logout', {
+            method: 'GET', 
+            credentials: 'include', 
+          });
+          if (response.ok) {
+            window.location.href = '/';
+          } else {
+            console.error('Logout failed:', response);
+          }
+        } catch (error) {
+          console.error('There was an error logging out', error);
+        }
+        break;
+        case 'Generate Token':
+          console.log('Generate Token clicked');
+          fetch('/generate_token', {
+            method: 'POST', 
+            credentials: 'include', 
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({})
+          })
+          .then(response => response.json())
+          .then(data => {
+            const token = data.token;
+            const htmlContent = `
+              <!DOCTYPE html>
+              <html lang="en">
+              <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <title>Token</title>
+                <style>
+                  body {
+                    font-family: Arial, sans-serif;
+                    margin: 0;
+                    padding: 20px;
+                    background-color: #f8f9fa;
+                  }
+                  h1 {
+                    margin-top: 0;
+                  }
+                </style>
+              </head>
+              <body>
+                <h1>Token</h1>
+                <p>${token}</p>
+                <p>Please copy this token as it won't be visible afterwards.</p>
+              </body>
+              </html>
+            `;
+            openPdfInMinimizedWindow3(htmlContent);
           })
           .catch(error => {
-            console.error('There was an error logging out', error);
+            console.error('Failed to generate token:', error);
           });
-        break;
+          break;
+        
       case 'Sidebar Toggle':
         console.log('Sidebar Toggle clicked');
-        // Add your logic for sidebar toggle here
         break;
       default:
         console.log('Default case');
         break;
     }
   };
+  
 
   const scrollToBottom = () => {
     if (chatContainerRef.current) {
@@ -2128,6 +2247,7 @@ const ChatUI = () => {
           <div className="user-profile-dropdown">
             <div onClick={() => handleUserOptionClick('Profile')}>Profile</div>
             <div onClick={() => handleUserOptionClick('Logout')}>Logout</div>
+            <div onClick={() => handleUserOptionClick('Generate Token')}>Generate Token</div>
             <div onClick={() => handleUserOptionClick('Sidebar Toggle')}>Sidebar Toggle</div>
           </div>
         )}

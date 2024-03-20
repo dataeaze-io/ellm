@@ -35,13 +35,7 @@ class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
     """
 
     def __init__(self:DzAzureChatOpenAI,config: dict) -> None:
-        """Initialize the DzAzureChatOpenAI instance.
 
-        Args:
-        ----
-            config (dict): A dictionary containing configuration parameters.
-
-        """
         platform_name  = config["PLATFORM"]
 
         azure_endpoint = config["GENERATOR"]["AZURE_ENDPOINT"]

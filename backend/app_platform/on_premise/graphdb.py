@@ -33,13 +33,7 @@ class DzNeo4jGraph(AbstractGraphDB,MixinTestConnection,Neo4jGraph):
     """
 
     def __init__(self: DzNeo4jGraph, config: dict) -> None:
-        """Initialize the DzNeo4jGraph instance.
 
-        Args:
-        ----
-            config (dict): A dictionary containing configuration parameters.
-
-        """
         platform_name  = config["PLATFORM"]
 
         url=config["GRAPH"]["URL"]

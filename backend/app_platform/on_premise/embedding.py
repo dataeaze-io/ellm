@@ -37,13 +37,7 @@ class DzHuggingFaceEmbeddings(AbstractEmbeddings,MixinTestConnection,\
     """
 
     def __init__(self: DzHuggingFaceEmbeddings,config: dict) -> None:
-        """Initialize the DzHuggingFaceEmbeddings instance.
 
-        Args:
-        ----
-            config (dict): A dictionary containing configuration parameters.
-
-        """
         super().__init__(model_name = config["EMBEDDING"]["MODEL_NAME"])
 
     def get_embeddings(self: DzHuggingFaceEmbeddings,query: str) -> str:
