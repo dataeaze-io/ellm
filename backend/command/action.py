@@ -52,44 +52,66 @@ class Action(DZCommand):
             circular_number = session.get("context_document", None)
             metadata_df = kwargs["metadata_df"]
 
-            with contextlib.suppress(Exception):
-                circular_number = request.json["circular_number"]
+            try:
+                # print(4, flush=True)
+                circular_number = request.json["context_document"]
+                # print(circular_number)
+            except Exception:
+                pass
+
+            user_input = kwargs.get('user_input', None)
+            # print(user_input, flush=True)
+            if user_input and len(user_input) > 1:
+                circular_number = " ".join(kwargs["user_input"][1:])
+                # print('rrrrrrrr', kwargs['user_input'], flush=True)
+                # print('tttttttt', circular_number, flush=True)
 
             if circular_number is None:
                 return jsonify({"asstresponse": "Error: No context provided."})
-            filtered_data = (metadata_df[metadata_df
-                                         ["Circular number"] == circular_number])
-            action_required = filtered_data["ActionRequired"].to_numpy[0]
-            previous_deadline = filtered_data["PreviousDeadline"].to_numpy()[0]
-            new_deadline = filtered_data["NewDeadline"].to_numpy[0]
+            
+            # print('yyyyyyyyyyy', kwargs['user_input'], flush=True)
+            # print('uuuuuuuuuuu', circular_number, flush=True)
 
-            if not (pd.notna(action_required) and action_required != ""):
+            # print(5, flush=True)
+
+            filtered_data = metadata_df[metadata_df["Circular number"] == circular_number]
+            # print(6, flush=True)
+            action_required = filtered_data["ActionRequired"].values[0]
+            # print(7, flush=True)
+            previous_deadline = filtered_data["PreviousDeadline"].values[0]
+            # print(8, flush=True)
+            new_deadline = filtered_data["NewDeadline"].values[0]
+            # print(9, flush=True)
+
+            if not (pd.notnull(action_required) and action_required != ""):
                 action_required = "No action mentioned"
 
-            if not (pd.notna(previous_deadline) and previous_deadline != ""):
+            if not (pd.notnull(previous_deadline) and previous_deadline != ""):
                 previous_deadline = "No Previous Deadline mentioned"
 
-            if not (pd.notna(new_deadline) and new_deadline != ""):
+            if not (pd.notnull(new_deadline) and new_deadline != ""):
                 new_deadline = "No New Deadline mentioned"
-            return self.response_jsonify((action_required,
-                                          previous_deadline,
-                                          new_deadline))
 
-        except KeyError:
-            logging.exception("KeyError encountered in action.py run function")
-            return jsonify({
-                "content_type": "DzTextUiComponent",
-                "content": {"asstresponse": "No action items found"},
-            })
-        except Exception:
-            logging.exception("Unhandled exception in action.py run function")
-            return jsonify({
-                "content_type": "DzTextUiComponent",
-                "content": {"asstresponse": "No action items found"},
-            })
+            return self.response_jsonify((action_required,previous_deadline,new_deadline))
+        except KeyError as e:
+            # print(e, flush=True)
+            return jsonify(
+                    {
+                        "content_type": "DzTextUiComponent",
+                        "content":{"asstresponse": "No action items found"},
+                        },
+                        )
+        except Exception as e:
+            # print(e, flush=True)
+            return jsonify(
+                    {
+                        "content_type": "DzTextUiComponent",
+                        "content":{"asstresponse": "No action items found"},
+                        },
+                        )
 
-    def response_jsonify(self: "Action",assistant_response: tuple) -> jsonify:
-        """Format the response data into a JSON format.
+    def response_jsonify(self,assistant_response):
+        """Formats the response data into a JSON format.
 
         Args:
         ----
@@ -111,7 +133,7 @@ class Action(DZCommand):
                     "newdeadline": assistant_response[2],
                     },
                 })
-        except KeyError:
+        except Exception:
             jsonify(
                     {
                         "content_type": "DzTextUiComponent",

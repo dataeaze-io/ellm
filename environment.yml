@@ -57,5 +57,8 @@ dependencies:
     - tabulate
     - sqlmodel
     - opensearch-py
+    - google-cloud-storage
+    - google-cloud-aiplatform 
+
 
 prefix: /home/atharvainamdar/mambaforge/envs/bot

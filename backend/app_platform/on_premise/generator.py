@@ -34,13 +34,7 @@ class DzChatOpenAI(AbstractGenrator,MixinTestConnection,ChatOpenAI):
     """
 
     def __init__(self: DzChatOpenAI,config: dict) -> None:
-        """Initialize the DzChatOpenAI instance.
 
-        Args:
-        ----
-            config (dict): A dictionary containing configuration parameters.
-
-        """
         platform_name  = config["PLATFORM"]
 
         open_ai_key= config[platform_name]["OPENAI_API_KEY"]
