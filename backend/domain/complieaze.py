@@ -1,6 +1,10 @@
-"""Module for complieaze application."""
+import contextlib
+import datetime
 import logging
+import os
 import sys
+
+import jwt
 from pathlib import Path
 
 from backend.authentication.core.handler import authentication_handler
@@ -125,7 +129,9 @@ class DzComplieaze(DZApplication):
         """Register routes for handling API endpoints."""
         self.app.route("/chat")(self.authorize.login_required(self.chat_display))
         self.app.route("/")(self.index)
+        # self.app.route("/chat")(self.chat_display)
         self.app.route("/update-session", methods=["POST"])(self.update_session)
+        self.app.route("/generate_token", methods = ["POST"])(self.generate_token)
 
     def chat_display(self: "DzComplieaze") -> None:
         """Render the chat display.
@@ -167,6 +173,7 @@ class DzComplieaze(DZApplication):
         """
         data = request.json
         session["context_document"] = data.get("circularName")
+        session["context_date"] = data.get("circularDate")
         return jsonify(message="Session variable set")
 
     def run_app(self: "DzComplieaze") -> None:
@@ -213,9 +220,43 @@ class DzComplieaze(DZApplication):
     ):
             pass
         else:
-            error_message = "Config file not found."
-            raise FileNotFoundError(error_message)
+            msg = "Config file not found."
+            raise FileNotFoundError(msg)
 
-    def get_application(self: "DzComplieaze") -> Flask:
-        """Get the current application instance."""
+
+
+    # def generate_token(self):
+    #     # session = request.json  # Example session data
+    #     with contextlib.suppress(Exception):
+    #         email = session["profile"].get("email")
+
+    #     payload = {
+    #         "username": email,
+    #         "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=1),
+    #     }
+    #     secret_key = "dummy_key"
+    #     # secret_key = self.app.config['SECRET_KEY']
+    #     token = jwt.encode(payload, secret_key, algorithm="HS256")
+
+    #     return jsonify({"token": token})
+    
+    def generate_token(self):
+        # session = request.json  # Example session data
+        with contextlib.suppress(Exception):
+            try:
+                email = session["profile"].get("email")
+            except KeyError:
+                return jsonify({"token": "Unable to generate token. Please try again."})           
+            # email = session["profile"].get("email")
+
+        payload = {
+            "username": email,
+            "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=1),
+        }
+        secret_key = "dummy_key"
+        # secret_key = self.app.config['SECRET_KEY']
+        token = jwt.encode(payload, secret_key, algorithm="HS256")
+
+        return jsonify({"token": token})
+    def get_application(self):
         return self.app

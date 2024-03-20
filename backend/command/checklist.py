@@ -5,6 +5,7 @@ from typing import Mapping, Sequence
 from flask import jsonify
 
 from backend.core.command import DZCommand
+from flask import jsonify
 
 
 class Checklist(DZCommand):
@@ -20,6 +21,7 @@ class Checklist(DZCommand):
     Methods
     -------
         run: Executes the checklist command.
+
     """
 
     def run(self: "Checklist", **kwargs: Mapping) -> jsonify:

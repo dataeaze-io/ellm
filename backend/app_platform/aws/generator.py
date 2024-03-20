@@ -27,8 +27,7 @@ class DzBedrockChat(AbstractGenrator,MixinTestConnection,BedrockChat):
 
     Attributes:
     ----------
-        BEDROCK_CLIENT (boto3.client): A boto3 client for the Bedrock Runtime service
-            used for interacting with the model.
+        None
 
     Methods:
     -------
@@ -41,13 +40,7 @@ class DzBedrockChat(AbstractGenrator,MixinTestConnection,BedrockChat):
     """
 
     def __init__(self:DzBedrockChat,config: dict) -> None:
-        """Initialize the DzBedrockChat instance.
 
-        Args:
-        ----
-            config (dict): A dictionary containing configuration parameters.
-
-        """
         platform_name = config["PLATFORM"]
         aws_secret_access_key = config[platform_name]["ACCESS_KEY"]
 

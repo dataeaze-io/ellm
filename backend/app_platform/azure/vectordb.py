@@ -35,14 +35,7 @@ class DzAzureSearch(AbstractVectorDB,MixinTestConnection,AzureSearch):
     """
 
     def __init__(self: DzAzureSearch,config: dict,embedding: callable) -> None:
-        """Initialize the DzAzureSearch instance.
 
-        Args:
-        ----
-            config (dict): A dictionary containing configuration parameters.
-            embedding (callable): A function for generating embeddings.
-
-        """
         platform_name  = config["PLATFORM"]
 
         index_name = config["VECTOR"]["INDEX_NAME"]

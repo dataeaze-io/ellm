@@ -37,13 +37,7 @@ class DzAzureOpenAIEmbeddings(AbstractEmbeddings,MixinTestConnection,\
     """
 
     def __init__(self:DzAzureOpenAIEmbeddings, config: dict) -> None:
-        """Initialize the DzAzureOpenAIEmbeddings instance.
 
-        Args:
-        ----
-            config (dict): A dictionary containing configuration parameters.
-
-        """
         platform_name  = config["PLATFORM"]
 
         azure_endpoint = config["EMBEDDING"]["AZURE_ENDPOINT"]

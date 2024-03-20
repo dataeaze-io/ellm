@@ -16,11 +16,16 @@ class DzMatchingEngine(AbstractVectorDB,MixinTestConnection,MatchingEngine):
     MixinTestConnection for testing connection to the database, and MatchingEngine
     for interfacing with the Google Cloud Matching Engine.
 
-    Attributes
-    ----------
-    None
+    Args:
+    ----
+        config (dict): A dictionary containing configuration parameters.
+        embeddings (callable): A model for generating embeddings.
 
-    Methods
+    Attributes:
+    ----------
+        None
+
+    Methods:
     -------
     __init__: Initializes the DzMatchingEngine instance with the provided configuration.
     query_similarity_search_with_score: Executes a similarity search query with scores.
@@ -29,14 +34,7 @@ class DzMatchingEngine(AbstractVectorDB,MixinTestConnection,MatchingEngine):
     """
 
     def __init__(self: DzMatchingEngine,config: dict,embedding: callable) -> None:
-        """Initialize the DzMatchingEngine instance.
 
-        Args:
-        ----
-        config (dict): A dictionary containing configuration parameters.
-        embedding (callable): The embedding to use for similarity search.
-
-        """
         credentials_json = config["GCP"]["GCP_CREDENTIALS"]
         credentials = service_account.Credentials.from_service_account_file(\
             credentials_json)
@@ -47,8 +45,7 @@ class DzMatchingEngine(AbstractVectorDB,MixinTestConnection,MatchingEngine):
         index_id = config["VECTOR"]["INDEX_ID"]
         endpoint_id = config["VECTOR"]["ENDPOINT_ID"]
         region = config["VECTOR"]["REGION"]
-
-        gcs_bucket_name=""
+        gcs_bucket_name=config["VECTOR"]["GCS_BUCKET_NAME"]
 
 
         matching_index = MatchingEngineIndex(index_name=index_id,
@@ -82,7 +79,7 @@ class DzMatchingEngine(AbstractVectorDB,MixinTestConnection,MatchingEngine):
 
         Returns:
         -------
-        list: The result of the similarity search query.
+            list: The result of the similarity search query.
 
         """
         return self.similarity_search_with_score(query,k=k)
@@ -92,7 +89,7 @@ class DzMatchingEngine(AbstractVectorDB,MixinTestConnection,MatchingEngine):
 
         Returns
         -------
-        bool: True if connection succeeded, False otherwise.
+            bool: True if connection succeeded, False otherwise.
 
         """
         return bool(self.query_similarity_search_with_score("what\
