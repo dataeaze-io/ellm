@@ -1,0 +1,189 @@
+COMPLIEAZE_FRONTEND_STATIC_FOLDER = "../frontend/build"
+
+PLATFORM = 'AWS'
+
+REGULATOR = 'RBI'
+
+[AUTHENTICATION]
+AUTHORIZED_REDIRECT_URI = "https://complieaze.ai/chat"
+LOGIN_URI = "https://complieaze.ai:5000/login"
+LOGOUT_URI = "https://complieaze.ai:5000/logout"
+
+[AUTHENTICATION.GOOGLE]
+AUTHENTICATION_TYPE = "google"
+AUTHENTICATION_CLASS_NAME = "DzGoogleAuth"
+GOOGLE_CLIENT_ID = "257598232195-n003u8u8dks7e3qb7oimga3q7ud0vura.apps.googleusercontent.com"
+REDIRECT_URI = "https://complieaze.ai/authorize"
+ACCESS_TOKEN_URL = "https://accounts.google.com/o/oauth2/token"
+
+[AUTHENTICATION.MICROSOFT]
+MICROSOFT_CUNSUMER_KEY = "a3152aef-1a5c-468b-8173-4eaed394dcc3"
+MICROSOFT_CUNSUMER_SECRET = "IFf8Q~He_C5DlLWK_Jw~kynHRpO-jCjb~9Wowb6T"
+
+[DATA]
+CIRCULARS_PATH = "../../bankereaze_data/circulars/sebi_rbi_circulars/Circular_Files"
+CIRCULARS_FILENAME_CSV_PATH = "../../bankereaze_data/circulars/circular_filename_csv/circular_filenames_rbi_sebi_v3.csv"
+DB_FAISS_PATH = "../../bankereaze_data/faiss_index_12000"
+DOC_LINKS = "../../bankereaze_data/doc_links.json"
+SEBI_GRAPH_METADATA_CSV_PATH = "../../bankereaze_data/metadata/sebi_metadata/sebi_metadata_v2.csv"
+RBI_GRAPH_METADATA_CSV_PATH = "../../bankereaze_data/metadata/rbi_metadata/rbi_metadata_v6.csv"
+SEBI_ALL_PDFS = "../../bankereaze_data/sebi_circulars/pdf"
+PDF_PATH = "../../bankereaze_data/pdf"
+TMP_SAVE_PATH = "../../bankereaze_data/tmp"
+RBI_PDFS_PATH = "../../bankereaze_data/rbi_pdfs"
+GRAPH_PDF_PATH = "../../bankereaze_data/rbi_pdf_knowledge_graph"
+
+[AGENT]
+ENABLED = "True"
+
+[URL]
+DOCUMENTS_URL ="http://localhost:80/test"
+
+[RDBMS.USER]
+RDBMS_NAME = 'postgresql'
+USERNAME = 'postgres'
+HOST = '35.192.113.126'
+PORT = '5432'
+DATABASE_NAME = "bankereaze"
+
+[RDBMS.TEXTDB]
+CLASS_NAME = "CompliDataBase"
+RDBMS_NAME = 'postgresql'
+USERNAME = 'postgres'
+HOST = 'localhost'
+PORT = '5432'
+DATABASE_NAME = "rbi_text_db"
+
+[GENERATOR]
+MODEL_API = "BedrockChat"
+# MODEL_ID = 'anthropic.claude-v2'
+MODEL_ID = 'anthropic.claude-3-sonnet-20240229-v1:0'
+REGION_NAME = 'us-west-2'
+TEMPERATURE = 0.01
+MAX_TOKENS = 512
+
+[EMBEDDING]
+MODEL_API = "BedrockEmbeddings"
+MODEL_ID = 'amazon.titan-embed-text-v1'
+REGION_NAME = 'us-west-2'
+
+[VECTOR]
+VECTOR_STORE_API = "OpenSearchVectorSearch"
+REGION_NAME = 'us-west-2'
+RETRIEVE_NO_CHUNKS = 4
+INDEX_NAME = 'rbi_index'
+OPENSEARCH_URL = 'https://3dg7u23s6x9z8y5ciu68.us-west-2.aoss.amazonaws.com'
+BULK_SIZE = 2000
+ENGINE = 'faiss'
+
+[GRAPH]
+GRAPH_DATABASE_API = "NeptuneDB"
+USERNAME = "username"
+SEBI_URL = "db-neptune-2-instance-1.ckhe5g8r9kbo.ap-south-1.neptune.amazonaws.com"
+RBI_URL = "db-neptune-1-instance-1.ckhe5g8r9kbo.ap-south-1.neptune.amazonaws.com"
+
+[TEMPLATES]
+CHAT_TEMPLATE = """Consider the context and chat history provided below to answer the question at the end.\n\nContext: {context}\n\nChat History: {chat_history}\n\nQuestion: {question}\nAnswer:"""
+
+CHECKLIST_TEMPLATE = """Please create a checklist based on the text below. Keep only the points that are in the checklist. The checklist should be a HTML form.\n\ntext: {text}\n\nChecklist:\n"""
+
+RAG_TEMPLATE = """Use the following pieces of context to answer the question at the end. Please use only the context to answer the question. Don't try to make up an answer. Please output the answer in HTML.\n\nContext: {context}\n\nQuestion: {question}\n\nYour Answer:\n"""
+
+HELP_MESSAGE = """
+    <div>
+      Hi, I am Complieaze 🤖. These are some commands that you can use to control how I should respond to you.<br /><br />
+
+      <strong>Command to switch the mode</strong><br />
+      <br />
+      <div class="button-card">
+        <div class="button-card-content">
+          <button>/search</button>
+          <p>Response with reference documents</p>
+        </div>
+      </div>
+      <div class="button-card">
+        <div class="button-card-content">
+          <button>/chat</button>
+          <p>Response only</p>
+        </div>
+      </div>
+      <div class="button-card">
+        <div class="button-card-content">
+          <button>/compliance</button>
+          <p> Response, reference document, citation & knowledge graph.</p>
+        </div>
+      </div>
+      <br />
+
+      <strong>Helper commands</strong><br />
+       <br />
+      <div class="button-card">
+        <div class="button-card-content">
+          <button>/checklist</button>
+          <p>Create a checklist based on the response.</p>
+        </div>
+      </div>
+      <div class="button-card">
+        <div class="button-card-content">
+          <button>/new</button>
+          <p>Clear all the responses and enter search mode</p>
+        </div>
+      </div>
+      <br />
+
+      <strong>Topic commands</strong><br />
+      Use the below commands for a refined search mode (Better accuracy):<br />
+       <div class="button-container">
+      <div class="button-card">
+        <div class="button-card-content">
+          <button>@Accounting Standards</button>
+        </div>
+      </div>
+      <div class="button-card">
+        <div class="button-card-content">
+          <button>@Asset Liability Management</button>
+        </div>
+      </div>
+      <div class="button-card">
+        <div class="button-card-content">
+          <button>@Financial statements</button>
+        </div>
+      </div>
+      <div class="button-card">
+        <div class="button-card-content">
+          <button>@Credit card</button>
+        </div>
+      </div>
+      <div class="button-card">
+        <div class="button-card-content">
+          <button>@global</button>
+        </div>
+      </div>
+      <div class="button-card">
+        <div class="button-card-content">
+          <button>@sebi</button>
+        </div>
+      </div>
+      <div class="button-card">
+        <div class="button-card-content">
+          <button>@payments</button>
+        </div>
+      </div>
+    </div>
+     </div>
+
+"""
+
+EXPLANATION_PROMPT = """
+## Instructions
+From the circulars below, explain the changes Circular 1 makes to Circular 2 in bullet points. Do not talk about the changes made to other circulars. Mention the Circulars by their actual name (Circular number) when talking about them instead of Circular 1 and Circular 2. Please give the output in html format.
+
+## Circular 1:
+
+{circular1}
+
+## Circular 2:
+
+{circular2}
+
+"""
