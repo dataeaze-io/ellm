@@ -14,6 +14,7 @@ AUTHENTICATION_TYPE = "google"
 AUTHENTICATION_CLASS_NAME = "DzGoogleAuth"
 GOOGLE_CLIENT_ID = "257598232195-n003u8u8dks7e3qb7oimga3q7ud0vura.apps.googleusercontent.com"
 REDIRECT_URI = "https://complieaze.ai/authorize"
+ACCESS_TOKEN_URL = "https://accounts.google.com/o/oauth2/token"
 
 [AUTHENTICATION.MICROSOFT]
 MICROSOFT_CUNSUMER_KEY = "a3152aef-1a5c-468b-8173-4eaed394dcc3"
