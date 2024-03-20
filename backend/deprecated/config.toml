@@ -1,0 +1,41 @@
+[application]
+name = "complieaze"
+# name = "supporteaze"
+
+[platform.azure]
+service = 'Azure'
+# service = 'AWS'
+
+
+[platform.azure.vectordb]
+DB_FAISS_PATH = "/home/user/Dataeaze/DataSci/Enterprise_llm/bankereaze_data/vectorstore/db_500_50"
+FAISS_INDEX_PATH = "../../bankereaze_data/faiss_index_12000"
+CUSTOM_ACC_PATH = "../../bankereaze_data/custom_index/Accounting Standard"
+CUSTOM_ASSET_PATH = "../../bankereaze_data/custom_index/Asset Liability Management"
+CUSTOM_CREDIT_PATH = "../../bankereaze_data/custom_index/Credit card"
+CUSTOM_DER_PATH = "../../bankereaze_data/custom_index/Derivatives"
+CUSTOM_DIS_PATH = "../../bankereaze_data/custom_index/Disclosures"
+CUSTOM_FIN_PATH = "../../bankereaze_data/custom_index/Financial statements"
+CUSTOM_REP_PATH = "../../bankereaze_data/custom_index/Repo Transactions"
+CUSTOM_SEBI_PATH = "../../bankereaze_data/sebi_circulars/sebi_index"
+
+[platform.azure.graphdb]
+# Add settings for Azure GraphDB here
+
+[platform.aws]
+SERVICE = 'AWS'
+
+[platform.aws.vectordb]
+# Add settings for AWS VectorDB here
+
+[platform.aws.graphdb]
+# Add settings for AWS GraphDB here
+
+[platform.gcp]
+SERVICE = 'GCP'
+
+[platform.gcp.vectordb]
+# Add settings for GCP VectorDB here
+
+[platform.gcp.graphdb]
+# Add settings for GCP GraphDB here
