@@ -1,31 +1,38 @@
+"""An abstract base class defining the interface for application."""
+
 from abc import ABC, abstractmethod
+from typing import Mapping
+
+from flask import Flask
 
 
 class DZApplication(ABC):
     """Custom Flask application class for DZComplieaze."""
 
     @abstractmethod
-    def __init__(self, import_name, config_file, secret_config_file,
-            static_folder="frontend/build", static_url_path="/", **kwargs) -> None:
+    def __init__(self: "DZApplication", import_name : str,
+                 config_file: str, secret_config_file: str,
+            static_folder: str="frontend/build",
+            static_url_path: str="/", **kwargs: Mapping) -> None:
         """Initialize the Application object.
 
-        Parameters
-        ----------
-        - import_name (str): The name of the application package.
-        - config_file (str): The path to the main configuration file.
-        - secret_config_file (str): The path to the secret configuration file.
-        - static_folder (str, optional): The path to the static folder. Defaults to "frontend/build".
-        - static_url_path (str, optional): The URL path for static files. Defaults to "/".
-        - **kwargs: Additional keyword arguments.
+        Args:
+        ----
+            import_name (str): The name of the application package.
+            config_file (str): The path to the main configuration file.
+            secret_config_file (str): The path to the secret configuration file.
+            static_folder (str, optional): The path to the static folder.
+            static_url_path (str, optional): The URL path for static files.
+            **kwargs: Additional keyword arguments.
 
-        Returns
+        Returns:
         -------
         None
 
         """
 
     @abstractmethod
-    def run_app(self):
+    def run_app(self: "DZApplication") -> Flask:
         """Run the application.
 
         This method executes the main functionality of the application.
