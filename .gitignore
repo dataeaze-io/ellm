@@ -48,6 +48,10 @@ Thumbs.db
 *.mov
 *.wmv
 
+tmp/
+flask_session/
+
+#ignore files
 backend/venv/__pycache__/
 backend/venv/__pycache__/config.cpython-311.pyc
 backend/venv/__pycache__/config.cpython-311.pyc
@@ -59,3 +63,5 @@ backend/venv/__pycache__/prompts.cpython-311.pyc
 backend/venv/__pycache__/config.cpython-311.pyc
 backend/venv/__pycache__/model.cpython-311.pyc
 backend/venv/__pycache__/prompts.cpython-311.pyc
+nohup.out
+*.swp
