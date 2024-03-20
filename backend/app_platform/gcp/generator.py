@@ -19,7 +19,8 @@ class DzChatGoogleGenerativeAI(AbstractGenrator,MixinTestConnection,\
     ----
         config (dict): A dictionary containing configuration parameters including
             'PLATFORM', 'GENERATOR', 'API_KEY', 'MODEL_NAME', 'TEMPERATURE',
-            and 'MAX_TOKENS' necessary for initializing the ChatGoogleGenerativeAI instance.
+            and 'MAX_TOKENS' necessary for initializing the \
+                ChatGoogleGenerativeAI instance.
 
     Attributes:
     ----------
