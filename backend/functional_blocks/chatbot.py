@@ -20,6 +20,7 @@ from backend.core.handler import (
     relationaldb_handler,
     vectordb_handler,
 )
+from flask import Response
 from backend.functional_blocks.rag_handler import DZRAGHandler
 from backend.non_functional_block.chat_history.llm_chat_history import DZChatHistory
 from dynaconf import Dynaconf
@@ -245,7 +246,9 @@ class DZCompliEazeChatBot(DzChatBot):
             print(response, flush=True)
             if response["intermediate_steps"]:
                 for i in response["intermediate_steps"]:
-                    response = i[1]
+                    if isinstance(i[1], Response):
+                        print(type(i[1]), flush = True)
+                        response = i[1]
 
         else:
             command = command_handler(self.session["mode"].capitalize())
