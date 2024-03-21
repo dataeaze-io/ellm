@@ -16,6 +16,18 @@ from datetime import datetime
 class Changes(DZCommand):
     """A class representing a command to retrieve changes made to circular documents."""
 
+
+    def convert_date_format(self, date_str):
+    # Parse the date string into a datetime object
+        if date_str is None:
+            return None
+        date_obj = datetime.strptime(date_str, "%d-%m-%Y")
+        
+        # Format the datetime object into the desired format
+        new_date_str = date_obj.strftime("%d-%-m-%Y")
+        
+        return new_date_str
+
     def run(self: "Changes", context_document: Optional[str] = None, **kwargs: Mapping):
         """Execute the command to retrieve changes made to circular documents.
 
@@ -58,8 +70,7 @@ class Changes(DZCommand):
             result_json = {
                 "circular": [],
                 "referredDocuments": [],
-                "relationship": "makes changes to",
-                "relationship": "makes changes to",
+                "relationship": "makes changes to"
             }
             if context_date is None:
                 cypher_query = f"""
@@ -103,8 +114,7 @@ class Changes(DZCommand):
                         "name": record["CircularName"],
                         "date": record["CurrDate"],
                         "norm_name": record["NormName"],
-                        "CurrSubject": record["CircularSubject"],
-                        "CurrSubject": record["CircularSubject"],
+                        "CurrSubject": record["CircularSubject"]
                     }
                     if record["Date"] is None:
                         change_documents = {
@@ -142,14 +152,14 @@ class Changes(DZCommand):
                         },
                         )
         except KeyError as k:
-            # print(k, "Key error", flush=True)
+            print(k, "Key error", flush=True)
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
                         "content":{"asstresponse": "No changes found"},
                                                 })
         except Exception as e:
-            # print(e, "Exception", flush=True)
+            print(e, "Exception", flush=True)
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
