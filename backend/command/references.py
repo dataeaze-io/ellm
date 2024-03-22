@@ -79,11 +79,10 @@ class References(DZCommand):
             else:
                 context = session.get("context_document", None)
                 context_date = session.get("context_date", None)
-            context = context.replace(" ", "").replace("\n", "")
+            context = context.replace(" ", "").strip()
             result_json = {
                 "circular": [],
                 "referredDocuments": [],
-                "relationship": "refers to",
                 "relationship": "refers to",
             }
 

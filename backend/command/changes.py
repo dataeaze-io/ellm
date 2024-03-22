@@ -64,7 +64,7 @@ class Changes(DZCommand):
             else:
                 context = session.get("context_document", None)
                 context_date = session.get("context_date", None)
-            context = context.replace(" ", "").replace("\n", "")
+            context = context.replace(" ", "").strip()
             if context is None:
                 return jsonify({"asstresponse": "Error: No context provided."})
             result_json = {
