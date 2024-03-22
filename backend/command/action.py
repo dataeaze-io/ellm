@@ -6,7 +6,7 @@ from typing import Mapping, Sequence
 import pandas as pd
 from backend.core.command import DZCommand
 from flask import jsonify, request
-
+from typing import Optional
 
 class Action(DZCommand):
     """Represent an action command class.
@@ -26,7 +26,7 @@ class Action(DZCommand):
 
     """
 
-    def run(self: "Action", **kwargs:Mapping) -> jsonify:
+    def run(self: "Action", context_document: Optional[str] = None, **kwargs:Mapping) -> jsonify:
         """Execute the action command.
 
         Retrieves the circular number and metadata
@@ -49,9 +49,13 @@ class Action(DZCommand):
         """
         try:
             session = kwargs["session"]
-            circular_number = session.get("context_document", None)
             metadata_df = kwargs["metadata_df"]
 
+            if context_document:
+                circular_number = context_document
+
+            else:
+                circular_number = session.get("context_document", None)
             try:
                 # print(4, flush=True)
                 circular_number = request.json["context_document"]
@@ -73,8 +77,8 @@ class Action(DZCommand):
             # print('uuuuuuuuuuu', circular_number, flush=True)
 
             # print(5, flush=True)
-
-            filtered_data = metadata_df[metadata_df["Circular number"] == circular_number]
+            circular_number = circular_number.replace(' ','').strip()
+            filtered_data = metadata_df[metadata_df["norm_number"] == circular_number]
             # print(6, flush=True)
             action_required = filtered_data["ActionRequired"].values[0]
             # print(7, flush=True)
@@ -94,7 +98,7 @@ class Action(DZCommand):
 
             return self.response_jsonify((action_required,previous_deadline,new_deadline))
         except KeyError as e:
-            # print(e, flush=True)
+            print(e, flush=True)
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
@@ -102,7 +106,7 @@ class Action(DZCommand):
                         },
                         )
         except Exception as e:
-            # print(e, flush=True)
+            print(e, flush=True)
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",

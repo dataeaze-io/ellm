@@ -8,6 +8,7 @@ from backend.core.agents import (
     ListCircularsTool,
     ReferenceInsightTool,
     SearchInsightTool,
+    ActionsTool,
     SystemDateTool,
 )
 from backend.core.chatbot import DzChatBot
@@ -99,6 +100,9 @@ class DZCompliEazeChatBot(DzChatBot):
                               embedding_model=self.embedding_model,
                               meter=self.meter, text_db = self.text_db),
             ListCircularsTool(metadata_df = self.metadata_df, commands=self.commands),
+            ActionsTool(commands = self.commands,
+                        tsession=self.session,
+                        metadata_df=self.metadata_df),
             SystemDateTool(),
             ]
 
@@ -111,6 +115,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 handle_parsing_errors=True,
                 agent=AgentType.ZERO_SHOT_REACT_DESCRIPTION,
                 return_intermediate_steps=True,
+                max_iterations=2,
                 verbose=True,
                 )
 
@@ -252,6 +257,7 @@ class DZCompliEazeChatBot(DzChatBot):
 
         else:
             command = command_handler(self.session["mode"].capitalize())
+            print("...............................",session,flush=True)
             response = command.run(user_input=user_input, generator=self.generator,
                                    session=self.session, vector_db=self.vector_db,
                                    cfg = self.cfg, rag = self.rag,
