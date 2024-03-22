@@ -2,14 +2,9 @@
 
 from __future__ import annotations
 
-import logging
-
 from backend.core.graphdb import AbstractGraphDB
 from backend.core.mixin_text_connection import MixinTestConnection
 from neo4j import GraphDatabase
-
-logging.basicConfig(level=logging.INFO)
-
 
 class DzNeptuneDB(AbstractGraphDB,MixinTestConnection):
     """A class for interacting with the Neptune Graph Database.
@@ -38,17 +33,17 @@ class DzNeptuneDB(AbstractGraphDB,MixinTestConnection):
 
     def __init__(self: DzNeptuneDB, config: dict) -> None:
 
-        platform_name  = config["PLATFORM"]
-        regulator = config["REGULATOR"]
+        platform_name:str  = str(config["PLATFORM"]).upper()
+        regulator:str = str(config["REGULATOR"]).upper()
         url_name = regulator + "_URL"
-        url = config["GRAPH"][url_name]
+        url:str = str(config["GRAPH"][url_name])
 
         bolt_url=  "bolt://" + url + ":8182"
-        username=config["GRAPH"]["USERNAME"]
-        password=config[platform_name]["NEO4J_PASSWORD"]
-
+        __username:str = str(config["GRAPH"]["USERNAME"])
+        __password:str = str(config[platform_name]["NEO4J_PASSWORD"])
+        
         self.driver = GraphDatabase.driver(bolt_url, \
-            auth=(username, password), encrypted=True)
+            auth=(__username, __password), encrypted=True)
 
     def run_query(self: DzNeptuneDB,query: str) -> list:
         """Execute a query on the Neptune Graph Database.

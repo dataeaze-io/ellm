@@ -1,8 +1,6 @@
 """A class for interacting with the OpenSearch Vector Search service."""
 from __future__ import annotations
 
-import logging
-
 import boto3
 from backend.core.mixin_text_connection import MixinTestConnection
 from backend.core.vectordb import AbstractVectorDB
@@ -10,8 +8,6 @@ from langchain_community.vectorstores.opensearch_vector_search import (
     OpenSearchVectorSearch,
 )
 from opensearchpy import AWSV4SignerAuth, RequestsHttpConnection
-
-logging.basicConfig(level=logging.INFO)
 
 
 class DzOpenSearchVectorSearch(AbstractVectorDB, MixinTestConnection, \
@@ -48,16 +44,16 @@ class DzOpenSearchVectorSearch(AbstractVectorDB, MixinTestConnection, \
     def __init__(self:DzOpenSearchVectorSearch, \
         config: dict, embeddings: callable) -> None:
 
-        index_name = config["VECTOR"]["INDEX_NAME"]
-        url = config["VECTOR"]["OPENSEARCH_URL"]
-        bulk_size = config["VECTOR"]["BULK_SIZE"]
-        engine = config["VECTOR"]["ENGINE"]
-        region_name = config["GENERATOR"]["REGION_NAME"]
-        platform_name = config["PLATFORM"]
-        aws_access_key_id = config[platform_name]["ACCESS_ID"]
-        aws_secret_access_key = config[platform_name]["ACCESS_KEY"]
-        credentials = boto3.Session(aws_access_key_id=aws_access_key_id,
-                                     aws_secret_access_key=aws_secret_access_key).get_credentials()
+        index_name:str = str(config["VECTOR"]["INDEX_NAME"])
+        url:str = str(config["VECTOR"]["OPENSEARCH_URL"])
+        bulk_size:int = int(config["VECTOR"]["BULK_SIZE"])
+        engine:str = str(config["VECTOR"]["ENGINE"])
+        region_name:str = str(config["GENERATOR"]["REGION_NAME"])
+        platform_name:str = str(config["PLATFORM"])
+        __aws_access_key_id:str = str(config[platform_name]["ACCESS_ID"])
+        __aws_secret_access_key:str = str(config[platform_name]["ACCESS_KEY"])
+        credentials = boto3.Session(aws_access_key_id=__aws_access_key_id,
+                                     aws_secret_access_key=__aws_secret_access_key).get_credentials()
         service = "aoss"
         auth = AWSV4SignerAuth(credentials, region_name, service=service)
         super().__init__(opensearch_url=url,

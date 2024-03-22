@@ -39,23 +39,23 @@ class DzBedrockChat(AbstractGenrator,MixinTestConnection,BedrockChat):
 
     """
 
-    def __init__(self:DzBedrockChat,config: dict) -> None:
+    def __init__(self:DzBedrockChat,config: dict,*args,**kwargs) -> None:
 
-        platform_name = config["PLATFORM"]
-        aws_secret_access_key = config[platform_name]["ACCESS_KEY"]
+        platform_name:str = str(config["PLATFORM"])
+        __aws_secret_access_key:str = str(config[platform_name]["ACCESS_KEY"])
 
-        aws_access_key_id = config[platform_name]["ACCESS_ID"]
-        region_name = config["GENERATOR"]["REGION_NAME"]
+        __aws_access_key_id:str = str(config[platform_name]["ACCESS_ID"])
+        region_name:str = str(config["GENERATOR"]["REGION_NAME"])
 
-        model_id = config["GENERATOR"]["MODEL_ID"]
-        temperature = config["GENERATOR"]["TEMPERATURE"]
-        max_tokens = config["GENERATOR"]["MAX_TOKENS"]
+        model_id:str = str(config["GENERATOR"]["MODEL_ID"])
+        temperature:float = float(config["GENERATOR"]["TEMPERATURE"])
+        max_tokens:int = int(config["GENERATOR"]["MAX_TOKENS"])
 
         # Create a boto3 client for the Bedrock Runtime service
         bedrock_client = boto3.client(
             service_name="bedrock-runtime",
-            aws_access_key_id=aws_access_key_id,
-            aws_secret_access_key=aws_secret_access_key,
+            aws_access_key_id=__aws_access_key_id,
+            aws_secret_access_key=__aws_secret_access_key,
             region_name=region_name,
         )
 
@@ -77,7 +77,7 @@ class DzBedrockChat(AbstractGenrator,MixinTestConnection,BedrockChat):
             str: The generated response from the Bedrock Chat model.
 
         """
-        return self.predict(input_text)
+        return self.invoke(input_text).content
 
     def test_connection(self:DzBedrockChat) -> bool:
         """Test the connection to the Bedrock Chat model.
