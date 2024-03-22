@@ -1,4 +1,4 @@
-# Compliance bot 
+# ELLM
 
 
-This repository contains the source code for the compliance bot created by DataEaze Systems.
+dataeaze Enterprise Gen AI amd Foundation Models product suite
