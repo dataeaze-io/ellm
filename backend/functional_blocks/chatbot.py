@@ -2,7 +2,6 @@
 
 import importlib
 from typing import Mapping
-
 from backend.core.agents import (
     ChangesInsightTool,
     ListCircularsTool,
@@ -220,12 +219,14 @@ class DZCompliEazeChatBot(DzChatBot):
             self.session["topic"] = "global"
 
         response = None
-        user_input = request.json["user_input"]
-        # print(user_input, flush=True)
+        try:
+            user_input = request.json["user_input"]
+        except Exception as e:
+            return f"error getting user input: {str(e)}"
+        
         if user_input[0] == "/":
             # user_input = user_input[1:].lower().split(" ")
             user_input = user_input[1:].split(" ")
-            # print(user_input, flush=True)
             command = self.commands.get(user_input[0])
             response = command.run(
                 user_input=user_input,
@@ -247,8 +248,15 @@ class DZCompliEazeChatBot(DzChatBot):
                         "asstresponse": f"{text}",
                         }})
         elif self.cfg["AGENT"]["ENABLED"].lower() == "true":
-            response = self.agent_chain(user_input)
-            print(response, flush=True)
+            prompt = f"""
+            Make use of the given tools to answer the user input.
+            When using the search_insights tool, do not switch between tools during iterations.
+
+            user_input:
+            {user_input}
+            """
+            response = self.agent_chain(prompt)
+            print("agent response:",response, flush=True)
             if response["intermediate_steps"]:
                 for i in response["intermediate_steps"]:
                     if isinstance(i[1], Response):
@@ -257,7 +265,6 @@ class DZCompliEazeChatBot(DzChatBot):
 
         else:
             command = command_handler(self.session["mode"].capitalize())
-            print("...............................",session,flush=True)
             response = command.run(user_input=user_input, generator=self.generator,
                                    session=self.session, vector_db=self.vector_db,
                                    cfg = self.cfg, rag = self.rag,
