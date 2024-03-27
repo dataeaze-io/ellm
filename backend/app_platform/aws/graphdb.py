@@ -5,6 +5,7 @@ from __future__ import annotations
 from backend.core.graphdb import AbstractGraphDB
 from backend.core.mixin_text_connection import MixinTestConnection
 from neo4j import GraphDatabase
+from typing import Optional
 
 class DzNeptuneDB(AbstractGraphDB,MixinTestConnection):
     """A class for interacting with the Neptune Graph Database.
@@ -35,17 +36,21 @@ class DzNeptuneDB(AbstractGraphDB,MixinTestConnection):
 
         platform_name:str  = str(config["PLATFORM"]).upper()
         regulator:str = str(config["REGULATOR"]).upper()
+        db_type:str = str(config["GRAPH_DB"]).upper()
+        password_type:str = db_type + "_PASSWORD"
         url_name = regulator + "_URL"
-        url:str = str(config["GRAPH"][url_name])
-
-        bolt_url=  "bolt://" + url + ":8182"
-        __username:str = str(config["GRAPH"]["USERNAME"])
-        __password:str = str(config[platform_name]["NEO4J_PASSWORD"])
+        db_name = db_type + "_GRAPH"
+        url:str = str(config[db_name][url_name])
+        port:str = str(config[db_name]["PORT"])
+        bolt_url=  "bolt://" + url + port
+        __username:str = str(config[db_name]["USERNAME"])
+        __password:str = str(config[platform_name][password_type])
+        print(bolt_url, __username, __password, flush=True)
         
         self.driver = GraphDatabase.driver(bolt_url, \
             auth=(__username, __password), encrypted=True)
 
-    def run_query(self: DzNeptuneDB,query: str) -> list:
+    def run_query(self: DzNeptuneDB,query: str, parameters:Optional [dict] = None) -> list:
         """Execute a query on the Neptune Graph Database.
 
         Args:
@@ -57,7 +62,7 @@ class DzNeptuneDB(AbstractGraphDB,MixinTestConnection):
             list: A list of dictionaries representing the query results.
 
         """
-        eager_rec = self.driver.execute_query(query)
+        eager_rec = self.driver.execute_query(query, parameters_= parameters)
         return [dict(r) for r in eager_rec.records]
 
     def test_connection(self: DzNeptuneDB) -> bool:
