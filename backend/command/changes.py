@@ -28,7 +28,7 @@ class Changes(DZCommand):
         
         return new_date_str
 
-    def run(self: "Changes", context_document: Optional[str] = None, **kwargs: Mapping):
+    def run(self: "Changes", context_document: Optional[str] = None, context_date: Optional[str] = None, **kwargs: Mapping):
         """Execute the command to retrieve changes made to circular documents.
 
         Args:
@@ -50,7 +50,6 @@ class Changes(DZCommand):
         try:
             graph_db = kwargs["graph_db"]
             session = kwargs["session"]
-            context_date = None
 
             user_input = kwargs.get('user_input', None)
             # print(user_input, flush=True)
@@ -61,6 +60,7 @@ class Changes(DZCommand):
                 # print('wwwwwwwww', context, flush=True)
             elif context_document:
                 context = context_document
+                context_date = context_date
             else:
                 context = session.get("context_document", None)
                 context_date = session.get("context_date", None)
