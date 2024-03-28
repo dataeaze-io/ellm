@@ -1,6 +1,7 @@
 import re
 from datetime import date
 from typing import Any, Dict, Optional, Type
+from flask import request
 
 from backend.core.command import DZCommand
 from langchain.callbacks.manager import (
@@ -64,6 +65,42 @@ class ChangesInsightTool(BaseTool):
             graph_db=self.graph_db,
             generator=self.generator,
         )
+    
+class ActionsTool(BaseTool):
+    """Tool that returns a JSON-formatted string containing the action prescribed by the circulars."""
+
+    name = "action_insight"
+    description = "Provides information about the actions in circulars"
+    args_schema: Type[GetCircularnumber] = GetCircularnumber
+    # app: Any = Field(None)
+    commands: Dict[str, DZCommand] = []
+    metadata_df: Any = Field(None)
+    text_db: Any = Field(None)
+    tsession: Any = Field(None)
+
+    def __init__(self, commands, metadata_df, text_db, tsession, **kwargs) -> None:
+        super().__init__(
+            commands=commands,
+            metadata_df=metadata_df,
+            text_db=text_db,
+            tsession=tsession,
+            **kwargs,
+        )
+
+    def _run(
+        self,
+        circular_number: Optional[str] = None,
+        run_manager: Optional[CallbackManagerForToolRun] = None,
+    ):
+        object_name = circular_number or "No circular number"
+        # changes_instance = changes.Changes()
+        action_instance = self.commands["action"]
+        return action_instance.run(
+            context_document=object_name,
+            session=self.tsession,
+            metadata_df=self.metadata_df,
+            text_db=self.text_db
+        )
 
 
 class ReferenceInsightTool(BaseTool):
@@ -100,7 +137,7 @@ class SearchInsightTool(BaseTool):
     """Tool that returns a JSON-formatted string containing information about a generic user query."""
 
     name = "search_insight"
-    description = "USe this tool when the user asks a general query"
+    description = "Use this tool when the user asks a general query"
     args_schema: Type[Getqueryschema] = Getqueryschema
     # app: Any = Field(None)
     commands: Dict[str, DZCommand] = []
@@ -138,27 +175,56 @@ class SearchInsightTool(BaseTool):
             text_db=text_db,
             **kwargs,
         )
-
+    # def _run(
+    #         self,
+    #         user_query: Optional[str] = None,
+    #         run_manager: Optional[CallbackManagerForToolRun] = None,
+    #     ):
+    #         user_input = user_query or "No circular number"
+    #         # search_instance = search.Search()
+    #         search_instance = self.commands["search"]
+    #         print("search_instance:",search_instance,flush=True)
+    #         return search_instance.run(
+    #             user_input=user_input,
+    #             generator=self.generator,
+    #             session=self.tsession,
+    #             vector_db=self.vector_db,
+    #             rag=self.rag,
+    #             cfg=self.cfg,
+    #             embedding_model=self.embedding_model,
+    #             meter=self.meter,
+    #             text_db=self.text_db,
+            # )
+            
     def _run(
         self,
         user_query: Optional[str] = None,
         run_manager: Optional[CallbackManagerForToolRun] = None,
     ):
-        user_input = user_query or "No circular number"
+        # user_input = user_query or "No circular number"
+        user_input = request.json["user_input"]
+        print("user query:",user_query,flush=True)
+        print("session mode...",self.tsession.get("mode"),flush=True)
         # search_instance = search.Search()
-        search_instance = self.commands["search"]
-        return search_instance.run(
-            user_input=user_input,
-            generator=self.generator,
-            session=self.tsession,
-            vector_db=self.vector_db,
-            rag=self.rag,
-            cfg=self.cfg,
-            embedding_model=self.embedding_model,
-            meter=self.meter,
-            text_db=self.text_db,
-        )
-
+        mode = self.tsession.get("mode")
+        if mode == "search":
+            action_instance = self.commands["search"]
+            print("action instance: ",action_instance,flush=True)
+        else:
+            action_instance = self.commands["chat"]
+            print("action instance: ",action_instance,flush=True)
+        return action_instance.run(
+        user_input=user_input,
+        session=self.tsession,
+        rag=self.rag,
+        cfg=self.cfg,
+        meter=self.meter,
+        generator=self.generator,
+        vector_db=self.vector_db,
+        embedding_model=self.embedding_model,
+        text_db=self.text_db
+    )
+       
 
 class ListCircularsTool(BaseTool):
     """Tool that is used when the user wants a list of circulars. User can also enter one or more date(s). If more than one date, pass it as a list to the tool. Remember to return the dates in the format:%d-%m-%Y
@@ -176,11 +242,12 @@ class ListCircularsTool(BaseTool):
   """
 
     metadata_df: Any = Field(None)
+    text_db: Any = Field(None)
     commands: Dict[str, DZCommand] = []
 
-    def __init__(self, metadata_df, commands, **kwargs) -> None:
+    def __init__(self, metadata_df, text_db, commands, **kwargs) -> None:
         super().__init__(
-            metadata_df=metadata_df, commands=commands, **kwargs,
+            metadata_df=metadata_df, text_db=text_db, commands=commands, **kwargs,
         )
 
     def _run(
@@ -195,7 +262,7 @@ class ListCircularsTool(BaseTool):
             start_date, end_date = None, None
         compliance_instance = self.commands["compliance"]
         return compliance_instance.run(
-            metadata_df=self.metadata_df, start_date=start_date, end_date=end_date,
+            metadata_df=self.metadata_df, text_db=self.text_db, start_date=start_date, end_date=end_date,
         )
 
     def _parse_dates(self, dates):
