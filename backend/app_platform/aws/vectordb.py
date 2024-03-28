@@ -92,6 +92,33 @@ class DzOpenSearchVectorSearch(AbstractVectorDB, MixinTestConnection, \
         """
         return bool(self.query_similarity_search_with_score\
                 ("what is credit card?", k=1))
+        
+    def update_vectordb(self,texts:list,metadata:list,embedding_model:callable,embeddings:list=None)-> None:
+        """Update texts and metadata to the OpenSearch Vector Search Database.
+
+        Returns
+        -------
+            None.
+
+        """
+        
+        if embeddings is not None: 
+            self.from_embeddings(
+                texts = texts,
+                metadatas=metadata,
+                embedding=embedding_model,
+                embeddings=embeddings,
+                timeout=10000)
+        
+        else:
+            self.from_texts(
+                texts=texts,
+                metadatas=metadata,
+                embedding=embedding_model,
+                timeout=10000
+            )
+            
+
 
 
 
