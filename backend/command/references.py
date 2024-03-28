@@ -38,7 +38,7 @@ class References(DZCommand):
         
         return new_date_str
 
-    def run(self: "References", context_document: Optional[str] = None,
+    def run(self: "References", context_document: Optional[str] = None, context_date: Optional[str] = None,
             **kwargs: Mapping) -> jsonify:
         """Execute the references command.
 
@@ -62,7 +62,6 @@ class References(DZCommand):
         try:
             graph_db = kwargs["graph_db"]
             session = kwargs["session"]
-            context_date = None
             with contextlib.suppress(Exception):
                 context_document = request.json["context_document"]
             
@@ -76,14 +75,14 @@ class References(DZCommand):
                 # print('wwwwwwwww', context, flush=True)
             elif context_document:
                 context = context_document
+                context_date = context_date
             else:
                 context = session.get("context_document", None)
                 context_date = session.get("context_date", None)
-            context = context.replace(" ", "").replace("\n", "")
+            context = context.replace(" ", "").strip()
             result_json = {
                 "circular": [],
                 "referredDocuments": [],
-                "relationship": "refers to",
                 "relationship": "refers to",
             }
 
