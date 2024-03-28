@@ -98,9 +98,10 @@ class DZCompliEazeChatBot(DzChatBot):
                               rag=self.rag, cfg=self.cfg,
                               embedding_model=self.embedding_model,
                               meter=self.meter, text_db = self.text_db),
-            ListCircularsTool(metadata_df = self.metadata_df, commands=self.commands),
+            ListCircularsTool(metadata_df = self.metadata_df, text_db = self.text_db, commands=self.commands),
             ActionsTool(commands = self.commands,
                         tsession=self.session,
+                        text_db = self.text_db,
                         metadata_df=self.metadata_df),
             SystemDateTool(),
             ]
@@ -147,8 +148,12 @@ class DZCompliEazeChatBot(DzChatBot):
                                            methods=["GET", "POST"], **kwargs),
             "search" : command_handler("search", rule="/search",
                                        methods=["GET", "POST"], **kwargs),
+            
             }
-
+        self.commands['circular']= command_handler("circular",rule="/circular",
+                                         methods=["GET", "POST"], action=self.commands['action'], 
+                                         changes=self.commands['changes'], references=self.commands['references'],
+                                         **kwargs)
     def register_command_routes(self: "DZCompliEazeChatBot") -> None:
         """Register routes for commands in the chatbot application.
 
@@ -219,6 +224,21 @@ class DZCompliEazeChatBot(DzChatBot):
             self.session["topic"] = "global"
 
         response = None
+        # print(request.args.get("view"), "VIEW", flush=True)
+        # print(request.args.get("circular"), "CIRCULAR", flush=True)
+        # if request.args.get("circular"):
+        #     response = self.commands['circular'].run(context_document = request.args.get("circular"),context_date = request.args.get("date"),
+        #         generator=self.generator,
+        #         session=self.session,
+        #         vector_db=self.vector_db,
+        #         cfg = self.cfg,
+        #         rag = self.rag,
+        #         graph_db = self.graph_db,
+        #         metadata_df = self.metadata_df,
+        #         meter=self.meter,
+        #         text_db = self.text_db,)
+        #     print(response, flush=True)
+        #     return response
         try:
             user_input = request.json["user_input"]
         except Exception as e:
@@ -227,6 +247,7 @@ class DZCompliEazeChatBot(DzChatBot):
         if user_input[0] == "/":
             # user_input = user_input[1:].lower().split(" ")
             user_input = user_input[1:].split(" ")
+            print(user_input, "USERINPUT", flush=True)
             command = self.commands.get(user_input[0])
             response = command.run(
                 user_input=user_input,
