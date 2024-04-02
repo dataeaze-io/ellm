@@ -139,17 +139,16 @@ class DZChatHistory:
                 user_feedback_incorrect_flag = False
                 user_feedback_irrelevant_flag = False
 
-                self.chat_handler.create_chat(username, message, chatname,
+                chat_id = self.chat_handler.create_chat(username, message, chatname,
                                               question_list,
                                               answer_list=answer_list,
                                               is_answer_returned=is_answer_returned,
                               user_feedback_incorrect_flag=user_feedback_incorrect_flag,
                               user_feedback_irrelevant_flag=user_feedback_irrelevant_flag)
-                return json.dumps({"message": "Chat saved successfully"}), 200
+                return {"message": "Chat saved successfully","chatID":chat_id}, 200
 
         except KeyError:
-            return json.dumps({"error": "Invalid JSON format\
-                or failed, to process the request"}), 400
+            return {"error": "Invalid JSON format or failed to process the request"}, 400
 
     def delete_chat(self: "DZChatHistory") -> dict:
         """Delete chat history for a user.
@@ -166,7 +165,7 @@ class DZChatHistory:
             chat_id = data.get("chatid")
             return jsonify(self.chat_handler.delete_chat(chat_id, chat_name,username))
         except KeyError as e:
-            return jsonify({"asstresponse": f"An error occurred: {e}"})
+            return {"error": f"An error occurred to delete chat: {e}"}, 400
 
     def save_chat(self: "DZChatHistory") -> dict:
         """Save chat history for a user.
@@ -179,9 +178,11 @@ class DZChatHistory:
         try:
             username= self.session.get("profile", {}).get("email")
             data = request.get_json(force=True)
-            return self.save_chat_method(username,data)
+            print("!!!!!!Save Chat: ", data, flush=True)
+            result = self.save_chat_method(username,data)
+            return jsonify(result)
         except KeyError as e:
-            return jsonify({"asstresponse": f"An error occurred: {e}"})
+            return {"error": f"An error occurred: {e}"}, 400
 
     def get_chats_for_user(self: "DZChatHistory") -> dict:
         """Retrieve chat history for a user.
@@ -196,7 +197,7 @@ class DZChatHistory:
             result = self.chat_handler.get_chats_for_user(username)
             return jsonify(result)
         except KeyError as e:
-            return jsonify({"asstresponse": f"An error occurred: {e}"})
+            return {"error": f"An error occurred: {e}"}, 400
 
     def get_specific_chats(self: "DZChatHistory") -> dict:
         """Retrieve specific chats for a user.
@@ -210,10 +211,14 @@ class DZChatHistory:
 
             username = self.session.get("profile", {}).get("email")
             chatname = self.session.get("chatname")
-            chat_id = self.session.get("chatid")
-            return self.chat_handler.get_specific_chats(username, chat_id, chatname)
+            # chat_id = self.session.get("chatid")
+            # Check if chat_id is None
+            # if chat_id is None:
+            #     return {"error": "Chat ID is not provided"}, 400
+            result = self.chat_handler.get_specific_chats(username, chatname)
+            return jsonify(result)
         except KeyError as e:
-            return jsonify({"asstresponse": f"An error occurred: {e}"})
+            return {"error": f"An error occurred: {e}"}, 400
 
     def set_chatnames(self: "DZChatHistory") -> dict:
         """Set chat names.
@@ -232,7 +237,7 @@ class DZChatHistory:
             self.session["chatid"] = chat_id
 
         except KeyError as e:
-            return jsonify({"asstresponse": f"An error occurred: {e}"}),400
+            return {"error": f"An error occurred: {e}"}, 400
         else:
             return {
                 "message": "Chat name received and session variable set successfully",
