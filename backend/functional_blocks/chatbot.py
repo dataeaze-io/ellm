@@ -66,7 +66,32 @@ class DZCompliEazeChatBot(DzChatBot):
         self.rag = (DZRAGHandler(cfg = self.cfg,
                                  vector_db = self.vector_db,
                                  generator = self.generator))
-        self.text_db = relationaldb_handler(config = self.cfg)
+        self.rag_isg = (DZRAGHandler(
+            cfg = self.cfg,
+            vector_db = self.vector_db,
+            generator = self.generator
+        ))
+
+        self.text_db = relationaldb_handler(
+            text_database_name = str(config["RDBMS"]["TEXTDB"]["CLASS_NAME"]),
+            rdbms_name = str(config["RDBMS"]["TEXTDB"]["RDBMS_NAME"]),
+            username = str(config["RDBMS"]["TEXTDB"]["USERNAME"]),
+            password = str(config["RDBMS_PASSWORD"]["TEXTDB_PASSWORD"]),
+            host = str(config["RDBMS"]["TEXTDB"]["HOST"]),
+            port = int(config["RDBMS"]["TEXTDB"]["PORT"]),
+            database_name = str(config["RDBMS"]["TEXTDB"]["DATABASE_NAME"]),
+        )
+        self.text_db_isg = relationaldb_handler(
+            text_database_name = str(config["RDBMS"]["TEXTDB"]["CLASS_NAME"]),
+            rdbms_name = str(config["RDBMS"]["TEXTDB"]["RDBMS_NAME"]),
+            username = str(config["RDBMS"]["TEXTDB"]["USERNAME"]),
+            password = str(config["RDBMS_PASSWORD"]["TEXTDB_PASSWORD"]),
+            host = str(config["RDBMS"]["TEXTDB"]["HOST"]),
+            port = int(config["RDBMS"]["TEXTDB"]["PORT"]),
+            database_name = str(config["RDBMS"]["TEXTDB"]["ISG_DATABASE_NAME"]),
+        )
+
+
         self.metadata_df = metadata_handler(config=self.cfg)
         self.register_routes()
 
@@ -76,7 +101,8 @@ class DZCompliEazeChatBot(DzChatBot):
                                graph_db = self.graph_db,
                                session=self.session,
                                meter=self.meter,
-                               rag=self.rag, cfg=self.cfg,
+                               rag=self.rag, 
+                               cfg=self.cfg,
                                app=self.app,
                                metadata_df=self.metadata_df,
                                text_db=self.text_db)
@@ -90,7 +116,9 @@ class DZCompliEazeChatBot(DzChatBot):
                                generator= self.generator),
             ReferenceInsightTool(commands = self.commands,
                                  tsession=self.session,
-                                 graph_db=self.graph_db),
+                                 graph_db=self.graph_db,
+                                 text_db=self.text_db, 
+                                 cfg=self.cfg),
             SearchInsightTool(commands = self.commands,
                               generator=self.generator,
                               tsession=self.session,
@@ -146,8 +174,9 @@ class DZCompliEazeChatBot(DzChatBot):
             "new" : command_handler("new"),
             "references" : command_handler("references", rule="/references",
                                            methods=["GET", "POST"], **kwargs),
-            "search" : command_handler("search", rule="/search",
+            "question" : command_handler("question", rule="/question",
                                        methods=["GET", "POST"], **kwargs),
+            "search" : command_handler("search"),
             
             }
         self.commands['circular']= command_handler("circular",rule="/circular",
@@ -176,6 +205,7 @@ class DZCompliEazeChatBot(DzChatBot):
             "info":[ ],
             "new":[ ],
             "references":[ ],
+            "question":[ ],
             "search":[ ],
             }
 
@@ -219,7 +249,7 @@ class DZCompliEazeChatBot(DzChatBot):
         if "history" not in self.session:
             self.session["history"] = []
         if "mode" not in self.session:
-            self.session["mode"] = "search"
+            self.session["mode"] = "question"
         if "topic" not in self.session:
             self.session["topic"] = "global"
 
@@ -246,7 +276,7 @@ class DZCompliEazeChatBot(DzChatBot):
         
         if user_input[0] == "/":
             # user_input = user_input[1:].lower().split(" ")
-            user_input = user_input[1:].split(" ")
+            user_input = user_input[1:].strip().split(" ")
             print(user_input, "USERINPUT", flush=True)
             command = self.commands.get(user_input[0])
             response = command.run(
@@ -260,6 +290,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 metadata_df = self.metadata_df,
                 meter=self.meter,
                 text_db = self.text_db,
+                rag_isg = self.rag_isg
                 )
         elif user_input[0] == "@":
             text = self.get_topic_response(user_input=user_input)
@@ -268,6 +299,14 @@ class DZCompliEazeChatBot(DzChatBot):
                 "content":{
                         "asstresponse": f"{text}",
                         }})
+        elif self.session["mode"] == "search":
+            command = command_handler(self.session["mode"].capitalize())
+            response = command.run(user_input=user_input, generator=self.generator,
+                                   session=self.session, vector_db=self.vector_db,
+                                   cfg = self.cfg, rag = self.rag,
+                                   embedding_model = self.embedding_model,
+                                   meter=self.meter, text_db = self.text_db)
+
         elif self.cfg["AGENT"]["ENABLED"].lower() == "true":
             prompt = f"""
             Make use of the given tools to answer the user input.
@@ -318,15 +357,18 @@ class DZCompliEazeChatBot(DzChatBot):
                     Management guidelines prescribed by RBI"
             elif user_input == "@Financial statements":
                 self.session["topic"] = "Financial statements"
-                tex = "Now you can ask your query about Captal regulation \
+                tex = "Now you can ask your query about Capital regulation \
                     guidelines prescribed by RBI"
             elif user_input == "@Credit card":
                 self.session["topic"] = "Credit card"
                 tex = "Now you can ask your query about Credit card \
                     guidelines prescribed by RBI"
-            else:
+            elif user_input == "@global":
                 self.session["topic"] = "global"
                 tex = "Now you can ask questions about any RBI guidelines"
+            else:
+                self.session["topic"] = "global"
+                tex = "Sorry still working on that topic!"
 
         except KeyError as e:
             return f"An error occurred: {e}"
