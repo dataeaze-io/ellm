@@ -58,6 +58,7 @@ class Compliance(DZCommand):
             # metadata_df = kwargs["metadata_df"]
             text_db = kwargs['text_db']
             metadatas =  text_db.execute_query("""SELECT d.meta FROM docmeta d WHERE d.meta->>'table_circular_number' IS NOT NULL;""")
+            print(metadatas, "QUERY RESULTS",flush=True)
             print(metadatas[0],flush=True)
             print(metadatas[-1],flush=True)
             dates = [i['meta']['date'].replace('.','-') for i in metadatas]
@@ -66,6 +67,7 @@ class Compliance(DZCommand):
             status = [i['meta']['Status'] for i in metadatas]
             deadline = [i['meta']['NewDeadline'] for i in metadatas]
             recipient = [i['meta']['meant_for'] for i in metadatas]
+            ids = [i['meta']['id'] for i in metadatas]
             # sender = [i['meta']['sender'] for i in metadatas]
             senders = []
             for meta in metadatas:
@@ -82,6 +84,7 @@ class Compliance(DZCommand):
             deadline_list = []
             recipient_list = []
             sender_list = []
+            pdf_url_list = []
             dic = {
                 "Circular number":circular_nums,
                 "Subject":circular_titles,
@@ -89,7 +92,8 @@ class Compliance(DZCommand):
                 "NewDeadline": deadline,
                 "Status":status,
                 "recipients":recipient,
-                "sender":senders
+                "sender":senders,
+                "ids" : ids
             }
             metadata_df = pd.DataFrame(dic)
             metadata_df["Date"] = (pd.to_datetime(metadata_df["Date"],
@@ -119,10 +123,11 @@ class Compliance(DZCommand):
                 status_list.append(latest_rows["Status"][i])
                 recipient_list.append(latest_rows["recipients"][i])
                 sender_list.append(latest_rows["sender"][i])
-
+                pdf_url_list.append(f"https://complieaze.ai/pdf/{latest_rows['ids'][i]}")
+            # print("PDF URLS", pdf_url_list, flush=True)
             return self.response_jsonify((circular_list, date_list, title_list,
                                             deadline_list, status_list,
-                                            recipient_list, sender_list))
+                                            recipient_list, sender_list, pdf_url_list))
         except KeyError as k:
             print(k, "Key error", flush= True)
             return jsonify({
@@ -161,6 +166,7 @@ class Compliance(DZCommand):
                     "status_list" : assistant_response[4],
                     "recipient_list": assistant_response[5],
                     "sender_list" : assistant_response[6],
+                    "pdf_url": assistant_response[7]
                     },
                     })
 
