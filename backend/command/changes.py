@@ -1,15 +1,14 @@
 import contextlib
 import json
 import os
-from typing import Optional
-
-from typing import Mapping, Sequence
+from datetime import datetime
+from typing import Mapping, Optional, Sequence
 
 import pdfplumber
 from backend.core.command import DZCommand
 from flask import jsonify, request
 from langchain.prompts.prompt import PromptTemplate
-from datetime import datetime
+
 # from backend.domain.complieaze import DzComplieaze as application
 
 class Changes(DZCommand):
@@ -17,12 +16,11 @@ class Changes(DZCommand):
 
     def get_citations(self, cfg, response_json, text_db):
         # pdf_folder_path = cfg["DATA"]["RBI_PDFS_PATH"]
-        curr_name = response_json['name']
-        print(curr_name, "CURRENT NAME")
-        curr_norm_name = response_json['norm_name']
-        curr_date = response_json['date']
+        curr_name = response_json["name"]
+        curr_norm_name = response_json["norm_name"]
+        curr_date = response_json["date"]
         try:
-            curr_date = self.convert_date_format(curr_date).replace('-','.')
+            curr_date = self.convert_date_format(curr_date).replace("-",".")
         except Exception:
             curr_date = None
         if curr_date is None:
@@ -47,20 +45,18 @@ class Changes(DZCommand):
         #     doc = fitz.open(pdf_paths[ind])
         #     doc.save(save_paths[ind], garbage=4, deflate=True, clean=True)
         # file_names = [os.path.basename(i) for i in save_paths]
-        show_path = [
-                f"https://complieaze.ai/pdf/{str(i['id'])}"
+        return [
+                f"https://complieaze.ai/pdf/{i['id']!s}"
                 for i in result
             ]
-        return show_path
 
     def convert_date_format(self, date_str):
     # Parse the date string into a datetime object
         if date_str is None:
             return None
-        date_obj = datetime.strptime(date_str, "%d-%m-%Y")      
+        date_obj = datetime.strptime(date_str, "%d-%m-%Y")
         # Format the datetime object into the desired format
-        new_date_str = date_obj.strftime("%d-%-m-%Y")
-        return new_date_str
+        return date_obj.strftime("%d-%-m-%Y")
 
     def run(self: "Changes", context_document: Optional[str] = None, context_date: Optional[str] = None, **kwargs: Mapping):
         """Execute the command to retrieve changes made to circular documents.
@@ -87,14 +83,14 @@ class Changes(DZCommand):
             text_db = kwargs["text_db"]
             cfg = kwargs["cfg"]
 
-            user_input = kwargs.get('user_input', None)
+            user_input = kwargs.get("user_input", None)
             # print(user_input, flush=True)
             if user_input and len(user_input) > 1:
                 # if len(user_input) > 1:
                 # context = " ".join(kwargs["user_input"][1:])
                 context = user_input[1]
                 if len(user_input) > 2:
-                    context_date = user_input[2].replace('.','-').replace('/','-')
+                    context_date = user_input[2].replace(".","-").replace("/","-")
                 # print('qqqqqqqqq', kwargs['user_input'], flush=True)
                 # print('wwwwwwwww', context, flush=True)
             elif context_document:
@@ -109,7 +105,7 @@ class Changes(DZCommand):
             result_json = {
                 "circular": [],
                 "referredDocuments": [],
-                "relationship": "makes changes to"
+                "relationship": "makes changes to",
             }
             if context_date is None:
                 cypher_query = f"""
@@ -164,13 +160,13 @@ class Changes(DZCommand):
                         "date": record["CurrDate"],
                         "norm_name": record["NormName"],
                         "CurrSubject": record["CircularSubject"],
-                        "path":''
+                        "path":"",
                     }
                     try:
                         current_path = self.get_citations(cfg = cfg, response_json=current_document, text_db=text_db)
-                        current_document['path'] = current_path[0]
-                    except Exception as e:
-                        print("Error in current doc path", e, flush=True)
+                        current_document["path"] = current_path[0]
+                    except Exception:
+                        pass
                     if record["Date"] is None:
                         change_documents = {
                             "name": record["Name"],
@@ -179,11 +175,11 @@ class Changes(DZCommand):
                             "norm_name": record["ChangeNormName"],
                             "ReferredSubject": referred_subject,
                             "Nodelabel": record["NodeLabels"],
-                            "path": ''
+                            "path": "",
                         }
                         try:
                             change_path = self.get_citations(cfg = cfg, response_json=change_documents, text_db=text_db)
-                            change_documents['path'] = change_path[0]
+                            change_documents["path"] = change_path[0]
                         except Exception:
                             # print("Error here2", e, flush=True)
                             pass
@@ -196,13 +192,12 @@ class Changes(DZCommand):
                             "norm_name": record["ChangeNormName"],
                             "ReferredSubject": referred_subject,
                             "Nodelabel": record["NodeLabels"],
-                            "path": ''
+                            "path": "",
                         }
                         try:
                             change_path = self.get_citations(cfg = cfg, response_json=change_documents, text_db=text_db)
-                            change_documents['path'] = change_path[0]
-                        except Exception as e:
-                            print("Error in refered doc path", e, flush=True)
+                            change_documents["path"] = change_path[0]
+                        except Exception:
                             pass
                         result_json["referredDocuments"].append(change_documents)
                 result_json["circular"].append(current_document)
@@ -211,7 +206,7 @@ class Changes(DZCommand):
                 return jsonify(
                     {
                         "content_type":"DzChangesUiComponent",
-                        "content": {"asstresponse":result}
+                        "content": {"asstresponse":result},
                     },
                     )
             else:
@@ -221,15 +216,13 @@ class Changes(DZCommand):
                         "content":{"asstresponse": "No changes found [1]"},
                         },
                         )
-        except KeyError as k:
-            print(k, "Key error", flush=True)
+        except KeyError:
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
                         "content":{"asstresponse": "No changes found [2]"},
                                                 })
-        except Exception as e:
-            print(e, "Exception", flush=True)
+        except Exception:
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
@@ -297,7 +290,6 @@ class Changes(DZCommand):
         end_node = data.get("endNode")
         start_node_date = data.get("startNodeDate")
         end_node_date = data.get("endNodeDate")
-        print(start_node, start_node_date, end_node, end_node_date, flush=True)
         explain_query = f"""
         match (c:CIRCULAR {{normalized_name:"{start_node}"}})-
         [r:makes_changes_to]-> (c2:CIRCULAR
@@ -306,17 +298,17 @@ class Changes(DZCommand):
     """
         try:
             data = self.graph_db.run_query(explain_query)
-            print(data, flush=True)
             try:
                 return_data = data[0]["Explanation"]  # graph database lookup
                 # print("return Data", return_data, flush=True)
                 if return_data is None:
-                    raise Exception("return_data is None")
+                    msg = "return_data is None"
+                    raise Exception(msg)
                 else:
                     return jsonify(return_data)
             except Exception:
                 try:
-                    start_date = self.convert_date_format(start_node_date).replace('-','.')
+                    start_date = self.convert_date_format(start_node_date).replace("-",".")
                 except Exception:
                     start_date = None
                 if start_date is None:
@@ -330,9 +322,8 @@ class Changes(DZCommand):
                         start_result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{start_node}' AND d.meta->>'date' = '{start_date}';")
                     if len(start_result) < 1:
                         start_result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{start_node}';")
-                print("EXPLANATION FILE ID", start_result, flush= True)
                 try:
-                    end_date = self.convert_date_format(end_node_date).replace('-','.')
+                    end_date = self.convert_date_format(end_node_date).replace("-",".")
                 except Exception:
                     end_date = None
                 if end_date is None:
@@ -346,22 +337,20 @@ class Changes(DZCommand):
                         end_result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'norm_subject' = '{end_node}' AND d.meta->>'date' = '{end_date}';")
                     if len(end_result) < 1:
                         end_result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{end_node}';")
-                print("END NODE ID", end_result, flush=True)
                 # path_csv = self.circulars_filename_csv_path
                 rbi_all_pdfs = self.circulars_path
                 # file1_name = (path_csv.loc[path_csv["norm_number"]
                 #                             == start_node, "File Name"].values[0])
                 # file2_name = (path_csv.loc[path_csv["norm_number"]
                 #                             == end_node, "File Name"].values[0])
-                file1_name = start_result[0]['id'] + '.pdf'
-                file2_name = end_result[0]['id'] + '.pdf'
+                file1_name = start_result[0]["id"] + ".pdf"
+                file2_name = end_result[0]["id"] + ".pdf"
                 # print(file1_name, file2_name, flush= True)
                 circ1_path = os.path.join(rbi_all_pdfs, file1_name)
                 circ2_path = os.path.join(rbi_all_pdfs, file2_name)
                 # print(circ1_path, circ2_path, flush=True)
                 circ1_text = self._read_pdf_file(circ1_path)
                 circ2_text = self._read_pdf_file(circ2_path)
-                print("Done with extraticng text", flush=True)
                 prompt = (PromptTemplate(template=self.cfg["TEMPLATES"]
                                             ["EXPLANATION_PROMPT"],
                                         input_variables=["circular1","circular2"]))
@@ -369,7 +358,6 @@ class Changes(DZCommand):
                 prompt_str = prompt.format(circular1=circ1_text, circular2=circ2_text)
                 try:
                     explanation_result = self.generator.generate_response(prompt_str)
-                    print("Done with explanation", flush=True)
                 except Exception:
                     return jsonify("Context length exceeded")
 
@@ -388,8 +376,7 @@ class Changes(DZCommand):
 
                 return jsonify(explanation_result)
 
-        except Exception as e:
-            print("Explanation error", e)
+        except Exception:
             return jsonify("The changed document is not accessible")
 
     def _read_pdf_file(self: "Changes", file_name):
