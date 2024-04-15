@@ -1,14 +1,12 @@
 """Module for References command functionality."""
+import contextlib
 import json
+from datetime import datetime
 from typing import Mapping, Optional, Sequence
 
+from backend.core.command import DZCommand
 from flask import jsonify, request
 
-from backend.core.command import DZCommand
-
-import contextlib
-
-from datetime import datetime 
 
 class References(DZCommand):
     """Represent a references command class.
@@ -25,14 +23,14 @@ class References(DZCommand):
         run: Executes the references command.
 
     """
+
     def get_citations(self, cfg, response_json, text_db):
         # pdf_folder_path = cfg["DATA"]["RBI_PDFS_PATH"]
-        curr_name = response_json['name']
-        print(curr_name, "CURRENT NAME")
-        curr_norm_name = response_json['norm_name']
-        curr_date = response_json['date']
+        curr_name = response_json["name"]
+        curr_norm_name = response_json["norm_name"]
+        curr_date = response_json["date"]
         try:
-            curr_date = self.convert_date_format(curr_date).replace('-','.')
+            curr_date = self.convert_date_format(curr_date).replace("-",".")
         except Exception:
             curr_date = None
         if curr_date is None:
@@ -57,19 +55,17 @@ class References(DZCommand):
         #     doc = fitz.open(pdf_paths[ind])
         #     doc.save(save_paths[ind], garbage=4, deflate=True, clean=True)
         # file_names = [os.path.basename(i) for i in save_paths]
-        show_path = [
-                f"https://complieaze.ai/pdf/{str(i['id'])}"
+        return [
+                f"https://complieaze.ai/pdf/{i['id']!s}"
                 for i in result
             ]
-        return show_path
     def convert_date_format(self, date_str):
     # Parse the date string into a datetime object
         if date_str is None:
             return None
-        date_obj = datetime.strptime(date_str, "%d-%m-%Y")      
+        date_obj = datetime.strptime(date_str, "%d-%m-%Y")
         # Format the datetime object into the desired format
-        new_date_str = date_obj.strftime("%d-%-m-%Y")
-        return new_date_str
+        return date_obj.strftime("%d-%-m-%Y")
 
     def run(self: "References", context_document: Optional[str] = None, context_date: Optional[str] = None,
             **kwargs: Mapping) -> jsonify:
@@ -99,8 +95,8 @@ class References(DZCommand):
             cfg = kwargs["cfg"]
             with contextlib.suppress(Exception):
                 context_document = request.json["context_document"]
-            
-            user_input = kwargs.get('user_input', None)
+
+            user_input = kwargs.get("user_input", None)
             # print(user_input, flush=True)
             if user_input and len(user_input) > 1:
                 # if len(user_input) > 1:
@@ -108,7 +104,7 @@ class References(DZCommand):
                 # print(user_input, flush=True)
                 context = user_input[1]
                 if len(user_input) > 2:
-                    context_date = user_input[2].replace('.','-').replace('/','-')
+                    context_date = user_input[2].replace(".","-").replace("/","-")
                 # print('qqqqqqqqq', kwargs['user_input'], flush=True)
                 # print('wwwwwwwww', context, flush=True)
             elif context_document:
@@ -127,7 +123,7 @@ class References(DZCommand):
             if context is None:
                 return jsonify({"asstresponse": "Error: No context provided."})
             if context_date is None:
-                
+
                 cypher_query = f"""
                     MATCH (c:CIRCULAR {{normalized_name: '{context}'}})
                     MATCH (c)-[:has_title]->(c_title)
@@ -171,8 +167,7 @@ class References(DZCommand):
                     r.explanation as Explanation,
                     n_title.subject AS ReferredSubject, labels(n) AS NodeLabels; """
                 data = graph_db.run_query(cypher_query)
-                
-            print("graph_data", data, flush=True)
+
             if len(data) >= 1:
                 for record in data:
                     Explanation = (
@@ -190,13 +185,13 @@ class References(DZCommand):
                         "date": record["CurrDate"],
                         "norm_name": record["NormName"],
                         "CurrSubject": record["CircularSubject"],
-                        "path":''
+                        "path":"",
                     }
                     try:
                         current_path = self.get_citations(cfg = cfg, response_json=current_document, text_db=text_db)
-                        current_document['path'] = current_path[0]
-                    except Exception as e:
-                        print("Error in current doc path", e, flush=True)
+                        current_document["path"] = current_path[0]
+                    except Exception:
+                        pass
                     if record["Date"] is None:
                         referred_document = {
                             "name": record["Name"],
@@ -205,11 +200,11 @@ class References(DZCommand):
                             "explanation": Explanation,
                             "ReferredSubject": referred_subject,
                             "Nodelabel": record["NodeLabels"],
-                            "path": ''
+                            "path": "",
                         }
                         try:
                             ref_path = self.get_citations(cfg = cfg, response_json=referred_document, text_db=text_db)
-                            referred_document['path'] = ref_path[0]
+                            referred_document["path"] = ref_path[0]
                         except Exception:
                             # print("Error here2", e, flush=True)
                             pass
@@ -222,23 +217,21 @@ class References(DZCommand):
                             "explanation": Explanation,
                             "ReferredSubject": referred_subject,
                             "Nodelabel": record["NodeLabels"],
-                            "path": ''
+                            "path": "",
                         }
                         try:
                             ref_path = self.get_citations(cfg = cfg, response_json=referred_document, text_db=text_db)
-                            referred_document['path'] = ref_path[0]
-                        except Exception as e:
-                            print("Error in refered doc path", e, flush=True)
+                            referred_document["path"] = ref_path[0]
+                        except Exception:
                             pass
                         result_json["referredDocuments"].append(referred_document)
                 result_json["circular"].append(current_document)
-                print("result_json", result_json, flush=True)
                 return jsonify(
                     {
                         "content_type": "DzReferencesUiComponent",
                         "content": {
                             "asstresponse": json.dumps(result_json),
-                        }
+                        },
                     },
                 )
             else:
@@ -250,8 +243,7 @@ class References(DZCommand):
                         },
                     },
                 )
-        except KeyError as k:
-            print(k, "THE KEY ERROR", flush =True)
+        except KeyError:
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
@@ -260,8 +252,7 @@ class References(DZCommand):
                     },
                 },
             )
-        except Exception as e:
-            print(e, flush=True)
+        except Exception:
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
