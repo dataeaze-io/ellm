@@ -3,8 +3,7 @@ import json
 import os
 from typing import Optional
 
-import os
-from typing import Mapping, Optional, Sequence
+from typing import Mapping, Sequence
 
 import pdfplumber
 from backend.core.command import DZCommand
@@ -35,6 +34,8 @@ class Changes(DZCommand):
                 result = text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{curr_name}';")
             else:
                 result = text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{curr_name}' AND d.meta->>'date' = '{curr_date}';")
+            if len(result) < 1:
+                result = text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{curr_name}';")
         # pdf_paths = [
         #         os.path.join(pdf_folder_path, str(i['id']) + ".pdf") for i in result
         #     ]
@@ -210,13 +211,14 @@ class Changes(DZCommand):
                 return jsonify(
                     {
                         "content_type":"DzChangesUiComponent",
-                        "content": result},
+                        "content": {"asstresponse":result}
+                    },
                     )
             else:
                 return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
-                        "content":{"asstresponse": "No changes found"},
+                        "content":{"asstresponse": "No changes found [1]"},
                         },
                         )
         except KeyError as k:
@@ -224,14 +226,14 @@ class Changes(DZCommand):
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
-                        "content":{"asstresponse": "No changes found"},
+                        "content":{"asstresponse": "No changes found [2]"},
                                                 })
         except Exception as e:
             print(e, "Exception", flush=True)
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
-                        "content":{"asstresponse": "No changes found"},
+                        "content":{"asstresponse": "No changes found [3]"},
                         },
                         )
 
@@ -326,7 +328,9 @@ class Changes(DZCommand):
                         start_result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{start_node}';")
                     else:
                         start_result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{start_node}' AND d.meta->>'date' = '{start_date}';")
-                # print("EXPLANATION FILE ID", start_result, flush= True)
+                    if len(start_result) < 1:
+                        start_result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{start_node}';")
+                print("EXPLANATION FILE ID", start_result, flush= True)
                 try:
                     end_date = self.convert_date_format(end_node_date).replace('-','.')
                 except Exception:
@@ -340,7 +344,9 @@ class Changes(DZCommand):
                         end_result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'norm_subject' = '{end_node}';")
                     else:
                         end_result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'norm_subject' = '{end_node}' AND d.meta->>'date' = '{end_date}';")
-                # print("END NODE ID", end_result, flush=True)
+                    if len(end_result) < 1:
+                        end_result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{end_node}';")
+                print("END NODE ID", end_result, flush=True)
                 # path_csv = self.circulars_filename_csv_path
                 rbi_all_pdfs = self.circulars_path
                 # file1_name = (path_csv.loc[path_csv["norm_number"]

@@ -1,6 +1,4 @@
 """module for action command functionality."""
-import contextlib
-import logging
 from typing import Mapping, Sequence
 
 import pandas as pd
@@ -115,7 +113,7 @@ class Action(DZCommand):
                 metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}';""")
             # filtered_data = metadata_df[metadata_df["norm_number"] == circular_number]
             # print(6, flush=True)
-            print(metadatas, flush= True)
+            # print(metadatas, flush= True)
             table_cir_number = metadatas[0]['meta']['table_circular_number']
             summary = metadatas[0]['meta']['summary']
             action_required = metadatas[0]['meta']['ActionRequired']
@@ -127,9 +125,14 @@ class Action(DZCommand):
             # # print(8, flush=True)
             # new_deadline = filtered_data["NewDeadline"].values[0]
             # print(9, flush=True)
-
-            if not (pd.notnull(action_required) and action_required != ""):
-                action_required = "No action mentioned"
+            try:
+                print("trying this first", action_required, flush=True)
+                if not (pd.notnull(action_required).any() and action_required != ""):
+                    action_required = "No action mentioned"
+            except Exception:
+                print("That didnt work", flush = True)
+                if not (pd.notnull(action_required) and action_required != ""):
+                    action_required = "No action mentioned"
 
             if not (pd.notnull(previous_deadline) and previous_deadline != ""):
                 previous_deadline = "No Previous Deadline mentioned"
@@ -147,7 +150,7 @@ class Action(DZCommand):
                         },
                         )
         except Exception as e:
-            print(e, flush=True)
+            print("Execpetion", e, flush=True)
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
