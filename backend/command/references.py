@@ -1,8 +1,5 @@
 """Module for References command functionality."""
-import os
-import uuid
 import json
-import fitz
 from typing import Mapping, Optional, Sequence
 
 from flask import jsonify, request
@@ -11,7 +8,6 @@ from backend.core.command import DZCommand
 
 import contextlib
 
-from backend.core.command import DZCommand
 from datetime import datetime 
 
 class References(DZCommand):
@@ -48,6 +44,8 @@ class References(DZCommand):
                 result = text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{curr_name}';")
             else:
                 result = text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{curr_name}' AND d.meta->>'date' = '{curr_date}';")
+            if len(result) < 1:
+                result = text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{curr_name}';")
         # pdf_paths = [
         #         os.path.join(pdf_folder_path, str(i['id']) + ".pdf") for i in result
         #     ]
@@ -174,7 +172,7 @@ class References(DZCommand):
                     n_title.subject AS ReferredSubject, labels(n) AS NodeLabels; """
                 data = graph_db.run_query(cypher_query)
                 
-
+            print("graph_data", data, flush=True)
             if len(data) >= 1:
                 for record in data:
                     Explanation = (
@@ -238,7 +236,9 @@ class References(DZCommand):
                 return jsonify(
                     {
                         "content_type": "DzReferencesUiComponent",
-                        "content": json.dumps(result_json),
+                        "content": {
+                            "asstresponse": json.dumps(result_json),
+                        }
                     },
                 )
             else:
