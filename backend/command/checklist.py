@@ -2,8 +2,6 @@
 
 from typing import Mapping, Sequence
 
-from flask import jsonify
-
 from backend.core.command import DZCommand
 from flask import jsonify
 
@@ -43,6 +41,7 @@ class Checklist(DZCommand):
         -------
             JSON response: A JSON formatted response containing
              the generated checklist or an error message.
+
         """
         session = kwargs["session"]
         user_input=session["history"][0][1]
