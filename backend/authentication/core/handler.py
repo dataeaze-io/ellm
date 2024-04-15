@@ -18,8 +18,7 @@ def authentication_handler(**kwargs: Mapping) -> object:
     """
     authentication_type = str(kwargs["cfg"]["AUTHENTICATION"]["GOOGLE"]
                               ["AUTHENTICATION_TYPE"])
-    full_import_path = (f"backend.authentication.{authentication_type.
-                                                  lower()}.authentication")
+    full_import_path = (f"backend.authentication.{authentication_type.lower()}.authentication")
     authentication_class_name = "Dz" + authentication_type.capitalize()+"Auth"
     authentication_class = getattr(importlib.import_module(full_import_path),
                                    authentication_class_name)
