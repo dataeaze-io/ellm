@@ -36,15 +36,15 @@ class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
 
     def __init__(self:DzAzureChatOpenAI,config: dict) -> None:
 
-        platform_name  = config["PLATFORM"]
+        platform_name:str  = str(config["PLATFORM"])
 
-        azure_endpoint = config["GENERATOR"]["AZURE_ENDPOINT"]
-        azure_key = config[platform_name]["AZURE_KEY"]
+        azure_endpoint:str = str(config["GENERATOR"]["AZURE_ENDPOINT"])
+        azure_key:str = str(config[platform_name]["AZURE_KEY"])
 
-        azure_deployment=config["GENERATOR"]["AZURE_DEPLOYMENT"]
-        openai_api_version=config["GENERATOR"]["OPENAI_API_VERSION"]
-        temperature = config["GENERATOR"]["TEMPERATURE"]
-        max_tokens = config["GENERATOR"]["MAX_TOKENS"]
+        azure_deployment:str = str(config["GENERATOR"]["AZURE_DEPLOYMENT"])
+        openai_api_version:str = str(config["GENERATOR"]["OPENAI_API_VERSION"])
+        temperature:float = float(config["GENERATOR"]["TEMPERATURE"])
+        max_tokens:int = int(config["GENERATOR"]["MAX_TOKENS"])
 
 
         super().__init__(azure_endpoint = azure_endpoint,
@@ -66,7 +66,7 @@ class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
             str: The generated response from the Azure Chat OpenAI model.
 
         """
-        return self.predict(input_text)
+        return self.invoke(input_text).content
 
     def test_connection(self:DzAzureChatOpenAI) -> bool:
         """Test the connection to the Azure Chat OpenAI model.
