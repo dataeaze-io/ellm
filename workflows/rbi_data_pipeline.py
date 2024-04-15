@@ -68,7 +68,7 @@ def rbi_data_pipeline():
     # print("Metdatas", metadatas)
     # print(ids, "METADATA IDS")
     # Download pdfs to landing path
-    download_pdfs = [scraper.download_pdf(url=i, pdf_save_location=j) for i, j in tqdm(zip(pdf_links, save_paths), total=len(pdf_links))]
+    download_pdfs = [scraper.download_pdf(url=i, pdf_save_location=j) for i, j in tqdm(zip(pdf_links, save_paths), total=len(pdf_links))]  # noqa: F841
 
     # Scan landing to filter the files that are to be ingested
     files_to_be_processed = data_loader.scan_landing_destination()
