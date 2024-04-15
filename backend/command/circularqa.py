@@ -7,11 +7,10 @@ from typing import Mapping, Sequence
 
 import fitz
 import numpy as np
+from backend.core.command import DZCommand
 from dynaconf import Dynaconf
 from flask import jsonify, request
 from sklearn.metrics.pairwise import cosine_similarity
-
-from backend.core.command import DZCommand
 
 
 class Circularqa(DZCommand):
@@ -41,7 +40,7 @@ class Circularqa(DZCommand):
 
         Args:
         ----
-            **kwargs (dict): Keyword arguments containing user input, 
+            **kwargs (dict): Keyword arguments containing user input,
                             session data, RAG model, and configuration settings.
 
         Returns:
@@ -103,7 +102,7 @@ class Circularqa(DZCommand):
                 },
             )
 
-    def response_jsonify(self: "Circularqa", assistant_response: jsonify):
+    def response_jsonify(self: "Circularqa", assistant_response: list) -> jsonify:
         """Format the response data into JSON format.
 
         Args:
