@@ -3,15 +3,13 @@ from email import encoders
 from email.mime.base import MIMEBase
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
-import time
-from datetime import datetime
-from backend.non_functional_block.data_pipeline.notifications.notification_creator import RBICircularAnalysis
+from typing import Optional
+from backend.non_functional_block.data_pipeline.notifications.notification_creator import NewNotifcationAnalysis, DeadlineNotificationAnalysis
 
 class NotificationManager:
-    def __init__(self, sender_email, password, data_path, text_db, graph_db,):
+    def __init__(self, sender_email, password, text_db, graph_db):
         self.sender_email = sender_email
         self.password = password
-        self.data_path = data_path
         self.text_db = text_db
         self.graph_db = graph_db
     def get_latest_circ(self, metadatas):
@@ -78,14 +76,18 @@ class NotificationManager:
             print("Sending email to:", receiver_email)
             server.sendmail(self.sender_email, receiver_email, msg.as_string())
 
-    def create_notification(self,metadatas):
+    def create_notification(self,metadatas, status_list: Optional[list] = None):
         if len(metadatas) >=1:
             latest_circs = self.get_latest_circ(metadatas)
-            notification_manager = RBICircularAnalysis(latest_circs, self.data_path, self.graph_db, self.text_db)
-            html_content = notification_manager.analyze_circulars()
-
-            # Send the email with the HTML content
-            receiver_emails = ["tony.tom@dataeaze.io", "atharva.inamdar@dataeaze.io","saurabh.daptardar@dataeaze.io "]
+            if status_list is None:
+                notification_manager = NewNotifcationAnalysis(latest_circs, self.graph_db, self.text_db)
+                html_content = notification_manager.analyze_circulars()
+                # Send the email with the HTML content
+            else:
+                print(latest_circs)
+                notification_manager = DeadlineNotificationAnalysis(latest_circs, self.graph_db, self.text_db, status_list)
+                html_content = notification_manager.analyze_circulars()
+            receiver_emails = ["tony.tom@dataeaze.io"] #ronykroy@amazon.com
             subject = "RBI Circular Analysis"
             for receiver_email in receiver_emails:
                 self.send_email(receiver_email, subject, html_content)
