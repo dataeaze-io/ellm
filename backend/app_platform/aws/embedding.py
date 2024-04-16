@@ -7,7 +7,7 @@ import logging
 import boto3
 from backend.core.embedding import AbstractEmbeddings
 from backend.core.mixin_text_connection import MixinTestConnection
-from core.handler import handle_gracefully
+from backend.core.handler import handle_gracefully
 from langchain_community.embeddings import BedrockEmbeddings
 
 logging.basicConfig(level=logging.INFO)

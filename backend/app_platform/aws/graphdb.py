@@ -6,7 +6,7 @@ import logging
 
 from backend.core.graphdb import AbstractGraphDB
 from backend.core.mixin_text_connection import MixinTestConnection
-from core.handler import handle_gracefully
+from backend.core.handler import handle_gracefully
 from neo4j import GraphDatabase
 
 logging.basicConfig(level=logging.INFO)

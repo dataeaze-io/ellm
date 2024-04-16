@@ -17,20 +17,19 @@ def config():
     return Dynaconf(settings_files=[config_file, secret_config_file])
 
 def embeddings_model(config):
-    embedder = embedding_handler(config=config)
-    return embedder
+    return embedding_handler(config=config)
 
 
-def test_handler(config):
+def test_handler(config) -> None:
     embedding=embeddings_model(config)
     assert vectordb_handler(config=config,embedding=embedding)
 
-def test_test_connection(config):
+def test_test_connection(config) -> None:
     embedding=embeddings_model(config)
     vector = vectordb_handler(config=config,embedding=embedding)
     assert vector.test_connection()
 
-def test_query_similarity_search_with_score(config):
+def test_query_similarity_search_with_score(config) -> None:
     embedding=embeddings_model(config)
     vector = vectordb_handler(config=config,embedding=embedding)
     assert bool(vector.query_similarity_search_with_score("what is kyc?"))
