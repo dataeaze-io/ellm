@@ -2628,6 +2628,7 @@ class ParentComponent extends React.Component {
     }
 
   };
+    
 
   useEffect(() => {
     const apiUrl = '/get_chatnames';
