@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, Component } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTrash } from '@fortawesome/free-solid-svg-icons';
 import MobileMenu from './MobileMenu';
+import ReactMarkdown from 'react-markdown';
 import './Chat.css';
 import { DataSet } from 'vis-data/peer/umd/vis-data.min.js';
 import { Network } from 'vis-network';
@@ -15,6 +16,8 @@ import { useParams } from 'react-router-dom';
 import csvFile from '../../circular_filenames_rbi_sebi_v6.csv'
 import { DataGrid, GridToolbarExport } from "@mui/x-data-grid";
 import Modal from './Modal';
+import axios from 'axios';
+import { Document, Page } from 'react-pdf';
 // import { DzGraphUiComponent, DzActionUiComponent, DzReferencesUiComponent } from './component';
 const ChatUI = () => {
   // const fs = require('fs');
@@ -23,11 +26,17 @@ const ChatUI = () => {
   console.log("Parsed URL Parameters:", Object.fromEntries(urlParams));
   const obj = Object.fromEntries(urlParams);
   var cir_number = obj['https://complieaze.ai/chat?circular_number']
-  var circularNumber = `/circular ${cir_number}`
+  var cir_date = obj['date']
+  console.log(cir_date)
+  if (typeof cir_date === 'undefined'){
+    var circularNumber = `/circular ${cir_number}`
+  }else{
+    var circularNumber = `/circular ${cir_number} ${cir_date}`
+  }
 
   if (typeof cir_number === 'undefined'){
     var circularNumber = '';} 
-
+  console.log(circularNumber)
   const [messages, setMessages] = useState([]);
   const [chatHistory, setChatHistory] = useState([]);
   const [inputText, setInputText] = useState(`${circularNumber}`);
@@ -42,15 +51,26 @@ const ChatUI = () => {
   const [responseData, setResponseData] = useState(null);
   const [suggestionsVisible, setSuggestionsVisible] = useState(false);
   const [allSuggestions] = useState([
-    '/search',
-    '/new',
+    // '/search',
+    '/question How often should IRRBB policies be reviewed?',
+    '/question What is the limit for offline payment transactions as of 2024?',
+    '/question What is KYC?',
+    '/question What is AML?',
+    '/question What are the safeguards that banks should take for preventing misuse of lost/stolen cards?',
+    '/question List the steps that banks with foreign branches should do to translate their financial statements',
+    '/question What should banks do to obtain consent for sharing customer information?',
+    '/question What should banks do to ensure that the consumer knows about the calculation of finance charges?',
+    '/question What should banks do before reporting the default status of a credit card holder to CIBIL?',
+    '/question What should banks do so that the identity of the person withdrawing cash from the ATM can be established?',
+    '/question How should the request for closure of credit card be treated by the bank ?',
+    '/circular DoR.REG/LIC.No.72/16.05.000/2023-24',
+    '/action DoR.RET.REC.59/12.01.001/2023-24',
+    '/changes DoR.RET.REC.59/12.01.001/2023-24',
+    '/references DoR.RET.REC.59/12.01.001/2023-24',
     '/compliance',
-    '/references',
-    // '/relevance',
-    '/changes',
-    '/checklist',
-    '/chat',
-    '/help',
+    '/question',
+    'How often should IRRBB policies be reviewed?',
+    'What is the limit for offline payment transactions as of 2024?',
     'What is KYC?',
     'What is AML?',
     'What are the safeguards that banks should take for preventing misuse of lost/stolen cards?',
@@ -60,12 +80,14 @@ const ChatUI = () => {
     'What should banks do before reporting the default status of a credit card holder to CIBIL?',
     'What should banks do so that the identity of the person withdrawing cash from the ATM can be established?',
     'How should the request for closure of credit card be treated by the bank ?',
-    '@Accounting Standards',
-    '@Asset Liability Management',
-    '@Financial statements',
-    '@Credit card',
-    '@global',
-    '@sebi'
+    '/help',
+    '/info',
+    // '@Accounting Standards',
+    // '@Asset Liability Management',
+    // '@Financial statements',
+    // '@Credit card',
+    // '@global',
+    // '@sebi'
 
   ]);
   // console.log(window.location.href, "LINK")
@@ -95,104 +117,122 @@ const ChatUI = () => {
   const [modalData, setModalData] = useState(null);
   const [isRecording, setIsRecording] = useState(false);
   const placeholderText = (
-    <div>
-      Hi, I am Complieaze 🤖. These are some commands that you can use to control how I should respond to you.<br /><br />
-
-      <strong>Command to switch the mode</strong><br />
-      <br />
-      <div class="button-containerr">
-      <div class="button-card">
-        <div class="button-card-content">
-          <button onClick={() => handleButtonClick('/search')}>/search</button>
-          <p>Response with reference documents</p>
+    
+    <div class="containerr">
+      <div style={{display: "flex" ,justifyContent: "center"}}>
+        <div class="box">
+        <h2>/question</h2>
+        <p>Get an answer to your query resolved along with appropriate references</p>
+        <p><strong>Command Syntax:</strong> <code>/question &lt;user_query&gt;</code></p>
+        <p><strong>Command example:</strong> <code>/question How often should IRBB guidelines be reviewed?</code></p>
+        <p><strong>Natural Language example:</strong> How often should IRBB guidelines be reviewed?</p>
+        </div>
+        <div class="box">
+        <h2>/references</h2>
+        <p>Get an interactive graph showing the references made by a particular circular</p>
+        <p><strong>Command syntax:</strong> <code>/references &lt;circular_number&gt; &lt;date (optional)&gt;</code></p>
+        <p><strong>Command example:</strong> <code>/references DoR.RET.REC.59/12.01.001/2023-24</code></p>
+        <p><strong>Natural Language example:</strong> What are the circulars referred by circular DoR.RET.REC.59/12.01.001/2023-24</p>
         </div>
       </div>
-      <div class="button-card">
-        <div class="button-card-content">
-          <button onClick={() => handleButtonClick('/chat')}>/chat</button>
-          <p>Response only</p>
+      {/* <div class="box">
+        <h2>/references</h2>
+        <p>Get an interactive graph showing the references made by a particular circular</p>
+        <p><strong>Command syntax:</strong> <code>/references &lt;circular_number&gt;</code></p>
+        <p><strong>Command example:</strong> <code>/references DoR.RET.REC.59/12.01.001/2023-24</code></p>
+        <p><strong>Natural Language example:</strong> What are the circulars referred by circular DoR.RET.REC.59/12.01.001/2023-24</p>
+      </div> */}
+       <div style={{display: "flex",justifyContent: "center"}}>
+        <div class="box">
+        <h2>/changes</h2>
+        <p>Get an interactive graph showing the changes made by a particular circular</p>
+        <p><strong>Command syntax:</strong> <code>/changes &lt;circular_number&gt; &lt;date (optional)&gt;</code></p>
+        <p><strong>Command example:</strong> <code>/changes DoR.RET.REC.59/12.01.001/2023-24</code></p>
+        <p><strong>Natural Language example:</strong> What are the changes made by circular DoR.RET.REC.59/12.01.001/2023-24</p>
+      </div>
+      <div class="box">
+        <h2>/action</h2>
+        <p>Get a table showing the action items present in a particular circular</p>
+        <p><strong>Command syntax:</strong> <code>/action &lt;circular_number&gt; &lt;date (optional)&gt;</code></p>
+        <p><strong>Command example:</strong> <code>/action DoR.RET.REC.59/12.01.001/2023-24</code></p>
+        <p><strong>Natural Language example:</strong> What are action items mentioned in the circular DoR.RET.REC.59/12.01.001/2023-24</p>
         </div>
       </div>
-      <div class="button-card">
-        <div class="button-card-content">
-          <button onClick={() => handleButtonClick('/compliance')}>/compliance</button>
-          <p> Response, reference document, citation & knowledge graph.</p>
-        </div>
+      {/* <div class="box">
+        <h2>/action</h2>
+        <p>Get a table showing the action items present in a particular circular</p>
+        <p><strong>Command syntax:</strong> <code>/action &lt;circular_number&gt;</code></p>
+        <p><strong>Command example:</strong> <code>/action DoR.RET.REC.59/12.01.001/2023-24</code></p>
+        <p><strong>Natural Language example:</strong> What are action items mentioned in the circular DoR.RET.REC.59/12.01.001/2023-24</p>
+      </div> */}
+      <div style={{display: "flex",justifyContent: "center"}}>
+      <div class="box">
+        <h2>/compliance</h2>
+        <p>Get an interactive table showing all the RBI circulars</p>
+        <p><strong>Command syntax:</strong> <code>/compliance</code></p>
+        <p><strong>Command example:</strong> <code>/compliance</code></p>
+        <p><strong>Natural Language examples:</strong>
+          <ul>
+            <li>List all the RBI circulars from last month</li>
+            <li>List all the RBI circulars from the first quarter of 2023</li>
+          </ul>
+        </p>
       </div>
+      <div class="box">
+        <h2>/circular</h2>
+        <p>Get important information about a circular along with an AI-generated summary and buttons to access the references, changes, and actions related to that circular</p>
+        <p><strong>Command syntax:</strong> <code>/circular &lt;circular_number&gt; &lt;date (optional)&gt;</code></p>
+        <p><strong>Command example:</strong> <code>/circular DoR.REG/LIC.No.72/16.05.000/2023-24</code></p>
+        <p><strong>Natural language example:</strong> Natural language support for this command is still under development.</p>
       </div>
-      <br />
-
-      <strong>Helper commands</strong><br />
-       <br />
-       <div class="button-containerr">
-      <div class="button-card">
-        <div class="button-card-content">
-          <button onClick={() => handleButtonClick('/checklist')}>/checklist</button>
-          <p>Create a checklist based on the response.</p>
-        </div>
-      </div>
-      <div class="button-card">
-        <div class="button-card-content">
-          <button onClick={() => handleButtonClick('/new')}>/new</button>
-          <p>Clear all the responses and enter search mode</p>
-        </div>
-      </div>
-      </div>
-      <br />
-
-      <strong>Topic commands</strong><br />
-      Use the below commands for a refined search mode (Better accuracy):<br />
-       <div class="button-containeri">
-      <div class="button-card">
-        <div class="button-card-content">
-          <button onClick={() => handleButtonClick('@Accounting Standards')}>@Accounting Standards</button>
-        </div>
-      </div>
-      <div class="button-card">
-        <div class="button-card-content">
-          <button onClick={() => handleButtonClick('@Asset Liability Management')}>@Asset Liability Management</button>
-        </div>
-      </div>
-      <div class="button-card">
-        <div class="button-card-content">
-          <button onClick={() => handleButtonClick('@Financial statements')}>@Financial statements</button>
-        </div>
-      </div>
-      <div class="button-card">
-        <div class="button-card-content">
-          <button onClick={() => handleButtonClick('@Credit card')}>@Credit card</button>
-        </div>
-      </div>
-      <div class="button-card">
-        <div class="button-card-content">
-          <button onClick={() => handleButtonClick('@global')}>@global</button>
-        </div>
-      </div>
-      <div class="button-card">
-        <div class="button-card-content">
-          <button onClick={() => handleButtonClick('@sebi')}>@sebi</button>
-        </div>
-      </div>
-      <div class="button-card">
-        <div class="button-card-content">
-          <button onClick={() => handleButtonClick('@payments')}>@payments</button>
-        </div>
-      </div>
-      {/* <div class="button-card">
-              <div class="button-card-content">
-                <button onClick={() => handleButtonClick('@Repo Transactions')}>@Repo Transactions</button>
-              </div>
-            </div> */}
-      {/* @Credit card<br />
-            @Asset Liability Management<br />
-            @Financial statements<br />
-            @Repo Transactions */}
     </div>
-     </div>
-
+    </div>
+    
   );
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true); 
+  const toggleSidebar = () => {
+    console.log("Toggling sidebar");
+    setIsSidebarOpen(!isSidebarOpen);
+  };
+  const [errorMessage, setErrorMessage] = useState(null);
+  const [isErrorModalOpen, setIsErrorModalOpen] = useState(false);
+
+  const handleChatContainerError = () => {
+    setErrorMessage("Complieaze is down. Please contact the team.");
+    setIsErrorModalOpen(true);
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const fetchData = () => {
+    fetch('https://complieaze.ai/chat')
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error('Complieaze is not running currently. Please contact the team for the same.');
+        }
+        return response.json();
+      })
+      .then((data) => {
+        // Process the data from the backend
+      })
+      .catch((error) => {
+        // Check if the error status code is not 200
+        if (error.response && error.response.status !== 200) {
+          handleChatContainerError();
+        }
+      });
+  };
+
+  const closeModal = () => {
+    setIsErrorModalOpen(false);
+  };
   const [chatPlaceholder, setChatPlaceholder] = useState(placeholderText);
   const [isUserProfileDropdownOpen, setIsUserProfileDropdownOpen] = useState(false);
+
+  const [isCommentFormOpen, setIsCommentFormOpen] = useState(false);
+
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState('');
   // const [isRecording, setIsRecording] = useState(false);
@@ -294,7 +334,12 @@ const ChatUI = () => {
 
     setSuggestions(filteredSuggestions);
     setSuggestionsVisible(newText.trim() !== '' && filteredSuggestions.length > 0);
-    setChatPlaceholder(newText.trim() === '' ? placeholderText : '');
+    // setChatPlaceholder(newText.trim() === '' ? placeholderText : '');
+    if (newText.trim() === '' && messages.length === 0) {
+      setChatPlaceholder(placeholderText);
+    } else {
+      setChatPlaceholder('');
+    }
   };
 
   class DzUiComponent {
@@ -318,18 +363,20 @@ const ChatUI = () => {
     transform(response) {
       const graphData_unparsed = response['content'];
       console.log(graphData_unparsed)
+      // console.log("asst response", graphData_unparsed.asstresponse)
       let botResponse = "";
       if (graphData_unparsed.asstresponse === "Error: No context provided.") {
-        botResponse = setBotResponse(graphData_unparsed);
-      } else if (graphData_unparsed.asstresponse === "No changes mentioned") {
-        botResponse = setBotResponse(graphData_unparsed);
+        botResponse = setBotResponse(graphData_unparsed.asstresponse);
+      } else if (graphData_unparsed.asstresponse.includes("No changes found")) {
+        botResponse = setBotResponse(`No changes for this document`);
       } else {
         try {
-          const graphData = JSON.parse(graphData_unparsed);
-          const graphComponent = <Graph title="Changes for circular" jsonData={graphData} />;
+          const graphData = JSON.parse(graphData_unparsed.asstresponse);
+          const title = `Changes made by Circular No. ${graphData.circular[0].name}`
+          const graphComponent = <Graph title={title} jsonData={graphData} />;
           botResponse = setBotResponse(graphComponent, true);
         } catch (error) {
-          botResponse = setBotResponse("Error parsing graph data due to");
+          botResponse = setBotResponse(`No changes for this document`);
           console.log(error);
         }
       }
@@ -341,37 +388,136 @@ const ChatUI = () => {
   class DzActionUiComponent extends DzUiComponent {
     constructor() {
       super();
+      this.handleSubmit = this.handleSubmit.bind(this);
+      this.toggleFormVisibility = this.toggleFormVisibility.bind(this);
+      this.isFormVisible = false;
     }
-    transform(response) {
-      const actionCirculars = response['content'];
 
-      const action_required = actionCirculars["action"];
-      const previous_deadline = actionCirculars["prevdeadline"];
-      const new_deadline = actionCirculars["newdeadline"];
+    // let isFormVisible = false;
+    toggleFormVisibility = () => {
+      this.isFormVisible = !this.isFormVisible;
+      const formContainer = document.querySelector('.form-container');
+      if (formContainer) {
+        formContainer.style.display = this.isFormVisible ? 'block' : 'none';
+      }
+    };
+  
+    
+    handleSubmit = async (event) => {
+      event.preventDefault();
+
+      // Extract action status and comment from form fields
+      const actionStatus = event.target.elements.actionStatus.value;
+      const comment = event.target.elements.comment.value;
+
+      // Check if either action status or comment is empty
+      if (actionStatus === 'select-action' || comment.trim() === '') {
+        window.alert("Please select action status and provide a comment.");
+        return; // Stop further execution
+      }
+
+      // Make API call
+      try {
+        const response = await fetch('/add/circular_action_status', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            circular_number: this.actionCirculars.cir_num, // Assuming cir_num is accessible here
+            action_status: actionStatus,
+            comment: comment,
+          }),
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to insert data');
+        }
+
+        event.target.reset();
+
+        // Handle success response
+        const responseData = await response.json();
+        console.log(responseData); 
+
+        window.alert("Your submission was successful!");
+
+        this.toggleFormVisibility();
+
+        // Additional logic after successful submission (e.g., show success message)
+      } catch (error) {
+        console.error('Error:', error);
+      }
+    };
+    
+    transform(response) {
+      this.actionCirculars = response['content'];
+
+      const cir_num = this.actionCirculars['cir_num'];
+      const summary = this.actionCirculars["summary"];
+      const action_required = this.actionCirculars["action"];
+      const previous_deadline = this.actionCirculars["prevdeadline"];
+      const new_deadline = this.actionCirculars["newdeadline"];
       const actionTable = (
-        <table className="compliance-table">
+        <table className="compliance-table" style={{ borderCollapse: 'collapse', width: '95%' }}>
           <thead>
-            <tr>
-              <th>Action Required</th>
-              <th>Previous Deadline</th>
-              <th>New Deadline </th>
+            <tr style={{ backgroundColor: '#f2f2f2' }}>
+              <th style={{ padding: '8px', textAlign: 'center', borderBottom: '1px solid #ddd' }}>Action Required</th>
+              <th style={{ padding: '8px', textAlign: 'center', borderBottom: '1px solid #ddd' }}>Previous Deadline</th>
+              <th style={{ padding: '8px', textAlign: 'center', borderBottom: '1px solid #ddd' }}>New Deadline</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td>{action_required}</td>
-              <td>{previous_deadline}</td>
-              <td>{new_deadline}</td>
+              <td style={{ padding: '8px', borderBottom: '1px solid #ddd' }}>{action_required}</td>
+              <td style={{ padding: '8px', borderBottom: '1px solid #ddd' }}>{previous_deadline}</td>
+              <td style={{ padding: '8px', borderBottom: '1px solid #ddd' }}>{new_deadline}</td>
             </tr>
           </tbody>
         </table>
       );
 
+      // let isFormVisible = false; // Initialize form visibility state
+  
+      // const toggleFormVisibility = () => {
+      //   isFormVisible = !isFormVisible;
+    
+      //   // Locate form and toggle display style
+      //   const formContainer = document.querySelector('.form-container');
+      //   if (formContainer) {
+      //     formContainer.style.display = isFormVisible ? 'block' : 'none';
+      //   }
+      // };
+
       let botResponse = {
         text: (
           <div>
-            <span>Action Tables:</span>
+            <h3 style={{ color: '#333' }}>{cir_num}</h3>
+            <p style={{ marginBottom: '20px' }}> <strong>Summary: </strong> {summary}</p>
             {actionTable}
+            <img
+            src={process.env.PUBLIC_URL + '/chatbot.png'}
+            alt="Comment"
+            className='comment-btn'
+            onClick={this.toggleFormVisibility}
+            // style={{float: 'right'}}
+          /> 
+            <form onSubmit={(event) => this.handleSubmit(event)} className="form-container" style={{ display: 'none' }}>
+            <div className="form-action">
+              <label htmlFor="actionStatus">Action Status:</label>
+              <select name="actionStatus" id="actionStatus" className="action-status-dropdown">
+                <option value="select-action">Select Action Status</option>
+                <option value="completed">Completed</option>
+                <option value="incomplete">Incomplete</option>
+              </select>
+            </div>
+            <div className="form-comment">
+              <label htmlFor="comment">Comment:</label>
+              <textarea id="comment" name="comment" className="comment-input" rows="4" cols="50" placeholder="Add your comment here..."></textarea>
+            </div>
+            <button type="submit" className="form-submit-button">Submit</button>
+          </form>
+           
           </div>
         ),
         isTable: true,
@@ -380,31 +526,86 @@ const ChatUI = () => {
       setLoading(false);
     }
   }
+  
   class DzTextUiComponent extends DzUiComponent {
     constructor() {
       super();
     }
 
-    transform(res) {
-      try {
+  //  transform(res) {
+  //     try {
+  //       const content = res['content'];
+  //       const asstResponse = content['asstresponse'];
+
+  //       console.log(`asstResponse ${asstResponse}`)
+  //       let botResponse = {
+  //         text: (
+  //           <span>
+  //              <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
+  //           </span>
+  //         ),
+  //       };
+
+  //       setMessages((prevMessages) => [...prevMessages, botResponse]);
+  //       setLoading(false);
+  //     } catch (error) {
+  //       console.error("Error in transforming search UI component:", error);
+  //       return setBotResponse("Error: Failed to process response data.");
+  //     }
+  //   }
+  async transform(res) {
+    try {
         const content = res['content'];
         const asstResponse = content['asstresponse'];
 
-        let botResponse = {
-          text: (
-            <span>
-              <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
-            </span>
-          ),
-        };
+        console.log(`asstResponse ${asstResponse}`);
 
+        let botResponse = {};
+        if (asstResponse.includes('<script')) {
+          const scriptUrlRegex = /<script.*?src=["'](.*?)["']/;
+          const match = asstResponse.match(scriptUrlRegex);
+          if (match) {
+              const scriptUrl = match[1];
+          const proxyUrl = 'https://cors.bridged.cc/'; 
+          const response = await fetch(proxyUrl + scriptUrl);
+          const scriptContent = await response.text();
+
+              botResponse = {
+                  text: (
+                      <span>
+                              <ReactMarkdown>{scriptContent}</ReactMarkdown>
+                      </span>
+                  ),
+              };
+          } else {
+              console.error('Script URL not found in the response');
+              botResponse = {
+                  text: (
+                      <span>
+                             <div dangerouslySetInnerHTML={{ __html: asstResponse }} /> 
+                      </span>
+                  ),
+              };
+          }
+         } else {
+             console.error("Gist file not found");
+             botResponse = {
+                 text: (
+                     <span>
+                         <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
+                     </span>
+                 ),
+             };
+         }
         setMessages((prevMessages) => [...prevMessages, botResponse]);
         setLoading(false);
-      } catch (error) {
+    } catch (error) {
         console.error("Error in transforming search UI component:", error);
         return setBotResponse("Error: Failed to process response data.");
-      }
     }
+}
+
+
   }
   class DzReferencesUiComponent extends DzUiComponent {
     constructor() {
@@ -416,13 +617,14 @@ const ChatUI = () => {
         console.log(graphData_unparsed)
         let botResponse;
         if (graphData_unparsed.asstresponse === "Error: No context provided.") {
-          botResponse = setBotResponse(graphData_unparsed);
-        } else if (graphData_unparsed.asstresponse === "No relationships for this document") {
-          botResponse = setBotResponse(graphData_unparsed);
+          botResponse = setBotResponse(graphData_unparsed.asstresponse);
+        } else if (graphData_unparsed.asstresponse.includes("No relationships for this document")) {
+          botResponse = setBotResponse(`No references for this document`);
         } else {
-          const graphData = JSON.parse(graphData_unparsed);
+          const graphData = JSON.parse(graphData_unparsed.asstresponse);
           console.log("graphdata", graphData)
-          const graphComponent = <Graph title="References for circular" jsonData={graphData} />;
+          const title = `References for Circular No. ${graphData.circular[0].name}`
+          const graphComponent = <Graph title={title} jsonData={graphData} />;
           console.log("graphComponent", graphComponent)
           botResponse = setBotResponse(graphComponent, true);
           console.log("botresponse", botResponse)
@@ -433,7 +635,7 @@ const ChatUI = () => {
       } catch (error) {
         console.log("Error in component")
         console.log(error)
-        return setBotResponse("Error parsing graph data.");
+        return setBotResponse(`No references for this document`);
       }
     }
   }
@@ -460,6 +662,8 @@ const ChatUI = () => {
         const pageNumbers = content['page_num'];
         const distances = content['distance'];
         const pdfNames = content['pdf_name'] || []; // Using empty array as default if pdf_name is not provided
+        const docIds = content['doc_id']
+        console.log(`doc_ids: ${docIds}`)
 
         let botResponse = {
           text: (
@@ -494,7 +698,7 @@ const ChatUI = () => {
                   </table>
                 </div>
               )}
-               <FontAwesomeIcon
+               {/* <FontAwesomeIcon
                   icon={isPlaying ? faCircleNotch : faVolumeUp}
                   spin={isPlaying}
                   onClick={() => {
@@ -517,13 +721,22 @@ const ChatUI = () => {
                   }}
                   style={{ marginLeft: '5px', cursor: 'pointer', opacity: isPlaying ? 0.5 : 1 }}
                   disabled={isPlaying}
-                />
+                /> */}
 
 
             </span>
           ),
         };
-
+        {pdfUrl && (
+          <div className="pdf-viewer-container">
+            <button onClick={closePdfViewer}>Close PDF Viewer</button>
+            <div className="pdf-viewer">
+              <Document file={pdfUrl}>
+                <Page pageNumber={1} />
+              </Document>
+            </div>
+          </div>
+        )}
         setMessages((prevMessages) => [...prevMessages, botResponse]);
         setLoading(false);
       } catch (error) {
@@ -533,6 +746,125 @@ const ChatUI = () => {
     }
   }
 
+  // class DzSearchUiComponent extends DzUiComponent {
+  //   constructor(props) {
+  //     super(props);
+  //     this.state = {
+  //       isPdfViewerOpen: false,
+  //       pdfUrl: null,
+  //     };
+  //   }
+  
+  //   openPdfViewer = (e, pdfUrl) => {
+  //     e.preventDefault();
+  //     const { updatePdfViewerState } = this.props;
+  //     if (updatePdfViewerState) {
+  //       updatePdfViewerState(true, pdfUrl);
+  //     }
+  //   };
+  
+  //   closePdfViewer = () => {
+  //     const { updatePdfViewerState } = this.props;
+  //     if (updatePdfViewerState) {
+  //       updatePdfViewerState(false, null);
+  //     }
+  //   };
+  
+  //   transform(res) {
+  //     try {
+  //       const assistantMessages = res;
+  //       const content = assistantMessages['content'];
+  
+  //       const asstResponse = content['asstresponse'];
+  //       const pdfLinks = content['pdf_link'];
+  //       const pageNumbers = content['page_num'];
+  //       const distances = content['distance'];
+  //       const pdfNames = content['pdf_name'] || [];
+  
+  //       let botResponse = {
+  //         text: (
+  //           <span>
+  //             <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
+  //             <br />
+  //             {pdfLinks && pdfLinks.length > 0 && (
+  //               <div>
+  //                 <table className="pdf-table">
+  //                   <thead>
+  //                     <tr>
+  //                       <th>Sr. Number</th>
+  //                       <th>PDF Name</th>
+  //                       <th>Page Number</th>
+  //                       <th>Date</th>
+  //                     </tr>
+  //                   </thead>
+  //                   <tbody>
+  //                     {pdfLinks.map((pdfLink, index) => (
+  //                       <tr key={index}>
+  //                         <td>{index + 1}</td>
+  //                         <td>
+  //                           <a href={pdfLink} onClick={(e) => this.openPdfViewer(e, pdfLink)}>
+  //                             {pdfNames[index] || `PDF ${index + 1}`}
+  //                           </a>
+  //                         </td>
+  //                         <td>{pageNumbers[index]}</td>
+  //                         <td>{distances[index]}</td>
+  //                       </tr>
+  //                     ))}
+  //                   </tbody>
+  //                 </table>
+  //               </div>
+  //             )}
+  //           </span>
+  //         ),
+  //       };
+  
+  //       setMessages((prevMessages) => [...prevMessages, botResponse]);
+  //       setLoading(false);
+  //     } catch (error) {
+  //       console.error("Error in transforming search UI component:", error);
+  //       return setBotResponse("Error: Failed to process response data.");
+  //     }
+  //   }
+  // }
+  
+
+  // ParentComponent.js
+
+class ParentComponent extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = {
+      isPdfViewerOpen: false,
+      pdfUrl: null,
+    };
+  }
+
+  updatePdfViewerState = (isPdfViewerOpen, pdfUrl) => {
+    this.setState({ isPdfViewerOpen, pdfUrl });
+  };
+
+  render() {
+    const { isPdfViewerOpen, pdfUrl } = this.state;
+
+    return (
+      <div>
+        {/* Your other components */}
+        <DzSearchUiComponent updatePdfViewerState={this.updatePdfViewerState} />
+        {/* Your other components */}
+        {isPdfViewerOpen && pdfUrl && (
+          <div className="pdf-viewer-container">
+            <button onClick={this.closePdfViewer}>Close PDF Viewer</button>
+            <div className="pdf-viewer">
+              <Document file={pdfUrl}>
+                <Page pageNumber={1} />
+              </Document>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+}
 
   class DzTableUiComponent extends DzUiComponent {
     constructor() {
@@ -545,9 +877,10 @@ const ChatUI = () => {
       const date = content['date_list'];
       const title = content['title_list'];
       const deadline = content['deadline_list'];
-      const status = content['status_list'];
+      // const status = content['status_list'];
       const recipients = content['recipient_list'];
       const sender = content['sender_list'];
+      const pdf_url = content['pdf_url']
 
       const circularTableData = circular_list.map((circular, index) => ({
         id: index,
@@ -555,9 +888,10 @@ const ChatUI = () => {
         Date: date[index],
         Title: title[index],
         Deadline: deadline[index],
-        Status: status[index],
+        // Status: status[index],
         Recipients: recipients[index],
-        Sender: sender[index]
+        Sender: sender[index],
+        Pdf_url: pdf_url[index]
       }));
 
       const circularTable = (
@@ -568,7 +902,7 @@ const ChatUI = () => {
               <th>Date</th>
               <th>Title</th>
               <th>Deadline</th>
-              <th>Status</th>
+              {/* <th>Status</th> */}
               <th>Recipients</th>
               <th>Sender</th>
             </tr>
@@ -580,7 +914,7 @@ const ChatUI = () => {
                 <td>{row.Date}</td>
                 <td>{row.Title}</td>
                 <td>{row.Deadline}</td>
-                <td>{row.Status}</td>
+                {/* <td>{row.Status}</td> */}
                 <td>{row.Recipients}</td>
                 <td>{row.Sender}</td>
               </tr>
@@ -599,7 +933,7 @@ const ChatUI = () => {
       const CustomCell = (params) => (
         <div className="compliance-dropdown">
           <a href="#" onClick={(e) => {
-            handleCircularClick2(params.value, params.row.Date);
+            handleCircularClick2(params.row.Pdf_url);
             console.log('Circular:', params.value);
             console.log('Date:', params.row.Date);
             handleCircularClick(e, params.value, params.row.Date);
@@ -664,13 +998,12 @@ const ChatUI = () => {
         text: (
           <div>
             <span>
-              Welcome to compliance mode. These are some commands you can use to control how I should assist you. <br />
-              These are the 10 latest circulars from SEBI. Choose one from the list or you can search for a particular document with the following options:<br />
-              After selecting a circular, you can perform any of the following actions: <br />
+              Below is the list of circulars that you requested.<br />
+              You can navigate through all the circulars from this table. Use any of the following commands to find out more about the circulars: <br />
               <ul>
-                <li>/action -- What are the action items mentioned in the circular? What should be the action mitigation plan? </li>
-                <li>/reference -- What all Circulars/Acts/Regulations are referred in this circular? </li>
-                <li>/changes -- What are the new changes mentioned in this circular? </li>
+                <li>/action -- What are the action items mentioned in the circular?</li>
+                <li>/references -- What all Circulars/Acts/Regulations are referred in this circular? </li>
+                <li>/changes -- What are the changes mentioned in this circular? </li>
               </ul>
             </span>
             <br />
@@ -717,12 +1050,12 @@ const ChatUI = () => {
                     flex: 1,
                     height: 100,
                   },
-                  {
-                    field: "Status",
-                    headerName: "Status",
-                    height: 100,
-                    width: 80,
-                  },
+                  // {
+                  //   field: "Status",
+                  //   headerName: "Status",
+                  //   height: 100,
+                  //   width: 80,
+                  // },
                   {
                     field: "Recipients",
                     headerName: "Recipients",
@@ -758,34 +1091,79 @@ const ChatUI = () => {
       super();
     }
   
+    // transform(response) {
+    //   try {
+    //     const content = response['content'];
+    //     const circularMetadata = content['circular_metadata'];
+    //     console.log("circularmetadata",circularMetadata)
+    //     const referencesContent = content['references'];
+    //     const changesContent = content['changes'];
+    //     const actionContent = content['action'];
+    //     console.log("referencesContent",referencesContent)
+    //     const circularTable = (
+    //       <div>
+    //         <span className="headClass">Circular Metadata:</span>
+    //         <div>
+    //           <span>Name: {circularMetadata['name']}</span><br />
+    //           <span>Date: {circularMetadata['date']}</span><br />
+    //           <span>Subject: {circularMetadata['subject']}</span><br />
+    //           <span>Summary: {circularMetadata['summary']}</span><br />
+    //         </div>
+    //       </div>
+    //     );
+  
+    //     let botResponse = {
+    //       text: (
+    //         <div>
+    //           {circularTable}
+    //           <button onClick={() => this.handleReferencesClick(referencesContent)}>References</button>
+    //           <button onClick={() => this.handleChangesClick(changesContent)}>Changes</button>
+    //           <button onClick={() => this.handleActionClick(actionContent)}>Action</button>
+    //         </div>
+    //       ),
+    //     };
+  
+    //     setMessages((prevMessages) => [...prevMessages, botResponse]);
+    //     setLoading(false);
+    //   } catch (error) {
+    //     console.error("Error in transforming circular UI component:", error);
+    //     return setBotResponse("Error: Failed to process response data.");
+    //   }
     transform(response) {
       try {
         const content = response['content'];
         const circularMetadata = content['circular_metadata'];
-        console.log("circularmetadata",circularMetadata)
+        console.log("circularmetadata", circularMetadata)
         const referencesContent = content['references'];
         const changesContent = content['changes'];
         const actionContent = content['action'];
-        console.log("referencesContent",referencesContent)
+        console.log("referencesContent", referencesContent)
+        console.log("changesContent", changesContent)
         const circularTable = (
-          <div>
-            <span className="headClass">Circular Metadata:</span>
+          <div className="circular-metadata">
+            <span className="headClasss">Circular Metadata:</span>
             <div>
-              <span>Name: {circularMetadata['name']}</span><br />
-              <span>Date: {circularMetadata['date']}</span><br />
-              <span>Subject: {circularMetadata['subject']}</span><br />
-              <span>Summary: {circularMetadata['summary']}</span><br />
+              <div className="metadata-part">Name: 
+                <a href={circularMetadata['path']} onClick={(e) => openPdfInMinimizedWindow(e, circularMetadata['path'])}>
+                  {circularMetadata['name']}
+                </a>
+              </div><br />
+              <div className="metadata-part">Date: {circularMetadata['date']}</div><br />
+              <div className="metadata-part">Subject: {circularMetadata['subject']}</div><br />
+              <div className="metadata-part">Summary: {circularMetadata['summary']}</div><br />
             </div>
           </div>
         );
   
         let botResponse = {
           text: (
-            <div>
+            <div className="bot-response">
               {circularTable}
-              <button onClick={() => this.handleReferencesClick(referencesContent)}>References</button>
-              <button onClick={() => this.handleChangesClick(changesContent)}>Changes</button>
-              <button onClick={() => this.handleActionClick(actionContent)}>Action</button>
+              <div className="button-containerr">
+                <button className="action-button" onClick={() => this.handleReferencesClick(referencesContent)}>References</button>
+                <button className="action-button" onClick={() => this.handleChangesClick(changesContent)}>Changes</button>
+                <button className="action-button" onClick={() => this.handleActionClick(actionContent)}>Action</button>
+              </div>
             </div>
           ),
         };
@@ -796,6 +1174,7 @@ const ChatUI = () => {
         console.error("Error in transforming circular UI component:", error);
         return setBotResponse("Error: Failed to process response data.");
       }
+    
     }
   
     handleReferencesClick(referencesContent) {
@@ -844,15 +1223,24 @@ const ChatUI = () => {
   //   }
   // };
 
+  const [circularNumberr, setCirNumber] = useState(""); 
+  const [qaContext, setQAContext] = useState("RBI (circulars, master circulars, master directions)");
+
   const handleSendMessage = async () => {
     try {
       if (inputText.trim() !== '') {
-        const userMessage = { text: inputText, isUser: true };
+        const userMessage = { text: inputText.trim(), isUser: true };
         setMessages([...messages, userMessage]);
         setLoading(true);
         setInputText('');
         setSuggestionsVisible(false);
-  
+        if (inputText.trim().startsWith('/circular')) {
+          const circularNumber = inputText.trim().substring(9); 
+          const formattedText = circularNumber;
+          setQAContext(formattedText.trim());
+        } else if (inputText.trim().startsWith('/question')) {
+          setQAContext("RBI (circulars, master circulars, master directions)");
+        }
         const response = await fetch('/get_response', {
           method: 'POST',
           headers: {
@@ -889,6 +1277,7 @@ const ChatUI = () => {
       console.log(cir_number)
       if (cir_number !== 'undefined'){
        document.getElementById('autoclick').click();
+      //  setChatPlaceholder('');
       console.log("After ")
       console.log(cir_number)
      }
@@ -920,7 +1309,16 @@ const ChatUI = () => {
     }
   };
 
+  const [pdfUrl, setPdfUrl] = useState(null);
 
+  const openPdfViewer = (e, pdfUrl) => {
+    e.preventDefault();
+    setPdfUrl(pdfUrl);
+  };
+
+  const closePdfViewer = () => {
+    setPdfUrl(null);
+  };
   // const handleSendMessage = async () => {
   //   if (inputText.trim() !== '') {
   //     const userMessage = { text: inputText, isUser: true };
@@ -1458,49 +1856,50 @@ const ChatUI = () => {
       return parseInt(dateString);
     }
   };
-  const handleCircularClick2 = (nodeId, nodeDate) => {
-    const papaConfig = {
-      complete: (results, file) => {
-        if (results.errors.length === 0) {
-          const parsedData = results.data;
-          const prefixPath = 'Circular_Files'
-          const nodeIDstrp = nodeId.trim()
-          console.log(nodeId, 'This is the node id')
-          // Find the index of the row where the "nodeId" matches the provided value
-          const matchingRows = parsedData.filter((row) => row[0] === nodeIDstrp);
+  const handleCircularClick2 = (Pdf_url) => {
+    openPdfInMinimizedWindow2(Pdf_url)
+    // const papaConfig = {
+    //   complete: (results, file) => {
+    //     if (results.errors.length === 0) {
+    //       const parsedData = results.data;
+    //       const prefixPath = 'Circular_Files'
+    //       const nodeIDstrp = nodeId.trim()
+    //       console.log(nodeId, 'This is the node id')
+    //       // Find the index of the row where the "nodeId" matches the provided value
+    //       const matchingRows = parsedData.filter((row) => row[0] === nodeIDstrp);
 
-          if (matchingRows.length > 0) {
-            matchingRows.forEach((row) => {
-              console.log("Date", nodeDate)
-              const rowDate = parseDate(row[3]); // Parse the date from the CSV row
-              const providedDate = parseDate(nodeDate); // Parse the provided nodeDate
-              console.log("rowDate", rowDate)
-              console.log("providedDate", providedDate)
-              // Check if the date in the fourth column (index 3) matches the provided nodeDate
-              if (rowDate.getTime() === providedDate.getTime()) {
-                // Extract the "File_Name" from the matching row
-                const filename = row[1]; // Assuming "File_Name" is in the second column (index 1)
-                const fileurl = `${prefixPath}/${filename}`;
+    //       if (matchingRows.length > 0) {
+    //         matchingRows.forEach((row) => {
+    //           console.log("Date", nodeDate)
+    //           const rowDate = parseDate(row[3]); // Parse the date from the CSV row
+    //           const providedDate = parseDate(nodeDate); // Parse the provided nodeDate
+    //           console.log("rowDate", rowDate)
+    //           console.log("providedDate", providedDate)
+    //           // Check if the date in the fourth column (index 3) matches the provided nodeDate
+    //           if (rowDate.getTime() === providedDate.getTime()) {
+    //             // Extract the "File_Name" from the matching row
+    //             const filename = row[1]; // Assuming "File_Name" is in the second column (index 1)
+    //             const fileurl = `${prefixPath}/${filename}`;
   
-                console.log('Filename for Node ID', nodeId, 'and Date', nodeDate, ':', filename, 'File path: ', fileurl);
-                openPdfInMinimizedWindow2(fileurl);
-              }
-            });
-          } else {
-            console.log('Node ID not found in CSV data:', nodeId);
-          }
-        } else {
-          console.error('Parsing Errors:', results.errors);
-        }
-      },
-      download: true,
-      error: (error, file) => {
-        console.log('Error while parsing:', error, file);
-      },
-    };
+    //             console.log('Filename for Node ID', nodeId, 'and Date', nodeDate, ':', filename, 'File path: ', fileurl);
+    //             openPdfInMinimizedWindow2(fileurl);
+    //           }
+    //         });
+    //       } else {
+    //         console.log('Node ID not found in CSV data:', nodeId);
+    //       }
+    //     } else {
+    //       console.error('Parsing Errors:', results.errors);
+    //     }
+    //   },
+    //   download: true,
+    //   error: (error, file) => {
+    //     console.log('Error while parsing:', error, file);
+    //   },
+    // };
 
-    readString(csvFile, papaConfig);
-    console.log(nodeId)
+    // readString(csvFile, papaConfig);
+    // console.log(nodeId)
   };
 
   const handleCircularClick = (event, circularName, circularDate) => {
@@ -1533,7 +1932,9 @@ const ChatUI = () => {
 
     if (label.toLowerCase().includes('circular')) {
       return 'group3'; 
-    } else if (label.toLowerCase().includes('act')) {
+    } else if (label.toLowerCase().includes('notification')){
+      return 'group3';
+    }else if (label.toLowerCase().includes('act')) {
       return 'group2';
     } else if (label.toLowerCase().includes('direction')) {
       return 'group1';
@@ -1553,6 +1954,7 @@ const ChatUI = () => {
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer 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',
+          "OpenAI-Organization": "org-EF2WIoQvY7Pt3k0ejIZzUQCS"
         },
         body: JSON.stringify({
           input: text,
@@ -1664,6 +2066,7 @@ const ChatUI = () => {
             title:`${data.circular[0].CurrSubject} - Date: ${data.circular[0].date}`,
             norm: data.circular[0].norm_name,
             date: data.circular[0].date,
+            pdf_url: data.circular[0].path,
             group: 'group3',
             shape: 'dot',
             font: {
@@ -1675,13 +2078,14 @@ const ChatUI = () => {
           // Add referred document nodes and edges
           data.referredDocuments.forEach((doc, index) => {
             const groupId = determineGroup(doc);
-            const uniqueId = doc.document + nodeid++;
+            const uniqueId = doc.name + nodeid++;
             nodes.push({
               id: uniqueId,
-              docid: doc.document,
-              label: doc.document,
+              docid: doc.name,
+              label: doc.name,
               norm: doc.norm_name,
               date : doc.date,
+              pdf_url : doc.path,
               title: `${doc.ReferredSubject} - Date: ${doc.date}`,
               shape: 'box',
               group: groupId,
@@ -1799,9 +2203,10 @@ const ChatUI = () => {
           const nodeId = params.nodes[0];
           const nodeLabel = nodes.get(nodeId).norm;
           const nodeDate = nodes.get(nodeId).date;
+          const pdf_open = nodes.get(nodeId).pdf_url
           console.log(nodeLabel)
           console.log(nodeDate)
-          handleNodeClick(nodeLabel, nodeDate);
+          handleNodeClick(pdf_open);
         } else if (params.edges.length > 0) {
           var edgeId = params.edges[0]; // get the id of the clicked edge
           var edge = network.body.edges[edgeId];
@@ -1813,7 +2218,9 @@ const ChatUI = () => {
             var endNode = network.body.data.nodes.get(endNodeId.id);
             var data = {
               startNode: startNode.norm,
-              endNode: endNode.norm
+              startNodeDate: startNode.date,
+              endNode: endNode.norm,
+              endNodeDate: endNode.date
             };
             console.log(data)
 
@@ -1907,7 +2314,7 @@ const ChatUI = () => {
     }, [jsonData,title]); // Make sure to include jsonData in the dependency array
 
     return (
-      <div style={{ display: 'flex', justifyContent: 'center', flexDirection: 'column', alignItems: 'flex-start', height: '100%', width: '985px', transform: "none", transition: "none", overflow: "hidden" }}>
+      <div style={{ display: 'flex', justifyContent: 'center', flexDirection: 'column', alignItems: 'flex-start', height: '100%', width: '98%', transform: "none", transition: "none", overflow: "hidden" }}>
         {/* <div style={{ marginBottom: '20px', textAlign: 'left', padding: '10px', borderRadius: '5px', width: '300px' }}>
       <ul style={{marginBottom: '5px' }}>
         <li>Hover over nodes and edges for more information</li>
@@ -1916,94 +2323,120 @@ const ChatUI = () => {
       </ul>
       </div> */}
        {title && <h2 style={{ marginBottom: '20px' }}>{title}</h2>}
-        <div ref={graphRef} style={{ width: '100%', height: '600px' }} />
+        <div ref={graphRef} style={{ width: '100%', height: '600px', paddingBottom:'20px' }} />
         <div class="custom-menu">
           <p id="menu-option1">/references</p>
           <p id="menu-option2">/changes</p>
           {/* <p id="menu-option3">/relevance</p> */}
           <p id="menu-option4">/action</p>
         </div>
+        {/* Legends Box */}
+        <div style={{ backgroundColor: '#ffffff', padding: '10px', paddingTop: '0px', borderRadius: '5px', boxShadow: '0 0 5px rgba(0, 0, 0, 0.3)', marginBottom: '20px', marginLeft: '20px', alignSelf: "flex-start" }}>
+          <h3>Legend</h3>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
+              <div style={{ width: '20px', height: '20px', backgroundColor: '#8ed8f3', border: '1px solid black', marginRight: '5px' }}></div>
+              <span>Circular</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
+              <div style={{ width: '20px', height: '20px', backgroundColor: '#80f5a0', border: '1px solid black', marginRight: '5px' }}></div>
+              <span>Act</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
+              <div style={{ width: '20px', height: '20px', backgroundColor: '#ef898e', border: '1px solid black', marginRight: '5px' }}></div>
+              <span>Master Direction</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center' }}>
+              <div style={{ width: '20px', height: '20px', backgroundColor: '#FFFFED', border: '1px solid black', marginRight: '5px' }}></div>
+              <span>Other Notifications</span>
+            </div>
+          </div>
+        </div>
       </div>
+      
 
     );
   };
 
-  const handleNodeClick = (nodeId, nodeDate) => {
-    const papaConfig = {
-      complete: (results, file) => {
-        if (results.errors.length === 0) {
-          const parsedData = results.data;
-          const prefixPath = 'Circular_Files'
-          // Find the index of the row where the "nodeId" matches the provided value
-          console.log(nodeId, "Circular number")
-          console.log(nodeDate, "nodeDate")
-          const nodeIdWithHyphen = nodeId.replace(/–/g, '-');
-          console.log(nodeIdWithHyphen, 'with hyphen')
-          let parsedNodeDate;
-          if (nodeDate && nodeDate.toLowerCase() !== 'none') {
-            parsedNodeDate = parseDate(nodeDate);
-          } else {
-            parsedNodeDate = null; // Set parsedNodeDate to null if nodeDate is falsy or 'none'
-          }
+  const handleNodeClick = (pdf_url) => {
+    if (pdf_url) {
+      openPdfInMinimizedWindow2(pdf_url);
+  }
+    // const papaConfig = {
+    //   complete: (results, file) => {
+    //     if (results.errors.length === 0) {
+    //       const parsedData = results.data;
+    //       const prefixPath = 'Circular_Files'
+    //       // Find the index of the row where the "nodeId" matches the provided value
+    //       console.log(nodeId, "Circular number")
+    //       console.log(nodeDate, "nodeDate")
+    //       const nodeIdWithHyphen = nodeId.replace(/–/g, '-');
+    //       console.log(nodeIdWithHyphen, 'with hyphen')
+    //       let parsedNodeDate;
+    //       if (nodeDate && nodeDate.toLowerCase() !== 'none') {
+    //         parsedNodeDate = parseDate(nodeDate);
+    //       } else {
+    //         parsedNodeDate = null; // Set parsedNodeDate to null if nodeDate is falsy or 'none'
+    //       }
 
-          // const rowIndex = parsedData.findIndex((row) => row[2] === nodeId);
-          const matchingRowIndices = [];
+    //       // const rowIndex = parsedData.findIndex((row) => row[2] === nodeId);
+    //       const matchingRowIndices = [];
           
-          parsedData.forEach((row, index) => {
-            if (row && row[2]) {
-              const rowDate = row[3];
+    //       parsedData.forEach((row, index) => {
+    //         if (row && row[2]) {
+    //           const rowDate = row[3];
           
-              if (rowDate && rowDate.toLowerCase() !== 'none') {
-                const parsedRowDate = parseDate(rowDate);
+    //           if (rowDate && rowDate.toLowerCase() !== 'none') {
+    //             const parsedRowDate = parseDate(rowDate);
           
-                if (parsedNodeDate === null) {
-                  // If nodeDate is falsy or 'none', match only based on nodeId or nodeIdWithHyphen
-                  if (row[2] === nodeId) {
-                    matchingRowIndices.push(index);
-                  } else if (row[2].includes(nodeIdWithHyphen)) {
-                    matchingRowIndices.push(index);
-                  }
-                } else {
-                  // Match based on nodeId or nodeIdWithHyphen, and date comparison
-                  if (row[2] === nodeId && parsedRowDate.getTime() === parsedNodeDate.getTime()) {
-                    matchingRowIndices.push(index);
-                  } else if (row[2].includes(nodeIdWithHyphen) && parsedRowDate.getTime() === parsedNodeDate.getTime()) {
-                    matchingRowIndices.push(index);
-                  }
-                }
-              } else {
-                // If row[3] is falsy or 'none', skip date comparison
-                if (row[2] === nodeId) {
-                  matchingRowIndices.push(index);
-                } else if (row[2].includes(nodeIdWithHyphen)) {
-                  matchingRowIndices.push(index);
-                }
-              }
-            }
-          });
+    //             if (parsedNodeDate === null) {
+    //               // If nodeDate is falsy or 'none', match only based on nodeId or nodeIdWithHyphen
+    //               if (row[2] === nodeId) {
+    //                 matchingRowIndices.push(index);
+    //               } else if (row[2].includes(nodeIdWithHyphen)) {
+    //                 matchingRowIndices.push(index);
+    //               }
+    //             } else {
+    //               // Match based on nodeId or nodeIdWithHyphen, and date comparison
+    //               if (row[2] === nodeId && parsedRowDate.getTime() === parsedNodeDate.getTime()) {
+    //                 matchingRowIndices.push(index);
+    //               } else if (row[2].includes(nodeIdWithHyphen) && parsedRowDate.getTime() === parsedNodeDate.getTime()) {
+    //                 matchingRowIndices.push(index);
+    //               }
+    //             }
+    //           } else {
+    //             // If row[3] is falsy or 'none', skip date comparison
+    //             if (row[2] === nodeId) {
+    //               matchingRowIndices.push(index);
+    //             } else if (row[2].includes(nodeIdWithHyphen)) {
+    //               matchingRowIndices.push(index);
+    //             }
+    //           }
+    //         }
+    //       });
 
-          if (matchingRowIndices.length > 0) {
-            matchingRowIndices.forEach(rowIndex => {
-              const filename = parsedData[rowIndex][1];
-              const fileurl = `${prefixPath}/${filename}`;
-              console.log('Filename for Node ID', nodeId, ':', filename, 'File path: ', fileurl);
-              openPdfInMinimizedWindow2(fileurl);
-            });
-          } else {
-            console.log('Node ID not found in CSV data:', nodeId);
-          }
-        } else {
-          console.error('Parsing Errors:', results.errors);
-        }
-      },
-      download: true,
-      error: (error, file) => {
-        console.log('Error while parsing:', error, file);
-      },
-    };
+    //       if (matchingRowIndices.length > 0) {
+    //         matchingRowIndices.forEach(rowIndex => {
+    //           const filename = parsedData[rowIndex][1];
+    //           const fileurl = `${prefixPath}/${filename}`;
+    //           console.log('Filename for Node ID', nodeId, ':', filename, 'File path: ', fileurl);
+    //           openPdfInMinimizedWindow2(fileurl);
+    //         });
+    //       } else {
+    //         console.log('Node ID not found in CSV data:', nodeId);
+    //       }
+    //     } else {
+    //       console.error('Parsing Errors:', results.errors);
+    //     }
+    //   },
+    //   download: true,
+    //   error: (error, file) => {
+    //     console.log('Error while parsing:', error, file);
+    //   },
+    // };
 
-    readString(csvFile, papaConfig);
-    console.log(nodeId)
+    // readString(csvFile, papaConfig);
+    // console.log(nodeId)
   };
 
   // function simulateClick() {
@@ -2113,10 +2546,11 @@ const ChatUI = () => {
       setSelectedSuggestionIndex((prevIndex) => Math.min(suggestions.length - 1, prevIndex + 1));
     }
   };
-  
+  const [isSavingChat, setIsSavingChat] = useState(false);
   const handleNewChat = async () => {
     try {
       if (messages.length > 0) {
+        setIsSavingChat(true);
         let saveChatResponse = null;
         if (activeChatIndex !== null) {
           const updatedHistory = [...chatHistory];
@@ -2139,7 +2573,7 @@ const ChatUI = () => {
             console.log('Chat messages:', updatedChat.messages);
             console.log('Chat updated:', saveChatResponse);
           }
-
+          setIsSavingChat(false);
           setChatHistory(updatedHistory);
 
         } else {
@@ -2154,8 +2588,10 @@ const ChatUI = () => {
             body: JSON.stringify({ chat: messages }),
           });
           setChatHistory([newChat, ...chatHistory]);
+          setIsSavingChat(false);
         }
-
+        // setIsSavingChat(false);
+        alert('Chat saved successfully!');
         const savedChatData = await saveChatResponse.json();
         if (savedChatData && savedChatData.chatId) {
 
@@ -2181,12 +2617,13 @@ const ChatUI = () => {
 
 
       }
+      setIsSavingChat(false);
       setResponseData(null);
       setMessages([]);
       setActiveChatIndex(null);
       setChatPlaceholder(placeholderText);
     } catch (error) {
-
+      setIsSavingChat(false);
       console.error('Error in handleNewChat:', error);
     }
 
@@ -2321,10 +2758,10 @@ const ChatUI = () => {
   const handleUserOptionClick = async (option) => {
     console.log(option); 
     switch (option) {
-      case 'Profile':
-        console.log('Profile clicked');
-        window.location.href = '/profile';
-        break;
+      // case 'Profile':
+      //   console.log('Profile clicked');
+      //   window.location.href = '/profile';
+      //   break;
       case 'Logout':
         console.log('Logout clicked'); 
         try {
@@ -2387,9 +2824,9 @@ const ChatUI = () => {
           });
           break;
         
-      case 'Sidebar Toggle':
-        console.log('Sidebar Toggle clicked');
-        break;
+      // case 'Sidebar Toggle':
+      //   console.log('Sidebar Toggle clicked');
+      //   break;
       default:
         console.log('Default case');
         break;
@@ -2397,6 +2834,46 @@ const ChatUI = () => {
   };
   
 
+  const handleDocumentClick = (event) => {
+    if (event.target.closest('.user-profile-container') === null) {
+      setIsUserProfileDropdownOpen(false);
+    }
+  };
+  
+  // Add event listener for click events on the document object
+  document.addEventListener('click', handleDocumentClick);
+  
+  // Remove event listener when the component unmounts
+  const handleComponentUnmount = () => {
+    document.removeEventListener('click', handleDocumentClick);
+  };
+
+  // Add the handleComponentUnmount function to the effect cleanup function
+  useEffect(() => {
+    return handleComponentUnmount;
+  }, []);
+
+
+  const handleDocumentClick1 = (event) => {
+    if (!inputRef.current.contains(event.target)) {
+      setSuggestionsVisible(false);
+    }
+  };
+  
+  // Add event listener for click events on the document object
+  useEffect(() => {
+    document.addEventListener('click', handleDocumentClick1);
+    return () => {
+      document.removeEventListener('click', handleDocumentClick1);
+    };
+  }, []);
+  
+  
+  // Function to handle input box clicks
+  const handleInputClick = () => {
+    setSuggestionsVisible(true);
+  };
+  
   const scrollToBottom = () => {
     if (chatContainerRef.current) {
       chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
@@ -2424,8 +2901,94 @@ const ChatUI = () => {
 
   };
 
+  const [userDetails, setUserDetails] = useState(null);
+  useEffect(() => {
+    const fetchUserDetails = async () => {
+      try {
+        const response = await axios.get('/dz/assistant/users/details');
+        const data = response.data;
+        setUserDetails(data);
+      } catch (error) {
+        console.error('Error fetching user details:', error);
+      }
+    };
+    fetchUserDetails();
+  }, []);
+
+
+  // const [regulator, setRegulator] = useState('');
+
+  // useEffect(() => {
+  //   async function fetchRegulator() {
+  //     try {
+  //       const response = await axios.get('/get_regulator');
+  //       const data = response.data;
+  //       const regulator = data.regulator
+  //       const metadata = data.metadata
+  //       const circular_count = metadata['Circulars']['count']
+  //       const master_circular_count = metadata['Master Circulars']['count']
+  //       const master_direction_count = metadata['Master Directions']['count']
+  //       const latest_circular = metadata['Latest Circular']
+  //       const latest_circular_date = metadata['Latest Circular Date']
+  //       //let result = regulator.concat("\n", circular_count, "\n", master_circular_count, "\n", master_direction_count);
+  //       let result = `Regulator:${regulator}\nCirculars count: ${circular_count}\nMaster Circulars count: ${master_circular_count}\nMaster directions count: ${master_direction_count}\nLatest circular: ${latest_circular}\nLatest circular date: ${latest_circular_date}`
+  //       console.log(regulator, metadata)
+  //       setRegulator(result);
+  //     } catch (error) {
+  //       console.error('Error fetching regulator:', error);
+  //     }
+  //   }
+
+  //   fetchRegulator();
+  // }, []);
+
+    const [regulator, setRegulator] = useState('');
+    const [circularCount, setCircularCount] = useState(0);
+    const [masterCircularCount, setMasterCircularCount] = useState(0);
+    const [masterDirectionCount, setMasterDirectionCount] = useState(0);
+    const [latestCircular, setLatestCircular] = useState('');
+    const [latestCircularDate, setLatestCircularDate] = useState('');
+  
+    useEffect(() => {
+      async function fetchRegulator() {
+        try {
+          const response = await axios.get('/get_regulator');
+          const data = response.data;
+          setRegulator(data.regulator);
+          setCircularCount(data.metadata['Circulars']['count']);
+          setMasterCircularCount(data.metadata['Master Circulars']['count']);
+          setMasterDirectionCount(data.metadata['Master Directions']['count']);
+          setLatestCircular(data.metadata['Latest Circular']);
+          setLatestCircularDate(data.metadata['Latest Circular Date']);
+        } catch (error) {
+          console.error('Error fetching regulator:', error);
+        }
+      }
+      fetchRegulator();
+    }, []);
+    
+
   return (
+    
+    // <div className={`chat-container ${isSidebarOpen ? 'sidebar-open' : ''}`}> 
+    <div>
+    {/* Modal */}
+    {isErrorModalOpen && (
+        <div className="modal" id="errorModal">
+          <div className="modal-content">
+            <span className="close" onClick={closeModal}>&times;</span>
+            <p id="errorMessage">{errorMessage}</p>
+          </div>
+        </div>
+      )}
     <div className={`chat-container ${isDarkMode ? 'dark-mode' : 'light-mode'}`}>
+       {/* {isErrorModalOpen && (
+        <div className="error-modal">
+          <div className="error-message">{errorMessage}</div>
+          <div className="contact-team-message">Please contact the team for assistance.</div>
+          <button className="close-modal-button" onClick={() => setIsErrorModalOpen(false)}>Close</button>
+        </div>
+      )} */}
       <button
         className={`hamburger-button ${isMobileMenuOpen ? 'open' : ''}`}
         onClick={toggleMobileMenu}
@@ -2434,7 +2997,6 @@ const ChatUI = () => {
         <div className="hamburger-icon"></div>
         <div className="hamburger-icon"></div>
       </button>
-
       {/* {isMobileMenuOpen && <MobileMenu isOpen={isMobileMenuOpen} toggleMenu={toggleMobileMenu} />} */}
       {/* {isMobileMenuOpen && (
         <MobileMenu isOpen={isMobileMenuOpen} toggleMenu={() => setMobileMenuOpen(!isMobileMenuOpen)} chatHistory={chatHistory} />
@@ -2449,12 +3011,26 @@ const ChatUI = () => {
           handleDeleteChat={handleDeleteChat}
         />
       )}
-      <div className="logo" >
-        <span style={{ color: "#4FC2C9" }}>Compli</span><span style={{ color: "#000" }}>eaze</span>
-      </div>
+      <button
+        className={`hamburger-buttonn ${isSidebarOpen ? 'open' : ''}`} 
+        onClick={() => {
+          console.log("Hamburger button clicked"); 
+          toggleSidebar();
+        }} 
+      >
+        <div className="hamburger-iconn"></div>
+        <div className="hamburger-iconn"></div>
+        <div className="hamburger-iconn"></div>
+      </button>
+      <a href="https://complieaze.ai" target="_blank" rel="noopener noreferrer">
+        <div className="logo">
+          <span style={{ color: "#4FC2C9" }}>Compli</span>
+          <span style={{ color: "#000" }}>eaze</span>
+        </div>
+      </a>
       <h2 className="titlee">Regulatory compliance assistant</h2>
-
-      <div className={`sidebar ${isDarkMode ? 'dark-mode' : 'light-mode'}`}>
+      <div className={`sidebar ${isSidebarOpen ? 'sidebar-open' : 'sidebar-closed'}`}>
+      {/* <div className={`sidebar ${isDarkMode ? 'dark-mode' : 'light-mode'}`}> */}
         <div className="sidebar-header">
           <div className="recent-chat-label">Recent Chat</div>
           <div className="divider-container">
@@ -2480,9 +3056,14 @@ const ChatUI = () => {
         </div>
       </div>
       <div className="bottom-left-section">
-        <p className="bottom-left-text">Product From</p>
-        <img src="dataease-logo.png" alt="Product Image" className="bottom-left-image" />
+        <p className="bottom-left-text">A product by</p>
+        <a href="https://www.dataeaze.io/" target="_blank">
+          {/* class name of bottom-left-image causes conflict with an existing 
+            classname it seems like. Do not change it back */} 
+            <img src="dataease-logo.png" alt="Product Image" class="bottom-left-logo" /> 
+        </a>
       </div>
+      
       <div className="user-profile-container">
         {/* <label className="mode-switch">
           <input
@@ -2495,6 +3076,24 @@ const ChatUI = () => {
             <span className="mode-label dark-label">Dark</span>
           </span>
         </label> */}
+      
+        {userDetails && (
+          <div className='message-container'>
+            {userDetails.first_name && userDetails.last_name ? (
+              <div className='welcome-message-container'>
+                <p>
+                  Welcome <strong>{userDetails.first_name} {userDetails.last_name}</strong> to <em>Complieaze</em>! How may I assist you?
+                </p>
+              </div>
+            ) : (
+              <div className='welcome-message-container'>
+                <p>
+                  Welcome to <em>Complieaze</em>! How may I assist You?
+                </p>
+              </div>
+            )}
+          </div>
+        )}
         <button id="profile-btn" className="user-profile-button" type="button" onClick={toggleUserProfileDropdown}>
           <div className="user-profile-image">
             <img src={process.env.PUBLIC_URL + '/user-3-line.png'} alt="User Profile" />
@@ -2504,18 +3103,19 @@ const ChatUI = () => {
           <button className="logout-button" onClick={handleLogout}>
             Logout
           </button>
-        )} */}
+        )} */} 
         {isUserProfileDropdownOpen && (
           <div className="user-profile-dropdown">
-            <div onClick={() => handleUserOptionClick('Profile')}>Profile</div>
+            {/* <div onClick={() => handleUserOptionClick('Profile')}>Profile</div> */}
             <div onClick={() => handleUserOptionClick('Logout')}>Logout</div>
             <div onClick={() => handleUserOptionClick('Generate Token')}>Generate Token</div>
-            <div onClick={() => handleUserOptionClick('Sidebar Toggle')}>Sidebar Toggle</div>
+            {/* <div onClick={() => handleUserOptionClick('Sidebar Toggle')}>Sidebar Toggle</div> */}
           </div>
         )}
       </div>
       <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} data={modalData} />
-      <div className={`chat-content ${isDarkMode ? 'dark-mode' : 'light-mode'}`}>
+      {/* <div className={`chat-content ${isSidebarOpen ? 'sidebar-open' : 'sidebar-closed'}`}> */}
+      <div className={`chat-content ${isDarkMode ? 'dark-mode' : 'light-mode'} ${isSidebarOpen ? 'sidebar-open' : 'sidebar-closed'} ${isSavingChat ? 'saving' : ''}`}>
         <div className="header-buttons">
           <button className="clear-chat-button" onClick={() => { setResponseData([]); setMessages([]); }}>
             Clear Chat
@@ -2524,8 +3124,50 @@ const ChatUI = () => {
             New Chat
           </button>
         </div>
+        {/* {isSavingChat && (
+        <div className="loader-containerr">
+          <div className="loaderr"></div>
+        </div>
+      )} */}
+        {/* <div className="header-text">
+          <div className="ask-question-text">{regulator}</div>
+        </div> */}
+
         <div className="header-text">
-          <div className="ask-question-text">Ask a question</div>
+          <div className="row-one">
+            <div className="regulator-pair">
+              <span className="key">Regulator:</span>
+              <span className="value">{regulator}</span>
+            </div>
+            <div className="circulars-pair">
+              <span className="key">Circulars count:</span>
+              <span className="value">{circularCount}</span>
+            </div>
+            <div className="master-pair">
+              <span className="key">Master Circulars count:</span>
+              <span className="value">{masterCircularCount}</span>
+            </div>
+          </div>
+          <div className="row-two">
+            <div className="master-directions-pair">
+              <span className="key">Master directions count:</span>
+              <span className="value">{masterDirectionCount}</span>
+            </div>
+            <div className="latest-circular-pair">
+              <span className="key">Latest circular:</span>
+              <span className="value">{latestCircular}</span>
+            </div>
+            <div className="latest-circular-date-pair">
+              <span className="key">Latest circular date:</span>
+              <span className="value">{latestCircularDate}</span>
+            </div>
+          </div>
+          <div className="row-three"> 
+  <div className="circular-number-pair">
+    <span className="key">QA context:</span>
+    <span className="value">{qaContext}</span>
+  </div>
+</div>
         </div>
         <hr className="divider" />
         <div className="chat-messages" ref={chatContainerRef}>
@@ -2594,6 +3236,30 @@ const ChatUI = () => {
                       <div className="bot-response">
                         {message.text}
                       </div>
+                      <FontAwesomeIcon
+                  icon={isPlaying ? faCircleNotch : faVolumeUp}
+                  spin={isPlaying}
+                  onClick={() => {
+                    const extractTextContent = (element) => {
+                      if (typeof element === 'string') {
+                        return element; 
+                      } else if (Array.isArray(element)) {
+                        return element.map(extractTextContent).join(' '); 
+                      } else if (element.props && element.props.children) {
+                        return extractTextContent(element.props.children); 
+                      } else if (element.props && element.props.dangerouslySetInnerHTML) {
+                        return element.props.dangerouslySetInnerHTML.__html; 
+                      } else {
+                        return ''; 
+                      }
+                    };
+
+                    const textContent = extractTextContent(message.text);
+                    handleTextToSpeech(textContent);
+                  }}
+                  style={{ marginLeft: '5px', cursor: 'pointer', opacity: isPlaying ? 0.5 : 1 }}
+                  disabled={isPlaying}
+                />
                     </>
                   )}
                 </div>
@@ -2660,17 +3326,20 @@ const ChatUI = () => {
           </button>
         </div>
       </div>
+      {isSavingChat && (
+        <div className="loader-containerr">
+          <div className="loaderr"></div>
+        </div>
+      )}
       <div className="bottom-left-secton">
         {/* <p className="bottom-left-text">Powered By</p> */}
         <a href="https://aws.amazon.com/what-is-cloud-computing" target="_blank" rel="noopener noreferrer">
           <img src="https://d0.awsstatic.com/logos/powered-by-aws.png" alt="Powered by AWS Cloud Computing" className="bottom-left-imge" />
         </a>
-
       </div>
     </div>
-//  <script>
-//     if (typeof cir_number  !== 'undefined'){
-//       document.getElementById("autoclick").click()} </script>
+    </div>
+    
   );
 
 };
