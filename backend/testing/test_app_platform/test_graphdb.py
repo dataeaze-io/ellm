@@ -16,14 +16,14 @@ def config():
     secret_config_file = "bankereaze/backend/config/.secrets.toml"
     return Dynaconf(settings_files=[config_file, secret_config_file])
 
-def test_handler(config):
+def test_handler(config) -> None:
     assert graphdb_handler(config=config)
 
-def test_test_connection(config):
+def test_test_connection(config) -> None:
     graph = graphdb_handler(config=config)
     assert graph.test_connection()
 
-def test_run_query(config):
+def test_run_query(config) -> None:
     graph = graphdb_handler(config=config)
     assert bool(graph.run_query("MATCH (n) RETURN COUNT(n) AS count"))
 

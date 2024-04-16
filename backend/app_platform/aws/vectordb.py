@@ -6,7 +6,7 @@ import logging
 import boto3
 from backend.core.mixin_text_connection import MixinTestConnection
 from backend.core.vectordb import AbstractVectorDB
-from core.handler import handle_gracefully
+from backend.core.handler import handle_gracefully
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain_community.document_loaders import PyMuPDFLoader
 from langchain_community.vectorstores.opensearch_vector_search import (

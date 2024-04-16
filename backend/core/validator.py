@@ -35,6 +35,11 @@ def validation(config: dict) -> bool:
         rdbms_user = rdbms_validator(config=config, rdbms_type="USER")
         rdbms_textdb = rdbms_validator(config=config, rdbms_type="TEXTDB")
         generator = generator_handler(config=config).test_connection()
+
+        if data_path:
+            logging.info("All paths validation successful.")
+        else:
+            logging.info("Some paths validation failed.")
         if generator:
             logging.info("Connection to %s generator successful .",config["PLATFORM"])
         else:
@@ -63,6 +68,7 @@ def validation(config: dict) -> bool:
         return all([data_path,rdbms_textdb,\
             rdbms_user,generator, embedder, vector, graph])
 
+
     except Exception as e:
         logging.exception("Exception in Validation:")
         handle_gracefully(e)
@@ -82,44 +88,41 @@ def validate_data_paths(config: dict) -> bool:
     """
     try:
         def is_valid_path(path: str) -> bool:
-            # Check if the path exists
+            """Check if the path exists."""
             return Path(path).exists()
 
         # Track if any validation fails
-        validation_status= False
+        validation_status = True
 
-        if config["PLATFORM"] == "ON_PREMISE":
-            index_path = config["VECTOR"]["INDEX_PATH"] + "/index.faiss"
-            pkl_path = config["VECTOR"]["INDEX_PATH"] + "/index.faiss"
-            path_to_check = {"vector_index_path":\
-                index_path,"vector_pickle_path": pkl_path}
+        if config.get("PLATFORM") == "ON_PREMISE":
+            index_path = config.get("VECTOR", {}).get("INDEX_PATH") + "/index.faiss"
+            pkl_path = config.get("VECTOR", {}).get("INDEX_PATH") + "/index.faiss"
+            path_to_check = {"vector_index_path": \
+                index_path, "vector_pickle_path": pkl_path}
             for value in path_to_check.values():
-                if not isinstance(value, str) and is_valid_path(value):
+                if not isinstance(value, str) \
+                    or not is_valid_path(value):
                     logging.info\
-                        ("Error in vector section: %s is not a valid path.",value)
-                    validation_status = True
+                        ("Error in vector section: %s is not a valid path.", value)
+                    validation_status = False
 
         # Check paths in config section
         if "DATA" in config:
             config_section = config["DATA"]
             for value in config_section.values():
-                if not isinstance(value, str) and is_valid_path(value):
-                    logging.info("Error in DATA section: %s is not a valid path.",value)
-                    validation_status = True
+                if not isinstance(value, str) or not is_valid_path(value):
+                    logging.info\
+                        ("Error in DATA section: %s is not a valid path.", value)
+                    validation_status = False
 
-            logging.info("All paths validation successful.")
-
-        if validation_status:
-            return True
-        # If any validation failed, return False
     except Exception as e:
         logging.exception("Exception in Validation of data_paths")
         handle_gracefully(e)
         return False
 
-    else:
-        return False
-        # Validation passed for all paths
+    return validation_status
+
+
 
 
 def rdbms_validator(config: dict, rdbms_type: str) -> bool:
