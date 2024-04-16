@@ -22,9 +22,9 @@ def dummy_config():
     # Dummy TOML Configuration File
     toml_content = """
     # Dummy TOML Configuration File
-    
+
     PLATFORM = 'AS'
-    
+
     [GENERATOR]
     MODEL_API = "BedrockChat"
     # MODEL_ID = 'anthropic.claude-v2'
@@ -33,20 +33,19 @@ def dummy_config():
     TEMPERATURE = 0.01
     MAX_TOKENS = 2048
     """
-    config_data = toml.loads(toml_content)
-    return config_data
+    return toml.loads(toml_content)
 
-def test_handler(config):
+def test_handler(config) -> None:
     assert generator_handler(config=config)
 
-    dummy_toml_content = """ PLATFORM = 'AW' 
+    dummy_toml_content = """ PLATFORM = 'AW'
 
     [GENERATOR]
     MODEL_API = "BedrockChat" """
     dummy_config_data = toml.loads(dummy_toml_content)
     assert not generator_handler(config=dummy_config_data)
 
-    dummy_toml_content = """ PLATFORM = 'AWS' 
+    dummy_toml_content = """ PLATFORM = 'AWS'
 
     [GENERATOR]
     MODEL_API = "BedrockCha" """
@@ -54,12 +53,12 @@ def test_handler(config):
     assert not generator_handler(config=dummy_config_data)
 
 
-def test_test_connection(config):
+def test_test_connection(config) -> None:
     generator = generator_handler(config=config)
     assert generator.test_connection()
 
 
-def test_generate_response(config):
+def test_generate_response(config) -> None:
     generator = generator_handler(config=config)
     response = generator.generate_response("what is kyc?")
     assert isinstance(response, str)

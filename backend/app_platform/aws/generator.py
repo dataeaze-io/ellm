@@ -6,7 +6,7 @@ import logging
 import boto3
 from backend.core.generator import AbstractGenrator
 from backend.core.mixin_text_connection import MixinTestConnection
-from core.handler import handle_gracefully
+from backend.core.handler import handle_gracefully
 from langchain_community.chat_models import BedrockChat
 
 logging.basicConfig(level=logging.INFO)
