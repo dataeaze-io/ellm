@@ -138,7 +138,7 @@ class CompliDataBase(DzTextDB):
             results = session.exec(statement)
             try:
                 doc = results.one()
-            except:
+            except Exception:
                 return
 
             # Extract contents from original doc
