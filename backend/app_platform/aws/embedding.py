@@ -7,6 +7,7 @@ import logging
 import boto3
 from backend.core.embedding import AbstractEmbeddings
 from backend.core.mixin_text_connection import MixinTestConnection
+from backend.core.handler import handle_gracefully
 from langchain_community.embeddings import BedrockEmbeddings
 
 logging.basicConfig(level=logging.INFO)
@@ -41,23 +42,28 @@ class DzBedrockEmbeddings(AbstractEmbeddings,MixinTestConnection,\
 
     def __init__(self:DzBedrockEmbeddings,config: dict) -> None:
 
-        platform_name:str = str(config["PLATFORM"])
+        try:
 
-        __aws_secret_access_key:str = str(config[platform_name]["ACCESS_KEY"])
+            platform_name:str = str(config["PLATFORM"])
 
-        __aws_access_key_id:str = str(config[platform_name]["ACCESS_ID"])
-        region_name:str = str(config["EMBEDDING"]["REGION_NAME"])
+            __aws_secret_access_key:str = str(config[platform_name]["ACCESS_KEY"])
 
-        model_id:str = str(config["EMBEDDING"]["MODEL_ID"])
+            __aws_access_key_id:str = str(config[platform_name]["ACCESS_ID"])
+            region_name:str = str(config["EMBEDDING"]["REGION_NAME"])
 
-        # Create a boto3 client for the Bedrock Runtime service
-        bedrock_client = boto3.client(
-            service_name="bedrock-runtime",
-            aws_access_key_id=__aws_access_key_id,
-            aws_secret_access_key=__aws_secret_access_key,
-            region_name=region_name,
-        )
-        super().__init__(model_id=model_id,client=bedrock_client)
+            model_id:str = str(config["EMBEDDING"]["MODEL_ID"])
+
+            # Create a boto3 client for the Bedrock Runtime service
+            bedrock_client = boto3.client(
+                service_name="bedrock-runtime",
+                aws_access_key_id=__aws_access_key_id,
+                aws_secret_access_key=__aws_secret_access_key,
+                region_name=region_name,
+            )
+            super().__init__(model_id=model_id,client=bedrock_client)
+        except Exception as e:
+            logging.exception("Exception in DzBedrockEmbeddings:")
+            handle_gracefully(e)
 
     def get_embeddings(self:DzBedrockEmbeddings,query:str) -> str:
         """Retrieve embeddings for a given query from the Bedrock Embeddings model.
@@ -71,7 +77,12 @@ class DzBedrockEmbeddings(AbstractEmbeddings,MixinTestConnection,\
             str: The embeddings generated for the given query.
 
         """
-        return self.embed_query(query)
+        try:
+            return self.embed_query(query)
+        except Exception as e:
+            logging.exception("Exception in get_embeddings of DzBedrockEmbeddings:")
+            handle_gracefully(e)
+            return False
 
 
     def test_connection(self:DzBedrockEmbeddings) -> bool:
@@ -82,7 +93,13 @@ class DzBedrockEmbeddings(AbstractEmbeddings,MixinTestConnection,\
             bool: True if connection succeeded, False otherwise.
 
         """
-        return bool(self.get_embeddings("what"))
+        try:
+            return bool(self.get_embeddings("what"))
+        except Exception as e:
+                logging.exception\
+                    ("Exception in test_connection of DzBedrockEmbeddings:")
+                handle_gracefully(e)
+                return False
 
 
 

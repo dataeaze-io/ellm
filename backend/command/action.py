@@ -1,12 +1,11 @@
 """module for action command functionality."""
-import contextlib
-import logging
-from typing import Mapping, Sequence
+from datetime import datetime
+from typing import Mapping, Optional, Sequence
 
 import pandas as pd
 from backend.core.command import DZCommand
 from flask import jsonify, request
-from typing import Optional
+
 
 class Action(DZCommand):
     """Represent an action command class.
@@ -25,6 +24,14 @@ class Action(DZCommand):
         response_jsonify: Formats the response data into a JSON format.
 
     """
+
+    def convert_date_format(self, date_str):
+    # Parse the date string into a datetime object
+        if date_str is None:
+            return None
+        date_obj = datetime.strptime(date_str, "%d-%m-%Y")
+        # Format the datetime object into the desired format
+        return date_obj.strftime("%d-%-m-%Y")
 
     def run(self: "Action", context_document: Optional[str] = None, context_date: Optional[str] = None, **kwargs:Mapping) -> jsonify:
         """Execute the action command.
@@ -52,7 +59,15 @@ class Action(DZCommand):
             # metadata_df = kwargs["metadata_df"]
             text_db = kwargs["text_db"]
 
-            if context_document:
+            user_input = kwargs.get("user_input", None)
+            # print(user_input, flush=True)
+            if user_input and len(user_input) > 1:
+                # circular_number = " ".join(kwargs["user_input"][1:])
+                circular_number = user_input[1]
+                if len(user_input) > 2:
+                    context_date = user_input[2].replace(".","-").replace("/","-")
+
+            elif context_document:
                 circular_number = context_document
                 context_date = context_date
 
@@ -66,37 +81,53 @@ class Action(DZCommand):
             except Exception:
                 pass
 
-            user_input = kwargs.get('user_input', None)
-            # print(user_input, flush=True)
-            if user_input and len(user_input) > 1:
-                circular_number = " ".join(kwargs["user_input"][1:])
+
                 # print('rrrrrrrr', kwargs['user_input'], flush=True)
                 # print('tttttttt', circular_number, flush=True)
 
             if circular_number is None:
                 return jsonify({"asstresponse": "Error: No context provided."})
-            
+
             # print('yyyyyyyyyyy', kwargs['user_input'], flush=True)
             # print('uuuuuuuuuuu', circular_number, flush=True)
-
             # print(5, flush=True)
-            circular_number = circular_number.replace(' ','').strip()
-            metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}';""")
+
+            circular_number = circular_number.replace(" ","").strip()
+            if context_date is not None:
+                try:
+                    context_date = self.convert_date_format(context_date).replace("-",".")
+                except Exception:
+                        return jsonify(
+                        {
+                            "content_type": "DzTextUiComponent",
+                            "content": {
+                                "asstresponse": "Only pass a date with the circular number, do not pass anything else.",
+                            },
+                        },
+                    )
+                metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}' AND d.meta->>'date' = '{context_date}';""")
+            else:
+                metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}';""")
             # filtered_data = metadata_df[metadata_df["norm_number"] == circular_number]
             # print(6, flush=True)
-            print(metadatas, flush= True)
-            action_required = metadatas[0]['meta']['ActionRequired']
-            previous_deadline = metadatas[0]['meta']['PreviousDeadline']
-            new_deadline = metadatas[0]['meta']['NewDeadline']
+            # print(metadatas, flush= True)
+            table_cir_number = metadatas[0]["meta"]["table_circular_number"]
+            summary = metadatas[0]["meta"]["summary"]
+            action_required = metadatas[0]["meta"]["ActionRequired"]
+            previous_deadline = metadatas[0]["meta"]["PreviousDeadline"]
+            new_deadline = metadatas[0]["meta"]["NewDeadline"]
             # action_required = filtered_data["ActionRequired"].values[0]
             # # print(7, flush=True)
             # previous_deadline = filtered_data["PreviousDeadline"].values[0]
             # # print(8, flush=True)
             # new_deadline = filtered_data["NewDeadline"].values[0]
             # print(9, flush=True)
-
-            if not (pd.notnull(action_required) and action_required != ""):
-                action_required = "No action mentioned"
+            try:
+                if not (pd.notnull(action_required).any() and action_required != ""):
+                    action_required = "No action mentioned"
+            except Exception:
+                if not (pd.notnull(action_required) and action_required != ""):
+                    action_required = "No action mentioned"
 
             if not (pd.notnull(previous_deadline) and previous_deadline != ""):
                 previous_deadline = "No Previous Deadline mentioned"
@@ -104,21 +135,19 @@ class Action(DZCommand):
             if not (pd.notnull(new_deadline) and new_deadline != ""):
                 new_deadline = "No New Deadline mentioned"
 
-            return self.response_jsonify((action_required,previous_deadline,new_deadline))
-        except KeyError as e:
-            print(e, flush=True)
+            return self.response_jsonify((action_required,previous_deadline,new_deadline, summary, table_cir_number))
+        except KeyError:
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
                         "content":{"asstresponse": "No action items found"},
                         },
                         )
-        except Exception as e:
-            print(e, flush=True)
+        except Exception:
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
-                        "content":{"asstresponse": "No action items found"},
+                        "content":{"asstresponse": "No action items found [2]"},
                         },
                         )
 
@@ -140,6 +169,8 @@ class Action(DZCommand):
             return jsonify({
                 "content_type": "DzActionUiComponent",
                 "content":{
+                    "cir_num":assistant_response[4],
+                    "summary":assistant_response[3],
                     "action": assistant_response[0],
                     "prevdeadline": assistant_response[1],
                     "newdeadline": assistant_response[2],

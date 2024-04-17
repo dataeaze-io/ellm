@@ -1,4 +1,3 @@
-from authlib.integrations.flask_client import OAuth as AuthlibOAuth
 from flask_oauthlib.client import OAuth as azure
 from utils.functional_blocks.conversation_handler import DZConversationHandler
 # from flask_oauthlib.client import OAuth as azure

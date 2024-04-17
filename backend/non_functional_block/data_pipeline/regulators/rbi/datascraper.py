@@ -2,8 +2,9 @@ from urllib.request import urlopen
 
 from bs4 import BeautifulSoup
 
-from backend.non_functional_block.data_pipeline.core.datascraper_mixin import \
-    DzDataScraperMixin
+from backend.non_functional_block.data_pipeline.core.datascraper_mixin import (
+    DzDataScraperMixin,
+)
 
 
 class RbiDataScraper(DzDataScraperMixin):
@@ -11,17 +12,19 @@ class RbiDataScraper(DzDataScraperMixin):
     def __init__(self):
         pass
 
-    def fetch_latest_circulars(self, file_path:str = None):
+    def fetch_latest_circulars(self, file_path: str = None):
 
         latest_circulars = []
         url = "https://www.rbi.org.in/Scripts/BS_CircularIndexDisplay.aspx"
-        if file_path: 
-            soup = self.parse_local_html(file_path= file_path)
+        if file_path:
+            soup = self.parse_local_html(file_path=file_path)
         else:
             soup = self.get_bs_object(url)
-        table = soup.find("table")
+        # table = soup.find("table")
+        table = soup.select("table[class = 'tablebg']")[0]
         table_raw = []
-
+        rows = table.find_all("tr")
+        print(f"{len(rows)=}")
         for row in table.find_all("tr")[1:]:
             row_data = []
             row_raw = []

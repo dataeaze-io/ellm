@@ -1,19 +1,14 @@
 
 #-------------------Flask import
-from flask import Flask, redirect, url_for,  jsonify, request, session, abort
+from flask import jsonify, request, session, abort
 import json
 #----------Issue Wrapper import
-from core.state_db_manager import DZStateDBManager
 from domain.support_functional_blocks.issue_wrapper import DZIssuewrapper
-from domain.support_functional_blocks.issue_handler import DZIssueHandler
 from utils.functional_blocks.conversation_handler import DZConversationHandler
-from utils.non_functional_block.browse.browse_documents import DZBrowseDocuments
 from domain.support_functional_blocks.support_dashboard import DZSupportDashboard
 
-import config.config as cfg
 
 from utils.authentication.auth_decorator import login_required
-from utils.authentication.google_auth import DZGoogleAuth
 
 from application.application import DZApplication
 

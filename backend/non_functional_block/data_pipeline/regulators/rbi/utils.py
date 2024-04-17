@@ -2,11 +2,11 @@ from langchain.prompts import PromptTemplate
 
 def get_kgraph_prompt():
     template = """
-    Extract the required information from the given circular and respond in the JSON format specified below.
-
+    Extract the required information from the given circular and respond in the JSON markdown format specified below.
+    Wrap the JSON response in ```
     ##JSON FORMAT
     {{
-    "referredDocuments": "This relationship should be established when the current circular references another act, regulation, master direction, circular or master circular".
+    "referredDocuments":
     [
         {{
         "document_type": "Whether the referred document is an Act, Regulation, Master_Direction, Circular or Master_Circular",
@@ -15,7 +15,7 @@ def get_kgraph_prompt():
         "explanation": "This attribute should detail the specific section or clause of the referenced document and provide a concise context or rationale for its reference. The explanation should illuminate the relevance of the referred document in the current circular's context, elucidating the reasons or implications of the reference. If an explanation is not available add a 'Not available' message"
         }}
     ],
-    "changedDocuments":"This relationship is to be established exclusively when the current circular enacts modifications to any acts, regulations, or other circulars mentioned within it"
+    "changedDocuments":
     [
         {{
         "document_type": "Whether the changed document is an Act, Regulation, Master_Direction, Circular or Master_Circular",
@@ -25,6 +25,8 @@ def get_kgraph_prompt():
         ]
     }}
 
+    referredDocuments relationship should be established when the current circular references another act, regulation, master direction, circular or master circular. Return an empty list for this relationship if there are no refered documents. 
+    changedDocuments relationship is to be established exclusively when the current circular enacts modifications to any acts, regulations, or other circulars mentioned within it. Return an empty list for this relationship if there are no changed documents. 
     {context}
     """
 
@@ -35,12 +37,13 @@ def get_action_prompt():
     action_plan_prompt = PromptTemplate(
     input_variables=["context"],
     template="""
-    The following text is a notification from RBI. Could you read it and provide the following information in a JSON format?
+    The following text is a notification from RBI. Could you read it and provide the following information in a JSON markdown? 
+    Wrap the JSON response in ```
     1. `ActionRequired`: Actions required as per the notification.(if applicable)
     2. `PreviousDeadline`: The previous deadline in the format dd-mm-yyyy(if applicable).
     3. `NewDeadline`: The new deadline in the format dd-mm-yyyy (if applicable).
     4. 'Sender': The name of the person who sent the notification.
-    5. 'summary': A concise summary of the notification in one paragraph.
+    5. 'Summary': A concise summary of the notification in one paragraph.
 
     Here is the notification:
     {context}""")
