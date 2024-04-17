@@ -9,7 +9,7 @@ echo $0
 
 BACKEND_PATH="$(dirname "$(realpath $0)")"
 echo $BACKEND_PATH
-NUM_WORKERS=5
+NUM_WORKERS=4
 MENV_NAME="bot1"
 
 function install_deps() {  
