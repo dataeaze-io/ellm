@@ -1,9 +1,7 @@
 
 from command.command import DZCommand
 
-import pandas as pd
 import json
-import config.config as cfg
 # from neo4j import GraphDatabase
 
 # neo4j_driver = GraphDatabase.driver(cfg.NEO4J_URI, auth=(cfg.NEO4J_USERNAME, cfg.NEO4J_PASSWORD))
