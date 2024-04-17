@@ -1,7 +1,7 @@
 import os 
 import boto3
 import torch
-from torch import cuda, bfloat16
+from torch import bfloat16
 import transformers
 import config as cfg 
 from typing import Optional
