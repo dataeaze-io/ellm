@@ -4,8 +4,8 @@
   background-repeat: no-repeat;
   width: 100%;
   height: 770px;
-  background: transparent url("../../assets/homeBackground.jpg") 100% 16% no-repeat
-    padding-box;
+  background: transparent url("../../assets/homeBackground.jpg") 100% 16%
+    no-repeat padding-box;
   opacity: 1;
   margin-top: -3%;
 }
@@ -29,7 +29,13 @@
   display: flex;
   flex-direction: row;
 }
-
+.content{
+  color: #102841;
+    font-family: Roboto;
+    font-size: 18px;
+    font-weight: 500;
+    text-align: center;
+}
 .demo-buttonApp {
   top: 141px;
   right: 83%;
@@ -147,6 +153,8 @@
 .cardText {
   text-align: left;
   word-wrap: break-word;
+  display: block;
+  width: 90%;
 }
 .cardWrapper {
   box-shadow: 0px 10px 40px #31394629;
@@ -168,13 +176,13 @@
   margin: 20px;
   flex-direction: row;
   border-radius: 6px;
-  background-color:#102841;
+  background-color: #102841;
   z-index: 1;
   font-family: Zoho Puvi;
 }
 .custom-card {
   flex: 1;
-  box-shadow: 0px 10px 40px ; 
+  box-shadow: 0px 10px 40px;
   /* margin-right: 20px;  */
   /* height: 250px; */
   width: 300px;
@@ -185,8 +193,8 @@
   /* margin-right: 0; */
   background-color: #f7faff;
 }
-.custom-cardd{
-  flex: 1; 
+.custom-cardd {
+  flex: 1;
   /* margin-right: 20px;  */
   /* height: 250px; */
   width: 300px;
@@ -380,6 +388,7 @@
   align-items: center;
   opacity: 1;
   padding: 20px;
+  margin-bottom: 65px;
 }
 
 form {
@@ -522,7 +531,7 @@ body::-webkit-scrollbar-thumb {
   top: 2px;
   right: -1px;
 }
-@media  screen and (min-width: 992px) and (max-width:1200px) {
+@media screen and (min-width: 992px) and (max-width: 1200px) {
   .card-image {
     left: 11%;
   }
@@ -538,27 +547,27 @@ body::-webkit-scrollbar-thumb {
   }
   .cardView {
     width: 30%;
+    top: 405px;
   }
   .cardDarktext {
     font-size: 16px;
     inline-size: 284px;
   }
-  .cardWrapper{
+  .cardWrapper {
     width: 100%;
   }
-  .demo-buttonFeature{
-    height:46px;
+  .demo-buttonFeature {
+    height: 46px;
     width: 10%;
   }
-  .custom-card{
+  .custom-card {
     margin: 5px;
     padding: 3px;
   }
-  
 }
 
 /* Larger than large desktop */
-@media  screen and (min-width: 1201px) and (max-width:1439px){
+@media screen and (min-width: 1201px) and (max-width: 1439px) {
   /* .custom-card{
     margin: 5px;
     padding: 6px;
@@ -566,35 +575,41 @@ body::-webkit-scrollbar-thumb {
   .card-image {
     left: 7%;
   }
+  .cardView {
+    width: 32%;
+    margin-right: 19px;
+  }
   .card-container {
     /* margin-top: 2%; */
     margin-left: 58%;
   }
-.demo-buttonApp{
-  top:185px;
-}
+  .demo-buttonApp {
+    top: 185px;
+  }
 }
 
 /* Larger than extra-large desktop */
 @media screen and (min-width: 1440px) and (max-width: 1640px) {
-  
   .card-image {
     left: 10%;
   }
-  .home-section{
-    background: transparent url("../../assets/homeBackground.jpg") 100% 116% no-repeat
-    padding-box; 
+  .home-section {
+    background: transparent url("../../assets/homeBackground.jpg") 100% 116%
+      no-repeat padding-box;
   }
-  .demo-buttonApp{
+  .demo-buttonApp {
     top: 187px;
   }
 }
-@media only screen and (min-width: 1440px) {
+@media  screen and (min-width: 1440px) and (max-width:2549px) {
   
   
   .home-section{
     background: transparent url("../../assets/homeBackground.jpg") 100% 116% no-repeat
     padding-box; 
+  }
+  .cardWrapper{
+    padding: 57px 43px;
   }
 }
 
@@ -603,14 +618,14 @@ body::-webkit-scrollbar-thumb {
   .homeText {
     width: 25%;
   }
-  
-.home-section{
-  background: transparent url("../../assets/homeBackground.jpg") 100% 89%;
-  height: 1077px;
-}
-.cardProperty{
-  margin-top: 11%
-}
+
+  .home-section {
+    background: transparent url("../../assets/homeBackground.jpg") 100% 89%;
+    height: 1077px;
+  }
+  .cardProperty {
+    margin-top: 11%;
+  }
   .card-container {
     /* margin-top: 2%; */
     margin-left: 27%;
@@ -618,11 +633,64 @@ body::-webkit-scrollbar-thumb {
   .card-image {
     left: 25%;
   }
-  .backgroundCurve{
+  .backgroundCurve {
     margin-top: -7%;
   }
-  .pricing-cards{
-    margin-top: -7%
+  .pricing-cards {
+    margin-top: -7%;
   }
-  
+}
+@media only screen and (min-width: 768px) and (max-width: 1024px) {
+  .homeText {
+    width: 100%;
+    top: 24%;
+  }
+  .cardDarktext {
+    font-size: 21px;
+    inline-size: 200px;
+  }
+  .cardView {
+    width: 30%;
+    height: 170px;
+  }
+  .demo-buttonFeature {
+    height: 38px;
+    width: 14%;
+    left: 37%;
+    top: 58%;
+  }
+  .backgroundCurve {
+    margin-top: -33%;
+  }
+
+  .flip-card {
+    height: 185px;
+    img {
+      width: 40%;
+    }
+    h3 {
+      font-size: 18px;
+    }
+    p {
+      font-size: 23px;
+    }
+  }
+  .card-container {
+    margin-left: 40%;
+  }
+  .card-image img {
+    width: 271px;
+    height: 272px;
+  }
+  .card-image {
+    margin-top: 7%;
+    left: 5%;
+    position: absolute;
+  }
+  .pricing-cards {
+    margin-top: -22%;
+  }
+  .complexColor {
+    padding: 10px;
+  }
 }

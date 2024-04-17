@@ -6,8 +6,8 @@ import logging
 import boto3
 from backend.core.generator import AbstractGenrator
 from backend.core.mixin_text_connection import MixinTestConnection
+from backend.core.handler import handle_gracefully
 from langchain_community.chat_models import BedrockChat
-import botocore.exceptions
 
 logging.basicConfig(level=logging.INFO)
 
@@ -40,7 +40,7 @@ class DzBedrockChat(AbstractGenrator,MixinTestConnection,BedrockChat):
 
     """
 
-    def __init__(self:DzBedrockChat,config: dict,*args,**kwargs) -> None:
+    def __init__(self:DzBedrockChat,config: dict) -> None:
 
         try:
             platform_name:str = str(config["PLATFORM"])
@@ -66,11 +66,10 @@ class DzBedrockChat(AbstractGenrator,MixinTestConnection,BedrockChat):
             model_kwargs = {"temperature":temperature,"max_tokens":max_tokens}
             super().__init__(model_id=model_id,client=bedrock_client,\
                 model_kwargs=model_kwargs)
-        except KeyError as e:
-            logging.error(f"Missing configuration key: {str(e)}")
-        except botocore.exceptions.InvalidRegionError as e:
-        # Handle invalid region error
-            raise ValueError(f"Invalid region provided in the configuration: {e}")
+
+        except Exception as e:
+            logging.exception("Exception in DzBedrockChat:")
+            handle_gracefully(e)
 
     def generate_response(self:DzBedrockChat, input_text:str) -> str:
         """Generate a response for the input text using the Bedrock Chat model.
@@ -87,8 +86,9 @@ class DzBedrockChat(AbstractGenrator,MixinTestConnection,BedrockChat):
         try:
             return self.invoke(input_text).content
         except Exception as e:
-            logging.error(f"Error generating response: {str(e)}")
-            raise
+            logging.exception("Error in generating response of DzBedrockChat:")
+            handle_gracefully(e)
+            return False
 
     def test_connection(self:DzBedrockChat) -> bool:
         """Test the connection to the Bedrock Chat model.
@@ -101,5 +101,6 @@ class DzBedrockChat(AbstractGenrator,MixinTestConnection,BedrockChat):
         try:
             return bool(self.invoke("What is aws?"))
         except Exception as e:
-            logging.error(f"Connection test failed: {str(e)}")
+            logging.exception("Exception in test_connection to DzBedrockChat:")
+            handle_gracefully(e)
             return False

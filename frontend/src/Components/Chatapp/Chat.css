@@ -133,9 +133,8 @@
 }
 .sidebar {
   width: 20%;
-  /* background-color: #252424; */
   padding: 16px;
-  /* border-right: 1px solid #ccc; */
+  position: relative;
   border-radius: 6px;
   display: flex;
   flex-direction: column;
@@ -143,12 +142,16 @@
   margin-bottom: 50px;
   margin-left: 70px;
   overflow-y: hidden;
-  /* background: rgba(251, 248, 248, 0.3); */
   border: 1px solid var(--unnamed-color-777c83);
-  /* background: #FFFFFF 0% 0% no-repeat padding-box; */
   border: 1px solid #abb2ba;
-  
-  /* opacity: 0.3; */
+}
+
+.sidebar-open {
+  left: 0; /* Sidebar position when open */
+}
+
+.sidebar-closed {
+  left: -400px; /* Sidebar position when closed (off-screen) */
 }
 .sidebar:hover {
   overflow-y: auto;
@@ -260,20 +263,99 @@
   margin-right: 5px;
 }
 
-.bottom-left-imagee {
+.bottom-left-logo {
   width: 70px;
   height: 16px;
   opacity: 1;
   margin-top: 3px;
 }
 
-.header-text {
+/* .header-text {
   display: flex;
   justify-content: flex-start;
   align-items: center;
   width: 50%;
   margin-top: -30px;
+} */
+
+.header-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  width: 50%;
+  margin-top: -30px;
+  margin-left: 58px;
 }
+
+.row-one, 
+.row-two,
+.row-three {
+  display: flex;
+  justify-content: flex-start;  
+  width: 100%;
+  flex-wrap: nowrap; /* Prevents flex items from wrapping onto new lines */
+  margin-bottom: 10px;
+}
+
+.regulator-pair {
+  display: flex;
+  align-items: center;
+  width: 200px; /* Adjust this value as needed */
+  margin-right: 140px; /* Adjust margin as needed */
+}
+
+.circulars-pair {
+  display: flex;
+  align-items: center;
+  width: 250px; /* Adjust this value as needed */
+  margin-right: 248px; /* Adjust margin as needed */
+}
+
+.master-pair {
+  display: flex;
+  align-items: center;
+  width: 180px; /* Adjust this value as needed */
+  margin-right: 100px; /* Adjust margin as needed */
+}
+
+.master-directions-pair {
+  display: flex;
+  align-items: center;
+  width: 240px; /* Adjust this value as needed */
+  margin-right: 33px; /* Adjust margin as needed */
+}
+
+.latest-circular-pair {
+  display: flex;
+  align-items: center;
+  width: 300px; /* Adjust this value as needed */
+  margin-right: 122px; /* Adjust margin as needed */
+}
+
+.latest-circular-date-pair {
+  display: flex;
+  align-items: center;
+  width: 350px; /* Adjust this value as needed */
+  margin-right: 160px; /* Adjust margin as needed */
+}
+.circular-number-pair{
+  display: flex;
+  align-items: center;
+  width: 350px; /* Adjust this value as needed */
+  margin-right: 160px; /* Adjust margin as needed */
+}
+.key,
+.value {
+  font-weight: 600;
+  margin-right: 10px; 
+  white-space: nowrap; /* Prevents these elements from line breaking */
+}
+
+.value {
+  font-weight: normal;
+}
+
 .ask-question-text {
   text-align: left;
   color: #0c111b;
@@ -315,7 +397,48 @@
 .button-card p {
   margin: 0;
 } */
-.button-container {
+.button-containerr {
+  display: flex;
+  /* flex-wrap: wrap; */
+}
+.button-containeri{
+  display: flex;
+  flex-wrap: wrap;
+}
+.button-card {
+  flex: 0 0 calc(23.33% - 4px);
+  margin-right: 10px;
+  margin-bottom: 10px;
+  /* border: 1px solid #ccc; */
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.button-card-content {
+  padding: 10px;
+  background-color: #d6e2eb;
+}
+
+.button-card button {
+  background-color: #4fc2c9;
+  border: none;
+  color: white;
+  padding: 8px 16px;
+  border-radius: 5px;
+  cursor: pointer;
+  display: block;
+  margin-bottom: 10px;
+}
+
+.button-card button:hover {
+  background-color: #ddd;
+}
+
+.button-card p {
+  margin: 0;
+}
+
+/* .button-container {
   display: flex;
   flex-wrap: wrap;
 }
@@ -324,7 +447,6 @@
   flex: 0 0 calc(33.33% - 10px);
   margin-right: 10px;
   margin-bottom: 10px;
-  /* border: 1px solid #ccc; */
   border-radius: 5px;
   overflow: hidden;
   width: 50%;
@@ -355,7 +477,7 @@
 
 .button-card p {
   margin: 0;
-}
+} */
 
 .loader-container {
   /* position: absolute; */
@@ -369,15 +491,38 @@
   align-items: center;
 }
 
+.saving {
+  filter: blur(5px);
+  pointer-events: none; 
+}
+.loader-containerr{
+  align-items: center;
+    display: flex;
+    height: 100%;
+    position: absolute;
+    justify-content: center;
+    left: 0;
+    top: 0;
+    filter: none !important;
+    width: 100%;
+    z-index: 1;
+}
+.loaderr {
+  border: 5px solid #f3f3f3;
+  border-top: 5px solid #121314;
+  border-radius: 50%;
+  width: 70px;
+  height: 70px;
+  animation: spin 2s linear infinite;
+}
 .loader {
   border: 5px solid #f3f3f3;
-  border-top: 5px solid #3498db;
+  border-top: 5px solid #438ed8;
   border-radius: 50%;
   width: 50px;
   height: 50px;
   animation: spin 2s linear infinite;
 }
-
 @keyframes spin {
   0% { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
@@ -426,9 +571,47 @@
   border: none;
   cursor: pointer;
 }
+/* Styles for hamburger menu button */
+.hamburger-buttonn {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  background-color: transparent;
+  border: none;
+  cursor: pointer;
+}
 
+.hamburger-iconn {
+  width: 30px;
+  height: 2px;
+  background-color: #0b0a0a; 
+  margin: 6px 0;
+  transition: 0.4s;
+}
+
+/* Styles for the 'open' state of the hamburger menu button */
+/* .hamburger-buttonn.open .hamburger-iconn:nth-child(1) {
+  transform: translateY(8px) rotate(45deg);
+}
+
+.hamburger-buttonn.open .hamburger-iconn:nth-child(2) {
+  opacity: 0;
+}
+
+.hamburger-buttonn.open .hamburger-iconn:nth-child(3) {
+  transform: translateY(-8px) rotate(-45deg);
+} */
+
+/* .hamburger-buttonn {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  background-color: transparent;
+  border: none;
+  cursor: pointer;
+} */
 .divider {
-  margin-top: 20px;
+  margin-top: 10px;
   margin-left: 20px;
   margin-right: 10px;
   width: 95%;
@@ -514,6 +697,7 @@
   width: 100%;
   display: flex;
   flex-direction: column;
+  transition: width 0.3s ease;
   /* background-color: #3b3939; */
   color: #fff;
   border: 1px solid #777c83;
@@ -529,7 +713,81 @@
 
   /* opacity: 0.3; */
 }
+/* The Modal */
+.modal {
+  display: none; /* Hidden by default */
+  position: fixed; /* Stay in place */
+  z-index: 1; /* Sit on top */
+  left: 0;
+  top: 0;
+  width: 100%; /* Full width */
+  height: 100%; /* Full height */
+  overflow: auto; /* Enable scroll if needed */
+  background-color: rgba(0, 0, 0, 0.4); /* Black w/ opacity */
+}
 
+/* Modal Content/Box */
+.modal-content {
+  background-color: #fefefe;
+  margin: 15% auto; /* 15% from the top and centered */
+  padding: 20px;
+  border: 1px solid #888;
+  width: 80%; /* Could be more or less, depending on screen size */
+}
+
+/* Close Button */
+.close {
+  color: #aaa;
+  float: right;
+  font-size: 28px;
+  font-weight: bold;
+}
+
+.close:hover,
+.close:focus {
+  color: black;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.chat-content.sidebar-closed {
+  width: calc(130% - 50px); 
+  margin-left: 10%;
+  margin-right: -13%;
+}
+/* @media screen and (max-width: 768px) {
+  .chat-content.sidebar-closed {
+    width: calc(130% - 50px);
+    margin-left: 20%;
+    margin-right: -40%; 
+  }
+} */
+
+@media screen and (min-width: 749px) and (max-width: 1600px) {
+  .chat-content.sidebar-closed {
+    width: calc(130% - 50px); 
+    margin-left: 20%;
+    margin-right: -22%; 
+  }
+  .chat-content{
+    width:70%;
+  }
+  .regulator-pair {
+    margin-right: 43px;
+}
+.circulars-pair {
+  margin-right: 79px;
+} 
+.latest-circular-pair {
+  margin-right: 72px;
+}
+.master-directions-pair {
+  margin-right: 12px;
+}
+.latest-circular-pair {
+  margin-right: 80px;
+}
+} 
 .chat-messages {
   flex-grow: 1;
   margin-top: 10px;
@@ -770,13 +1028,53 @@
   height: 40px;
   margin-left: 8px;
 } */
+.bot-response {
+  margin-top: 20px;
+}
+
+
+.headClasss {
+  bottom: 10px;
+    color: gray;
+    font-size: 25px;
+    font-weight: 600;
+    position: relative;
+}
+
+.circular-metadata {
+  margin-bottom: 20px; 
+}
+
+.metadata-part {
+  font-size: 20px; 
+  /* margin-bottom: 10px;  */
+}
+
+.button-containerr {
+  margin-top: 20px;
+}
+
+.action-button {
+  background-color: #4fc2c9; 
+  color: #fff; 
+  border: none;
+  border-radius: 5px;
+  padding: 10px 20px;
+  margin-right: 10px; 
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.action-button:hover {
+  background-color: #518083; 
+}
 
 .suggestions-container {
   position: absolute;
   left: 30px;
   bottom: 70px;
   width: 90%;
-  max-height: 100%;
+  max-height: 50%;
   overflow-y: auto;
   /* border: 1px solid #ccc; */
   border-radius: 4px;
@@ -825,6 +1123,64 @@
 .chat-placeholder:not(.visible) {
   display: none;
 }
+.containerr {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.box {
+  /* flex-basis: calc(33.33% - 40px);  */
+  width: 70%;
+  margin: 20px;
+  padding: 20px;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
+  /* background-color: #f9f9f9; */
+  box-sizing: border-box; /* Include padding and border in the box size */
+}
+.box h2 {
+  color: #333;
+  font-size: 1.5rem;
+  margin-bottom: 10px;
+}
+
+.box p {
+  color: #666;
+  font-size: 1rem;
+  margin-bottom: 10px;
+}
+
+.box code {
+  background-color: #f0f0f0;
+  padding: 3px 6px;
+  border-radius: 3px;
+}
+
+.box ul {
+  margin-top: 10px;
+  padding-left: 20px;
+}
+
+.box ul li {
+  color: #666;
+  font-size: 1rem;
+  margin-bottom: 5px;
+}
+
+@media screen and (max-width: 767px) {
+  .box {
+    flex-basis: calc(50% - 40px); 
+  }
+}
+
+@media screen and (max-width: 479px) {
+  .box {
+    flex-basis: calc(100% - 40px); /* Set the width of each box to 100% minus the margins */
+  }
+}
+
 .input-box {
   flex-grow: 1;
   padding: 8px;
@@ -1115,7 +1471,7 @@
   color: white;
 } */
 .light-mode .divider {
-  margin-top: 20px;
+  margin-top: 10px;
   margin-left: 20px;
   margin-right: 10px;
   width: 95%;
@@ -1401,6 +1757,38 @@ td {
     cursor: pointer;
     font-size: 10px;
   }
+  /* Styles for hamburger menu button */
+  .hamburger-buttonn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  padding: 0;
+  width: 30px; /* Adjust width as needed */
+  height: 20px; /* Adjust height as needed */
+}
+
+.hamburger-iconn {
+  background-color: #000; /* Color of the hamburger lines */
+  height: 3px; /* Thickness of the hamburger lines */
+  width: 100%; /* Width of each line */
+}
+
+/* Styles for the 'open' state of the hamburger menu button */
+.hamburger-buttonn.open .hamburger-iconn:nth-child(1) {
+  transform: translateY(8px) rotate(45deg);
+}
+
+.hamburger-buttonn.open .hamburger-iconn:nth-child(2) {
+  opacity: 0;
+}
+
+.hamburger-buttonn.open .hamburger-iconn:nth-child(3) {
+  transform: translateY(-8px) rotate(-45deg);
+}
+
   .hamburger-button {
     position: fixed;
     top: 14px;
@@ -1626,4 +2014,112 @@ td {
   overflow-wrap: anywhere !important;
   line-height: 1;
   font-size: 13px;
+}
+
+.message-container {
+  position: fixed;
+  top: 19px; /* Adjust top position as needed */
+  right: 80px; /* Adjust right position as needed */
+  width: 300px; /* Adjust width as needed */
+  height: 30px; /* Adjust height as needed */
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* border: 1px solid #ccc; */
+}
+
+.welcome-message-container {
+  font-size: 16px;
+  white-space: nowrap;
+  animation: marquee 10s linear infinite;
+}
+
+
+@keyframes marquee {
+  0% { transform: translateX(100%); }
+  100% { transform: translateX(-100%); }
+}
+
+.form-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* margin: auto;  */
+  padding: 20px;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  margin-top:-9px;
+  width: 90%;
+  border-collapse: collapse;
+  max-width: 800px;
+  margin-left: 48px;
+}
+
+
+.form-action {
+  flex: 1;
+  margin-right: 10px;
+  width:80%;
+  height: auto;
+}
+
+.form-comment {
+  flex: 1;
+  margin-right: 10px; 
+  width:80%;
+  height: auto;
+}
+
+label {
+  display: block;
+  margin-bottom: 5px;
+  margin-top: 7px;
+}
+
+select,
+textarea {
+  width: calc(100% - 8px) !important; 
+  padding: 8px !important;
+  border: 1px solid #ccc !important;
+  border-radius: 5px o !important;
+  font-size: 14px !important;
+  margin-bottom: 13px !important;
+}
+
+textarea {
+  resize: vertical; 
+}
+
+textarea:focus {
+  border-width: 2px !important; 
+  border-color: black !important; /* Change the border color to black upon focus */
+}
+
+
+.form-submit-button {
+  margin: 20px auto; /* Center the button horizontally */
+  background-color:#4fc2c9;
+  color: #fff;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 5px;
+  font-size: 16px;
+  cursor: pointer;
+  width: 80%;
+}
+
+.submit-button:hover {
+  background-color: #4fc2c9;
+}
+
+.form-submit-button:hover {
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); /* Add a slight shadow on hover */
+}
+
+
+.comment-btn {
+  width: 30px;
+  height: 30px;
+  cursor: pointer;
 }

@@ -5,48 +5,60 @@ from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text
 
 
 class DzTextDB(ABC):
-    class DocText(SQLModel, table = True):
-        id: str = Field(default = None, primary_key= True)
+    class DocText(SQLModel, table=True):
+        id: str = Field(default=None, primary_key=True)
         text: str
         __table_args__ = {"extend_existing": True}
 
-    class DocRelation(SQLModel, table = True):
-        id:str = Field(default = None, primary_key = True)
-        parent_id:str
+    class DocRelation(SQLModel, table=True):
+        id: str = Field(default=None, primary_key=True)
+        parent_id: str
         __table_args__ = {"extend_existing": True}
 
-    class DocMeta(SQLModel, table = True):
-        id: str = Field(default= None, primary_key= True)
+    class DocMeta(SQLModel, table=True):
+        id: str = Field(default=None, primary_key=True)
         meta: Dict = Field(default={}, sa_column=Column("meta", JSON))
+        __table_args__ = {"extend_existing": True}
+
+    class DocData(SQLModel, table=True):
+        id: Optional[int] = Field(default=None, primary_key=True)
+        content: bytes  # Store PDF as binary data
         __table_args__ = {"extend_existing": True}
 
     @abstractmethod
-    def execute_query() -> NoReturn:
+    def execute_query(
+        self,
+        query: Optional[str] = None,
+    ) -> NoReturn:
         raise NotImplementedError
 
 
-
-class CompliDataBase:
+class CompliDataBase(DzTextDB):
     # SQL Model classes
-    class DocText(SQLModel, table = True):
-        id: str = Field(default = None, primary_key= True)
+    class DocText(SQLModel, table=True):
+        id: str = Field(default=None, primary_key=True)
         text: str
         __table_args__ = {"extend_existing": True}
 
-    class DocRelation(SQLModel, table = True):
-        id:str = Field(default = None, primary_key = True)
-        parent_id:str
+    class DocRelation(SQLModel, table=True):
+        id: str = Field(default=None, primary_key=True)
+        parent_id: str
         __table_args__ = {"extend_existing": True}
 
-    class DocMeta(SQLModel, table = True):
-        id: str = Field(default= None, primary_key= True)
+    class DocMeta(SQLModel, table=True):
+        id: str = Field(default=None, primary_key=True)
         meta: Dict = Field(default={}, sa_column=Column("meta", JSON))
         __table_args__ = {"extend_existing": True}
 
+    class DocData(SQLModel, table=True):
+        id: Optional[int] = Field(default=None, primary_key=True)
+        content: bytes  # Store PDF as binary data
+        __table_args__ = {"extend_existing": True}
+
     def __init__(
-            self,
-            database_link: Optional[str] = None,
-            ) -> None:
+        self,
+        database_link: Optional[str] = None,
+    ) -> None:
 
         self.database_link = database_link
 
@@ -56,11 +68,43 @@ class CompliDataBase:
         # Create all the tables that we have defined in the database
         SQLModel.metadata.create_all(self.engine)
 
+    def check_health(self):
+        # Get the ids of docs from doctext
+        doc_ids_query = (
+            "SELECT d.id FROM docmeta d WHERE d.meta ->> 'doc_type' = 'document' "
+        )
+        doc_ids_data_query = "SELECT d.id FROM docdata d"
+        ids = self.execute_query(doc_ids_query)
+        ids_data = self.execute_query(doc_ids_data_query)
+        ids = [i["id"] for i in ids]
+        ids_data = [str(i["id"]) for i in ids_data]
+
+        # Get unique ids
+        set_ids = set(ids)
+        set_ids_data = set(ids_data)
+        # Elements there in docmeta but not in docdata
+        ids_to_ingest = set_ids - set_ids_data
+        # Elements there in docdata but not in docmeat
+        ids_to_process = set_ids_data - set_ids
+
+        return list(ids_to_ingest), list(ids_to_process)
+
+    def ingest_file(
+        self,
+        id: str,
+        file_binary_content: bytes,
+    ) -> None:
+
+        with Session(self.engine) as session:
+            pdf_document = self.DocData(id=id, content=file_binary_content)
+            session.add(pdf_document)
+            session.commit()
+
     def execute_query(
-            self,
-            query: Optional[str] = None,
-            ):
-       with Session(self.engine) as session:
+        self,
+        query: Optional[str] = None,
+    ):
+        with Session(self.engine) as session:
             result = session.exec(text(query))
             responses = result.fetchall()
             lis = []
@@ -76,23 +120,57 @@ class CompliDataBase:
     def get_metadata(
         self,
         id: Optional[str] = None,
-        ) -> Dict[str, str]:
+    ) -> Dict[str, str]:
         query = f"""SELECT id, meta FROM docmeta WHERE id = '{id}'"""
-        res = self.execute_query(query = query)
+        res = self.execute_query(query=query)
         return res[0]
+
+    def update_metadata(
+        self,
+        id: str,
+        updates: Dict[str, str],
+    ) -> None:
+        with Session(self.engine) as session:
+            statement = text(f"SELECT * FROM docmeta d WHERE d.id = '{id}'")
+            delete_statement = text(f"DELETE FROM docmeta d WHERE d.id = '{id}'")
+
+            # Get the doc that is to be modified
+            results = session.exec(statement)
+            try:
+                doc = results.one()
+            except Exception:
+                return
+
+            # Extract contents from original doc
+            id = str(doc[0])
+            meta_data = dict(doc[1])
+            meta_data.update(updates)
+
+            # Create a modified doc
+            modified_doc = self.DocMeta(id=id, meta=meta_data)
+
+            # Delete the original doc
+            session.exec(delete_statement)
+
+            # Add the modified doc
+            session.add(modified_doc)
+
+            # Commit the changes
+            session.commit()
 
     def get_text(
         self,
         id: Optional[str] = None,
-        ) -> Dict[str, str]:
+    ) -> Dict[str, str]:
         query = f"""SELECT id, text FROM doctext WHERE id = '{id}'"""
-        res = self.execute_query(query = query)
+        res = self.execute_query(query=query)
         return res[0]
 
     def get_parent(
         self,
         id: Optional[str] = None,
-        ) -> Dict[str, str]:
+    ) -> Dict[str, str]:
         query = f"""SELECT id, parent_id FROM docrelation WHERE id = '{id}'"""
-        res = self.execute_query(query = query)
+        res = self.execute_query(query=query)
+        # print(res, "SQL query", flush=True)
         return res[0]

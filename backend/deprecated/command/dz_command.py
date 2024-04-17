@@ -1,14 +1,4 @@
 import importlib
-from backend.command.search import Search
-from backend.command.compliance import Compliance
-from backend.command.help import Help
-from backend.command.changes import Changes
-from backend.command.chat import Chat
-from backend.command.checklist import Checklist
-from backend.command.new import New
-from backend.command.action import Action
-from backend.command.references import References
-from backend.command.info import Info
 
 class DZCommandHandler():
     """

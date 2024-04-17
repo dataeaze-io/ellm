@@ -59,6 +59,8 @@ dependencies:
     - opensearch-py
     - google-cloud-storage
     - google-cloud-aiplatform 
+    - pypdf
+    - beautifulsoup4
 
 
 prefix: /home/atharvainamdar/mambaforge/envs/bot
