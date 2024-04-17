@@ -1,5 +1,4 @@
 import os
-from wsgiref.simple_server import make_server
 from wsgiref.util import FileWrapper
 from urllib.parse import unquote
 

@@ -6,27 +6,22 @@ import time
 import json
 # import torch
 import shutil
-import csv
 # import pathlib
 # import rich
 import uuid
 import fitz
 from tabulate import tabulate
-import requests
 import platform 
 from amazon_metadata import get_metadata_list
-import importlib
 
 from rich import print
 from flask import Flask, redirect, url_for, session, jsonify, request
 from flask_session import Session
-from sqlalchemy.orm import sessionmaker
 from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy import Column, Integer, String, create_engine, Index
+from sqlalchemy import Column, Integer, String, Index
 from sqlalchemy.dialects.postgresql import JSONB
 
 # Neo4J import
-from neo4j import GraphDatabase
 
 # Local imports
 import config as cfg
