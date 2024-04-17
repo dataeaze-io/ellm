@@ -3,13 +3,12 @@ import os
 import uuid
 
 import fitz
-from flask import jsonify, request
-
 from backend.core.command import DZCommand
+from flask import jsonify, request
 
 
 class Question(DZCommand):
-    """Represents a search command class.
+    """Represents a question command class.
 
     This class inherits from DZCommand and provides functionality to search for relevant documents and retrieve citations.
 
@@ -46,15 +45,21 @@ class Question(DZCommand):
             kwargs["user_input"] = request.json["user_input"]
         try:
             # question = kwargs["user_input"]
-            question = "".join(kwargs["user_input"][1:])
+            if kwargs["user_input"][0] == "/":
+                question = "".join(kwargs["user_input"][1:])
+            else:
+                question = "".join(kwargs["user_input"])
             session = kwargs["session"]
             rag = kwargs["rag"]
             cfg = kwargs["cfg"]
             meter = kwargs["meter"]
             text_db = kwargs["text_db"]
-            print("in question mode user input:", kwargs["user_input"], flush=True)
             # if kwargs["user_input"][0] == "search" and not question:
-            if kwargs["user_input"] == "/question":
+            if kwargs["user_input"].lower() == "/question":
+                if "chunks" in session:
+                    del session["chunks"]
+                if "matrix" in session:
+                    del session["matrix"]
                 session["mode"] = "question"
                 return jsonify(
                     {
@@ -65,6 +70,10 @@ class Question(DZCommand):
                     },
                 )
             elif question:
+                if "chunks" in session:
+                    del session["chunks"]
+                if "test" in session:
+                    del session["test"]
                 session["mode"] = "question"
                 session["history"] = []
 
@@ -73,19 +82,23 @@ class Question(DZCommand):
                 question=question,
                 RETRIEVE_NO_CHUNKS=retrieve_no_chunks,
             )
-            print(docs, "DOCS", flush=True)
             username = session.get("profile", {}).get("email")
             meter(question, response, username)
             session["history"] = [(question, response)]
 
             citation = self.get_citation(docs, cfg=cfg, text_db=text_db)
-            print(citation, "CITATION", flush=True)
             # print(session["history"], flush=True)
             return self.response_jsonify(
-                [response, citation[1], citation[2], citation[3], citation[4]],
+                [
+                    response,
+                    citation[1],
+                    citation[2],
+                    citation[3],
+                    citation[4],
+                    citation[5],
+                ],
             )
-        except KeyError as e:
-            print(e, "KeyError", flush=True)
+        except KeyError:
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
@@ -94,8 +107,7 @@ class Question(DZCommand):
                     },
                 },
             )
-        except Exception as e:
-            print(e, "Exception", flush=True)
+        except Exception:
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
@@ -127,6 +139,7 @@ class Question(DZCommand):
                         "pdf_name": assistant_response[4],
                         "page_num": assistant_response[3],
                         "distance": assistant_response[1],
+                        "doc_id": assistant_response[5],
                     },
                 },
             )
@@ -155,37 +168,26 @@ class Question(DZCommand):
         """
         pdf_folder_path = cfg["DATA"]["RBI_PDFS_PATH"]
         try:
-            print("Docs", docs, flush=True)
             chunk_ids = [i[0].metadata["id"] for i in docs]
-            print(chunk_ids, flush=True)
             page_ids = [text_db.get_parent(id=i)["parent_id"] for i in chunk_ids]
-            print(page_ids, "Page", flush=True)
             doc_ids = [text_db.get_parent(i)["parent_id"] for i in page_ids]
-            print("doc ids", doc_ids, flush= True)
             pdf_paths = [
                 os.path.join(pdf_folder_path, str(i) + ".pdf") for i in doc_ids
             ]
-            print(pdf_paths, "pdf_paths", flush=True)
-            # print(f"pdf paths are {pdf_paths}")
             chunk_meta = [text_db.get_metadata(i) for i in chunk_ids]
             page_meta = [text_db.get_metadata(i) for i in page_ids]
             try:
                 doc_meta = [text_db.get_metadata(i) for i in doc_ids]
-                print(doc_meta, "doc_meta", flush=True)
             except Exception:
                 doc_meta = []
             page_nums = [i["meta"].get("page", "") for i in page_meta]
             save_paths = [
                 os.path.join("/tmp", str(uuid.uuid4()) + ".pdf") for i in doc_ids
             ]
-            print(f"save paths are {save_paths}")
             try:
                 text_instances = [
-                    eval(i["meta"].get("chunk_cors", "[]")) for i in chunk_meta
+                    eval(str(i["meta"].get("chunk_cors", "[]"))) for i in chunk_meta
                 ]
-                print(type(chunk_meta[0]["meta"].get("chunk_cors", "[]")), flush=True)
-                print(text_instances, "text_instances", flush=True)
-                print(f"Type of text instances: {type(text_instances)}")
                 for ind in range(len(pdf_paths)):
                     self.highlight_chunk(
                         pdf_path=pdf_paths[ind],
@@ -213,12 +215,11 @@ class Question(DZCommand):
                 f"https://complieaze.ai:8000/tmp/{i}#page={j}"
                 for i, j in zip(file_names, page_nums)
             ]
-            print(f"show paths are {show_path[0]}", flush=True)
+            # show_path = [f"https://complieaze.ai/pdf/{id}" for id in doc_ids]
             context = ""
-            return (context, date, show_path, page_nums, doc_names)
-        except Exception as e:
-            print(e, "Error")
-            return ("", [], [], [], [])
+            return (context, date, show_path, page_nums, doc_names, doc_ids)
+        except Exception:
+            return ("", [], [], [], [], [])
 
     def highlight_chunk(self, pdf_path, save_path, page_number, text_instances):
         """Highlights the relevant text chunk in the PDF document.
@@ -242,49 +243,6 @@ class Question(DZCommand):
             doc.save(save_path, garbage=4, deflate=True, clean=True)
         return doc
 
-    # def search(self):
-    #     """
-    #     Executes the search command.
-
-    #     Retrieves user input, session data, and configuration settings.
-    #     Performs a search based on the user input using the RAG model.
-    #     Retrieves citation information for the search results and formats the response.
-
-    #     Args:
-    #         **kwargs (dict): Keyword arguments containing user input, session data, RAG model, and configuration settings.
-
-    #     Returns:
-    #         JSON response: A JSON formatted response containing search results and citation information.
-    #     """
-    #     try:
-    #         request_content = request.json
-    #         question = request_content['query']
-    #         regulator = request_content['regulator']
-
-    #         cfg = self.cfg
-    #         text_db = self.text_db
-    #         docs, response = self.rag.search_response(question=question,RETRIEVE_NO_CHUNKS = 4)
-    #         citation = self.get_citation(docs, cfg = cfg, text_db = text_db)
-    #         assistant_response= {"query": question, "regulator": regulator, "answer" : response, "citations": [i['meta'] for i in citation]}
-    #         return(jsonify(assistant_response))
-    #     except KeyError as e:
-    #         assistant_response= {"query": question, "regulator": regulator, "answer" : "sorry", "citations": "sorry"}
-    #         return(jsonify(assistant_response))
-    #     except Exception as e:
-    #         assistant_response= {"query": question, "regulator": regulator, "answer" : "sorry", "citations": "sorry"}
-    #         return(jsonify(assistant_response))
-
-    # def get_citation_api(self, docs,cfg, text_db):
-
-    #     try:
-    #         chunk_ids = [i[0].metadata['id'] for i in docs]
-    #         page_ids = [self.text_db.get_parent(id = i)['parent_id'] for i in chunk_ids]
-    #         doc_ids = [self.text_db.get_parent(i)['parent_id'] for i in page_ids]
-    #         doc_meta = [self.text_db.get_metadata(i) for i in doc_ids]
-    #         return doc_meta
-    #     except Exception as e:
-    #         print(f"4th exception in search command: {e}")
-    #         return ([])
 
     def __init__(self, rule, methods, *args, **kwargs) -> None:
         """Initializes a new instance of the Changes class.
@@ -301,7 +259,5 @@ class Question(DZCommand):
         None
 
         """
-        # self.cfg = cfg
-        # self.app = app
         super().__init__(*args, **kwargs)
         self.add_endpoint(rule=rule, methods=methods, view_func=self.run, **kwargs)
