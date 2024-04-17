@@ -1,11 +1,10 @@
 """Module for Chat command functionality."""
 
+import contextlib
 from typing import Mapping, Sequence
 
-from flask import jsonify
-
 from backend.core.command import DZCommand
-from flask import jsonify
+from flask import jsonify, request
 
 
 class Chat(DZCommand):
@@ -39,18 +38,14 @@ class Chat(DZCommand):
             KeyError: If required keys are missing in the kwargs dictionary.
 
         """
+        with contextlib.suppress(Exception):
+                kwargs["user_input"] = request.json["user_input"]
         try:
             session = kwargs["session"]
-            # print(dir(session), flush=True)
-            # print(session, flush=True)
-            # print(2, flush=True)
             # question = kwargs["user_input"]
             question = " ".join(kwargs["user_input"][1:])
-            # print(3, flush=True)
             rag = kwargs["rag"]
-            # print(4, flush=True)
-            # print(question, flush=True)
-            if kwargs["user_input"][0] == "chat" and not question:
+            if kwargs["user_input"].lower() == "/chat":
                 session["mode"] = "chat"
                 session["history"] = []
                 return jsonify({
@@ -62,24 +57,16 @@ class Chat(DZCommand):
                 session["mode"] = "chat"
                 session["history"] = []
 
-            # print(5, flush=True)
             meter=kwargs["meter"]
             cfg = kwargs["cfg"]
-            # print(6, flush=True)
             retrieve_no_chunks = cfg["VECTOR"]["RETRIEVE_NO_CHUNKS"]
-            # print(7, flush=True)
             if "history" not in session:
                 session["history"] = []
             assistant_response = rag.chat_response(question=question, history=session["history"], RETRIEVE_NO_CHUNKS=retrieve_no_chunks)
-            # print(8, flush=True)
             username= session.get("profile", {}).get("email")
-            # print(9, flush=True)
             meter(question, assistant_response, username)
-            # print(10, flush=True)
             session["history"].append((question, assistant_response))
-            # print(11, flush=True)
             # print('asdfgh ', session["history"], flush=True)
-            # print('asst_response ', assistant_response, flush=True)
             return jsonify({
                 "content_type":"DzTextUiComponent",
                 "content":{
@@ -89,15 +76,13 @@ class Chat(DZCommand):
             return jsonify({
                 "content_type":"DzTextUiComponent",
                 "content":{
-                        "asstresponse": "Sorry I am unable to \
-                            answer the question at this time",
+                        "asstresponse": "Sorry I am unable to answer the question at this time",
                         }})
         except Exception:
             return jsonify({
                 "content_type":"DzTextUiComponent",
                 "content":{
-                        "asstresponse": "Sorry I am unable to \
-                            answer the question at this time",
+                        "asstresponse": "Sorry I am unable to answer the question at this time",
                         }})
 
     def __init__(self: "Chat", *args: Sequence, **kwargs: Mapping) -> None:
