@@ -2,7 +2,6 @@ from app_platform.RAG.rag_handler import DZAbstractRAG
 from langchain.chains import ConversationalRetrievalChain
 from app_platform.retrieve.retrieve import DZAbstractRetrieve
 from app_platform.generate.generate import DZAbstractGenerate
-from utils.prompt import CHAT_TEMPLATE
 
 class DZLangchainChatRAG(DZAbstractRAG):
 

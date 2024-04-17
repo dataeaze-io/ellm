@@ -1,5 +1,4 @@
 import importlib
-from app_platform.retrieve.langchain_faiss_retrieve import DZLangchainFAISSRetrieve
 
 class DZRetrieveHandler():
     
