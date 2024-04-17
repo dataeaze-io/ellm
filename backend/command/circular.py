@@ -1,23 +1,15 @@
-"""Module for References command functionality."""
+"""Module for Circular command functionality."""
 
 import json
+from datetime import datetime
 from typing import Mapping, Optional, Sequence
 
-from flask import jsonify, request
-
+import numpy as np
 from backend.core.command import DZCommand
-
-import contextlib
-
-from backend.core.command import DZCommand
-from datetime import datetime 
-from backend.command.changes import Changes
-from backend.command.action import Action
-from backend.command.references import References
+from flask import jsonify
 
 
-
-class Circular(DZCommand,  ):
+class Circular(DZCommand):
     """Represent a references command class.
 
     This class inherits from DZCommand and provides
@@ -33,30 +25,76 @@ class Circular(DZCommand,  ):
 
     """
 
+    def convert_date_format(self, date_str):
+    # Parse the date string into a datetime object
+        if date_str is None:
+            return None
+        date_obj = datetime.strptime(date_str, "%d-%m-%Y")
+        # Format the datetime object into the desired format
+        return date_obj.strftime("%d-%-m-%Y")
+
     def run(self: "Circular", context_document: Optional[str] = None, context_date: Optional[str] = None,
             **kwargs: Mapping) -> jsonify:
         try:
-            text_db = kwargs['text_db']
-            print(context_document, flush=True)
-            user_input = kwargs.get('user_input', None)
+            kwargs["cfg"]
+            # pdf_folder_path = cfg["DATA"]["RBI_PDFS_PATH"]
+            text_db = kwargs["text_db"]
+            self.session = kwargs["session"]
+            # self.vector_db = kwargs['vector_db']
+            self.embedding_model = kwargs["embedding_model"]
+            user_input = kwargs.get("user_input", None)
             if user_input and len(user_input) > 1:
-                context_document = " ".join(kwargs["user_input"][1:])
-                context_document = context_document.replace(" ",'').strip()
-            print(context_document, flush=True)
-            metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{context_document}';""")
-            print(metadatas, flush=True)
-            circular_number = metadatas[0]['meta']['table_circular_number']
-            subject = metadatas[0]['meta']['subject']
-            date = metadatas[0]['meta']['date']
+                # context_document = " ".join(kwargs["user_input"][1:])
+                context_document = user_input[1]
+                if len(user_input) > 2:
+                    context_date = user_input[2].replace(".","-").replace("/","-")
+
+            context_document = context_document.replace(" ","").strip()
+            if context_date is None:
+                metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{context_document}';""")
+            else:
+                try:
+                    context_date = self.convert_date_format(context_date).replace("-",".")
+                except Exception:
+                        return jsonify(
+                        {
+                            "content_type": "DzTextUiComponent",
+                            "content": {
+                                "asstresponse": "Only pass a date with the circular number, do not pass anything else.",
+                            },
+                        },
+                    )
+                metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{context_document}' AND d.meta->>'date' = '{context_date}';""")
+            pdf_id = metadatas[0]["meta"]["id"]
+            self.build_vector_DB(circular_id=pdf_id, text_db=text_db)
+            # pdf_paths = [os.path.join(pdf_folder_path, str(metadatas[0]['meta']['id']) + ".pdf")]
+            # self.build_vector_DB(pdf_path=pdf_paths[0])
+            # save_paths = [os.path.join("/tmp", str(uuid.uuid4()) + ".pdf")]
+            # print(len(save_paths))
+            # for ind in range(len(pdf_paths)):
+            #     doc = fitz.open(pdf_paths[ind])
+            #     doc.save(save_paths[ind], garbage=4, deflate=True, clean=True)
+            # file_names = [os.path.basename(i) for i in save_paths]
+            # show_path = [
+            #     f"https://complieaze.ai:8000/tmp/{i}"
+            #     for i in file_names
+            # ]
+            # print('pdf_paths!!!!!!!',pdf_paths, flush=True)
+            # print(show_path, flush=True)
+            pdf_path = f"https://complieaze.ai/pdf/{pdf_id!s}"
+            circular_number = metadatas[0]["meta"]["table_circular_number"]
+            subject = metadatas[0]["meta"]["subject"]
+            date = metadatas[0]["meta"]["date"]
             try:
-                summary = metadatas[0]['meta']['summary']
+                summary = metadatas[0]["meta"]["summary"]
             except Exception:
-                summary = ''
+                summary = ""
             metadta_dic = {
-                    'name':circular_number,
-                    'date':date,
-                    'subject':subject,
-                    'summary':summary
+                    "name":circular_number,
+                    "date":date,
+                    "subject":subject,
+                    "summary":summary,
+                    "path": pdf_path,
                 }
             action_response = self.action.run(context_document, context_date,**kwargs)
             references_response = self.references.run(context_document, context_date, **kwargs)
@@ -70,6 +108,7 @@ class Circular(DZCommand,  ):
             action_response_json = json.loads(action_response_str)
             references_response_json = json.loads(references_response_str)
             changes_response_json = json.loads(changes_response_str)
+            # print("changes response", changes_response_json, flush=True)
             circular_response = {
                 "content":{
                 "circular_metadata":metadta_dic,
@@ -77,13 +116,11 @@ class Circular(DZCommand,  ):
                 "changes": changes_response_json,
                 "references": references_response_json,
                 },
-                "content_type": "DzCircularUiComponent"
+                "content_type": "DzCircularUiComponent",
             }
-            print(circular_response, flush=True)
             return jsonify(circular_response)
-        
-        except KeyError as k:
-            print(k, "Key error", flush=True)
+
+        except KeyError:
             return jsonify(
                     {
                         "content_type": "DzCircularUiComponent",
@@ -91,16 +128,34 @@ class Circular(DZCommand,  ):
                         },
                         )
 
-        except Exception as e:
-            print(e, "Exception", flush=True)
+        except Exception:
             return jsonify(
                     {
                         "content_type": "DzCircularUiComponent",
                         "content":{"asstresponse": "Circular not processed yet"},
                         },
                     )
-        
-        
+
+    def build_vector_DB(self: "Circular", circular_id, text_db) -> None:
+        chunk_query = f"""SELECT t.id, t.text FROM doctext t
+                        JOIN docmeta m
+                        ON t.id = m.id
+                        WHERE t.id LIKE '{circular_id}-%' AND m.meta ->> 'doc_type' = 'chunk'
+                        """
+        chunks = text_db.execute_query(chunk_query)
+        texts = [i["text"] for i in chunks][0:len(chunks)]
+        vecs = [self.embedding_model.get_embeddings(query=i) for i in texts]
+        array_shape = (len(texts), 1536)
+        my_array = np.zeros(array_shape)
+        for i in range(len(my_array)):
+            my_array[i] = np.array(vecs[i])
+        self.session["mode"] = "circularqa"
+        self.session["chunks"] = chunks
+        self.session["matrix"] =  my_array
+
+
+
+
     def __init__(self: "Circular", rule, methods, action, changes, references,
                  *args: Sequence, **kwargs: Mapping) -> None:
         """Initialize a new instance of the Changes class.
