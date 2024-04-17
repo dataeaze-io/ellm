@@ -1,7 +1,6 @@
 import contextlib
 import datetime
 import logging
-import os
 import sys
 
 import jwt
@@ -19,6 +18,7 @@ from backend.non_functional_block.usage_limit_controller.usage_limit_controller 
 from backend.non_functional_block.user_management.user_management import (
     DZUserManagement,
 )
+from backend.non_functional_block.browse.browse_wrapper import DZDocumentBrowse
 from dynaconf import Dynaconf
 from flask import Flask, jsonify, request, send_file, session
 from flask_session import Session
@@ -33,8 +33,8 @@ class DzComplieaze(DZApplication):
     def __init__(self: "DzComplieaze", import_name: str,
                  config_file: str,
                  secret_config_file : str,
-                static_folder: str = "frontend/build",
-                static_url_path: str ="/",
+                static_folder: str,
+                static_url_path: str,
                 **kwargs: dict) -> None:
         """Initialize the DZComplieazeApp.
 
@@ -59,21 +59,32 @@ class DzComplieaze(DZApplication):
                               static_folder=static_folder,
                               static_url_path=static_url_path,
                               **kwargs)
+        
         self.app = Flask(import_name,
                          static_folder = static_folder,
                          static_url_path=static_url_path)
         self.cfg = Dynaconf(settings_files=[config_file,secret_config_file])
-        if not validation(config=self.cfg):
+        
+        validation_status = validation(config=self.cfg)
+        if not validation_status:
+            
             logging.info("%s Configuration validation failed. Exiting...",
                          self.cfg["PLATFORM"])
+            logging.info(f"validation:{validation_status}")
+            self.register_validation()
+            
             sys.exit()
+            
         self.import_name = import_name
         self.config_file = config_file
         self.secret_config_file = secret_config_file
+        
         meter = DZLLMMeteringManager(cfg=self.cfg,
                                      app = self.app,
                                      session=session)
+        
         self.audit = DZLLMAuditManager(cfg=self.cfg)
+        
         self.user_management = DZUserManagement(cfg=self.cfg,
                                                  app=self.app,
                                                  session=session)
@@ -90,6 +101,9 @@ class DzComplieaze(DZApplication):
                                     (session=session,
                                      app=self.app,
                                      cfg=self.cfg))
+        self.browse_feature = DZDocumentBrowse(cfg=self.cfg,
+                                                 app=self.app,
+                                                 session=session)
         self.app_configuration()
 
         self.register_routes()
@@ -133,6 +147,13 @@ class DzComplieaze(DZApplication):
         # self.app.route("/chat")(self.chat_display)
         self.app.route("/update-session", methods=["POST"])(self.update_session)
         self.app.route("/generate_token", methods = ["POST"])(self.generate_token)
+
+    def register_validation(self: "DzComplieaze") -> None:
+        self.app.route("/validation", methods = ["GET","POST"])(self.validation)
+
+
+    def validation(self: "DzComplieaze"):
+        return jsonify(message= False)
 
     def chat_display(self: "DzComplieaze") -> None:
         """Render the chat display.
