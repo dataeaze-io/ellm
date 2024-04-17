@@ -8,7 +8,7 @@ import faiss
 import langchain
 from langchain.vectorstores import FAISS
 from langchain.text_splitter import RecursiveCharacterTextSplitter
-from langchain.document_loaders import PyPDFLoader, DirectoryLoader, TextLoader
+from langchain.document_loaders import PyPDFLoader, DirectoryLoader
 from langchain.embeddings import HuggingFaceEmbeddings
 from sentence_transformers import SentenceTransformer
 logging.getLogger().setLevel(logging.INFO)
@@ -111,7 +111,7 @@ def create_index(
     chunk_texts = [i.page_content for i in chunks]
   else:
     chunk_texts = chunks
-  if not save_path: raise Exception(f"Please provide a path to save the index eg. save_path = /content/path_to_index")
+  if not save_path: raise Exception("Please provide a path to save the index eg. save_path = /content/path_to_index")
   if not os.path.exists(save_path): os.makedirs(save_path)
   # Converting chunks to vectors
   logging.info("Creating chunk vectors")
@@ -140,7 +140,7 @@ def create_index(
     index_path = os.path.join(save_path, 'index.faiss')
     faiss.write_index(index, index_path)
     logging.info(f"Index saved at {index_path}")
-  else: logging.info(f"Index not saved")
+  else: logging.info("Index not saved")
 
   index_info = {
       'index_type' : index_type,
