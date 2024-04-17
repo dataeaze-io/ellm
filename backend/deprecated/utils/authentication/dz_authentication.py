@@ -1,5 +1,4 @@
 import importlib
-from backend.utils.authentication.google_auth import DzGoogleAuth
 
 
 class DZAuthentication:

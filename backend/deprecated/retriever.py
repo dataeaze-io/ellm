@@ -1,14 +1,8 @@
 import faiss
-import langchain
 import json
-import logging
 import os
 import pickle
 # import config as cfg
-from langchain.vectorstores import FAISS
-from langchain.text_splitter import RecursiveCharacterTextSplitter
-from langchain.document_loaders import PyPDFLoader, DirectoryLoader, TextLoader
-from langchain.embeddings import HuggingFaceEmbeddings
 from sentence_transformers import SentenceTransformer
 
 
