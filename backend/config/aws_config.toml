@@ -3,6 +3,7 @@ COMPLIEAZE_FRONTEND_STATIC_FOLDER = "../frontend/build"
 PLATFORM = 'AWS'
 
 REGULATOR = 'RBI'
+GRAPH_DB = "NEPTUNE"
 
 [AUTHENTICATION]
 AUTHORIZED_REDIRECT_URI = "https://complieaze.ai/chat"
@@ -52,7 +53,8 @@ RDBMS_NAME = 'postgresql'
 USERNAME = 'postgres'
 HOST = 'localhost'
 PORT = '5432'
-DATABASE_NAME = "rbi_text_db"
+DATABASE_NAME = "rbi_text_db_complete"
+ISG_DATABASE_NAME = "payments_db"
 
 [GENERATOR]
 MODEL_API = "BedrockChat"
@@ -60,7 +62,7 @@ MODEL_API = "BedrockChat"
 MODEL_ID = 'anthropic.claude-3-sonnet-20240229-v1:0'
 REGION_NAME = 'us-west-2'
 TEMPERATURE = 0.01
-MAX_TOKENS = 512
+MAX_TOKENS = 4056
 
 [EMBEDDING]
 MODEL_API = "BedrockEmbeddings"
@@ -71,16 +73,25 @@ REGION_NAME = 'us-west-2'
 VECTOR_STORE_API = "OpenSearchVectorSearch"
 REGION_NAME = 'us-west-2'
 RETRIEVE_NO_CHUNKS = 4
+# INDEX_NAME = 'payment_index'
 INDEX_NAME = 'rbi_index'
-OPENSEARCH_URL = 'https://3dg7u23s6x9z8y5ciu68.us-west-2.aoss.amazonaws.com'
+OPENSEARCH_URL = 'https://arkia4mxzswne2x9tbj5.us-west-2.aoss.amazonaws.com'
 BULK_SIZE = 2000
 ENGINE = 'faiss'
 
-[GRAPH]
+[NEPTUNE_GRAPH]
 GRAPH_DATABASE_API = "NeptuneDB"
 USERNAME = "username"
 SEBI_URL = "db-neptune-2-instance-1.ckhe5g8r9kbo.ap-south-1.neptune.amazonaws.com"
-RBI_URL = "db-neptune-1-instance-1.ckhe5g8r9kbo.ap-south-1.neptune.amazonaws.com"
+RBI_URL = "db-neptune-5-rbi.cluster-ckhe5g8r9kbo.ap-south-1.neptune.amazonaws.com"
+PORT = ":8182"
+
+[NEO4J_GRAPH]
+GRAPH_DATABASE_API = "NeptuneDB"
+USERNAME = "neo4j"
+SEBI_URL = "db-neptune-2-instance-1.ckhe5g8r9kbo.ap-south-1.neptune.amazonaws.com"
+RBI_URL = "39c77bb7.databases.neo4j.io"
+PORT = ""
 
 [TEMPLATES]
 CHAT_TEMPLATE = """Consider the context and chat history provided below to answer the question at the end.\n\nContext: {context}\n\nChat History: {chat_history}\n\nQuestion: {question}\nAnswer:"""
@@ -89,90 +100,131 @@ CHECKLIST_TEMPLATE = """Please create a checklist based on the text below. Keep 
 
 RAG_TEMPLATE = """Use the following pieces of context to answer the question at the end. Please use only the context to answer the question. Don't try to make up an answer. Please output the answer in HTML.\n\nContext: {context}\n\nQuestion: {question}\n\nYour Answer:\n"""
 
-HELP_MESSAGE = """
-    <div>
-      Hi, I am Complieaze 🤖. These are some commands that you can use to control how I should respond to you.<br /><br />
-
-      <strong>Command to switch the mode</strong><br />
-      <br />
-      <div class="button-card">
-        <div class="button-card-content">
-          <button>/search</button>
-          <p>Response with reference documents</p>
-        </div>
-      </div>
-      <div class="button-card">
-        <div class="button-card-content">
-          <button>/chat</button>
-          <p>Response only</p>
-        </div>
-      </div>
-      <div class="button-card">
-        <div class="button-card-content">
-          <button>/compliance</button>
-          <p> Response, reference document, citation & knowledge graph.</p>
-        </div>
-      </div>
-      <br />
-
-      <strong>Helper commands</strong><br />
-       <br />
-      <div class="button-card">
-        <div class="button-card-content">
-          <button>/checklist</button>
-          <p>Create a checklist based on the response.</p>
-        </div>
-      </div>
-      <div class="button-card">
-        <div class="button-card-content">
-          <button>/new</button>
-          <p>Clear all the responses and enter search mode</p>
-        </div>
-      </div>
-      <br />
-
-      <strong>Topic commands</strong><br />
-      Use the below commands for a refined search mode (Better accuracy):<br />
-       <div class="button-container">
-      <div class="button-card">
-        <div class="button-card-content">
-          <button>@Accounting Standards</button>
-        </div>
-      </div>
-      <div class="button-card">
-        <div class="button-card-content">
-          <button>@Asset Liability Management</button>
-        </div>
-      </div>
-      <div class="button-card">
-        <div class="button-card-content">
-          <button>@Financial statements</button>
-        </div>
-      </div>
-      <div class="button-card">
-        <div class="button-card-content">
-          <button>@Credit card</button>
-        </div>
-      </div>
-      <div class="button-card">
-        <div class="button-card-content">
-          <button>@global</button>
-        </div>
-      </div>
-      <div class="button-card">
-        <div class="button-card-content">
-          <button>@sebi</button>
-        </div>
-      </div>
-      <div class="button-card">
-        <div class="button-card-content">
-          <button>@payments</button>
-        </div>
-      </div>
-    </div>
-     </div>
-
+HELP_MESSAGE = """<hr>
+<p>You can interact with me using commands as well as using natural language. Below is a brief overview with some interesting examples of how you can do the same</p>
+<ol>
+<li>
+<p><strong>/question</strong></p>
+<blockquote>
+<p>Description: Get an answer to your query resolved along with appropriate references <br> Syntax: <code>/question &lt;user_query&gt;</code> <br> Example: <code>/question How often should IRRBB guidelines be reviewed?</code> <br> Natural Language example: How often should IRBB guidelines be reviewed?</p>
+</blockquote>
+</li>
+<li>
+<p><strong>/references</strong></p>
+<blockquote>
+<p>Description: Get an interactive graph showing the references made by a particular circular <br> Syntax: <code>/references &lt;circular_number&gt;</code> <br> Example: <code>/references DoR.RET.REC.59/12.01.001/2023-24</code> <br> Natural Language example: What are the circulars referred by circular DoR.RET.REC.59/12.01.001/2023-24</p>
+</blockquote>
+</li>
+<li>
+<p><strong>/changes</strong></p>
+<blockquote>
+<p>Description: Get an interactive graph showing the changes made by a particular circular <br> Syntax: <code>/changes &lt;circular_number&gt;</code> <br> Example: <code>/changes DoR.RET.REC.59/12.01.001/2023-24</code> <br> Natural Language example: What are the changes made by circular DoR.RET.REC.59/12.01.001/2023-24</p>
+</blockquote>
+</li>
+<li>
+<p><strong>/action</strong></p>
+<blockquote>
+<p>Description: Get a table showing the action items present in particular circular <br> Syntax: <code>/action &lt;circular_number&gt;</code> <br> Example: <code>/action DoR.RET.REC.59/12.01.001/2023-24</code> <br> Natural Language example: What are action items mentioned in the circular DoR.RET.REC.59/12.01.001/2023-24</p>
+</blockquote>
+</li>
+<li>
+<p><strong>/compliance</strong></p>
+<blockquote>
+<p>Description: Get an interactive table showing all the RBI circulars <br> Syntax: <code>/compliance</code> <br> Example: <code>/compliance</code> <br> Natural Language examples: <br> 1. List all the RBI circulars from last month <br> 2. List all the RBI circulars from first quarter of 2023</p>
+</blockquote>
+</li>
+<li>
+<p><strong>/circular</strong></p>
+<blockquote>
+<p>Description: Get the important information about a circular, an AI generated summary along with three buttons to access the references, changes and actions related to that circular. <br> Syntax: <code>/circular &lt;circular_number&gt;</code> <br> Example: <code>/circular DoR.REG/LIC.No.72/16.05.000/2023-24</code> <br> Natural language example: Natural language support for this command is still under development</p>
+</blockquote>
+</li>
+</ol>
 """
+# HELP_MESSAGE = """
+#     <div>
+#       Hi, I am Complieaze 🤖. These are some commands that you can use to control how I should respond to you.<br /><br />
+#
+#       <strong>Command to switch the mode</strong><br />
+#       <br />
+#       <div class="button-card">
+#         <div class="button-card-content">
+#           <button>/question</button>
+#           <p>Response with reference documents</p>
+#         </div>
+#       </div>
+#       <div class="button-card">
+#         <div class="button-card-content">
+#           <button>/chat</button>
+#           <p>Response only</p>
+#         </div>
+#       </div>
+#       <div class="button-card">
+#         <div class="button-card-content">
+#           <button>/compliance</button>
+#           <p> Response, reference document, citation & knowledge graph.</p>
+#         </div>
+#       </div>
+#       <br />
+#
+#       <strong>Helper commands</strong><br />
+#        <br />
+#       <div class="button-card">
+#         <div class="button-card-content">
+#           <button>/checklist</button>
+#           <p>Create a checklist based on the response.</p>
+#         </div>
+#       </div>
+#       <div class="button-card">
+#         <div class="button-card-content">
+#           <button>/new</button>
+#           <p>Clear all the responses and enter search mode</p>
+#         </div>
+#       </div>
+#       <br />
+#
+#       <strong>Topic commands</strong><br />
+#       Use the below commands for a refined search mode (Better accuracy):<br />
+#        <div class="button-container">
+#       <div class="button-card">
+#         <div class="button-card-content">
+#           <button>@Accounting Standards</button>
+#         </div>
+#       </div>
+#       <div class="button-card">
+#         <div class="button-card-content">
+#           <button>@Asset Liability Management</button>
+#         </div>
+#       </div>
+#       <div class="button-card">
+#         <div class="button-card-content">
+#           <button>@Financial statements</button>
+#         </div>
+#       </div>
+#       <div class="button-card">
+#         <div class="button-card-content">
+#           <button>@Credit card</button>
+#         </div>
+#       </div>
+#       <div class="button-card">
+#         <div class="button-card-content">
+#           <button>@global</button>
+#         </div>
+#       </div>
+#       <div class="button-card">
+#         <div class="button-card-content">
+#           <button>@sebi</button>
+#         </div>
+#       </div>
+#       <div class="button-card">
+#         <div class="button-card-content">
+#           <button>@payments</button>
+#         </div>
+#       </div>
+#     </div>
+#      </div>
+#
+# """
 
 EXPLANATION_PROMPT = """
 ## Instructions
