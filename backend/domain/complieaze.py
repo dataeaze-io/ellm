@@ -18,7 +18,6 @@ from backend.non_functional_block.usage_limit_controller.usage_limit_controller 
 from backend.non_functional_block.user_management.user_management import (
     DZUserManagement,
 )
-from backend.non_functional_block.browse.browse_wrapper import DZDocumentBrowse
 from dynaconf import Dynaconf
 from flask import Flask, jsonify, request, send_file, session
 from flask_session import Session
@@ -101,9 +100,6 @@ class DzComplieaze(DZApplication):
                                     (session=session,
                                      app=self.app,
                                      cfg=self.cfg))
-        self.browse_feature = DZDocumentBrowse(cfg=self.cfg,
-                                                 app=self.app,
-                                                 session=session)
         self.app_configuration()
 
         self.register_routes()
