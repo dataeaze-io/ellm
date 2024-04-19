@@ -1,8 +1,8 @@
 from abc import ABC
 from langchain.llms import HuggingFaceTextGenInference
 from langchain.llms import VLLMOpenAI
-from langchain.chat_models import ChatOpenAI
-from langchain.llms.bedrock import Bedrock
+# from langchain.chat_models import ChatOpenAI
+# from langchain.llms.bedrock import Bedrock
 # import config as cfg
 # from model import get_bedrock_client
 import importlib

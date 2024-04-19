@@ -38,8 +38,8 @@ class Retriever:
 
     def retrieve(self, query: str = None, k: int = 4, retrieval_type: str = "stuff"):
         query_vector = self.emb_model.encode([query])
-        D, I = self.index.search(query_vector, k)
-        relevant_docs = [self.docs[i] for i in I[0]]
+        D, Idx = self.index.search(query_vector, k)
+        relevant_docs = [self.docs[i] for i in Idx[0]]
         # doc_names = [i.metadata['doc_name'] for i in relevant_docs]
         context = [i.page_content for i in relevant_docs]
         context = "\n".join(context)
@@ -47,8 +47,8 @@ class Retriever:
 
     def retrieve_batches(self, queries: list = None, k: int = 4):
         query_vectors = self.emb_model.encode(queries)
-        D, I = self.index.search(query_vectors, k)
-        doc_names = [[self.docs[i] for i in I[j]] for j in range(len(I))]
+        D, Idx = self.index.search(query_vectors, k)
+        doc_names = [[self.docs[i] for i in Idx[j]] for j in range(len(Idx))]
         return doc_names
 
 

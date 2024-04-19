@@ -1088,7 +1088,7 @@ def mode_search(user_input, history, *args, **kwargs):
             os.path.join(cfg.PROJECT_FOLDER_PATH, f"tmp/{i}.pdf") 
             for i in session["doc_names_temp"]
         ]
-        save_path = os.path.join(cfg.PROJECT_FOLDER_PATH, f"tmp/{session['doc_names_temp'][0]}.pdf") 
+        save_path = os.path.join(cfg.PROJECT_FOLDER_PATH, f"tmp/{session['doc_names_temp'][0]}.pdf")   # noqa: F841
         for i, j in zip(session["doc_paths"], save_paths):
             shutil.copyfile(i, j)
         # shutil.copyfile(session['doc_paths'][0], save_path)

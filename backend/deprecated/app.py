@@ -124,9 +124,11 @@ def authorize():
     token = (
         google.authorize_access_token()
     )  # Access token from google (needed to get user info)
+    print(token)
     resp = google.get("userinfo")  # userinfo contains stuff u specificed in the scrope
     user_info = resp.json()
     user = oauth.google.userinfo()  # uses openid endpoint to fetch user info
+    print(user)
     # Here you use the profile/user data that you got and query your database find/register the user
     # and set ur own data in the session not the profile from google
     session["profile"] = user_info
