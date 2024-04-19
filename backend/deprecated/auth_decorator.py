@@ -21,7 +21,7 @@ def login_required(f):
     def decorated_function(*args, **kwargs):
         if 'profile' in session.keys():
             user = session['profile']
-
+            print(user)
             return f(*args, **kwargs)
         else:
             return redirect(url_for('index'))
