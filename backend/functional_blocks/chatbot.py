@@ -2,12 +2,12 @@
 
 import importlib
 from typing import Mapping
+
 from backend.core.agents import (
     ChangesInsightTool,
     ListCircularsTool,
     ReferenceInsightTool,
     SearchInsightTool,
-    ActionsTool,
     SystemDateTool,
 )
 from backend.core.chatbot import DzChatBot
@@ -20,7 +20,6 @@ from backend.core.handler import (
     relationaldb_handler,
     vectordb_handler,
 )
-from flask import Response
 from backend.functional_blocks.rag_handler import DZRAGHandler
 from backend.non_functional_block.chat_history.llm_chat_history import DZChatHistory
 from dynaconf import Dynaconf
@@ -98,11 +97,7 @@ class DZCompliEazeChatBot(DzChatBot):
                               rag=self.rag, cfg=self.cfg,
                               embedding_model=self.embedding_model,
                               meter=self.meter, text_db = self.text_db),
-            ListCircularsTool(metadata_df = self.metadata_df, text_db = self.text_db, commands=self.commands),
-            ActionsTool(commands = self.commands,
-                        tsession=self.session,
-                        text_db = self.text_db,
-                        metadata_df=self.metadata_df),
+            ListCircularsTool(metadata_df = self.metadata_df, commands=self.commands),
             SystemDateTool(),
             ]
 
@@ -115,7 +110,6 @@ class DZCompliEazeChatBot(DzChatBot):
                 handle_parsing_errors=True,
                 agent=AgentType.ZERO_SHOT_REACT_DESCRIPTION,
                 return_intermediate_steps=True,
-                max_iterations=2,
                 verbose=True,
                 )
 
@@ -148,12 +142,8 @@ class DZCompliEazeChatBot(DzChatBot):
                                            methods=["GET", "POST"], **kwargs),
             "search" : command_handler("search", rule="/search",
                                        methods=["GET", "POST"], **kwargs),
-            
             }
-        self.commands['circular']= command_handler("circular",rule="/circular",
-                                         methods=["GET", "POST"], action=self.commands['action'], 
-                                         changes=self.commands['changes'], references=self.commands['references'],
-                                         **kwargs)
+
     def register_command_routes(self: "DZCompliEazeChatBot") -> None:
         """Register routes for commands in the chatbot application.
 
@@ -224,30 +214,12 @@ class DZCompliEazeChatBot(DzChatBot):
             self.session["topic"] = "global"
 
         response = None
-        # print(request.args.get("view"), "VIEW", flush=True)
-        # print(request.args.get("circular"), "CIRCULAR", flush=True)
-        # if request.args.get("circular"):
-        #     response = self.commands['circular'].run(context_document = request.args.get("circular"),context_date = request.args.get("date"),
-        #         generator=self.generator,
-        #         session=self.session,
-        #         vector_db=self.vector_db,
-        #         cfg = self.cfg,
-        #         rag = self.rag,
-        #         graph_db = self.graph_db,
-        #         metadata_df = self.metadata_df,
-        #         meter=self.meter,
-        #         text_db = self.text_db,)
-        #     print(response, flush=True)
-        #     return response
-        try:
-            user_input = request.json["user_input"]
-        except Exception as e:
-            return f"error getting user input: {str(e)}"
-        
+        user_input = request.json["user_input"]
+        # print(user_input, flush=True)
         if user_input[0] == "/":
             # user_input = user_input[1:].lower().split(" ")
             user_input = user_input[1:].split(" ")
-            print(user_input, "USERINPUT", flush=True)
+            # print(user_input, flush=True)
             command = self.commands.get(user_input[0])
             response = command.run(
                 user_input=user_input,
@@ -269,20 +241,11 @@ class DZCompliEazeChatBot(DzChatBot):
                         "asstresponse": f"{text}",
                         }})
         elif self.cfg["AGENT"]["ENABLED"].lower() == "true":
-            prompt = f"""
-            Make use of the given tools to answer the user input.
-            When using the search_insights tool, do not switch between tools during iterations.
-
-            user_input:
-            {user_input}
-            """
-            response = self.agent_chain(prompt)
-            print("agent response:",response, flush=True)
+            response = self.agent_chain(user_input)
+            print(response, flush=True)
             if response["intermediate_steps"]:
                 for i in response["intermediate_steps"]:
-                    if isinstance(i[1], Response):
-                        print(type(i[1]), flush = True)
-                        response = i[1]
+                    response = i[1]
 
         else:
             command = command_handler(self.session["mode"].capitalize())

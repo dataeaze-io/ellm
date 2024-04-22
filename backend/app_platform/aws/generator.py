@@ -7,7 +7,6 @@ import boto3
 from backend.core.generator import AbstractGenrator
 from backend.core.mixin_text_connection import MixinTestConnection
 from langchain_community.chat_models import BedrockChat
-import botocore.exceptions
 
 logging.basicConfig(level=logging.INFO)
 
@@ -40,37 +39,31 @@ class DzBedrockChat(AbstractGenrator,MixinTestConnection,BedrockChat):
 
     """
 
-    def __init__(self:DzBedrockChat,config: dict,*args,**kwargs) -> None:
+    def __init__(self:DzBedrockChat,config: dict) -> None:
 
-        try:
-            platform_name:str = str(config["PLATFORM"])
-            __aws_secret_access_key:str = str(config[platform_name]["ACCESS_KEY"])
+        platform_name = config["PLATFORM"]
+        aws_secret_access_key = config[platform_name]["ACCESS_KEY"]
 
-            __aws_access_key_id:str = str(config[platform_name]["ACCESS_ID"])
-            region_name:str = str(config["GENERATOR"]["REGION_NAME"])
+        aws_access_key_id = config[platform_name]["ACCESS_ID"]
+        region_name = config["GENERATOR"]["REGION_NAME"]
 
-            model_id:str = str(config["GENERATOR"]["MODEL_ID"])
-            temperature:float = float(config["GENERATOR"]["TEMPERATURE"])
-            max_tokens:int = int(config["GENERATOR"]["MAX_TOKENS"])
+        model_id = config["GENERATOR"]["MODEL_ID"]
+        temperature = config["GENERATOR"]["TEMPERATURE"]
+        max_tokens = config["GENERATOR"]["MAX_TOKENS"]
 
-            # Create a boto3 client for the Bedrock Runtime service
-            bedrock_client = boto3.client(
-                service_name="bedrock-runtime",
-                aws_access_key_id=__aws_access_key_id,
-                aws_secret_access_key=__aws_secret_access_key,
-                region_name=region_name,
-            )
+        # Create a boto3 client for the Bedrock Runtime service
+        bedrock_client = boto3.client(
+            service_name="bedrock-runtime",
+            aws_access_key_id=aws_access_key_id,
+            aws_secret_access_key=aws_secret_access_key,
+            region_name=region_name,
+        )
 
-            # For claude v3 the max token parameter name is "max_tokens" \
-                # for claude v2 use "max_tokens_to_sample"
-            model_kwargs = {"temperature":temperature,"max_tokens":max_tokens}
-            super().__init__(model_id=model_id,client=bedrock_client,\
-                model_kwargs=model_kwargs)
-        except KeyError as e:
-            logging.error(f"Missing configuration key: {str(e)}")
-        except botocore.exceptions.InvalidRegionError as e:
-        # Handle invalid region error
-            raise ValueError(f"Invalid region provided in the configuration: {e}")
+        # For claude v3 the max token parameter name is "max_tokens" \
+            # for claude v2 use "max_tokens_to_sample"
+        model_kwargs = {"temperature":temperature,"max_tokens":max_tokens}
+        super().__init__(model_id=model_id,client=bedrock_client,\
+            model_kwargs=model_kwargs)
 
     def generate_response(self:DzBedrockChat, input_text:str) -> str:
         """Generate a response for the input text using the Bedrock Chat model.
@@ -84,11 +77,7 @@ class DzBedrockChat(AbstractGenrator,MixinTestConnection,BedrockChat):
             str: The generated response from the Bedrock Chat model.
 
         """
-        try:
-            return self.invoke(input_text).content
-        except Exception as e:
-            logging.error(f"Error generating response: {str(e)}")
-            raise
+        return self.predict(input_text)
 
     def test_connection(self:DzBedrockChat) -> bool:
         """Test the connection to the Bedrock Chat model.
@@ -98,8 +87,7 @@ class DzBedrockChat(AbstractGenrator,MixinTestConnection,BedrockChat):
             bool: True if connection succeeded, False otherwise.
 
         """
-        try:
-            return bool(self.invoke("What is aws?"))
-        except Exception as e:
-            logging.error(f"Connection test failed: {str(e)}")
-            return False
+        return bool(self.invoke("What is aws?"))
+
+
+

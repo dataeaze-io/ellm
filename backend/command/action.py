@@ -6,7 +6,7 @@ from typing import Mapping, Sequence
 import pandas as pd
 from backend.core.command import DZCommand
 from flask import jsonify, request
-from typing import Optional
+
 
 class Action(DZCommand):
     """Represent an action command class.
@@ -26,7 +26,7 @@ class Action(DZCommand):
 
     """
 
-    def run(self: "Action", context_document: Optional[str] = None, context_date: Optional[str] = None, **kwargs:Mapping) -> jsonify:
+    def run(self: "Action", **kwargs:Mapping) -> jsonify:
         """Execute the action command.
 
         Retrieves the circular number and metadata
@@ -49,16 +49,9 @@ class Action(DZCommand):
         """
         try:
             session = kwargs["session"]
-            # metadata_df = kwargs["metadata_df"]
-            text_db = kwargs["text_db"]
+            circular_number = session.get("context_document", None)
+            metadata_df = kwargs["metadata_df"]
 
-            if context_document:
-                circular_number = context_document
-                context_date = context_date
-
-            else:
-                circular_number = session.get("context_document", None)
-                context_date = session.get("context_date", None)
             try:
                 # print(4, flush=True)
                 circular_number = request.json["context_document"]
@@ -80,19 +73,14 @@ class Action(DZCommand):
             # print('uuuuuuuuuuu', circular_number, flush=True)
 
             # print(5, flush=True)
-            circular_number = circular_number.replace(' ','').strip()
-            metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}';""")
-            # filtered_data = metadata_df[metadata_df["norm_number"] == circular_number]
+
+            filtered_data = metadata_df[metadata_df["Circular number"] == circular_number]
             # print(6, flush=True)
-            print(metadatas, flush= True)
-            action_required = metadatas[0]['meta']['ActionRequired']
-            previous_deadline = metadatas[0]['meta']['PreviousDeadline']
-            new_deadline = metadatas[0]['meta']['NewDeadline']
-            # action_required = filtered_data["ActionRequired"].values[0]
-            # # print(7, flush=True)
-            # previous_deadline = filtered_data["PreviousDeadline"].values[0]
-            # # print(8, flush=True)
-            # new_deadline = filtered_data["NewDeadline"].values[0]
+            action_required = filtered_data["ActionRequired"].values[0]
+            # print(7, flush=True)
+            previous_deadline = filtered_data["PreviousDeadline"].values[0]
+            # print(8, flush=True)
+            new_deadline = filtered_data["NewDeadline"].values[0]
             # print(9, flush=True)
 
             if not (pd.notnull(action_required) and action_required != ""):
@@ -106,7 +94,7 @@ class Action(DZCommand):
 
             return self.response_jsonify((action_required,previous_deadline,new_deadline))
         except KeyError as e:
-            print(e, flush=True)
+            # print(e, flush=True)
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
@@ -114,7 +102,7 @@ class Action(DZCommand):
                         },
                         )
         except Exception as e:
-            print(e, flush=True)
+            # print(e, flush=True)
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",

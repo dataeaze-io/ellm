@@ -41,20 +41,20 @@ class DzBedrockEmbeddings(AbstractEmbeddings,MixinTestConnection,\
 
     def __init__(self:DzBedrockEmbeddings,config: dict) -> None:
 
-        platform_name:str = str(config["PLATFORM"])
+        platform_name:str = config["PLATFORM"]
 
-        __aws_secret_access_key:str = str(config[platform_name]["ACCESS_KEY"])
+        aws_secret_access_key:str = config[platform_name]["ACCESS_KEY"]
 
-        __aws_access_key_id:str = str(config[platform_name]["ACCESS_ID"])
-        region_name:str = str(config["EMBEDDING"]["REGION_NAME"])
+        aws_access_key_id:str = config[platform_name]["ACCESS_ID"]
+        region_name:str = config["EMBEDDING"]["REGION_NAME"]
 
-        model_id:str = str(config["EMBEDDING"]["MODEL_ID"])
+        model_id:str = config["EMBEDDING"]["MODEL_ID"]
 
         # Create a boto3 client for the Bedrock Runtime service
         bedrock_client = boto3.client(
             service_name="bedrock-runtime",
-            aws_access_key_id=__aws_access_key_id,
-            aws_secret_access_key=__aws_secret_access_key,
+            aws_access_key_id=aws_access_key_id,
+            aws_secret_access_key=aws_secret_access_key,
             region_name=region_name,
         )
         super().__init__(model_id=model_id,client=bedrock_client)

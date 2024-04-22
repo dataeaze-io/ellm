@@ -9,7 +9,6 @@ import { readString } from 'react-papaparse';
 import { faVolumeUp } from '@fortawesome/free-solid-svg-icons';
 import { faMicrophone } from '@fortawesome/free-solid-svg-icons';
 import { faCircleNotch } from '@fortawesome/free-solid-svg-icons';
-import { useParams } from 'react-router-dom';
 // import 'vis-network/styles/vis-network.css';
 // import csvFile from '/home/ubuntu/bankereaze/frontend/src/circular_file_final.csv'
 import csvFile from '../../circular_filenames_rbi_sebi_v6.csv'
@@ -18,19 +17,9 @@ import Modal from './Modal';
 // import { DzGraphUiComponent, DzActionUiComponent, DzReferencesUiComponent } from './component';
 const ChatUI = () => {
   // const fs = require('fs');
-  console.log(window.location.href, "LINK")
-  const urlParams = new URLSearchParams(window.location.href);
-  console.log("Parsed URL Parameters:", Object.fromEntries(urlParams));
-  const obj = Object.fromEntries(urlParams);
-  var cir_number = obj['https://complieaze.ai/chat?circular_number']
-  var circularNumber = `/circular ${cir_number}`
-
-  if (typeof cir_number === 'undefined'){
-    var circularNumber = '';} 
-
   const [messages, setMessages] = useState([]);
   const [chatHistory, setChatHistory] = useState([]);
-  const [inputText, setInputText] = useState(`${circularNumber}`);
+  const [inputText, setInputText] = useState('');
   const [isLoading, setLoading] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [activeChatIndex, setActiveChatIndex] = useState(null);
@@ -68,22 +57,6 @@ const ChatUI = () => {
     '@sebi'
 
   ]);
-  // console.log(window.location.href, "LINK")
-  // if (window.location.href.includes('circular_number')){
-  //   setInputText('/circular')
-  // }
-
-//console.log("window.location.search:", window.location.search);
-//  const urlParams = new URLSearchParams(window.location.href);
-//  console.log("Parsed URL Parameters:", Object.fromEntries(urlParams));
-//console.log(urlParams);
-//
-//if (urlParams.has('circular_number')) {
-//    const circularNumber = urlParams.get('circular_number');
-//    console.log("circularNumber",circularNumber)
-//    setInputText(`/circular ${circularNumber}`);
-//}
-
   const suggestionIndexRef = useRef(-1);
   const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState(-1);
   const inputRef = useRef(null);
@@ -100,7 +73,7 @@ const ChatUI = () => {
 
       <strong>Command to switch the mode</strong><br />
       <br />
-      <div class="button-containerr">
+      {/* <div class="button-container"> */}
       <div class="button-card">
         <div class="button-card-content">
           <button onClick={() => handleButtonClick('/search')}>/search</button>
@@ -119,12 +92,10 @@ const ChatUI = () => {
           <p> Response, reference document, citation & knowledge graph.</p>
         </div>
       </div>
-      </div>
       <br />
 
       <strong>Helper commands</strong><br />
        <br />
-       <div class="button-containerr">
       <div class="button-card">
         <div class="button-card-content">
           <button onClick={() => handleButtonClick('/checklist')}>/checklist</button>
@@ -137,12 +108,11 @@ const ChatUI = () => {
           <p>Clear all the responses and enter search mode</p>
         </div>
       </div>
-      </div>
       <br />
 
       <strong>Topic commands</strong><br />
       Use the below commands for a refined search mode (Better accuracy):<br />
-       <div class="button-containeri">
+       <div class="button-container">
       <div class="button-card">
         <div class="button-card-content">
           <button onClick={() => handleButtonClick('@Accounting Standards')}>@Accounting Standards</button>
@@ -317,7 +287,7 @@ const ChatUI = () => {
     }
     transform(response) {
       const graphData_unparsed = response['content'];
-      console.log(graphData_unparsed)
+
       let botResponse = "";
       if (graphData_unparsed.asstresponse === "Error: No context provided.") {
         botResponse = setBotResponse(graphData_unparsed);
@@ -326,7 +296,7 @@ const ChatUI = () => {
       } else {
         try {
           const graphData = JSON.parse(graphData_unparsed);
-          const graphComponent = <Graph title="Changes for circular" jsonData={graphData} />;
+          const graphComponent = <Graph jsonData={graphData} />;
           botResponse = setBotResponse(graphComponent, true);
         } catch (error) {
           botResponse = setBotResponse("Error parsing graph data due to");
@@ -422,7 +392,7 @@ const ChatUI = () => {
         } else {
           const graphData = JSON.parse(graphData_unparsed);
           console.log("graphdata", graphData)
-          const graphComponent = <Graph title="References for circular" jsonData={graphData} />;
+          const graphComponent = <Graph jsonData={graphData} />;
           console.log("graphComponent", graphComponent)
           botResponse = setBotResponse(graphComponent, true);
           console.log("botresponse", botResponse)
@@ -614,12 +584,6 @@ const ChatUI = () => {
                 handleCircularClick(e, params.value, params.row.Date);
                 // const selectedOption = e.target.textContent;
                 setInputText("/references");
-                // var element = document.getElementById('autoclick');
-                // console.log(element.className, "Class Name")
-                // console.log(element.id, "ID")
-                // simulateMouseClick(element);
-                // document.getElementById("autoclick").click()
-                // document.getElementById("autoclick").addEventListener("click", simulateClick);
               }}
             >
               What are the documents referred?
@@ -753,147 +717,34 @@ const ChatUI = () => {
       setLoading(false);
     }
   }
-  class DzCircularUiComponent extends DzUiComponent {
-    constructor() {
-      super();
-    }
-  
-    transform(response) {
-      try {
-        const content = response['content'];
-        const circularMetadata = content['circular_metadata'];
-        console.log("circularmetadata",circularMetadata)
-        const referencesContent = content['references'];
-        const changesContent = content['changes'];
-        const actionContent = content['action'];
-        console.log("referencesContent",referencesContent)
-        const circularTable = (
-          <div>
-            <span className="headClass">Circular Metadata:</span>
-            <div>
-              <span>Name: {circularMetadata['name']}</span><br />
-              <span>Date: {circularMetadata['date']}</span><br />
-              <span>Subject: {circularMetadata['subject']}</span><br />
-              <span>Summary: {circularMetadata['summary']}</span><br />
-            </div>
-          </div>
-        );
-  
-        let botResponse = {
-          text: (
-            <div>
-              {circularTable}
-              <button onClick={() => this.handleReferencesClick(referencesContent)}>References</button>
-              <button onClick={() => this.handleChangesClick(changesContent)}>Changes</button>
-              <button onClick={() => this.handleActionClick(actionContent)}>Action</button>
-            </div>
-          ),
-        };
-  
-        setMessages((prevMessages) => [...prevMessages, botResponse]);
-        setLoading(false);
-      } catch (error) {
-        console.error("Error in transforming circular UI component:", error);
-        return setBotResponse("Error: Failed to process response data.");
-      }
-    }
-  
-    handleReferencesClick(referencesContent) {
-      // console.log("getting called")
-      // console.log("References content:", referencesContent); 
-      const referencesUiComponent = new DzReferencesUiComponent();
-      referencesUiComponent.transform(referencesContent);
-    }
-  
-    handleChangesClick(changesContent) {
-      const changesUiComponent = new DzChangesUiComponent();
-      changesUiComponent.transform(changesContent);
-    }
-  
-    handleActionClick(actionContent) {
-      const actionUiComponent = new DzActionUiComponent();
-      actionUiComponent.transform(actionContent);
-    }
-  }
-  
-  // const handleSendMessage = async () => {
-  //   if (inputText.trim() !== '') {
-  //     const userMessage = { text: inputText, isUser: true };
-  //     setMessages([...messages, userMessage]);
-  //     setLoading(true);
-  //     setInputText('');
-  //     setSuggestionsVisible(false);
-
-  //     const response = await fetch('/get_response', {
-  //       method: 'POST',
-  //       headers: {
-  //         'Content-Type': 'application/json',
-  //       },
-  //       body: JSON.stringify({ user_input: inputText }),
-  //     });
-  //     console.log(response)
-  //     console.log(inputText)
-  //     const Response_body = await response.clone().json()
-  //     const content = Response_body['content']
-  //     const content_type = Response_body['content_type']
-
-  //     console.log(content_type)
-  //     Component = UIComponentFactory(content_type);
-  //     console.log(Component)
-  //     Component.transform(Response_body);
-  //   }
-  // };
 
   const handleSendMessage = async () => {
-    try {
-      if (inputText.trim() !== '') {
-        const userMessage = { text: inputText, isUser: true };
-        setMessages([...messages, userMessage]);
-        setLoading(true);
-        setInputText('');
-        setSuggestionsVisible(false);
-  
-        const response = await fetch('/get_response', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ user_input: inputText }),
-        });
-        console.log(response)
-            console.log(inputText)
-        if (response.ok) {
-          const Response_body = await response.json();
-          const content = Response_body['content'];
-          const content_type = Response_body['content_type'];
-          console.log(content_type);
-          Component = UIComponentFactory(content_type);
-          console.log(Component);
-          Component.transform(Response_body);
-        } else if (response.status === 302) {
-          // Handle redirection
-          const redirectedUrl = response.headers.get('Location');
-          console.log('Redirected URL:', redirectedUrl);
-          // Fetch the redirected URL or handle it accordingly
-        } else {
-          console.error('Error:', response.statusText);
-        }
-      }
-    } catch (error) {
-      console.error('Error:', error);
+    if (inputText.trim() !== '') {
+      const userMessage = { text: inputText, isUser: true };
+      setMessages([...messages, userMessage]);
+      setLoading(true);
+      setInputText('');
+      setSuggestionsVisible(false);
+
+      const response = await fetch('/get_response', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ user_input: inputText }),
+      });
+
+      const Response_body = await response.clone().json()
+      const content = Response_body['content']
+      const content_type = Response_body['content_type']
+
+      console.log(content_type)
+      Component = UIComponentFactory(content_type);
+      console.log(Component)
+      Component.transform(Response_body);
     }
   };
 
-   useEffect(() => {
-      console.log("Before ")
-      console.log(cir_number)
-      if (cir_number !== 'undefined'){
-       document.getElementById('autoclick').click();
-      console.log("After ")
-      console.log(cir_number)
-     }
-   },[]);
-  
   function UIComponentFactory(content_type) {
     switch (content_type) {
       case "DzTableUiComponent":
@@ -907,9 +758,6 @@ const ChatUI = () => {
         break;
       case "DzChangesUiComponent":
         return new DzChangesUiComponent();
-        break;
-      case "DzCircularUiComponent":
-        return new DzCircularUiComponent();
         break;
       case "DzTextUiComponent":
         return new DzTextUiComponent();
@@ -1464,10 +1312,9 @@ const ChatUI = () => {
         if (results.errors.length === 0) {
           const parsedData = results.data;
           const prefixPath = 'Circular_Files'
-          const nodeIDstrp = nodeId.trim()
           console.log(nodeId, 'This is the node id')
           // Find the index of the row where the "nodeId" matches the provided value
-          const matchingRows = parsedData.filter((row) => row[0] === nodeIDstrp);
+          const matchingRows = parsedData.filter((row) => row[0] === nodeId);
 
           if (matchingRows.length > 0) {
             matchingRows.forEach((row) => {
@@ -1644,8 +1491,7 @@ const ChatUI = () => {
     }
   };
 
-  const Graph = ({ jsonData, title }) => {
-    console.log("title",title)
+  const Graph = ({ jsonData }) => {
     const graphRef = useRef(null);
 
     useEffect(() => {
@@ -1904,7 +1750,7 @@ const ChatUI = () => {
       });
 
 
-    }, [jsonData,title]); // Make sure to include jsonData in the dependency array
+    }, [jsonData]); // Make sure to include jsonData in the dependency array
 
     return (
       <div style={{ display: 'flex', justifyContent: 'center', flexDirection: 'column', alignItems: 'flex-start', height: '100%', width: '985px', transform: "none", transition: "none", overflow: "hidden" }}>
@@ -1915,7 +1761,6 @@ const ChatUI = () => {
         <li>Left click to open PDF</li>
       </ul>
       </div> */}
-       {title && <h2 style={{ marginBottom: '20px' }}>{title}</h2>}
         <div ref={graphRef} style={{ width: '100%', height: '600px' }} />
         <div class="custom-menu">
           <p id="menu-option1">/references</p>
@@ -2006,30 +1851,7 @@ const ChatUI = () => {
     console.log(nodeId)
   };
 
-  // function simulateClick() {
-  //   const btn_element = document.getElementById("autoclick")
-  //   let click_event = new MouseEvent("click", {
-  //     bubbles: true,
-  //     cancelable: true,
-  //     view: window,
-  //   });
-  //   btn_element.dispatchEvent(click_event);
-  // }
 
-  const mouseClickEvents = ['mousedown', 'click', 'mouseup'];
-  function simulateMouseClick(element){
-    console.log(element.className, "Class Name mousce click")
-    mouseClickEvents.forEach(mouseEventType =>
-      element.dispatchEvent(
-        new MouseEvent(mouseEventType, {
-            view: window,
-            bubbles: true,
-            cancelable: true,
-            buttons: 1
-        })
-      )
-    );
-  }
   // This function converts the JSON data to DOT format.
   function convertToDot(data) {
     let dot = `digraph G {
@@ -2169,7 +1991,7 @@ const ChatUI = () => {
 
 
 
-        const getResponse = await fetch('/get_response', {
+        const getResponse = await fetch('http://localhost:3000/chat', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -2495,7 +2317,7 @@ const ChatUI = () => {
             <span className="mode-label dark-label">Dark</span>
           </span>
         </label> */}
-        <button id="profile-btn" className="user-profile-button" type="button" onClick={toggleUserProfileDropdown}>
+        <button className="user-profile-button" type="button" onClick={toggleUserProfileDropdown}>
           <div className="user-profile-image">
             <img src={process.env.PUBLIC_URL + '/user-3-line.png'} alt="User Profile" />
           </div>
@@ -2520,7 +2342,7 @@ const ChatUI = () => {
           <button className="clear-chat-button" onClick={() => { setResponseData([]); setMessages([]); }}>
             Clear Chat
           </button>
-          <button id ="newchat" className="new-chat-button" onClick={handleNewChat}>
+          <button className="new-chat-button" onClick={handleNewChat}>
             New Chat
           </button>
         </div>
@@ -2653,7 +2475,7 @@ const ChatUI = () => {
               ))}
             </div>
           )} */}
-          <button id="autoclick" onClick={handleSendMessage} className="send-button">
+          <button onClick={handleSendMessage} className="send-button">
             <div className="send-button-image">
               <img src={process.env.PUBLIC_URL + '/paper-plane.png'} alt="User Profile" />
             </div>
@@ -2668,11 +2490,7 @@ const ChatUI = () => {
 
       </div>
     </div>
-//  <script>
-//     if (typeof cir_number  !== 'undefined'){
-//       document.getElementById("autoclick").click()} </script>
   );
-
 };
 
 

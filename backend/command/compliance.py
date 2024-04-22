@@ -55,26 +55,7 @@ class Compliance(DZCommand):
 
         """
         try:
-            # metadata_df = kwargs["metadata_df"]
-            text_db = kwargs['text_db']
-            metadatas =  text_db.execute_query("""SELECT d.meta FROM docmeta d WHERE d.meta->>'table_circular_number' IS NOT NULL;""")
-            print(metadatas[0],flush=True)
-            print(metadatas[-1],flush=True)
-            dates = [i['meta']['date'].replace('.','-') for i in metadatas]
-            circular_nums = [i['meta']['table_circular_number'] for i in metadatas]
-            circular_titles = [i['meta']['subject'] for i in metadatas]
-            status = [i['meta']['Status'] for i in metadatas]
-            deadline = [i['meta']['NewDeadline'] for i in metadatas]
-            recipient = [i['meta']['meant_for'] for i in metadatas]
-            # sender = [i['meta']['sender'] for i in metadatas]
-            senders = []
-            for meta in metadatas:
-                if meta['meta'].get('sender', None):
-                    sender = meta['meta'].get('sender')
-                else:
-                    sender = meta['meta'].get('Sender')
-                senders.append(sender)
-            print(senders, flush=True)
+            metadata_df = kwargs["metadata_df"]
             circular_list = []
             date_list = []
             title_list = []
@@ -82,21 +63,11 @@ class Compliance(DZCommand):
             deadline_list = []
             recipient_list = []
             sender_list = []
-            dic = {
-                "Circular number":circular_nums,
-                "Subject":circular_titles,
-                "Date" : dates,
-                "NewDeadline": deadline,
-                "Status":status,
-                "recipients":recipient,
-                "sender":senders
-            }
-            metadata_df = pd.DataFrame(dic)
             metadata_df["Date"] = (pd.to_datetime(metadata_df["Date"],
                                                   format="%d-%m-%Y",
                                                   errors="coerce"))
             metadata_df = (metadata_df.sort_values("Date",ascending=False)
-                            .reset_index(drop=True))
+                           .reset_index(drop=True))
             if start_date is not None:
                 start_date = datetime.strptime(start_date, "%d-%m-%Y")
                 if end_date is not None:
@@ -106,11 +77,11 @@ class Compliance(DZCommand):
                     latest_rows = metadata_df[metadata_df["Date"] > start_date]
             else:
                 metadata_df = (metadata_df.sort_values
-                                ("Date",ascending=False).reset_index(drop=True))
+                               ("Date",ascending=False).reset_index(drop=True))
                 latest_rows = metadata_df
             latest_rows = latest_rows.reset_index()
             latest_rows["Date"] = (latest_rows["Date"].apply
-                                    (lambda x: x.strftime("%d-%m-%Y")))
+                                   (lambda x: x.strftime("%d-%m-%Y")))
             for i in range(len(latest_rows)):
                 circular_list.append(latest_rows["Circular number"][i])
                 title_list.append(latest_rows["Subject"][i])
@@ -121,21 +92,19 @@ class Compliance(DZCommand):
                 sender_list.append(latest_rows["sender"][i])
 
             return self.response_jsonify((circular_list, date_list, title_list,
-                                            deadline_list, status_list,
-                                            recipient_list, sender_list))
-        except KeyError as k:
-            print(k, "Key error", flush= True)
+                                          deadline_list, status_list,
+                                          recipient_list, sender_list))
+        except KeyError:
             return jsonify({
                 "content_type":"DzTextUiComponent",
                 "content":{
-                        "asstresponse": "No compliance circulars found",
+                        "asstreponse": "No compliance circulars found",
                         }})
-        except Exception as e:
-            print(e,"Exception", flush= True)
+        except Exception:
             return jsonify({
                 "content_type":"DzTextUiComponent",
                 "content":{
-                        "asstresponse": "No compliance circulars found",
+                        "asstreponse": "No compliance circulars found",
                         }})
 
     def response_jsonify(self: Compliance, assistant_response: tuple) -> jsonify:
