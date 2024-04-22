@@ -1,12 +1,12 @@
-import os
-import sys
+# import os
+# import sys
 
 import pytest
 from dynaconf import Dynaconf
 
 # Add the directory containing your module to the Python path
-module_dir = os.path.abspath("/home/ubuntu/complieaze/bankereaze")
-sys.path.insert(0, module_dir)
+# module_dir = os.path.abspath("/home/ubuntu/complieaze/bankereaze")
+# sys.path.insert(0, module_dir)
 
 
 
@@ -92,7 +92,15 @@ def rag(config,vectordb,generator):
 
 @pytest.fixture()
 def text_db(config):
-    return relationaldb_handler(config=config)
+    text_database_name=str(config["RDBMS"]["TEXTDB"]["CLASS_NAME"]),
+    rdbms_name=str(config["RDBMS"]["TEXTDB"]["RDBMS_NAME"]),
+    username=str(config["RDBMS"]["TEXTDB"]["USERNAME"]),
+    password=str(config["RDBMS_PASSWORD"]["TEXTDB_PASSWORD"]),
+    host=str(config["RDBMS"]["TEXTDB"]["HOST"]),
+    port=int(config["RDBMS"]["TEXTDB"]["PORT"]),
+    database_name=str(config["RDBMS"]["TEXTDB"]["DATABASE_NAME"]),    
+    return relationaldb_handler(text_database_name,rdbms_name,username,
+                         password,host,port,database_name)
 
 @pytest.fixture()
 def meter(config,app,flask_session):

@@ -1,11 +1,11 @@
-import os
-import sys
+# import os
+# import sys
 
 import pytest
 
 # Add the directory containing your module to the Python path
-module_dir = os.path.abspath("/home/ubuntu/complieaze/bankereaze")
-sys.path.insert(0, module_dir)
+# module_dir = os.path.abspath("/home/ubuntu/complieaze/bankereaze")
+# sys.path.insert(0, module_dir)
 
 
 
@@ -15,7 +15,7 @@ from dynaconf import Dynaconf
 from flask import Flask, session
 
 from backend.authentication.core.handler import authentication_handler
-from backend.core.handler import graphdb_handler
+from backend.core.handler import graphdb_handler, relationaldb_handler
 from backend.functional_blocks.agents import ReferenceInsightTool
 from backend.functional_blocks.chatbot import DZCompliEazeChatBot
 from backend.non_functional_block.audit.llm_audit_manager import DZLLMAuditManager
@@ -74,14 +74,27 @@ def graph_db(config):
     return graphdb_handler(config=config)
 
 @pytest.fixture()
-def reference_insight_tool(commands,graph_db,tsession):
+def text_db(config):
+    text_database_name=str(config["RDBMS"]["TEXTDB"]["CLASS_NAME"]),
+    rdbms_name=str(config["RDBMS"]["TEXTDB"]["RDBMS_NAME"]),
+    username=str(config["RDBMS"]["TEXTDB"]["USERNAME"]),
+    password=str(config["RDBMS_PASSWORD"]["TEXTDB_PASSWORD"]),
+    host=str(config["RDBMS"]["TEXTDB"]["HOST"]),
+    port=int(config["RDBMS"]["TEXTDB"]["PORT"]),
+    database_name=str(config["RDBMS"]["TEXTDB"]["DATABASE_NAME"]),    
+    return relationaldb_handler(text_database_name,rdbms_name,username,
+                         password,host,port,database_name)
+
+@pytest.fixture()
+def reference_insight_tool(commands,graph_db,tsession,config):
     # Creating instances of command, graph_db, and session
     reference_command = commands
     graph_db = graph_db
     session = tsession
 
     # Creating the ReferenceInsightTool object with real instances
-    return ReferenceInsightTool(commands=reference_command, graph_db=graph_db, tsession=session)
+    return ReferenceInsightTool(commands=reference_command, graph_db=graph_db,\
+        tsession=session,text_db=text_db,cfg=config,)
 
 def test_instantiation(reference_insight_tool):
     assert isinstance(reference_insight_tool, ReferenceInsightTool)
