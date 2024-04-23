@@ -82,11 +82,13 @@ class DZSupporteazeApp(DZApplication):
 
     def index(self):
         chat1 = DZConversationHandler(session)
+        print(chat1)
         return self.app.send_static_file("index.html")
     
     def chat_bot(self):
         chat1 = DZConversationHandler(session)
         question = request.args.get('text')
+        print(chat1)
         ans=self.issue_wrapper.issue_rag_response(str(question),session)
         return ans
     
@@ -207,7 +209,7 @@ class DZSupporteazeApp(DZApplication):
         """
         data = request.get_json()
         categories = data.get("categories")
-        sub_categories = data.get("sub_categories") 
+        # sub_categories = data.get("sub_categories") 
         search_string = data.get("search_string")
         response = self.issue_wrapper.browse_rapper(categories,'', search_string)
         return response

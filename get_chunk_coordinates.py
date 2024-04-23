@@ -27,7 +27,7 @@ def get_coordinates(target: str, doc: Document, page_num: int):
             text_instances = [list(i) for i in text_instances]
         else:
             text_instances = []
-    except:
+    except Exception:
         text_instances = []
     return text_instances
 

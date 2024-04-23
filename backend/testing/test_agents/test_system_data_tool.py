@@ -1,11 +1,11 @@
-import os
-import sys
+# import os
+# import sys
 
 import pytest
 
 # Add the directory containing your module to the Python path
-module_dir = os.path.abspath("/home/ubuntu/complieaze/bankereaze")
-sys.path.insert(0, module_dir)
+# module_dir = os.path.abspath("/home/ubuntu/complieaze/bankereaze")
+# sys.path.insert(0, module_dir)
 from datetime import date
 
 from dynaconf import Dynaconf
