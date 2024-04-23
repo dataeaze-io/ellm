@@ -1,14 +1,14 @@
-import sys
-from pathlib import Path
+# import sys
+# from pathlib import Path
 
 import pytest
 from dynaconf import Dynaconf
 
 # Define the directory path
-dir_path = Path("/home/ubuntu/complieaze/bankereaze").resolve()
+# dir_path = Path("/home/ubuntu/complieaze/bankereaze").resolve()
 
-# Insert the directory path to the beginning of sys.path
-sys.path.insert(0, str(dir_path))
+# # Insert the directory path to the beginning of sys.path
+# sys.path.insert(0, str(dir_path))
 from backend.core.handler import embedding_handler
 
 

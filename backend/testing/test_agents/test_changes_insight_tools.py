@@ -1,21 +1,10 @@
-import os
-import sys
-
 import pytest
-
-# Add the directory containing your module to the Python path
-module_dir = os.path.abspath("/home/ubuntu/complieaze/bankereaze")
-sys.path.insert(0, module_dir)
-
-
-
-
 
 from dynaconf import Dynaconf
 from flask import Flask, session
 
 from backend.authentication.core.handler import authentication_handler
-from backend.core.handler import generator_handler, graphdb_handler
+from backend.core.handler import generator_handler, graphdb_handler,relationaldb_handler
 from backend.functional_blocks.agents import ChangesInsightTool
 from backend.functional_blocks.chatbot import DZCompliEazeChatBot
 from backend.non_functional_block.audit.llm_audit_manager import DZLLMAuditManager
@@ -76,14 +65,28 @@ def generator(config):
 def graph_db(config):
     return graphdb_handler(config=config)
 
+@pytest.fixture()
+def text_db(config):
+    text_database_name=str(config["RDBMS"]["TEXTDB"]["CLASS_NAME"]),
+    rdbms_name=str(config["RDBMS"]["TEXTDB"]["RDBMS_NAME"]),
+    username=str(config["RDBMS"]["TEXTDB"]["USERNAME"]),
+    password=str(config["RDBMS_PASSWORD"]["TEXTDB_PASSWORD"]),
+    host=str(config["RDBMS"]["TEXTDB"]["HOST"]),
+    port=int(config["RDBMS"]["TEXTDB"]["PORT"]),
+    database_name=str(config["RDBMS"]["TEXTDB"]["DATABASE_NAME"]),    
+    return relationaldb_handler(text_database_name,rdbms_name,username,
+                         password,host,port,database_name)
+
 
 # @pytest.fixture
 # def changes_insight_tool(commands=commands, graph_db=graph_db, tsession=session, generator=generator):
 #     return ChangesInsightTool(commands=commands, graph_db=graph_db, tsession=tsession, generator=generator)
 
 
-def test_initialization_with_parameters(commands,graph_db,generator):
-    changes_insight_tool = ChangesInsightTool(commands=commands, graph_db=graph_db, tsession=session, generator=generator)
+def test_initialization_with_parameters(commands,graph_db,generator,config,text_db):
+    changes_insight_tool = ChangesInsightTool(commands=commands, graph_db=graph_db, \
+        tsession=session, generator=generator,
+        text_db=text_db,cfg=config,)
     assert changes_insight_tool.commands == commands
     assert changes_insight_tool.graph_db == graph_db
     assert changes_insight_tool.tsession == session
