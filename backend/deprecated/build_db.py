@@ -32,7 +32,8 @@ def load_directory(
     save_path: str = None
     ):
 
-  if not os.path.exists(path): raise Exception(f"Path {path} doesn't exist")
+  if not os.path.exists(path): 
+    raise Exception(f"Path {path} doesn't exist")
 
   loader = DirectoryLoader(
       path,
@@ -84,7 +85,8 @@ def load_directory(
     chunk_start += (chunk_length + 1)
 
   if save_path:
-    if not os.path.exists(save_path): os.makedirs(save_path)
+    if not os.path.exists(save_path): 
+      os.makedirs(save_path)
     chunk_path = os.path.join(save_path, 'chunks.pkl')
     with open(chunk_path, 'wb') as f:
     # file_chunks = open(chunk_path, 'wb')
@@ -94,7 +96,8 @@ def load_directory(
     with open('./chunks.pkl', 'wb') as f:
       pickle.dump(chunks, f)
       logging.info(f"Saving the documents at {os.getcwd()}")
-  else: pass
+  else: 
+    pass
 
   return chunks
 
@@ -106,13 +109,16 @@ def create_index(
     save_path: str = None
     ):
 
-  if not chunks: raise Exception("Please provide chunks to create the index")
+  if not chunks: 
+    raise Exception("Please provide chunks to create the index")
   elif isinstance(chunks[0], langchain.schema.document.Document):
     chunk_texts = [i.page_content for i in chunks]
   else:
     chunk_texts = chunks
-  if not save_path: raise Exception("Please provide a path to save the index eg. save_path = /content/path_to_index")
-  if not os.path.exists(save_path): os.makedirs(save_path)
+  if not save_path: 
+    raise Exception("Please provide a path to save the index eg. save_path = /content/path_to_index")
+  if not os.path.exists(save_path): 
+    os.makedirs(save_path)
   # Converting chunks to vectors
   logging.info("Creating chunk vectors")
   model = SentenceTransformer(emb_model_name)
@@ -120,13 +126,17 @@ def create_index(
   logging.info("Chunk vectors created")
 
   dimension = chunk_vectors.shape[1]
-  if index_type == 'IndexFlatL2': index = eval(f'faiss.{index_type}')(dimension)
-  elif index_type == 'IndexHNSWFlat': index = eval(f'faiss.{index_type}')(dimension, dimension//4)
-  else: pass
+  if index_type == 'IndexFlatL2': 
+    index = eval(f'faiss.{index_type}')(dimension)
+  elif index_type == 'IndexHNSWFlat': 
+    index = eval(f'faiss.{index_type}')(dimension, dimension//4)
+  else: 
+    pass
   # index = faiss.IndexLSH(384, 384*4)
   # index = index_factory(384, 'IMI2x9')
 
-  if index.is_trained: logging.info("Index is trained")
+  if index.is_trained: 
+    logging.info("Index is trained")
   else:
     logging.info("Training the index")
     index.train()
@@ -140,7 +150,8 @@ def create_index(
     index_path = os.path.join(save_path, 'index.faiss')
     faiss.write_index(index, index_path)
     logging.info(f"Index saved at {index_path}")
-  else: logging.info("Index not saved")
+  else: 
+    logging.info("Index not saved")
 
   index_info = {
       'index_type' : index_type,

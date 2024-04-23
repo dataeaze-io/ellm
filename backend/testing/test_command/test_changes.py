@@ -1,7 +1,7 @@
 """module for test changes command functionality."""
 
-import os
-import sys
+# import os
+# import sys
 
 from dynaconf import Dynaconf
 
@@ -16,8 +16,8 @@ from backend.non_functional_block.user_management.user_management import (
     DZUserManagement,
 )
 
-module_dir = os.path.abspath("/home/ubuntu/complieaze/bankereaze")
-sys.path.insert(0, module_dir)
+# module_dir = os.path.abspath("/home/ubuntu/complieaze/bankereaze")
+# sys.path.insert(0, module_dir)
 
 from flask import Flask
 

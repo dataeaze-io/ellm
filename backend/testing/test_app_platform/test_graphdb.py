@@ -1,11 +1,11 @@
-import os
-import sys
+# import os
+# import sys
 
 import pytest
 from dynaconf import Dynaconf
 
-module_dir = os.path.abspath("/home/ubuntu/complieaze/bankereaze")
-sys.path.insert(0, module_dir)
+# module_dir = os.path.abspath("/home/ubuntu/complieaze/bankereaze")
+# sys.path.insert(0, module_dir)
 
 from backend.core.handler import graphdb_handler
 
