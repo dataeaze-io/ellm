@@ -64,7 +64,10 @@ class DzOpenSearchVectorSearch(AbstractVectorDB, MixinTestConnection, \
             __aws_secret_access_key:str = str(config[platform_name]["ACCESS_KEY"])
             credentials = boto3.Session(aws_access_key_id=__aws_access_key_id,
                                         aws_secret_access_key=__aws_secret_access_key).get_credentials()
-            service = "aoss"
+            if str(config["VECTOR"]["SERVERLESS"]) == "False":
+                service = "es"
+            else:
+                service = "aoss"
             auth = AWSV4SignerAuth(credentials, region_name, service=service)
             super().__init__(opensearch_url=url,
                             index_name=index_name,
