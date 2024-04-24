@@ -1,17 +1,12 @@
 from flask import Flask, redirect, url_for, session, jsonify, request
 from authlib.integrations.flask_client import OAuth
-import transformers
-from torch import cuda, bfloat16
-from transformers import pipeline, AutoTokenizer, AutoModelForCausalLM
+from transformers import pipeline
 import os
-import transformers
 import config as cfg
 from model import get_model, get_tokenizer
-from torch import cuda, bfloat16
 from langchain.llms import HuggingFacePipeline
 import csv
 from datetime import timedelta
-import pathlib
 
 # decorator for routes that should be accessible only by logged in users
 from auth_decorator import login_required
@@ -129,20 +124,22 @@ def authorize():
     token = (
         google.authorize_access_token()
     )  # Access token from google (needed to get user info)
+    print(token)
     resp = google.get("userinfo")  # userinfo contains stuff u specificed in the scrope
     user_info = resp.json()
     user = oauth.google.userinfo()  # uses openid endpoint to fetch user info
+    print(user)
     # Here you use the profile/user data that you got and query your database find/register the user
     # and set ur own data in the session not the profile from google
     session["profile"] = user_info
     session.permanent = True  # make the session permanant so it keeps existing after broweser gets closed
-    return redirect(f"http://bankereaze.chat:3000/chat")
+    return redirect("http://bankereaze.chat:3000/chat")
 
 
 @app.route("/logout")
 def logout():
     session.clear()
-    return redirect(f"http://bankereaze.chat:3000")
+    return redirect("http://bankereaze.chat:3000")
 
 
 # Store sign-up details in a CSV file

@@ -115,8 +115,8 @@ class DZLLMMeteringManagerHandler:
             A string indicating the success or failure of the operation.
 
         """
-        questions=kwargs.get("questions",int)
-        timestamp=kwargs.get("timestamp",str)
+        questions=kwargs.get("questions",0)
+        timestamp=kwargs.get("timestamp",datetime.now(timezone("Asia/Kolkata")).date())
         current_counts = self.get_counts(login_user_id, timestamp)
         new_input_tokens = current_counts[0] + input_tokens
         new_output_tokens = current_counts[1] + output_tokens

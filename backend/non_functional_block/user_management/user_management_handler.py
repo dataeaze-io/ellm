@@ -24,6 +24,10 @@ update_user_query = """UPDATE cfg_users SET firstname = '{firstname}',
                 login_type = '{login_type}'
                 WHERE user_id = {user_id} """
 
+circular_actions_insert_query = """INSERT INTO circular_actions
+(user_id,circular_number,action_status,comment,date)
+VALUES( '{user_id}', '{circular_number}', '{action_status}',
+'{comment}','{date}')"""
 
 class DZUserManagementHandler:
     """Class for handling user management operations."""
@@ -155,7 +159,6 @@ class DZUserManagementHandler:
         existing_user = self.db_manager.execute_query(check_query)
         if existing_user:
             try:
-
                 update_query = update_user_query.format(firstname=firstname,
                                                         lastname=lastname,
                                                         username=username,
@@ -165,3 +168,39 @@ class DZUserManagementHandler:
                 return(f"Error updating user: {e}")
         else:
             return self.create_user(username,firstname,lastname,login_type)
+
+    def circular_actions_insert_data(self: "DZUserManagementHandler",
+                                     user_id: str,
+                                     circular_number: str,
+                                     action_status: str,
+                                     comment: str, date: str) -> None:
+        """Insert circular actions data into the database.
+
+        Args:
+        ----
+            self (DZUserManagementHandler): The instance of the user management handler.
+            user_id (str): The ID of the user performing the action.
+            circular_number (str): The circular number associated with the action.
+            action_status (str): The status of the action.
+            comment (str): Additional comment related to the action.
+            date (str): The date of the action in the format 'YYYY-MM-DD'.
+
+        Returns:
+        -------
+            None: Returns None if the operation is successful.
+
+        Raises:
+        ------
+            dict: Returns a dictionary with an "error",
+            key containing the error message if an exception occurs.
+
+        """
+        try:
+            query = circular_actions_insert_query.format(user_id=user_id,
+            circular_number=circular_number,
+            action_status=action_status,
+            comment=comment,date=date)
+            # Use db_manager to execute the query
+            return self.db_manager.execute_query(query)
+        except KeyError as e:
+            return {"error": str(e)}

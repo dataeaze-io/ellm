@@ -65,3 +65,4 @@ backend/venv/__pycache__/model.cpython-311.pyc
 backend/venv/__pycache__/prompts.cpython-311.pyc
 nohup.out
 *.swp
+backend/non_functional_block/data_pipeline/landing/

@@ -1,5 +1,4 @@
 import importlib
-from app_platform.RAG.langchain_chat_rag import DZLangchainChatRAG
 from app_platform.retrieve.retrieve import DZAbstractRetrieve
 from app_platform.generate.generate import DZAbstractGenerate
 

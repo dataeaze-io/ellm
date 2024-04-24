@@ -17,7 +17,7 @@ class ELLMBackendApp(Flask):
                          )
         self.app.wsgi_app = ProxyFix(self.app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
-        self.llm: DzLLM = None
+        # self.llm: DzLLM = None
 
         super().__init__(__name__)
 

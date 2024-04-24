@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from backend.core.embedding import AbstractEmbeddings
 from backend.core.mixin_text_connection import MixinTestConnection
-from langchain.embeddings import AzureOpenAIEmbeddings
+from langchain_community.embeddings import AzureOpenAIEmbeddings
 
 
 class DzAzureOpenAIEmbeddings(AbstractEmbeddings,MixinTestConnection,\
@@ -38,12 +38,12 @@ class DzAzureOpenAIEmbeddings(AbstractEmbeddings,MixinTestConnection,\
 
     def __init__(self:DzAzureOpenAIEmbeddings, config: dict) -> None:
 
-        platform_name  = config["PLATFORM"]
+        platform_name:str  = str(config["PLATFORM"])
 
-        azure_endpoint = config["EMBEDDING"]["AZURE_ENDPOINT"]
-        azure_key = config[platform_name]["AZURE_KEY"]
-        azure_deployment=config["EMBEDDING"]["AZURE_DEPLOYMENT"]
-        openai_api_version=config["EMBEDDING"]["OPENAI_API_VERSION"]
+        azure_endpoint:str = str(config["EMBEDDING"]["AZURE_ENDPOINT"])
+        azure_key:str = str(config[platform_name]["AZURE_KEY"])
+        azure_deployment:str = str(config["EMBEDDING"]["AZURE_DEPLOYMENT"])
+        openai_api_version:str = str(config["EMBEDDING"]["OPENAI_API_VERSION"])
 
 
         super().__init__(azure_endpoint = azure_endpoint,

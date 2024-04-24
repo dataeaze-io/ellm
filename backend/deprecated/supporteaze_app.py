@@ -1,19 +1,14 @@
 
 #-------------------Flask import
-from flask import Flask, redirect, url_for,  jsonify, request, session, abort
+from flask import jsonify, request, session, abort
 import json
 #----------Issue Wrapper import
-from core.state_db_manager import DZStateDBManager
 from domain.support_functional_blocks.issue_wrapper import DZIssuewrapper
-from domain.support_functional_blocks.issue_handler import DZIssueHandler
 from utils.functional_blocks.conversation_handler import DZConversationHandler
-from utils.non_functional_block.browse.browse_documents import DZBrowseDocuments
 from domain.support_functional_blocks.support_dashboard import DZSupportDashboard
 
-import config.config as cfg
 
 from utils.authentication.auth_decorator import login_required
-from utils.authentication.google_auth import DZGoogleAuth
 
 from application.application import DZApplication
 
@@ -87,11 +82,13 @@ class DZSupporteazeApp(DZApplication):
 
     def index(self):
         chat1 = DZConversationHandler(session)
+        print(chat1)
         return self.app.send_static_file("index.html")
     
     def chat_bot(self):
         chat1 = DZConversationHandler(session)
         question = request.args.get('text')
+        print(chat1)
         ans=self.issue_wrapper.issue_rag_response(str(question),session)
         return ans
     
@@ -212,7 +209,7 @@ class DZSupporteazeApp(DZApplication):
         """
         data = request.get_json()
         categories = data.get("categories")
-        sub_categories = data.get("sub_categories") 
+        # sub_categories = data.get("sub_categories") 
         search_string = data.get("search_string")
         response = self.issue_wrapper.browse_rapper(categories,'', search_string)
         return response

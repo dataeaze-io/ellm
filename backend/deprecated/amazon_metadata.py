@@ -1,5 +1,4 @@
 import requests
-import urllib.request
 from requests import HTTPError
 
 def get_token():

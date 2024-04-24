@@ -17,6 +17,7 @@ class DzChatBot(ABC):
         Raises
         ------
             NotImplementedError: When the method is not implemented in a subclass.
+
         """
         raise NotImplementedError
 
@@ -27,6 +28,7 @@ class DzChatBot(ABC):
         Raises
         ------
             NotImplementedError: When the method is not implemented in a subclass.
+
         """
         raise NotImplementedError
 
@@ -37,5 +39,6 @@ class DzChatBot(ABC):
         Raises
         ------
             NotImplementedError: When the method is not implemented in a subclass.
+
         """
         raise NotImplementedError
