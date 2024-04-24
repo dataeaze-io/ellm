@@ -35,3 +35,24 @@ class AbstractVectorDB(ABC):
             list: A list of dictionaries representing the top k results with scores.
 
         """
+
+    @abstractmethod
+    def update_vectordb(self: AbstractVectorDB,\
+        texts:list,metadata:list,embedding_model:callable,embeddings:list)->None:
+        """Update the vector database using text and metadata as a list.
+
+        Args:
+        ----
+            texts (list): list of texts data chunks.
+            metadata (list): list of metadata for respective texts.
+            embedding_model (callable): embedding model to create embeddings.
+            embeddings (list): list of embeddings for respective texts.
+
+        Returns:
+        -------
+            None.
+
+        """
+
+
+

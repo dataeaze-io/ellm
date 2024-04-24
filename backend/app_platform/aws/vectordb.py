@@ -1,13 +1,21 @@
 """A class for interacting with the OpenSearch Vector Search service."""
 from __future__ import annotations
 
+import logging
+
 import boto3
 from backend.core.mixin_text_connection import MixinTestConnection
 from backend.core.vectordb import AbstractVectorDB
+from backend.core.handler import handle_gracefully
+from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_community.document_loaders import PyMuPDFLoader
 from langchain_community.vectorstores.opensearch_vector_search import (
     OpenSearchVectorSearch,
 )
 from opensearchpy import AWSV4SignerAuth, RequestsHttpConnection
+
+logging.basicConfig(level=logging.INFO)
+
 
 
 class DzOpenSearchVectorSearch(AbstractVectorDB, MixinTestConnection, \
@@ -44,27 +52,66 @@ class DzOpenSearchVectorSearch(AbstractVectorDB, MixinTestConnection, \
     def __init__(self:DzOpenSearchVectorSearch, \
         config: dict, embeddings: callable) -> None:
 
-        index_name:str = str(config["VECTOR"]["INDEX_NAME"])
-        url:str = str(config["VECTOR"]["OPENSEARCH_URL"])
-        bulk_size:int = int(config["VECTOR"]["BULK_SIZE"])
-        engine:str = str(config["VECTOR"]["ENGINE"])
-        region_name:str = str(config["GENERATOR"]["REGION_NAME"])
-        platform_name:str = str(config["PLATFORM"])
-        __aws_access_key_id:str = str(config[platform_name]["ACCESS_ID"])
-        __aws_secret_access_key:str = str(config[platform_name]["ACCESS_KEY"])
-        credentials = boto3.Session(aws_access_key_id=__aws_access_key_id,
-                                     aws_secret_access_key=__aws_secret_access_key).get_credentials()
-        service = "aoss"
-        auth = AWSV4SignerAuth(credentials, region_name, service=service)
-        super().__init__(opensearch_url=url,
-                         index_name=index_name,
-                         embedding_function=embeddings,
-                         timeout=100,
-                         bulk_size=bulk_size,
-                         engine=engine,
-                         verify_certs=True,
-                         connection_class=RequestsHttpConnection,
-                         http_auth=auth)
+        try:
+
+            index_name:str = str(config["VECTOR"]["INDEX_NAME"])
+            url:str = str(config["VECTOR"]["OPENSEARCH_URL"])
+            bulk_size:int = int(config["VECTOR"]["BULK_SIZE"])
+            engine:str = str(config["VECTOR"]["ENGINE"])
+            region_name:str = str(config["GENERATOR"]["REGION_NAME"])
+            platform_name:str = str(config["PLATFORM"])
+            __aws_access_key_id:str = str(config[platform_name]["ACCESS_ID"])
+            __aws_secret_access_key:str = str(config[platform_name]["ACCESS_KEY"])
+            credentials = boto3.Session(aws_access_key_id=__aws_access_key_id,
+                                        aws_secret_access_key=__aws_secret_access_key).get_credentials()
+            if str(config["VECTOR"]["SERVERLESS"]) == "False":
+                service = "es"
+            else:
+                service = "aoss"
+            auth = AWSV4SignerAuth(credentials, region_name, service=service)
+            super().__init__(opensearch_url=url,
+                            index_name=index_name,
+                            embedding_function=embeddings,
+                            timeout=100,
+                            bulk_size=bulk_size,
+                            engine=engine,
+                            verify_certs=True,
+                            connection_class=RequestsHttpConnection,
+                            http_auth=auth)
+
+        except Exception as e:
+            logging.exception("Exception in DzBedrockChat:")
+            handle_gracefully(e)
+
+
+    def query_from_documents(self:DzOpenSearchVectorSearch, \
+        pdf_path:str, embedding_model:callable)-> any:
+        """Query documents from a PDF file.
+
+        Args:
+        ----
+        self (DzOpenSearchVectorSearch): Instance of the DzOpenSearchVectorSearch class.
+        pdf_path (str): Path to the PDF file.
+        embedding_model (YourEmbeddingModelType): The embedding model to use.
+
+        Returns:
+        -------
+        Union[YourResultType, bool]: Query result if successful, False otherwise.
+
+        """
+        try:
+            loader = PyMuPDFLoader(pdf_path)
+            text_splitter = RecursiveCharacterTextSplitter\
+                .from_tiktoken_encoder(chunk_size = 500, chunk_overlap = 50)
+            documents = loader.load()
+            chunks = text_splitter.split_documents(documents)
+            return self.from_documents(chunks, embedding_model,\
+                index_name="circular-index",opensearch_url=\
+                    "https://arkia4mxzswne2x9tbj5.us-west-2.aoss.amazonaws.com")
+        except Exception as e:
+            logging.exception("Exception in query_from_documents of DzBedrockChat:")
+            handle_gracefully(e)
+            return False
 
     def query_similarity_search_with_score(self:DzOpenSearchVectorSearch, \
         query: str, k: int = 4) -> list:
@@ -80,7 +127,13 @@ class DzOpenSearchVectorSearch(AbstractVectorDB, MixinTestConnection, \
             list: A list of documents with scores.
 
         """
-        return self.similarity_search_with_score(query, k)
+        try:
+            return self.similarity_search_with_score(query, k)
+        except Exception as e:
+            logging.exception\
+                ("Exception in query_similarity_search_with_score of DzBedrockChat:")
+            handle_gracefully(e)
+            return False
 
     def test_connection(self:DzOpenSearchVectorSearch) -> bool:
         """Test the connection to the OpenSearch Vector Search service.
@@ -90,10 +143,16 @@ class DzOpenSearchVectorSearch(AbstractVectorDB, MixinTestConnection, \
             bool: True if connection succeeded, False otherwise.
 
         """
-        return bool(self.query_similarity_search_with_score\
+        try:
+            return bool(self.query_similarity_search_with_score\
                 ("what is credit card?", k=1))
-        
-    def update_vectordb(self,texts:list,metadata:list,embedding_model:callable,embeddings:list=None)-> None:
+        except Exception as e:
+            logging.exception("Exception in test_connection of DzBedrockChat:")
+            handle_gracefully(e)
+            return False
+
+    def update_vectordb(self:DzOpenSearchVectorSearch,\
+        texts:list,metadata:list,bulk_size:int=200000)-> None:
         """Update texts and metadata to the OpenSearch Vector Search Database.
 
         Returns
@@ -101,23 +160,17 @@ class DzOpenSearchVectorSearch(AbstractVectorDB, MixinTestConnection, \
             None.
 
         """
-        
-        if embeddings is not None: 
-            self.from_embeddings(
-                texts = texts,
-                metadatas=metadata,
-                embedding=embedding_model,
-                embeddings=embeddings,
-                timeout=10000)
-        
-        else:
-            self.from_texts(
+        try:
+            self.add_texts(
                 texts=texts,
                 metadatas=metadata,
-                embedding=embedding_model,
-                timeout=10000
+                bulk_size=bulk_size,
             )
-            
+        except Exception as e:
+            logging.exception("Exception in update_vectordb of DzBedrockChat:")
+            handle_gracefully(e)
+            return False
+
 
 
 
