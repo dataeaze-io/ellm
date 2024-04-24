@@ -66,3 +66,4 @@ backend/venv/__pycache__/prompts.cpython-311.pyc
 nohup.out
 *.swp
 backend/non_functional_block/data_pipeline/landing/
+flask_session/
