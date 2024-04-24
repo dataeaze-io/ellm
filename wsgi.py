@@ -10,15 +10,18 @@ config_file = "backend/config/aws_config.toml"
 
 secret_config_file = "backend/config/.secrets.toml"
 
-
+# print(__name__)
 
 app = DzComplieaze(__name__,
-                config_file=config_file,
-                secret_config_file=secret_config_file)
+                   static_folder="frontend/build",
+                   static_url_path="/",
+                   config_file=config_file,
+                   secret_config_file=secret_config_file)
+
 
 flask_app = app.get_application()
 
 
 # if __name__ == "__main__":
-    # flask_app.run_app()
+#     flask_app.run_app()
     # pass

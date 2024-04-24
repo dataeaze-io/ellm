@@ -1,11 +1,9 @@
 import os
-import transformers
 import config as cfg
 import streamlit as st
 from model import get_model, get_tokenizer
-from torch import cuda, bfloat16
 from langchain.llms import HuggingFacePipeline
-from transformers import pipeline, AutoTokenizer, AutoModelForCausalLM
+from transformers import pipeline
 
 ## Libraries for RAG
 from langchain.chains import RetrievalQA

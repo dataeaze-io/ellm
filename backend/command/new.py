@@ -2,9 +2,8 @@
 
 from typing import Mapping, Sequence
 
-from flask import jsonify
-
 from backend.core.command import DZCommand
+from flask import jsonify
 
 
 class New(DZCommand):
@@ -39,6 +38,7 @@ class New(DZCommand):
         -------
             JSON response: A JSON formatted response
                 indicating the start of a new chat session.
+
         """
         try:
             session = kwargs["session"]

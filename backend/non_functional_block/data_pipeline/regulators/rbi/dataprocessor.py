@@ -1,5 +1,5 @@
 import os
-from typing import Dict, List
+from typing import List
 
 from langchain.document_loaders import PyPDFLoader
 from langchain.text_splitter import RecursiveCharacterTextSplitter

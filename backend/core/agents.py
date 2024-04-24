@@ -114,10 +114,12 @@ class ReferenceInsightTool(BaseTool):
     commands: Dict[str, DZCommand] = []
     graph_db: Any = Field(None)
     tsession: Any = Field(None)
+    text_db: Any = Field(None)
+    cfg: Any = Field(None)
 
-    def __init__(self, commands, graph_db, tsession, **kwargs) -> None:
+    def __init__(self, commands, graph_db, tsession, text_db, cfg, **kwargs) -> None:
         super().__init__(
-            commands=commands, graph_db=graph_db, tsession=tsession, **kwargs,
+            commands=commands, graph_db=graph_db, tsession=tsession, text_db=text_db, cfg=cfg, **kwargs,
         )
 
     def _run(
@@ -129,7 +131,7 @@ class ReferenceInsightTool(BaseTool):
         # reference_instance = references.References()
         reference_instance = self.commands["references"]
         return reference_instance.run(
-            context_document=object_name, session=self.tsession, graph_db=self.graph_db,
+            context_document=object_name, session=self.tsession, graph_db=self.graph_db, text_db=self.text_db, cfg=self.cfg
         )
 
 
@@ -207,8 +209,8 @@ class SearchInsightTool(BaseTool):
         print("session mode...",self.tsession.get("mode"),flush=True)
         # search_instance = search.Search()
         mode = self.tsession.get("mode")
-        if mode == "search":
-            action_instance = self.commands["search"]
+        if mode == "question":
+            action_instance = self.commands["question"]
             print("action instance: ",action_instance,flush=True)
         else:
             action_instance = self.commands["chat"]

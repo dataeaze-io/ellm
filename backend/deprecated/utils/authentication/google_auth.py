@@ -168,7 +168,7 @@ class DzGoogleAuth(DZAbstractAuthentication):
             print("in decorated function")
             if 'profile' in self.session.keys():
                 user = self.session['profile']
-
+                print(user)
                 return f(*args, **kwargs)
             else:
                 return redirect(url_for('index'))

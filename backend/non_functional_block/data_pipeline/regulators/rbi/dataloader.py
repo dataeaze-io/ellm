@@ -1,19 +1,16 @@
 import json
-import os
+from datetime import datetime
 from typing import Dict, Tuple
 
 import fitz
-import pandas as pd
-from langchain.chains import LLMChain
-from langchain.chat_models import ChatOpenAI
-from langchain.prompts import PromptTemplate
+import requests
+from bs4 import BeautifulSoup
 from langchain_core.documents import Document
-from neo4j import GraphDatabase
-from pydantic import BaseModel, computed_field, field_validator, validator
 from sqlmodel import Session
 
 from backend.core.database import DzTextDB
 from backend.core.graphdb import AbstractGraphDB
+from backend.core.vectordb import AbstractVectorDB
 from backend.non_functional_block.data_pipeline.core.dataloader import \
     DzDataLoader
 from backend.non_functional_block.data_pipeline.core.dataprocessor import \
@@ -27,10 +24,9 @@ class RbiDataLoader(DzDataLoader):
         destination_folder: str,
         text_db: DzTextDB,
         graph_db: AbstractGraphDB,
+        vector_db: AbstractVectorDB,
         processor: DzDocumentProcessor,
-        llm,
-        model,
-        generation_config,
+        generator,
         kgraph_prompt,
         action_prompt,
     ) -> None:
@@ -38,17 +34,17 @@ class RbiDataLoader(DzDataLoader):
         self.destination_folder = destination_folder
         self.text_db = text_db
         self.graph_db = graph_db
+        self.vector_db = vector_db
         self.processor = processor
-        self.llm = llm
-        self.model = model
-        self.generation_config = generation_config
+        self.generator = generator
         self.kgraph_prompt = kgraph_prompt
         self.action_prompt = action_prompt
-        
+
 
     def ingest_file_text_db(
         self, file_path: str, file_type: str, metadata: Dict[str, str]
     ) -> bool:
+        print("METDATA ID", metadata['id'])
         try:
             document_id = str(metadata["id"])
         except KeyError:
@@ -109,18 +105,30 @@ class RbiDataLoader(DzDataLoader):
             tex, relation, meta = self.get_chunk_entries(
                 chunk=chunk, document_id=document_id, ind=str(ind)
             )
+            texts = [tex.text]
+            meta_vect = dict(meta)['meta']
+            meta_vect['id'] = tex.id
+            meta_vect = [dict(meta_vect)]
             with Session(self.text_db.engine) as session:
                 session.add(tex)
                 session.add(meta)
                 session.add(relation)
                 try:
                     session.commit()
+                    print("doing chunks")
                 except Exception as e:
                     log_text = f"Skipped chunk:{str(ind)} from page:{str(chunk.metadata['page'])} from docuement:{document_id} as the following exception occured {e}"
                     print(log_text)
                     with open("ingest_logs.txt", mode="a") as f:
                         f.write(log_text + "\n")
                     session.rollback()
+            
+            
+            
+            # print("TEXTS", texts)
+            # print("METAS", meta_vect)
+            if self.vector_db:
+                self.vector_db.update_vectordb(texts=texts, metadata=meta_vect)
 
     def get_page_entries(
         self,
@@ -171,16 +179,17 @@ class RbiDataLoader(DzDataLoader):
         doc_relation = self.text_db.DocRelation(**DocRelationRow)
         doc_meta = self.text_db.DocMeta(**DocMetaRow)
         return doc_text, doc_relation, doc_meta
-    
 
     def ingest_action_table(self, file_path: str, metadata: Dict[str, str]):
         try:
-            df = pd.read_csv("/home/ubuntu/complieaze/bankereaze/frontend/src/circular_filenames_rbi_sebi_v6.csv")
+            # df = pd.read_csv(
+            #     "/home/ubuntu/complieaze/bankereaze/frontend/src/circular_filenames_rbi_sebi_v6.csv"
+            # )
             # if 'level_0' in df.columns:
             #     df.drop(columns='level_0', inplace=True)  # Drop 'level_0' if it exists
 
             # if 'index' in df.columns:
-            #     df.drop(columns='index', inplace=True) 
+            #     df.drop(columns='index', inplace=True)
             doc = fitz.open(file_path)
             full_text = ""
             prompt_template = self.action_prompt
@@ -189,46 +198,79 @@ class RbiDataLoader(DzDataLoader):
                 text = page.get_text()
                 full_text += text
 
-            json_obj = self.generate_action_json(full_text,prompt_template)
-            print(type(json_obj))
+            json_obj = self.generate_json(full_text, prompt_template)
+            # print(type(json_obj))
             json_obj = json.loads(json_obj)
-            print(type(json_obj))
-            correct_circ_num = metadata["circular_number"].split("\n")[1]
-            norm_number = correct_circ_num.replace(' ', '')
-            json_obj['table_circular_number'] = correct_circ_num
+            # print(type(json_obj))
+            if "\n" in metadata["circular_number"]:
+                correct_circ_num = metadata["circular_number"].strip().split("\n")
+                correct_circ_num = [element.strip() for element in correct_circ_num]
+                correct_circ_num = "".join(correct_circ_num[1:])
+            else:
+                correct_circ_num = metadata["circular_number"]
+            norm_number = correct_circ_num.replace(" ", "")
+            json_obj["table_circular_number"] = correct_circ_num
+            # subject = metadata['subject']
+            # json_obj['norm_subject'] = subject.replace(" ","")
             # json_obj['Subject'] = metadata['subject']
             # correct_date = self.add_leading_zero(metadata['date'])
             # json_obj['Date'] = metadata['date'] #correct_date
             # json_obj['recipients'] = metadata['meant_for']
-            json_obj['Status'] = "Unread"
-            json_obj['norm_number'] = norm_number
-            json_obj['PreviousDeadline'] = json_obj.get('PreviousDeadline','')
-            json_obj['NewDeadline'] = json_obj.get('NewDeadline','')
-            append_dic = [{
-                "Circular number" : correct_circ_num,
-                "File Name": metadata['id'] + '.pdf',
-                "norm_number": norm_number,
-                "Date": metadata['date'].replace('.','-') 
-            }]
-            append_df = pd.DataFrame.from_dict(data=append_dic)
-            print(append_dic)
-            df = pd.concat([df, append_df], ignore_index=True)
-            df.drop_duplicates(inplace=True)
-            df.reset_index(inplace=True, drop=True)
-            # df.drop(columns=["level_0","index"], inplace=True)
-            df.to_csv("/home/ubuntu/complieaze/bankereaze/frontend/src/circular_filenames_rbi_sebi_v6.csv", index=False)
+            json_obj["Status"] = "Unread"
+            json_obj["norm_number"] = norm_number
+            prev_deadline = json_obj.get("PreviousDeadline", "")
+            new_deadline = json_obj.get("NewDeadline", "")
+            json_obj["summary"] = json_obj.get("Summary", "")
+            try:
+                prev_obj = datetime.strptime(prev_deadline, "%B %d, %Y")
+                prev_deadline = prev_obj.strftime("%d-%m-%Y")
+            except Exception:
+                pass
+            try:
+                new_obj = datetime.strptime(new_deadline, "%B %d, %Y")
+                new_deadline = new_obj.strftime("%d-%m-%Y")
+            except Exception:
+                pass
+            if (
+                prev_deadline == "N/A"
+                or prev_deadline == "None"
+                or prev_deadline is None
+            ):
+                prev_deadline = "Not applicable"
+            if new_deadline == "N/A" or new_deadline == "None" or new_deadline is None:
+                new_deadline = "Not applicable"
+            json_obj["PreviousDeadline"] = prev_deadline
+            json_obj["NewDeadline"] = new_deadline
+            # append_dic = [
+            #     {
+            #         "Circular number": correct_circ_num,
+            #         "File Name": metadata["id"] + ".pdf",
+            #         "norm_number": norm_number,
+            #         "Date": metadata["date"].replace(".", "-"),
+            #     }
+            # ]
+            # append_df = pd.DataFrame.from_dict(data=append_dic)
+            # print(append_dic)
+            # df = pd.concat([df, append_df], ignore_index=True)
+            # df.drop_duplicates(inplace=True)
+            # df.reset_index(inplace=True, drop=True)
+            # # df.drop(columns=["level_0","index"], inplace=True)
+            # df.to_csv(
+            #     "/home/ubuntu/complieaze/bankereaze/frontend/src/circular_filenames_rbi_sebi_v6.csv",
+            #     index=False,
+            # )
 
-                # Commit the changes
-                # json_obj['docid'] = metadata['doc_id']
+            # Commit the changes
+            # json_obj['docid'] = metadata['doc_id']
 
-                # new_row = pd.DataFrame([json_obj])
-                # self.action_df = pd.concat([self.action_df, new_row], ignore_index=True)
-                # self.action_df.fillna('Not Applicable', inplace=True)
-                # self.count += 1
-                # self.action_df.to_csv(self.output_csv_path, index=False)
-            print(json_obj)
-        
-            self.text_db.update_metadata(id = str(metadata['id']),updates = json_obj) 
+            # new_row = pd.DataFrame([json_obj])
+            # self.action_df = pd.concat([self.action_df, new_row], ignore_index=True)
+            # self.action_df.fillna('Not Applicable', inplace=True)
+            # self.count += 1
+            # self.action_df.to_csv(self.output_csv_path, index=False)
+            print("Json Obj", json_obj)
+
+            self.text_db.update_metadata(id=str(metadata["id"]), updates=json_obj)
 
         except Exception as e:
             # self.failed += 1
@@ -247,15 +289,60 @@ class RbiDataLoader(DzDataLoader):
         if not cypher_query:
             print(f"No cypher query generated for document with id {metadata['id']}")
 
+    def get_id(self, url):
+        id_ind = url.find("id=")
+        if id_ind != -1:
+            id = url[id_ind+3:]
+            if "#" in id:
+                id = id[:id.find("#")]
+            if "&" in id:
+                id = id[:id.find("&")]
+            return id
+        else:
+            return None
+
+    def match_canonical_name(self, metadata):
+        url = metadata['html_link']
+        response = requests.get(url)
+        links_list =[]
+        if response.status_code == 200:  # Check if the request was successful
+            # Parse the HTML content
+            soup = BeautifulSoup(response.text, 'html.parser')
+            
+            # Find all 'a' tags with 'href' attribute
+            href_tags = soup.find_all('a', href=True)
+            
+            # Print all href values
+            for tag in href_tags:
+                if "mas" in tag['href'].lower():
+                    # print(tag['href'], "What is problem", flush = True)
+                    uri = tag['href']
+                    id = self.get_id(uri)
+                    og_name_meta = self.text_db.execute_query(f"SELECT d.meta from docmeta d WHERE d.meta->>'id' = '{id}';")
+                    # print(og_name_meta)
+                    og_name = og_name_meta[0]['meta']['subject']
+                    text = tag.get_text()
+                    links_list.append({'uri': uri, 'text': text, 'og_name': og_name})
+        return links_list
+
     def generate_cypher(self, full_text, metadata):
         c = 1
         all_queries = []
+        links_list = self.match_canonical_name(metadata)
+        print(links_list, "LINKS LIST")
         prompt_template = self.kgraph_prompt
         json_data = self.generate_json(full_text, prompt_template)
+        # print(type(json_data), flush=True)
+        # print(json_data, flush=True)
+        json_data = json.loads(json_data)
+        print(metadata["circular_number"], "Og circular Number")
         if "\n" in metadata["circular_number"]:
-            current_circular = metadata["circular_number"].split("\n")[1]
+            current_circular = metadata["circular_number"].strip().split("\n")
+            current_circular = [element.strip() for element in current_circular]
+            current_circular = "".join(current_circular[1:])
         else:
             current_circular = metadata["circular_number"]
+        print(current_circular, "Table circular number ")
         curr_date = metadata["date"].replace(".", "-")
         norm_curr_circ = current_circular.replace(" ", "")
         subject = metadata["subject"].replace('"', "")
@@ -265,10 +352,16 @@ class RbiDataLoader(DzDataLoader):
         all_queries.append(orignial_circular_query)
         all_queries.append(subject_query)
         all_queries.append(subject_rel_query)
+
         try:
             for refer_doc in json_data["referredDocuments"]:
                 c += 1
                 ref_circ = refer_doc["document_identifier"]
+                # print(ref_circ, "claude ref")
+                for entry in links_list:
+                    if ref_circ in entry['text']:
+                        ref_circ = entry['og_name']
+                # print(ref_circ, "final ref")
                 norm_ref_cir = ref_circ.replace(" ", "")
                 ref_date = refer_doc["date"].replace(".", "-")
                 refer_upper_case = (
@@ -287,6 +380,9 @@ class RbiDataLoader(DzDataLoader):
             for change_doc in json_data["changedDocuments"]:
                 c += 1
                 change_cir = change_doc["document_identifier"]
+                for entry in links_list:
+                    if change_cir in entry['text']:
+                        change_cir = entry['og_name']
                 norm_change_cir = change_cir.replace(" ", "")
                 change_date = change_doc["date"].replace(".", "-")
                 change_upper_case = (
@@ -304,29 +400,31 @@ class RbiDataLoader(DzDataLoader):
             self.execute_cypher_queries(all_queries_string)
             return all_queries_string
         except Exception as e:
+            print(e)
             return f"Exception {e}"
 
-    def generate_action_json(self, pdf_text, final_prompt):
+    def generate_json(self, pdf_text, final_prompt):
+        # print(pdf_text, flush=True)
         final_prompt = final_prompt.format(context=pdf_text)
-        output = self.model.generate_content(final_prompt, generation_config=self.generation_config)
-        response_text = output.text
-        if response_text.strip().startswith("```"):
+        output = self.generator.generate_response(final_prompt)
+        # print("generato output", output, flush=True)
+        response_text = output
+        if "```" in response_text.strip():
             response_text = self.extract_json(response_text)
         return response_text
-    
-    def generate_json(self, text, prompt_template):
 
-        prompt = prompt_template
-        chain = LLMChain(llm=self.llm, prompt=prompt)
-        output = chain.run({"context": text})
-        result_text = self.extract_json(output)
-        try:
-            result_dict = json.loads(result_text)
-            return result_dict
-        except Exception:
-            print("Didn't work")
-            return {}
+    # def generate_json(self, text, prompt_template):
 
+    #     prompt = prompt_template
+    #     chain = LLMChain(llm=self.llm, prompt=prompt)
+    #     output = chain.run({"context": text})
+    #     result_text = self.extract_json(output)
+    #     try:
+    #         result_dict = json.loads(result_text)
+    #         return result_dict
+    #     except Exception:
+    #         print("Didn't work")
+    #         return {}
 
     def execute_cypher_queries(self, all_queries_string):
         # driver = GraphDatabase.driver(
@@ -345,6 +443,7 @@ class RbiDataLoader(DzDataLoader):
             # with driver.session() as session:
             try:
                 result = graph_db.run_query(execute)
+                print(result)
                 count += 1
             except Exception as e:
                 print(e)

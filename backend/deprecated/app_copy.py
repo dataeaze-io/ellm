@@ -6,27 +6,22 @@ import time
 import json
 # import torch
 import shutil
-import csv
 # import pathlib
 # import rich
 import uuid
 import fitz
 from tabulate import tabulate
-import requests
 import platform 
 from amazon_metadata import get_metadata_list
-import importlib
 
 from rich import print
 from flask import Flask, redirect, url_for, session, jsonify, request
 from flask_session import Session
-from sqlalchemy.orm import sessionmaker
 from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy import Column, Integer, String, create_engine, Index
+from sqlalchemy import Column, Integer, String, Index
 from sqlalchemy.dialects.postgresql import JSONB
 
 # Neo4J import
-from neo4j import GraphDatabase
 
 # Local imports
 import config as cfg
@@ -1093,7 +1088,7 @@ def mode_search(user_input, history, *args, **kwargs):
             os.path.join(cfg.PROJECT_FOLDER_PATH, f"tmp/{i}.pdf") 
             for i in session["doc_names_temp"]
         ]
-        save_path = os.path.join(cfg.PROJECT_FOLDER_PATH, f"tmp/{session['doc_names_temp'][0]}.pdf") 
+        save_path = os.path.join(cfg.PROJECT_FOLDER_PATH, f"tmp/{session['doc_names_temp'][0]}.pdf")   # noqa: F841
         for i, j in zip(session["doc_paths"], save_paths):
             shutil.copyfile(i, j)
         # shutil.copyfile(session['doc_paths'][0], save_path)
