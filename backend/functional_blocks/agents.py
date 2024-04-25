@@ -73,6 +73,48 @@ class ChangesInsightTool(BaseTool):
             cfg=self.cfg,
         )
 
+class CircularInsightTool(BaseTool):
+    """Tool that returns a JSON-formatted string containing the full overview of a specific circular"""
+
+    name = "cirular_insight"
+    description = "This tool is used when the user asks for a full overview of a specific circular."
+    args_schema: Type[GetCircularnumber] = GetCircularnumber
+    # app: Any = Field(None)
+    commands: Dict[str, DZCommand] = []
+    metadata_df: Any = Field(None)
+    embedding_model: Any = Field(None)
+    text_db: Any = Field(None)
+    tsession: Any = Field(None)
+
+    def __init__(self, commands, metadata_df, embedding_model, text_db, tsession, **kwargs) -> None:
+        super().__init__(
+            commands=commands,
+            metadata_df=metadata_df,
+            embedding_model = embedding_model,
+            text_db=text_db,
+            tsession=tsession,
+            action = commands['action'],
+            changes = commands['changes'],
+            references = commands['references'] ,
+            **kwargs,
+        )
+
+    def _run(
+        self,
+        circular_number: Optional[str] = None,
+        run_manager: Optional[CallbackManagerForToolRun] = None,
+    ):
+        object_name = circular_number or "No circular number"
+        # changes_instance = changes.Changes()
+        circular_instance = self.commands["circular"]
+        return circular_instance.run(
+            context_document=object_name,
+            session=self.tsession,
+            metadata_df=self.metadata_df,
+            embedding_model = self.embedding_model,
+            text_db=self.text_db,
+        )
+    
 
 class ActionsTool(BaseTool):
     """Tool that returns a JSON-formatted string containing the action prescribed by the circulars."""

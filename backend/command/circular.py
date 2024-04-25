@@ -36,7 +36,7 @@ class Circular(DZCommand):
     def run(self: "Circular", context_document: Optional[str] = None, context_date: Optional[str] = None,
             **kwargs: Mapping) -> jsonify:
         try:
-            kwargs["cfg"]
+            # kwargs["cfg"]
             # pdf_folder_path = cfg["DATA"]["RBI_PDFS_PATH"]
             text_db = kwargs["text_db"]
             self.session = kwargs["session"]
@@ -156,7 +156,7 @@ class Circular(DZCommand):
 
 
 
-    def __init__(self: "Circular", rule, methods, action, changes, references,
+    def __init__(self: "Circular", rule, methods,
                  *args: Sequence, **kwargs: Mapping) -> None:
         """Initialize a new instance of the Changes class.
 
@@ -173,9 +173,9 @@ class Circular(DZCommand):
 
         """
         self.cfg = kwargs["cfg"]
-        self.action = action
-        self.changes = changes
-        self.references = references
+        self.action = kwargs['action']
+        self.changes = kwargs['changes']
+        self.references = kwargs['references']
         self.app = kwargs["app"]
         super().__init__(*args, **kwargs)
         self.add_endpoint(rule=rule, methods=methods, view_func=self.run, **kwargs)
