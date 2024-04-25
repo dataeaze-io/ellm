@@ -48,8 +48,6 @@ Thumbs.db
 *.mov
 *.wmv
 
-tmp/
-flask_session/
 
 #ignore files
 backend/venv/__pycache__/
@@ -66,3 +64,5 @@ backend/venv/__pycache__/prompts.cpython-311.pyc
 nohup.out
 *.swp
 backend/non_functional_block/data_pipeline/landing/
+tmp/
+flask_session/
