@@ -183,7 +183,7 @@ const ChatUI = () => {
         <p>Get important information about a circular along with an AI-generated summary and buttons to access the references, changes, and actions related to that circular</p>
         <p><strong>Command syntax:</strong> <code>/circular &lt;circular_number&gt; &lt;date (optional)&gt;</code></p>
         <p><strong>Command example:</strong> <code>/circular DoR.REG/LIC.No.72/16.05.000/2023-24</code></p>
-        <p><strong>Natural language example:</strong> Natural language support for this command is still under development.</p>
+        <p><strong>Natural language example:</strong> Give me an overview of DoR.REG/LIC.No.72/16.05.000/2023-24.</p>
       </div>
     </div>
     </div>
