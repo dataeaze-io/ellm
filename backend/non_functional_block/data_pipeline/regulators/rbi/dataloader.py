@@ -11,6 +11,7 @@ from sqlmodel import Session
 from backend.core.database import DzTextDB
 from backend.core.graphdb import AbstractGraphDB
 from backend.core.vectordb import AbstractVectorDB
+from backend.non_functional_block.issue_tracking.issue_tracker import DZIssueTracker
 from backend.non_functional_block.data_pipeline.core.dataloader import \
     DzDataLoader
 from backend.non_functional_block.data_pipeline.core.dataprocessor import \
@@ -29,6 +30,8 @@ class RbiDataLoader(DzDataLoader):
         generator,
         kgraph_prompt,
         action_prompt,
+        issue_tracker: DZIssueTracker,
+        cfg
     ) -> None:
         self.landing_folder = landing_folder
         self.destination_folder = destination_folder
@@ -39,6 +42,8 @@ class RbiDataLoader(DzDataLoader):
         self.generator = generator
         self.kgraph_prompt = kgraph_prompt
         self.action_prompt = action_prompt
+        self.issue_tracker=issue_tracker,
+        self.cfg = cfg
 
 
     def ingest_file_text_db(
@@ -269,7 +274,9 @@ class RbiDataLoader(DzDataLoader):
             # self.count += 1
             # self.action_df.to_csv(self.output_csv_path, index=False)
             print("Json Obj", json_obj)
-
+            summary = f'Action required for {norm_number}'
+            description= json_obj.get("ActionRequired", "")+f'.\n Previous Deadline is {json_obj["PreviousDeadline"]} and New Deadline is {json_obj["NewDeadline"]}.'
+            self.issue_tracker.create_new_issue(project_key=self.cfg[str(self.cfg['ISSUE_TRACKER'])]['PROJECT_KEY'],summary=summary,description=description, issue_type_name='Task')
             self.text_db.update_metadata(id=str(metadata["id"]), updates=json_obj)
 
         except Exception as e:

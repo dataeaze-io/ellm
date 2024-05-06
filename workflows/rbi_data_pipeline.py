@@ -6,7 +6,7 @@ from backend.non_functional_block.data_pipeline.notifications.notification_manag
 from backend.non_functional_block.data_pipeline.regulators.rbi.dataprocessor import RecursivePDFProcessor
 from backend.non_functional_block.data_pipeline.regulators.rbi import utils
 from backend.core.database import CompliDataBase
-from backend.core.handler import graphdb_handler, generator_handler, embedding_handler, vectordb_handler
+from backend.core.handler import graphdb_handler, generator_handler, embedding_handler, vectordb_handler, issue_tracker_handler
 
 from dynaconf import Dynaconf
 # from vertexai.preview.generative_models import GenerativeModel, GenerationConfig
@@ -37,6 +37,8 @@ vector_db = vectordb_handler(
 )
 kgraph_prompt = utils.get_kgraph_prompt()
 action_prompt = utils.get_action_prompt()
+issue_tracker = issue_tracker_handler(config=cfg,url=cfg[str(cfg['ISSUE_TRACKER'])]['URL'],username=cfg[str(cfg['ISSUE_TRACKER'])]['USERNAME'], password=cfg[str(cfg['ISSUE_TRACKER'])+"_KEY"]['API_TOKEN'])
+
 # llm = ChatOpenAI(temperature=0.01, model_name='gpt-4-turbo-preview')
 processor = RecursivePDFProcessor(chunk_size=500, chunk_overlap=50)
 data_loader = RbiDataLoader(
@@ -48,7 +50,9 @@ data_loader = RbiDataLoader(
     vector_db= vector_db,
     generator = generator,
     kgraph_prompt=kgraph_prompt,
-    action_prompt=action_prompt
+    action_prompt=action_prompt,
+    issue_tracker=issue_tracker,
+    cfg = cfg
 )
 
 sender_email = "complieaze.alerts@dataeaze.io"

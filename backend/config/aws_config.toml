@@ -5,6 +5,8 @@ PLATFORM = 'AWS'
 REGULATOR = 'RBI'
 GRAPH_DB = "NEO4J"
 
+ISSUE_TRACKER = 'JIRA'
+
 [AUTHENTICATION]
 AUTHORIZED_REDIRECT_URI = "https://complieaze.ai/chat"
 LOGIN_URI = "https://complieaze.ai:5000/login"
@@ -39,6 +41,14 @@ ENABLED = "True"
 
 [URL]
 DOCUMENTS_URL ="http://localhost:80/test"
+
+[JIRA]
+URL = "https://alpha-omega-test.atlassian.net"
+USERNAME="alphaomega4401@gmail.com"
+PROJECT_KEY = "ABCD"
+
+[JIRA_KEY]
+API_TOKEN = "ATATT3xFfGF04EdrR1Qp9pG269j1ChOvv0INfmn0LP298ox8q87dFcAllrnW8e16RUU7fniaHDYya5y5mdju8xIPg5WEnJDjP8sFFF8wJzfq2ipoG04vgCRxDP3nqlfJ8mhjXiLwXWNqEWga4x28y8Ulcw4kzIWgkGJy5s99n8s2QT39cBT4lEE=0DD1D703"
 
 [RDBMS.USER]
 RDBMS_NAME = 'postgresql'

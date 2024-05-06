@@ -198,5 +198,21 @@ def handle_gracefully(e: Exception) -> None:
     """Handle exceptions gracefully by logging them."""
     logging.exception("Exception in rbmbs_validator:%s",e)
 
+def issue_tracker_handler(config: dict, **kwargs) -> object:
+    """Initialize and return a command handler.
 
+    Args:
+    ----
+        config (dict): Configuration parameters for reading metadata.
+
+    Returns:
+    -------
+        obj: An instance of the command handler class.
+
+    """
+    class_name = "DZ" + str(config['ISSUE_TRACKER']).capitalize()
+    full_import_path = f"backend.non_functional_block.issue_tracking.{str(config['ISSUE_TRACKER']).lower()}"
+    command_class = getattr\
+        (importlib.import_module(full_import_path),class_name)
+    return command_class(**kwargs)
 

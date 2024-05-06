@@ -42,6 +42,7 @@ dependencies:
     - neo4j
     - PyMuPDF
     - text_generation
+    - atlassian-python-api
     # - vllm
     - tiktoken
     - faiss
