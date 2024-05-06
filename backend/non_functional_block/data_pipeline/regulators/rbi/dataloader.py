@@ -11,11 +11,11 @@ from sqlmodel import Session
 from backend.core.database import DzTextDB
 from backend.core.graphdb import AbstractGraphDB
 from backend.core.vectordb import AbstractVectorDB
-from backend.non_functional_block.issue_tracking.issue_tracker import DZIssueTracker
 from backend.non_functional_block.data_pipeline.core.dataloader import \
     DzDataLoader
 from backend.non_functional_block.data_pipeline.core.dataprocessor import \
     DzDocumentProcessor
+from backend.core.handler import issue_tracker_handler
 
 
 class RbiDataLoader(DzDataLoader):
@@ -30,7 +30,6 @@ class RbiDataLoader(DzDataLoader):
         generator,
         kgraph_prompt,
         action_prompt,
-        issue_tracker: DZIssueTracker,
         cfg
     ) -> None:
         self.landing_folder = landing_folder
@@ -42,8 +41,9 @@ class RbiDataLoader(DzDataLoader):
         self.generator = generator
         self.kgraph_prompt = kgraph_prompt
         self.action_prompt = action_prompt
-        self.issue_tracker=issue_tracker,
         self.cfg = cfg
+        if self.cfg['ISSUE_TRACKER']['ENABLED'] == 'True':
+            self.issue_tracker = issue_tracker_handler(config=cfg,url=cfg[cfg['ISSUE_TRACKER']['NAME']]['URL'],username=cfg[cfg['ISSUE_TRACKER']['NAME']]['USERNAME'], password=cfg[cfg['ISSUE_TRACKER']['NAME']+'_KEY']['API_TOKEN'])
 
 
     def ingest_file_text_db(
@@ -276,7 +276,8 @@ class RbiDataLoader(DzDataLoader):
             print("Json Obj", json_obj)
             summary = f'Action required for {norm_number}'
             description= json_obj.get("ActionRequired", "")+f'.\n Previous Deadline is {json_obj["PreviousDeadline"]} and New Deadline is {json_obj["NewDeadline"]}.'
-            self.issue_tracker.create_new_issue(project_key=self.cfg[str(self.cfg['ISSUE_TRACKER'])]['PROJECT_KEY'],summary=summary,description=description, issue_type_name='Task')
+            if self.cfg['ISSUE_TRACKER']['ENABLED'] == 'True':
+                self.issue_tracker.create_new_issue(project_key=self.cfg[str(self.cfg['ISSUE_TRACKER']['NAME'])]['PROJECT_KEY'],summary=summary,description=description, issue_type_name='Task')
             self.text_db.update_metadata(id=str(metadata["id"]), updates=json_obj)
 
         except Exception as e:
