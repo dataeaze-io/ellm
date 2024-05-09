@@ -452,7 +452,7 @@ const ChatUI = () => {
     
     transform(response) {
       this.actionCirculars = response['content'];
-
+      const pdf_path = this.actionCirculars['pdf_path'];
       const cir_num = this.actionCirculars['cir_num'];
       const summary = this.actionCirculars["summary"];
       const action_required = this.actionCirculars["action"];
@@ -492,7 +492,14 @@ const ChatUI = () => {
       let botResponse = {
         text: (
           <div>
+            <a
+              href={pdf_path}
+              onClick={(e) => openPdfInMinimizedWindow(e, pdf_path)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
             <h3 style={{ color: '#333' }}>{cir_num}</h3>
+            </a>
             <p style={{ marginBottom: '20px' }}> <strong>Summary: </strong> {summary}</p>
             {actionTable}
             <img

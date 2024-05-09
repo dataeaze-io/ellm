@@ -111,11 +111,13 @@ class Action(DZCommand):
             # filtered_data = metadata_df[metadata_df["norm_number"] == circular_number]
             # print(6, flush=True)
             # print(metadatas, flush= True)
+            document_id = metadatas[0]["meta"]["id"]
             table_cir_number = metadatas[0]["meta"]["table_circular_number"]
             summary = metadatas[0]["meta"]["summary"]
             action_required = metadatas[0]["meta"]["ActionRequired"]
             previous_deadline = metadatas[0]["meta"]["PreviousDeadline"]
             new_deadline = metadatas[0]["meta"]["NewDeadline"]
+            pdf_path = f"https://complieaze.ai/pdf/{document_id!s}"
             # action_required = filtered_data["ActionRequired"].values[0]
             # # print(7, flush=True)
             # previous_deadline = filtered_data["PreviousDeadline"].values[0]
@@ -135,7 +137,7 @@ class Action(DZCommand):
             if not (pd.notnull(new_deadline) and new_deadline != ""):
                 new_deadline = "No New Deadline mentioned"
 
-            return self.response_jsonify((action_required,previous_deadline,new_deadline, summary, table_cir_number))
+            return self.response_jsonify((action_required,previous_deadline,new_deadline, summary, table_cir_number, pdf_path))
         except KeyError:
             return jsonify(
                     {
@@ -174,6 +176,7 @@ class Action(DZCommand):
                     "action": assistant_response[0],
                     "prevdeadline": assistant_response[1],
                     "newdeadline": assistant_response[2],
+                    "pdf_path": assistant_response[5],
                     },
                 })
         except Exception:
