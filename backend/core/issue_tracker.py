@@ -3,22 +3,23 @@ from abc import ABC, abstractmethod
 
 class DZIssueTracker(ABC):
     """
-    Abstract base class for a generic issue tracker system. This class provides
-    the template for creating new issues in different issue tracking systems.
-    Each subclass should implement the create_new_issue method according to
-    the specific requirements and behavior of the target issue tracking system.
+    An abstract base class that defines a standard interface for issue trackers.
+
+    This class is intended to be subclassed by concrete implementations that interact with
+    different issue tracking systems (e.g., JIRA, Google Tasks, etc.).
     """
 
     @abstractmethod
     def create_new_issue(self, **kwargs):
         """
-        Create a new issue in the issue tracking system.
+        Create a new issue in the issue tracker.
 
-        This method must be implemented by subclasses to define the actual behavior
-        for creating new issues based on the specific attributes provided.
+        This method must be implemented by subclasses to define how issues are created in the specific
+        issue tracking system.
 
-        Parameters:
-            **kwargs (dict): A dictionary of keyword arguments that specify the attributes
-                             of the issue to be created. The exact keys and values required
-                             will depend on the specific issue tracking system being implemented.
+        Args:
+            **kwargs: Arbitrary keyword arguments necessary for creating an issue.
+        
+        Returns:
+            None. Should implement the logic to create an issue in the issue tracking system.
         """

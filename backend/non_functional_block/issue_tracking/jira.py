@@ -2,45 +2,53 @@ from backend.core.issue_tracker import DZIssueTracker
 
 from atlassian import Jira
 
-class DZJira(DZIssueTracker,Jira):
+class DZJira(DZIssueTracker, Jira):
     """
-    A class that extends both DZIssueTracker and Jira to handle issue tracking within Jira.
+    A class for interfacing with the JIRA API to manage and create issues in a JIRA project.
     
-    This class provides an interface for creating and managing issues in a Jira environment, utilizing
-    functionalities from both the custom DZIssueTracker and the official Jira API client.
+    Inherits from:
+        DZIssueTracker: A base class for issue tracking functionalities.
+        Jira: A class from the 'atlassian' Python module that interfaces with JIRA.
+
+    Attributes:
+        cfg (dict): Configuration dictionary containing JIRA connection details and project settings.
     """
     
-    def __init__(self, *args, **kwargs) -> None:
+    def __init__(self, cfg, *args, **kwargs) -> None:
         """
-        Initialize the DZJira object with the given arguments which are passed to the parent classes.
-        
+        Initialize the DZJira object with configuration data for connecting to JIRA.
+
         Args:
-            *args: Variable length argument list to be passed to the parent initializers.
-            **kwargs: Arbitrary keyword arguments to be passed to the parent initializers.
+            cfg (dict): Configuration dictionary which should include JIRA URL, username, API token,
+                        and project settings such as project key and issue type.
+            *args: Variable length argument list for the superclass.
+            **kwargs: Arbitrary keyword arguments for the superclass.
         """
-        super().__init__(*args, **kwargs)
+
+        self.cfg = cfg
+        self.url=cfg['JIRA']['URL']
+        self.username=cfg['JIRA']['USERNAME']
+        self.password= cfg['JIRA_KEY']['API_TOKEN']
+        super().__init__(url=self.url, username=self.username, password=self.password, *args, **kwargs)
 
     def create_new_issue(self, **kwargs):
         """
-        Create a new issue in Jira with the provided details.
-        
+        Create a new issue in the JIRA project.
+
         Args:
-            **kwargs: Keyword arguments containing details of the issue to be created. Expected keys are:
-                - project_key: The key of the project under which the issue will be created.
-                - summary: A brief summary of the issue.
-                - description: A detailed description of the issue.
-                - issue_type_name: The name of the issue type (e.g., 'Bug', 'Task').
-                
-        Raises:
-            Exception: An error is printed if the issue creation fails.
+            **kwargs: Arbitrary keyword arguments containing 'title' and 'description' for the issue.
+
+        Returns:
+            None. Outputs to the console if an error occurs during issue creation.
         """
+
         try:
             self.issue_create(
                 fields={
-                    'project': {'key': kwargs['project_key']},
-                    'summary': kwargs['summary'],
+                    'project': {"key":self.cfg['JIRA']['PROJECT_KEY']},
+                    'summary': kwargs['title'],
                     'description': kwargs['description'],
-                    'issuetype': {'name': kwargs['issue_type_name']},
+                    'issuetype': {"name":self.cfg['JIRA']['ISSUE_TYPE']},
                 }
             )
         except Exception as e:

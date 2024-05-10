@@ -203,16 +203,16 @@ def issue_tracker_handler(config: dict, **kwargs) -> object:
 
     Args:
     ----
-        config (dict): Configuration parameters for reading metadata.
+        **kwargs: Additional keyword arguments for initializing the command.
 
     Returns:
     -------
         obj: An instance of the command handler class.
 
     """
-    class_name = "DZ" + str(config['ISSUE_TRACKER']).capitalize()
-    full_import_path = f"backend.non_functional_block.issue_tracking.{str(config['ISSUE_TRACKER']).lower()}"
+    class_name = "DZ" + str(config['ISSUE_TRACKER']['NAME']).capitalize()
+    full_import_path = f"backend.non_functional_block.issue_tracking.{config['ISSUE_TRACKER']['NAME'].lower()}"
     command_class = getattr\
         (importlib.import_module(full_import_path),class_name)
-    return command_class(**kwargs)
+    return command_class(cfg=config, **kwargs)
 

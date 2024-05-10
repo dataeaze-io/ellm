@@ -6,7 +6,7 @@ REGULATOR = 'RBI'
 GRAPH_DB = "NEO4J"
 
 [ISSUE_TRACKER]
-NAME = 'JIRA'
+NAME = 'GOOGLETASK'
 ENABLED = 'False'
 
 [AUTHENTICATION]
@@ -44,10 +44,19 @@ ENABLED = "True"
 [URL]
 DOCUMENTS_URL ="http://localhost:80/test"
 
+[GOOGLETASK]                    
+CLIENT_ID= ""
+PROJECT_ID= ""
+CLIENT_SECRET= ""
+TASK_LIST_ID= ""
+REDIRECT_URI = ""
+REFRESH_TOKEN_PKL = "token.pkl"
+
 [JIRA]
 URL = ""
 USERNAME=""
 PROJECT_KEY = ""
+ISSUE_TYPE = "Task"
 
 [JIRA_KEY]
 API_TOKEN = ""

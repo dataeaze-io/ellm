@@ -43,7 +43,7 @@ class RbiDataLoader(DzDataLoader):
         self.action_prompt = action_prompt
         self.cfg = cfg
         if self.cfg['ISSUE_TRACKER']['ENABLED'] == 'True':
-            self.issue_tracker = issue_tracker_handler(config=cfg,url=cfg[cfg['ISSUE_TRACKER']['NAME']]['URL'],username=cfg[cfg['ISSUE_TRACKER']['NAME']]['USERNAME'], password=cfg[cfg['ISSUE_TRACKER']['NAME']+'_KEY']['API_TOKEN'])
+            self.issue_tracker = issue_tracker_handler(config=cfg)
 
 
     def ingest_file_text_db(
@@ -275,9 +275,9 @@ class RbiDataLoader(DzDataLoader):
             # self.action_df.to_csv(self.output_csv_path, index=False)
             print("Json Obj", json_obj)
             summary = f'Action required for {norm_number}'
-            description= json_obj.get("ActionRequired", "")+f'.\n Previous Deadline is {json_obj["PreviousDeadline"]} and New Deadline is {json_obj["NewDeadline"]}.'
+            description= json_obj.get("ActionRequired", "")+f'.\nPrevious Deadline was {json_obj["PreviousDeadline"]} and New Deadline is {json_obj["NewDeadline"]}.'
             if self.cfg['ISSUE_TRACKER']['ENABLED'] == 'True':
-                self.issue_tracker.create_new_issue(project_key=self.cfg[str(self.cfg['ISSUE_TRACKER']['NAME'])]['PROJECT_KEY'],summary=summary,description=description, issue_type_name='Task')
+                self.issue_tracker.create_new_issue(title=summary, description=description)
             self.text_db.update_metadata(id=str(metadata["id"]), updates=json_obj)
 
         except Exception as e:
