@@ -61,6 +61,12 @@ ISSUE_TYPE = "Task"
 [JIRA_KEY]
 API_TOKEN = ""
 
+[MSPLANNER]
+TENANT_ID = ""
+CLIENT_ID = ""
+CLIENT_SECRET = ""
+PLAN_ID = ""
+
 [RDBMS.USER]
 RDBMS_NAME = 'postgresql'
 USERNAME = 'postgres'
