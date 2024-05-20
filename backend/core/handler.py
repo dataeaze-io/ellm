@@ -199,4 +199,13 @@ def handle_gracefully(e: Exception) -> None:
     logging.exception("Exception in rbmbs_validator:%s",e)
 
 
-
+def workflow_handler(**kwargs):
+    config = kwargs.get('config')
+    workflow = config['AGENT']['WORKFLOW']
+    workflow_implemetation = config['AGENT']['WORKFLOW_IMPLEMENTATION']
+    full_import_path = f"backend.functional_blocks.workflows.{workflow}.{workflow_implemetation}.workflow"
+    workflow_class_name = "Dz" + workflow_implemetation.capitalize()
+    print(f"from {full_import_path} import {workflow_class_name}", flush = True)
+    workflow_class =  getattr\
+        (importlib.import_module(full_import_path),workflow_class_name)
+    return workflow_class(**kwargs)
