@@ -60,6 +60,9 @@ class DZRAGHandler:
             context = "\n".join(texts)
             user_input = (str(self.cfg["TEMPLATES"]["RAG_TEMPLATE"]).format
                           (context=context, question=question))
+            if self.cfg['GENERATOR']['MODEL_ID'].startswith("meta.llama3"):
+                user_input = (str(self.cfg["TEMPLATES"]["RAG_TEMPLATE_LLAMA3"]).format(context=context, question=question)) 
+                print(user_input, flush = True)
             return docs, self.generator.generate_response(user_input)
         except KeyError as e:
             return None, f"An error occurred in search_response: {e}"
