@@ -44,6 +44,12 @@ ENABLED = "True"
 [URL]
 DOCUMENTS_URL ="http://localhost:80/test"
 
+[OPENPROJECT]
+URL = ""
+USERNAME = ""
+PROJECT_KEY = ""
+API_TOKEN = ""
+
 [GOOGLETASK]                    
 CLIENT_ID= ""
 PROJECT_ID= ""
