@@ -1,4 +1,4 @@
-from backend.domain.complieaze import DzComplieaze
+from backend.domain.sqleaze import DZSQLEaze
 
 
 ## Select an appropriate config
@@ -12,7 +12,7 @@ secret_config_file = "backend/config/.secrets.toml"
 
 # print(__name__)
 
-app = DzComplieaze(__name__,
+app = DZSQLEaze(__name__,
                    static_folder="frontend/build",
                    static_url_path="/",
                    config_file=config_file,
