@@ -1,6 +1,5 @@
 from backend.core.issue_tracker import DZIssueTracker
 import requests
-import msal
 
 class DZMsplanner(DZIssueTracker):
     """
