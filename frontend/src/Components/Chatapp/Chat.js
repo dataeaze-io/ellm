@@ -11,9 +11,6 @@ import { faVolumeUp } from '@fortawesome/free-solid-svg-icons';
 import { faMicrophone } from '@fortawesome/free-solid-svg-icons';
 import { faCircleNotch } from '@fortawesome/free-solid-svg-icons';
 import { useParams } from 'react-router-dom';
-// import 'vis-network/styles/vis-network.css';
-// import csvFile from '/home/ubuntu/bankereaze/frontend/src/circular_file_final.csv'
-import csvFile from '../../circular_filenames_rbi_sebi_v6.csv'
 import { DataGrid, GridToolbarExport } from "@mui/x-data-grid";
 import Modal from './Modal';
 import axios from 'axios';
@@ -385,7 +382,161 @@ const ChatUI = () => {
     }
   }
 
-  class DzActionUiComponent extends DzUiComponent {
+  // class DzActionUiComponent extends DzUiComponent {
+  //   constructor() {
+  //     super();
+  //     this.handleSubmit = this.handleSubmit.bind(this);
+  //     this.toggleFormVisibility = this.toggleFormVisibility.bind(this);
+  //     this.isFormVisible = false;
+  //   }
+
+  //   // let isFormVisible = false;
+  //   toggleFormVisibility = () => {
+  //     this.isFormVisible = !this.isFormVisible;
+  //     const formContainer = document.querySelector('.form-container');
+  //     if (formContainer) {
+  //       formContainer.style.display = this.isFormVisible ? 'block' : 'none';
+  //     }
+  //   };
+  
+    
+  //   handleSubmit = async (event) => {
+  //     event.preventDefault();
+
+  //     // Extract action status and comment from form fields
+  //     const actionStatus = event.target.elements.actionStatus.value;
+  //     const comment = event.target.elements.comment.value;
+
+  //     // Check if either action status or comment is empty
+  //     if (actionStatus === 'select-action' || comment.trim() === '') {
+  //       window.alert("Please select action status and provide a comment.");
+  //       return; // Stop further execution
+  //     }
+
+  //     // Make API call
+  //     try {
+  //       const response = await fetch('/add/circular_action_status', {
+  //         method: 'POST',
+  //         headers: {
+  //           'Content-Type': 'application/json',
+  //         },
+  //         body: JSON.stringify({
+  //           circular_number: this.actionCirculars.cir_num, // Assuming cir_num is accessible here
+  //           action_status: actionStatus,
+  //           comment: comment,
+  //         }),
+  //       });
+
+  //       if (!response.ok) {
+  //         throw new Error('Failed to insert data');
+  //       }
+
+  //       event.target.reset();
+
+  //       // Handle success response
+  //       const responseData = await response.json();
+  //       console.log(responseData); 
+
+  //       window.alert("Your submission was successful!");
+
+  //       this.toggleFormVisibility();
+
+  //       // Additional logic after successful submission (e.g., show success message)
+  //     } catch (error) {
+  //       console.error('Error:', error);
+  //     }
+  //   };
+    
+  //   transform(response) {
+  //     this.actionCirculars = response['content'];
+  //     const pdf_path = this.actionCirculars['pdf_path'];
+  //     const cir_num = this.actionCirculars['cir_num'];
+  //     const summary = this.actionCirculars["summary"];
+  //     const action_required = this.actionCirculars["action"];
+  //     const previous_deadline = this.actionCirculars["prevdeadline"];
+  //     const new_deadline = this.actionCirculars["newdeadline"];
+  //     // const actionTable = (
+  //     //   <table className="compliance-table" style={{ borderCollapse: 'collapse', width: '95%' }}>
+  //     //     <thead>
+  //     //       <tr style={{ backgroundColor: '#f2f2f2' }}>
+  //     //         <th style={{ padding: '8px', textAlign: 'center', borderBottom: '1px solid #ddd' }}>Action Required</th>
+  //     //         <th style={{ padding: '8px', textAlign: 'center', borderBottom: '1px solid #ddd' }}>Previous Deadline</th>
+  //     //         <th style={{ padding: '8px', textAlign: 'center', borderBottom: '1px solid #ddd' }}>New Deadline</th>
+  //     //       </tr>
+  //     //     </thead>
+  //     //     <tbody>
+  //     //       <tr>
+  //     //         <td style={{ padding: '8px', borderBottom: '1px solid #ddd', whiteSpace: 'pre-wrap'}}>{action_required}</td>
+  //     //         <td style={{ padding: '8px', borderBottom: '1px solid #ddd' }}>{previous_deadline}</td>
+  //     //         <td style={{ padding: '8px', borderBottom: '1px solid #ddd' }}>{new_deadline}</td>
+  //     //       </tr>
+  //     //     </tbody>
+  //     //   </table>
+  //     // );
+
+  //     // let isFormVisible = false; // Initialize form visibility state
+  
+  //     // const toggleFormVisibility = () => {
+  //     //   isFormVisible = !isFormVisible;
+    
+  //     //   // Locate form and toggle display style
+  //     //   const formContainer = document.querySelector('.form-container');
+  //     //   if (formContainer) {
+  //     //     formContainer.style.display = isFormVisible ? 'block' : 'none';
+  //     //   }
+  //     // };
+
+  //     let botResponse = {
+  //       text: (
+  //         <div>
+  //           <a
+  //             href={pdf_path}
+  //             onClick={(e) => openPdfInMinimizedWindow(e, pdf_path)}
+  //             target="_blank"
+  //             rel="noopener noreferrer"
+  //           >
+  //           <h3 style={{ color: '#333' }}>{cir_num}</h3>
+  //           </a>
+  //           {/* <p style={{ marginBottom: '20px' }}> <strong>Summary: </strong> {summary}</p> */}
+  //           {/* {actionTable} */}
+  //           <div style={{ whiteSpace: 'pre-wrap', padding: '8px', borderBottom: '1px solid #ddd' }}>
+  //             {action_required}
+  //           </div>
+  //           <div style={{ padding: '8px', borderBottom: '1px solid #ddd' }}>
+  //             <strong>Deadline: </strong> {new_deadline}
+  //           </div>
+  //           <img
+  //           src={process.env.PUBLIC_URL + '/chatbot.png'}
+  //           alt="Comment"
+  //           className='comment-btn'
+  //           onClick={this.toggleFormVisibility}
+  //           // style={{float: 'right'}}
+  //         /> 
+  //           <form onSubmit={(event) => this.handleSubmit(event)} className="form-container" style={{ display: 'none' }}>
+  //           <div className="form-action">
+  //             <label htmlFor="actionStatus">Action Status:</label>
+  //             <select name="actionStatus" id="actionStatus" className="action-status-dropdown">
+  //               <option value="select-action">Select Action Status</option>
+  //               <option value="completed">Completed</option>
+  //               <option value="incomplete">Incomplete</option>
+  //             </select>
+  //           </div>
+  //           <div className="form-comment">
+  //             <label htmlFor="comment">Comment:</label>
+  //             <textarea id="comment" name="comment" className="comment-input" rows="4" cols="50" placeholder="Add your comment here..."></textarea>
+  //           </div>
+  //           <button type="submit" className="form-submit-button">Submit</button>
+  //         </form>
+           
+  //         </div>
+  //       ),
+  //       isTable: true,
+  //     };
+  //     setMessages((prevMessages) => [...prevMessages, botResponse]);
+  //     setLoading(false);
+  //   }
+  // }
+  class DzAuditorUiComponent extends DzUiComponent {
     constructor() {
       super();
       this.handleSubmit = this.handleSubmit.bind(this);
@@ -393,147 +544,201 @@ const ChatUI = () => {
       this.isFormVisible = false;
     }
 
-    // let isFormVisible = false;
-    toggleFormVisibility = () => {
-      this.isFormVisible = !this.isFormVisible;
-      const formContainer = document.querySelector('.form-container');
-      if (formContainer) {
-        formContainer.style.display = this.isFormVisible ? 'block' : 'none';
-      }
-    };
-  
-    
-    handleSubmit = async (event) => {
-      event.preventDefault();
+  //  transform(res) {
+  //     try {
+  //       const content = res['content'];
+  //       const asstResponse = content['asstresponse'];
 
-      // Extract action status and comment from form fields
-      const actionStatus = event.target.elements.actionStatus.value;
-      const comment = event.target.elements.comment.value;
+  //       console.log(`asstResponse ${asstResponse}`)
+  //       let botResponse = {
+  //         text: (
+  //           <span>
+  //              <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
+  //           </span>
+  //         ),
+  //       };
 
-      // Check if either action status or comment is empty
-      if (actionStatus === 'select-action' || comment.trim() === '') {
-        window.alert("Please select action status and provide a comment.");
-        return; // Stop further execution
-      }
-
-      // Make API call
-      try {
-        const response = await fetch('/add/circular_action_status', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            circular_number: this.actionCirculars.cir_num, // Assuming cir_num is accessible here
-            action_status: actionStatus,
-            comment: comment,
-          }),
-        });
-
-        if (!response.ok) {
-          throw new Error('Failed to insert data');
-        }
-
-        event.target.reset();
-
-        // Handle success response
-        const responseData = await response.json();
-        console.log(responseData); 
-
-        window.alert("Your submission was successful!");
-
-        this.toggleFormVisibility();
-
-        // Additional logic after successful submission (e.g., show success message)
-      } catch (error) {
-        console.error('Error:', error);
-      }
-    };
-    
-    transform(response) {
-      this.actionCirculars = response['content'];
-      const pdf_path = this.actionCirculars['pdf_path'];
-      const cir_num = this.actionCirculars['cir_num'];
-      const summary = this.actionCirculars["summary"];
-      const action_required = this.actionCirculars["action"];
-      const previous_deadline = this.actionCirculars["prevdeadline"];
-      const new_deadline = this.actionCirculars["newdeadline"];
-      const actionTable = (
-        <table className="compliance-table" style={{ borderCollapse: 'collapse', width: '95%' }}>
-          <thead>
-            <tr style={{ backgroundColor: '#f2f2f2' }}>
-              <th style={{ padding: '8px', textAlign: 'center', borderBottom: '1px solid #ddd' }}>Action Required</th>
-              <th style={{ padding: '8px', textAlign: 'center', borderBottom: '1px solid #ddd' }}>Previous Deadline</th>
-              <th style={{ padding: '8px', textAlign: 'center', borderBottom: '1px solid #ddd' }}>New Deadline</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td style={{ padding: '8px', borderBottom: '1px solid #ddd' }}>{action_required}</td>
-              <td style={{ padding: '8px', borderBottom: '1px solid #ddd' }}>{previous_deadline}</td>
-              <td style={{ padding: '8px', borderBottom: '1px solid #ddd' }}>{new_deadline}</td>
-            </tr>
-          </tbody>
-        </table>
-      );
-
-      // let isFormVisible = false; // Initialize form visibility state
-  
-      // const toggleFormVisibility = () => {
-      //   isFormVisible = !isFormVisible;
-    
-      //   // Locate form and toggle display style
-      //   const formContainer = document.querySelector('.form-container');
-      //   if (formContainer) {
-      //     formContainer.style.display = isFormVisible ? 'block' : 'none';
-      //   }
-      // };
-
-      let botResponse = {
-        text: (
-          <div>
-            <a
-              href={pdf_path}
-              onClick={(e) => openPdfInMinimizedWindow(e, pdf_path)}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-            <h3 style={{ color: '#333' }}>{cir_num}</h3>
-            </a>
-            <p style={{ marginBottom: '20px' }}> <strong>Summary: </strong> {summary}</p>
-            {actionTable}
-            <img
-            src={process.env.PUBLIC_URL + '/chatbot.png'}
-            alt="Comment"
-            className='comment-btn'
-            onClick={this.toggleFormVisibility}
-            // style={{float: 'right'}}
-          /> 
-            <form onSubmit={(event) => this.handleSubmit(event)} className="form-container" style={{ display: 'none' }}>
-            <div className="form-action">
-              <label htmlFor="actionStatus">Action Status:</label>
-              <select name="actionStatus" id="actionStatus" className="action-status-dropdown">
-                <option value="select-action">Select Action Status</option>
-                <option value="completed">Completed</option>
-                <option value="incomplete">Incomplete</option>
-              </select>
-            </div>
-            <div className="form-comment">
-              <label htmlFor="comment">Comment:</label>
-              <textarea id="comment" name="comment" className="comment-input" rows="4" cols="50" placeholder="Add your comment here..."></textarea>
-            </div>
-            <button type="submit" className="form-submit-button">Submit</button>
-          </form>
-           
-          </div>
-        ),
-        isTable: true,
-      };
-      setMessages((prevMessages) => [...prevMessages, botResponse]);
-      setLoading(false);
+  //       setMessages((prevMessages) => [...prevMessages, botResponse]);
+  //       setLoading(false);
+  //     } catch (error) {
+  //       console.error("Error in transforming search UI component:", error);
+  //       return setBotResponse("Error: Failed to process response data.");
+  //     }
+  //   }
+  toggleFormVisibility = () => {
+    this.isFormVisible = !this.isFormVisible;
+    const formContainer = document.querySelector('.form-container');
+    if (formContainer) {
+      formContainer.style.display = this.isFormVisible ? 'block' : 'none';
     }
-  }
+  };
+
   
+  handleSubmit = async (event) => {
+    event.preventDefault();
+
+    // Extract action status and comment from form fields
+    const actionStatus = event.target.elements.actionStatus.value;
+    const comment = event.target.elements.comment.value;
+
+    // Check if either action status or comment is empty
+    if (actionStatus === 'select-action' || comment.trim() === '') {
+      window.alert("Please select action status and provide a comment.");
+      return; // Stop further execution
+    }
+
+    // Make API call
+    try {
+      const response = await fetch('/add/circular_action_status', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          circular_number: this.actionCirculars.cir_num, // Assuming cir_num is accessible here
+          action_status: actionStatus,
+          comment: comment,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to insert data');
+      }
+
+      event.target.reset();
+
+      // Handle success response
+      const responseData = await response.json();
+      console.log(responseData); 
+
+      window.alert("Your submission was successful!");
+
+      this.toggleFormVisibility();
+
+      // Additional logic after successful submission (e.g., show success message)
+    } catch (error) {
+      console.error('Error:', error);
+    }
+  };
+  async transform(res) {
+    try {
+        const content = res['content'];
+        const asstResponse = content['asstresponse'];
+        const title = content['title'];
+        const pdf_path = content['pdf_path'];
+
+        console.log(`asstResponse ${asstResponse}`);
+
+        let botResponse = {};
+        console.log("test1")
+        if (asstResponse.includes('<script')) {
+          const scriptUrlRegex = /<script.*?src=["'](.*?)["']/;
+          const match = asstResponse.match(scriptUrlRegex);
+          if (match) {
+              const scriptUrl = match[1];
+          const proxyUrl = 'https://cors.bridged.cc/'; 
+          const response = await fetch(proxyUrl + scriptUrl);
+          const scriptContent = await response.text();
+          console.log("in here dummy")
+          botResponse = {
+            text: (
+              <div>
+                <div>
+                  <a
+                    href={pdf_path}
+                    onClick={(e) => openPdfInMinimizedWindow(e, pdf_path)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <h2 style={{ color: '#333', textAlign: 'center' }}>{title}</h2>
+                  </a>
+                </div>
+                <span>
+                  <ReactMarkdown>{scriptContent}</ReactMarkdown>
+                </span>
+              </div>
+              
+            ),
+          };
+          } else {
+            console.log("test2")
+              console.error('Script URL not found in the response');
+              botResponse = {
+                text: (
+                  <div>
+                    <div>
+                      <a
+                        href={pdf_path}
+                        onClick={(e) => openPdfInMinimizedWindow(e, pdf_path)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <h2 style={{ color: '#333', textAlign: 'center' }}>{title}</h2>
+                      </a>
+                    </div>
+                    <span>
+                      <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
+                    </span>
+                  </div>
+                ),
+              };
+          }
+         } else {
+          console.log("test3")
+             console.error("Gist file not found");
+             botResponse = {
+              text: (
+                <div>
+                  <div>
+                    <a
+                      href={pdf_path}
+                      onClick={(e) => openPdfInMinimizedWindow(e, pdf_path)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <h2 style={{ color: '#333', textAlign: 'center' }}>{title}</h2>
+                    </a>
+                  </div>
+                  <span>
+                    <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
+                  </span>
+                  <img
+                  src={process.env.PUBLIC_URL + '/chatbot.png'}
+                  alt="Comment"
+                  className='comment-btn'
+                  onClick={this.toggleFormVisibility}
+                  // style={{float: 'right'}}
+                /> 
+                  <form onSubmit={(event) => this.handleSubmit(event)} className="form-container" style={{ display: 'none' }}>
+                  <div className="form-action">
+                    <label htmlFor="actionStatus">Action Status:</label>
+                    <select name="actionStatus" id="actionStatus" className="action-status-dropdown">
+                      <option value="select-action">Select Action Status</option>
+                      <option value="completed">Completed</option>
+                      <option value="incomplete">Incomplete</option>
+                    </select>
+                  </div>
+                  <div className="form-comment">
+                    <label htmlFor="comment">Comment:</label>
+                    <textarea id="comment" name="comment" className="comment-input" rows="4" cols="50" placeholder="Add your comment here..."></textarea>
+                  </div>
+                  <button type="submit" className="form-submit-button">Submit</button>
+                </form>
+                </div>
+              ),
+            };
+         }
+        setMessages((prevMessages) => [...prevMessages, botResponse]);
+        setLoading(false);
+    } catch (error) {
+        console.error("Error in transforming search UI component:", error);
+        return setBotResponse("Error: Failed to process response data.");
+    }
+}
+
+
+  }
+
   class DzTextUiComponent extends DzUiComponent {
     constructor() {
       super();
@@ -1197,7 +1402,7 @@ class ParentComponent extends React.Component {
     }
   
     handleActionClick(actionContent) {
-      const actionUiComponent = new DzActionUiComponent();
+      const actionUiComponent = new DzAuditorUiComponent();
       actionUiComponent.transform(actionContent);
     }
   }
@@ -1298,9 +1503,9 @@ class ParentComponent extends React.Component {
       case "DzReferencesUiComponent":
         return new DzReferencesUiComponent();
         break;
-      case "DzActionUiComponent":
-        return new DzActionUiComponent();
-        break;
+      // case "DzActionUiComponent":
+      //   return new DzActionUiComponent();
+      //   break;
       case "DzChangesUiComponent":
         return new DzChangesUiComponent();
         break;
@@ -1309,6 +1514,9 @@ class ParentComponent extends React.Component {
         break;
       case "DzTextUiComponent":
         return new DzTextUiComponent();
+        break;
+      case "DzAuditorUiComponent":
+        return new DzAuditorUiComponent();
         break;
       default:
         return new DzSearchUiComponent();
