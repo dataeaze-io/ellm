@@ -11,6 +11,9 @@ import { faVolumeUp } from '@fortawesome/free-solid-svg-icons';
 import { faMicrophone } from '@fortawesome/free-solid-svg-icons';
 import { faCircleNotch } from '@fortawesome/free-solid-svg-icons';
 import { useParams } from 'react-router-dom';
+import DatePicker from 'react-datepicker';
+import { format } from 'date-fns';
+import 'react-datepicker/dist/react-datepicker.css';
 import { DataGrid, GridToolbarExport } from "@mui/x-data-grid";
 import Modal from './Modal';
 import axios from 'axios';
@@ -25,14 +28,15 @@ const ChatUI = () => {
   var cir_number = obj['https://complieaze.ai/chat?circular_number']
   var cir_date = obj['date']
   console.log(cir_date)
-  if (typeof cir_date === 'undefined'){
+  if (typeof cir_date === 'undefined') {
     var circularNumber = `/circular ${cir_number}`
-  }else{
+  } else {
     var circularNumber = `/circular ${cir_number} ${cir_date}`
   }
 
-  if (typeof cir_number === 'undefined'){
-    var circularNumber = '';} 
+  if (typeof cir_number === 'undefined') {
+    var circularNumber = '';
+  }
   console.log(circularNumber)
   const [messages, setMessages] = useState([]);
   const [chatHistory, setChatHistory] = useState([]);
@@ -92,16 +96,16 @@ const ChatUI = () => {
   //   setInputText('/circular')
   // }
 
-//console.log("window.location.search:", window.location.search);
-//  const urlParams = new URLSearchParams(window.location.href);
-//  console.log("Parsed URL Parameters:", Object.fromEntries(urlParams));
-//console.log(urlParams);
-//
-//if (urlParams.has('circular_number')) {
-//    const circularNumber = urlParams.get('circular_number');
-//    console.log("circularNumber",circularNumber)
-//    setInputText(`/circular ${circularNumber}`);
-//}
+  //console.log("window.location.search:", window.location.search);
+  //  const urlParams = new URLSearchParams(window.location.href);
+  //  console.log("Parsed URL Parameters:", Object.fromEntries(urlParams));
+  //console.log(urlParams);
+  //
+  //if (urlParams.has('circular_number')) {
+  //    const circularNumber = urlParams.get('circular_number');
+  //    console.log("circularNumber",circularNumber)
+  //    setInputText(`/circular ${circularNumber}`);
+  //}
 
   const suggestionIndexRef = useRef(-1);
   const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState(-1);
@@ -113,23 +117,36 @@ const ChatUI = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalData, setModalData] = useState(null);
   const [isRecording, setIsRecording] = useState(false);
+  const [browseInputText, setBrowseInputText] = useState("");
+  const [isBrowseLoading, setBrowseLoading] = useState(false);
+  const [selectedTopic, setSelectedTopic] = useState('');
+  const [selectedOption, setSelectedOption] = useState('Context');
+  const [apiResponse, setApiResponse] = useState([]);
+  const [noDataMessage, setNoDataMessage] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const rowsPerPage = 10;
+  const [currentData, setCurrentData] = useState([]);
+  const startRowIndex = (currentPage - 1) * rowsPerPage;
+  const endRowIndex = startRowIndex + rowsPerPage;
+  const [startDate, setStartDate] = useState(null);
+  const [endDate, setEndDate] = useState(null);
   const placeholderText = (
-    
+
     <div class="containerr">
-      <div style={{display: "flex" ,justifyContent: "center"}}>
+      <div style={{ display: "flex", justifyContent: "center" }}>
         <div class="box">
-        <h2>/question</h2>
-        <p>Get an answer to your query resolved along with appropriate references</p>
-        <p><strong>Command Syntax:</strong> <code>/question &lt;user_query&gt;</code></p>
-        <p><strong>Command example:</strong> <code>/question How often should IRBB guidelines be reviewed?</code></p>
-        <p><strong>Natural Language example:</strong> How often should IRBB guidelines be reviewed?</p>
+          <h2>/question</h2>
+          <p>Get an answer to your query resolved along with appropriate references</p>
+          <p><strong>Command Syntax:</strong> <code>/question &lt;user_query&gt;</code></p>
+          <p><strong>Command example:</strong> <code>/question How often should IRBB guidelines be reviewed?</code></p>
+          <p><strong>Natural Language example:</strong> How often should IRBB guidelines be reviewed?</p>
         </div>
         <div class="box">
-        <h2>/references</h2>
-        <p>Get an interactive graph showing the references made by a particular circular</p>
-        <p><strong>Command syntax:</strong> <code>/references &lt;circular_number&gt; &lt;date (optional)&gt;</code></p>
-        <p><strong>Command example:</strong> <code>/references DoR.RET.REC.59/12.01.001/2023-24</code></p>
-        <p><strong>Natural Language example:</strong> What are the circulars referred by circular DoR.RET.REC.59/12.01.001/2023-24</p>
+          <h2>/references</h2>
+          <p>Get an interactive graph showing the references made by a particular circular</p>
+          <p><strong>Command syntax:</strong> <code>/references &lt;circular_number&gt; &lt;date (optional)&gt;</code></p>
+          <p><strong>Command example:</strong> <code>/references DoR.RET.REC.59/12.01.001/2023-24</code></p>
+          <p><strong>Natural Language example:</strong> What are the circulars referred by circular DoR.RET.REC.59/12.01.001/2023-24</p>
         </div>
       </div>
       {/* <div class="box">
@@ -139,20 +156,20 @@ const ChatUI = () => {
         <p><strong>Command example:</strong> <code>/references DoR.RET.REC.59/12.01.001/2023-24</code></p>
         <p><strong>Natural Language example:</strong> What are the circulars referred by circular DoR.RET.REC.59/12.01.001/2023-24</p>
       </div> */}
-       <div style={{display: "flex",justifyContent: "center"}}>
+      <div style={{ display: "flex", justifyContent: "center" }}>
         <div class="box">
-        <h2>/changes</h2>
-        <p>Get an interactive graph showing the changes made by a particular circular</p>
-        <p><strong>Command syntax:</strong> <code>/changes &lt;circular_number&gt; &lt;date (optional)&gt;</code></p>
-        <p><strong>Command example:</strong> <code>/changes DoR.RET.REC.59/12.01.001/2023-24</code></p>
-        <p><strong>Natural Language example:</strong> What are the changes made by circular DoR.RET.REC.59/12.01.001/2023-24</p>
-      </div>
-      <div class="box">
-        <h2>/action</h2>
-        <p>Get a table showing the action items present in a particular circular</p>
-        <p><strong>Command syntax:</strong> <code>/action &lt;circular_number&gt; &lt;date (optional)&gt;</code></p>
-        <p><strong>Command example:</strong> <code>/action DoR.RET.REC.59/12.01.001/2023-24</code></p>
-        <p><strong>Natural Language example:</strong> What are action items mentioned in the circular DoR.RET.REC.59/12.01.001/2023-24</p>
+          <h2>/changes</h2>
+          <p>Get an interactive graph showing the changes made by a particular circular</p>
+          <p><strong>Command syntax:</strong> <code>/changes &lt;circular_number&gt; &lt;date (optional)&gt;</code></p>
+          <p><strong>Command example:</strong> <code>/changes DoR.RET.REC.59/12.01.001/2023-24</code></p>
+          <p><strong>Natural Language example:</strong> What are the changes made by circular DoR.RET.REC.59/12.01.001/2023-24</p>
+        </div>
+        <div class="box">
+          <h2>/action</h2>
+          <p>Get a table showing the action items present in a particular circular</p>
+          <p><strong>Command syntax:</strong> <code>/action &lt;circular_number&gt; &lt;date (optional)&gt;</code></p>
+          <p><strong>Command example:</strong> <code>/action DoR.RET.REC.59/12.01.001/2023-24</code></p>
+          <p><strong>Natural Language example:</strong> What are action items mentioned in the circular DoR.RET.REC.59/12.01.001/2023-24</p>
         </div>
       </div>
       {/* <div class="box">
@@ -162,6 +179,7 @@ const ChatUI = () => {
         <p><strong>Command example:</strong> <code>/action DoR.RET.REC.59/12.01.001/2023-24</code></p>
         <p><strong>Natural Language example:</strong> What are action items mentioned in the circular DoR.RET.REC.59/12.01.001/2023-24</p>
       </div> */}
+
       <div style={{display: "flex",justifyContent: "center"}}>
       <div class="box">
         <h2>/compliance</h2>
@@ -183,10 +201,9 @@ const ChatUI = () => {
         <p><strong>Natural language example:</strong> Give me an overview of DoR.REG/LIC.No.72/16.05.000/2023-24.</p>
       </div>
     </div>
-    </div>
-    
+
   );
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true); 
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const toggleSidebar = () => {
     console.log("Toggling sidebar");
     setIsSidebarOpen(!isSidebarOpen);
@@ -261,59 +278,59 @@ const ChatUI = () => {
   //     setIsRecording(false);
   //   }
   // };
-// const handleKebabMenuClick = (event) => {
-//     event.stopPropagation();
-//     setKebabMenuOpen(!kebabMenuOpen);
-//   };
-// useEffect(() => {
-//     const fetchAudio = async () => {
-//       try {
-//         const response = await axios.get('http://127.0.0.1:5000/tts', {
-//         params: { text: assistantResponse },
-//         responseType: 'blob',
-//       });
-//         console.log('TTS Response:', response);
+  // const handleKebabMenuClick = (event) => {
+  //     event.stopPropagation();
+  //     setKebabMenuOpen(!kebabMenuOpen);
+  //   };
+  // useEffect(() => {
+  //     const fetchAudio = async () => {
+  //       try {
+  //         const response = await axios.get('http://127.0.0.1:5000/tts', {
+  //         params: { text: assistantResponse },
+  //         responseType: 'blob',
+  //       });
+  //         console.log('TTS Response:', response);
 
-//         const blob = new Blob([response.data], { type: 'audio/mp3' });
+  //         const blob = new Blob([response.data], { type: 'audio/mp3' });
 
-//         if (blob.size > 0) {
-//           setAudioUrl(URL.createObjectURL(blob));
-//           // Trigger audio playback immediately
-//           const audio = new Audio(URL.createObjectURL(blob));
-//           audio.play().catch((error) => console.error('Error playing audio:', error));
-//         } else {
-//           console.error('Empty audio received from the TTS service.');
-//         }
-//       } catch (error) {
-//         console.error('Error fetching audio', error);
-//       }
-//     };
+  //         if (blob.size > 0) {
+  //           setAudioUrl(URL.createObjectURL(blob));
+  //           // Trigger audio playback immediately
+  //           const audio = new Audio(URL.createObjectURL(blob));
+  //           audio.play().catch((error) => console.error('Error playing audio:', error));
+  //         } else {
+  //           console.error('Empty audio received from the TTS service.');
+  //         }
+  //       } catch (error) {
+  //         console.error('Error fetching audio', error);
+  //       }
+  //     };
 
-  
-//     if (fetchAudioTrigger) {
-//       fetchAudio();
-   
-//       setFetchAudioTrigger(false);
-//     }
-//   }, [assistantResponse, fetchAudioTrigger]);
 
-  
-//   const handleOptionClick = (option, event) => {
-//     event.stopPropagation();
-//     console.log(`Option "${option}" clicked!`);
-//     setKebabMenuOpen(false);
-//   };
-//   const renderRecordingText = () => {
-//     let dots = [];
-//     for (let i = 0; i < dotSequence + 1; i++) {
-//       dots.push(
-//         <span key={i} style={{ ...dotStyle, color: colors[i] }}>
-//           •
-//         </span>
-//       );
-//     }
-//     return dots;
-//   };
+  //     if (fetchAudioTrigger) {
+  //       fetchAudio();
+
+  //       setFetchAudioTrigger(false);
+  //     }
+  //   }, [assistantResponse, fetchAudioTrigger]);
+
+
+  //   const handleOptionClick = (option, event) => {
+  //     event.stopPropagation();
+  //     console.log(`Option "${option}" clicked!`);
+  //     setKebabMenuOpen(false);
+  //   };
+  //   const renderRecordingText = () => {
+  //     let dots = [];
+  //     for (let i = 0; i < dotSequence + 1; i++) {
+  //       dots.push(
+  //         <span key={i} style={{ ...dotStyle, color: colors[i] }}>
+  //           •
+  //         </span>
+  //       );
+  //     }
+  //     return dots;
+  //   };
   const toggleUserProfileDropdown = () => {
     setIsUserProfileDropdownOpen(!isUserProfileDropdownOpen);
   };
@@ -337,6 +354,128 @@ const ChatUI = () => {
     } else {
       setChatPlaceholder('');
     }
+  };
+
+  const handleFirstDropdownChange = event => {
+    setSelectedTopic(event.target.value);
+  };
+
+  const handleSecondDropdownChange = event => {
+    setSelectedOption(event.target.value);
+  };
+
+
+  const handleCircularNumberClick = (circularString) => {
+    setInputText(`/circular ${circularString}`);
+    setIsDarkMode(false); // Switch to prompt mode
+  };
+
+  useEffect(() => {
+    const startRowIndex = (currentPage - 1) * rowsPerPage;
+    const endRowIndex = startRowIndex + rowsPerPage;
+    const slicedData = apiResponse.slice(startRowIndex, endRowIndex);
+    setCurrentData(slicedData);
+  }, [apiResponse, currentPage]);
+
+
+  const handleBrowseInputChange = event => {
+    setBrowseInputText(event.target.value);
+  };
+  const handleBrowseSubmit = async () => {
+    const payload = {};
+
+    if (selectedTopic) payload.topic = selectedTopic;
+    if (startDate) payload.startDate = format(startDate, 'dd-MM-yyyy');
+    if (endDate) payload.endDate = format(endDate, 'dd-MM-yyyy');
+    if (selectedOption && browseInputText) {
+      let inputText = browseInputText;
+
+      // Check if selectedOption is circular_number and replace escaped newlines
+      if (selectedOption.toLowerCase().replace(/ /g, '_') === 'table_circular_number') {
+        inputText = inputText.replace(/\\n/g, '\n');
+      }
+
+      payload[selectedOption.toLowerCase().replace(/ /g, '_')] = inputText;
+    }
+    setBrowseLoading(true);
+    setApiResponse([]);
+    setNoDataMessage('');
+
+    try {
+      const response = await axios.post('/browse_document', payload);
+      if (Array.isArray(response.data) && response.data.length === 1 && response.data[0] === "No documents found matching the search criteria.") {
+        setNoDataMessage('No documents found matching the search criteria.');
+        setApiResponse([]);
+      }
+      else {
+        setApiResponse(response.data);
+      }
+    } catch (error) {
+      console.error('Error submitting browse data:', error);
+    } finally {
+      setBrowseLoading(false);
+    }
+  };
+  const apiResponseColumns = [
+
+    {
+      field: "serialNumber",
+      headerName: "Sr. No.",
+      renderCell: (params) => params.row.serialNumber,
+    },
+
+    {
+      field: "circularNumber",
+      headerName: "Circular Number",
+      flex: 1,
+      width: 500,
+      renderCell: (params) => (
+        <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {params.value}
+        </div>
+      ),
+    },
+
+    {
+      field: "date",
+      headerName: "Date",
+      width: 100,
+      type: "date",
+      valueGetter: (params) => {
+        const dateStr = params.value;
+        const [day, month, year] = dateStr.split(".");
+        return new Date(year, month - 1, day);
+      },
+    },
+    {
+      field: "subject",
+      headerName: "Subject",
+      flex: 1,
+      width: 700,
+      renderCell: (params) => (
+        <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {params.value}
+        </div>
+      ),
+    },
+    { field: "document_type", headerName: "Document Type", flex: 1, width: 100 },
+  ];
+  const transformApiResponse = (apiResponse) => {
+    return apiResponse.map((item, index) => ({
+      serialNumber: index + 1,
+      circularNumber: item.meta.table_circular_number,
+      date: item.meta.date,
+      subject: item.meta.subject,
+      document_type: item.meta.rbi_document_type,
+    }));
+  };
+
+  const handleStartDateChange = date => {
+    setStartDate(date);
+  };
+
+  const handleEndDateChange = date => {
+    setEndDate(date);
   };
 
   class DzUiComponent {
@@ -607,6 +746,7 @@ const ChatUI = () => {
 
       event.target.reset();
 
+
       // Handle success response
       const responseData = await response.json();
       console.log(responseData); 
@@ -614,6 +754,7 @@ const ChatUI = () => {
       window.alert("Your submission was successful!");
 
       this.toggleFormVisibility();
+
 
       // Additional logic after successful submission (e.g., show success message)
     } catch (error) {
@@ -744,29 +885,29 @@ const ChatUI = () => {
       super();
     }
 
-  //  transform(res) {
-  //     try {
-  //       const content = res['content'];
-  //       const asstResponse = content['asstresponse'];
+    //  transform(res) {
+    //     try {
+    //       const content = res['content'];
+    //       const asstResponse = content['asstresponse'];
 
-  //       console.log(`asstResponse ${asstResponse}`)
-  //       let botResponse = {
-  //         text: (
-  //           <span>
-  //              <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
-  //           </span>
-  //         ),
-  //       };
+    //       console.log(`asstResponse ${asstResponse}`)
+    //       let botResponse = {
+    //         text: (
+    //           <span>
+    //              <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
+    //           </span>
+    //         ),
+    //       };
 
-  //       setMessages((prevMessages) => [...prevMessages, botResponse]);
-  //       setLoading(false);
-  //     } catch (error) {
-  //       console.error("Error in transforming search UI component:", error);
-  //       return setBotResponse("Error: Failed to process response data.");
-  //     }
-  //   }
-  async transform(res) {
-    try {
+    //       setMessages((prevMessages) => [...prevMessages, botResponse]);
+    //       setLoading(false);
+    //     } catch (error) {
+    //       console.error("Error in transforming search UI component:", error);
+    //       return setBotResponse("Error: Failed to process response data.");
+    //     }
+    //   }
+    async transform(res) {
+      try {
         const content = res['content'];
         const asstResponse = content['asstresponse'];
 
@@ -777,45 +918,45 @@ const ChatUI = () => {
           const scriptUrlRegex = /<script.*?src=["'](.*?)["']/;
           const match = asstResponse.match(scriptUrlRegex);
           if (match) {
-              const scriptUrl = match[1];
-          const proxyUrl = 'https://cors.bridged.cc/'; 
-          const response = await fetch(proxyUrl + scriptUrl);
-          const scriptContent = await response.text();
+            const scriptUrl = match[1];
+            const proxyUrl = 'https://cors.bridged.cc/';
+            const response = await fetch(proxyUrl + scriptUrl);
+            const scriptContent = await response.text();
 
-              botResponse = {
-                  text: (
-                      <span>
-                              <ReactMarkdown>{scriptContent}</ReactMarkdown>
-                      </span>
-                  ),
-              };
+            botResponse = {
+              text: (
+                <span>
+                  <ReactMarkdown>{scriptContent}</ReactMarkdown>
+                </span>
+              ),
+            };
           } else {
-              console.error('Script URL not found in the response');
-              botResponse = {
-                  text: (
-                      <span>
-                             <div dangerouslySetInnerHTML={{ __html: asstResponse }} /> 
-                      </span>
-                  ),
-              };
+            console.error('Script URL not found in the response');
+            botResponse = {
+              text: (
+                <span>
+                  <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
+                </span>
+              ),
+            };
           }
-         } else {
-             console.error("Gist file not found");
-             botResponse = {
-                 text: (
-                     <span>
-                         <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
-                     </span>
-                 ),
-             };
-         }
+        } else {
+          console.error("Gist file not found");
+          botResponse = {
+            text: (
+              <span>
+                <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
+              </span>
+            ),
+          };
+        }
         setMessages((prevMessages) => [...prevMessages, botResponse]);
         setLoading(false);
-    } catch (error) {
+      } catch (error) {
         console.error("Error in transforming search UI component:", error);
         return setBotResponse("Error: Failed to process response data.");
+      }
     }
-}
 
 
   }
@@ -910,7 +1051,7 @@ const ChatUI = () => {
                   </table>
                 </div>
               )}
-               {/* <FontAwesomeIcon
+              {/* <FontAwesomeIcon
                   icon={isPlaying ? faCircleNotch : faVolumeUp}
                   spin={isPlaying}
                   onClick={() => {
@@ -939,16 +1080,18 @@ const ChatUI = () => {
             </span>
           ),
         };
-        {pdfUrl && (
-          <div className="pdf-viewer-container">
-            <button onClick={closePdfViewer}>Close PDF Viewer</button>
-            <div className="pdf-viewer">
-              <Document file={pdfUrl}>
-                <Page pageNumber={1} />
-              </Document>
+        {
+          pdfUrl && (
+            <div className="pdf-viewer-container">
+              <button onClick={closePdfViewer}>Close PDF Viewer</button>
+              <div className="pdf-viewer">
+                <Document file={pdfUrl}>
+                  <Page pageNumber={1} />
+                </Document>
+              </div>
             </div>
-          </div>
-        )}
+          )
+        }
         setMessages((prevMessages) => [...prevMessages, botResponse]);
         setLoading(false);
       } catch (error) {
@@ -966,7 +1109,7 @@ const ChatUI = () => {
   //       pdfUrl: null,
   //     };
   //   }
-  
+
   //   openPdfViewer = (e, pdfUrl) => {
   //     e.preventDefault();
   //     const { updatePdfViewerState } = this.props;
@@ -974,25 +1117,25 @@ const ChatUI = () => {
   //       updatePdfViewerState(true, pdfUrl);
   //     }
   //   };
-  
+
   //   closePdfViewer = () => {
   //     const { updatePdfViewerState } = this.props;
   //     if (updatePdfViewerState) {
   //       updatePdfViewerState(false, null);
   //     }
   //   };
-  
+
   //   transform(res) {
   //     try {
   //       const assistantMessages = res;
   //       const content = assistantMessages['content'];
-  
+
   //       const asstResponse = content['asstresponse'];
   //       const pdfLinks = content['pdf_link'];
   //       const pageNumbers = content['page_num'];
   //       const distances = content['distance'];
   //       const pdfNames = content['pdf_name'] || [];
-  
+
   //       let botResponse = {
   //         text: (
   //           <span>
@@ -1029,7 +1172,7 @@ const ChatUI = () => {
   //           </span>
   //         ),
   //       };
-  
+
   //       setMessages((prevMessages) => [...prevMessages, botResponse]);
   //       setLoading(false);
   //     } catch (error) {
@@ -1038,45 +1181,45 @@ const ChatUI = () => {
   //     }
   //   }
   // }
-  
+
 
   // ParentComponent.js
 
-class ParentComponent extends React.Component {
-  constructor(props) {
-    super(props);
-    this.state = {
-      isPdfViewerOpen: false,
-      pdfUrl: null,
+  class ParentComponent extends React.Component {
+    constructor(props) {
+      super(props);
+      this.state = {
+        isPdfViewerOpen: false,
+        pdfUrl: null,
+      };
+    }
+
+    updatePdfViewerState = (isPdfViewerOpen, pdfUrl) => {
+      this.setState({ isPdfViewerOpen, pdfUrl });
     };
-  }
 
-  updatePdfViewerState = (isPdfViewerOpen, pdfUrl) => {
-    this.setState({ isPdfViewerOpen, pdfUrl });
-  };
+    render() {
+      const { isPdfViewerOpen, pdfUrl } = this.state;
 
-  render() {
-    const { isPdfViewerOpen, pdfUrl } = this.state;
-
-    return (
-      <div>
-        {/* Your other components */}
-        <DzSearchUiComponent updatePdfViewerState={this.updatePdfViewerState} />
-        {/* Your other components */}
-        {isPdfViewerOpen && pdfUrl && (
-          <div className="pdf-viewer-container">
-            <button onClick={this.closePdfViewer}>Close PDF Viewer</button>
-            <div className="pdf-viewer">
-              <Document file={pdfUrl}>
-                <Page pageNumber={1} />
-              </Document>
+      return (
+        <div>
+          {/* Your other components */}
+          <DzSearchUiComponent updatePdfViewerState={this.updatePdfViewerState} />
+          {/* Your other components */}
+          {isPdfViewerOpen && pdfUrl && (
+            <div className="pdf-viewer-container">
+              <button onClick={this.closePdfViewer}>Close PDF Viewer</button>
+              <div className="pdf-viewer">
+                <Document file={pdfUrl}>
+                  <Page pageNumber={1} />
+                </Document>
+              </div>
             </div>
-          </div>
-        )}
-      </div>
-    );
+          )}
+        </div>
+      );
+    }
   }
-}
 
   class DzTableUiComponent extends DzUiComponent {
     constructor() {
@@ -1302,7 +1445,7 @@ class ParentComponent extends React.Component {
     constructor() {
       super();
     }
-  
+
     // transform(response) {
     //   try {
     //     const content = response['content'];
@@ -1323,7 +1466,7 @@ class ParentComponent extends React.Component {
     //         </div>
     //       </div>
     //     );
-  
+
     //     let botResponse = {
     //       text: (
     //         <div>
@@ -1334,7 +1477,7 @@ class ParentComponent extends React.Component {
     //         </div>
     //       ),
     //     };
-  
+
     //     setMessages((prevMessages) => [...prevMessages, botResponse]);
     //     setLoading(false);
     //   } catch (error) {
@@ -1355,7 +1498,7 @@ class ParentComponent extends React.Component {
           <div className="circular-metadata">
             <span className="headClasss">Circular Metadata:</span>
             <div>
-              <div className="metadata-part">Name: 
+              <div className="metadata-part">Name:
                 <a href={circularMetadata['path']} onClick={(e) => openPdfInMinimizedWindow(e, circularMetadata['path'])}>
                   {circularMetadata['name']}
                 </a>
@@ -1366,7 +1509,7 @@ class ParentComponent extends React.Component {
             </div>
           </div>
         );
-  
+
         let botResponse = {
           text: (
             <div className="bot-response">
@@ -1379,34 +1522,34 @@ class ParentComponent extends React.Component {
             </div>
           ),
         };
-  
+
         setMessages((prevMessages) => [...prevMessages, botResponse]);
         setLoading(false);
       } catch (error) {
         console.error("Error in transforming circular UI component:", error);
         return setBotResponse("Error: Failed to process response data.");
       }
-    
+
     }
-  
+
     handleReferencesClick(referencesContent) {
       // console.log("getting called")
       // console.log("References content:", referencesContent); 
       const referencesUiComponent = new DzReferencesUiComponent();
       referencesUiComponent.transform(referencesContent);
     }
-  
+
     handleChangesClick(changesContent) {
       const changesUiComponent = new DzChangesUiComponent();
       changesUiComponent.transform(changesContent);
     }
-  
+
     handleActionClick(actionContent) {
       const actionUiComponent = new DzAuditorUiComponent();
       actionUiComponent.transform(actionContent);
     }
   }
-  
+
   // const handleSendMessage = async () => {
   //   if (inputText.trim() !== '') {
   //     const userMessage = { text: inputText, isUser: true };
@@ -1435,7 +1578,7 @@ class ParentComponent extends React.Component {
   //   }
   // };
 
-  const [circularNumberr, setCirNumber] = useState(""); 
+  const [circularNumberr, setCirNumber] = useState("");
   const [qaContext, setQAContext] = useState("RBI (circulars, master circulars, master directions)");
 
   const handleSendMessage = async () => {
@@ -1447,7 +1590,7 @@ class ParentComponent extends React.Component {
         setInputText('');
         setSuggestionsVisible(false);
         if (inputText.trim().startsWith('/circular')) {
-          const circularNumber = inputText.trim().substring(9); 
+          const circularNumber = inputText.trim().substring(9);
           const formattedText = circularNumber;
           setQAContext(formattedText.trim());
         } else if (inputText.trim().startsWith('/question')) {
@@ -1461,7 +1604,7 @@ class ParentComponent extends React.Component {
           body: JSON.stringify({ user_input: inputText }),
         });
         console.log(response)
-            console.log(inputText)
+        console.log(inputText)
         if (response.ok) {
           const Response_body = await response.json();
           const content = Response_body['content'];
@@ -1484,17 +1627,17 @@ class ParentComponent extends React.Component {
     }
   };
 
-   useEffect(() => {
-      console.log("Before ")
-      console.log(cir_number)
-      if (cir_number !== 'undefined'){
-       document.getElementById('autoclick').click();
+  useEffect(() => {
+    console.log("Before ")
+    console.log(cir_number)
+    if (cir_number !== 'undefined') {
+      document.getElementById('autoclick').click();
       //  setChatPlaceholder('');
       console.log("After ")
       console.log(cir_number)
-     }
-   },[]);
-  
+    }
+  }, []);
+
   function UIComponentFactory(content_type) {
     switch (content_type) {
       case "DzTableUiComponent":
@@ -2095,7 +2238,7 @@ class ParentComponent extends React.Component {
     //             // Extract the "File_Name" from the matching row
     //             const filename = row[1]; // Assuming "File_Name" is in the second column (index 1)
     //             const fileurl = `${prefixPath}/${filename}`;
-  
+
     //             console.log('Filename for Node ID', nodeId, 'and Date', nodeDate, ':', filename, 'File path: ', fileurl);
     //             openPdfInMinimizedWindow2(fileurl);
     //           }
@@ -2146,10 +2289,10 @@ class ParentComponent extends React.Component {
     const label = doc.Nodelabel[0];
 
     if (label.toLowerCase().includes('circular')) {
-      return 'group3'; 
-    } else if (label.toLowerCase().includes('notification')){
       return 'group3';
-    }else if (label.toLowerCase().includes('act')) {
+    } else if (label.toLowerCase().includes('notification')) {
+      return 'group3';
+    } else if (label.toLowerCase().includes('act')) {
       return 'group2';
     } else if (label.toLowerCase().includes('direction')) {
       return 'group1';
@@ -2162,68 +2305,68 @@ class ParentComponent extends React.Component {
     if (!isPlaying) {
       setIsPlaying(true);
       console.log(isPlaying)
-    
-    try {
-      const response = await fetch('https://api.openai.com/v1/audio/speech', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer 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',
-          "OpenAI-Organization": "org-EF2WIoQvY7Pt3k0ejIZzUQCS"
-        },
-        body: JSON.stringify({
-          input: text,
-          model: 'tts-1',
-          voice: 'alloy',
-        }),
-      });
-  
-      if (!response.ok) {
-        throw new Error(`HTTP error! Status: ${response.status}`);
-      }
-  
-      const contentType = response.headers.get('content-type');
-      if (contentType && contentType.startsWith('audio')) {
-        // Handle audio response
-        const audioBlob = await response.blob();
-        const audioUrl = URL.createObjectURL(audioBlob);
-        const audio = new Audio(audioUrl);
-        audio.play();
-        audio.onended = () => setIsPlaying(false);
-      } else {
-        // Handle JSON response
-        const data = await response.json();
-        console.log('OpenAI API response:', data);
+
+      try {
+        const response = await fetch('https://api.openai.com/v1/audio/speech', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer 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',
+            "OpenAI-Organization": "org-EF2WIoQvY7Pt3k0ejIZzUQCS"
+          },
+          body: JSON.stringify({
+            input: text,
+            model: 'tts-1',
+            voice: 'alloy',
+          }),
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP error! Status: ${response.status}`);
+        }
+
+        const contentType = response.headers.get('content-type');
+        if (contentType && contentType.startsWith('audio')) {
+          // Handle audio response
+          const audioBlob = await response.blob();
+          const audioUrl = URL.createObjectURL(audioBlob);
+          const audio = new Audio(audioUrl);
+          audio.play();
+          audio.onended = () => setIsPlaying(false);
+        } else {
+          // Handle JSON response
+          const data = await response.json();
+          console.log('OpenAI API response:', data);
+          setIsPlaying(false);
+        }
+      } catch (error) {
+        console.error('Error occurred while converting text to speech:', error);
         setIsPlaying(false);
       }
-    } catch (error) {
-      console.error('Error occurred while converting text to speech:', error);
-      setIsPlaying(false);
     }
-  }
   };
 
   const handleRecordAndTranscribe = async () => {
     if (!isRecording) {
       setIsRecording(true);
-  
+
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         const mediaRecorder = new MediaRecorder(stream);
         const chunks = [];
-  
+
         mediaRecorder.addEventListener("dataavailable", event => {
           chunks.push(event.data);
         });
-  
+
         mediaRecorder.addEventListener("stop", async () => {
           const blob = new Blob(chunks, { type: 'audio/wav' });
-  
-        
+
+
           const formData = new FormData();
-          formData.append('file', blob); 
+          formData.append('file', blob);
           formData.append('model', 'whisper-1');
-  
+
           try {
             const response = await fetch('https://api.openai.com/v1/audio/transcriptions', {
               method: 'POST',
@@ -2232,15 +2375,15 @@ class ParentComponent extends React.Component {
                 'Authorization': 'Bearer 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',
               },
             });
-  
+
             const data = await response.json();
-            console.log("Response:", data); 
-  
+            console.log("Response:", data);
+
             if (data && data.text) {
               // setTranscript(data.text);
               setInputText(data.text)
               setChatPlaceholder("");
-              console.log("Transcription:", data.text); 
+              console.log("Transcription:", data.text);
             } else {
               console.log("No transcription data found in the response");
             }
@@ -2248,12 +2391,12 @@ class ParentComponent extends React.Component {
             console.error('Error transcribing speech:', error);
           }
         });
-  
+
         mediaRecorder.start();
         setTimeout(() => {
           mediaRecorder.stop();
           setIsRecording(false);
-        }, 5000); 
+        }, 5000);
       } catch (error) {
         console.error('Error starting recording:', error);
         setIsRecording(false);
@@ -2262,7 +2405,7 @@ class ParentComponent extends React.Component {
   };
 
   const Graph = ({ jsonData, title }) => {
-    console.log("title",title)
+    console.log("title", title)
     const graphRef = useRef(null);
 
     useEffect(() => {
@@ -2278,7 +2421,7 @@ class ParentComponent extends React.Component {
           nodes.push({
             id: data.circular[0].name,
             label: data.circular[0].name,
-            title:`${data.circular[0].CurrSubject} - Date: ${data.circular[0].date}`,
+            title: `${data.circular[0].CurrSubject} - Date: ${data.circular[0].date}`,
             norm: data.circular[0].norm_name,
             date: data.circular[0].date,
             pdf_url: data.circular[0].path,
@@ -2299,8 +2442,8 @@ class ParentComponent extends React.Component {
               docid: doc.name,
               label: doc.name,
               norm: doc.norm_name,
-              date : doc.date,
-              pdf_url : doc.path,
+              date: doc.date,
+              pdf_url: doc.path,
               title: `${doc.ReferredSubject} - Date: ${doc.date}`,
               shape: 'box',
               group: groupId,
@@ -2526,7 +2669,7 @@ class ParentComponent extends React.Component {
       });
 
 
-    }, [jsonData,title]); // Make sure to include jsonData in the dependency array
+    }, [jsonData, title]); // Make sure to include jsonData in the dependency array
 
     return (
       <div style={{ display: 'flex', justifyContent: 'center', flexDirection: 'column', alignItems: 'flex-start', height: '100%', width: '98%', transform: "none", transition: "none", overflow: "hidden" }}>
@@ -2537,8 +2680,8 @@ class ParentComponent extends React.Component {
         <li>Left click to open PDF</li>
       </ul>
       </div> */}
-       {title && <h2 style={{ marginBottom: '20px' }}>{title}</h2>}
-        <div ref={graphRef} style={{ width: '100%', height: '600px', paddingBottom:'20px' }} />
+        {title && <h2 style={{ marginBottom: '20px' }}>{title}</h2>}
+        <div ref={graphRef} style={{ width: '100%', height: '600px', paddingBottom: '20px' }} />
         <div class="custom-menu">
           <p id="menu-option1">/references</p>
           <p id="menu-option2">/changes</p>
@@ -2568,7 +2711,7 @@ class ParentComponent extends React.Component {
           </div>
         </div>
       </div>
-      
+
 
     );
   };
@@ -2576,7 +2719,7 @@ class ParentComponent extends React.Component {
   const handleNodeClick = (pdf_url) => {
     if (pdf_url) {
       openPdfInMinimizedWindow2(pdf_url);
-  }
+    }
     // const papaConfig = {
     //   complete: (results, file) => {
     //     if (results.errors.length === 0) {
@@ -2596,14 +2739,14 @@ class ParentComponent extends React.Component {
 
     //       // const rowIndex = parsedData.findIndex((row) => row[2] === nodeId);
     //       const matchingRowIndices = [];
-          
+
     //       parsedData.forEach((row, index) => {
     //         if (row && row[2]) {
     //           const rowDate = row[3];
-          
+
     //           if (rowDate && rowDate.toLowerCase() !== 'none') {
     //             const parsedRowDate = parseDate(rowDate);
-          
+
     //             if (parsedNodeDate === null) {
     //               // If nodeDate is falsy or 'none', match only based on nodeId or nodeIdWithHyphen
     //               if (row[2] === nodeId) {
@@ -2665,15 +2808,15 @@ class ParentComponent extends React.Component {
   // }
 
   const mouseClickEvents = ['mousedown', 'click', 'mouseup'];
-  function simulateMouseClick(element){
+  function simulateMouseClick(element) {
     console.log(element.className, "Class Name mousce click")
     mouseClickEvents.forEach(mouseEventType =>
       element.dispatchEvent(
         new MouseEvent(mouseEventType, {
-            view: window,
-            bubbles: true,
-            cancelable: true,
-            buttons: 1
+          view: window,
+          bubbles: true,
+          cancelable: true,
+          buttons: 1
         })
       )
     );
@@ -2742,7 +2885,7 @@ class ParentComponent extends React.Component {
   //     suggestionIndexRef.current = Math.min(suggestions.length - 1, suggestionIndexRef.current + 1);
   //   }
   // };
-  
+
   const handleInputKeyDown = (event) => {
     if (event.key === 'Enter') {
       if (suggestionsVisible && selectedSuggestionIndex !== -1) {
@@ -2843,7 +2986,7 @@ class ParentComponent extends React.Component {
     }
 
   };
-    
+
 
   useEffect(() => {
     const apiUrl = '/get_chatnames';
@@ -2948,42 +3091,42 @@ class ParentComponent extends React.Component {
   const openPdfInMinimizedWindow3 = (htmlContent) => {
     const screenWidth = window.screen.availWidth;
     const screenHeight = window.screen.availHeight;
-  
+
     const windowWidthPercentage = 60;
     const windowHeightPercentage = 60;
-  
+
     const windowWidth = (screenWidth * windowWidthPercentage) / 100;
     const windowHeight = (screenHeight * windowHeightPercentage) / 100;
-  
+
     const topPosition = screenHeight / 2 - windowHeight / 2;
     const leftPosition = screenWidth / 2 - windowWidth / 2;
-  
+
     const newWindow = window.open(
       '',
       '_blank',
       `width=${windowWidth}, height=${windowHeight}, top=${topPosition}, left=${leftPosition}`
     );
-  
+
     if (newWindow) {
       newWindow.focus();
       newWindow.document.write(htmlContent);
       newWindow.document.close();
     }
   };
-  
+
   const handleUserOptionClick = async (option) => {
-    console.log(option); 
+    console.log(option);
     switch (option) {
       // case 'Profile':
       //   console.log('Profile clicked');
       //   window.location.href = '/profile';
       //   break;
       case 'Logout':
-        console.log('Logout clicked'); 
+        console.log('Logout clicked');
         try {
           const response = await fetch('/logout', {
-            method: 'GET', 
-            credentials: 'include', 
+            method: 'GET',
+            credentials: 'include',
           });
           if (response.ok) {
             window.location.href = '/';
@@ -2994,16 +3137,16 @@ class ParentComponent extends React.Component {
           console.error('There was an error logging out', error);
         }
         break;
-        case 'Generate Token':
-          console.log('Generate Token clicked');
-          fetch('/generate_token', {
-            method: 'POST', 
-            credentials: 'include', 
-            headers: {
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({})
-          })
+      case 'Generate Token':
+        console.log('Generate Token clicked');
+        fetch('/generate_token', {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({})
+        })
           .then(response => response.json())
           .then(data => {
             const token = data.token;
@@ -3038,8 +3181,16 @@ class ParentComponent extends React.Component {
           .catch(error => {
             console.error('Failed to generate token:', error);
           });
-          break;
-        
+        break;
+      case 'Prompt':
+        console.log('Prompt mode clicked');
+        setIsDarkMode(true)
+        break;
+      case 'Browse':
+        console.log('Browse mode clicked');
+        setIsDarkMode(false);
+        break;
+
       // case 'Sidebar Toggle':
       //   console.log('Sidebar Toggle clicked');
       //   break;
@@ -3048,17 +3199,25 @@ class ParentComponent extends React.Component {
         break;
     }
   };
-  
+
+  const toggleDarkMode = (mode) => {
+    if (mode === 'browse') {
+      setIsDarkMode(true);
+    } else if (mode === 'prompt') {
+      setIsDarkMode(false);
+    }
+  };
+
 
   const handleDocumentClick = (event) => {
     if (event.target.closest('.user-profile-container') === null) {
       setIsUserProfileDropdownOpen(false);
     }
   };
-  
+
   // Add event listener for click events on the document object
   document.addEventListener('click', handleDocumentClick);
-  
+
   // Remove event listener when the component unmounts
   const handleComponentUnmount = () => {
     document.removeEventListener('click', handleDocumentClick);
@@ -3075,7 +3234,7 @@ class ParentComponent extends React.Component {
       setSuggestionsVisible(false);
     }
   };
-  
+
   // Add event listener for click events on the document object
   useEffect(() => {
     document.addEventListener('click', handleDocumentClick1);
@@ -3083,13 +3242,13 @@ class ParentComponent extends React.Component {
       document.removeEventListener('click', handleDocumentClick1);
     };
   }, []);
-  
-  
+
+
   // Function to handle input box clicks
   const handleInputClick = () => {
     setSuggestionsVisible(true);
   };
-  
+
   const scrollToBottom = () => {
     if (chatContainerRef.current) {
       chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
@@ -3106,9 +3265,9 @@ class ParentComponent extends React.Component {
     setIsLogoutVisible(!isLogoutVisible);
   };
 
-  const toggleDarkMode = () => {
-    setIsDarkMode(!isDarkMode);
-  };
+  // const toggleDarkMode = () => {
+  //   setIsDarkMode(!isDarkMode);
+  // };
 
   const handleSuggestionClick = (suggestion) => {
     setInputText(suggestion);
@@ -3158,38 +3317,38 @@ class ParentComponent extends React.Component {
   //   fetchRegulator();
   // }, []);
 
-    const [regulator, setRegulator] = useState('');
-    const [circularCount, setCircularCount] = useState(0);
-    const [masterCircularCount, setMasterCircularCount] = useState(0);
-    const [masterDirectionCount, setMasterDirectionCount] = useState(0);
-    const [latestCircular, setLatestCircular] = useState('');
-    const [latestCircularDate, setLatestCircularDate] = useState('');
-  
-    useEffect(() => {
-      async function fetchRegulator() {
-        try {
-          const response = await axios.get('/get_regulator');
-          const data = response.data;
-          setRegulator(data.regulator);
-          setCircularCount(data.metadata['Circulars']['count']);
-          setMasterCircularCount(data.metadata['Master Circulars']['count']);
-          setMasterDirectionCount(data.metadata['Master Directions']['count']);
-          setLatestCircular(data.metadata['Latest Circular']);
-          setLatestCircularDate(data.metadata['Latest Circular Date']);
-        } catch (error) {
-          console.error('Error fetching regulator:', error);
-        }
+  const [regulator, setRegulator] = useState('');
+  const [circularCount, setCircularCount] = useState(0);
+  const [masterCircularCount, setMasterCircularCount] = useState(0);
+  const [masterDirectionCount, setMasterDirectionCount] = useState(0);
+  const [latestCircular, setLatestCircular] = useState('');
+  const [latestCircularDate, setLatestCircularDate] = useState('');
+
+  useEffect(() => {
+    async function fetchRegulator() {
+      try {
+        const response = await axios.get('/get_regulator');
+        const data = response.data;
+        setRegulator(data.regulator);
+        setCircularCount(data.metadata['Circulars']['count']);
+        setMasterCircularCount(data.metadata['Master Circulars']['count']);
+        setMasterDirectionCount(data.metadata['Master Directions']['count']);
+        setLatestCircular(data.metadata['Latest Circular']);
+        setLatestCircularDate(data.metadata['Latest Circular Date']);
+      } catch (error) {
+        console.error('Error fetching regulator:', error);
       }
-      fetchRegulator();
-    }, []);
-    
+    }
+    fetchRegulator();
+  }, []);
+
 
   return (
-    
+
     // <div className={`chat-container ${isSidebarOpen ? 'sidebar-open' : ''}`}> 
     <div>
-    {/* Modal */}
-    {isErrorModalOpen && (
+      {/* Modal */}
+      {isErrorModalOpen && (
         <div className="modal" id="errorModal">
           <div className="modal-content">
             <span className="close" onClick={closeModal}>&times;</span>
@@ -3197,91 +3356,105 @@ class ParentComponent extends React.Component {
           </div>
         </div>
       )}
-    <div className={`chat-container ${isDarkMode ? 'dark-mode' : 'light-mode'}`}>
-       {/* {isErrorModalOpen && (
+      <div className={`chat-container ${isDarkMode ? 'dark-mode' : 'light-mode'}`}>
+        {/* {isErrorModalOpen && (
         <div className="error-modal">
           <div className="error-message">{errorMessage}</div>
           <div className="contact-team-message">Please contact the team for assistance.</div>
           <button className="close-modal-button" onClick={() => setIsErrorModalOpen(false)}>Close</button>
         </div>
       )} */}
-      <button
-        className={`hamburger-button ${isMobileMenuOpen ? 'open' : ''}`}
-        onClick={toggleMobileMenu}
-      >
-        <div className="hamburger-icon"></div>
-        <div className="hamburger-icon"></div>
-        <div className="hamburger-icon"></div>
-      </button>
-      {/* {isMobileMenuOpen && <MobileMenu isOpen={isMobileMenuOpen} toggleMenu={toggleMobileMenu} />} */}
-      {/* {isMobileMenuOpen && (
+        <button
+          className={`hamburger-button ${isMobileMenuOpen ? 'open' : ''}`}
+          onClick={toggleMobileMenu}
+        >
+          <div className="hamburger-icon"></div>
+          <div className="hamburger-icon"></div>
+          <div className="hamburger-icon"></div>
+        </button>
+        {/* {isMobileMenuOpen && <MobileMenu isOpen={isMobileMenuOpen} toggleMenu={toggleMobileMenu} />} */}
+        {/* {isMobileMenuOpen && (
         <MobileMenu isOpen={isMobileMenuOpen} toggleMenu={() => setMobileMenuOpen(!isMobileMenuOpen)} chatHistory={chatHistory} />
       )} */}
-      {isMobileMenuOpen && (
-        <MobileMenu
-          chatHistory={chatHistory}
-          isOpen={isMobileMenuOpen}
-          toggleMenu={toggleMobileMenu}
-          handleChatHistoryClick={handleChatHistoryClick}
-          activeChatIndex={activeChatIndex}
-          handleDeleteChat={handleDeleteChat}
-        />
-      )}
-      <button
-        className={`hamburger-buttonn ${isSidebarOpen ? 'open' : ''}`} 
-        onClick={() => {
-          console.log("Hamburger button clicked"); 
-          toggleSidebar();
-        }} 
-      >
-        <div className="hamburger-iconn"></div>
-        <div className="hamburger-iconn"></div>
-        <div className="hamburger-iconn"></div>
-      </button>
-      <a href="https://complieaze.ai" target="_blank" rel="noopener noreferrer">
-        <div className="logo">
-          <span style={{ color: "#4FC2C9" }}>Compli</span>
-          <span style={{ color: "#000" }}>eaze</span>
-        </div>
-      </a>
-      <h2 className="titlee">Regulatory compliance assistant</h2>
-      <div className={`sidebar ${isSidebarOpen ? 'sidebar-open' : 'sidebar-closed'}`}>
-      {/* <div className={`sidebar ${isDarkMode ? 'dark-mode' : 'light-mode'}`}> */}
-        <div className="sidebar-header">
-          <div className="recent-chat-label">Recent Chat</div>
-          <div className="divider-container">
-            <hr className="divider-below-recent-chat" />
+        {isMobileMenuOpen && (
+          <MobileMenu
+            chatHistory={chatHistory}
+            isOpen={isMobileMenuOpen}
+            toggleMenu={toggleMobileMenu}
+            handleChatHistoryClick={handleChatHistoryClick}
+            activeChatIndex={activeChatIndex}
+            handleDeleteChat={handleDeleteChat}
+          />
+        )}
+        <button
+          className={`hamburger-buttonn ${isSidebarOpen ? 'open' : ''}`}
+          onClick={() => {
+            console.log("Hamburger button clicked");
+            toggleSidebar();
+          }}
+        >
+          <div className="hamburger-iconn"></div>
+          <div className="hamburger-iconn"></div>
+          <div className="hamburger-iconn"></div>
+        </button>
+        <a href="https://complieaze.ai" target="_blank" rel="noopener noreferrer">
+          <div className="logo">
+            <span style={{ color: "#4FC2C9" }}>Compli</span>
+            <span style={{ color: "#000" }}>eaze</span>
           </div>
-
-          <div className="chat-history">
-            {chatHistory.map((chat, index) => (
-              <div
-                key={index}
-                className={`chat-history-entry ${index === activeChatIndex ? 'active' : ''}`}
-                onClick={() => handleChatHistoryClick(index)}>
-                {chat.name}
-
-                {index === activeChatIndex && (
-                  <button className="delete-button" onClick={(event) => handleDeleteChat(index, event)}>
-                    <FontAwesomeIcon icon={faTrash} />
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-      <div className="bottom-left-section">
-        <p className="bottom-left-text">A product by</p>
-        <a href="https://www.dataeaze.io/" target="_blank">
-          {/* class name of bottom-left-image causes conflict with an existing 
-            classname it seems like. Do not change it back */} 
-            <img src="dataease-logo.png" alt="Product Image" class="bottom-left-logo" /> 
         </a>
-      </div>
-      
-      <div className="user-profile-container">
-        {/* <label className="mode-switch">
+        <h2 className="titlee">Regulatory compliance assistant</h2>
+        <div className={`sidebar ${isSidebarOpen ? 'sidebar-open' : 'sidebar-closed'}`}>
+          {/* <div className={`sidebar ${isDarkMode ? 'dark-mode' : 'light-mode'}`}> */}
+          {!isDarkMode ? (
+            <>
+              <div className="sidebar-header">
+                <div className="recent-chat-label">Recent Chat</div>
+                <div className="divider-container">
+                  <hr className="divider-below-recent-chat" />
+                </div>
+
+                <div className="chat-history">
+                  {chatHistory.map((chat, index) => (
+                    <div
+                      key={index}
+                      className={`chat-history-entry ${index === activeChatIndex ? 'active' : ''}`}
+                      onClick={() => handleChatHistoryClick(index)}>
+                      {chat.name}
+
+                      {index === activeChatIndex && (
+                        <button className="delete-button" onClick={(event) => handleDeleteChat(index, event)}>
+                          <FontAwesomeIcon icon={faTrash} />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              {/* Browse mode sidebar content */}
+              <div className="sidebar-header">
+                <div className="browse-chat-label">Browse documents</div>
+                <div className="divider-container">
+                  <hr className="divider-below-recent-chat" />
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+        <div className="bottom-left-section">
+          <p className="bottom-left-text">A product by</p>
+          <a href="https://www.dataeaze.io/" target="_blank">
+            {/* class name of bottom-left-image causes conflict with an existing 
+            classname it seems like. Do not change it back */}
+            <img src="dataease-logo.png" alt="Product Image" class="bottom-left-logo" />
+          </a>
+        </div>
+
+        <div className="user-profile-container">
+          {/* <label className="mode-switch">
           <input
             type="checkbox"
             checked={isDarkMode}
@@ -3292,237 +3465,241 @@ class ParentComponent extends React.Component {
             <span className="mode-label dark-label">Dark</span>
           </span>
         </label> */}
-      
-        {userDetails && (
-          <div className='message-container'>
-            {userDetails.first_name && userDetails.last_name ? (
-              <div className='welcome-message-container'>
-                <p>
-                  Welcome <strong>{userDetails.first_name} {userDetails.last_name}</strong> to <em>Complieaze</em>! How may I assist you?
-                </p>
-              </div>
-            ) : (
-              <div className='welcome-message-container'>
-                <p>
-                  Welcome to <em>Complieaze</em>! How may I assist You?
-                </p>
-              </div>
-            )}
-          </div>
-        )}
-        <button id="profile-btn" className="user-profile-button" type="button" onClick={toggleUserProfileDropdown}>
-          <div className="user-profile-image">
-            <img src={process.env.PUBLIC_URL + '/user-3-line.png'} alt="User Profile" />
-          </div>
-        </button>
-        {/* {isLogoutVisible && (
+
+          {userDetails && (
+            <div className='message-container'>
+              {userDetails.first_name && userDetails.last_name ? (
+                <div className='welcome-message-container'>
+                  <p>
+                    Welcome <strong>{userDetails.first_name} {userDetails.last_name}</strong> to <em>Complieaze</em>! How may I assist you?
+                  </p>
+                </div>
+              ) : (
+                <div className='welcome-message-container'>
+                  <p>
+                    Welcome to <em>Complieaze</em>! How may I assist You?
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+          <button id="profile-btn" className="user-profile-button" type="button" onClick={toggleUserProfileDropdown}>
+            <div className="user-profile-image">
+              <img src={process.env.PUBLIC_URL + '/user-3-line.png'} alt="User Profile" />
+            </div>
+          </button>
+          {/* {isLogoutVisible && (
           <button className="logout-button" onClick={handleLogout}>
             Logout
           </button>
-        )} */} 
-        {isUserProfileDropdownOpen && (
-          <div className="user-profile-dropdown">
-            {/* <div onClick={() => handleUserOptionClick('Profile')}>Profile</div> */}
-            <div onClick={() => handleUserOptionClick('Logout')}>Logout</div>
-            <div onClick={() => handleUserOptionClick('Generate Token')}>Generate Token</div>
-            {/* <div onClick={() => handleUserOptionClick('Sidebar Toggle')}>Sidebar Toggle</div> */}
-          </div>
-        )}
-      </div>
-      <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} data={modalData} />
-      {/* <div className={`chat-content ${isSidebarOpen ? 'sidebar-open' : 'sidebar-closed'}`}> */}
-      <div className={`chat-content ${isDarkMode ? 'dark-mode' : 'light-mode'} ${isSidebarOpen ? 'sidebar-open' : 'sidebar-closed'} ${isSavingChat ? 'saving' : ''}`}>
-        <div className="header-buttons">
-          <button className="clear-chat-button" onClick={() => { setResponseData([]); setMessages([]); }}>
-            Clear Chat
-          </button>
-          <button id ="newchat" className="new-chat-button" onClick={handleNewChat}>
-            New Chat
-          </button>
+        )} */}
+          {isUserProfileDropdownOpen && (
+            <div className="user-profile-dropdown">
+              {/* <div onClick={() => handleUserOptionClick('Profile')}>Profile</div> */}
+              <div onClick={() => handleUserOptionClick('Logout')}>Logout</div>
+              <div onClick={() => handleUserOptionClick('Generate Token')}>Generate Token</div>
+              <div onClick={() => toggleDarkMode('prompt')}>Prompt</div>
+              <div onClick={() => toggleDarkMode('browse')}>Browse</div>
+              {/* <div onClick={() => handleUserOptionClick('Sidebar Toggle')}>Sidebar Toggle</div> */}
+            </div>
+          )}
         </div>
-        {/* {isSavingChat && (
+        <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} data={modalData} />
+        {/* <div className={`chat-content ${isSidebarOpen ? 'sidebar-open' : 'sidebar-closed'}`}> */}
+        <div className={`chat-content ${isDarkMode ? 'dark-mode' : 'light-mode'} ${isSidebarOpen ? 'sidebar-open' : 'sidebar-closed'} ${isSavingChat ? 'saving' : ''}`}>
+          {!isDarkMode ? (
+            <>
+              <div className="header-buttons">
+                <button className="clear-chat-button" onClick={() => { setResponseData([]); setMessages([]); }}>
+                  Clear Chat
+                </button>
+                <button id="newchat" className="new-chat-button" onClick={handleNewChat}>
+                  New Chat
+                </button>
+              </div>
+              {/* {isSavingChat && (
         <div className="loader-containerr">
           <div className="loaderr"></div>
         </div>
       )} */}
-        {/* <div className="header-text">
+              {/* <div className="header-text">
           <div className="ask-question-text">{regulator}</div>
         </div> */}
 
-        <div className="header-text">
-          <div className="row-one">
-            <div className="regulator-pair">
-              <span className="key">Regulator:</span>
-              <span className="value">{regulator}</span>
-            </div>
-            <div className="circulars-pair">
-              <span className="key">Circulars count:</span>
-              <span className="value">{circularCount}</span>
-            </div>
-            <div className="master-pair">
-              <span className="key">Master Circulars count:</span>
-              <span className="value">{masterCircularCount}</span>
-            </div>
-          </div>
-          <div className="row-two">
-            <div className="master-directions-pair">
-              <span className="key">Master directions count:</span>
-              <span className="value">{masterDirectionCount}</span>
-            </div>
-            <div className="latest-circular-pair">
-              <span className="key">Latest circular:</span>
-              <span className="value">{latestCircular}</span>
-            </div>
-            <div className="latest-circular-date-pair">
-              <span className="key">Latest circular date:</span>
-              <span className="value">{latestCircularDate}</span>
-            </div>
-          </div>
-          <div className="row-three"> 
-  <div className="circular-number-pair">
-    <span className="key">QA context:</span>
-    <span className="value">{qaContext}</span>
-  </div>
-</div>
-        </div>
-        <hr className="divider" />
-        <div className="chat-messages" ref={chatContainerRef}>
-          <div className={`chat-placeholder ${chatPlaceholder ? 'visible' : ''}`}>
-            {chatPlaceholder}
-          </div>
-          <div className="chat-history-response">
-            {responseData && responseData.messages && responseData.messages.length > 0 ? (
-              responseData.messages.map((messageGroup, groupIndex) => (
-                <div key={groupIndex}>
-                  {messageGroup.chat.map((message, index) => (
-                    <div key={index} className={`message ${message.isUser ? 'user-message' : 'bot-message'}`}>
-                      <div className={`message-content ${message.isUser ? 'user-content' : 'bot-content'}`}>
-                        {message.isUser ? (
-                          <div className="user-icon">
-                            <img src="/user-3-black.png" alt="User" />
-                          </div>
-                        ) : (
-                          <div className="bot-icon">
-                            <img src="bot-removebg-preview.png" alt="Bot" />
-                          </div>
-                        )}
-                        <div className={`message-text ${message.isUser ? 'user-text' : 'bot-text'}`}>
-                          {message.isUser ?
-                            message.text
-                            :
-                            message.text.type === 'span' ? (
-                              <div
-                                dangerouslySetInnerHTML={{ __html: message.text.props.children[0].props.dangerouslySetInnerHTML.__html }}
-                              />
-                            ) : (
-                              message.text
-                            )
-                          }
-                        </div>
-                      </div>
-                      {message.isUser ? null : <hr className={`message-divider ${message.isUser ? 'user-divider' : 'bot-divider'}`} />}
-                    </div>
-                  ))}
+              <div className="header-text">
+                <div className="row-one">
+                  <div className="regulator-pair">
+                    <span className="key">Regulator:</span>
+                    <span className="value">{regulator}</span>
+                  </div>
+                  <div className="circulars-pair">
+                    <span className="key">Circulars count:</span>
+                    <span className="value">{circularCount}</span>
+                  </div>
+                  <div className="master-pair">
+                    <span className="key">Master Circulars count:</span>
+                    <span className="value">{masterCircularCount}</span>
+                  </div>
                 </div>
-              ))
-            ) : (
-              <div></div>
-            )}
-          </div>
-          {messages.map((message, index) => (
-            <div
-              key={index}
-              className={`message ${message.isUser ? 'user-message' : 'bot-message'}`}
-            >
-              <div className={`message-content ${message.isUser ? 'user-content' : 'bot-content'}`}>
-                {message.isUser ? (
-                  <div className="user-icon">
-                    <img src="/user-3-black.png" alt="User" />
+                <div className="row-two">
+                  <div className="master-directions-pair">
+                    <span className="key">Master directions count:</span>
+                    <span className="value">{masterDirectionCount}</span>
                   </div>
-                ) : (
-                  <div className="bot-icon">
-                    <img src="bot-removebg-preview.png" alt="User" />
+                  <div className="latest-circular-pair">
+                    <span className="key">Latest circular:</span>
+                    <span className="value">{latestCircular}</span>
                   </div>
-                )}
-                <div className={`message-text ${message.isUser ? 'user-text' : 'bot-text'}`}>
-                  {message.isUser ? (
-                    message.text
-                  ) : (
-                    <>
-                      <div className="bot-response">
-                        {message.text}
-                      </div>
-                      <FontAwesomeIcon
-                  icon={isPlaying ? faCircleNotch : faVolumeUp}
-                  spin={isPlaying}
-                  onClick={() => {
-                    const extractTextContent = (element) => {
-                      if (typeof element === 'string') {
-                        return element; 
-                      } else if (Array.isArray(element)) {
-                        return element.map(extractTextContent).join(' '); 
-                      } else if (element.props && element.props.children) {
-                        return extractTextContent(element.props.children); 
-                      } else if (element.props && element.props.dangerouslySetInnerHTML) {
-                        return element.props.dangerouslySetInnerHTML.__html; 
-                      } else {
-                        return ''; 
-                      }
-                    };
-
-                    const textContent = extractTextContent(message.text);
-                    handleTextToSpeech(textContent);
-                  }}
-                  style={{ marginLeft: '5px', cursor: 'pointer', opacity: isPlaying ? 0.5 : 1 }}
-                  disabled={isPlaying}
-                />
-                    </>
-                  )}
+                  <div className="latest-circular-date-pair">
+                    <span className="key">Latest circular date:</span>
+                    <span className="value">{latestCircularDate}</span>
+                  </div>
+                </div>
+                <div className="row-three">
+                  <div className="circular-number-pair">
+                    <span className="key">QA context:</span>
+                    <span className="value">{qaContext}</span>
+                  </div>
                 </div>
               </div>
-              {message.isUser ? null : <hr className={`message-divider ${message.isUser ? 'user-divider' : 'bot-divider'}`} />}
-            </div>
-          ))}
-          <div ref={scrollToBottom}></div>
-        </div>
-        {isLoading && (
-            <div className="loader-container">
-              <div className="loader"></div>
-            </div>
-          )}
-        <div className="input-box-container">
-        <button
-        onClick={handleRecordAndTranscribe}
-        disabled={isRecording}
-        className="microphone-button"
-      >
-         <FontAwesomeIcon icon={isRecording ? faCircleNotch : faMicrophone} spin={isRecording} />
-      </button>
-          <input
-            ref={inputRef}
-            type="text"
-            value={inputText}
-            onChange={handleInputChange}
-            onKeyDown={handleInputKeyDown}
-            placeholder="Enter your query"
-            className="input-box"
-          />
-          <div className={`suggestions-container ${suggestionsVisible ? 'visible' : ''}`}>
-            {suggestionsVisible && (
-              <ul className="suggestions-list">
-                {suggestions.map((suggestion, index) => (
-                  <li
+              <hr className="divider" />
+              <div className="chat-messages" ref={chatContainerRef}>
+                <div className={`chat-placeholder ${chatPlaceholder ? 'visible' : ''}`}>
+                  {chatPlaceholder}
+                </div>
+                <div className="chat-history-response">
+                  {responseData && responseData.messages && responseData.messages.length > 0 ? (
+                    responseData.messages.map((messageGroup, groupIndex) => (
+                      <div key={groupIndex}>
+                        {messageGroup.chat.map((message, index) => (
+                          <div key={index} className={`message ${message.isUser ? 'user-message' : 'bot-message'}`}>
+                            <div className={`message-content ${message.isUser ? 'user-content' : 'bot-content'}`}>
+                              {message.isUser ? (
+                                <div className="user-icon">
+                                  <img src="/user-3-black.png" alt="User" />
+                                </div>
+                              ) : (
+                                <div className="bot-icon">
+                                  <img src="bot-removebg-preview.png" alt="Bot" />
+                                </div>
+                              )}
+                              <div className={`message-text ${message.isUser ? 'user-text' : 'bot-text'}`}>
+                                {message.isUser ?
+                                  message.text
+                                  :
+                                  message.text.type === 'span' ? (
+                                    <div
+                                      dangerouslySetInnerHTML={{ __html: message.text.props.children[0].props.dangerouslySetInnerHTML.__html }}
+                                    />
+                                  ) : (
+                                    message.text
+                                  )
+                                }
+                              </div>
+                            </div>
+                            {message.isUser ? null : <hr className={`message-divider ${message.isUser ? 'user-divider' : 'bot-divider'}`} />}
+                          </div>
+                        ))}
+                      </div>
+                    ))
+                  ) : (
+                    <div></div>
+                  )}
+                </div>
+                {messages.map((message, index) => (
+                  <div
                     key={index}
-                    className={`suggestion-item ${index === selectedSuggestionIndex ? 'selected-suggestion' : ''}`}
-                    onClick={() => handleSuggestionClick(suggestion)}
+                    className={`message ${message.isUser ? 'user-message' : 'bot-message'}`}
                   >
-                    {suggestion}
-                  </li>
+                    <div className={`message-content ${message.isUser ? 'user-content' : 'bot-content'}`}>
+                      {message.isUser ? (
+                        <div className="user-icon">
+                          <img src="/user-3-black.png" alt="User" />
+                        </div>
+                      ) : (
+                        <div className="bot-icon">
+                          <img src="bot-removebg-preview.png" alt="User" />
+                        </div>
+                      )}
+                      <div className={`message-text ${message.isUser ? 'user-text' : 'bot-text'}`}>
+                        {message.isUser ? (
+                          message.text
+                        ) : (
+                          <>
+                            <div className="bot-response">
+                              {message.text}
+                            </div>
+                            <FontAwesomeIcon
+                              icon={isPlaying ? faCircleNotch : faVolumeUp}
+                              spin={isPlaying}
+                              onClick={() => {
+                                const extractTextContent = (element) => {
+                                  if (typeof element === 'string') {
+                                    return element;
+                                  } else if (Array.isArray(element)) {
+                                    return element.map(extractTextContent).join(' ');
+                                  } else if (element.props && element.props.children) {
+                                    return extractTextContent(element.props.children);
+                                  } else if (element.props && element.props.dangerouslySetInnerHTML) {
+                                    return element.props.dangerouslySetInnerHTML.__html;
+                                  } else {
+                                    return '';
+                                  }
+                                };
+
+                                const textContent = extractTextContent(message.text);
+                                handleTextToSpeech(textContent);
+                              }}
+                              style={{ marginLeft: '5px', cursor: 'pointer', opacity: isPlaying ? 0.5 : 1 }}
+                              disabled={isPlaying}
+                            />
+                          </>
+                        )}
+                      </div>
+                    </div>
+                    {message.isUser ? null : <hr className={`message-divider ${message.isUser ? 'user-divider' : 'bot-divider'}`} />}
+                  </div>
                 ))}
-              </ul>
-            )}
-          </div>
-          {/* {suggestionsVisible && (
+                <div ref={scrollToBottom}></div>
+              </div>
+              {isLoading && (
+                <div className="loader-container">
+                  <div className="loader"></div>
+                </div>
+              )}
+              <div className="input-box-container">
+                <button
+                  onClick={handleRecordAndTranscribe}
+                  disabled={isRecording}
+                  className="microphone-button"
+                >
+                  <FontAwesomeIcon icon={isRecording ? faCircleNotch : faMicrophone} spin={isRecording} />
+                </button>
+                <input
+                  ref={inputRef}
+                  type="text"
+                  value={inputText}
+                  onChange={handleInputChange}
+                  onKeyDown={handleInputKeyDown}
+                  placeholder="Enter your query"
+                  className="input-box"
+                />
+                <div className={`suggestions-container ${suggestionsVisible ? 'visible' : ''}`}>
+                  {suggestionsVisible && (
+                    <ul className="suggestions-list">
+                      {suggestions.map((suggestion, index) => (
+                        <li
+                          key={index}
+                          className={`suggestion-item ${index === selectedSuggestionIndex ? 'selected-suggestion' : ''}`}
+                          onClick={() => handleSuggestionClick(suggestion)}
+                        >
+                          {suggestion}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                {/* {suggestionsVisible && (
             <div className="suggestions">
               {suggestions.map((suggestion, index) => (
                 <div
@@ -3535,27 +3712,167 @@ class ParentComponent extends React.Component {
               ))}
             </div>
           )} */}
-          <button id="autoclick" onClick={handleSendMessage} className="send-button">
-            <div className="send-button-image">
-              <img src={process.env.PUBLIC_URL + '/paper-plane.png'} alt="User Profile" />
-            </div>
-          </button>
+                <button id="autoclick" onClick={handleSendMessage} className="send-button">
+                  <div className="send-button-image">
+                    <img src={process.env.PUBLIC_URL + '/paper-plane.png'} alt="User Profile" />
+                  </div>
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              {/* <div className="header-buttons">
+              </div> */}
+
+              <div className="browse-header-text">
+                <div className="row-one">
+                  <div className="regulator-pair">
+                    <span className="key">Regulator:</span>
+                    <span className="value">{regulator}</span>
+                  </div>
+                  <div className="circulars-pair">
+                    <span className="key">Circulars count:</span>
+                    <span className="value">{circularCount}</span>
+                  </div>
+                  <div className="master-pair">
+                    <span className="key">Master Circulars count:</span>
+                    <span className="value">{masterCircularCount}</span>
+                  </div>
+                </div>
+                <div className="row-two">
+                  <div className="master-directions-pair">
+                    <span className="key">Master directions count:</span>
+                    <span className="value">{masterDirectionCount}</span>
+                  </div>
+                  <div className="latest-circular-pair">
+                    <span className="key">Latest circular:</span>
+                    <span className="value">{latestCircular}</span>
+                  </div>
+                  <div className="latest-circular-date-pair">
+                    <span className="key">Latest circular date:</span>
+                    <span className="value">{latestCircularDate}</span>
+                  </div>
+                </div>
+                <div className="row-three">
+                  <div className="circular-number-pair">
+                    <span className="browse-document-key">Browse Documents</span>
+                    {/* <span className="value">{qaContext}</span> */}
+                  </div>
+                </div>
+
+              </div>
+              <hr className="browse-divider" />
+              <div className="browse-mode-content">
+                <div className="dropdown-container">
+                  <select className="browse-dropdown" onChange={handleFirstDropdownChange} value={selectedTopic}>
+                    <option value="">Select Topic</option>
+                    <option value="master_circular">Tax</option>
+                    <option value="circulars">Banking</option>
+                    <option value="master_direction"> Payment</option>
+                  </select>
+                  <div className="date-picker-container">
+                    <DatePicker
+                      selected={startDate}
+                      onChange={handleStartDateChange}
+                      selectsStart
+                      startDate={startDate}
+                      endDate={endDate}
+                      dateFormat="dd/MM/yyyy"
+                      placeholderText="Start Date"
+                      className="date-picker"
+                    />
+                    <DatePicker
+                      selected={endDate}
+                      onChange={handleEndDateChange}
+                      selectsEnd
+                      startDate={startDate}
+                      endDate={endDate}
+                      minDate={startDate}
+                      dateFormat="dd/MM/yyyy"
+                      placeholderText="End Date"
+                      className="date-picker"
+                    />
+                  </div>
+                </div>
+                <div className="dropdown-container">
+                  <select className="browsee-dropdown" onChange={handleSecondDropdownChange} value={selectedOption}>
+                    <option value="Context">Context</option>
+                    <option value="Title">Title</option>
+                    <option value="Circular Number">Circular Number</option>
+                  </select>
+                  <input
+                    type="text"
+                    placeholder="Enter your input"
+                    className="inputt-box"
+                    value={browseInputText}
+                    onChange={handleBrowseInputChange}
+                  />
+                </div>
+                <button onClick={handleBrowseSubmit} className="submitt-button">
+                  Submit
+                </button>
+                {isBrowseLoading && (
+                  <div className="browse-loader-container">
+                    <div className="loader"></div>
+                  </div>
+                )}
+                {!isBrowseLoading && noDataMessage && (
+                  <div className="no-data-message">{noDataMessage}</div>
+                )}
+                {apiResponse.length > 0 && (
+                  <div className="table-container1">
+                    <div style={{ height: 385, width: 1050 }}>
+                      <DataGrid
+                        rows={transformApiResponse(apiResponse)}
+                        columns={apiResponseColumns.map((column) => {
+                          if (column.field === 'circularNumber') {
+                            return {
+                              ...column,
+                              renderCell: (params) => (
+                                <span onClick={() => handleCircularNumberClick(params.value)}
+                                  style={{ cursor: 'pointer', color: 'blue' }}
+                                >
+                                  {params.value}
+                                </span>
+                              ),
+                            };
+                          }
+                          return column;
+                        })}
+                        pageSize={rowsPerPage}
+                        pagination={true}
+                        rowsPerPageOptions={[10, 20, 50, 100]}
+                        getRowId={(row) => row.serialNumber}
+                        // onRowClick={(params) => { }}
+                        components={{
+                          Toolbar: () => (
+                            <div style={{ padding: "10px" }}>
+                              <GridToolbarExport />
+                            </div>
+                          ),
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+        {isSavingChat && (
+          <div className="loader-containerr">
+            <div className="loaderr"></div>
+          </div>
+        )}
+        <div className="bottom-left-secton">
+          {/* <p className="bottom-left-text">Powered By</p> */}
+          <a href="https://aws.amazon.com/what-is-cloud-computing" target="_blank" rel="noopener noreferrer">
+            <img src="https://d0.awsstatic.com/logos/powered-by-aws.png" alt="Powered by AWS Cloud Computing" className="bottom-left-imge" />
+          </a>
         </div>
       </div>
-      {isSavingChat && (
-        <div className="loader-containerr">
-          <div className="loaderr"></div>
-        </div>
-      )}
-      <div className="bottom-left-secton">
-        {/* <p className="bottom-left-text">Powered By</p> */}
-        <a href="https://aws.amazon.com/what-is-cloud-computing" target="_blank" rel="noopener noreferrer">
-          <img src="https://d0.awsstatic.com/logos/powered-by-aws.png" alt="Powered by AWS Cloud Computing" className="bottom-left-imge" />
-        </a>
-      </div>
     </div>
-    </div>
-    
+
   );
 
 };
