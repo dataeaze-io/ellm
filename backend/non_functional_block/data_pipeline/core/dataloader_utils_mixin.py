@@ -53,18 +53,18 @@ class DataLoaderUtilsMixin:
         return False
 
     def extract_json(self, output):
-        start_marker = "```json"
+        start_markers = ["```json", "```"]
         end_marker = "```"
-        start_index = output.lower().find(start_marker)
-        if start_index != -1:
-            start_index += len(start_marker)
-            content_after_start = output[start_index:]
-            end_index = content_after_start.find(end_marker)
-            if end_index != -1:
-                result_text = content_after_start[:end_index].strip()
-            else:
-                result_text = "The end of the JSON object was not found in the text."
-        else:
-            result_text = "The term '```json' was not found in the text."
 
+        for start_marker in start_markers:
+            start_index = output.lower().find(start_marker)
+            if start_index != -1:
+                start_index += len(start_marker)
+                content_after_start = output[start_index:]
+                end_index = content_after_start.find(end_marker)
+                if end_index != -1:
+                    result_text = content_after_start[:end_index].strip()
+                    return result_text
+
+        result_text = output
         return result_text
