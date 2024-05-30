@@ -44,10 +44,10 @@ class Circular(DZCommand):
             self.embedding_model = kwargs["embedding_model"]
             user_input = kwargs.get("user_input", None)
             if user_input and len(user_input) > 1:
-                # context_document = " ".join(kwargs["user_input"][1:])
-                context_document = user_input[1]
-                if len(user_input) > 2:
-                    context_date = user_input[2].replace(".","-").replace("/","-")
+                context_document = " ".join(kwargs["user_input"][1:])
+                # context_document = user_input[1]
+                # if len(user_input) > 2:
+                #     context_date = user_input[2].replace(".","-").replace("/","-")
 
             context_document = context_document.replace(" ","").strip()
             if context_date is None:
