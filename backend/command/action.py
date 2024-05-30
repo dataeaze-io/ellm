@@ -122,7 +122,8 @@ class Action(DZCommand):
                 summary = metadatas[0]["meta"]["summary"]
                 subject = metadatas[0]["meta"]["subject"]
                 action_required = metadatas[0]["meta"]["ActionRequired"]
-                if action_required == '[]': action_required = "Not Applicable"
+                if action_required == '[]': 
+                    action_required = "Not Applicable"
                 if isinstance(action_required, list):
                     if len(action_required) < 1:
                         action_required = "Not Applicable"
@@ -187,7 +188,7 @@ class Action(DZCommand):
             for chapter in checklist_json:
                 if chapter['checklist']:  # Check if the checklist is not empty
                     chapter_name = chapter['chapter_name']
-                    html_content += f'<div class="chapter">'
+                    html_content += '<div class="chapter">'
                     html_content += f'<h2>{chapter_name}</h2><ul>'
                     
                     for item in chapter['checklist']:
@@ -211,7 +212,7 @@ class Action(DZCommand):
             html_content += '.chapter ul { margin: 0; padding: 0; list-style-type: none; }'
             html_content += '.chapter li { white-space: pre-wrap; margin: 5px 0; line-height: 1.5;}'
             html_content += '</style></head><body>'
-            html_content += f'<div class="chapter">'
+            html_content += '<div class="chapter">'
             html_content += f'<h2>{circu_num}</h2><ul>'
             html_content += f'<li>{action}</li>'
             html_content += f'<li><strong>Deadline:</strong> {deadline}</li>'
