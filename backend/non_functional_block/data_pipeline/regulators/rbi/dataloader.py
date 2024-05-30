@@ -15,32 +15,38 @@ from backend.non_functional_block.data_pipeline.core.dataloader import \
     DzDataLoader
 from backend.non_functional_block.data_pipeline.core.dataprocessor import \
     DzDocumentProcessor
-
+from backend.non_functional_block.data_pipeline.regulators.rbi import utils
 
 class RbiDataLoader(DzDataLoader):
     def __init__(
         self,
-        landing_folder: str,
-        destination_folder: str,
         text_db: DzTextDB,
         graph_db: AbstractGraphDB,
         vector_db: AbstractVectorDB,
         processor: DzDocumentProcessor,
-        generator,
-        kgraph_prompt,
-        action_prompt,
+        generator
     ) -> None:
-        self.landing_folder = landing_folder
-        self.destination_folder = destination_folder
         self.text_db = text_db
         self.graph_db = graph_db
         self.vector_db = vector_db
         self.processor = processor
         self.generator = generator
-        self.kgraph_prompt = kgraph_prompt
-        self.action_prompt = action_prompt
+        self.kgraph_prompt = utils.get_kgraph_prompt()
+        self.action_prompt = utils.get_action_prompt()
+        self.checklist_prompt = utils.get_checklist_prompt()
+        self.failed_queries = []
 
-
+    def convert_date_format(self, date_str):
+    # Parse the date string into a datetime object
+        if date_str is None:
+            return None
+        try:
+            date_obj = datetime.strptime(date_str, "%d-%m-%Y")
+            # Format the datetime object into the desired format
+            return date_obj.strftime("%d-%-m-%Y")
+        except Exception:
+            return date_str
+    
     def ingest_file_text_db(
         self, file_path: str, file_type: str, metadata: Dict[str, str]
     ) -> bool:
@@ -179,6 +185,37 @@ class RbiDataLoader(DzDataLoader):
         doc_relation = self.text_db.DocRelation(**DocRelationRow)
         doc_meta = self.text_db.DocMeta(**DocMetaRow)
         return doc_text, doc_relation, doc_meta
+    
+    def ingest_audit_table(self, section_list, metadata: Dict[str, str]):
+        try:
+            json_obj = {}
+            correct_circ_num = metadata["subject"]
+            json_obj["table_circular_number"] = correct_circ_num
+            norm_number = correct_circ_num.replace(" ", "")
+            
+            json_obj["Status"] = "Unread"
+            json_obj["norm_number"] = norm_number
+
+            print("Json Obj", json_obj)
+
+            prompt_template = self.checklist_prompt
+
+            all_responses = []
+            for section in section_list:
+                full_text = section['text']
+                chapter_name = section['chapter_name']
+                json_obj = self.generate_json(full_text, prompt_template)
+                # print(type(json_obj))
+                json_obj = json.loads(json_obj)
+                # print(type(json_obj))
+                json_obj['chapter_name'] = chapter_name
+                all_responses.append(json_obj)
+            json_obj['auditor_checklist'] = all_responses
+            self.text_db.update_metadata(id=str(metadata["id"]), updates=json_obj)
+
+        except Exception as e:
+            # self.failed += 1
+            print("An error occurred:", e)
 
     def ingest_action_table(self, file_path: str, metadata: Dict[str, str]):
         try:
@@ -199,7 +236,7 @@ class RbiDataLoader(DzDataLoader):
                 full_text += text
 
             json_obj = self.generate_json(full_text, prompt_template)
-            # print(type(json_obj))
+            # print("Inside Action", json_obj)
             json_obj = json.loads(json_obj)
             # print(type(json_obj))
             if "\n" in metadata["circular_number"]:
@@ -268,7 +305,7 @@ class RbiDataLoader(DzDataLoader):
             # self.action_df.fillna('Not Applicable', inplace=True)
             # self.count += 1
             # self.action_df.to_csv(self.output_csv_path, index=False)
-            print("Json Obj", json_obj)
+            # print("Json Obj", json_obj)
 
             self.text_db.update_metadata(id=str(metadata["id"]), updates=json_obj)
 
@@ -286,6 +323,13 @@ class RbiDataLoader(DzDataLoader):
             text = page.get_text()
             full_text += text
         cypher_query = self.generate_cypher(full_text, metadata)
+        if not cypher_query:
+            print(f"No cypher query generated for document with id {metadata['id']}")
+
+    def ingest_section_graph_db(
+        self, sections, metadata: Dict[str, str]
+    ) -> bool:
+        cypher_query = self.generate_cypher_master(sections, metadata)
         if not cypher_query:
             print(f"No cypher query generated for document with id {metadata['id']}")
 
@@ -319,34 +363,136 @@ class RbiDataLoader(DzDataLoader):
                     uri = tag['href']
                     id = self.get_id(uri)
                     og_name_meta = self.text_db.execute_query(f"SELECT d.meta from docmeta d WHERE d.meta->>'id' = '{id}';")
-                    # print(og_name_meta)
-                    og_name = og_name_meta[0]['meta']['subject']
-                    text = tag.get_text()
-                    links_list.append({'uri': uri, 'text': text, 'og_name': og_name})
+                    try:
+                        og_name = og_name_meta[0]['meta']['subject']
+                        text = tag.get_text()
+                        links_list.append({'uri': uri, 'text': text, 'og_name': og_name})
+                    except:
+                        pass
+                if "noti" in tag['href'].lower():
+                    uri = tag['href']
+                    id = self.get_id(uri)
+                    og_name_meta = self.text_db.execute_query(f"SELECT d.meta from docmeta d WHERE d.meta->>'id' = '{id}';")
+                    try:
+                        og_name = og_name_meta[0]['meta']['norm_name']
+                        text = tag.get_text()
+                        links_list.append({'uri': uri, 'text': text, 'og_name': og_name})
+                    except:
+                        pass
         return links_list
-
-    def generate_cypher(self, full_text, metadata):
+    def generate_cypher_master(self, section_text_list, metadata):
         c = 1
         all_queries = []
         links_list = self.match_canonical_name(metadata)
         print(links_list, "LINKS LIST")
         prompt_template = self.kgraph_prompt
+        current_circular = metadata["subject"].replace('"', "").replace("'","")
+        print(current_circular, "Table circular number ")
+        curr_date = metadata["date"].replace(".", "-")
+        norm_curr_circ = current_circular.replace(" ", "")
+        cur_doc_id = metadata.get('id',' ')
+        orignial_circular_query = f'MERGE (c{c}:CIRCULAR {{name: "{current_circular}", normalized_name: "{norm_curr_circ}", date: "{curr_date}", document_id: "{cur_doc_id}"}})'
+        all_queries.append(orignial_circular_query)
+        for section in section_text_list:
+            full_text = section['text']
+            json_data = self.generate_json(full_text, prompt_template)
+            # print(type(json_data), flush=True)
+            # print(json_data, flush=True)
+            try:
+                json_data = json.loads(json_data)
+                for refer_doc in json_data["referredDocuments"]:
+                    c += 1
+                    ref_circ = refer_doc["document_identifier"]
+                    # print(ref_circ, "claude ref")
+                    for entry in links_list:
+                        if ref_circ in entry['text']:
+                            ref_circ = entry['og_name']
+                    # print(ref_circ, "final ref")
+                    norm_ref_cir = ref_circ.replace(" ", "")
+                    ref_date = refer_doc["date"].replace(".", "-")
+                    ref_date_search = self.convert_date_format(ref_date).replace("-", ".")
+                    refer_upper_case = (
+                        refer_doc["document_type"]
+                        .upper()
+                        .replace(" ", "")
+                        .replace(".", "")
+                        .replace('"', "")
+                        .replace("'", "")
+                    )
+                    ref_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'norm_name'='{norm_ref_cir}' and d.meta->>'date'='{ref_date_search};")
+                    if len(ref_metdatata) < 1:
+                        ref_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'subject'='{ref_circ}';")
+                    if len(ref_metdatata) > 1:
+                        ref_doc_id = ref_metdatata[0]['meta'].get('id','')
+                    else:
+                        ref_doc_id = None
+                    if ref_doc_id:
+                        refer_circular_query = f'MERGE (c{c}:{refer_upper_case} {{name: "{ref_circ}", normalized_name: "{norm_ref_cir}", date: "{ref_date}", document_id:"{ref_doc_id}"}})'
+                    else:
+                        refer_circular_query = f'MERGE (c{c}:{refer_upper_case} {{name: "{ref_circ}", normalized_name: "{norm_ref_cir}", date: "{ref_date}"}})'
+                    ref_explanation = refer_doc["explanation"].replace('"', "")
+                    refer_rela_query = f'MERGE (c1)-[:refers_to {{explanation: "{ref_explanation}"}}]->(c{c})'
+                    all_queries.extend([refer_circular_query, refer_rela_query])
+
+                for change_doc in json_data["changedDocuments"]:
+                    c += 1
+                    change_cir = change_doc["document_identifier"]
+                    for entry in links_list:
+                        if change_cir in entry['text']:
+                            change_cir = entry['og_name']
+                    norm_change_cir = change_cir.replace(" ", "")
+                    change_date = change_doc["date"].replace(".", "-")
+                    change_date_search = self.convert_date_format(change_date).replace("-", ".")
+                    change_upper_case = (
+                        change_doc["document_type"]
+                        .upper()
+                        .replace(" ", "")
+                        .replace(".", "")
+                        .replace('"', "")
+                        .replace("'", "")
+                    )
+                    change_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'norm_name'='{norm_change_cir}' and d.meta->>'date'='{change_date_search};")
+                    if len(change_metdatata) < 1:
+                        change_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'subject'='{change_cir}';")
+                    if len(change_metdatata) > 1:
+                        change_doc_id = change_metdatata[0]['meta'].get('id','')
+                    else:
+                        change_doc_id = None
+                    if change_doc_id:
+                        change_circular_query = f'MERGE (c{c}:{change_upper_case} {{name: "{change_cir}", normalized_name: "{norm_change_cir}", date: "{change_date}", document_id:"{change_doc_id}"}})'
+                    else:
+                        change_circular_query = f'MERGE (c{c}:{change_upper_case} {{name: "{change_cir}", normalized_name: "{norm_change_cir}", date: "{change_date}"}})'
+                    change_rela_query = f"MERGE (c1)-[:makes_changes_to]->(c{c})"
+                    all_queries.extend([change_circular_query, change_rela_query])
+                all_queries_string = "\n".join(all_queries)
+                self.execute_cypher_queries(all_queries_string)
+            except Exception as e:
+                print(e)
+                return f"Exception {e}"
+        return all_queries_string
+        
+    def generate_cypher(self, full_text, metadata):
+        c = 1
+        all_queries = []
+        links_list = self.match_canonical_name(metadata)
+        prompt_template = self.kgraph_prompt
         json_data = self.generate_json(full_text, prompt_template)
         # print(type(json_data), flush=True)
         # print(json_data, flush=True)
-        json_data = json.loads(json_data)
-        print(metadata["circular_number"], "Og circular Number")
+        
+        # print(metadata["circular_number"], "Og circular Number")
         if "\n" in metadata["circular_number"]:
             current_circular = metadata["circular_number"].strip().split("\n")
             current_circular = [element.strip() for element in current_circular]
             current_circular = "".join(current_circular[1:])
         else:
             current_circular = metadata["circular_number"]
-        print(current_circular, "Table circular number ")
+        # print(current_circular, "Table circular number ")
         curr_date = metadata["date"].replace(".", "-")
         norm_curr_circ = current_circular.replace(" ", "")
-        subject = metadata["subject"].replace('"', "")
-        orignial_circular_query = f'MERGE (c{c}:CIRCULAR {{name: "{current_circular}", normalized_name: "{norm_curr_circ}", date: "{curr_date}"}})'
+        subject = metadata["subject"].replace('"', "").replace("'","")
+        cur_doc_id = metadata.get('id',' ')
+        orignial_circular_query = f'MERGE (c{c}:CIRCULAR {{name: "{current_circular}", normalized_name: "{norm_curr_circ}", date: "{curr_date}", document_id: "{cur_doc_id}"}})'
         subject_query = f'MERGE (subj:SUBJECT {{subject: "{subject}"}})'
         subject_rel_query = "MERGE (c1)-[:has_title]->(subj)"
         all_queries.append(orignial_circular_query)
@@ -354,6 +500,7 @@ class RbiDataLoader(DzDataLoader):
         all_queries.append(subject_rel_query)
 
         try:
+            json_data = json.loads(json_data)
             for refer_doc in json_data["referredDocuments"]:
                 c += 1
                 ref_circ = refer_doc["document_identifier"]
@@ -364,6 +511,7 @@ class RbiDataLoader(DzDataLoader):
                 # print(ref_circ, "final ref")
                 norm_ref_cir = ref_circ.replace(" ", "")
                 ref_date = refer_doc["date"].replace(".", "-")
+                ref_date_search = self.convert_date_format(ref_date).replace("-", ".")
                 refer_upper_case = (
                     refer_doc["document_type"]
                     .upper()
@@ -372,7 +520,17 @@ class RbiDataLoader(DzDataLoader):
                     .replace('"', "")
                     .replace("'", "")
                 )
-                refer_circular_query = f'MERGE (c{c}:{refer_upper_case} {{name: "{ref_circ}", normalized_name: "{norm_ref_cir}", date: "{ref_date}"}})'
+                ref_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'norm_name'='{norm_ref_cir}' and d.meta->>'date'='{ref_date_search}';")
+                if len(ref_metdatata) < 1:
+                    ref_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'subject'='{ref_circ}';")
+                if len(ref_metdatata) > 1:
+                    ref_doc_id = ref_metdatata[0]['meta'].get('id','')
+                else:
+                    ref_doc_id = None
+                if ref_doc_id:
+                    refer_circular_query = f'MERGE (c{c}:{refer_upper_case} {{name: "{ref_circ}", normalized_name: "{norm_ref_cir}", date: "{ref_date}", document_id:"{ref_doc_id}"}})'
+                else:
+                    refer_circular_query = f'MERGE (c{c}:{refer_upper_case} {{name: "{ref_circ}", normalized_name: "{norm_ref_cir}", date: "{ref_date}"}})'
                 ref_explanation = refer_doc["explanation"].replace('"', "")
                 refer_rela_query = f'MERGE (c1)-[:refers_to {{explanation: "{ref_explanation}"}}]->(c{c})'
                 all_queries.extend([refer_circular_query, refer_rela_query])
@@ -385,6 +543,7 @@ class RbiDataLoader(DzDataLoader):
                         change_cir = entry['og_name']
                 norm_change_cir = change_cir.replace(" ", "")
                 change_date = change_doc["date"].replace(".", "-")
+                change_date_search = self.convert_date_format(change_date).replace("-", ".")
                 change_upper_case = (
                     change_doc["document_type"]
                     .upper()
@@ -393,21 +552,41 @@ class RbiDataLoader(DzDataLoader):
                     .replace('"', "")
                     .replace("'", "")
                 )
-                change_circular_query = f'MERGE (c{c}:{change_upper_case} {{name: "{change_cir}", normalized_name: "{norm_change_cir}", date: "{change_date}"}})'
+                change_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'norm_name'='{norm_change_cir}' and d.meta->>'date'='{change_date_search}';")
+                if len(change_metdatata) < 1:
+                    change_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'subject'='{change_cir}';")
+                if len(change_metdatata) > 1:
+                    change_doc_id = change_metdatata[0]['meta'].get('id','')
+                else:
+                    change_doc_id = None
+                if change_doc_id:
+                    change_circular_query = f'MERGE (c{c}:{change_upper_case} {{name: "{change_cir}", normalized_name: "{norm_change_cir}", date: "{change_date}", document_id:"{change_doc_id}"}})'
+                else:
+                    change_circular_query = f'MERGE (c{c}:{change_upper_case} {{name: "{change_cir}", normalized_name: "{norm_change_cir}", date: "{change_date}"}})'
                 change_rela_query = f"MERGE (c1)-[:makes_changes_to]->(c{c})"
                 all_queries.extend([change_circular_query, change_rela_query])
             all_queries_string = "\n".join(all_queries)
             self.execute_cypher_queries(all_queries_string)
             return all_queries_string
         except Exception as e:
-            print(e)
+            print("Exception", e)
             return f"Exception {e}"
 
     def generate_json(self, pdf_text, final_prompt):
         # print(pdf_text, flush=True)
         final_prompt = final_prompt.format(context=pdf_text)
-        output = self.generator.generate_response(final_prompt)
+        final_prompt = [{"role": "system", "content": "You are a Skilled Audit assistant."},
+                        {"role": "user", "content": final_prompt}]
+        response = self.generator.chat.completions.create(
+
+                model="gpt-4o",  # model = "deployment_name".
+                messages=final_prompt,
+                temperature=0.01
+            )                                                              #gpt
+        output = response.choices[0].message.content
+        # output = self.generator.generate_response(final_prompt)
         # print("generato output", output, flush=True)
+        # print(output)
         response_text = output
         if "```" in response_text.strip():
             response_text = self.extract_json(response_text)
@@ -431,7 +610,7 @@ class RbiDataLoader(DzDataLoader):
         #     self.neo4j_uri, auth=(self.neo4j_username, self.neo4j_password)
         # )
         graph_db = self.graph_db
-        failed_queries = []
+        
         count = 0
         failed_count = 0
 
@@ -443,14 +622,14 @@ class RbiDataLoader(DzDataLoader):
             # with driver.session() as session:
             try:
                 result = graph_db.run_query(execute)
-                print(result)
+                # print(result)
                 count += 1
             except Exception as e:
                 print(e)
                 failed_count += 1
-                failed_queries.append(execute)
+                self.failed_queries.append(execute)
         with open("failed_queries.json", "w") as json_file:
-            json.dump({"failed_queries": failed_queries}, json_file)
+            json.dump({"failed_queries": self.failed_queries}, json_file)
 
     def separate_merge_queries(self, query):
         """
