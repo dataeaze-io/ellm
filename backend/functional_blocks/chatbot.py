@@ -24,6 +24,7 @@ from backend.functional_blocks.agents import (
     ReferenceInsightTool,
     SearchInsightTool,
     SystemDateTool,
+    CircularInsightTool
 )
 from backend.functional_blocks.rag_handler import DZRAGHandler
 from backend.non_functional_block.chat_history.llm_chat_history import DZChatHistory
@@ -148,6 +149,13 @@ class DZCompliEazeChatBot(DzChatBot):
                 tsession=self.session,
                 text_db=self.text_db,
                 metadata_df=self.metadata_df,
+            ),
+            CircularInsightTool(
+                commands=self.commands,
+                tsession=self.session,
+                text_db=self.text_db,
+                metadata_df=self.metadata_df,
+                embedding_model=self.embedding_model,
             ),
             SystemDateTool(),
         ]
