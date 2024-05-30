@@ -62,10 +62,10 @@ class Action(DZCommand):
             user_input = kwargs.get("user_input", None)
             # print(user_input, flush=True)
             if user_input and len(user_input) > 1:
-                # circular_number = " ".join(kwargs["user_input"][1:])
-                circular_number = user_input[1]
-                if len(user_input) > 2:
-                    context_date = user_input[2].replace(".","-").replace("/","-")
+                circular_number = " ".join(kwargs["user_input"][1:])
+                # circular_number = user_input[1]
+                # if len(user_input) > 2:
+                #     context_date = user_input[2].replace(".","-").replace("/","-")
 
             elif context_document:
                 circular_number = context_document
@@ -108,36 +108,57 @@ class Action(DZCommand):
                 metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}' AND d.meta->>'date' = '{context_date}';""")
             else:
                 metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}';""")
+            
+            if len(metadatas) < 1:
+                metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_subject' = '{circular_number}';""")
+            print(metadatas, flush= True)
             # filtered_data = metadata_df[metadata_df["norm_number"] == circular_number]
             # print(6, flush=True)
             # print(metadatas, flush= True)
-            document_id = metadatas[0]["meta"]["id"]
-            table_cir_number = metadatas[0]["meta"]["table_circular_number"]
-            summary = metadatas[0]["meta"]["summary"]
-            action_required = metadatas[0]["meta"]["ActionRequired"]
-            previous_deadline = metadatas[0]["meta"]["PreviousDeadline"]
-            new_deadline = metadatas[0]["meta"]["NewDeadline"]
-            pdf_path = f"https://complieaze.ai/pdf/{document_id!s}"
-            # action_required = filtered_data["ActionRequired"].values[0]
-            # # print(7, flush=True)
-            # previous_deadline = filtered_data["PreviousDeadline"].values[0]
-            # # print(8, flush=True)
-            # new_deadline = filtered_data["NewDeadline"].values[0]
-            # print(9, flush=True)
-            try:
-                if not (pd.notnull(action_required).any() and action_required != ""):
-                    action_required = "No action mentioned"
-            except Exception:
-                if not (pd.notnull(action_required) and action_required != ""):
-                    action_required = "No action mentioned"
+            rbi_doc_type = metadatas[0]["meta"]["rbi_document_type"]
+            if rbi_doc_type == 'circulars':
+                document_id = metadatas[0]["meta"]["id"]
+                table_cir_number = metadatas[0]["meta"]["table_circular_number"]
+                summary = metadatas[0]["meta"]["summary"]
+                subject = metadatas[0]["meta"]["subject"]
+                action_required = metadatas[0]["meta"]["ActionRequired"]
+                if action_required == '[]': action_required = "Not Applicable"
+                if isinstance(action_required, list):
+                    if len(action_required) < 1:
+                        action_required = "Not Applicable"
+                    else:
+                        action_required = "\n".join(f"{i + 1}. {item}" for i, item in enumerate(action_required))
+                previous_deadline = metadatas[0]["meta"]["PreviousDeadline"]
+                new_deadline = metadatas[0]["meta"]["NewDeadline"]
+                pdf_path = f"https://complieaze.ai/pdf/{document_id!s}"
+                # action_required = filtered_data["ActionRequired"].values[0]
+                # # print(7, flush=True)
+                # previous_deadline = filtered_data["PreviousDeadline"].values[0]
+                # # print(8, flush=True)
+                # new_deadline = filtered_data["NewDeadline"].values[0]
+                # print(9, flush=True)
+                try:
+                    if not (pd.notnull(action_required).any() and action_required != ""):
+                        action_required = "No action mentioned"
+                except Exception:
+                    if not (pd.notnull(action_required) and action_required != ""):
+                        action_required = "No action mentioned"
 
-            if not (pd.notnull(previous_deadline) and previous_deadline != ""):
-                previous_deadline = "No Previous Deadline mentioned"
+                if not (pd.notnull(previous_deadline) and previous_deadline != ""):
+                    previous_deadline = "No Previous Deadline mentioned"
 
-            if not (pd.notnull(new_deadline) and new_deadline != ""):
-                new_deadline = "No New Deadline mentioned"
+                if not (pd.notnull(new_deadline) and new_deadline != ""):
+                    new_deadline = "No New Deadline mentioned"
 
-            return self.response_jsonify((action_required,previous_deadline,new_deadline, summary, table_cir_number, pdf_path))
+                return self.response_jsonify(((action_required,previous_deadline,new_deadline, summary, table_cir_number), subject, pdf_path))
+            else:
+                checklist = metadatas[0]['meta']['auditor_checklist']
+                document_id = metadatas[0]["meta"]["id"]
+                title = metadatas[0]["meta"]["subject"]
+                pdf_path = f"https://complieaze.ai/pdf/{document_id!s}"
+
+                return self.response_jsonify((checklist, title, pdf_path))
+
         except KeyError:
             return jsonify(
                     {
@@ -152,7 +173,52 @@ class Action(DZCommand):
                         "content":{"asstresponse": "No action items found [2]"},
                         },
                         )
+    def convert_to_html(self, checklist_json):
 
+        if isinstance(checklist_json, list):
+            html_content = '<html><head><style>'
+            html_content += 'body { font-family: Arial, sans-serif; }'
+            html_content += '.chapter { margin-top: 20px; }'
+            html_content += '.chapter h2 { color: #2e6c80; text-align: center; }'
+            html_content += '.chapter ul { margin: 0; padding: 0; list-style-type: none; }'
+            html_content += '.chapter li { margin: 5px 0; line-height: 1.5;}'
+            # html_content += '.chapter .action_item { margin-left: 20px; }'
+            html_content += '</style></head><body>'
+            for chapter in checklist_json:
+                if chapter['checklist']:  # Check if the checklist is not empty
+                    chapter_name = chapter['chapter_name']
+                    html_content += f'<div class="chapter">'
+                    html_content += f'<h2>{chapter_name}</h2><ul>'
+                    
+                    for item in chapter['checklist']:
+                        short_title = item['short_title']
+                        action_item = item['action_item']
+                        html_content += f'<li><strong>{short_title}</strong>: {action_item}</li>'  # <input type="checkbox">
+                    
+                    html_content += '</ul></div>'
+            
+            html_content += '</body></html>'
+
+            return html_content
+        else:
+            action = checklist_json[0]
+            deadline = checklist_json[2]
+            circu_num = checklist_json[4]
+            html_content = '<html><head><style>'
+            html_content += 'body { font-family: Arial, sans-serif; }'
+            html_content += '.chapter { margin-top: 20px; }'
+            html_content += '.chapter h2 { color: #2e6c80; text-align: center; }'
+            html_content += '.chapter ul { margin: 0; padding: 0; list-style-type: none; }'
+            html_content += '.chapter li { white-space: pre-wrap; margin: 5px 0; line-height: 1.5;}'
+            html_content += '</style></head><body>'
+            html_content += f'<div class="chapter">'
+            html_content += f'<h2>{circu_num}</h2><ul>'
+            html_content += f'<li>{action}</li>'
+            html_content += f'<li><strong>Deadline:</strong> {deadline}</li>'
+            html_content += '</ul></div>'
+            html_content += '</body></html>'
+
+            return html_content
     def response_jsonify(self,assistant_response):
         """Formats the response data into a JSON format.
 
@@ -167,16 +233,18 @@ class Action(DZCommand):
             previous deadline, and new deadline information.
 
         """
+        # print(assistant_response, flush=True)
+        html_content = self.convert_to_html(assistant_response[0])
+        # print("#" * 50, flush=True)
+        # print(html_content, flush=True)
+        
         try:
             return jsonify({
-                "content_type": "DzActionUiComponent",
+                "content_type": "DzAuditorUiComponent",
                 "content":{
-                    "cir_num":assistant_response[4],
-                    "summary":assistant_response[3],
-                    "action": assistant_response[0],
-                    "prevdeadline": assistant_response[1],
-                    "newdeadline": assistant_response[2],
-                    "pdf_path": assistant_response[5],
+                    "asstresponse": html_content,
+                    "title": assistant_response[1],
+                    "pdf_path": assistant_response[2]
                     },
                 })
         except Exception:
@@ -186,6 +254,39 @@ class Action(DZCommand):
                         "content":{"asstresponse": "No action items found"},
                         },
                         )
+    # def response_jsonify(self,assistant_response):
+    #     """Formats the response data into a JSON format.
+
+    #     Args:
+    #     ----
+    #         assistant_response (tuple): A tuple containing action,
+    #         previous deadline, and new deadline information.
+
+    #     Returns:
+    #     -------
+    #         JSON response: A JSON formatted response containing action,
+    #         previous deadline, and new deadline information.
+
+    #     """
+    #     try:
+    #         return jsonify({
+    #             "content_type": "DzActionUiComponent",
+    #             "content":{
+    #                 "cir_num":assistant_response[4],
+    #                 "summary":assistant_response[3],
+    #                 "action": assistant_response[0],
+    #                 "prevdeadline": assistant_response[1],
+    #                 "newdeadline": assistant_response[2],
+    #                 "pdf_path": assistant_response[5],
+    #                 },
+    #             })
+    #     except Exception:
+    #         jsonify(
+    #                 {
+    #                     "content_type": "DzTextUiComponent",
+    #                     "content":{"asstresponse": "No action items found"},
+    #                     },
+    #                     )
 
     def __init__(self: "Action", rule: str,
                  methods: list,
