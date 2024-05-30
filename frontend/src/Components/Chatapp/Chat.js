@@ -201,7 +201,7 @@ const ChatUI = () => {
         <p><strong>Natural language example:</strong> Give me an overview of DoR.REG/LIC.No.72/16.05.000/2023-24.</p>
       </div>
     </div>
-
+  </div>
   );
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const toggleSidebar = () => {
@@ -463,15 +463,18 @@ const ChatUI = () => {
   const transformApiResponse = (apiResponse) => {
     return apiResponse.map((item, index) => ({
       serialNumber: index + 1,
-      circularNumber: item.meta.table_circular_number,
+      circularNumber: item.meta.table_circular_number || 'NA',
       date: item.meta.date,
       subject: item.meta.subject,
       document_type: item.meta.rbi_document_type,
     }));
   };
 
-  const handleStartDateChange = date => {
+  const handleStartDateChange = (date) => {
     setStartDate(date);
+    if (!endDate) {
+      setEndDate(new Date());
+    }
   };
 
   const handleEndDateChange = date => {
