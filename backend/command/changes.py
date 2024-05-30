@@ -87,10 +87,10 @@ class Changes(DZCommand):
             # print(user_input, flush=True)
             if user_input and len(user_input) > 1:
                 # if len(user_input) > 1:
-                # context = " ".join(kwargs["user_input"][1:])
-                context = user_input[1]
-                if len(user_input) > 2:
-                    context_date = user_input[2].replace(".","-").replace("/","-")
+                context = " ".join(kwargs["user_input"][1:])
+                # context = user_input[1]
+                # if len(user_input) > 2:
+                #     context_date = user_input[2].replace(".","-").replace("/","-")
                 # print('qqqqqqqqq', kwargs['user_input'], flush=True)
                 # print('wwwwwwwww', context, flush=True)
             elif context_document:
@@ -109,8 +109,8 @@ class Changes(DZCommand):
             }
             if context_date is None:
                 cypher_query = f"""
-                MATCH (c:CIRCULAR {{normalized_name: '{context}'}})
-                MATCH (c)-[:has_title]->(c_title)
+                MATCH (c {{normalized_name: '{context}'}})
+                OPTIONAL MATCH (c)-[:has_title]->(c_title)
                 MATCH (c)-[d:makes_changes_to]->(n)
                 OPTIONAL MATCH (n)-[:has_title]->(n_title)
                 RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName, c.document_id as document_id,
@@ -120,8 +120,8 @@ class Changes(DZCommand):
                 """
             else:
                 cypher_query = f"""
-                    MATCH (c:CIRCULAR {{normalized_name: '{context}', date: '{context_date}'}})
-                    MATCH (c)-[:has_title]->(c_title)
+                    MATCH (c {{normalized_name: '{context}', date: '{context_date}'}})
+                    OPTIONAL MATCH (c)-[:has_title]->(c_title)
                     MATCH (c)-[d:makes_changes_to]->(n)
                     OPTIONAL MATCH (n)-[:has_title]->(n_title)
                     RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName, c.document_id as document_id,
@@ -142,8 +142,8 @@ class Changes(DZCommand):
                     },
                 )
                 cypher_query = f"""
-                    MATCH (c:CIRCULAR {{normalized_name: '{context}', date: '{context_date}'}})
-                    MATCH (c)-[:has_title]->(c_title)
+                    MATCH (c {{normalized_name: '{context}', date: '{context_date}'}})
+                    OPTIONAL MATCH (c)-[:has_title]->(c_title)
                     MATCH (c)-[d:makes_changes_to]->(n)
                     OPTIONAL MATCH (n)-[:has_title]->(n_title)
                     RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName, c.document_id as document_id,

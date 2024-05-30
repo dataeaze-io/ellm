@@ -99,12 +99,11 @@ class References(DZCommand):
             user_input = kwargs.get("user_input", None)
             # print(user_input, flush=True)
             if user_input and len(user_input) > 1:
-                # if len(user_input) > 1:
-                # context = " ".join(kwargs["user_input"][1:])
+                context = " ".join(kwargs["user_input"][1:])
                 # print(user_input, flush=True)
-                context = user_input[1]
-                if len(user_input) > 2:
-                    context_date = user_input[2].replace(".","-").replace("/","-")
+                # context = user_input[1]
+                # if len(user_input) > 2:
+                #     context_date = user_input[2].replace(".","-").replace("/","-")
                 # print('qqqqqqqqq', kwargs['user_input'], flush=True)
                 # print('wwwwwwwww', context, flush=True)
             elif context_document:
@@ -125,8 +124,8 @@ class References(DZCommand):
             if context_date is None:
 
                 cypher_query = f"""
-                    MATCH (c:CIRCULAR {{normalized_name: '{context}'}})
-                    MATCH (c)-[:has_title]->(c_title)
+                    MATCH (c {{normalized_name: '{context}'}})
+                    OPTIONAL MATCH (c)-[:has_title]->(c_title)
                     MATCH (c)-[r:refers_to]->(n)
                     OPTIONAL MATCH (n)-[:has_title]->(n_title)
                     RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName, c.document_id as document_id,
@@ -135,8 +134,8 @@ class References(DZCommand):
                     n_title.subject AS ReferredSubject, labels(n) AS NodeLabels; """
             else:
                 cypher_query = f"""
-                    MATCH (c:CIRCULAR {{normalized_name: '{context}', date: '{context_date}'}})
-                    MATCH (c)-[:has_title]->(c_title)
+                    MATCH (c {{normalized_name: '{context}', date: '{context_date}'}})
+                    OPTIONAL MATCH (c)-[:has_title]->(c_title)
                     MATCH (c)-[r:refers_to]->(n)
                     OPTIONAL MATCH (n)-[:has_title]->(n_title)
                     RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName, c.document_id as document_id,
@@ -158,8 +157,8 @@ class References(DZCommand):
                     },
                 )
                 cypher_query = f"""
-                    MATCH (c:CIRCULAR {{normalized_name: '{context}', date: '{context_date}'}})
-                    MATCH (c)-[:has_title]->(c_title)
+                    MATCH (c {{normalized_name: '{context}', date: '{context_date}'}})
+                    OPTIONAL MATCH (c)-[:has_title]->(c_title)
                     MATCH (c)-[r:refers_to]->(n)
                     OPTIONAL MATCH (n)-[:has_title]->(n_title)
                     RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName, c.document_id as document_id,
