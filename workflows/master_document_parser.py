@@ -191,10 +191,13 @@ class MasterDocumentParser():
         response_content = response.choices[0].message.content
         # response_content = self.client.invoke(final_prompt).content #claude
         
-        # print(response_content)
+        print(response_content)
 
         result = self.extract_json(response_content)
-        result = json.loads(result)
+        try:
+            result = json.loads(result)
+        except Exception as e:
+            result = {}
 
         return result
     
@@ -223,18 +226,20 @@ class MasterDocumentParser():
                 test_response_content = test_response.choices[0].message.content
                 # test_response_content = self.client.invoke(end_prompt).content
 
-                # print(test_response_content)
+                print(test_response_content)
 
                 age_obj = self.extract_json(test_response_content)
-                age_obj = json.loads(age_obj)
-                list_val = list(age_obj.values())
-                count += 1
-                index_string = list_val[0].lower().rstrip('.').replace('"',"'")
-                index = text_result.find(index_string)
+                try:
+                    age_obj = json.loads(age_obj)
+                    list_val = list(age_obj.values())
+                    count += 1
+                    index_string = list_val[0].lower().rstrip('.').replace('"',"'")
+                    index = text_result.find(index_string)
+                    result_items[i] = (result_items[i][0], list_val[0])
+                except Exception:
+                    count += 1
                 if count > 9:
                     index = latest_index
-                result_items[i] = (result_items[i][0], list_val[0])
-            
             # print(index, "Verify index")
             latest_index = index
 
@@ -310,7 +315,7 @@ class MasterDocumentParser():
                     id = self.get_id(uri)
                     og_name_meta = self.text_db.execute_query(f"SELECT d.meta from docmeta d WHERE d.meta->>'id' = '{id}';")
                     try:
-                        og_name = og_name_meta[0]['meta']['norm_name']
+                        og_name = og_name_meta[0]['meta']['norm_number']
                         text = tag.get_text()
                         links_list.append({'uri': uri, 'text': text, 'og_name': og_name})
                     except:
@@ -369,7 +374,7 @@ class MasterDocumentParser():
                         .replace('"', "")
                         .replace("'", "")
                     )
-                    ref_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'norm_name'='{norm_ref_cir}' and d.meta->>'date'='{ref_date_search}';")
+                    ref_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'norm_number'='{norm_ref_cir}' and d.meta->>'date'='{ref_date_search}';")
                     if len(ref_metdatata) < 1:
                         ref_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'subject'='{ref_circ}';")
                     if len(ref_metdatata) > 1:
@@ -401,7 +406,7 @@ class MasterDocumentParser():
                         .replace('"', "")
                         .replace("'", "")
                     )
-                    change_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'norm_name'='{norm_change_cir}' and d.meta->>'date'='{change_date_search}';")
+                    change_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'norm_number'='{norm_change_cir}' and d.meta->>'date'='{change_date_search}';")
                     if len(change_metdatata) < 1:
                         change_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'subject'='{change_cir}';")
                     if len(change_metdatata) > 1:
@@ -577,6 +582,7 @@ if __name__ == "__main__":
     config_file = "backend/config/aws_config.toml"
     secret_config_file = "backend/config/.secrets.toml"
     cfg = Dynaconf(settings_files=[config_file, secret_config_file])
+    os.environ["OPENAI_API_KEY"] = cfg['OPENAI']['OPENAI_API_KEY']
     generator = generator_handler(config=cfg)
     graph_db = graphdb_handler(config=cfg)
     text_db = CompliDataBase(database_link="postgresql://postgres:postgresPass@localhost:5432/rbi_text_db_complete")
@@ -584,23 +590,23 @@ if __name__ == "__main__":
     
     checklist_creator = MasterDocumentParser(openai_client, text_db, graph_db)
     
-    # directory_path = "/home/user/Downloads/master_directions_section_extract"
+    directory_path = "/home/user/Downloads/Repository for ABC Use Case"
     
-    # for filename in os.listdir(directory_path):
-    #     if filename.lower().endswith('.pdf'):
+    for filename in os.listdir(directory_path):
+        if filename.lower().endswith('.pdf'):
 
-    #         file_path = os.path.join(directory_path, filename)
-    #         print(file_path)
-    #         all_sections = checklist_creator.extract_section(file_path)
+            file_path = os.path.join(directory_path, filename)
+            print(file_path)
+            all_sections = checklist_creator.extract_section(file_path)
 
-    #         print(len(all_sections))
-    #         # print(all_sections[0])
-    #         output_filename = filename.lower().replace(".pdf", ".json")
-    #         output_file_path = os.path.join("/home/user/Downloads/master_directions_section_extract/", output_filename)
+            print(len(all_sections))
+            # print(all_sections[0])
+            output_filename = filename.lower().replace(".pdf", ".json")
+            output_file_path = os.path.join("/home/user/Downloads/Repository for ABC Use Case/section_extracts", output_filename)
 
-    #         # Write the list of dictionaries to a file in JSON format
-    #         with open(output_file_path, 'w') as json_file:
-    #             json.dump(all_sections, json_file, indent=4)
+            # Write the list of dictionaries to a file in JSON format
+            with open(output_file_path, 'w') as json_file:
+                json.dump(all_sections, json_file, indent=4)
 
     # directory = "/home/user/Downloads/master_directions_section_extract/gpt4o_attempt1"
 
@@ -621,24 +627,23 @@ if __name__ == "__main__":
             # else:
             #     references = checklist_creator.extract_ref_from_section(data, kgraph_template, metadatas[0]['meta'])
         
-    query = """Select * from docmeta d where d.meta->>'rbi_document_type' = 'master_direction' OR d.meta->>'rbi_document_type' = 'master_circular'"""
-    metadatas = text_db.execute_query(query)
-    directory = "/home/user/bankereaze_data/rbi_pdfs"
-    done_docs = ['10394','10476','10999','12427','12473','12534']
-    for i in tqdm(range(len(metadatas))):
-        doc_id = metadatas[i]['id']
-        metadata = metadatas[i]['meta']
-        if doc_id in done_docs:
-            # print(doc_id)
-            continue
-        else:
-            filename = doc_id + ".pdf"
-            file_path = os.path.join(directory, filename)
-            all_sections = checklist_creator.extract_section(file_path)
-            output_filename = filename.lower().replace(".pdf", ".json")
-            output_file_path = os.path.join("/home/user/section_extract_master_gpt4o", output_filename)
-            with open(output_file_path, 'w') as json_file:
-                json.dump(all_sections, json_file, indent=4)
-            actions = checklist_creator.extract_action_from_section(all_sections, create_checklist_prompt, metadata)
+    # query = """Select * from docmeta d where d.meta->>'rbi_document_type' = 'master_direction' OR d.meta->>'rbi_document_type' = 'master_circular'"""
+    # metadatas = text_db.execute_query(query)
+    # directory = "/home/user/bankereaze_data/rbi_pdfs"
+    # done_docs = ['10394','10476','10999','12427','12473','12534']
+    # for i in tqdm(range(len(metadatas))):
+    #     doc_id = metadatas[i]['id']
+    #     metadata = metadatas[i]['meta']
+    #     audit_checklist = metadatas[i]['meta'].get('auditor_checklist','')
+    #     if not audit_checklist:
+    #         print("Document Id", doc_id)
+    #         filename = doc_id + ".pdf"
+    #         file_path = os.path.join(directory, filename)
+    #         all_sections = checklist_creator.extract_section(file_path)
+    #         output_filename = filename.lower().replace(".pdf", ".json")
+    #         output_file_path = os.path.join("/home/user/section_extract_master_gpt4o", output_filename)
+    #         with open(output_file_path, 'w') as json_file:
+    #             json.dump(all_sections, json_file, indent=4)
+    #         actions = checklist_creator.extract_action_from_section(all_sections, create_checklist_prompt, metadata)
 
 
