@@ -6,8 +6,8 @@ from functools import wraps
 from typing import TYPE_CHECKING
 
 from backend.functional_blocks.state_db_manager import DZStateDBManager
-from backend.non_functional_block.ACL.set_role import Role
-from backend.non_functional_block.ACL.set_user import User
+from backend.non_functional_block.rbac.set_role import Role
+from backend.non_functional_block.rbac.set_user import User
 from flask import Flask, abort, session
 from flask_rbac import RBAC
 from sqlalchemy.exc import SQLAlchemyError
@@ -78,8 +78,8 @@ class RBACHandler:
                 user.add_role(self.ROLES["admin"])
             else:
                 user.add_role(self.ROLES["user"])
-                self.current_user = user  # Moved to the else block
-                return self.current_user
+            self.current_user = user  # Moved to the else block
+            return self.current_user
         except SQLAlchemyError as e:
             error_message = "Error getting current user."
             raise RuntimeError(error_message) from e
