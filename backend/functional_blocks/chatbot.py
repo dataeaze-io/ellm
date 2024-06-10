@@ -68,12 +68,7 @@ class DZCompliEazeChatBot(DzChatBot):
             config=self.cfg, embedding=self.embedding_model
         )
         self.graph_db = graphdb_handler(config=self.cfg)
-        self.rag = DZRAGHandler(
-            cfg=self.cfg, vector_db=self.vector_db, generator=self.generator
-        )
-        self.rag_isg = DZRAGHandler(
-            cfg=self.cfg, vector_db=self.vector_db, generator=self.generator
-        )
+        
 
         self.text_db = relationaldb_handler(
             text_database_name=str(config["RDBMS"]["TEXTDB"]["CLASS_NAME"]),
@@ -92,6 +87,13 @@ class DZCompliEazeChatBot(DzChatBot):
             host=str(config["RDBMS"]["TEXTDB"]["HOST"]),
             port=int(config["RDBMS"]["TEXTDB"]["PORT"]),
             database_name=str(config["RDBMS"]["TEXTDB"]["ISG_DATABASE_NAME"]),
+        )
+        self.rag = DZRAGHandler(
+            cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db
+        )
+
+        self.rag_isg = DZRAGHandler(
+            cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db_isg, graph_db=self.graph_db
         )
 
         self.metadata_df = metadata_handler(config=self.cfg)
