@@ -1,8 +1,8 @@
 """Module for RAG Handle."""
 from typing import Mapping
-
+from backend.functional_blocks.advanced_retrieval import DZAdvancedRetrieval
 from dynaconf import Dynaconf
-
+import time
 
 class DZRAGHandler:
     """Handles RAG (Retrieve and Generate) operations.
@@ -16,7 +16,7 @@ class DZRAGHandler:
     """
 
     def __init__(self: "DZRAGHandler", cfg: Dynaconf, vector_db: object, \
-                 generator: object) -> None:
+                 generator: object, text_db: object, graph_db: object) -> None:
         """Initialize the RAG handler.
 
         Args:
@@ -29,6 +29,9 @@ class DZRAGHandler:
         self.cfg = cfg
         self.vector_db = vector_db
         self.generator = generator
+        self.text_db = text_db
+        self.graph_db = graph_db
+        self.adv_texts = DZAdvancedRetrieval(self.text_db, self.graph_db)
 
     def search_response(self: "DZRAGHandler", **kwargs: Mapping) -> tuple:
         """Search for a response to a given question.
@@ -56,11 +59,16 @@ class DZRAGHandler:
             docs = (self.vector_db.query_similarity_search_with_score
                     (query=question, k=retrieve_no_chunks))
             ret_response = [dict(i[0]) for i in docs]
-            texts = [i["page_content"] for i in ret_response]
+            chunk_ids = [i['metadata']['id'] for i in ret_response]
+            # texts = [i["page_content"] for i in ret_response]
+            filtered_ret_response = self.adv_texts.get_parent_documents(ret_response)
+            texts = self.adv_texts.get_page_context(filtered_ret_response)
             context = "\n".join(texts)
+            chunk_ids = [i['metadata']['id'] for i in filtered_ret_response]
+            print("CHUNK IDS", chunk_ids, flush=True)
             user_input = (str(self.cfg["TEMPLATES"]["RAG_TEMPLATE"]).format
                           (context=context, question=question))
-            return docs, self.generator.generate_response(user_input)
+            return chunk_ids, self.generator.generate_response(user_input)
         except KeyError as e:
             return None, f"An error occurred in search_response: {e}"
 
