@@ -63,7 +63,15 @@ class DzBedrockChat(AbstractGenrator,MixinTestConnection,BedrockChat):
 
             # For claude v3 the max token parameter name is "max_tokens" \
                 # for claude v2 use "max_tokens_to_sample"
-            model_kwargs = {"temperature":temperature,"max_tokens":max_tokens}
+            if config['GENERATOR']['MODEL_ID'].startswith("meta.llama3"):
+                model_kwargs = {
+                    "temperature":temperature,
+                    }
+            else:
+                model_kwargs = {
+                    "temperature":temperature,
+                    "max_tokens":max_tokens
+                    }
             super().__init__(model_id=model_id,client=bedrock_client,\
                 model_kwargs=model_kwargs)
 
