@@ -20,12 +20,16 @@ from backend.non_functional_block.data_pipeline.regulators.rbi import utils
 class RbiDataLoader(DzDataLoader):
     def __init__(
         self,
+        landing_folder: str,
+        destination_folder: str,
         text_db: DzTextDB,
         graph_db: AbstractGraphDB,
         vector_db: AbstractVectorDB,
         processor: DzDocumentProcessor,
         generator
     ) -> None:
+        self.landing_folder = landing_folder
+        self.destination_folder = destination_folder
         self.text_db = text_db
         self.graph_db = graph_db
         self.vector_db = vector_db
@@ -374,7 +378,7 @@ class RbiDataLoader(DzDataLoader):
                     id = self.get_id(uri)
                     og_name_meta = self.text_db.execute_query(f"SELECT d.meta from docmeta d WHERE d.meta->>'id' = '{id}';")
                     try:
-                        og_name = og_name_meta[0]['meta']['norm_name']
+                        og_name = og_name_meta[0]['meta']['norm_number']
                         text = tag.get_text()
                         links_list.append({'uri': uri, 'text': text, 'og_name': og_name})
                     except:
@@ -419,7 +423,7 @@ class RbiDataLoader(DzDataLoader):
                         .replace('"', "")
                         .replace("'", "")
                     )
-                    ref_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'norm_name'='{norm_ref_cir}' and d.meta->>'date'='{ref_date_search};")
+                    ref_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'norm_number'='{norm_ref_cir}' and d.meta->>'date'='{ref_date_search};")
                     if len(ref_metdatata) < 1:
                         ref_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'subject'='{ref_circ}';")
                     if len(ref_metdatata) > 1:
@@ -451,7 +455,7 @@ class RbiDataLoader(DzDataLoader):
                         .replace('"', "")
                         .replace("'", "")
                     )
-                    change_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'norm_name'='{norm_change_cir}' and d.meta->>'date'='{change_date_search};")
+                    change_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'norm_number'='{norm_change_cir}' and d.meta->>'date'='{change_date_search};")
                     if len(change_metdatata) < 1:
                         change_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'subject'='{change_cir}';")
                     if len(change_metdatata) > 1:
@@ -520,7 +524,7 @@ class RbiDataLoader(DzDataLoader):
                     .replace('"', "")
                     .replace("'", "")
                 )
-                ref_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'norm_name'='{norm_ref_cir}' and d.meta->>'date'='{ref_date_search}';")
+                ref_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'norm_number'='{norm_ref_cir}' and d.meta->>'date'='{ref_date_search}';")
                 if len(ref_metdatata) < 1:
                     ref_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'subject'='{ref_circ}';")
                 if len(ref_metdatata) > 1:
@@ -552,7 +556,7 @@ class RbiDataLoader(DzDataLoader):
                     .replace('"', "")
                     .replace("'", "")
                 )
-                change_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'norm_name'='{norm_change_cir}' and d.meta->>'date'='{change_date_search}';")
+                change_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'norm_number'='{norm_change_cir}' and d.meta->>'date'='{change_date_search}';")
                 if len(change_metdatata) < 1:
                     change_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'subject'='{change_cir}';")
                 if len(change_metdatata) > 1:
