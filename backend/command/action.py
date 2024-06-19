@@ -192,26 +192,34 @@ class Action(DZCommand):
     def convert_to_html(self, checklist_json):
 
         if isinstance(checklist_json, list):
+            chapter_dict = {}
+
+            # Iterate through the checklist_json and store chapters with the longest checklist
+            for chapter in checklist_json:
+                if chapter['checklist']:  # Check if the checklist is not empty
+                    chapter_name = chapter['chapter_name']
+                    if chapter_name not in chapter_dict or len(chapter['checklist']) > len(chapter_dict[chapter_name]['checklist']):
+                        chapter_dict[chapter_name] = chapter
+
+            # Generate HTML content
             html_content = '<html><head><style>'
             html_content += 'body { font-family: Arial, sans-serif; }'
             html_content += '.chapter { margin-top: 20px; }'
             html_content += '.chapter h2 { color: #2e6c80; text-align: center; }'
             html_content += '.chapter ul { margin: 0; padding: 0; list-style-type: none; }'
             html_content += '.chapter li { margin: 5px 0; line-height: 1.5;}'
-            # html_content += '.chapter .action_item { margin-left: 20px; }'
             html_content += '</style></head><body>'
-            for chapter in checklist_json:
-                if chapter['checklist']:  # Check if the checklist is not empty
-                    chapter_name = chapter['chapter_name']
-                    html_content += '<div class="chapter">'
-                    html_content += f'<h2>{chapter_name}</h2><ul>'
-                    
-                    for item in chapter['checklist']:
-                        short_title = item['short_title']
-                        action_item = item['action_item']
-                        html_content += f'<li><strong>{short_title}</strong>: {action_item}</li>'  # <input type="checkbox">
-                    
-                    html_content += '</ul></div>'
+
+            for chapter_name, chapter in chapter_dict.items():
+                html_content += '<div class="chapter">'
+                html_content += f'<h2>{chapter_name}</h2><ul>'
+                
+                for item in chapter['checklist']:
+                    short_title = item['short_title']
+                    action_item = item['action_item']
+                    html_content += f'<li><strong>{short_title}</strong>: {action_item}</li>'  # <input type="checkbox">
+                
+                html_content += '</ul></div>'
             
             html_content += '</body></html>'
 
