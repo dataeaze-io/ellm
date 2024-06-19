@@ -9,6 +9,7 @@ from backend.functional_blocks.workflows.multiagent.langgraph.parsers import (
     date_range_parser,
     date_router_parser,
     query_router_parser,
+    question_type_parser
 )
 from backend.functional_blocks.workflows.multiagent.langgraph.prompts import (
     llama3_circular_extractor_template,
@@ -16,6 +17,7 @@ from backend.functional_blocks.workflows.multiagent.langgraph.prompts import (
     llama3_explicit_date_extraction_prompt,
     llama3_implicit_date_extraction_prompt,
     llama3_query_router_prompt,
+    llama3_question_type_prompt
 )
 from langchain.prompts import PromptTemplate
 
@@ -42,6 +44,11 @@ implicit_date_extractor_prompt = PromptTemplate(
     input_variables=["user_query", "current_date"],
 )
 
+question_type_prompt = PromptTemplate(
+    template=llama3_question_type_prompt,
+    input_variables=["user_query"],
+)
+
 user_query_router = user_query_router_prompt | llm | query_router_parser
 circular_number_extractor = (
     circular_number_extractor_prompt | llm | circular_number_parser
@@ -49,7 +56,7 @@ circular_number_extractor = (
 user_date_router = user_date_router_prompt | llm | date_router_parser
 explicit_date_extractor = explicit_date_extractor_prompt | llm | date_range_parser
 implicit_date_extractor = implicit_date_extractor_prompt | llm | date_range_parser
-
+question_type = question_type_prompt | llm | question_type_parser
 # Action node
 # Note: json_data will not be serialized by requests
 # exactly as it was in the original request.

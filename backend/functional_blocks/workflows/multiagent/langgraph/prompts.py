@@ -135,3 +135,20 @@ As shown in the examples return the a JSON with a single key 'date_range' and va
 User query: {user_query}
 Current date: {current_date}
 <|eot_id|><|start_header_id|>assistant:<|end_header_id|>"""
+
+llama3_question_type_prompt = """<|begin_of_text|><|start_header_id|>system<|end_header_id|>
+You are an expert at determining the question type from the user query.\n
+Your task is to return the question type based on the user query.
+When a question requires information that spans over multiple documents it is of broad type.
+Please refer to the following examples showing how to determine the question type: \n\n
+User query: What is the limit for offline payment transactions as of 2024?
+assistant: {{"question_type" : "pointed"}}
+
+User query: What are the restrictions RE's have on Investments in Alternative Investment Funds
+assistant: {{"question_type" : "broad"}}
+
+
+As shown in the examples return the a JSON with a single key 'question_type' and value value is one of the following category ['ponted', 'broad'], with no premable or explaination.
+<|eot_id|><|start_header_id|>user<|end_header_id|>
+User query: {user_query}
+<|eot_id|><|start_header_id|>assistant:<|end_header_id|>"""
