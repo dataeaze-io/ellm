@@ -55,23 +55,30 @@ class DZRAGHandler:
         """
         try:
             question = kwargs["question"]
+            tool_selected = kwargs["tool_selected"]
             retrieve_no_chunks = kwargs["RETRIEVE_NO_CHUNKS"]
             docs = (self.vector_db.query_similarity_search_with_score
                     (query=question, k=retrieve_no_chunks))
             ret_response = [dict(i[0]) for i in docs]
             chunk_ids = [i['metadata']['id'] for i in ret_response]
-            # texts = [i["page_content"] for i in ret_response]
-            filtered_ret_response = self.adv_texts.get_parent_documents(ret_response)
-            texts = self.adv_texts.get_page_context(filtered_ret_response)
+            texts = [i["page_content"] for i in ret_response]
+            if tool_selected == "broad":
+                ret_response = self.adv_texts.get_parent_documents(ret_response)
+                chunk_ids = [i['metadata']['id'] for i in ret_response]
+                texts = self.adv_texts.get_page_context(ret_response)
+            # return None, f"An error occurred in search_response:"
             context = "\n".join(texts)
-            chunk_ids = [i['metadata']['id'] for i in filtered_ret_response]
             print("CHUNK IDS", chunk_ids, flush=True)
             user_input = (str(self.cfg["TEMPLATES"]["RAG_TEMPLATE"]).format
                           (context=context, question=question))
             if self.cfg['GENERATOR']['MODEL_ID'].startswith("meta.llama3"):
                 user_input = (str(self.cfg["TEMPLATES"]["RAG_TEMPLATE_LLAMA3"]).format(context=context, question=question)) 
                 print(user_input, flush = True)
-            return chunk_ids, self.generator.generate_response(user_input)
+            start = time.time()
+            response = self.generator.generate_response(user_input)
+            end = time.time()
+            print(f"Time taken to generate response: {end - start}", flush=True)
+            return chunk_ids, response
         except KeyError as e:
             return None, f"An error occurred in search_response: {e}"
 
