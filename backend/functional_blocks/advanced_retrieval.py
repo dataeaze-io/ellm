@@ -1,4 +1,4 @@
-import json
+
 class DZAdvancedRetrieval:
     def __init__(self, text_db, graph_db):
         self.text_db = text_db
@@ -30,7 +30,7 @@ class DZAdvancedRetrieval:
                 if text_metadata and doc_metadata:
                     try:
                         texts.append(f"Title: {doc_metadata['subject']}\n Date: {doc_metadata['date']}\n Page number: {int(page_id.split('-')[1]) + 1}\n {text_metadata} \n {'#' * 50} \n")
-                    except:
+                    except Exception:
                         texts.append(f"Title: {doc_metadata['subject']}\n Date: {doc_metadata['date']}\n {text_metadata} \n {'#' * 50} \n")
 
             
@@ -71,7 +71,7 @@ class DZAdvancedRetrieval:
                             verify = self.text_db.execute_query(sql_query)
                             if len(verify) >= 1:
                                 unique_doc_ids.add(new_id)
-                        except:
+                        except Exception:
                             print(f"ID {new_id} does not exist in the database.")
             else:
                 cypher_query = f"""MATCH path = (n {{document_id: '{doc_id}'}})<-[:makes_changes_to|refers_to*]-(parent) WHERE NOT parent:MASTER RETURN path, n, parent"""

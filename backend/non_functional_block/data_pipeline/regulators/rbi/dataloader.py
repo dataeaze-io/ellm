@@ -374,7 +374,7 @@ class RbiDataLoader(DzDataLoader):
                         og_name = og_name_meta[0]['meta']['subject']
                         text = tag.get_text()
                         links_list.append({'uri': uri, 'text': text, 'og_name': og_name})
-                    except:
+                    except Exception:
                         pass
                 if "noti" in tag['href'].lower():
                     uri = tag['href']
@@ -384,7 +384,7 @@ class RbiDataLoader(DzDataLoader):
                         og_name = og_name_meta[0]['meta']['norm_number']
                         text = tag.get_text()
                         links_list.append({'uri': uri, 'text': text, 'og_name': og_name})
-                    except:
+                    except Exception:
                         pass
         return links_list
     
@@ -641,7 +641,7 @@ class RbiDataLoader(DzDataLoader):
             # with driver.session() as session:
             try:
                 result = graph_db.run_query(execute)
-                # print(result)
+                print(result)
                 count += 1
             except Exception as e:
                 print(e)
@@ -705,7 +705,7 @@ class RbiDataLoader(DzDataLoader):
                 result = self.graph_db.run_query(norm_number_query, parameters = {'formatted_date':formatted_date, 'norm_number':norm_number, 'id':id})
                 print(result)
             if len(result)<1:
-                subject_query = f"""
+                subject_query = """
                 MATCH (n {{name: $subject}})
                 WHERE n.date = $formatted_date
                 and n.document_id IS NULL
