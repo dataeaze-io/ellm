@@ -8,7 +8,7 @@ class DZAdvancedRetrieval:
         texts = []
         ids = [i['metadata']['id'] for i in ret_response]
         print("page_content", ids, flush=True)
-        page_ids = [self.extract_document_id_and_page_no(i) for i in ids]
+        page_ids = list({self.extract_document_id_and_page_no(i) for i in ids})
         print(page_ids, flush=True)
         if len(page_ids) > 0:
         # Batch query for text data
@@ -28,64 +28,85 @@ class DZAdvancedRetrieval:
                 text_metadata = text_metadatas.get(page_id, None)
                 doc_metadata = doc_metadatas.get(doc_id, None)
                 if text_metadata and doc_metadata:
-                    texts.append(f"Date: {doc_metadata['date']}\n{text_metadata}")
+                    try:
+                        texts.append(f"Title: {doc_metadata['subject']}\n Date: {doc_metadata['date']}\n Page number: {int(page_id.split('-')[1]) + 1}\n {text_metadata} \n {'#' * 50} \n")
+                    except:
+                        texts.append(f"Title: {doc_metadata['subject']}\n Date: {doc_metadata['date']}\n {text_metadata} \n {'#' * 50} \n")
+
             
             return texts
         else:
             return texts
     
     def get_parent_documents(self, ret_response):
-        print(ret_response, flush=True)
-        print(len(ret_response), flush=True)
-        # texts = []
+        
         ids = [i['metadata']['id'] for i in ret_response]
-        page_ids = [self.extract_document_id_and_page_no(i) for i in ids]
-        doc_ids = [i.split('-')[0] for i in page_ids]
+        print(ids, flush=True)
+        # page_ids = [self.extract_document_id_and_page_no(i) for i in ids]
+        # doc_ids = [i.split('-')[0] for i in page_ids]
         unique_doc_ids = set()
-        # doc_ids = ['12312','12572','12456']
-        for id in doc_ids:
-            cypher_query = f"""MATCH path = (n {{document_id: '{id}'}})<-[:makes_changes_to|refers_to*]-(parent) RETURN path, n, parent"""
-            result = self.graph_db.run_query(cypher_query)
-            # processed_results = []
-            for record in result:
-                path = record['path']
-                n = record['n']
-                parent = record['parent']
+        for id in ids:
+            doc_id = id.split('-')[0]
+            print(doc_id, flush=True)
+            sql_query = f"""select d.meta from docmeta d where d.id = '{doc_id}'"""
+            met = self.text_db.execute_query(sql_query)
+            if met[0]['meta']['rbi_document_type'] == 'master_circular' or met[0]['meta']['rbi_document_type'] == 'master_direction':
+                latest_version = met[0]['meta'].get('latest_version', None)
+                print("Latest version: ",latest_version, flush=True)
+                if latest_version:
+                    components = id.split('-')
+                    page_no = int(components[1])
 
-                # Extract nodes and relationships from the path
-                # nodes = [{'name': node.get('name'), 'document_id': node.get('document_id')} for node in path.nodes]
-                # relationships = [{'type': rel.type, 'start': rel.start_node.get('document_id'), 'end': rel.end_node.get('document_id')} for rel in path.relationships]
-                for node in path.nodes:
-                    unique_doc_ids.add(node.get('document_id'))
+                    new_ids = [
+                        f"{latest_version}-{page_no}",
+                        f"{latest_version}-{page_no + 1}",
+                        f"{latest_version}-{page_no - 1}",
+                        f"{latest_version}-{page_no + 2}",
+                        f"{latest_version}-{page_no - 2}"
+                    ]
+
+                    for new_id in new_ids:
+                        try:
+                            sql_query = f"""select d.meta from docmeta d where d.id = '{new_id}'"""
+                            verify = self.text_db.execute_query(sql_query)
+                            if len(verify) >= 1:
+                                unique_doc_ids.add(new_id)
+                        except:
+                            print(f"ID {new_id} does not exist in the database.")
+            else:
+                cypher_query = f"""MATCH path = (n {{document_id: '{doc_id}'}})<-[:makes_changes_to|refers_to*]-(parent) WHERE NOT parent:MASTER RETURN path, n, parent"""
+                result = self.graph_db.run_query(cypher_query)
+                # processed_results = []
+                for record in result:
+                    path = record['path']
+                    n = record['n']
+                    parent = record['parent']
+
+                    for node in path.nodes:
+                        unique_doc_ids.add(node.get('document_id'))
                     unique_doc_ids.add(n.get('document_id'))
                     unique_doc_ids.add(parent.get('document_id'))
 
-                # Create a JSON structure
-                # path_json = {
-                #     'nodes': nodes,
-                #     'relationships': relationships
-                # }
-
-                # processed_results.append({
-                #     'parent_name': parent.get('name'),
-                #     'parent_document_id': parent.get('document_id'),
-                #     'child_name': n.get('name'),
-                #     'child_document_id': n.get('document_id'),
-                #     'path_length': len(path),
-                #     'path': path_json
-                # })
-
-            # print(json.dumps(processed_results, indent=2), flush=True)
-            # break
         unique_document_ids_list = list(unique_doc_ids)
-        filtered_ret_response = [i for i in ret_response if i['metadata']['id'].split('-')[0] not in unique_doc_ids]
+        seen_ids = set()
+        filtered_ret_response = []
+
+        for i in ret_response:
+            id_base = i['metadata']['id'].split('-')[0]
+            id_full = f"{id_base}-{i['metadata']['id'].split('-')[1]}"
+            if id_base not in unique_doc_ids and id_full not in unique_doc_ids and id_full not in seen_ids:
+                filtered_ret_response.append(i)
+                seen_ids.add(id_full)
 
         for doc_id in unique_document_ids_list:
-            new_entry = {
-                'metadata': {
-                    'id': doc_id
-                }}
-            filtered_ret_response.append(new_entry)
+            if doc_id not in seen_ids:
+                new_entry = {
+                    'metadata': {
+                        'id': doc_id
+                    }
+                }
+                filtered_ret_response.append(new_entry)
+                seen_ids.add(doc_id)
 
         print("Unique doc ids:", unique_document_ids_list, flush=True)
         # for doc_id in unique_document_ids_list:
@@ -101,7 +122,7 @@ class DZAdvancedRetrieval:
         #         texts.append(f"Date: {doc_metadata['date']}\n{text_metadata}")
         # print(len(texts), flush=True)
         print(filtered_ret_response, flush=True)
-        print(len(filtered_ret_response), flush=True)
+        # print(len(filtered_ret_response), flush=True)
         return filtered_ret_response
     def extract_document_id_and_page_no(self, id_string):
         parts = id_string.split('-')
