@@ -1,7 +1,7 @@
 """module for action command functionality."""
 from datetime import datetime
 from typing import Mapping, Optional, Sequence
-
+import ast
 import pandas as pd
 from backend.core.command import DZCommand
 from flask import jsonify, request
@@ -124,6 +124,11 @@ class Action(DZCommand):
                 action_required = metadatas[0]["meta"]["ActionRequired"]
                 if action_required == '[]': 
                     action_required = "Not Applicable"
+                if isinstance(action_required, str) and action_required.startswith('[') and action_required.endswith(']'):
+                    try:
+                        action_required = ast.literal_eval(action_required)
+                    except Exception:
+                        action_required = []
                 if isinstance(action_required, list):
                     if len(action_required) < 1:
                         action_required = "Not Applicable"
@@ -152,13 +157,23 @@ class Action(DZCommand):
                     new_deadline = "No New Deadline mentioned"
 
                 return self.response_jsonify(((action_required,previous_deadline,new_deadline, summary, table_cir_number), subject, pdf_path))
-            else:
+            elif rbi_doc_type == 'master_circular' or rbi_doc_type == 'master_direction':
+                latest_version = metadatas[0]["meta"].get("latest_version", None)
+                if latest_version:
+                    metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'id' = '{latest_version}';""")
                 checklist = metadatas[0]['meta']['auditor_checklist']
                 document_id = metadatas[0]["meta"]["id"]
                 title = metadatas[0]["meta"]["subject"]
                 pdf_path = f"https://complieaze.ai/pdf/{document_id!s}"
 
                 return self.response_jsonify((checklist, title, pdf_path))
+            else:
+                return jsonify(
+                    {
+                        "content_type": "DzTextUiComponent",
+                        "content":{"asstresponse": "No action items found"},
+                        },
+                        )
 
         except KeyError:
             return jsonify(
