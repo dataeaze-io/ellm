@@ -102,7 +102,7 @@ CHAT_TEMPLATE = """Consider the context and chat history provided below to answe
 
 CHECKLIST_TEMPLATE = """Please create a checklist based on the text below. Keep only the points that are in the checklist. The checklist should be a HTML form.\n\ntext: {text}\n\nChecklist:\n"""
 
-RAG_TEMPLATE = """Use the following pieces of context to answer the question at the end. Please use only the context to answer the question. Don't try to make up an answer. Please output the answer in HTML.
+RAG_TEMPLATE = """Use the following pieces of contexts to answer the question at the end. Please use only the context to answer the question. Each context has a Date associated with it, if multiple contexts have relevant information consider the latest information with respect to the date. At the end of your response add a 'Most relevant context' section with the titles and page numbers of all the contexts that contain relevant information. Don't try to make up an answer. Please output the answer in HTML format.
 
 Context: 
 {context}
