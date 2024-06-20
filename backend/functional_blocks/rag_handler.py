@@ -61,11 +61,11 @@ class DZRAGHandler:
                     (query=question, k=retrieve_no_chunks))
             ret_response = [dict(i[0]) for i in docs]
             chunk_ids = [i['metadata']['id'] for i in ret_response]
-            texts = [i["page_content"] for i in ret_response]
+            # texts = [i["page_content"] for i in ret_response]
             if tool_selected == "broad":
                 ret_response = self.adv_texts.get_parent_documents(ret_response)
                 chunk_ids = [i['metadata']['id'] for i in ret_response]
-                texts = self.adv_texts.get_page_context(ret_response)
+            texts = self.adv_texts.get_page_context(ret_response)
             # return None, f"An error occurred in search_response:"
             context = "\n".join(texts)
             print("CHUNK IDS", chunk_ids, flush=True)
