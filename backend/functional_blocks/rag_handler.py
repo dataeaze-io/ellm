@@ -1,6 +1,8 @@
 """Module for RAG Handle."""
 from typing import Mapping
 from backend.functional_blocks.advanced_retrieval import DZAdvancedRetrieval
+from langchain.retrievers.document_compressors import LLMChainFilter
+from langchain.docstore.document import Document
 from dynaconf import Dynaconf
 import time
 
@@ -32,6 +34,7 @@ class DZRAGHandler:
         self.text_db = text_db
         self.graph_db = graph_db
         self.adv_texts = DZAdvancedRetrieval(self.text_db, self.graph_db)
+        self.document_compressor = LLMChainFilter.from_llm(generator)
 
     def search_response(self: "DZRAGHandler", **kwargs: Mapping) -> tuple:
         """Search for a response to a given question.
@@ -66,6 +69,12 @@ class DZRAGHandler:
                 ret_response = self.adv_texts.get_parent_documents(ret_response)
                 chunk_ids = [i['metadata']['id'] for i in ret_response]
             texts = self.adv_texts.get_page_context(ret_response)
+            if len(texts) > 10:
+                documents = [Document(page_content=text) for text in texts[10:]]
+                final_texts = self.document_compressor.compress_documents(documents = documents, query = question)
+                print(len(final_texts), "\n", final_texts, flush=True)
+                compressed_texts = [i.page_content for i in final_texts]
+                texts = texts[:10] + compressed_texts
             # return None, f"An error occurred in search_response:"
             context = "\n".join(texts)
             print("CHUNK IDS", chunk_ids, flush=True)
