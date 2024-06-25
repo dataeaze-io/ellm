@@ -74,19 +74,20 @@ class DZAdvancedRetrieval:
                         except Exception:
                             print(f"ID {new_id} does not exist in the database.")
             else:
-                cypher_query = f"""MATCH path = (n {{document_id: '{doc_id}'}})<-[:makes_changes_to|refers_to*]-(parent) WHERE NOT parent:MASTER RETURN path, n, parent"""
+                cypher_query = f"""
+                MATCH path = (n {{document_id: '{doc_id}'}})<-[:makes_changes_to|refers_to*]-(parent)
+                WHERE NOT parent:MASTER
+                RETURN DISTINCT n.document_id AS doc_id, nodes(path) AS path_nodes, parent.document_id AS parent_id
+                """
                 result = self.graph_db.run_query(cypher_query)
-                # processed_results = []
+                
                 for record in result:
-                    path = record['path']
-                    n = record['n']
-                    parent = record['parent']
-
-                    for node in path.nodes:
-                        unique_doc_ids.add(node.get('document_id'))
-                    unique_doc_ids.add(n.get('document_id'))
-                    unique_doc_ids.add(parent.get('document_id'))
-
+                    for node in record['path_nodes']:
+                        doc_id = node.get('document_id')
+                        if doc_id is not None:
+                            unique_doc_ids.add(doc_id)
+                    unique_doc_ids.add(record['doc_id'])
+                    unique_doc_ids.add(record['parent_id'])
         unique_document_ids_list = list(unique_doc_ids)
         seen_ids = set()
         filtered_ret_response = []
