@@ -208,12 +208,12 @@ class RbiDataLoader(DzDataLoader):
             for section in section_list:
                 full_text = section['text']
                 chapter_name = section['chapter_name']
-                json_obj = self.generate_json(full_text, prompt_template)
+                response_json = self.generate_json(full_text, prompt_template)
                 # print(type(json_obj))
-                json_obj = json.loads(json_obj)
+                response_json = json.loads(response_json)
                 # print(type(json_obj))
-                json_obj['chapter_name'] = chapter_name
-                all_responses.append(json_obj)
+                response_json['chapter_name'] = chapter_name
+                all_responses.append(response_json)
             json_obj['auditor_checklist'] = all_responses
             self.text_db.update_metadata(id=str(metadata["id"]), updates=json_obj)
 
@@ -330,12 +330,12 @@ class RbiDataLoader(DzDataLoader):
         if not cypher_query:
             print(f"No cypher query generated for document with id {metadata['id']}")
 
-    def ingest_section_graph_db(
-        self, sections, metadata: Dict[str, str]
-    ) -> bool:
-        cypher_query = self.generate_cypher_master(sections, metadata)
-        if not cypher_query:
-            print(f"No cypher query generated for document with id {metadata['id']}")
+    # def ingest_section_graph_db(
+    #     self, sections, metadata: Dict[str, str]
+    # ) -> bool:
+    #     cypher_query = self.generate_cypher_master(sections, metadata)
+    #     if not cypher_query:
+    #         print(f"No cypher query generated for document with id {metadata['id']}")
 
     def get_id(self, url):
         id_ind = url.find("id=")
