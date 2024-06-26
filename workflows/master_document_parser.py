@@ -180,16 +180,16 @@ class MasterDocumentParser():
     def extract_string_match(self, all_text):
 
         final_prompt = self.string_match_prompt.format(all_text=all_text)
-        final_prompt = [{"role": "system", "content": "You are a Skilled Audit assistant."},
-                        {"role": "user", "content": final_prompt}]
-        response = self.client.chat.completions.create(
+        # final_prompt = [{"role": "system", "content": "You are a Skilled Audit assistant."},
+        #                 {"role": "user", "content": final_prompt}]
+        # response = self.client.chat.completions.create(
 
-                model="gpt-4o",  # model = "deployment_name".
-                messages=final_prompt,
-                temperature=0.01
-            )                                                              #gpt
-        response_content = response.choices[0].message.content
-        # response_content = self.client.invoke(final_prompt).content #claude
+        #         model="gpt-4o",  # model = "deployment_name".
+        #         messages=final_prompt,
+        #         temperature=0.01
+        #     )                                                              #gpt
+        # response_content = response.choices[0].message.content
+        response_content = self.client.invoke(final_prompt).content #claude
         
         print(response_content)
 
@@ -213,18 +213,18 @@ class MasterDocumentParser():
                 # print(result_items[i][0], "Section")
                 # print(index_string, "String")
                 end_prompt = self.recreation_prompt.format(header=result_items[i][0],header_string=index_string, text_result=text_result[latest_index:])
-                end_prompt = [{"role": "system", "content": "You are good at extracting text exactly from the provided text"},
-                        {"role": "user", "content": end_prompt}]
+                # end_prompt = [{"role": "system", "content": "You are good at extracting text exactly from the provided text"},
+                #         {"role": "user", "content": end_prompt}]
                 
-                test_response = self.client.chat.completions.create(
+                # test_response = self.client.chat.completions.create(
 
-                        model="gpt-4o",  # model = "deployment_name".
-                        messages=end_prompt,
-                        temperature=0.01
-                    )
+                #         model="gpt-4o",  # model = "deployment_name".
+                #         messages=end_prompt,
+                #         temperature=0.01
+                #     )
                 
-                test_response_content = test_response.choices[0].message.content
-                # test_response_content = self.client.invoke(end_prompt).content
+                # test_response_content = test_response.choices[0].message.content
+                test_response_content = self.client.invoke(end_prompt).content
 
                 print(test_response_content)
 
@@ -263,17 +263,17 @@ class MasterDocumentParser():
             extracted_text = section['text']
             chapter_name = section['chapter_name']
             final_prompt = section_wise_prompt.format(text=extracted_text)
-            final_prompt = [{"role": "system", "content": "You are a Skilled Audit assistant."},
-                        {"role": "user", "content": final_prompt}]
-            response = self.client.chat.completions.create(
+            # final_prompt = [{"role": "system", "content": "You are a Skilled Audit assistant."},
+            #             {"role": "user", "content": final_prompt}]
+            # response = self.client.chat.completions.create(
 
-                    model="gpt-4o",  # model = "deployment_name".
-                    messages=final_prompt,
-                    temperature=0.01
-                )
+            #         model="gpt-4o",  # model = "deployment_name".
+            #         messages=final_prompt,
+            #         temperature=0.01
+            #     )
             
-            response_content = response.choices[0].message.content
-            # response_content = self.client.invoke(final_prompt).content
+            # response_content = response.choices[0].message.content
+            response_content = self.client.invoke(final_prompt).content
 
             # print(response_content)
 
@@ -427,7 +427,7 @@ if __name__ == "__main__":
     text_db = CompliDataBase(database_link="postgresql://postgres:postgresPass@localhost:5432/rbi_text_db_complete")
     openai_client = OpenAI()
     
-    checklist_creator = MasterDocumentParser(openai_client, text_db, graph_db)
+    checklist_creator = MasterDocumentParser(generator, text_db, graph_db)
     
     directory_path = "/home/user/Downloads/Repository for ABC Use Case"
     
