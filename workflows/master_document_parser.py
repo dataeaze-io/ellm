@@ -196,7 +196,7 @@ class MasterDocumentParser():
         result = self.extract_json(response_content)
         try:
             result = json.loads(result)
-        except Exception as e:
+        except Exception:
             result = {}
 
         return result
@@ -321,168 +321,6 @@ class MasterDocumentParser():
                     except:
                         pass
         return links_list
-    def extract_ref_from_section(self, all_sections, prompt, metadata):
-        c = 1
-        all_queries = []
-        links_list = self.match_canonical_name(metadata)
-        print(links_list, "LINKS LIST")
-        prompt_template = prompt
-        current_circular = metadata["subject"].replace('"', "").replace("'","")
-        print(current_circular, "Table circular number ")
-        curr_date = metadata["date"].replace(".", "-")
-        norm_curr_circ = current_circular.replace(" ", "")
-        cur_doc_id = metadata.get('id',' ')
-        orignial_circular_query = f'MERGE (c{c}:MASTER {{name: "{current_circular}", normalized_name: "{norm_curr_circ}", date: "{curr_date}", document_id: "{cur_doc_id}"}})'
-        print("original", orignial_circular_query)
-        all_queries.append(orignial_circular_query)
-        for section in all_sections:
-            full_text = section['text']
-            final_prompt = prompt_template.format(text=full_text)
-            final_prompt = [{"role": "system", "content": "You are a Skilled Audit assistant."},
-                        {"role": "user", "content": final_prompt}]
-            response = self.client.chat.completions.create(
-
-                    model="gpt-4o",  # model = "deployment_name".
-                    messages=final_prompt,
-                    temperature=0.01
-                )
-            
-            response_content = response.choices[0].message.content
-            print(response_content)
-            # print(type(json_data), flush=True)
-            # print(json_data, flush=True)
-            
-            try:
-                json_data = self.extract_json(response_content)
-                json_data = json.loads(json_data)
-                for refer_doc in json_data["referredDocuments"]:
-                    c += 1
-                    ref_circ = refer_doc["document_identifier"]
-                    # print(ref_circ, "claude ref")
-                    for entry in links_list:
-                        if ref_circ in entry['text']:
-                            ref_circ = entry['og_name']
-                    # print(ref_circ, "final ref")
-                    norm_ref_cir = ref_circ.replace(" ", "").replace('"', "").replace("'","")
-                    ref_date = refer_doc["date"].replace(".", "-")
-                    ref_date_search = self.convert_date_format(ref_date).replace("-", ".")
-                    refer_upper_case = (
-                        refer_doc["document_type"]
-                        .upper()
-                        .replace(" ", "")
-                        .replace(".", "")
-                        .replace('"', "")
-                        .replace("'", "")
-                    )
-                    ref_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'norm_number'='{norm_ref_cir}' and d.meta->>'date'='{ref_date_search}';")
-                    if len(ref_metdatata) < 1:
-                        ref_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'subject'='{ref_circ}';")
-                    if len(ref_metdatata) > 1:
-                        ref_doc_id = ref_metdatata[0]['meta'].get('id','')
-                    else:
-                        ref_doc_id = None
-                    if ref_doc_id:
-                        refer_circular_query = f'MERGE (c{c}:{refer_upper_case} {{name: "{ref_circ}", normalized_name: "{norm_ref_cir}", date: "{ref_date}", document_id:"{ref_doc_id}"}})'
-                    else:
-                        refer_circular_query = f'MERGE (c{c}:{refer_upper_case} {{name: "{ref_circ}", normalized_name: "{norm_ref_cir}", date: "{ref_date}"}})'
-                    ref_explanation = refer_doc["explanation"].replace('"', "")
-                    refer_rela_query = f'MERGE (c1)-[:refers_to {{explanation: "{ref_explanation}"}}]->(c{c})'
-                    all_queries.extend([refer_circular_query, refer_rela_query])
-
-                for change_doc in json_data["changedDocuments"]:
-                    c += 1
-                    change_cir = change_doc["document_identifier"]
-                    for entry in links_list:
-                        if change_cir in entry['text']:
-                            change_cir = entry['og_name']
-                    norm_change_cir = change_cir.replace(" ", "").replace('"', "").replace("'","")
-                    change_date = change_doc["date"].replace(".", "-")
-                    change_date_search = self.convert_date_format(change_date).replace("-", ".")
-                    change_upper_case = (
-                        change_doc["document_type"]
-                        .upper()
-                        .replace(" ", "")
-                        .replace(".", "")
-                        .replace('"', "")
-                        .replace("'", "")
-                    )
-                    change_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'norm_number'='{norm_change_cir}' and d.meta->>'date'='{change_date_search}';")
-                    if len(change_metdatata) < 1:
-                        change_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'subject'='{change_cir}';")
-                    if len(change_metdatata) > 1:
-                        change_doc_id = change_metdatata[0]['meta'].get('id','')
-                    else:
-                        change_doc_id = None
-                    if change_doc_id:
-                        change_circular_query = f'MERGE (c{c}:{change_upper_case} {{name: "{change_cir}", normalized_name: "{norm_change_cir}", date: "{change_date}", document_id:"{change_doc_id}"}})'
-                    else:
-                        change_circular_query = f'MERGE (c{c}:{change_upper_case} {{name: "{change_cir}", normalized_name: "{norm_change_cir}", date: "{change_date}"}})'
-                    change_rela_query = f"MERGE (c1)-[:makes_changes_to]->(c{c})"
-                    all_queries.extend([change_circular_query, change_rela_query])
-            except Exception as e:
-                print(e)
-        all_queries_string = "\n".join(all_queries)
-        self.execute_cypher_queries(all_queries_string)
-        return all_queries_string
-    
-    def execute_cypher_queries(self, all_queries_string):
-        # driver = GraphDatabase.driver(
-        #     self.neo4j_uri, auth=(self.neo4j_username, self.neo4j_password)
-        # )
-        graph_db = self.graph_db
-        failed_queries = []
-        count = 0
-        failed_count = 0
-
-        split_queries = self.separate_merge_queries(all_queries_string)
-        for i in range(1, len(split_queries), 2):
-            execute = (
-                split_queries[0] + "\n" + split_queries[i] + "\n" + split_queries[i + 1]
-            )
-            # with driver.session() as session:
-            try:
-                result = graph_db.run_query(execute)
-                print(result)
-                count += 1
-            except Exception as e:
-                print(e)
-                failed_count += 1
-                failed_queries.append(execute)
-        with open("failed_queries.json", "w") as json_file:
-            json.dump({"failed_queries": failed_queries}, json_file)
-
-    def separate_merge_queries(self, query):
-        """
-        This function separates a large Cypher query with multiple MERGE statements
-        into a list of individual queries.
-
-        Args:
-            query (str): The original Cypher query string.
-
-        Returns:
-            list: A list containing each individual MERGE statement from the original query.
-        """
-        queries = []
-        current_query = ""
-        for line in query.splitlines():
-            line = line.strip()  # Remove leading/trailing whitespace
-
-            # Check if the line starts with MERGE (case-insensitive)
-            if line.lower().startswith("merge"):
-                # If a previous query was building, append it to the list
-                if current_query:
-                    queries.append(current_query)
-                # Start a new query string
-                current_query = line
-            else:
-                # If the line doesn't start with MERGE, append it to the current query string
-                current_query += "\n" + line
-
-        # Append the last query if it exists
-        if current_query:
-            queries.append(current_query)
-
-        return queries
     
     def extract_section(self, file_path):
         all_texts = self.process_pdf_in_chunks(file_path)
@@ -507,7 +345,7 @@ class MasterDocumentParser():
                     end = None
                 # print(text_de[23000:])
                 extracted_text, previous_index = self.extract_text_block(start, end, all_text, previous_index, start_offset=100, end_offset=50)
-                if len(extracted_text) > 25000:
+                if len(extracted_text) > 30000:
                     # print(result_items[i][0], "Sectionagain")
                     result = self.extract_string_match(extracted_text)
                     result_items2 = self.verify_string_match(extracted_text, result)
@@ -535,12 +373,13 @@ if __name__ == "__main__":
     An audit checklist is a tool used during the conduct of an audit. Defined broadly, audit is an inspection or a systematic, independent and documented review of an organisation's financial activities or management systems.
     A process audit checklist is a list of questions that you can use to evaluate performance across departments to determine whether processes are functioning effectively.
     Generate a comprehensive process audit checklist from the given text. Ensure each action item is clear and concise, capturing critical details necessary for auditing processes. If the given chapters/sections do not contain ANY audit-relevant information or actionable items, return an empty list.
+    Extract only actions relevant to an auditor. Extract each action item as a seperate entry in the list. You can return an empty list if you do not find any actions as specified.
     Return it in the following json format:
     {{
         "checklist":[
             {{
                 short_title: This will be a short title for the action item
-                action_item: The description of the action item, what the auditor is supposed to do.
+                action_item: A detailed description of the action item, what the auditor is supposed to do. Include all the relevant information.
             }}
         ]
     }}
