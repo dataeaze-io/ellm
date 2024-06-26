@@ -61,8 +61,8 @@ ISG_DATABASE_NAME = "rbi_text_db_complete"
 [GENERATOR]
 MODEL_API = "BedrockChat"
 # MODEL_ID = 'anthropic.claude-v2'
-MODEL_ID = 'anthropic.claude-3-sonnet-20240229-v1:0'
-REGION_NAME = 'us-west-2'
+MODEL_ID = 'anthropic.claude-3-5-sonnet-20240620-v1:0'
+REGION_NAME = 'us-east-1'
 TEMPERATURE = 0.01
 MAX_TOKENS = 4056
 
@@ -93,8 +93,7 @@ PORT = ":8182"
 GRAPH_DATABASE_API = "NeptuneDB"
 USERNAME = "neo4j"
 SEBI_URL = "db-neptune-2-instance-1.ckhe5g8r9kbo.ap-south-1.neptune.amazonaws.com"
-#RBI_URL = "caf75088.databases.neo4j.io"
-RBI_URL = "3bd99afb.databases.neo4j.io"
+RBI_URL = "4ff77f61.databases.neo4j.io" 
 PORT = ""
 
 [TEMPLATES]
