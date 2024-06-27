@@ -1,10 +1,12 @@
 """module for action command functionality."""
+import ast
 from datetime import datetime
 from typing import Mapping, Optional, Sequence
-import ast
+
 import pandas as pd
-from backend.core.command import DZCommand
 from flask import jsonify, request
+
+from backend.core.command import DZCommand
 
 
 class Action(DZCommand):
@@ -29,9 +31,12 @@ class Action(DZCommand):
     # Parse the date string into a datetime object
         if date_str is None:
             return None
-        date_obj = datetime.strptime(date_str, "%d-%m-%Y")
+        try:
+            date_obj = datetime.strptime(date_str, "%d-%m-%Y")
         # Format the datetime object into the desired format
-        return date_obj.strftime("%d-%-m-%Y")
+            return date_obj.strftime("%d-%-m-%Y")
+        except Exception:
+            return date_str
 
     def run(self: "Action", context_document: Optional[str] = None, context_date: Optional[str] = None, **kwargs:Mapping) -> jsonify:
         """Execute the action command.
@@ -93,20 +98,14 @@ class Action(DZCommand):
             # print(5, flush=True)
 
             circular_number = circular_number.replace(" ","").strip()
+            metadatas = []
             if context_date is not None:
-                try:
-                    context_date = self.convert_date_format(context_date).replace("-",".")
-                except Exception:
-                        return jsonify(
-                        {
-                            "content_type": "DzTextUiComponent",
-                            "content": {
-                                "asstresponse": "Only pass a date with the circular number, do not pass anything else.",
-                            },
-                        },
-                    )
+
+                context_date = self.convert_date_format(context_date).replace("-",".")
+
                 metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}' AND d.meta->>'date' = '{context_date}';""")
-            else:
+            
+            if len(metadatas) < 1:
                 metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}';""")
             
             if len(metadatas) < 1:
@@ -182,7 +181,8 @@ class Action(DZCommand):
                         "content":{"asstresponse": "No action items found"},
                         },
                         )
-        except Exception:
+        except Exception as e:
+            print(e, flush=True)
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
@@ -271,7 +271,8 @@ class Action(DZCommand):
                     "pdf_path": assistant_response[2]
                     },
                 })
-        except Exception:
+        except Exception as e:
+            print(e, flush=True)
             jsonify(
                     {
                         "content_type": "DzTextUiComponent",

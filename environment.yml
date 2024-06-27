@@ -63,6 +63,7 @@ dependencies:
     - pypdf
     - beautifulsoup4
     - langgraph 
+    - langchain_groq
 
 
 prefix: /home/atharvainamdar/mambaforge/envs/bot
