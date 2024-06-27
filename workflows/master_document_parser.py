@@ -13,6 +13,8 @@ from bs4 import BeautifulSoup
 from datetime import datetime
 
 
+
+
 class MasterDocumentParser():
     def __init__(self, generator, text_db, graph_db) -> None:
 
@@ -180,6 +182,7 @@ class MasterDocumentParser():
     def extract_string_match(self, all_text):
 
         final_prompt = self.string_match_prompt.format(all_text=all_text)
+
         # final_prompt = [{"role": "system", "content": "You are a Skilled Audit assistant."},
         #                 {"role": "user", "content": final_prompt}]
         # response = self.client.chat.completions.create(
@@ -213,6 +216,7 @@ class MasterDocumentParser():
                 # print(result_items[i][0], "Section")
                 # print(index_string, "String")
                 end_prompt = self.recreation_prompt.format(header=result_items[i][0],header_string=index_string, text_result=text_result[latest_index:])
+
                 # end_prompt = [{"role": "system", "content": "You are good at extracting text exactly from the provided text"},
                 #         {"role": "user", "content": end_prompt}]
                 
@@ -240,6 +244,7 @@ class MasterDocumentParser():
                     count += 1
                 if count > 9:
                     index = latest_index
+
             # print(index, "Verify index")
             latest_index = index
 
@@ -263,6 +268,7 @@ class MasterDocumentParser():
             extracted_text = section['text']
             chapter_name = section['chapter_name']
             final_prompt = section_wise_prompt.format(text=extracted_text)
+
             # final_prompt = [{"role": "system", "content": "You are a Skilled Audit assistant."},
             #             {"role": "user", "content": final_prompt}]
             # response = self.client.chat.completions.create(
@@ -274,6 +280,7 @@ class MasterDocumentParser():
             
             # response_content = response.choices[0].message.content
             response_content = self.client.invoke(final_prompt).content
+
 
             # print(response_content)
 
@@ -345,7 +352,9 @@ class MasterDocumentParser():
                     end = None
                 # print(text_de[23000:])
                 extracted_text, previous_index = self.extract_text_block(start, end, all_text, previous_index, start_offset=100, end_offset=50)
+
                 if len(extracted_text) > 30000:
+
                     # print(result_items[i][0], "Sectionagain")
                     result = self.extract_string_match(extracted_text)
                     result_items2 = self.verify_string_match(extracted_text, result)
@@ -373,7 +382,9 @@ if __name__ == "__main__":
     An audit checklist is a tool used during the conduct of an audit. Defined broadly, audit is an inspection or a systematic, independent and documented review of an organisation's financial activities or management systems.
     A process audit checklist is a list of questions that you can use to evaluate performance across departments to determine whether processes are functioning effectively.
     Generate a comprehensive process audit checklist from the given text. Ensure each action item is clear and concise, capturing critical details necessary for auditing processes. If the given chapters/sections do not contain ANY audit-relevant information or actionable items, return an empty list.
+
     Extract only actions relevant to an auditor. Extract each action item as a seperate entry in the list. You can return an empty list if you do not find any actions as specified.
+
     Return it in the following json format:
     {{
         "checklist":[
@@ -421,12 +432,14 @@ if __name__ == "__main__":
     config_file = "backend/config/aws_config.toml"
     secret_config_file = "backend/config/.secrets.toml"
     cfg = Dynaconf(settings_files=[config_file, secret_config_file])
+
     os.environ["OPENAI_API_KEY"] = cfg['OPENAI']['OPENAI_API_KEY']
     generator = generator_handler(config=cfg)
     graph_db = graphdb_handler(config=cfg)
     text_db = CompliDataBase(database_link="postgresql://postgres:postgresPass@localhost:5432/rbi_text_db_complete")
     openai_client = OpenAI()
     
+
     checklist_creator = MasterDocumentParser(generator, text_db, graph_db)
     
     directory_path = "/home/user/Downloads/Repository for ABC Use Case"
@@ -447,6 +460,7 @@ if __name__ == "__main__":
             with open(output_file_path, 'w') as json_file:
                 json.dump(all_sections, json_file, indent=4)
 
+
     # directory = "/home/user/Downloads/master_directions_section_extract/gpt4o_attempt1"
 
     # for filename in os.listdir(directory):
@@ -466,6 +480,7 @@ if __name__ == "__main__":
             # else:
             #     references = checklist_creator.extract_ref_from_section(data, kgraph_template, metadatas[0]['meta'])
         
+
     # query = """Select * from docmeta d where d.meta->>'rbi_document_type' = 'master_direction' OR d.meta->>'rbi_document_type' = 'master_circular'"""
     # metadatas = text_db.execute_query(query)
     # directory = "/home/user/bankereaze_data/rbi_pdfs"
@@ -484,5 +499,6 @@ if __name__ == "__main__":
     #         with open(output_file_path, 'w') as json_file:
     #             json.dump(all_sections, json_file, indent=4)
     #         actions = checklist_creator.extract_action_from_section(all_sections, create_checklist_prompt, metadata)
+
 
 
