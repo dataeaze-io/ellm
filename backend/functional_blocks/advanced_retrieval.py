@@ -1,4 +1,5 @@
 
+from langchain.docstore.document import Document
 class DZAdvancedRetrieval:
     def __init__(self, text_db, graph_db):
         self.text_db = text_db
@@ -21,17 +22,26 @@ class DZAdvancedRetrieval:
             doc_id_placeholders = ', '.join([f"'{i}'" for i in doc_ids])
             meta_query = f"""SELECT d.id, d.meta FROM docmeta d WHERE d.id IN ({doc_id_placeholders})"""
             doc_metadatas = {row['id']: row['meta'] for row in self.text_db.execute_query(meta_query)}
+
+            chunk_meta_placeholders = ', '.join([f"'{i}'" for i in page_ids])
+            chunk_meta_query = f"""SELECT d.id, d.meta FROM docmeta d WHERE d.id IN ({chunk_meta_placeholders})"""
+            chunk_metadatas = {row['id']: row['meta'] for row in self.text_db.execute_query(chunk_meta_query)}
             
             # Combine results
             for page_id in page_ids:
                 doc_id = page_id.split('-')[0]
                 text_metadata = text_metadatas.get(page_id, None)
                 doc_metadata = doc_metadatas.get(doc_id, None)
+                chunk_metadata = chunk_metadatas.get(page_id, None)
+                num_tokens = chunk_metadata.get('num_tokens', None)
+                date = doc_metadata.get('date', None)
                 if text_metadata and doc_metadata:
                     try:
-                        texts.append(f"Title: {doc_metadata['subject']}\n Date: {doc_metadata['date']}\n Page number: {int(page_id.split('-')[1]) + 1}\n {text_metadata} \n {'#' * 50} \n")
+                        text = f"Title: {doc_metadata['subject']}\n Date: {doc_metadata['date']}\n Page number: {int(page_id.split('-')[1]) + 1}\n {text_metadata} \n {'#' * 50} \n"
+                        texts.append(Document(page_content=text, metadata={'id': page_id, 'num_tokens': num_tokens, 'date': date}))
                     except Exception:
-                        texts.append(f"Title: {doc_metadata['subject']}\n Date: {doc_metadata['date']}\n {text_metadata} \n {'#' * 50} \n")
+                        text = f"Title: {doc_metadata['subject']}\n Date: {doc_metadata['date']}\n {text_metadata} \n {'#' * 50} \n"
+                        texts.append(Document(page_content=text, metadata={'id': page_id, 'num_tokens': num_tokens, 'date': date})) 
 
             
             return texts
