@@ -682,9 +682,9 @@ const ChatUI = () => {
   class DzAuditorUiComponent extends DzUiComponent {
     constructor() {
       super();
-      this.handleSubmit = this.handleSubmit.bind(this);
-      this.toggleFormVisibility = this.toggleFormVisibility.bind(this);
-      this.isFormVisible = false;
+      // this.handleSubmit = this.handleSubmit.bind(this);
+      // this.toggleFormVisibility = this.toggleFormVisibility.bind(this);
+      this.isFormVisible = {};
     }
 
   //  transform(res) {
@@ -708,16 +708,60 @@ const ChatUI = () => {
   //       return setBotResponse("Error: Failed to process response data.");
   //     }
   //   }
-  toggleFormVisibility = () => {
-    this.isFormVisible = !this.isFormVisible;
-    const formContainer = document.querySelector('.form-container');
-    if (formContainer) {
-      formContainer.style.display = this.isFormVisible ? 'block' : 'none';
+  // toggleFormVisibility = () => {
+  //   this.isFormVisible = !this.isFormVisible;
+  //   const formContainer = document.querySelector('.form-container');
+  //   if (formContainer) {
+  //     formContainer.style.display = this.isFormVisible ? 'block' : 'none';
+  //   }
+  // };
+
+  toggleFormVisibility = (actionId, actionElement) => {
+    this.isFormVisible[actionId] = !this.isFormVisible[actionId];
+
+    // Remove any existing form container to ensure only one form is visible at a time
+    const existingFormContainer = document.querySelector('.form-container');
+    if (existingFormContainer) {
+      existingFormContainer.remove();
+    }
+
+    if (this.isFormVisible[actionId]) {
+      // Create a new form container
+      const formContainer = document.createElement('div');
+      formContainer.className = 'form-container';
+      formContainer.dataset.actionId = actionId;
+      formContainer.style.display = 'block';
+
+      // Add the form content
+      formContainer.innerHTML = `
+        <form onsubmit="return false;">
+          <div class="form-action">
+            <label for="actionStatus">Action Status:</label>
+            <select name="actionStatus" id="actionStatus" className="action-status-dropdown" style="width: 100%; height: 32px;">
+            <option value="select-action">Select Action Status</option>
+              <option value="completed">Completed</option>
+              <option value="incomplete">Incomplete</option>
+            </select>
+          </div>
+          <div class="form-comment">
+            <label for="comment">Comment:</label>
+            <textarea id="comment" name="comment" class="comment-input" rows="4" cols="50" placeholder="Add your comment here..."></textarea>
+          </div>
+          <button type="submit" class="form-submit-button">Submit</button>
+        </form>
+      `;
+
+      // Insert the form container after the action element
+      actionElement.insertAdjacentElement('afterend', formContainer);
+
+      // Add the form submission handler
+      formContainer.querySelector('form').addEventListener('submit', (e) => this.handleSubmit(e, actionId));
     }
   };
 
+
   
-  handleSubmit = async (event) => {
+  handleSubmit = async (event,actionId) => {
     event.preventDefault();
 
     // Extract action status and comment from form fields
@@ -757,7 +801,7 @@ const ChatUI = () => {
 
       window.alert("Your submission was successful!");
 
-      this.toggleFormVisibility();
+      this.toggleFormVisibility(actionId);
 
 
       // Additional logic after successful submission (e.g., show success message)
@@ -771,6 +815,7 @@ const ChatUI = () => {
         const asstResponse = content['asstresponse'];
         const title = content['title'];
         const pdf_path = content['pdf_path'];
+        const actionId = title;
 
         console.log(`asstResponse ${asstResponse}`);
 
@@ -851,24 +896,10 @@ const ChatUI = () => {
                   src={process.env.PUBLIC_URL + '/chatbot.png'}
                   alt="Comment"
                   className='comment-btn'
-                  onClick={this.toggleFormVisibility}
+                  onClick={(e) => this.toggleFormVisibility(actionId, e.target.parentElement)}
                   // style={{float: 'right'}}
                 /> 
-                  <form onSubmit={(event) => this.handleSubmit(event)} className="form-container" style={{ display: 'none' }}>
-                  <div className="form-action">
-                    <label htmlFor="actionStatus">Action Status:</label>
-                    <select name="actionStatus" id="actionStatus" className="action-status-dropdown">
-                      <option value="select-action">Select Action Status</option>
-                      <option value="completed">Completed</option>
-                      <option value="incomplete">Incomplete</option>
-                    </select>
-                  </div>
-                  <div className="form-comment">
-                    <label htmlFor="comment">Comment:</label>
-                    <textarea id="comment" name="comment" className="comment-input" rows="4" cols="50" placeholder="Add your comment here..."></textarea>
-                  </div>
-                  <button type="submit" className="form-submit-button">Submit</button>
-                </form>
+      
                 </div>
               ),
             };
@@ -1233,24 +1264,24 @@ const ChatUI = () => {
     transform(response) {
       const responseData = response;
       const content = responseData['content'];
-      const circular_list = content['circular_list'];
-      const date = content['date_list'];
-      const title = content['title_list'];
-      const deadline = content['deadline_list'];
+      const circular_list = content['circular_list']|| [];
+      const date = content['date_list']|| [];
+      const title = content['title_list']|| [];
+      const deadline = content['deadline_list']|| [];
       // const status = content['status_list'];
-      const recipients = content['recipient_list'];
-      const sender = content['sender_list'];
+      const recipients = content['recipient_list']|| [];
+      const sender = content['sender_list']|| [];
       const pdf_url = content['pdf_url']
 
       const circularTableData = circular_list.map((circular, index) => ({
         id: index,
-        Circular: circular,
-        Date: date[index],
-        Title: title[index],
-        Deadline: deadline[index],
+        Circular: circular?.trim()|| 'Not Applicable',
+        Date: date[index]?.trim()|| 'Not Applicable',
+        Title: title[index]?.trim()|| 'Not Applicable',
+        Deadline: deadline[index]?.trim()|| 'Not Applicable',
         // Status: status[index],
-        Recipients: recipients[index],
-        Sender: sender[index],
+        Recipients: recipients[index]?.trim()|| 'Not Applicable',
+        Sender: sender[index]?.trim()|| 'Not Applicable',
         Pdf_url: pdf_url[index]
       }));
 
@@ -1368,13 +1399,14 @@ const ChatUI = () => {
             </span>
             <br />
             <span className="headClass">Circulars:</span>
-            <div style={{ height: 500, width: "100%" }}>
+            <div style={{ height: 700, width: "100%" }}>
               <DataGrid
                 rows={circularTableData}
                 columns={[
                   {
                     field: "id",
                     headerName: "Sr.Number",
+                    cellClassName: "circularStyle",
                     width: 80,
                     hide: true,
                     height: 100,
@@ -1384,12 +1416,13 @@ const ChatUI = () => {
                     headerName: "Circular",
                     cellClassName: "circularStyle",
                     renderCell: CustomCell,
-                    height: 100,
+                    height: 200,
                     flex: 1,
                   },
                   {
                     field: "Date",
                     headerName: "Date",
+                    cellClassName: "circularStyle",
                     width: 100,
                     type: "date",
                     height: 100,
@@ -1401,12 +1434,14 @@ const ChatUI = () => {
                   {
                     field: "Title",
                     headerName: "Title",
+                    cellClassName: "Title",
                     flex: 1,
                     height: 100,
                   },
                   {
                     field: "Deadline",
                     headerName: "Deadline",
+                    cellClassName: "circularStyle",
                     flex: 1,
                     height: 100,
                   },
@@ -1419,12 +1454,14 @@ const ChatUI = () => {
                   {
                     field: "Recipients",
                     headerName: "Recipients",
+                    cellClassName: "Recipients",
                     flex: 1,
                     height: 100
                   },
                   {
                     field: "Sender",
                     headerName: "Sender",
+                    cellClassName: "Sender",
                     flex: 1,
                     height: 100,
                   },
@@ -1432,6 +1469,7 @@ const ChatUI = () => {
                 pageSize={20}
                 pagination={true}
                 rowsPerPageOptions={[20, 50, 100]}
+                getRowClassName={() => 'customRowStyle'}
                 onRowClick={(params) => { }}
                 components={{
                   Toolbar: CustomToolbar,

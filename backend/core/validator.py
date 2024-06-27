@@ -5,6 +5,7 @@ import logging
 from pathlib import Path
 
 import psycopg2
+
 from backend.core.handler import (
     embedding_handler,
     generator_handler,

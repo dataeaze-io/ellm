@@ -4,7 +4,7 @@ from tqdm import tqdm as tqdm
 from backend.core.database import CompliDataBase
 
 text_db = CompliDataBase(
-    database_link="postgresql://postgres:pass@localhost:5432/rbi_text_db_complete"
+    database_link="postgresql://postgres:pass@localhost:5432/rbi_text_db_complete_tony"
 )
 # config_file = "backend/config/aws_config.toml"
 # secret_config_file = "backend/config/.secrets.toml"
@@ -228,4 +228,18 @@ text_db = CompliDataBase(
 #         "rbi_document_type":"circulars"
 #     }
 #     text_db.update_metadata(id=str(docid), updates=dic)
+
+
+# ADDING AUDIT CHECKLIST
+
+# import json
+
+# eval_json = json.load(open('/home/ubuntu/complieaze_develop_test/audit_78docs_master.json', 'r'))
+# # print(len(eval_json))
+# for i in eval_json:
+#     # print(i)
+#     id = i['id']
+#     meta = i['meta']
+
+#     text_db.update_metadata(id=id, updates=meta)
 

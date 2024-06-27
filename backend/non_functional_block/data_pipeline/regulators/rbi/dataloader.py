@@ -4,18 +4,19 @@ from typing import Dict, Tuple
 
 import fitz
 import requests
+from backend.core.database import DzTextDB
+from backend.core.generator import AbstractGenrator
+from backend.core.graphdb import AbstractGraphDB
+from backend.core.vectordb import AbstractVectorDB
+from backend.non_functional_block.data_pipeline.core.dataloader import DzDataLoader
+from backend.non_functional_block.data_pipeline.core.dataprocessor import (
+    DzDocumentProcessor,
+)
+from backend.non_functional_block.data_pipeline.regulators.rbi import utils
 from bs4 import BeautifulSoup
 from langchain_core.documents import Document
 from sqlmodel import Session
 
-from backend.core.database import DzTextDB
-from backend.core.graphdb import AbstractGraphDB
-from backend.core.vectordb import AbstractVectorDB
-from backend.non_functional_block.data_pipeline.core.dataloader import \
-    DzDataLoader
-from backend.non_functional_block.data_pipeline.core.dataprocessor import \
-    DzDocumentProcessor
-from backend.non_functional_block.data_pipeline.regulators.rbi import utils
 
 class RbiDataLoader(DzDataLoader):
     def __init__(
@@ -24,20 +25,24 @@ class RbiDataLoader(DzDataLoader):
         graph_db: AbstractGraphDB,
         vector_db: AbstractVectorDB,
         processor: DzDocumentProcessor,
-        generator
+        landing_folder: str,
+        destination_folder: str,
+        generator: AbstractGenrator,
     ) -> None:
         self.text_db = text_db
         self.graph_db = graph_db
         self.vector_db = vector_db
         self.processor = processor
         self.generator = generator
+        self.landing_folder = landing_folder
+        self.destination_folder = destination_folder
         self.kgraph_prompt = utils.get_kgraph_prompt()
         self.action_prompt = utils.get_action_prompt()
         self.checklist_prompt = utils.get_checklist_prompt()
         self.failed_queries = []
 
     def convert_date_format(self, date_str):
-    # Parse the date string into a datetime object
+        # Parse the date string into a datetime object
         if date_str is None:
             return None
         try:
@@ -48,11 +53,11 @@ class RbiDataLoader(DzDataLoader):
 
         except Exception:
             return date_str
-    
+
     def ingest_file_text_db(
         self, file_path: str, file_type: str, metadata: Dict[str, str]
     ) -> bool:
-        print("METDATA ID", metadata['id'])
+        print("METDATA ID", metadata["id"])
         try:
             document_id = str(metadata["id"])
         except KeyError:
@@ -114,8 +119,8 @@ class RbiDataLoader(DzDataLoader):
                 chunk=chunk, document_id=document_id, ind=str(ind)
             )
             texts = [tex.text]
-            meta_vect = dict(meta)['meta']
-            meta_vect['id'] = tex.id
+            meta_vect = dict(meta)["meta"]
+            meta_vect["id"] = tex.id
             meta_vect = [dict(meta_vect)]
             with Session(self.text_db.engine) as session:
                 session.add(tex)
@@ -123,16 +128,14 @@ class RbiDataLoader(DzDataLoader):
                 session.add(relation)
                 try:
                     session.commit()
-                    print("doing chunks")
+                    # print("doing chunks")
                 except Exception as e:
                     log_text = f"Skipped chunk:{str(ind)} from page:{str(chunk.metadata['page'])} from docuement:{document_id} as the following exception occured {e}"
                     print(log_text)
                     with open("ingest_logs.txt", mode="a") as f:
                         f.write(log_text + "\n")
                     session.rollback()
-            
-            
-            
+
             # print("TEXTS", texts)
             # print("METAS", meta_vect)
             if self.vector_db:
@@ -143,7 +146,6 @@ class RbiDataLoader(DzDataLoader):
         page: Document,
         document_id,
     ) -> Tuple[Dict[str, str], Dict[str, str], Dict[str, str]]:
-
         page_id = document_id + "-" + str(page.metadata["page"])
         page_text = page.page_content
         page_meta_data = {i: j for i, j in page.metadata.items() if i != "source"}
@@ -163,7 +165,6 @@ class RbiDataLoader(DzDataLoader):
         document_id: str,
         ind: str = None,
     ) -> Tuple[Dict[str, str], Dict[str, str], Dict[str, str]]:
-
         chunk_id = (
             document_id
             + "-"
@@ -187,14 +188,14 @@ class RbiDataLoader(DzDataLoader):
         doc_relation = self.text_db.DocRelation(**DocRelationRow)
         doc_meta = self.text_db.DocMeta(**DocMetaRow)
         return doc_text, doc_relation, doc_meta
-    
+
     def ingest_audit_table(self, section_list, metadata: Dict[str, str]):
         try:
             json_obj = {}
             correct_circ_num = metadata["subject"]
             json_obj["table_circular_number"] = correct_circ_num
             norm_number = correct_circ_num.replace(" ", "")
-            
+
             json_obj["Status"] = "Unread"
             json_obj["norm_number"] = norm_number
 
@@ -342,11 +343,11 @@ class RbiDataLoader(DzDataLoader):
     def get_id(self, url):
         id_ind = url.find("id=")
         if id_ind != -1:
-            id = url[id_ind+3:]
+            id = url[id_ind + 3 :]
             if "#" in id:
-                id = id[:id.find("#")]
+                id = id[: id.find("#")]
             if "&" in id:
-                id = id[:id.find("&")]
+                id = id[: id.find("&")]
             return id
         else:
             return None
@@ -357,33 +358,37 @@ class RbiDataLoader(DzDataLoader):
         except KeyError:
             url = metadata['link']
         response = requests.get(url)
-        links_list =[]
+        links_list = []
         if response.status_code == 200:  # Check if the request was successful
             # Parse the HTML content
-            soup = BeautifulSoup(response.text, 'html.parser')
-            
+            soup = BeautifulSoup(response.text, "html.parser")
+
             # Find all 'a' tags with 'href' attribute
-            href_tags = soup.find_all('a', href=True)
-            
+            href_tags = soup.find_all("a", href=True)
+
             # Print all href values
             for tag in href_tags:
-                if "mas" in tag['href'].lower():
+                if "mas" in tag["href"].lower():
                     # print(tag['href'], "What is problem", flush = True)
-                    uri = tag['href']
+                    uri = tag["href"]
                     id = self.get_id(uri)
-                    og_name_meta = self.text_db.execute_query(f"SELECT d.meta from docmeta d WHERE d.meta->>'id' = '{id}';")
+                    og_name_meta = self.text_db.execute_query(
+                        f"SELECT d.meta from docmeta d WHERE d.meta->>'id' = '{id}';"
+                    )
                     try:
-                        og_name = og_name_meta[0]['meta']['subject']
+                        og_name = og_name_meta[0]["meta"]["subject"]
                         text = tag.get_text()
                         links_list.append({'uri': uri, 'text': text, 'og_name': og_name})
 
                     except Exception:
 
                         pass
-                if "noti" in tag['href'].lower():
-                    uri = tag['href']
+                if "noti" in tag["href"].lower():
+                    uri = tag["href"]
                     id = self.get_id(uri)
-                    og_name_meta = self.text_db.execute_query(f"SELECT d.meta from docmeta d WHERE d.meta->>'id' = '{id}';")
+                    og_name_meta = self.text_db.execute_query(
+                        f"SELECT d.meta from docmeta d WHERE d.meta->>'id' = '{id}';"
+                    )
                     try:
                         og_name = og_name_meta[0]['meta']['norm_number']
                         text = tag.get_text()
@@ -589,7 +594,7 @@ class RbiDataLoader(DzDataLoader):
         json_data = self.generate_json(full_text, prompt_template)
         # print(type(json_data), flush=True)
         # print(json_data, flush=True)
-        
+
         # print(metadata["circular_number"], "Og circular Number")
         if "\n" in metadata["circular_number"]:
             current_circular = metadata["circular_number"].strip().split("\n")
@@ -600,11 +605,11 @@ class RbiDataLoader(DzDataLoader):
         # print(current_circular, "Table circular number ")
         curr_date = metadata["date"].replace(".", "-")
         norm_curr_circ = current_circular.replace(" ", "")
-        subject = metadata["subject"].replace('"', "").replace("'","")
-        cur_doc_id = metadata.get('id',' ')
-        orignial_circular_query = f'MERGE (c{c}:CIRCULAR {{name: "{current_circular}", normalized_name: "{norm_curr_circ}", date: "{curr_date}", document_id: "{cur_doc_id}"}})'
-        subject_query = f'MERGE (subj:SUBJECT {{subject: "{subject}"}})'
-        subject_rel_query = "MERGE (c1)-[:has_title]->(subj)"
+        subject = metadata["subject"].replace('"', "").replace("'", "")
+        cur_doc_id = metadata.get("id", " ")
+        orignial_circular_query = f"""MERGE (c{c}:CIRCULAR {{name: "{current_circular}", normalized_name: "{norm_curr_circ}", date: "{curr_date}", document_id: "{cur_doc_id}"}})"""
+        subject_query = f"""MERGE (subj:SUBJECT {{subject: "{subject}"}})"""
+        subject_rel_query = """MERGE (c1)-[:has_title]->(subj)"""
         all_queries.append(orignial_circular_query)
         all_queries.append(subject_query)
         all_queries.append(subject_rel_query)
@@ -616,8 +621,8 @@ class RbiDataLoader(DzDataLoader):
                 ref_circ = refer_doc["document_identifier"]
                 # print(ref_circ, "claude ref")
                 for entry in links_list:
-                    if ref_circ in entry['text']:
-                        ref_circ = entry['og_name']
+                    if ref_circ in entry["text"]:
+                        ref_circ = entry["og_name"]
                 # print(ref_circ, "final ref")
                 # ref_circ_escape = ref_circ.replace("'", "''")
                 norm_ref_cir = ref_circ.replace(" ", "")
@@ -646,7 +651,7 @@ class RbiDataLoader(DzDataLoader):
                 refer_circular_query = f'MERGE (c{c}:{refer_upper_case} {{name: "{ref_circ}", normalized_name: "{norm_ref_cir}", date: "{ref_date}"}})'
 
                 ref_explanation = refer_doc["explanation"].replace('"', "")
-                refer_rela_query = f'MERGE (c1)-[:refers_to {{explanation: "{ref_explanation}"}}]->(c{c})'
+                refer_rela_query = f"""MERGE (c1)-[:refers_to {{explanation: "{ref_explanation}"}}]->(c{c})"""
                 all_queries.extend([refer_circular_query, refer_rela_query])
 
             for change_doc in json_data["changedDocuments"]:
@@ -731,7 +736,7 @@ class RbiDataLoader(DzDataLoader):
         #     self.neo4j_uri, auth=(self.neo4j_username, self.neo4j_password)
         # )
         graph_db = self.graph_db
-        
+
         count = 0
         failed_count = 0
 

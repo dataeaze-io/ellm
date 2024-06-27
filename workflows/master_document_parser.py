@@ -253,7 +253,7 @@ class MasterDocumentParser():
 
     def extract_action_from_section(self, all_sections, prompt, metadata):
         json_obj = {}
-        correct_circ_num = metadata["subject"]
+        correct_circ_num = metadata.get("subject", " ")
         json_obj["table_circular_number"] = correct_circ_num
         norm_number = correct_circ_num.replace(" ", "")
         
@@ -436,7 +436,9 @@ if __name__ == "__main__":
     os.environ["OPENAI_API_KEY"] = cfg['OPENAI']['OPENAI_API_KEY']
     generator = generator_handler(config=cfg)
     graph_db = graphdb_handler(config=cfg)
-    text_db = CompliDataBase(database_link="postgresql://postgres:postgresPass@localhost:5432/rbi_text_db_complete")
+    text_db = CompliDataBase(
+    database_link="postgresql://postgres:pass@localhost:5432/rbi_text_db_complete_tony"
+)
     openai_client = OpenAI()
     
 

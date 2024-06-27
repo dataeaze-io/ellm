@@ -21,6 +21,7 @@ from backend.non_functional_block.user_management.user_management import (
 from backend.non_functional_block.browse.browse_wrapper import (
     DZDocumentBrowse,
 )
+from backend.core.contactus import ContactUs
 from dynaconf import Dynaconf
 from flask import Flask, jsonify, request, send_file, session
 from flask_session import Session
@@ -109,6 +110,7 @@ class DzComplieaze(DZApplication):
         self.app_configuration()
 
         self.register_routes()
+        self.contactus = ContactUs(app=self)
 
     def app_configuration(self: "DzComplieaze") -> None:
         """Configure the Flask application."""

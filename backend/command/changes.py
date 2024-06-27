@@ -54,9 +54,12 @@ class Changes(DZCommand):
     # Parse the date string into a datetime object
         if date_str is None:
             return None
-        date_obj = datetime.strptime(date_str, "%d-%m-%Y")
+        try:
+            date_obj = datetime.strptime(date_str, "%d-%m-%Y")
         # Format the datetime object into the desired format
-        return date_obj.strftime("%d-%-m-%Y")
+            return date_obj.strftime("%d-%-m-%Y")
+        except Exception:
+            return date_str
 
     def run(self: "Changes", context_document: Optional[str] = None, context_date: Optional[str] = None, **kwargs: Mapping):
         """Execute the command to retrieve changes made to circular documents.
@@ -130,17 +133,9 @@ class Changes(DZCommand):
                     n_title.subject AS ReferredSubject, labels(n) AS NodeLabels; """
             result = graph_db.run_query(cypher_query)
             if len(result) < 1:
-                try:
-                    context_date = self.convert_date_format(context_date)
-                except Exception:
-                    return jsonify(
-                    {
-                        "content_type": "DzTextUiComponent",
-                        "content": {
-                            "asstresponse": "Only pass a date with the circular number, do not pass anything else.",
-                        },
-                    },
-                )
+               
+                context_date = self.convert_date_format(context_date)
+
                 cypher_query = f"""
                     MATCH (c {{normalized_name: '{context}', date: '{context_date}'}})
                     OPTIONAL MATCH (c)-[:has_title]->(c_title)
