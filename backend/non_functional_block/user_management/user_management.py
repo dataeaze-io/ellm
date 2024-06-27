@@ -155,7 +155,7 @@ class DZUserManagement:
             mas_direction_query = """SELECT count(*) from docmeta d
             WHERE d.meta->>'rbi_document_type' = 'master_direction';"""
             circular_query = """SELECT count(*) from docmeta d WHERE
-            d.meta->>'rbi_document_type' = 'circulars';"""
+            d.meta->>'table_circular_number' IS NOT NULL;"""
             latest_circular_query = """
                 SELECT d.meta
                 FROM docmeta d
