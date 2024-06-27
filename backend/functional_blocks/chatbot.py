@@ -16,7 +16,15 @@ from backend.core.handler import (
     metadata_handler,
     relationaldb_handler,
     vectordb_handler,
-    workflow_handler,
+)
+from backend.functional_blocks.agents import (
+    ActionsTool,
+    ChangesInsightTool,
+    ListCircularsTool,
+    ReferenceInsightTool,
+    SearchInsightTool,
+    SystemDateTool,
+    CircularInsightTool
 )
 from backend.functional_blocks.rag_handler import DZRAGHandler
 from backend.non_functional_block.chat_history.llm_chat_history import DZChatHistory
@@ -60,7 +68,12 @@ class DZCompliEazeChatBot(DzChatBot):
             config=self.cfg, embedding=self.embedding_model
         )
         self.graph_db = graphdb_handler(config=self.cfg)
-        
+        self.rag = DZRAGHandler(
+            cfg=self.cfg, vector_db=self.vector_db, generator=self.generator
+        )
+        self.rag_isg = DZRAGHandler(
+            cfg=self.cfg, vector_db=self.vector_db, generator=self.generator
+        )
 
         self.text_db = relationaldb_handler(
             text_database_name=str(config["RDBMS"]["TEXTDB"]["CLASS_NAME"]),
@@ -79,13 +92,6 @@ class DZCompliEazeChatBot(DzChatBot):
             host=str(config["RDBMS"]["TEXTDB"]["HOST"]),
             port=int(config["RDBMS"]["TEXTDB"]["PORT"]),
             database_name=str(config["RDBMS"]["TEXTDB"]["ISG_DATABASE_NAME"]),
-        )
-        self.rag = DZRAGHandler(
-            cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db
-        )
-
-        self.rag_isg = DZRAGHandler(
-            cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db_isg, graph_db=self.graph_db
         )
 
         self.metadata_df = metadata_handler(config=self.cfg)
@@ -106,21 +112,66 @@ class DZCompliEazeChatBot(DzChatBot):
         self.register_command_routes()
 
         # Register all the tools to be used by the agent
+        self.tools = [
+            ChangesInsightTool(
+                commands=self.commands,
+                tsession=self.session,
+                graph_db=self.graph_db,
+                generator=self.generator,
+                text_db=self.text_db,
+                cfg=self.cfg,
+            ),
+            ReferenceInsightTool(
+                commands=self.commands,
+                tsession=self.session,
+                graph_db=self.graph_db,
+                text_db=self.text_db,
+                cfg=self.cfg,
+            ),
+            SearchInsightTool(
+                commands=self.commands,
+                generator=self.generator,
+                tsession=self.session,
+                vector_db=self.vector_db,
+                rag=self.rag,
+                cfg=self.cfg,
+                embedding_model=self.embedding_model,
+                meter=self.meter,
+                text_db=self.text_db,
+            ),
+            ListCircularsTool(
+                metadata_df=self.metadata_df,
+                text_db=self.text_db,
+                commands=self.commands,
+            ),
+            ActionsTool(
+                commands=self.commands,
+                tsession=self.session,
+                text_db=self.text_db,
+                metadata_df=self.metadata_df,
+            ),
+            CircularInsightTool(
+                commands=self.commands,
+                tsession=self.session,
+                text_db=self.text_db,
+                metadata_df=self.metadata_df,
+                embedding_model=self.embedding_model,
+            ),
+            SystemDateTool(),
+        ]
+
         # Initialize an agent
-        self.agent_worflow = workflow_handler(
-            config=self.cfg,
-            commands=self.commands,
-            generator=self.generator,
-            vector_db=self.vector_db,
-            graph_db=self.graph_db,
-            text_db=self.text_db,
-            metadata_df=self.metadata_df,
-            session=self.session,
-            rag=self.rag,
-            cfg=self.cfg,
-            embedding_model=self.embedding_model,
-            meter=self.meter,
-        )
+        self.agent_chain = None
+        if self.cfg["AGENT"]["ENABLED"].lower() == "true":
+            self.agent_chain = initialize_agent(
+                self.tools,
+                self.generator,
+                handle_parsing_errors=True,
+                agent=AgentType.ZERO_SHOT_REACT_DESCRIPTION,
+                return_intermediate_steps=True,
+                max_iterations=2,
+                verbose=True,
+            )
 
     def register_commands(self: "DZCompliEazeChatBot", **kwargs: Mapping) -> None:
         """Register commands in the chatbot application.
@@ -351,7 +402,20 @@ class DZCompliEazeChatBot(DzChatBot):
             )
 
         elif self.cfg["AGENT"]["ENABLED"].lower() == "true":
-            response = self.agent_worflow.execute(user_query=user_input)
+            prompt = f"""
+            From the given tools make use of the correct tool to answer the user query.
+            When using the search_insights tool, do not switch to another tool during iterations no matter what.
+
+            user_input:
+            {user_input}
+            """
+            response = self.agent_chain(prompt)
+            print("agent response:", response, flush=True)
+            if response["intermediate_steps"]:
+                for i in response["intermediate_steps"]:
+                    if isinstance(i[1], Response):
+                        print(type(i[1]), flush=True)
+                        response = i[1]
 
         elif self.session["mode"] == "search":
             command = command_handler(self.session["mode"].capitalize())
