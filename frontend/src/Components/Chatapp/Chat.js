@@ -463,7 +463,7 @@ const ChatUI = () => {
   const transformApiResponse = (apiResponse) => {
     return apiResponse.map((item, index) => ({
       serialNumber: index + 1,
-      circularNumber: item.meta.table_circular_number || item.meta.subject || "NA",
+      circularNumber: item.meta.table_circular_number || 'NA',
       date: item.meta.date,
       subject: item.meta.subject,
       document_type: item.meta.rbi_document_type,
@@ -1024,8 +1024,7 @@ const ChatUI = () => {
         let botResponse = {
           text: (
             <span>
-              <div dangerouslySetInnerHTML={{ __html: asstResponse }} 
-              style={{ whiteSpace: 'pre-wrap' }}/>
+              <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
               <br />
               {pdfLinks && pdfLinks.length > 0 && (
                 <div>
