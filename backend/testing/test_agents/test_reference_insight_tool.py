@@ -16,7 +16,7 @@ from flask import Flask, session
 
 from backend.authentication.core.handler import authentication_handler
 from backend.core.handler import graphdb_handler, relationaldb_handler
-from backend.functional_blocks.workflows.singleagent.react.tools import ReferenceInsightTool
+from backend.functional_blocks.agents import ReferenceInsightTool
 from backend.functional_blocks.chatbot import DZCompliEazeChatBot
 from backend.non_functional_block.audit.llm_audit_manager import DZLLMAuditManager
 from backend.non_functional_block.metering.llm_metering import DZLLMMeteringManager
