@@ -1,7 +1,7 @@
 import contextlib
 import os
 
-
+import time
 import fitz
 from backend.core.command import DZCommand
 from flask import jsonify, request
@@ -86,11 +86,14 @@ class Question(DZCommand):
                 session["history"] = []
 
             retrieve_no_chunks = cfg["VECTOR"]["RETRIEVE_NO_CHUNKS"]
+            start = time.time()
             docs, response = rag.search_response(
                 question=question,
                 RETRIEVE_NO_CHUNKS=retrieve_no_chunks,
                 tool_selected='broad'
             )
+            end = time.time()
+            print(f"Time taken for entire process: {end - start}", flush=True)
             username = session.get("profile", {}).get("email")
             meter(question, response, username)
             session["history"] = [(question, response)]
