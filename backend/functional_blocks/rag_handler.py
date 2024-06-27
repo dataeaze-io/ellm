@@ -2,9 +2,9 @@
 from typing import Mapping
 from backend.functional_blocks.advanced_retrieval import DZAdvancedRetrieval
 from langchain.retrievers.document_compressors import LLMChainFilter
-from langchain.docstore.document import Document
 from dynaconf import Dynaconf
 import time
+from datetime import datetime
 
 class DZRAGHandler:
     """Handles RAG (Retrieve and Generate) operations.
@@ -35,6 +35,16 @@ class DZRAGHandler:
         self.graph_db = graph_db
         self.adv_texts = DZAdvancedRetrieval(self.text_db, self.graph_db)
         self.document_compressor = LLMChainFilter.from_llm(generator)
+
+    def parse_date(self, date_str):
+    # Define possible date formats
+        date_formats = ["%d-%m-%Y", "%d-%m-%Y", "%d.%m.%Y"]
+        for date_format in date_formats:
+            try:
+                return datetime.strptime(date_str, date_format)
+            except ValueError:
+                continue
+        raise ValueError(f"Date format for {date_str} is not recognized.")
 
     def search_response(self: "DZRAGHandler", **kwargs: Mapping) -> tuple:
         """Search for a response to a given question.
@@ -69,14 +79,30 @@ class DZRAGHandler:
                 ret_response = self.adv_texts.get_parent_documents(ret_response)
                 chunk_ids = [i['metadata']['id'] for i in ret_response]
             texts = self.adv_texts.get_page_context(ret_response)
-            if len(texts) > 10:
-                documents = [Document(page_content=text) for text in texts[10:]]
-                final_texts = self.document_compressor.compress_documents(documents = documents, query = question)
-                print(len(final_texts), "\n", final_texts, flush=True)
-                compressed_texts = [i.page_content for i in final_texts]
-                texts = texts[:10] + compressed_texts
-            # return None, f"An error occurred in search_response:"
-            context = "\n".join(texts)
+            filtered_texts = [doc for doc in texts if 'num_tokens' in doc.metadata and doc.metadata['num_tokens'] is not None]
+            sorted_texts = sorted(filtered_texts, key=lambda doc: doc.metadata['num_tokens'])
+
+            total_tokens = sum([i.metadata['num_tokens'] for i in sorted_texts])
+            print("Total tokens:", total_tokens, flush=True)
+            if total_tokens > 15000:
+
+                num_documents_to_compress = max(1, int(len(sorted_texts) * 0.5))
+                documents_to_compress = sorted_texts[-num_documents_to_compress:]
+                remaining_documents = sorted_texts[:-num_documents_to_compress]
+
+                final_texts = self.document_compressor.compress_documents(documents=documents_to_compress, query=question)
+
+                final_context = remaining_documents + final_texts
+                print(len(final_context), "\n", flush=True)
+            else:
+                final_context = sorted_texts
+            try:
+                final_context.sort(key=lambda doc: self.parse_date(doc.metadata['date']))
+            except Exception:
+                pass
+        
+            context_list = [i.page_content for i in final_context]
+            context = "\n".join(context_list)
             print("CHUNK IDS", chunk_ids, flush=True)
             user_input = (str(self.cfg["TEMPLATES"]["RAG_TEMPLATE"]).format
                           (context=context, question=question))
