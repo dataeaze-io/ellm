@@ -58,7 +58,7 @@ class DzOpenSearchVectorSearch(AbstractVectorDB, MixinTestConnection, \
             url:str = str(config["VECTOR"]["OPENSEARCH_URL"])
             bulk_size:int = int(config["VECTOR"]["BULK_SIZE"])
             engine:str = str(config["VECTOR"]["ENGINE"])
-            region_name:str = str(config["GENERATOR"]["REGION_NAME"])
+            region_name:str = str(config["VECTOR"]["REGION_NAME"])
             platform_name:str = str(config["PLATFORM"])
             __aws_access_key_id:str = str(config[platform_name]["ACCESS_ID"])
             __aws_secret_access_key:str = str(config[platform_name]["ACCESS_KEY"])

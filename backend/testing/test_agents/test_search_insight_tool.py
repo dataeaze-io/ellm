@@ -20,7 +20,7 @@ from backend.core.handler import (
     relationaldb_handler,
     vectordb_handler,
 )
-from backend.functional_blocks.agents import SearchInsightTool
+from backend.functional_blocks.workflows.singleagent.react.tools import SearchInsightTool
 from backend.functional_blocks.chatbot import DZCompliEazeChatBot
 from backend.functional_blocks.rag_handler import DZRAGHandler
 from backend.non_functional_block.audit.llm_audit_manager import DZLLMAuditManager
