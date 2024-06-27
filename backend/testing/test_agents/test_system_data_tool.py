@@ -10,7 +10,7 @@ from datetime import date
 
 from dynaconf import Dynaconf
 
-from backend.functional_blocks.workflows.singleagent.react.tools import SystemDateTool
+from backend.functional_blocks.agents import SystemDateTool
 
 
 @pytest.fixture()
