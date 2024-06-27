@@ -463,6 +463,7 @@ const ChatUI = () => {
   const transformApiResponse = (apiResponse) => {
     return apiResponse.map((item, index) => ({
       serialNumber: index + 1,
+
       circularNumber: item.meta.table_circular_number || item.meta.subject || "NA",
       date: item.meta.date,
       subject: item.meta.subject,
