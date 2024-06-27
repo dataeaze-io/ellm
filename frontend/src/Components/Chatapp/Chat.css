@@ -2261,7 +2261,21 @@ td {
   flex-wrap: wrap;
   overflow-wrap: anywhere !important;
   line-height: 1;
+  max-height: 140px !important;
   font-size: 13px;
+}
+.Recipients{
+  max-height: 140px !important;
+}
+.Sender{
+  max-height: 140px !important;
+}
+.Title{
+  max-height: 140px !important;
+}
+.customRowStyle {
+  max-height: 140px !important; 
+  min-height: 52px; 
 }
 
 .message-container {
@@ -2305,18 +2319,10 @@ td {
 }
 
 
-.form-action {
-  flex: 1;
-  margin-right: 10px;
-  width:80%;
-  height: auto;
-}
-
+.form-action,
 .form-comment {
-  flex: 1;
-  margin-right: 10px; 
-  width:80%;
-  height: auto;
+  width: 100%; 
+  margin-bottom: 10px;
 }
 
 label {
@@ -2345,7 +2351,7 @@ textarea:focus {
 
 
 .form-submit-button {
-  margin: 20px auto; /* Center the button horizontally */
+  margin: -10px auto; /* Center the button horizontally */
   background-color:#4fc2c9;
   color: #fff;
   padding: 10px 20px;
