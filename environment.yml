@@ -8,6 +8,7 @@ dependencies:
   - nodejs
   - postgresql
   - python=3.11.5
+  - pip
   - numpy      
   - accelerate
   - faiss-cpu
@@ -61,6 +62,7 @@ dependencies:
     - google-cloud-aiplatform 
     - pypdf
     - beautifulsoup4
+    - langgraph 
 
 
 prefix: /home/atharvainamdar/mambaforge/envs/bot
