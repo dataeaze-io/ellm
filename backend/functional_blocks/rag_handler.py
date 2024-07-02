@@ -94,6 +94,8 @@ class DZRAGHandler:
 
                 final_context = remaining_documents + final_texts
                 print(len(final_context), "\n", flush=True)
+            if total_tokens == 0:
+                final_context = sorted_texts
             else:
                 final_context = sorted_texts
             try:
