@@ -33,6 +33,7 @@ RBI_PDFS_PATH = "../../bankereaze_data/rbi_pdfs"
 SEBI_ALL_PDFS = "../../bankereaze_data/sebi_circulars/pdf"
 SEBI_GRAPH_METADATA_CSV_PATH = "../../bankereaze_data/metadata/sebi_metadata/sebi_metadata_v2.csv"
 TMP_SAVE_PATH = "../../bankereaze_data/tmp"
+DATASET_PATH = "../../bankereaze_data/rbi_text_embedding_complete_dataset_master_card"
 
 [AGENT]
 ENABLED = "True"

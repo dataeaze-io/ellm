@@ -100,21 +100,30 @@ class Action(DZCommand):
             circular_number = circular_number.replace(" ","").strip()
             metadatas = []
             if context_date is not None:
-
-                context_date = self.convert_date_format(context_date).replace("-",".")
-
-                metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}' AND d.meta->>'date' = '{context_date}';""")
-            
-            if len(metadatas) < 1:
+                metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}' AND d.meta->>'date' = '{context_date.replace('-','.')}';""")
+                if len(metadatas) < 1:
+                    try:
+                        context_date = self.convert_date_format(context_date)
+                    except Exception:
+                            return jsonify(
+                            {
+                                "content_type": "DzTextUiComponent",
+                                "content": {
+                                    "asstresponse": "Only pass a date with the circular number, do not pass anything else.",
+                                },
+                            },
+                        )
+                    metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}' AND d.meta->>'date' = '{context_date}';""")
+            else:
                 metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}';""")
             
             if len(metadatas) < 1:
                 metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_subject' = '{circular_number}';""")
-            print(metadatas, flush= True)
+            # print(metadatas, flush= True)
             # filtered_data = metadata_df[metadata_df["norm_number"] == circular_number]
             # print(6, flush=True)
             # print(metadatas, flush= True)
-            rbi_doc_type = metadatas[0]["meta"]["rbi_document_type"]
+            rbi_doc_type = metadatas[0]["meta"].get('rbi_document_type','')
             if rbi_doc_type == 'circulars':
                 document_id = metadatas[0]["meta"]["id"]
                 table_cir_number = metadatas[0]["meta"]["table_circular_number"]
@@ -156,7 +165,7 @@ class Action(DZCommand):
                     new_deadline = "No New Deadline mentioned"
 
                 return self.response_jsonify(((action_required,previous_deadline,new_deadline, summary, table_cir_number), subject, pdf_path))
-            elif rbi_doc_type == 'master_circular' or rbi_doc_type == 'master_direction':
+            else:
                 latest_version = metadatas[0]["meta"].get("latest_version", None)
                 if latest_version:
                     metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'id' = '{latest_version}';""")
@@ -166,13 +175,13 @@ class Action(DZCommand):
                 pdf_path = f"https://complieaze.ai/pdf/{document_id!s}"
 
                 return self.response_jsonify((checklist, title, pdf_path))
-            else:
-                return jsonify(
-                    {
-                        "content_type": "DzTextUiComponent",
-                        "content":{"asstresponse": "No action items found"},
-                        },
-                        )
+            # else:
+            #     return jsonify(
+            #         {
+            #             "content_type": "DzTextUiComponent",
+            #             "content":{"asstresponse": "No action items found"},
+            #             },
+            #             )
 
         except KeyError:
             return jsonify(
