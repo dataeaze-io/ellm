@@ -33,6 +33,7 @@ PDF_PATH = "../../bankereaze_data/pdf"
 TMP_SAVE_PATH = "../../bankereaze_data/tmp"
 RBI_PDFS_PATH = "../../bankereaze_data/rbi_pdfs"
 GRAPH_PDF_PATH = "../../bankereaze_data/rbi_pdf_knowledge_graph"
+DATASET_PATH = "../../bankereaze_data/rbi_text_embedding_complete_dataset_master_card"
 
 [AGENT]
 ENABLED = "True"
