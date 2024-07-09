@@ -24,7 +24,7 @@ class MasterDocumentParser():
         self.graph_db = graph_db
         self.string_match_prompt = """
         Extract the headers for all the MAIN sections that are present in the body of the provided text.
-        For each of the headers get a short chunk of text, that is unique from under it, that is not the header itself, that can be used for string matching in the original text. 
+        For each of the headers get a short chunk of text that is unique from under the headers section, that is not the header itself, that can be used for string matching in the original text. 
         Return your response in the prescribed json format.
         Wrap the json in ```.
         JsonFormat:
@@ -208,7 +208,9 @@ class MasterDocumentParser():
         result_items = list(result.items())
         latest_index = 0 
         for i in range(len(result_items)):
-            index_string = result_items[i][1].lower().rstrip('.').replace('"',"'")
+            index_string = result_items[i][1]
+            # Replace matched characters with an empty string
+            index_string = re.sub(r'[^\x00-\x7F]+', '', index_string).lower().rstrip('.').replace('"',"").replace("'","")
             index = text_result.find(index_string)
             count =0
             while index == -1:
@@ -333,21 +335,23 @@ class MasterDocumentParser():
         all_texts = self.process_pdf_in_chunks(file_path)
         all_sections = []
         for all_text in all_texts:
-            result = self.extract_string_match(all_text)
             all_text = re.sub(r'\b[a-zA-Z]+\d+\b', '', all_text)
             all_text = re.sub(r'[\n\s]+', ' ', all_text).lower()
-            all_text = all_text.replace("‘","'").replace("’","'").replace("“","'").replace("”","'")
+            # Replace matched characters with an empty string
+            all_text = re.sub(r'[^\x00-\x7F]+', '', all_text)
+            all_text = all_text.replace("‘","'").replace("’","'").replace("“","'").replace("”","'").replace('"',"").replace("'","")
+            result = self.extract_string_match(all_text)
             # print(all_text)
             result_items = self.verify_string_match(all_text, result)
             previous_index = 0
             for i in tqdm(range(len(result_items))):
                 start = result_items[i][1]
                 # print(start)
-                start = start.lower().rstrip('.').replace('"',"'")
+                start = re.sub(r'[^\x00-\x7F]+', '', start).lower().rstrip('.').replace('"',"").replace("'","")
                 try:
                     end = result_items[i+1][1]
                     # print(end)
-                    end = end.lower().rstrip('.').replace('"',"'")
+                    end = re.sub(r'[^\x00-\x7F]+', '', end).lower().rstrip('.').replace('"',"").replace("'","")
                 except:
                     end = None
                 # print(text_de[23000:])
@@ -362,11 +366,12 @@ class MasterDocumentParser():
                     for j in tqdm(range(len(result_items2))):
                         start2 = result_items2[j][1]
                         # print(start2)
-                        start2 = start2.lower().rstrip('.').replace('"',"'")
+                        start2 = re.sub(r'[^\x00-\x7F]+', '', start2).lower().rstrip('.').replace('"',"").replace("'","")
                         try:
                             end2 = result_items2[j+1][1]
                             # print(end2)
-                            end2 = end2.lower().rstrip('.').replace('"',"'")
+                            end2 = re.sub(r'[^\x00-\x7F]+', '', end2).lower().rstrip('.').replace('"',"").replace("'","")
+                            # end2 = end2.lower().rstrip('.').replace('"',"'")
                         except:
                             end2 = None
                         # print(text_de[23000:])
