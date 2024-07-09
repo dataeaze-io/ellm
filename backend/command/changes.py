@@ -54,9 +54,13 @@ class Changes(DZCommand):
     # Parse the date string into a datetime object
         if date_str is None:
             return None
-        date_obj = datetime.strptime(date_str, "%d-%m-%Y")
+        try:
+            date_obj = datetime.strptime(date_str, "%d-%m-%Y")
         # Format the datetime object into the desired format
-        return date_obj.strftime("%d-%-m-%Y")
+            return date_obj.strftime("%d-%-m-%Y")
+        except Exception:
+            return date_str
+        
 
     def run(self: "Changes", context_document: Optional[str] = None, context_date: Optional[str] = None, **kwargs: Mapping):
         """Execute the command to retrieve changes made to circular documents.
