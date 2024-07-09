@@ -348,6 +348,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 embedding_model=self.embedding_model,
                 meter=self.meter,
                 text_db=self.text_db,
+                graph_db=self.graph_db,
             )
 
         elif self.cfg["AGENT"]["ENABLED"].lower() == "true":

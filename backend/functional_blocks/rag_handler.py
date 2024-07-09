@@ -95,7 +95,7 @@ class DZRAGHandler:
                 final_context = remaining_documents + final_texts
                 print(len(final_context), "\n", flush=True)
             else:
-                final_context = sorted_texts
+                final_context = texts
             try:
                 final_context.sort(key=lambda doc: self.parse_date(doc.metadata['date']))
             except Exception:
