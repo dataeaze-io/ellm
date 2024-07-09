@@ -191,7 +191,10 @@ class RbiDataLoader(DzDataLoader):
     def ingest_audit_table(self, section_list, metadata: Dict[str, str]):
         try:
             json_obj = {}
-            correct_circ_num = metadata["subject"]
+            try:
+                correct_circ_num = metadata["circular_number"]
+            except Exception:
+                correct_circ_num = metadata["subject"]
             json_obj["table_circular_number"] = correct_circ_num
             norm_number = correct_circ_num.replace(" ", "")
             
@@ -489,97 +492,6 @@ class RbiDataLoader(DzDataLoader):
     #             print(e)
     #             return f"Exception {e}"
     #     return all_queries_string
-        
-    def generate_cypher(self, full_text, metadata):
-
-        c = 1
-        all_queries = []
-        links_list = self.match_canonical_name(metadata)
-        prompt_template = self.kgraph_prompt
-        current_circular = metadata["subject"].replace('"', "").replace("'","")
-        print(current_circular, "Table circular number ")
-        curr_date = metadata["date"].replace(".", "-")
-        norm_curr_circ = current_circular.replace(" ", "")
-        cur_doc_id = metadata.get('id',' ')
-        orignial_circular_query = f'MERGE (c{c}:CIRCULAR {{name: "{current_circular}", normalized_name: "{norm_curr_circ}", date: "{curr_date}", document_id: "{cur_doc_id}"}})'
-        all_queries.append(orignial_circular_query)
-        for section in section_text_list:
-            full_text = section['text']
-            json_data = self.generate_json(full_text, prompt_template)
-            # print(type(json_data), flush=True)
-            # print(json_data, flush=True)
-            try:
-                json_data = json.loads(json_data)
-                for refer_doc in json_data["referredDocuments"]:
-                    c += 1
-                    ref_circ = refer_doc["document_identifier"]
-                    # print(ref_circ, "claude ref")
-                    for entry in links_list:
-                        if ref_circ in entry['text']:
-                            ref_circ = entry['og_name']
-                    # print(ref_circ, "final ref")
-                    norm_ref_cir = ref_circ.replace(" ", "")
-                    ref_date = refer_doc["date"].replace(".", "-")
-                    ref_date_search = self.convert_date_format(ref_date).replace("-", ".")
-                    refer_upper_case = (
-                        refer_doc["document_type"]
-                        .upper()
-                        .replace(" ", "")
-                        .replace(".", "")
-                        .replace('"', "")
-                        .replace("'", "")
-                    )
-                    ref_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'norm_name'='{norm_ref_cir}' and d.meta->>'date'='{ref_date_search};")
-                    if len(ref_metdatata) < 1:
-                        ref_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'subject'='{ref_circ}';")
-                    if len(ref_metdatata) > 1:
-                        ref_doc_id = ref_metdatata[0]['meta'].get('id','')
-                    else:
-                        ref_doc_id = None
-                    if ref_doc_id:
-                        refer_circular_query = f'MERGE (c{c}:{refer_upper_case} {{name: "{ref_circ}", normalized_name: "{norm_ref_cir}", date: "{ref_date}", document_id:"{ref_doc_id}"}})'
-                    else:
-                        refer_circular_query = f'MERGE (c{c}:{refer_upper_case} {{name: "{ref_circ}", normalized_name: "{norm_ref_cir}", date: "{ref_date}"}})'
-                    ref_explanation = refer_doc["explanation"].replace('"', "")
-                    refer_rela_query = f'MERGE (c1)-[:refers_to {{explanation: "{ref_explanation}"}}]->(c{c})'
-                    all_queries.extend([refer_circular_query, refer_rela_query])
-
-                for change_doc in json_data["changedDocuments"]:
-                    c += 1
-                    change_cir = change_doc["document_identifier"]
-                    for entry in links_list:
-                        if change_cir in entry['text']:
-                            change_cir = entry['og_name']
-                    norm_change_cir = change_cir.replace(" ", "")
-                    change_date = change_doc["date"].replace(".", "-")
-                    change_date_search = self.convert_date_format(change_date).replace("-", ".")
-                    change_upper_case = (
-                        change_doc["document_type"]
-                        .upper()
-                        .replace(" ", "")
-                        .replace(".", "")
-                        .replace('"', "")
-                        .replace("'", "")
-                    )
-                    change_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'norm_name'='{norm_change_cir}' and d.meta->>'date'='{change_date_search};")
-                    if len(change_metdatata) < 1:
-                        change_metdatata = self.text_db.execute_query(f"SELECT d.meta from docmeta d where d.meta->>'subject'='{change_cir}';")
-                    if len(change_metdatata) > 1:
-                        change_doc_id = change_metdatata[0]['meta'].get('id','')
-                    else:
-                        change_doc_id = None
-                    if change_doc_id:
-                        change_circular_query = f'MERGE (c{c}:{change_upper_case} {{name: "{change_cir}", normalized_name: "{norm_change_cir}", date: "{change_date}", document_id:"{change_doc_id}"}})'
-                    else:
-                        change_circular_query = f'MERGE (c{c}:{change_upper_case} {{name: "{change_cir}", normalized_name: "{norm_change_cir}", date: "{change_date}"}})'
-                    change_rela_query = f"MERGE (c1)-[:makes_changes_to]->(c{c})"
-                    all_queries.extend([change_circular_query, change_rela_query])
-                all_queries_string = "\n".join(all_queries)
-                self.execute_cypher_queries(all_queries_string)
-            except Exception as e:
-                print(e)
-                return f"Exception {e}"
-        return all_queries_string
         
     def generate_cypher(self, full_text, metadata):
         c = 1

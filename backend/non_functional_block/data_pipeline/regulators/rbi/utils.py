@@ -70,7 +70,7 @@ def get_checklist_prompt():
             ]
         }}
         Text:
-        {text}
+        {context}
         Wrap the JSON response in ```
         """
     )
