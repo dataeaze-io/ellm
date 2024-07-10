@@ -29,9 +29,12 @@ class Action(DZCommand):
     # Parse the date string into a datetime object
         if date_str is None:
             return None
-        date_obj = datetime.strptime(date_str, "%d-%m-%Y")
-        # Format the datetime object into the desired format
-        return date_obj.strftime("%d-%-m-%Y")
+        try:
+            date_obj = datetime.strptime(date_str, "%d-%m-%Y")
+            # Format the datetime object into the desired format
+            return date_obj.strftime("%d-%-m-%Y")
+        except Exception:
+            return date_str
 
     def run(self: "Action", context_document: Optional[str] = None, context_date: Optional[str] = None, **kwargs:Mapping) -> jsonify:
         """Execute the action command.
@@ -57,7 +60,9 @@ class Action(DZCommand):
         try:
             session = kwargs["session"]
             # metadata_df = kwargs["metadata_df"]
-            text_db = kwargs["text_db"]
+            self.text_db = kwargs["text_db"]
+            # print("actions...",circular_number,context_date,flush=True)
+            
 
             user_input = kwargs.get("user_input", None)
             # print(user_input, flush=True)
@@ -91,10 +96,10 @@ class Action(DZCommand):
             # print('yyyyyyyyyyy', kwargs['user_input'], flush=True)
             # print('uuuuuuuuuuu', circular_number, flush=True)
             # print(5, flush=True)
-
+            print("date:",context_date,flush=True)
             circular_number = circular_number.replace(" ","").strip()
             if context_date is not None:
-                metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}' AND d.meta->>'date' = '{context_date.replace('-','.')}';""")
+                metadatas =  self.text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}' AND d.meta->>'date' = '{context_date}';""")
                 if len(metadatas) < 1:
                     try:
                         context_date = self.convert_date_format(context_date)
@@ -107,18 +112,21 @@ class Action(DZCommand):
                                 },
                             },
                         )
-                    metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}' AND d.meta->>'date' = '{context_date}';""")
+                    metadatas =  self.text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}' AND d.meta->>'date' = '{context_date}';""")
             else:
-                metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}';""")
+                metadatas =  self.text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}';""")
             
             if len(metadatas) < 1:
-                metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_subject' = '{circular_number}';""")
-            # print(metadatas, flush= True)
+                metadatas =  self.text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_subject' = '{circular_number}';""")
+            print(metadatas, flush= True)
+            print('circular_num:',circular_number,context_date,flush=True)
             # filtered_data = metadata_df[metadata_df["norm_number"] == circular_number]
             # print(6, flush=True)
             # print(metadatas, flush= True)
-            rbi_doc_type = metadatas[0]["meta"].get('rbi_document_type','')
-            if rbi_doc_type == 'circulars':
+        
+            rbi_doc_type = metadatas[0]["meta"]["regulator_document_type"]
+            if rbi_doc_type.lower() == 'circulars':
+                print('yes_circular',flush=True)
                 document_id = metadatas[0]["meta"]["id"]
                 table_cir_number = metadatas[0]["meta"]["table_circular_number"]
                 summary = metadatas[0]["meta"]["summary"]
@@ -139,6 +147,7 @@ class Action(DZCommand):
                 previous_deadline = metadatas[0]["meta"]["PreviousDeadline"]
                 new_deadline = metadatas[0]["meta"]["NewDeadline"]
                 pdf_path = f"https://complieaze.ai/pdf/{document_id!s}"
+                print('pdf_path',pdf_path,flush=True)
                 # action_required = filtered_data["ActionRequired"].values[0]
                 # # print(7, flush=True)
                 # previous_deadline = filtered_data["PreviousDeadline"].values[0]
@@ -162,7 +171,7 @@ class Action(DZCommand):
             else:
                 latest_version = metadatas[0]["meta"].get("latest_version", None)
                 if latest_version:
-                    metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'id' = '{latest_version}';""")
+                    metadatas =  self.text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'id' = '{latest_version}';""")
                 checklist = metadatas[0]['meta']['auditor_checklist']
                 document_id = metadatas[0]["meta"]["id"]
                 title = metadatas[0]["meta"]["subject"]

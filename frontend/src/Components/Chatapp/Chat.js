@@ -18,6 +18,9 @@ import { DataGrid, GridToolbarExport } from "@mui/x-data-grid";
 import Modal from './Modal';
 import axios from 'axios';
 import { Document, Page } from 'react-pdf';
+import { Select, MenuItem, FormControl, InputLabel, OutlinedInput, Checkbox, ListItemText, Chip,Button,IconButton } from '@mui/material';
+import CloseIcon from '@mui/icons-material/Close';
+
 // import { DzGraphUiComponent, DzActionUiComponent, DzReferencesUiComponent } from './component';
 const ChatUI = () => {
   // const fs = require('fs');
@@ -43,6 +46,7 @@ const ChatUI = () => {
   const [inputText, setInputText] = useState(`${circularNumber}`);
   const [isLoading, setLoading] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isFormLoading, setFormLoading] = useState(false);
   const [activeChatIndex, setActiveChatIndex] = useState(null);
   const chatContainerRef = useRef(null);
   const [isLogoutVisible, setIsLogoutVisible] = useState(false);
@@ -203,6 +207,10 @@ const ChatUI = () => {
     </div>
   </div>
   );
+
+  const [showRegulatorForm, setShowRegulatorForm] = useState(false);
+  const [topicsByRegulator, setTopicsByRegulator] = useState({});
+
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const toggleSidebar = () => {
     console.log("Toggling sidebar");
@@ -219,6 +227,104 @@ const ChatUI = () => {
   useEffect(() => {
     fetchData();
   }, []);
+
+  const [selectedRegulator, setSelectedRegulator] = useState([]);
+  const [topicsData, setTopicsData] = useState({});
+
+  const [availableTopics, setAvailableTopics] = useState([]);
+  const [selectedTopics, setSelectedTopics] = useState([]);
+  useEffect(() => {
+    if (selectedRegulator) {
+      setAvailableTopics(topicsByRegulator[selectedRegulator]);
+      setSelectedTopics([]);
+    }
+  }, [selectedRegulator]);
+
+  useEffect(() => {
+    async function fetchTopics() {
+      try {
+        const response = await axios.get('/get_topics');
+        setTopicsData(response.data);
+      } catch (error) {
+        console.error('Error fetching topics data:', error);
+      }
+    }
+    fetchTopics();
+  }, []);
+
+  const regulators = ['RBI', 'SEBI'];
+
+  const handleRegulatorChange = (event) => {
+    const { value } = event.target;
+    setSelectedRegulator(typeof value === 'string' ? value.split(',') : value);
+  };
+  const fetchTopics = async () => {
+    try {
+      const response = await axios.post('/get_topic', { regulators: selectedRegulator });
+      console.log('Topics Response:', response.data);
+    } catch (error) {
+      console.error('Error fetching topics data:', error);
+    }
+  };
+
+  const fetchRegulator = async () => {
+    try {
+      const response = await axios.get('/get_regulator');
+      const data = response.data;
+      setRegulator(data.regulator);
+      setMetadata(data.metadata);
+    } catch (error) {
+      console.error('Error fetching regulator:', error);
+    }
+  };
+
+const handleSubmit = async () => {
+    setFormLoading(true);
+    try {
+      await fetchTopics();
+      await fetchRegulator();
+    } catch (error) {
+      console.error('Error during form submission:', error);
+    } finally {
+      setFormLoading(false);
+      setShowRegulatorForm(false);
+    }
+  };
+
+  const handleCloseForm = () => {
+    setShowRegulatorForm(false);
+  };
+
+  const handleTopicChange = (event) => {
+    const { value } = event.target;
+    const updatedTopics = typeof value === 'string' ? value.split(',') : value;
+    setSelectedTopics(updatedTopics);
+    setTopicsByRegulator(prevState => ({
+      ...prevState,
+      [selectedRegulator]: updatedTopics,
+    }));
+  };
+
+  const renderSelectedValue = (selected) => {
+    if (selected.length > 2) {
+      return (
+        <div className="selected-topics">
+          {selected.slice(0, 2).map((value) => (
+            <Chip key={value} label={value} style={{ margin: 2 }} />
+          ))}
+          <span>...</span>
+          {/* <div className="all-selected-topics">
+            {selected.map((value) => (
+              <Chip key={value} label={value} style={{ margin: 2 }} />
+            ))}
+          </div> */}
+        </div>
+      );
+    }
+    return selected.map((value) => (
+      <Chip key={value} label={value} style={{ margin: 2 }} />
+    ));
+  };
 
   const fetchData = () => {
     fetch('https://complieaze.ai/chat')
@@ -3187,6 +3293,10 @@ const ChatUI = () => {
             console.error('Failed to generate token:', error);
           });
         break;
+        case 'Multiple Regulator':
+          setIsUserProfileDropdownOpen(false);
+          setShowRegulatorForm(true);
+          break;
       case 'Prompt':
         console.log('Prompt mode clicked');
         setIsDarkMode(true)
@@ -3328,24 +3438,59 @@ const ChatUI = () => {
   const [masterDirectionCount, setMasterDirectionCount] = useState(0);
   const [latestCircular, setLatestCircular] = useState('');
   const [latestCircularDate, setLatestCircularDate] = useState('');
-
+  const [metadata, setMetadata] = useState({});
+  
   useEffect(() => {
     async function fetchRegulator() {
       try {
         const response = await axios.get('/get_regulator');
         const data = response.data;
         setRegulator(data.regulator);
-        setCircularCount(data.metadata['Circulars']['count']);
-        setMasterCircularCount(data.metadata['Master Circulars']['count']);
-        setMasterDirectionCount(data.metadata['Master Directions']['count']);
-        setLatestCircular(data.metadata['Latest Circular']);
-        setLatestCircularDate(data.metadata['Latest Circular Date']);
+        setMetadata(data.metadata);
       } catch (error) {
         console.error('Error fetching regulator:', error);
       }
     }
     fetchRegulator();
   }, []);
+  
+  const renderMetadataRows = () => {
+    const keys = Object.keys(metadata);
+    const rows = [];
+    let i = 0;
+    const firstRowItems = keys.slice(0, 2).map((key) => (
+      <div key={key} className="metadata-pair">
+        <span className="key">{key.replace(/_/g, ' ')}:</span>
+        <span className="value">
+          {typeof metadata[key] === 'object' ? metadata[key].count : metadata[key]}
+        </span>
+      </div>
+    ));
+    rows.push(
+      <div key="first-row" className="row">
+        <div className="metadata-pair">
+          <span className="key">Regulator:</span>
+          <span className="value">{regulator}</span>
+        </div>
+        {firstRowItems}
+      </div>
+    );
+    i = 2; 
+
+    for (; i < keys.length; i += 3) {
+      const rowItems = keys.slice(i, i + 3).map((key) => (
+        <div key={key} className="metadata-pair">
+          <span className="key">{key.replace(/_/g, ' ')}:</span>
+          <span className="value">
+            {typeof metadata[key] === 'object' ? metadata[key].count : metadata[key]}
+          </span>
+        </div>
+      ));
+      rows.push(<div key={i} className="row">{rowItems}</div>);
+    }
+    return rows;
+  };
+
 
 
   return (
@@ -3503,12 +3648,48 @@ const ChatUI = () => {
               {/* <div onClick={() => handleUserOptionClick('Profile')}>Profile</div> */}
               <div onClick={() => handleUserOptionClick('Logout')}>Logout</div>
               <div onClick={() => handleUserOptionClick('Generate Token')}>Generate Token</div>
+              <div onClick={() => handleUserOptionClick('Multiple Regulator')}>Multiple Regulator</div>
               <div onClick={() => toggleDarkMode('prompt')}>Prompt</div>
               <div onClick={() => toggleDarkMode('browse')}>Browse</div>
               {/* <div onClick={() => handleUserOptionClick('Sidebar Toggle')}>Sidebar Toggle</div> */}
             </div>
           )}
+    {showRegulatorForm && (
+        <div className="form-containerrr">
+          <IconButton className="close-button" onClick={handleCloseForm}>
+            <CloseIcon />
+          </IconButton>
+          <div className="form-group">
+            <span className="key">Regulator:</span>
+            <FormControl variant="outlined" size="small" style={{ minWidth: 160, border: 'none' }}>
+              <InputLabel>Regulator</InputLabel>
+              <Select
+                multiple
+                value={selectedRegulator}
+                onChange={handleRegulatorChange}
+                input={<OutlinedInput label="Regulator" style={{ border: 'none' }} />}
+                renderValue={(selected) => selected.join(', ')}
+              >
+                {regulators.map((regulator) => (
+                  <MenuItem key={regulator} value={regulator}>
+                    <Checkbox checked={selectedRegulator.indexOf(regulator) > -1} />
+                    <ListItemText primary={regulator} />
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          </div>
+          <Button className="submit-button" variant="contained" color="primary" onClick={handleSubmit}>
+            Submit
+          </Button>
+          {isFormLoading && (
+            <div className="form-loader-container">
+              <div className="formloader"></div>
+            </div>
+          )}
         </div>
+      )}
+      </div>
         <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} data={modalData} />
         {/* <div className={`chat-content ${isSidebarOpen ? 'sidebar-open' : 'sidebar-closed'}`}> */}
         <div className={`chat-content ${isDarkMode ? 'dark-mode' : 'light-mode'} ${isSidebarOpen ? 'sidebar-open' : 'sidebar-closed'} ${isSavingChat ? 'saving' : ''}`}>
@@ -3530,7 +3711,7 @@ const ChatUI = () => {
               {/* <div className="header-text">
           <div className="ask-question-text">{regulator}</div>
         </div> */}
-
+{/* 
               <div className="header-text">
                 <div className="row-one">
                   <div className="regulator-pair">
@@ -3566,7 +3747,10 @@ const ChatUI = () => {
                     <span className="value">{qaContext}</span>
                   </div>
                 </div>
-              </div>
+              </div> */}
+<div className="header-text">
+      {renderMetadataRows()}
+    </div>
               <hr className="divider" />
               <div className="chat-messages" ref={chatContainerRef}>
                 <div className={`chat-placeholder ${chatPlaceholder ? 'visible' : ''}`}>
