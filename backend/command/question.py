@@ -61,7 +61,7 @@ class Question(DZCommand):
             rag = kwargs["rag"]
             cfg = kwargs["cfg"]
             meter = kwargs["meter"]
-            text_db = kwargs["text_db"]
+            self.text_db = kwargs["text_db"]
             # if kwargs["user_input"][0] == "search" and not question:
             if kwargs["user_input"].lower() == "/question":
                 if "chunks" in session:
@@ -98,7 +98,7 @@ class Question(DZCommand):
             meter(question, response, username)
             session["history"] = [(question, response)]
 
-            citation = self.get_citation(docs, cfg=cfg, text_db=text_db)
+            citation = self.get_citation(docs, cfg=cfg, text_db=self.text_db)
             # print(session["history"], flush=True)
             return self.response_jsonify(
                 [
@@ -180,7 +180,7 @@ class Question(DZCommand):
             tuple: A tuple containing context, distance, PDF URL, page numbers, and document names.
 
         """
-        pdf_folder_path = cfg["DATA"]["RBI_PDFS_PATH"]
+        pdf_folder_path = cfg["DATA"]["PDFS_PATH"]
         try:
             chunk_ids_with_hyphens = [i for i in docs if i.count('-') > 1]
             chunk_ids_without_hyphens = [i for i in docs if i.count('-') < 1]
@@ -194,16 +194,16 @@ class Question(DZCommand):
 
             # Process chunk IDs with more than one hyphen
             if chunk_ids_with_hyphens:
-                page_ids_with_hyphens = [text_db.get_parent(id=i)["parent_id"] for i in chunk_ids_with_hyphens]
-                doc_ids_with_hyphens = [text_db.get_parent(i)["parent_id"] for i in page_ids_with_hyphens]
+                page_ids_with_hyphens = [self.text_db.get_parent(id=i)["parent_id"] for i in chunk_ids_with_hyphens]
+                doc_ids_with_hyphens = [self.text_db.get_parent(i)["parent_id"] for i in page_ids_with_hyphens]
                 pdf_paths_with_hyphens = [
                     os.path.join(pdf_folder_path, str(i) + ".pdf") for i in doc_ids_with_hyphens
                 ]
                 # chunk_meta_with_hyphens = [text_db.get_metadata(i) for i in chunk_ids_with_hyphens]
-                page_meta_with_hyphens = [text_db.get_metadata(i) for i in page_ids_with_hyphens]
+                page_meta_with_hyphens = [self.text_db.get_metadata(i) for i in page_ids_with_hyphens]
 
                 try:
-                    doc_meta_with_hyphens = [text_db.get_metadata(i) for i in doc_ids_with_hyphens]
+                    doc_meta_with_hyphens = [self.text_db.get_metadata(i) for i in doc_ids_with_hyphens]
                 except Exception:
                     doc_meta_with_hyphens = []
 
@@ -276,7 +276,7 @@ class Question(DZCommand):
                 # chunk_meta_without_hyphens = [text_db.get_metadata(i) for i in chunk_ids_without_hyphens]
                 
                 try:
-                    doc_meta_without_hyphens = [text_db.get_metadata(i) for i in chunk_ids_without_hyphens]
+                    doc_meta_without_hyphens = [self.text_db.get_metadata(i) for i in chunk_ids_without_hyphens]
                 except Exception:
                     doc_meta_without_hyphens = []
 
@@ -297,14 +297,14 @@ class Question(DZCommand):
                 combined_doc_ids.extend(chunk_ids_without_hyphens)
             
             if chunk_ids_with_one_hyphen:
-                doc_ids_with_one_hyphen = [text_db.get_parent(i)["parent_id"] for i in chunk_ids_with_one_hyphen]
+                doc_ids_with_one_hyphen = [self.text_db.get_parent(i)["parent_id"] for i in chunk_ids_with_one_hyphen]
                 pdf_paths_with_one_hyphen = [
                     os.path.join(pdf_folder_path, str(i) + ".pdf") for i in doc_ids_with_one_hyphen
                 ]
-                chunk_meta_with_one_hyphen = [text_db.get_metadata(i) for i in chunk_ids_with_one_hyphen]
+                chunk_meta_with_one_hyphen = [self.text_db.get_metadata(i) for i in chunk_ids_with_one_hyphen]
 
                 try:
-                    doc_meta_with_one_hyphen = [text_db.get_metadata(i) for i in doc_ids_with_one_hyphen]
+                    doc_meta_with_one_hyphen = [self.text_db.get_metadata(i) for i in doc_ids_with_one_hyphen]
                 except Exception:
                     doc_meta_with_one_hyphen = []
                 page_nums_with_one_hyphen = [i["meta"].get("page", "") for i in chunk_meta_with_one_hyphen]

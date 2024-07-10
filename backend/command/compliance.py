@@ -54,10 +54,37 @@ class Compliance(DZCommand):
 
         """
         try:
+            self.text_db = kwargs["text_db"]
+            session = kwargs['session']
+            
+            if session is None:
+                regulator_list = ['rbi']
+                regulators = "', '".join(regulator_list)
+            else:
+                if "topics" not in session:
+                    session["topics"] = None
+                    regulator_list = ['rbi']
+                    regulators = "', '".join(regulator_list)
+                else:      
+                    regulator_list = session['topics']
+                    # print('session_changes:',session_dict,flush=True)
+                    # regulator_list = helper.generate_regulator_list(session_dict=session_dict)
+                    if regulator_list is None or len(regulator_list) == 0 :
+                        regulator_list = ['rbi']
+                        regulators = "', '".join(regulator_list)
+                    else:
+                        # regulator = regulator_list[0].upper()
+                        if len(regulator_list) > 1:
+                            regulator_list = [ i.lower() for i in regulator_list]
+                            regulators = "', '".join(regulator_list)
+                        else:
+                            # regulator_list = ['rbi']
+                            regulator_list = [ i.lower() for i in regulator_list]
+                            regulators = "', '".join(regulator_list)
             # metadata_df = kwargs["metadata_df"]
-            text_db = kwargs["text_db"]
-            metadatas =  text_db.execute_query("""SELECT d.meta FROM docmeta d WHERE d.meta->>'table_circular_number' IS NOT NULL;""")
-            dates = [i["meta"]["date"].replace(".","-") for i in metadatas]
+            
+            metadatas =  self.text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'table_circular_number' IS NOT NULL and regulator IN ('{regulators}');""")
+            dates = [i["meta"]["date"] for i in metadatas]
             circular_nums = [i["meta"]["table_circular_number"] for i in metadatas]
             circular_titles = [i["meta"]["subject"] for i in metadatas]
             status = [i["meta"].get('status',' ') for i in metadatas]

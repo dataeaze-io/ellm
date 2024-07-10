@@ -29,16 +29,19 @@ class Circular(DZCommand):
     # Parse the date string into a datetime object
         if date_str is None:
             return None
-        date_obj = datetime.strptime(date_str, "%d-%m-%Y")
-        # Format the datetime object into the desired format
-        return date_obj.strftime("%d-%-m-%Y")
+        try:
+            date_obj = datetime.strptime(date_str, "%d-%m-%Y")
+            # Format the datetime object into the desired format
+            return date_obj.strftime("%d-%-m-%Y")
+        except Exception:
+            return date_str
 
     def run(self: "Circular", context_document: Optional[str] = None, context_date: Optional[str] = None,
             **kwargs: Mapping) -> jsonify:
         try:
             # kwargs["cfg"]
             # pdf_folder_path = cfg["DATA"]["RBI_PDFS_PATH"]
-            text_db = kwargs["text_db"]
+            self.text_db = kwargs["text_db"]
             self.session = kwargs["session"]
             # self.vector_db = kwargs['vector_db']
             self.embedding_model = kwargs["embedding_model"]
@@ -51,7 +54,7 @@ class Circular(DZCommand):
 
             context_document = context_document.replace(" ","").strip()
             if context_date is not None:
-                metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{context_document}' AND d.meta->>'date' = '{context_date.replace('-','.')}';""")
+                metadatas =  self.text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{context_document}' AND d.meta->>'date' = '{context_date}';""")
                 if len(metadatas) < 1:
                     try:
                         context_date = self.convert_date_format(context_date)
@@ -64,16 +67,14 @@ class Circular(DZCommand):
                                 },
                             },
                         )
-                    metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{context_document}' AND d.meta->>'date' = '{context_date}';""")
+                    metadatas =  self.text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{context_document}' AND d.meta->>'date' = '{context_date}';""")
             else:
-                metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{context_document}';""")
+                metadatas =  self.text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{context_document}';""")
             
             if len(metadatas) < 1:
-                metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_subject' = '{context_document}';""")
-            # print(metadatas, flush=True)
+                metadatas =  self.text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_subject' = '{context_document}';""")
             pdf_id = metadatas[0]["meta"]["id"]
-            print(pdf_id, flush=True)
-            self.build_vector_DB(circular_id=pdf_id, text_db=text_db)
+            self.build_vector_DB(circular_id=pdf_id, text_db=self.text_db)
             # pdf_paths = [os.path.join(pdf_folder_path, str(metadatas[0]['meta']['id']) + ".pdf")]
             # self.build_vector_DB(pdf_path=pdf_paths[0])
             # save_paths = [os.path.join("/tmp", str(uuid.uuid4()) + ".pdf")]
@@ -151,7 +152,7 @@ class Circular(DZCommand):
         #                 ON t.id = m.id
         #                 WHERE t.id LIKE '{circular_id}-%' AND m.meta ->> 'doc_type' = 'chunk'
         #                 """
-        # chunks = text_db.execute_query(chunk_query)
+        # chunks = self.text_db.execute_query(chunk_query)
         # self.session['circulardb'] = vectordb
         # texts = [i["text"] for i in chunks][0:len(chunks)]
         # vecs = [self.embedding_model.get_embeddings(query=i) for i in texts]
