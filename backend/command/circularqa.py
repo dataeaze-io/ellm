@@ -337,6 +337,8 @@ class Circularqa(DZCommand):
                 page_nums_with_one_hyphen = [str(int(i) + 1) for i in page_nums_with_one_hyphen]
                 show_path_with_one_hyphen = [
                     f"https://complieaze.ai/pdf/{i.split('.')[0]}#page={j}"
+                    # f"https://localhost:5000/pdf/{i.split('.')[0]}#page={j}"
+                    
                     for i, j in zip(file_names_with_one_hyphen, page_nums_with_one_hyphen)
                 ]
 
