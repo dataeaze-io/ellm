@@ -146,8 +146,8 @@ class Compliance(DZCommand):
                 status_list.append(latest_rows["Status"][i])
                 recipient_list.append(latest_rows["recipients"][i])
                 sender_list.append(latest_rows["sender"][i])
-                # pdf_url_list.append(f"https://complieaze.ai/pdf/{latest_rows['ids'][i]}")
-                pdf_url_list.append(f"http://localhost:5000/pdf/{latest_rows['ids'][i]}")
+                pdf_url_list.append(f"https://complieaze.ai/pdf/{latest_rows['ids'][i]}")
+                # pdf_url_list.append(f"http://localhost:5000/pdf/{latest_rows['ids'][i]}")
             # print("PDF URLS", pdf_url_list, flush=True)
             return self.response_jsonify((circular_list, date_list, title_list,
                                             deadline_list, status_list,
