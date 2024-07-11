@@ -43,6 +43,8 @@ class Circular(DZCommand):
             # pdf_folder_path = cfg["DATA"]["RBI_PDFS_PATH"]
             self.text_db = kwargs["text_db"]
             self.session = kwargs["session"]
+            self.dataset = load_from_disk(self.cfg['DATA']['DATASET_PATH'])
+            self.dataset.set_format('numpy', columns=['embedding'])
             # self.vector_db = kwargs['vector_db']
             self.embedding_model = kwargs["embedding_model"]
             user_input = kwargs.get("user_input", None)
@@ -89,7 +91,8 @@ class Circular(DZCommand):
             # ]
             # print('pdf_paths!!!!!!!',pdf_paths, flush=True)
             # print(show_path, flush=True)
-            pdf_path = f"https://complieaze.ai/pdf/{pdf_id!s}"
+            # pdf_path = f"https://complieaze.ai/pdf/{pdf_id!s}"
+            pdf_path = f"https://localhost:5000/pdf/{pdf_id!s}"
             circular_number = metadatas[0]["meta"]["table_circular_number"]
             subject = metadatas[0]["meta"]["subject"]
             date = metadatas[0]["meta"]["date"]
@@ -201,7 +204,6 @@ class Circular(DZCommand):
         self.changes = kwargs['changes']
         self.references = kwargs['references']
         self.app = kwargs["app"]
-        self.dataset = load_from_disk(self.cfg['DATA']['DATASET_PATH'])
-        self.dataset.set_format('numpy', columns=['embedding'])
+        
         super().__init__(*args, **kwargs)
         self.add_endpoint(rule=rule, methods=methods, view_func=self.run, **kwargs)

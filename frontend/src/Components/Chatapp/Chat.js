@@ -273,6 +273,8 @@ const ChatUI = () => {
       const data = response.data;
       setRegulator(data.regulator);
       setMetadata(data.metadata);
+      setQAContext(`${data.regulator} all documents`)
+      
     } catch (error) {
       console.error('Error fetching regulator:', error);
     }
@@ -1126,6 +1128,8 @@ const handleSubmit = async () => {
         const distances = content['distance'];
         const pdfNames = content['pdf_name'] || []; // Using empty array as default if pdf_name is not provided
         const docIds = content['doc_id']
+        const QA_context = content['qa_context']
+        setQAContext(`${QA_context} all documents`) 
         console.log(`doc_ids: ${docIds}`)
 
         let botResponse = {
@@ -1605,6 +1609,7 @@ const handleSubmit = async () => {
         const actionContent = content['action'];
         console.log("referencesContent", referencesContent)
         console.log("changesContent", changesContent)
+        setQAContext(circularMetadata['name']);
         const circularTable = (
           <div className="circular-metadata">
             <span className="headClasss">Circular Metadata:</span>
@@ -1690,7 +1695,7 @@ const handleSubmit = async () => {
   // };
 
   const [circularNumberr, setCirNumber] = useState("");
-  const [qaContext, setQAContext] = useState("RBI (circulars, master circulars, master directions)");
+  const [qaContext, setQAContext] = useState("");
 
   const handleSendMessage = async () => {
     try {
@@ -1703,10 +1708,11 @@ const handleSubmit = async () => {
         if (inputText.trim().startsWith('/circular')) {
           const circularNumber = inputText.trim().substring(9);
           const formattedText = circularNumber;
-          setQAContext(formattedText.trim());
-        } else if (inputText.trim().startsWith('/question')) {
-          setQAContext("RBI (circulars, master circulars, master directions)");
-        }
+          // setQAContext(formattedText.trim());
+        } 
+        // else if (inputText.trim().startsWith('/question')) {
+        //   setQAContext("RBI (circulars, master circulars, master directions)");
+        // }
         const response = await fetch('/get_response', {
           method: 'POST',
           headers: {
@@ -3447,6 +3453,7 @@ const handleSubmit = async () => {
         const data = response.data;
         setRegulator(data.regulator);
         setMetadata(data.metadata);
+        setQAContext(`${data.regulator} all documents`)
       } catch (error) {
         console.error('Error fetching regulator:', error);
       }
@@ -3750,6 +3757,12 @@ const handleSubmit = async () => {
               </div> */}
 <div className="header-text">
       {renderMetadataRows()}
+      <div className="row-three">
+                  <div className="circular-number-pair">
+                    <span className="key">QA context:</span>
+                    <span className="value">{qaContext}</span>
+                  </div>
+                </div>
     </div>
               <hr className="divider" />
               <div className="chat-messages" ref={chatContainerRef}>

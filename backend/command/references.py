@@ -56,7 +56,8 @@ class References(DZCommand):
         #     doc.save(save_paths[ind], garbage=4, deflate=True, clean=True)
         # file_names = [os.path.basename(i) for i in save_paths]
         return [
-                f"https://complieaze.ai/pdf/{i['id']!s}"
+                # f"https://complieaze.ai/pdf/{i['id']!s}"
+                f"http://localhost:5000/pdf/{i['id']!s}"
                 for i in result
             ]
     def convert_date_format(self, date_str):
@@ -184,7 +185,8 @@ class References(DZCommand):
                     )
                     document_id = record.get('document_id','')
                     if document_id:
-                        cur_path = f"https://complieaze.ai/pdf/{document_id!s}"
+                        # cur_path = f"https://complieaze.ai/pdf/{document_id!s}"
+                        cur_path = f"http://localhost:5000/pdf/{document_id!s}"
                     else:
                         cur_path = None
                     current_document = {
@@ -201,7 +203,8 @@ class References(DZCommand):
                     #     pass
                     ref_doc_id = record.get('ReferredDocumentId','')
                     if ref_doc_id:  
-                        ref_path =f"https://complieaze.ai/pdf/{ref_doc_id!s}"
+                        # ref_path =f"https://complieaze.ai/pdf/{ref_doc_id!s}"
+                        cur_path = f"http://localhost:5000/pdf/{document_id!s}"
                     else:
                         ref_path = None
                     if record["Date"] is None:

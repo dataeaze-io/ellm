@@ -46,7 +46,8 @@ class Changes(DZCommand):
         #     doc.save(save_paths[ind], garbage=4, deflate=True, clean=True)
         # file_names = [os.path.basename(i) for i in save_paths]
         return [
-                f"https://complieaze.ai/pdf/{i['id']!s}"
+                # f"https://complieaze.ai/pdf/{i['id']!s}"
+                f"http://localhost:5000/pdf/{i['id']!s}"
                 for i in result
             ]
 
@@ -160,7 +161,8 @@ class Changes(DZCommand):
                     referred_subject = record["ReferredSubject"] if record["ReferredSubject"] else "No alternative title"
                     document_id = record.get('document_id','')
                     if document_id:
-                        cur_path = f"https://complieaze.ai/pdf/{document_id!s}"
+                        # cur_path = f"https://complieaze.ai/pdf/{document_id!s}"
+                        cur_path = f"http://localhost:5000/pdf/{document_id!s}"
                     else:
                         cur_path = None
                     current_document = {
@@ -177,7 +179,8 @@ class Changes(DZCommand):
                     #     pass
                     change_doc_id = record.get('ChangedDocumentId','')
                     if change_doc_id:  
-                        change_path =f"https://complieaze.ai/pdf/{change_doc_id!s}"
+                        # change_path =f"https://complieaze.ai/pdf/{change_doc_id!s}"
+                        change_path =f"http://localhost:5000/pdf/{change_doc_id!s}"
                     else:
                         change_path = None
                     if record["Date"] is None:
