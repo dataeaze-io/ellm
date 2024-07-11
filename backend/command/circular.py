@@ -43,8 +43,8 @@ class Circular(DZCommand):
             # pdf_folder_path = cfg["DATA"]["RBI_PDFS_PATH"]
             self.text_db = kwargs["text_db"]
             self.session = kwargs["session"]
-            self.dataset = load_from_disk(self.cfg['DATA']['DATASET_PATH'])
-            self.dataset.set_format('numpy', columns=['embedding'])
+            
+            
             # self.vector_db = kwargs['vector_db']
             self.embedding_model = kwargs["embedding_model"]
             user_input = kwargs.get("user_input", None)
@@ -53,6 +53,7 @@ class Circular(DZCommand):
                 # context_document = user_input[1]
                 # if len(user_input) > 2:
                 #     context_date = user_input[2].replace(".","-").replace("/","-")
+            self.session['qa_context_circular'] = context_document
 
             context_document = context_document.replace(" ","").strip()
             if context_date is not None:
@@ -91,8 +92,8 @@ class Circular(DZCommand):
             # ]
             # print('pdf_paths!!!!!!!',pdf_paths, flush=True)
             # print(show_path, flush=True)
-            # pdf_path = f"https://complieaze.ai/pdf/{pdf_id!s}"
-            pdf_path = f"https://localhost:5000/pdf/{pdf_id!s}"
+            pdf_path = f"https://complieaze.ai/pdf/{pdf_id!s}"
+            # pdf_path = f"http://localhost:5000/pdf/{pdf_id!s}"
             circular_number = metadatas[0]["meta"]["table_circular_number"]
             subject = metadatas[0]["meta"]["subject"]
             date = metadatas[0]["meta"]["date"]
@@ -170,7 +171,9 @@ class Circular(DZCommand):
         texts = self.dataset['text']
         embeddings = self.dataset['embedding']
         indices = list(map(lambda x: x[0], filter(lambda x: x[1].startswith(str(circular_id)), enumerate(metadata))))
+        print("indices",indices,flush=True)
         text_embeddings_subset = np.array([embeddings[i] for i in indices])
+        
         texts_subset = [texts[i] for i in indices]
         metadatas_subset = [metadata[i] for i in indices]
         metadatas_subset = [{"id": i} for i in metadatas_subset]
@@ -204,6 +207,9 @@ class Circular(DZCommand):
         self.changes = kwargs['changes']
         self.references = kwargs['references']
         self.app = kwargs["app"]
+        self.dataset = load_from_disk(self.cfg['DATA']['DATASET_PATH'])
+        self.dataset.set_format('numpy', columns=['embedding'])
+        
         
         super().__init__(*args, **kwargs)
         self.add_endpoint(rule=rule, methods=methods, view_func=self.run, **kwargs)

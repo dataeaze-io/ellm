@@ -100,7 +100,7 @@ class Question(DZCommand):
                         "content_type": "DzSearchUiComponent",
                         "content": {
                             "asstresponse": "Now you are in question mode",
-                            "qa_context": regulators.upper(),
+                            "qa_context": f"{regulators.upper()} all documents",
                         },
                     },
                 )
@@ -176,7 +176,7 @@ class Question(DZCommand):
                 {
                     "content_type": "DzSearchUiComponent",
                     "content": {
-                        "qa_context": assistant_response[6],
+                        "qa_context": f"{assistant_response[6]} all documents",
                         "asstresponse": assistant_response[0],
                         "pdf_link": assistant_response[2],
                         "pdf_name": assistant_response[4],
@@ -284,8 +284,8 @@ class Question(DZCommand):
                 # Increment page_nums by 1 to show
                 page_nums_with_hyphens = [str(int(i) + 1) for i in page_nums_with_hyphens]
                 show_path_with_hyphens = [
-                    f"http://localhost:5000/pdf/{i.split('.')[0]}#page={j}"
-                    # f"https://complieaze.ai/pdf/{i.split('.')[0]}#page={j}"
+                    # f"http://localhost:5000/pdf/{i.split('.')[0]}#page={j}"
+                    f"https://complieaze.ai/pdf/{i.split('.')[0]}#page={j}"
                     for i, j in zip(file_names_with_hyphens, page_nums_with_hyphens)
                 ]
 
@@ -313,8 +313,8 @@ class Question(DZCommand):
                 file_names_without_hyphens = [os.path.basename(i) for i in pdf_paths_without_hyphens]
 
                 # Use empty lists for unused variables
-                # show_path_without_hyphens = [f"https://complieaze.ai/pdf/{i.split('.')[0]}" for i in file_names_without_hyphens]
-                show_path_without_hyphens = [f"http://localhost:5000/pdf/{i.split('.')[0]}" for i in file_names_without_hyphens]
+                show_path_without_hyphens = [f"https://complieaze.ai/pdf/{i.split('.')[0]}" for i in file_names_without_hyphens]
+                # show_path_without_hyphens = [f"http://localhost:5000/pdf/{i.split('.')[0]}" for i in file_names_without_hyphens]
                 date_without_hyphens = [i["meta"].get("date", "") for i in doc_meta_without_hyphens]
                 page_nums_without_hyphens = [""] * len(chunk_ids_without_hyphens)
                 doc_names_without_hyphens = [i["meta"].get("subject", "") for i in doc_meta_without_hyphens]
@@ -361,8 +361,8 @@ class Question(DZCommand):
 
                 page_nums_with_one_hyphen = [str(int(i) + 1) for i in page_nums_with_one_hyphen]
                 show_path_with_one_hyphen = [
-                    # f"https://complieaze.ai/pdf/{i.split('.')[0]}#page={j}"
-                    f"http://localhost:5000/pdf/{i.split('.')[0]}#page={j}"
+                    f"https://complieaze.ai/pdf/{i.split('.')[0]}#page={j}"
+                    # f"http://localhost:5000/pdf/{i.split('.')[0]}#page={j}"
                     for i, j in zip(file_names_with_one_hyphen, page_nums_with_one_hyphen)
                 ]
 

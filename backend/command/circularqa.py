@@ -55,6 +55,8 @@ class Circularqa(DZCommand):
         try:
             question = kwargs["user_input"]
             session = kwargs["session"]
+            qa_context = session['qa_context_circular']
+
             cfg = kwargs["cfg"]
             text_db = kwargs["text_db"]
             graph_db = kwargs["graph_db"]
@@ -108,7 +110,7 @@ class Circularqa(DZCommand):
             result = generator.generate_response(user_input)
             citation = self.get_citation(unique_id_list, cfg=cfg, text_db=text_db)
             return self.response_jsonify(
-                [result, citation[1], citation[2], citation[3], citation[4], citation[5]],
+                [result, citation[1], citation[2], citation[3], citation[4], citation[5], qa_context],
             )
         except KeyError as k:
             print(k, flush=True)
@@ -155,6 +157,7 @@ class Circularqa(DZCommand):
                         "page_num": assistant_response[3],
                         "distance": assistant_response[1],
                         "doc_id": assistant_response[5],
+                        "qa_context": assistant_response[6]
                     },
                 },
             )
@@ -181,7 +184,7 @@ class Circularqa(DZCommand):
             tuple: A tuple containing context, distance, PDF URL, page numbers, and document names.
 
         """
-        pdf_folder_path = cfg["DATA"]["RBI_PDFS_PATH"]
+        pdf_folder_path = cfg["DATA"]["PDFS_PATH"]
         try:
             chunk_ids_with_hyphens = [i for i in docs if i.count('-') > 1]
             chunk_ids_without_hyphens = [i for i in docs if i.count('-') < 1]
@@ -256,8 +259,8 @@ class Circularqa(DZCommand):
                 # Increment page_nums by 1 to show
                 page_nums_with_hyphens = [str(int(i) + 1) for i in page_nums_with_hyphens]
                 show_path_with_hyphens = [
-                    # f"https://complieaze.ai/pdf/{i.split('.')[0]}#page={j}"
-                    f"https://localhost:5000/pdf/{i.split('.')[0]}#page={j}"
+                    f"https://complieaze.ai/pdf/{i.split('.')[0]}#page={j}"
+                    # f"https://localhost:5000/pdf/{i.split('.')[0]}#page={j}"
                     for i, j in zip(file_names_with_hyphens, page_nums_with_hyphens)
                 ]
 
@@ -285,8 +288,8 @@ class Circularqa(DZCommand):
                 file_names_without_hyphens = [os.path.basename(i) for i in pdf_paths_without_hyphens]
 
                 # Use empty lists for unused variables
-                # show_path_without_hyphens = [f"https://complieaze.ai/pdf/{i.split('.')[0]}" for i in file_names_without_hyphens]
-                show_path_without_hyphens = [f"https://localhost:5000/pdf/{i.split('.')[0]}" for i in file_names_without_hyphens]
+                show_path_without_hyphens = [f"https://complieaze.ai/pdf/{i.split('.')[0]}" for i in file_names_without_hyphens]
+                # show_path_without_hyphens = [f"https://localhost:5000/pdf/{i.split('.')[0]}" for i in file_names_without_hyphens]
                 date_without_hyphens = [i["meta"].get("date", "") for i in doc_meta_without_hyphens]
                 page_nums_without_hyphens = [""] * len(chunk_ids_without_hyphens)
                 doc_names_without_hyphens = [i["meta"].get("subject", "") for i in doc_meta_without_hyphens]
