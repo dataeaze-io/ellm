@@ -58,6 +58,32 @@ class Question(DZCommand):
             # print("SELECTION", out, flush=True )
             # tool_selected = out.question_type       
             session = kwargs["session"]
+            self.text_db = kwargs["text_db"]
+            session = kwargs['session']
+            
+            if session is None:
+                regulator_list = ['rbi']
+                regulators = "', '".join(regulator_list)
+            else:
+                if "topics" not in session:
+                    session["topics"] = None
+                    regulator_list = ['rbi']
+                    regulators = "', '".join(regulator_list)
+                else:      
+                    regulator_list = session['topics']
+                    if regulator_list is None or len(regulator_list) == 0 :
+                        regulator_list = ['rbi']
+                        regulators = "', '".join(regulator_list)
+                    else:
+                        # regulator = regulator_list[0].upper()
+                        if len(regulator_list) > 1:
+                            regulator_list = [ i.lower() for i in regulator_list]
+                            regulators = "', '".join(regulator_list)
+                        else:
+                            # regulator_list = ['rbi']
+                            regulator_list = [ i.lower() for i in regulator_list]
+                            regulators = "', '".join(regulator_list)
+            print("regulator_in_question_mode",regulators,flush=True)         
             rag = kwargs["rag"]
             cfg = kwargs["cfg"]
             meter = kwargs["meter"]
@@ -71,9 +97,10 @@ class Question(DZCommand):
                 session["mode"] = "question"
                 return jsonify(
                     {
-                        "content_type": "DzTextUiComponent",
+                        "content_type": "DzSearchUiComponent",
                         "content": {
                             "asstresponse": "Now you are in question mode",
+                            "qa_context": regulators.upper(),
                         },
                     },
                 )
@@ -108,6 +135,7 @@ class Question(DZCommand):
                     citation[3],
                     citation[4],
                     citation[5],
+                    regulators.upper()
                 ],
             )
         except KeyError as k:
@@ -148,6 +176,7 @@ class Question(DZCommand):
                 {
                     "content_type": "DzSearchUiComponent",
                     "content": {
+                        "qa_context": assistant_response[6],
                         "asstresponse": assistant_response[0],
                         "pdf_link": assistant_response[2],
                         "pdf_name": assistant_response[4],
@@ -255,7 +284,8 @@ class Question(DZCommand):
                 # Increment page_nums by 1 to show
                 page_nums_with_hyphens = [str(int(i) + 1) for i in page_nums_with_hyphens]
                 show_path_with_hyphens = [
-                    f"https://complieaze.ai/pdf/{i.split('.')[0]}#page={j}"
+                    f"http://localhost:5000/pdf/{i.split('.')[0]}#page={j}"
+                    # f"https://complieaze.ai/pdf/{i.split('.')[0]}#page={j}"
                     for i, j in zip(file_names_with_hyphens, page_nums_with_hyphens)
                 ]
 
@@ -283,7 +313,8 @@ class Question(DZCommand):
                 file_names_without_hyphens = [os.path.basename(i) for i in pdf_paths_without_hyphens]
 
                 # Use empty lists for unused variables
-                show_path_without_hyphens = [f"https://complieaze.ai/pdf/{i.split('.')[0]}" for i in file_names_without_hyphens]
+                # show_path_without_hyphens = [f"https://complieaze.ai/pdf/{i.split('.')[0]}" for i in file_names_without_hyphens]
+                show_path_without_hyphens = [f"http://localhost:5000/pdf/{i.split('.')[0]}" for i in file_names_without_hyphens]
                 date_without_hyphens = [i["meta"].get("date", "") for i in doc_meta_without_hyphens]
                 page_nums_without_hyphens = [""] * len(chunk_ids_without_hyphens)
                 doc_names_without_hyphens = [i["meta"].get("subject", "") for i in doc_meta_without_hyphens]
@@ -330,7 +361,8 @@ class Question(DZCommand):
 
                 page_nums_with_one_hyphen = [str(int(i) + 1) for i in page_nums_with_one_hyphen]
                 show_path_with_one_hyphen = [
-                    f"https://complieaze.ai/pdf/{i.split('.')[0]}#page={j}"
+                    # f"https://complieaze.ai/pdf/{i.split('.')[0]}#page={j}"
+                    f"http://localhost:5000/pdf/{i.split('.')[0]}#page={j}"
                     for i, j in zip(file_names_with_one_hyphen, page_nums_with_one_hyphen)
                 ]
 

@@ -456,8 +456,9 @@ class DZCompliEazeChatBot(DzChatBot):
                     else:
                         # regulator = regulator_list[0].upper()
                         if len(regulator_list) > 1:
+                            regulator_list.sort()
                             regulator_list = [ i.lower() for i in regulator_list]
-                            regulator = "_".join(regulator_list)
+                            regulator = ",".join(regulator_list)
                             regulators = "', '".join(regulator_list)
                         else:
                             regulator = regulator_list[0]
@@ -597,6 +598,7 @@ class DZCompliEazeChatBot(DzChatBot):
         self.session["topics"] = data["regulators"]
         # self.session['topics'] = data
         regulator_list = self.session['topics']
+        self.session["mode"] = "question"
         
         print("session_topic:",self.session['topics'],flush=True)
         

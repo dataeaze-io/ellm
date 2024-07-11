@@ -166,25 +166,46 @@ class DzOpenSearchVectorSearch(AbstractVectorDB, MixinTestConnection, \
             handle_gracefully(e)
             return False
 
-    def update_vectordb(self:DzOpenSearchVectorSearch,\
-        texts:list,metadata:list,bulk_size:int=200000)-> None:
-        """Update texts and metadata to the OpenSearch Vector Search Database.
+    # def update_vectordb(self:DzOpenSearchVectorSearch,\
+    #     texts:list,metadata:list,bulk_size:int=200000)-> None:
+    #     """Update texts and metadata to the OpenSearch Vector Search Database.
 
-        Returns
-        -------
-            None.
+    #     Returns
+    #     -------
+    #         None.
 
-        """
-        try:
-            self.add_texts(
-                texts=texts,
-                metadatas=metadata,
-                bulk_size=bulk_size,
-            )
-        except Exception as e:
-            logging.exception("Exception in update_vectordb of DzBedrockChat:")
-            handle_gracefully(e)
-            return False
+    #     """
+    #     try:
+    #         self.add_texts(
+    #             texts=texts,
+    #             metadatas=metadata,
+    #             bulk_size=bulk_size,
+    #         )
+    #     except Exception as e:
+    #         logging.exception("Exception in update_vectordb of DzBedrockChat:")
+    #         handle_gracefully(e)
+    #         return False
+        
+    def update_vectordb(self:DzOpenSearchVectorSearch,config:dict,
+                        embedding_model:callable,
+                        text_embeddings:list,
+                        texts:list,
+                        metadatas:list,
+                        regulator:str):
+        index_name = regulator + "_index"
+        
+        
+        self.from_embeddings(opensearch_url=config['VECTOR']['OPENSEARCH_URL'],
+                         embeddings=text_embeddings,
+                         texts=texts,
+                         metadatas=metadatas,
+                         embedding=embedding_model,
+                         bulk_size=len(texts),
+                         verify_certs = False,
+                         index_name = index_name,
+                         timeout = 1000000,
+                         engine = 'faiss'
+                         )
 
 
 

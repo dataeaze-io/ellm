@@ -30,10 +30,15 @@ SEBI_GRAPH_METADATA_CSV_PATH = "../../bankereaze_data/metadata/sebi_metadata/seb
 RBI_GRAPH_METADATA_CSV_PATH = "../../bankereaze_data/metadata/rbi_metadata/rbi_metadata_v6.csv"
 SEBI_ALL_PDFS = "../../bankereaze_data/sebi_circulars/pdf"
 PDF_PATH = "../../bankereaze_data/pdf"
+"PDFS_PATH" = "../../bankereaze_data/common_pdfs"
 TMP_SAVE_PATH = "../../bankereaze_data/tmp"
 RBI_PDFS_PATH = "../../bankereaze_data/rbi_pdfs"
 GRAPH_PDF_PATH = "../../bankereaze_data/rbi_pdf_knowledge_graph"
-DATASET_PATH = "../../bankereaze_data/rbi_text_embedding_complete_dataset_master_card"
+DATASET_PATH = "../../bankereaze_data/rbi_text_embedding_complete_dataset"
+RBI_SEBI_DATASET_PATH = "../../bankereaze_data/rbi_text_embedding_complete_dataset"
+RBI_DATASET_PATH = "../../bankereaze_data/rbi_text_embedding_complete_dataset"
+SEBI_DATASET_PATH = "../../bankereaze_data/sebi_text_embedding_complete_dataset"
+
 
 [AGENT]
 ENABLED = "True"
@@ -56,7 +61,7 @@ RDBMS_NAME = 'postgresql'
 USERNAME = 'postgres'
 HOST = 'localhost'
 PORT = '5432'
-DATABASE_NAME = "textdb"
+DATABASE_NAME = "combined_textdb"
 ISG_DATABASE_NAME = "rbi_text_db_complete"
 
 [GENERATOR]
