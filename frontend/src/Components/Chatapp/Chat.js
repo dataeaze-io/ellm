@@ -1129,7 +1129,7 @@ const handleSubmit = async () => {
         const pdfNames = content['pdf_name'] || []; // Using empty array as default if pdf_name is not provided
         const docIds = content['doc_id']
         const QA_context = content['qa_context']
-        setQAContext(`${QA_context} all documents`) 
+        setQAContext(`${QA_context}`) 
         console.log(`doc_ids: ${docIds}`)
 
         let botResponse = {
