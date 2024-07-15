@@ -273,6 +273,7 @@ class DZCompliEazeChatBot(DzChatBot):
                     else:
                         # self.regulator = regulator_list[0].upper()
                         if len(regulator_list) > 1:
+                            regulator_list.sort()
                             regulator_list = [ i.lower() for i in regulator_list]
                             regulator = "_".join(regulator_list)
                         else:
@@ -494,8 +495,9 @@ class DZCompliEazeChatBot(DzChatBot):
             index_date = np.argmin(diff_dates)
             result_dict['Latest Circular'] = latest_circular[index_date]["meta"]["table_circular_number"]
             result_dict['Latest Circular Date'] = latest_circular[index_date]["meta"]["date"]
+            result_upper_dict = {k.title(): v for k, v in result_dict.items()}
             
-            return jsonify({"regulator": regulator.upper(), "metadata": result_dict})
+            return jsonify({"regulator": regulator.upper(), "metadata": result_upper_dict})
         except KeyError as e:
             return jsonify({"error": str(e)})  
                    
@@ -607,6 +609,7 @@ class DZCompliEazeChatBot(DzChatBot):
             regulator = 'rbi'
             self.session["topics"] = ['rbi']
         elif len(regulator_list) > 1:
+            regulator_list.sort()
             regulator_list = [ i.lower() for i in regulator_list]
             regulator = "_".join(regulator_list)
         else:
