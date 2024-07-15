@@ -43,8 +43,7 @@ class Circular(DZCommand):
             # pdf_folder_path = cfg["DATA"]["RBI_PDFS_PATH"]
             self.text_db = kwargs["text_db"]
             self.session = kwargs["session"]
-            
-            
+
             # self.vector_db = kwargs['vector_db']
             self.embedding_model = kwargs["embedding_model"]
             user_input = kwargs.get("user_input", None)
@@ -57,7 +56,7 @@ class Circular(DZCommand):
 
             context_document = context_document.replace(" ","").strip()
             if context_date is not None:
-                metadatas =  self.text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{context_document}' AND d.meta->>'date' = '{context_date}';""")
+                metadatas =  self.text_db.execute_query(f"""SELECT d.meta, d.regulator FROM docmeta d WHERE d.meta->>'norm_number' = '{context_document}' AND d.meta->>'date' = '{context_date}';""")
                 if len(metadatas) < 1:
                     try:
                         context_date = self.convert_date_format(context_date)
@@ -70,12 +69,12 @@ class Circular(DZCommand):
                                 },
                             },
                         )
-                    metadatas =  self.text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{context_document}' AND d.meta->>'date' = '{context_date}';""")
+                    metadatas =  self.text_db.execute_query(f"""SELECT d.meta,d.regulator FROM docmeta d WHERE d.meta->>'norm_number' = '{context_document}' AND d.meta->>'date' = '{context_date}';""")
             else:
-                metadatas =  self.text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{context_document}';""")
+                metadatas =  self.text_db.execute_query(f"""SELECT d.meta,d.regulator FROM docmeta d WHERE d.meta->>'norm_number' = '{context_document}';""")
             
             if len(metadatas) < 1:
-                metadatas =  self.text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_subject' = '{context_document}';""")
+                metadatas =  self.text_db.execute_query(f"""SELECT d.meta,d.regulator FROM docmeta d WHERE d.meta->>'norm_subject' = '{context_document}';""")
             pdf_id = metadatas[0]["meta"]["id"]
             self.build_vector_DB(circular_id=pdf_id, text_db=self.text_db)
             # pdf_paths = [os.path.join(pdf_folder_path, str(metadatas[0]['meta']['id']) + ".pdf")]
@@ -97,6 +96,10 @@ class Circular(DZCommand):
             circular_number = metadatas[0]["meta"]["table_circular_number"]
             subject = metadatas[0]["meta"]["subject"]
             date = metadatas[0]["meta"]["date"]
+            regulator  = metadatas[0]['regulator']
+            regulator = regulator.upper()
+            self.session['regulator']  = regulator
+    
             try:
                 summary = metadatas[0]["meta"]["summary"]
             except Exception:
@@ -107,6 +110,7 @@ class Circular(DZCommand):
                     "subject":subject,
                     "summary":summary,
                     "path": pdf_path,
+                    "regulator" : regulator
                 }
             action_response = self.action.run(context_document, context_date,**kwargs)
             references_response = self.references.run(context_document, context_date, **kwargs)
