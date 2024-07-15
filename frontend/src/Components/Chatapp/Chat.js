@@ -1609,7 +1609,7 @@ const handleSubmit = async () => {
         const actionContent = content['action'];
         console.log("referencesContent", referencesContent)
         console.log("changesContent", changesContent)
-        setQAContext(circularMetadata['name']);
+        setQAContext(`${circularMetadata['name']} (${circularMetadata['regulator']})`);
         const circularTable = (
           <div className="circular-metadata">
             <span className="headClasss">Circular Metadata:</span>

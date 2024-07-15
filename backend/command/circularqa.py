@@ -56,6 +56,8 @@ class Circularqa(DZCommand):
             question = kwargs["user_input"]
             session = kwargs["session"]
             qa_context = session['qa_context_circular']
+            regulator = session['regulator']
+            qa_context_regulator = qa_context + f" ({regulator})"
 
             cfg = kwargs["cfg"]
             text_db = kwargs["text_db"]
@@ -110,7 +112,7 @@ class Circularqa(DZCommand):
             result = generator.generate_response(user_input)
             citation = self.get_citation(unique_id_list, cfg=cfg, text_db=text_db)
             return self.response_jsonify(
-                [result, citation[1], citation[2], citation[3], citation[4], citation[5], qa_context],
+                [result, citation[1], citation[2], citation[3], citation[4], citation[5], qa_context_regulator],
             )
         except KeyError as k:
             print(k, flush=True)
