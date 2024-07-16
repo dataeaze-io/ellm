@@ -4,15 +4,16 @@ from __future__ import annotations
 import logging
 
 import boto3
-from backend.core.mixin_text_connection import MixinTestConnection
-from backend.core.vectordb import AbstractVectorDB
-from backend.core.handler import handle_gracefully
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain_community.document_loaders import PyMuPDFLoader
 from langchain_community.vectorstores.opensearch_vector_search import (
     OpenSearchVectorSearch,
 )
 from opensearchpy import AWSV4SignerAuth, RequestsHttpConnection
+
+from backend.core.handler import handle_gracefully
+from backend.core.mixin_text_connection import MixinTestConnection
+from backend.core.vectordb import AbstractVectorDB
 
 logging.basicConfig(level=logging.INFO)
 
@@ -50,7 +51,7 @@ class DzOpenSearchVectorSearch(AbstractVectorDB, MixinTestConnection, \
     """
 
     def __init__(self:DzOpenSearchVectorSearch, \
-        config: dict, embeddings: callable, index_name:str=None) -> None:
+        config: dict, embeddings: callable, index_name:str | None=None) -> None:
 
         try:
             if config["VECTOR"]["LOCALHOST"] == "False":
@@ -70,7 +71,6 @@ class DzOpenSearchVectorSearch(AbstractVectorDB, MixinTestConnection, \
                 else:
                     service = "aoss"
                 auth = AWSV4SignerAuth(credentials, region_name, service=service)
-                print(credentials.access_key,credentials.secret_key,service,region_name,flush=True)
                 super().__init__(opensearch_url=url,
                                 index_name=index_name,
                                 embedding_function=embeddings,
@@ -82,17 +82,15 @@ class DzOpenSearchVectorSearch(AbstractVectorDB, MixinTestConnection, \
                                 http_auth=auth)
             else:
                 if index_name is None:
-                    # index_name = config["VECTOR"]["INDEX_NAME"]
-                    index_name = 'rbi_index'
+                    index_name = config["VECTOR"]["INDEX_NAME"]
                 else:
                     index_name = index_name
-                print("Vector Index name:", index_name,flush=True)
                 super().__init__(opensearch_url=config["VECTOR"]["OPENSEARCH_URL"],
                                 index_name=index_name,
                                 embedding_function=embeddings,
                                 connection_class = RequestsHttpConnection,
                                 verify_certs = False)
-                
+
 
         except Exception as e:
             logging.exception("Exception in DzBedrockChat:")
@@ -166,48 +164,25 @@ class DzOpenSearchVectorSearch(AbstractVectorDB, MixinTestConnection, \
             handle_gracefully(e)
             return False
 
-    # def update_vectordb(self:DzOpenSearchVectorSearch,\
-    #     texts:list,metadata:list,bulk_size:int=200000)-> None:
-    #     """Update texts and metadata to the OpenSearch Vector Search Database.
+    def update_vectordb(self:DzOpenSearchVectorSearch,\
+        texts:list,metadata:list,bulk_size:int=200000)-> None:
+        """Update texts and metadata to the OpenSearch Vector Search Database.
 
-    #     Returns
-    #     -------
-    #         None.
+        Returns
+        -------
+            None.
 
-    #     """
-    #     try:
-    #         self.add_texts(
-    #             texts=texts,
-    #             metadatas=metadata,
-    #             bulk_size=bulk_size,
-    #         )
-    #     except Exception as e:
-    #         logging.exception("Exception in update_vectordb of DzBedrockChat:")
-    #         handle_gracefully(e)
-    #         return False
-        
-    def update_vectordb(self:DzOpenSearchVectorSearch,config:dict,
-                        embedding_model:callable,
-                        text_embeddings:list,
-                        texts:list,
-                        metadatas:list,
-                        regulator:str):
-        index_name = regulator + "_index"
-        
-        
-        self.from_embeddings(opensearch_url=config['VECTOR']['OPENSEARCH_URL'],
-                         embeddings=text_embeddings,
-                         texts=texts,
-                         metadatas=metadatas,
-                         embedding=embedding_model,
-                         bulk_size=len(texts),
-                         verify_certs = False,
-                         index_name = index_name,
-                         timeout = 1000000,
-                         engine = 'faiss'
-                         )
-
-
+        """
+        try:
+            self.add_texts(
+                texts=texts,
+                metadatas=metadata,
+                bulk_size=bulk_size,
+            )
+        except Exception as e:
+            logging.exception("Exception in update_vectordb of DzBedrockChat:")
+            handle_gracefully(e)
+            return False
 
 
 
