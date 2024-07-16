@@ -1,19 +1,17 @@
 """Module for Circularqa command functionality."""
 
 import contextlib
+import gc
 import os
-import uuid
 from typing import Mapping, Sequence
 
 import fitz
-import numpy as np
+from flask import jsonify, request
+from langchain_community.vectorstores import FAISS
+
 from backend.core.command import DZCommand
 from backend.functional_blocks.advanced_retrieval import DZAdvancedRetrieval
-from dynaconf import Dynaconf
-from flask import jsonify, request
-from sklearn.metrics.pairwise import cosine_similarity
-from langchain_community.vectorstores import FAISS
-import gc
+
 
 class Circularqa(DZCommand):
     """Represents a Circularqa command class.
@@ -55,8 +53,8 @@ class Circularqa(DZCommand):
         try:
             question = kwargs["user_input"]
             session = kwargs["session"]
-            qa_context = session['qa_context_circular']
-            regulator = session['regulator']
+            qa_context = session["qa_context_circular"]
+            regulator = session["regulator"]
             qa_context_regulator = qa_context + f" ({regulator})"
 
             cfg = kwargs["cfg"]
@@ -77,14 +75,14 @@ class Circularqa(DZCommand):
                         (query=question, k=4))
 
             ret_response = [dict(i[0]) for i in docs]
-            chunk_ids = [i['metadata']['id'] for i in ret_response]
+            chunk_ids = [i["metadata"]["id"] for i in ret_response]
             texts = adv_texts.get_page_context(ret_response)
             unique_ids = set()
 
 # Loop through each chunk_id, split, and add the first two parts to the set
             for chunk_id in chunk_ids:
-                parts = chunk_id.split('-')
-                unique_id = '-'.join(parts[:2])
+                parts = chunk_id.split("-")
+                unique_id = "-".join(parts[:2])
                 unique_ids.add(unique_id)
 
             # Convert the set to a list if needed
@@ -159,7 +157,7 @@ class Circularqa(DZCommand):
                         "page_num": assistant_response[3],
                         "distance": assistant_response[1],
                         "doc_id": assistant_response[5],
-                        "qa_context": assistant_response[6]
+                        "qa_context": assistant_response[6],
                     },
                 },
             )
@@ -188,9 +186,9 @@ class Circularqa(DZCommand):
         """
         pdf_folder_path = cfg["DATA"]["PDFS_PATH"]
         try:
-            chunk_ids_with_hyphens = [i for i in docs if i.count('-') > 1]
-            chunk_ids_without_hyphens = [i for i in docs if i.count('-') < 1]
-            chunk_ids_with_one_hyphen = [ i for i in docs if i.count('-') == 1 ]
+            chunk_ids_with_hyphens = [i for i in docs if i.count("-") > 1]
+            chunk_ids_without_hyphens = [i for i in docs if i.count("-") < 1]
+            chunk_ids_with_one_hyphen = [ i for i in docs if i.count("-") == 1 ]
             # Initialize combined results
             combined_date = []
             combined_show_path = []
@@ -214,7 +212,7 @@ class Circularqa(DZCommand):
                     doc_meta_with_hyphens = []
 
                 page_nums_with_hyphens = [i["meta"].get("page", "") for i in page_meta_with_hyphens]
-                
+
                 # save_paths_with_hyphens = [
                 #     os.path.join("/tmp", str(uuid.uuid4()) + ".pdf") for i in doc_ids_with_hyphens
                 # ]
@@ -281,7 +279,7 @@ class Circularqa(DZCommand):
                     os.path.join(pdf_folder_path, str(i) + ".pdf") for i in chunk_ids_without_hyphens
                 ]
                 # chunk_meta_without_hyphens = [text_db.get_metadata(i) for i in chunk_ids_without_hyphens]
-                
+
                 try:
                     doc_meta_without_hyphens = [text_db.get_metadata(i) for i in chunk_ids_without_hyphens]
                 except Exception:
@@ -303,7 +301,7 @@ class Circularqa(DZCommand):
                 combined_page_nums.extend(page_nums_without_hyphens)
                 combined_doc_names.extend(doc_names_without_hyphens)
                 combined_doc_ids.extend(chunk_ids_without_hyphens)
-            
+
             if chunk_ids_with_one_hyphen:
                 doc_ids_with_one_hyphen = [text_db.get_parent(i)["parent_id"] for i in chunk_ids_with_one_hyphen]
                 pdf_paths_with_one_hyphen = [
@@ -340,7 +338,7 @@ class Circularqa(DZCommand):
                 show_path_with_one_hyphen = [
                     f"https://complieaze.ai/pdf/{i.split('.')[0]}#page={j}"
                     # f"https://localhost:5000/pdf/{i.split('.')[0]}#page={j}"
-                    
+
                     for i, j in zip(file_names_with_one_hyphen, page_nums_with_one_hyphen)
                 ]
 
