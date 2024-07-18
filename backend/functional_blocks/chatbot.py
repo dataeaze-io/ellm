@@ -59,10 +59,10 @@ class DZCompliEazeChatBot(DzChatBot):
         self.generator = generator_handler(config=self.cfg)
         self.embedding_model = embedding_handler(config=self.cfg)
         self.vector_db = vectordb_handler(
-            config=self.cfg, embedding=self.embedding_model
+            config=self.cfg, embedding=self.embedding_model,
         )
         self.graph_db = graphdb_handler(config=self.cfg)
-        
+
 
         self.text_db = relationaldb_handler(config=self.cfg)
         # self.text_db_isg = relationaldb_handler(
@@ -623,5 +623,5 @@ class DZCompliEazeChatBot(DzChatBot):
             meter=self.meter,
         )
 
-
+        return jsonify(message="session variable set")
 
