@@ -1,7 +1,7 @@
 #!/bin/bash
 # set -vx
 
-BACKEND_PORT=5000
+BACKEND_PORT=5001
 PDF_SERVER_PORT=8000
 #BACKEND_PATH="bankereaze"
 echo $1
@@ -9,7 +9,7 @@ echo $0
 
 BACKEND_PATH="$(dirname "$(realpath $0)")"
 echo $BACKEND_PATH
-NUM_WORKERS=4
+NUM_WORKERS=2
 MENV_NAME="bot1"
 
 function install_deps() {  
