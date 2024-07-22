@@ -98,7 +98,7 @@ function NavbarComponent() {
   };
 
   const handleDemoButtonClick = () => {
-    window.location.href = "/login";
+    window.location.href = "/login_page";
   };
 
   return (
