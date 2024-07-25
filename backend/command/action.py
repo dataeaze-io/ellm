@@ -261,14 +261,19 @@ class Action(DZCommand):
         html_content = self.convert_to_html(assistant_response[0])
         # print("#" * 50, flush=True)
         # print(html_content, flush=True)
-        
+        print(type(assistant_response[0]), flush=True)
+        if isinstance(assistant_response[0], list):
+            json_output = assistant_response[0]
+        else:
+            json_output = None
         try:
             return jsonify({
                 "content_type": "DzAuditorUiComponent",
                 "content":{
                     "asstresponse": html_content,
                     "title": assistant_response[1],
-                    "pdf_path": assistant_response[2]
+                    "pdf_path": assistant_response[2],
+                    'json_output': json_output
                     },
                 })
         except Exception:
