@@ -92,11 +92,11 @@ class DZAdvancedRetrieval:
                 result = self.graph_db.run_query(cypher_query)
                 
                 for record in result:
-                    for node in record['path_nodes']:
+                    for node in record['path_nodes'][1:]:
                         doc_id = node.get('document_id')
                         if doc_id is not None:
                             unique_doc_ids.add(doc_id)
-                    unique_doc_ids.add(record['doc_id'])
+                    # unique_doc_ids.add(record['doc_id'])
                     unique_doc_ids.add(record['parent_id'])
         unique_document_ids_list = list(unique_doc_ids)
         seen_ids = set()
