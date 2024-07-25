@@ -66,3 +66,61 @@ nohup.out
 backend/non_functional_block/data_pipeline/landing/
 tmp/
 flask_session/
+graphrag_files/12557_responses.csv
+graphrag_files/12572_responses.csv
+graphrag_files/12588_responses.csv
+graphrag_files/12596_responses.csv
+graphrag_files/12598_responses.csv
+graphrag_files/12601_responses.csv
+graphrag_files/12602_responses.csv
+graphrag_files/12604_responses.csv
+graphrag_files/12611_responses.csv
+graphrag_files/12614_responses.csv
+graphrag_files/12639_responses.csv
+graphrag_files/relation_response1.txt
+graphrag_files/relation_response2.txt
+graphrag_files/relation_response3.txt
+graphrag_files/relation_response4.txt
+graphrag_files/relation_response5.txt
+graphrag_files/relation_response6.txt
+graphrag_files/relation_response7.txt
+graphrag_files/relation_response8.txt
+graphrag_files/relation_response9.txt
+graphrag_files/relation_response10.txt
+graphrag_files/relation_response11.txt
+graphrag_files/relation_response12.txt
+graphrag_files/relation_response13.txt
+graphrag_files/relation_response14.txt
+graphrag_files/relation_response15.txt
+graphrag_files/relation_response16.txt
+result files/20_pages.json
+result files/70_pages_best.json
+result files/70_pages_split_v2.json
+result files/70_pages_split_v3.json
+result files/70_pages_split.json
+result files/70_pages_v1.json
+result files/70_pages_v2.json
+result files/70_pages_v3.json
+result files/70_pages.json
+result files/cot_irdai.xlsx
+result files/cot_poga.xlsx
+result files/cot_posh.xlsx
+result files/cot_rbi_governance.xlsx
+result files/cot_rbi_housing.xlsx
+result files/cot_sebi.xlsx
+result files/failed_queries.json
+result files/files_to_share.zip
+result files/grounded_context_few_shot_irdai.xlsx
+result files/grounded_context_few_shot_poga.xlsx
+result files/grounded_context_few_shot_posh.xlsx
+result files/grounded_context_few_shot_rbi_governance.xlsx
+result files/grounded_context_few_shot_rbi_housing.xlsx
+result files/grounded_context_few_shot_sebi.xlsx
+result files/IT_framwork_sections.json
+result files/IT_framwork_sectionsV1.json
+result files/files_to_share/grounded_context_irdai.xlsx
+result files/files_to_share/grounded_context_poga.xlsx
+result files/files_to_share/grounded_context_posh.xlsx
+result files/files_to_share/grounded_context_rbi_governance.xlsx
+result files/files_to_share/grounded_context_rbi_housing.xlsx
+result files/files_to_share/grounded_context_sebi.xlsx
