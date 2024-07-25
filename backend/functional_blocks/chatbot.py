@@ -1,10 +1,12 @@
 """Module for Chat Bot functionality."""
 
 import importlib
+import pandas as pd
+import io
 from typing import Mapping
 
 from dynaconf import Dynaconf
-from flask import Flask, Response, jsonify, request, session
+from flask import Flask, Response, jsonify, request, session, send_file
 from langchain.agents import AgentType, initialize_agent
 
 from backend.core.chatbot import DzChatBot
@@ -233,9 +235,49 @@ class DZCompliEazeChatBot(DzChatBot):
         self.app.route("/get_response", methods=["GET", "POST"])(
             self.auth_handler.login_required(self.get_response)
         )
-        self.app.route("/pdf/<int:id>", methods=["GET"])(
+        self.app.route("/pdf/<id>", methods=["GET"])(
             self.auth_handler.login_required(self.get_pdf)
+            # self.get_pdf
         )
+
+        self.app.route("/download_excel", methods=["POST"])(self.download_excel)
+    
+    def download_excel(self: "DZCompliEazeChatBot"):
+
+        data = request.json["json_output"]
+        all_data = []
+        try:
+            for result in data:
+                chapter_name = result['chapter_name']
+                for item in result['checklist']:
+                    if 'steps_required' in item:
+                        item['steps_required'] = '\n'.join([f"{i+1}. {step}" for i, step in enumerate(item['steps_required'])])
+                    item['chapter_name'] = chapter_name  # Add the chapter name to each item
+                    all_data.append(item)  # Append the item to the all_data list
+
+            # Convert the combined data to a DataFrame
+            df = pd.DataFrame(all_data)
+            # Ensure the columns are in the desired order if present
+            desired_order = ['chapter_name', 'short_title', 'action_item', 'steps_required']  # Add other columns as needed
+            present_columns = [col for col in desired_order if col in df.columns]
+            df = df[present_columns]
+
+            output = io.BytesIO()
+
+            # Write the DataFrame to the BytesIO object as an Excel file
+            with pd.ExcelWriter(output, engine='xlsxwriter') as writer:
+                df.to_excel(writer, index=False, sheet_name='Sheet1')
+            # Return the output as a downloadable file
+            output.seek(0)
+            return send_file(output, download_name='checklist.xlsx', as_attachment=True)
+        except Exception as e:
+            print(e, flush=True)
+            return jsonify(
+                    {
+                        "content_type": "DzTextUiComponent",
+                        "content":{"asstresponse": "Something went wrong. Cant download the Excel."},
+                        },
+                        )
 
     def get_response(self: "DZCompliEazeChatBot") -> jsonify:
         """Handle user input and returns appropriate responses.
