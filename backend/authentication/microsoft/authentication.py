@@ -54,8 +54,8 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
             base_url='https://graph.microsoft.com/v1.0/',
             request_token_url=None,
             access_token_method='POST',
-            access_token_url='https://login.microsoftonline.com/consumers/oauth2/v2.0/token',
-            authorize_url='https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize'
+            access_token_url=self.cfg["AUTHENTICATION"]["MICROSOFT"]["ACCESS_TOKEN_URL"],
+            authorize_url=self.cfg["AUTHENTICATION"]["MICROSOFT"]["AUTHORIZE_URL"]
         )
         self.microsoft.tokengetter(self.get_microsoft_oauth_token)
         self.register_routes()
