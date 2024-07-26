@@ -216,7 +216,7 @@ class Circularqa(DZCommand):
                         "page_num": assistant_response[3],
                         "distance": assistant_response[1],
                         "doc_id": assistant_response[5],
-                        "qa_context": assistant_response[6],
+                        "qa_context": assistant_response[6]
                     },
                 },
             )
@@ -243,7 +243,7 @@ class Circularqa(DZCommand):
             tuple: A tuple containing context, distance, PDF URL, page numbers, and document names.
 
         """
-        pdf_folder_path = cfg["DATA"]["RBI_PDFS_PATH"]
+        pdf_folder_path = cfg["DATA"]["PDFS_PATH"]
         try:
             chunk_ids_with_hyphens = [i for i in docs if i.count("-") > 1]
             chunk_ids_without_hyphens = [i for i in docs if i.count("-") < 1]
@@ -397,7 +397,6 @@ class Circularqa(DZCommand):
                 show_path_with_one_hyphen = [
                     f"https://complieaze.ai/pdf/{i.split('.')[0]}#page={j}"
                     # f"https://localhost:5000/pdf/{i.split('.')[0]}#page={j}"
-
                     for i, j in zip(file_names_with_one_hyphen, page_nums_with_one_hyphen)
                 ]
 
