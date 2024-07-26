@@ -955,7 +955,8 @@ const handleSubmit = async () => {
           text: (
             <span>
                {pdfmodalOpen && <PdfModalPage pdfUrl={selectedPdfUrl} onClose={closePdfModal} />}
-              <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
+              <div dangerouslySetInnerHTML={{ __html: asstResponse }} 
+              style={{ whiteSpace: 'pre-wrap' }}/>
               <br />
               {pdfLinks && pdfLinks.length > 0 && (
                 <div>
