@@ -60,7 +60,7 @@ class DZAdvancedRetrieval:
             print(doc_id, flush=True)
             sql_query = f"""select d.meta from docmeta d where d.id = '{doc_id}'"""
             met = self.text_db.execute_query(sql_query)
-            if met[0]['meta']['rbi_document_type'] == 'master_circular' or met[0]['meta']['rbi_document_type'] == 'master_direction':
+            if met[0]['meta']['regulator_document_type'] == 'master_circular' or met[0]['meta']['regulator_document_type'] == 'master_direction':
                 latest_version = met[0]['meta'].get('latest_version', None)
                 print("Latest version: ",latest_version, flush=True)
                 if latest_version:
