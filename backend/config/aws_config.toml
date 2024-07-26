@@ -19,6 +19,8 @@ ACCESS_TOKEN_URL = "https://accounts.google.com/o/oauth2/token"
 [AUTHENTICATION.MICROSOFT]
 MICROSOFT_CUNSUMER_KEY = ""
 MICROSOFT_CUNSUMER_SECRET = ""
+ACCESS_TOKEN_URL = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token"
+AUTHORIZE_URL = "https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize"
 
 [DATA]
 CIRCULARS_PATH = "../../bankereaze_data/circulars/sebi_rbi_circulars/Circular_Files"
