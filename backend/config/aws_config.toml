@@ -30,14 +30,14 @@ SEBI_GRAPH_METADATA_CSV_PATH = "../../bankereaze_data/metadata/sebi_metadata/seb
 RBI_GRAPH_METADATA_CSV_PATH = "../../bankereaze_data/metadata/rbi_metadata/rbi_metadata_v6.csv"
 SEBI_ALL_PDFS = "../../bankereaze_data/sebi_circulars/pdf"
 PDF_PATH = "../../bankereaze_data/pdf"
-"PDFS_PATH" = "../../bankereaze_data/common_pdfs"
+PDFS_PATH = "../../bankereaze_data/common_pdfs"
 TMP_SAVE_PATH = "../../bankereaze_data/tmp"
 RBI_PDFS_PATH = "../../bankereaze_data/rbi_pdfs"
 GRAPH_PDF_PATH = "../../bankereaze_data/rbi_pdf_knowledge_graph"
-DATASET_PATH = "../../bankereaze_data/rbi_sebi_text_embedding_complete_dataset_complete"
-RBI_SEBI_DATASET_PATH = "../../bankereaze_data/rbi_text_embedding_complete_dataset"
-RBI_DATASET_PATH = "../../bankereaze_data/rbi_text_embedding_complete_dataset"
-SEBI_DATASET_PATH = "../../bankereaze_data/sebi_text_embedding_complete_dataset"
+DATASET_PATH = "../../bankereaze_data/embeddings/aws_embeddings/rbi_embeddings/rbi_sebi_text_embedding_complete_dataset_complete"
+#RBI_SEBI_DATASET_PATH = "../../bankereaze_data/rbi_text_embedding_complete_dataset"
+#RBI_DATASET_PATH = "../../bankereaze_data/rbi_text_embedding_complete_dataset"
+#SEBI_DATASET_PATH = "../../bankereaze_data/sebi_text_embedding_complete_dataset"
 
 
 [AGENT]
@@ -81,8 +81,8 @@ REGION_NAME = 'us-west-2'
 VECTOR_STORE_API = "OpenSearchVectorSearch"
 REGION_NAME = 'us-west-2'
 RETRIEVE_NO_CHUNKS = 4
-# INDEX_NAME = 'payment_index'
-INDEX_NAME = '  rbi_index'
+#INDEX_NAME = 'payment_index'
+INDEX_NAME = 'rbi_index'
 SERVERLESS = "False"
 LOCALHOST = "True"
 OPENSEARCH_URL = "https://admin:Complieaze@423@localhost:9200"
