@@ -6,6 +6,7 @@ import os
 from typing import Mapping, Sequence
 
 import fitz
+
 from flask import jsonify, request
 from langchain_community.vectorstores import FAISS
 
@@ -58,9 +59,9 @@ class Circularqa(DZCommand):
             qa_context_regulator = qa_context + f" ({regulator})"
 
             cfg = kwargs["cfg"]
-            text_db = kwargs["text_db"]
+            self.text_db = kwargs["text_db"]
             graph_db = kwargs["graph_db"]
-            adv_texts = DZAdvancedRetrieval(text_db, graph_db)
+            adv_texts = DZAdvancedRetrieval(self.text_db, graph_db)
             embedding_model = kwargs["embedding_model"]
             generator = kwargs["generator"]
             texts_subset = session["texts_subset"]
@@ -76,6 +77,9 @@ class Circularqa(DZCommand):
 
             ret_response = [dict(i[0]) for i in docs]
             chunk_ids = [i["metadata"]["id"] for i in ret_response]
+
+            ret_response, chunk_ids = self.adjust_chunk_ids(chunk_ids)
+
             texts = adv_texts.get_page_context(ret_response)
             unique_ids = set()
 
@@ -108,7 +112,7 @@ class Circularqa(DZCommand):
             user_input = (str(cfg["TEMPLATES"]["RAG_TEMPLATE"]).format
                           (context=context, question=kwargs["user_input"]))
             result = generator.generate_response(user_input)
-            citation = self.get_citation(unique_id_list, cfg=cfg, text_db=text_db)
+            citation = self.get_citation(unique_id_list, cfg=cfg, text_db=self.text_db)
             return self.response_jsonify(
                 [result, citation[1], citation[2], citation[3], citation[4], citation[5], qa_context_regulator],
             )
@@ -132,6 +136,60 @@ class Circularqa(DZCommand):
                     },
                 },
             )
+        
+    def adjust_chunk_ids(self: "Circularqa", chunk_ids: list) -> list:
+        """
+        Takes a list of chunk_ids and returns a list with the original,
+        incremented, and decremented page_num chunk_ids.
+        """
+        adjusted_ret_response = []
+        adjusted_chunk_ids = []
+        print("chunk ids", chunk_ids, flush=True)
+        for chunk_id in chunk_ids:
+            print(chunk_id, flush=True)
+            parts = chunk_id.split('-')
+            doc_id, page_num, chunk_size, chunk_no = parts[0], parts[1], parts[2], parts[3]
+            page_num = int(page_num)
+
+            # Original chunk_id
+            entry1 = {
+                        'metadata': {
+                            'id': chunk_id
+                        }
+                    }
+            adjusted_ret_response.append(entry1)
+            adjusted_chunk_ids.append(chunk_id)
+
+            # Incremented page_num
+            incremented_page_num = page_num + 1
+            incremented_chunk_id = f"{doc_id}-{incremented_page_num}-{chunk_size}-{chunk_no}"
+            print(incremented_chunk_id, flush=True)
+            incremented = self.text_db.execute_query(f"SELECT * FROM docmeta WHERE id = '{incremented_chunk_id}'")
+            if len(incremented)>0:
+                entry2 = {
+                            'metadata': {
+                                'id': incremented_chunk_id
+                            }
+                        }
+                adjusted_ret_response.append(entry2)
+                adjusted_chunk_ids.append(incremented_chunk_id)
+
+            # Decremented page_num
+            if page_num > 0:
+                decremented_page_num = page_num - 1
+                decremented_chunk_id = f"{doc_id}-{decremented_page_num}-{chunk_size}-{chunk_no}"
+                print(decremented_chunk_id, flush=True)
+                decremented = self.text_db.execute_query(f"SELECT * FROM docmeta WHERE id = '{incremented_chunk_id}'")
+                if len(decremented)>0:
+                    entry3 = {
+                        'metadata': {
+                            'id': decremented_chunk_id
+                        }
+                    }
+                    adjusted_ret_response.append(entry3)
+                    adjusted_chunk_ids.append(decremented_chunk_id)
+
+        return adjusted_ret_response, adjusted_chunk_ids
 
     def response_jsonify(self: "Circularqa", assistant_response: list) -> jsonify:
         """Format the response data into JSON format.
@@ -336,9 +394,8 @@ class Circularqa(DZCommand):
 
                 page_nums_with_one_hyphen = [str(int(i) + 1) for i in page_nums_with_one_hyphen]
                 show_path_with_one_hyphen = [
-                    f"https://complieaze.ai/pdf/{i.split('.')[0]}#page={j}"
+                    f"https://complieaze.ai/pdf/{i.split('.')[0]}#page={j}"  # FIXME: remove hard coding
                     # f"https://localhost:5000/pdf/{i.split('.')[0]}#page={j}"
-
                     for i, j in zip(file_names_with_one_hyphen, page_nums_with_one_hyphen)
                 ]
 
