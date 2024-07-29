@@ -13,10 +13,11 @@ AUTHENTICATION_TYPE = "google"
 
 [AUTHENTICATION.GOOGLE]
 GOOGLE_CLIENT_ID = "257598232195-n003u8u8dks7e3qb7oimga3q7ud0vura.apps.googleusercontent.com"
-REDIRECT_URI = "https://complieaze.ai/authorize"
+REDIRECT_URI = "https://complieaze.ai/google/authorize"
 ACCESS_TOKEN_URL = "https://accounts.google.com/o/oauth2/token"
 
 [AUTHENTICATION.MICROSOFT]
+REDIRECT_URI = "https://complieaze.ai/microsoft/authorize"
 MICROSOFT_CONSUMER_KEY = ""
 MICROSOFT_CONSUMER_SECRET = ""
 ACCESS_TOKEN_URL = "https://login.microsoftonline.com/common/oauth2/v2.0/token"
