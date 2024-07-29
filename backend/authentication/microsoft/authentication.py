@@ -48,8 +48,8 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
         self.azure_oauth=OAuth(app)
         self.microsoft = self.azure_oauth.remote_app(
             'microsoft',
-            consumer_key=self.cfg["AUTHENTICATION"]["MICROSOFT"]["MICROSOFT_CUNSUMER_KEY"],
-            consumer_secret=self.cfg["AUTHENTICATION"]["MICROSOFT"]["MICROSOFT_CUNSUMER_SECRET"],
+            consumer_key=self.cfg["AUTHENTICATION"]["MICROSOFT"]["MICROSOFT_CONSUMER_KEY"],
+            consumer_secret=self.cfg["AUTHENTICATION"]["MICROSOFT"]["MICROSOFT_CONSUMER_SECRET"],
             request_token_params={'scope': 'User.Read User.ReadBasic.All'},
             base_url='https://graph.microsoft.com/v1.0/',
             request_token_url=None,
