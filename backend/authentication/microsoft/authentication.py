@@ -73,7 +73,7 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
         try:
                 self.app.config["SESSION_COOKIE_NAME"] = "microsoft-login-session"
                 self.app.config["SESSION_PERMANENT"] = True
-                redirect_uri = url_for('authorize', _external=True, _scheme='http')
+                redirect_uri = url_for('authorize', _external=True, _scheme='https')
                 return self.microsoft.authorize(callback=redirect_uri)
         except KeyError as e:
             return f"Error in login: {e}"
