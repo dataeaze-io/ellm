@@ -1,9 +1,10 @@
 """A class for interacting with the OpenAI Chat model."""
 from __future__ import annotations
 
+from langchain_community.chat_models import ChatOpenAI
+
 from backend.core.generator import AbstractGenrator
 from backend.core.mixin_text_connection import MixinTestConnection
-from langchain_community.chat_models import ChatOpenAI
 
 
 class DzChatOpenAI(AbstractGenrator,MixinTestConnection,ChatOpenAI):
