@@ -5,9 +5,10 @@ from datetime import datetime
 from typing import Mapping, Optional, Sequence
 
 import pdfplumber
-from backend.core.command import DZCommand
 from flask import jsonify, request
 from langchain.prompts.prompt import PromptTemplate
+
+from backend.core.command import DZCommand
 
 # from backend.domain.complieaze import DzComplieaze as application
 
@@ -159,10 +160,10 @@ class Changes(DZCommand):
                 for record in result:
                     Explanation = record["Explanation"] if record["Explanation"] else "Explanation not provided"
                     referred_subject = record["ReferredSubject"] if record["ReferredSubject"] else "No alternative title"
-                    document_id = record.get('document_id','')
+                    document_id = record.get("document_id","")
                     if document_id:
-                        # cur_path = f"https://complieaze.ai/pdf/{document_id!s}"
-                        cur_path = f"http://localhost:5000/pdf/{document_id!s}"
+                        cur_path = f"https://complieaze.ai/pdf/{document_id!s}"
+                        # cur_path = f"http://localhost:5000/pdf/{document_id!s}"
                     else:
                         cur_path = None
                     current_document = {
@@ -177,8 +178,8 @@ class Changes(DZCommand):
                     #     current_document["path"] = current_path[0]
                     # except Exception:
                     #     pass
-                    change_doc_id = record.get('ChangedDocumentId','')
-                    if change_doc_id:  
+                    change_doc_id = record.get("ChangedDocumentId","")
+                    if change_doc_id:
                         change_path =f"https://complieaze.ai/pdf/{change_doc_id!s}"
                         # change_path =f"http://localhost:5000/pdf/{change_doc_id!s}"
                     else:

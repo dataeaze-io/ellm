@@ -1,9 +1,10 @@
 """A class for interacting with the Azure Search Vector Database."""
 from __future__ import annotations
 
+from langchain_community.vectorstores.azuresearch import AzureSearch
+
 from backend.core.mixin_text_connection import MixinTestConnection
 from backend.core.vectordb import AbstractVectorDB
-from langchain_community.vectorstores.azuresearch import AzureSearch
 
 
 class DzAzureSearch(AbstractVectorDB,MixinTestConnection,AzureSearch):
