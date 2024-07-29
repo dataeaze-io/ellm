@@ -182,7 +182,7 @@ function App() {
     setActiveCard(cardId === activeCard ? null : cardId);
   };
   const handleDemoButtonClick = () => {
-    window.location.href = "/login";
+    window.location.href = "/microsoft/login";
   };
 
   return (

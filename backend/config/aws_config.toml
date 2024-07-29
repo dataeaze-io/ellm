@@ -6,34 +6,42 @@ GRAPH_DB = "NEO4J"
 REGULATOR = 'RBI'
 
 [AUTHENTICATION]
+AUTHENTICATION_TYPE = "google"
 AUTHORIZED_REDIRECT_URI = "https://complieaze.ai/chat"
 LOGIN_URI = "https://complieaze.ai:5000/login"
 LOGOUT_URI = "https://complieaze.ai:5000/logout"
 
 [AUTHENTICATION.GOOGLE]
 ACCESS_TOKEN_URL = "https://accounts.google.com/o/oauth2/token"
-AUTHENTICATION_CLASS_NAME = "DzGoogleAuth"
-AUTHENTICATION_TYPE = "google"
 GOOGLE_CLIENT_ID = "257598232195-n003u8u8dks7e3qb7oimga3q7ud0vura.apps.googleusercontent.com"
-REDIRECT_URI = "https://complieaze.ai/authorize"
+REDIRECT_URI = "https://complieaze.ai/google/authorize"
 
 [AUTHENTICATION.MICROSOFT]
-MICROSOFT_CUNSUMER_KEY = "a3152aef-1a5c-468b-8173-4eaed394dcc3"
-MICROSOFT_CUNSUMER_SECRET = "IFf8Q~He_C5DlLWK_Jw~kynHRpO-jCjb~9Wowb6T"
+ACCESS_TOKEN_URL = "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+AUTHORIZE_URL = "https://login.microsoftonline.com/common/oauth2/v2.0/authorize"
+MICROSOFT_CONSUMER_KEY = ""
+MICROSOFT_CONSUMER_SECRET = ""
+REDIRECT_URI = "https://complieaze.ai/microsoft/authorize"
 
 [DATA]
 CIRCULARS_FILENAME_CSV_PATH = "../../bankereaze_data/circulars/circular_filename_csv/circular_filenames_rbi_sebi_v3.csv"
 CIRCULARS_PATH = "../../bankereaze_data/circulars/sebi_rbi_circulars/Circular_Files"
+DATASET_PATH = "../../bankereaze_data/embeddings/aws_embeddings/rbi_embeddings/rbi_sebi_text_embedding_complete_dataset_complete"
 DB_FAISS_PATH = "../../bankereaze_data/faiss_index_12000"
 DOC_LINKS = "../../bankereaze_data/doc_links.json"
 GRAPH_PDF_PATH = "../../bankereaze_data/rbi_pdf_knowledge_graph"
+GRAPH_PDF_PATH = "../../bankereaze_data/rbi_pdf_knowledge_graph"
+PDFS_PATH = "../../bankereaze_data/common_pdfs"
+PDF_PATH = "../../bankereaze_data/pdf"
 PDF_PATH = "../../bankereaze_data/pdf"
 RBI_GRAPH_METADATA_CSV_PATH = "../../bankereaze_data/metadata/rbi_metadata/rbi_metadata_v6.csv"
 RBI_PDFS_PATH = "../../bankereaze_data/rbi_pdfs"
+RBI_PDFS_PATH = "../../bankereaze_data/rbi_pdfs"
 SEBI_ALL_PDFS = "../../bankereaze_data/sebi_circulars/pdf"
-SEBI_GRAPH_METADATA_CSV_PATH = "../../bankereaze_data/metadata/sebi_metadata/sebi_metadata_v2.csv"
 TMP_SAVE_PATH = "../../bankereaze_data/tmp"
-DATASET_PATH = "../../bankereaze_data/rbi_text_embedding_complete_dataset_master_card"
+#RBI_SEBI_DATASET_PATH = "../../bankereaze_data/rbi_text_embedding_complete_dataset"
+#RBI_DATASET_PATH = "../../bankereaze_data/rbi_text_embedding_complete_dataset"
+#SEBI_DATASET_PATH = "../../bankereaze_data/sebi_text_embedding_complete_dataset"
 
 [AGENT]
 ENABLED = "True"
@@ -54,7 +62,7 @@ USERNAME = 'postgres'
 
 [RDBMS.TEXTDB]
 CLASS_NAME = "CompliDataBase"
-DATABASE_NAME = "rbi_text_db_complete_latest"
+DATABASE_NAME = "combined_textdb"
 HOST = 'localhost'
 ISG_DATABASE_NAME = "rbi_text_db_complete_latest"
 PORT = '5432'
@@ -77,13 +85,16 @@ REGION_NAME = 'us-west-2'
 [VECTOR]
 REGION_NAME = 'us-west-2'
 RETRIEVE_NO_CHUNKS = 4
+#INDEX_NAME = 'payment_index'
 VECTOR_STORE_API = "OpenSearchVectorSearch"
 # INDEX_NAME = 'payment_index'
+INDEX_NAME = 'rbi_index'
+LOCALHOST = "True"
+OPENSEARCH_URL = "https://admin:Complieaze@423@localhost:9200"
+SERVERLESS = "False"
+#OPENSEARCH_URL = 'https://search-dzcomplieaze4-zegq6lawxez4rb6v3wzb6akvra.aos.us-west-2.on.aws'
 BULK_SIZE = 2000
 ENGINE = 'faiss'
-INDEX_NAME = 'rbi_index'
-OPENSEARCH_URL = 'https://search-dzcomplieaze4-zegq6lawxez4rb6v3wzb6akvra.aos.us-west-2.on.aws'
-SERVERLESS = "False"
 
 [NEPTUNE_GRAPH]
 GRAPH_DATABASE_API = "NeptuneDB"
@@ -103,8 +114,8 @@ USERNAME = "neo4j"
 EMAIL_SEND = "krishna.sharma@dataeaze.io"
 EMAIL_SMTP_PORT = "587"
 EMAIL_SMTP_SERVER = "smtp.gmail.com"
-EMAIL_SUBJECT = "Complieaze - Pre-sales enquiry"
-EMAIL_USER = "krishna.sharma@dataeaze.io"
+
+EMAIL_USER = "contactus@dataeaze.io"
 
 [TEMPLATES]
 CHAT_TEMPLATE = """Consider the context and chat history provided below to answer the question at the end.\n\nContext: {context}\n\nChat History: {chat_history}\n\nQuestion: {question}\nAnswer:"""

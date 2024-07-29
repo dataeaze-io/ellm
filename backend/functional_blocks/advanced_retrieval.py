@@ -60,7 +60,7 @@ class DZAdvancedRetrieval:
             print(doc_id, flush=True)
             sql_query = f"""select d.meta from docmeta d where d.id = '{doc_id}'"""
             met = self.text_db.execute_query(sql_query)
-            if met[0]['meta']['rbi_document_type'] == 'master_circular' or met[0]['meta']['rbi_document_type'] == 'master_direction':
+            if met[0]['meta']['regulator_document_type'] == 'master_circular' or met[0]['meta']['regulator_document_type'] == 'master_direction':
                 latest_version = met[0]['meta'].get('latest_version', None)
                 print("Latest version: ",latest_version, flush=True)
                 if latest_version:
@@ -92,11 +92,11 @@ class DZAdvancedRetrieval:
                 result = self.graph_db.run_query(cypher_query)
                 
                 for record in result:
-                    for node in record['path_nodes']:
+                    for node in record['path_nodes'][1:]:
                         doc_id = node.get('document_id')
                         if doc_id is not None:
                             unique_doc_ids.add(doc_id)
-                    unique_doc_ids.add(record['doc_id'])
+                    # unique_doc_ids.add(record['doc_id'])
                     unique_doc_ids.add(record['parent_id'])
         unique_document_ids_list = list(unique_doc_ids)
         seen_ids = set()

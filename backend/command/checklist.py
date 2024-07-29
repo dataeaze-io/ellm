@@ -2,8 +2,9 @@
 
 from typing import Mapping, Sequence
 
-from backend.core.command import DZCommand
 from flask import jsonify
+
+from backend.core.command import DZCommand
 
 
 class Checklist(DZCommand):

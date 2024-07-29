@@ -1,19 +1,18 @@
 """Module for Circularqa command functionality."""
 
 import contextlib
+import gc
 import os
-import uuid
 from typing import Mapping, Sequence
 
 import fitz
-import numpy as np
+
+from flask import jsonify, request
+from langchain_community.vectorstores import FAISS
+
 from backend.core.command import DZCommand
 from backend.functional_blocks.advanced_retrieval import DZAdvancedRetrieval
-from dynaconf import Dynaconf
-from flask import jsonify, request
-from sklearn.metrics.pairwise import cosine_similarity
-from langchain_community.vectorstores import FAISS
-import gc
+
 
 class Circularqa(DZCommand):
     """Represents a Circularqa command class.
@@ -55,10 +54,14 @@ class Circularqa(DZCommand):
         try:
             question = kwargs["user_input"]
             session = kwargs["session"]
+            qa_context = session["qa_context_circular"]
+            regulator = session["regulator"]
+            qa_context_regulator = qa_context + f" ({regulator})"
+
             cfg = kwargs["cfg"]
-            text_db = kwargs["text_db"]
+            self.text_db = kwargs["text_db"]
             graph_db = kwargs["graph_db"]
-            adv_texts = DZAdvancedRetrieval(text_db, graph_db)
+            adv_texts = DZAdvancedRetrieval(self.text_db, graph_db)
             embedding_model = kwargs["embedding_model"]
             generator = kwargs["generator"]
             texts_subset = session["texts_subset"]
@@ -73,14 +76,17 @@ class Circularqa(DZCommand):
                         (query=question, k=4))
 
             ret_response = [dict(i[0]) for i in docs]
-            chunk_ids = [i['metadata']['id'] for i in ret_response]
+            chunk_ids = [i["metadata"]["id"] for i in ret_response]
+
+            ret_response, chunk_ids = self.adjust_chunk_ids(chunk_ids)
+
             texts = adv_texts.get_page_context(ret_response)
             unique_ids = set()
 
 # Loop through each chunk_id, split, and add the first two parts to the set
             for chunk_id in chunk_ids:
-                parts = chunk_id.split('-')
-                unique_id = '-'.join(parts[:2])
+                parts = chunk_id.split("-")
+                unique_id = "-".join(parts[:2])
                 unique_ids.add(unique_id)
 
             # Convert the set to a list if needed
@@ -106,9 +112,9 @@ class Circularqa(DZCommand):
             user_input = (str(cfg["TEMPLATES"]["RAG_TEMPLATE"]).format
                           (context=context, question=kwargs["user_input"]))
             result = generator.generate_response(user_input)
-            citation = self.get_citation(unique_id_list, cfg=cfg, text_db=text_db)
+            citation = self.get_citation(unique_id_list, cfg=cfg, text_db=self.text_db)
             return self.response_jsonify(
-                [result, citation[1], citation[2], citation[3], citation[4], citation[5]],
+                [result, citation[1], citation[2], citation[3], citation[4], citation[5], qa_context_regulator],
             )
         except KeyError as k:
             print(k, flush=True)
@@ -130,6 +136,60 @@ class Circularqa(DZCommand):
                     },
                 },
             )
+        
+    def adjust_chunk_ids(self: "Circularqa", chunk_ids: list) -> list:
+        """
+        Takes a list of chunk_ids and returns a list with the original,
+        incremented, and decremented page_num chunk_ids.
+        """
+        adjusted_ret_response = []
+        adjusted_chunk_ids = []
+        print("chunk ids", chunk_ids, flush=True)
+        for chunk_id in chunk_ids:
+            print(chunk_id, flush=True)
+            parts = chunk_id.split('-')
+            doc_id, page_num, chunk_size, chunk_no = parts[0], parts[1], parts[2], parts[3]
+            page_num = int(page_num)
+
+            # Original chunk_id
+            entry1 = {
+                        'metadata': {
+                            'id': chunk_id
+                        }
+                    }
+            adjusted_ret_response.append(entry1)
+            adjusted_chunk_ids.append(chunk_id)
+
+            # Incremented page_num
+            incremented_page_num = page_num + 1
+            incremented_chunk_id = f"{doc_id}-{incremented_page_num}-{chunk_size}-{chunk_no}"
+            print(incremented_chunk_id, flush=True)
+            incremented = self.text_db.execute_query(f"SELECT * FROM docmeta WHERE id = '{incremented_chunk_id}'")
+            if len(incremented)>0:
+                entry2 = {
+                            'metadata': {
+                                'id': incremented_chunk_id
+                            }
+                        }
+                adjusted_ret_response.append(entry2)
+                adjusted_chunk_ids.append(incremented_chunk_id)
+
+            # Decremented page_num
+            if page_num > 0:
+                decremented_page_num = page_num - 1
+                decremented_chunk_id = f"{doc_id}-{decremented_page_num}-{chunk_size}-{chunk_no}"
+                print(decremented_chunk_id, flush=True)
+                decremented = self.text_db.execute_query(f"SELECT * FROM docmeta WHERE id = '{incremented_chunk_id}'")
+                if len(decremented)>0:
+                    entry3 = {
+                        'metadata': {
+                            'id': decremented_chunk_id
+                        }
+                    }
+                    adjusted_ret_response.append(entry3)
+                    adjusted_chunk_ids.append(decremented_chunk_id)
+
+        return adjusted_ret_response, adjusted_chunk_ids
 
     def response_jsonify(self: "Circularqa", assistant_response: list) -> jsonify:
         """Format the response data into JSON format.
@@ -155,6 +215,7 @@ class Circularqa(DZCommand):
                         "page_num": assistant_response[3],
                         "distance": assistant_response[1],
                         "doc_id": assistant_response[5],
+                        "qa_context": assistant_response[6],
                     },
                 },
             )
@@ -181,11 +242,11 @@ class Circularqa(DZCommand):
             tuple: A tuple containing context, distance, PDF URL, page numbers, and document names.
 
         """
-        pdf_folder_path = cfg["DATA"]["RBI_PDFS_PATH"]
+        pdf_folder_path = cfg["DATA"]["PDFS_PATH"]
         try:
-            chunk_ids_with_hyphens = [i for i in docs if i.count('-') > 1]
-            chunk_ids_without_hyphens = [i for i in docs if i.count('-') < 1]
-            chunk_ids_with_one_hyphen = [ i for i in docs if i.count('-') == 1 ]
+            chunk_ids_with_hyphens = [i for i in docs if i.count("-") > 1]
+            chunk_ids_without_hyphens = [i for i in docs if i.count("-") < 1]
+            chunk_ids_with_one_hyphen = [ i for i in docs if i.count("-") == 1 ]
             # Initialize combined results
             combined_date = []
             combined_show_path = []
@@ -209,7 +270,7 @@ class Circularqa(DZCommand):
                     doc_meta_with_hyphens = []
 
                 page_nums_with_hyphens = [i["meta"].get("page", "") for i in page_meta_with_hyphens]
-                
+
                 # save_paths_with_hyphens = [
                 #     os.path.join("/tmp", str(uuid.uuid4()) + ".pdf") for i in doc_ids_with_hyphens
                 # ]
@@ -257,6 +318,7 @@ class Circularqa(DZCommand):
                 page_nums_with_hyphens = [str(int(i) + 1) for i in page_nums_with_hyphens]
                 show_path_with_hyphens = [
                     f"https://complieaze.ai/pdf/{i.split('.')[0]}#page={j}"
+                    # f"https://localhost:5000/pdf/{i.split('.')[0]}#page={j}"
                     for i, j in zip(file_names_with_hyphens, page_nums_with_hyphens)
                 ]
 
@@ -275,7 +337,7 @@ class Circularqa(DZCommand):
                     os.path.join(pdf_folder_path, str(i) + ".pdf") for i in chunk_ids_without_hyphens
                 ]
                 # chunk_meta_without_hyphens = [text_db.get_metadata(i) for i in chunk_ids_without_hyphens]
-                
+
                 try:
                     doc_meta_without_hyphens = [text_db.get_metadata(i) for i in chunk_ids_without_hyphens]
                 except Exception:
@@ -285,6 +347,7 @@ class Circularqa(DZCommand):
 
                 # Use empty lists for unused variables
                 show_path_without_hyphens = [f"https://complieaze.ai/pdf/{i.split('.')[0]}" for i in file_names_without_hyphens]
+                # show_path_without_hyphens = [f"https://localhost:5000/pdf/{i.split('.')[0]}" for i in file_names_without_hyphens]
                 date_without_hyphens = [i["meta"].get("date", "") for i in doc_meta_without_hyphens]
                 page_nums_without_hyphens = [""] * len(chunk_ids_without_hyphens)
                 doc_names_without_hyphens = [i["meta"].get("subject", "") for i in doc_meta_without_hyphens]
@@ -296,7 +359,7 @@ class Circularqa(DZCommand):
                 combined_page_nums.extend(page_nums_without_hyphens)
                 combined_doc_names.extend(doc_names_without_hyphens)
                 combined_doc_ids.extend(chunk_ids_without_hyphens)
-            
+
             if chunk_ids_with_one_hyphen:
                 doc_ids_with_one_hyphen = [text_db.get_parent(i)["parent_id"] for i in chunk_ids_with_one_hyphen]
                 pdf_paths_with_one_hyphen = [
@@ -331,7 +394,8 @@ class Circularqa(DZCommand):
 
                 page_nums_with_one_hyphen = [str(int(i) + 1) for i in page_nums_with_one_hyphen]
                 show_path_with_one_hyphen = [
-                    f"https://complieaze.ai/pdf/{i.split('.')[0]}#page={j}"
+                    f"https://complieaze.ai/pdf/{i.split('.')[0]}#page={j}"  # FIXME: remove hard coding
+                    # f"https://localhost:5000/pdf/{i.split('.')[0]}#page={j}"
                     for i, j in zip(file_names_with_one_hyphen, page_nums_with_one_hyphen)
                 ]
 
