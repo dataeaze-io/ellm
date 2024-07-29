@@ -60,7 +60,7 @@ def embedding_handler(config: dict) -> object:
 
         return False
 
-def vectordb_handler(config: dict, embedding: object,regulator:str='rbi') -> object:
+def vectordb_handler(config: dict, embedding: object,regulator:str="rbi") -> object:
     """Initialize and return a vector database handler.
 
     Args:
@@ -68,6 +68,7 @@ def vectordb_handler(config: dict, embedding: object,regulator:str='rbi') -> obj
         config (dict): \
             Configuration parameters for initializing the vector database handler.
         embedding (obj): An instance of the embedding model class.
+        regulator (str): Name of regulator selected through session.
 
     Returns:
     -------
@@ -81,22 +82,16 @@ def vectordb_handler(config: dict, embedding: object,regulator:str='rbi') -> obj
 
         vectordb_class = getattr\
             (importlib.import_module(full_import_path), vectordb_model_name)
-        
-        
-        if config['VECTOR']['LOCALHOST'] == "True":
-            print("LocalHost opensearch",flush=True)
-            index_name = regulator.lower() + '_index'
-            
-            vectordb_class = vectordb_class(config, embedding,index_name)
-            return vectordb_class
-        
-        else:
-            print("Cloud Opensearch",flush=True)
-            vectordb_class = vectordb_class(config, embedding)
-            return vectordb_class
-            
-            
-        
+
+        if config["VECTOR"]["LOCALHOST"] == "True":
+            index_name = regulator.lower() + "_index"
+
+            return vectordb_class(config, embedding,index_name)
+
+        return vectordb_class(config, embedding)
+
+
+
     except Exception as e:
         logging.exception("Exception in vectordb_handler:")
         handle_gracefully(e)
@@ -134,13 +129,7 @@ def relationaldb_handler(config:dict) -> object:
 
     Args:
     ----
-        text_database_name (str): The name of the database handler class.
-        rdbms_name (str): The RDBMS name (e.g., 'mysql', 'postgresql').
-        username (str): Username for connecting to the database.
-        password (str): Password for connecting to the database.
-        host (str): Hostname or IP address of the database server.
-        port (int): Port number of the database server.
-        database_name (str): Name of the database.
+        config (dict): Config file for inputs.
 
     Returns:
     -------
@@ -159,7 +148,7 @@ def relationaldb_handler(config:dict) -> object:
         host=str(config["RDBMS"]["TEXTDB"]["HOST"])
         port=int(config["RDBMS"]["TEXTDB"]["PORT"])
         database_name=str(config["RDBMS"]["TEXTDB"]["DATABASE_NAME"])
-        
+
         text_database_link  = \
             f"{rdbms_name}://{username}:{password}@{host}:{port}/{database_name}"
 
@@ -219,12 +208,11 @@ def handle_gracefully(e: Exception) -> None:
 
 
 def workflow_handler(**kwargs):
-    config = kwargs.get('config')
-    workflow = config['AGENT']['WORKFLOW']
-    workflow_implemetation = config['AGENT']['WORKFLOW_IMPLEMENTATION']
+    config = kwargs.get("config")
+    workflow = config["AGENT"]["WORKFLOW"]
+    workflow_implemetation = config["AGENT"]["WORKFLOW_IMPLEMENTATION"]
     full_import_path = f"backend.functional_blocks.workflows.{workflow}.{workflow_implemetation}.workflow"
     workflow_class_name = "Dz" + workflow_implemetation.capitalize()
-    print(f"from {full_import_path} import {workflow_class_name}", flush = True)
     workflow_class =  getattr\
         (importlib.import_module(full_import_path),workflow_class_name)
     return workflow_class(**kwargs)

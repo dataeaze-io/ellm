@@ -4,8 +4,9 @@ import json
 from datetime import datetime
 from typing import Mapping, Optional, Sequence
 
-from backend.core.command import DZCommand
 from flask import jsonify, request
+
+from backend.core.command import DZCommand
 
 
 class References(DZCommand):
@@ -183,7 +184,7 @@ class References(DZCommand):
                         if record["ReferredSubject"]
                         else "No alternative title"
                     )
-                    document_id = record.get('document_id','')
+                    document_id = record.get("document_id","")
                     if document_id:
                         cur_path = f"https://complieaze.ai/pdf/{document_id!s}"
                         # cur_path = f"http://localhost:5000/pdf/{document_id!s}"
