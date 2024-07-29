@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from langchain_community.embeddings import HuggingFaceEmbeddings
+
 from backend.core.embedding import AbstractEmbeddings
 from backend.core.mixin_text_connection import MixinTestConnection
-from langchain_community.embeddings import HuggingFaceEmbeddings
 
 
 class DzHuggingFaceEmbeddings(AbstractEmbeddings,MixinTestConnection,\
