@@ -138,53 +138,45 @@ class DZUserManagement:
         else:
             return None
 
-    def get_regulator(self:"DZUserManagement") -> dict:
-        """Get database statistics and the used regulator."""
-        try:
-            self.text_db = relationaldb_handler(
-                text_database_name=str(self.cfg["RDBMS"]["TEXTDB"]["CLASS_NAME"]),
-                rdbms_name=str(self.cfg["RDBMS"]["TEXTDB"]["RDBMS_NAME"]),
-                username=str(self.cfg["RDBMS"]["TEXTDB"]["USERNAME"]),
-                password=str(self.cfg["RDBMS_PASSWORD"]["TEXTDB_PASSWORD"]),
-                host=str(self.cfg["RDBMS"]["TEXTDB"]["HOST"]),
-                port=int(self.cfg["RDBMS"]["TEXTDB"]["PORT"]),
-                database_name=str(self.cfg["RDBMS"]["TEXTDB"]["DATABASE_NAME"]),
-            )
-            mas_circular_query = """SELECT count(*) from docmeta d WHERE
-            d.meta->>'rbi_document_type' = 'master_circular';"""
-            mas_direction_query = """SELECT count(*) from docmeta d
-            WHERE d.meta->>'rbi_document_type' = 'master_direction';"""
-            circular_query = """SELECT count(*) from docmeta d WHERE
-            d.meta->>'table_circular_number' IS NOT NULL;"""
-            latest_circular_query = """
-                SELECT d.meta
-                FROM docmeta d
-                WHERE d.meta->>'table_circular_number' IS NOT NULL;
-            """
-            mas_circular = self.text_db.execute_query(mas_circular_query)
-            mas_direction = self.text_db.execute_query(mas_direction_query)
-            circular = self.text_db.execute_query(circular_query)
-            latest_circular = self.text_db.execute_query(latest_circular_query)
-            formatted_date = datetime.now(timezone("Asia/Kolkata")).date()
-            dates_list = [d["meta"]["date"] for d in latest_circular]
-            count_dates_list = ([datetime.strptime(i, "%d.%m.%Y").replace
-                (tzinfo=timezone("Asia/Kolkata")).date() for i in dates_list])
-            diff_dates = [int((formatted_date - i).days) for i in count_dates_list]
-            index_date = np.argmin(diff_dates)
-            db_metadata = {
-                "Master Circulars" : mas_circular[0],
-                "Master Directions" : mas_direction[0],
-                "Circulars": circular[0],
-                "Latest Circular": latest_circular[index_date]["meta"] \
-                ["table_circular_number"],
-                "Latest Circular Date": latest_circular[index_date]["meta"]["date"],
-            }
-            # Retrieve the value of REGULATOR key
-            regulator = self.cfg.get("REGULATOR",
-                                     "REGULATOR value not found in the config file.")
-            return jsonify({"regulator": regulator, "metadata": db_metadata})
-        except KeyError as e:
-            return jsonify({"error": str(e)})
+    # def get_regulator(self:"DZUserManagement") -> dict:
+    #     """Get database statistics and the used regulator."""
+    #     try:
+    #         self.text_db = relationaldb_handler(config=self.cfg)
+    #         mas_circular_query = """SELECT count(*) from docmeta d WHERE
+    #         d.meta->>'regulator_document_type' = 'master_circular';"""
+    #         mas_direction_query = """SELECT count(*) from docmeta d
+    #         WHERE d.meta->>'regulator_document_type' = 'master_direction';"""
+    #         circular_query = """SELECT count(*) from docmeta d WHERE
+    #         d.meta->>'regulator_document_type' = 'circulars';"""
+    #         latest_circular_query = """
+    #             SELECT d.meta
+    #             FROM docmeta d
+    #             WHERE d.meta->>'table_circular_number' IS NOT NULL;
+    #         """
+    #         mas_circular = self.text_db.execute_query(mas_circular_query)
+    #         mas_direction = self.text_db.execute_query(mas_direction_query)
+    #         circular = self.text_db.execute_query(circular_query)
+    #         latest_circular = self.text_db.execute_query(latest_circular_query)
+    #         formatted_date = datetime.now(timezone("Asia/Kolkata")).date()
+    #         dates_list = [d["meta"]["date"] for d in latest_circular]
+    #         count_dates_list = ([datetime.strptime(i, "%d-%m-%Y").replace
+    #             (tzinfo=timezone("Asia/Kolkata")).date() for i in dates_list])
+    #         diff_dates = [int((formatted_date - i).days) for i in count_dates_list]
+    #         index_date = np.argmin(diff_dates)
+    #         db_metadata = {
+    #             "Master Circulars" : mas_circular[0],
+    #             "Master Directions" : mas_direction[0],
+    #             "Circulars": circular[0],
+    #             "Latest Circular": latest_circular[index_date]["meta"] \
+    #             ["table_circular_number"],
+    #             "Latest Circular Date": latest_circular[index_date]["meta"]["date"],
+    #         }
+    #         # Retrieve the value of REGULATOR key
+    #         regulator = self.cfg.get("REGULATOR",
+    #                                  "REGULATOR value not found in the config file.")
+    #         return jsonify({"regulator": regulator, "metadata": db_metadata})
+    #     except KeyError as e:
+    #         return jsonify({"error": str(e)})
 
     def circular_actions_insert_data(self:"DZUserManagement") -> None:
         """Add the action status and comeny to the table.
@@ -227,7 +219,7 @@ class DZUserManagement:
         """Register routes for handling API endpoints."""
         self.app.route("/dz/assistant/users/list")(self.get_users_list)
         self.app.route("/dz/assistant/users/details")(self.get_user_details)
-        self.app.route("/get_regulator")(self.get_regulator)
+        # self.app.route("/get_regulator")(self.get_regulator)
         self.app.route("/add/circular_action_status",
                        methods=["POST"])(self.circular_actions_insert_data)
 

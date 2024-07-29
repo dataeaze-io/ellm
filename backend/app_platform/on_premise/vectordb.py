@@ -6,9 +6,10 @@ import json
 from pathlib import Path
 
 import faiss
+from langchain_community.vectorstores import FAISS
+
 from backend.core.mixin_text_connection import MixinTestConnection
 from backend.core.vectordb import AbstractVectorDB
-from langchain_community.vectorstores import FAISS
 
 
 class DzFaiss(AbstractVectorDB,MixinTestConnection,FAISS):
