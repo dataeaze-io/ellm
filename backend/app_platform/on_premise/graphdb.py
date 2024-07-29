@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from langchain_community.graphs.neo4j_graph import Neo4jGraph
+
 from backend.core.graphdb import AbstractGraphDB
 from backend.core.mixin_text_connection import MixinTestConnection
-from langchain_community.graphs.neo4j_graph import Neo4jGraph
 
 
 class DzNeo4jGraph(AbstractGraphDB,MixinTestConnection,Neo4jGraph):

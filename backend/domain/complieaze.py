@@ -2,32 +2,28 @@ import contextlib
 import datetime
 import logging
 import sys
-
-import jwt
 from pathlib import Path
 
+import jwt
 from backend.authentication.core.handler import authentication_handler
 from backend.core.application import DZApplication
+from backend.core.contactus import ContactUs
 from backend.core.validator import validation
 from backend.functional_blocks.chatbot import DZCompliEazeChatBot
 from backend.non_functional_block.audit.llm_audit_manager import DZLLMAuditManager
+from backend.non_functional_block.browse.browse_wrapper import (
+    DZDocumentBrowse,
+)
 from backend.non_functional_block.metering.llm_metering import DZLLMMeteringManager
+from backend.non_functional_block.rbac.rbac_handler import (
+    RBACHandler,
+)
 from backend.non_functional_block.usage_limit_controller.usage_limit_controller import (
     DZUsageLimitController,
 )
 from backend.non_functional_block.user_management.user_management import (
     DZUserManagement,
 )
-from backend.non_functional_block.browse.browse_wrapper import (
-    DZDocumentBrowse,
-)
-from backend.core.contactus import ContactUs
-from dynaconf import Dynaconf
-from flask import Flask, jsonify, request, send_file, session
-from flask_session import Session
-from werkzeug.middleware.proxy_fix import ProxyFix
-
-logging.basicConfig(level=logging.INFO)
 
 
 class DzComplieaze(DZApplication):
@@ -147,7 +143,7 @@ class DzComplieaze(DZApplication):
     def register_routes(self: "DzComplieaze") -> None:
         """Register routes for handling API endpoints."""
         self.app.route("/chat")(self.authorize.login_required(self.chat_display))
-        self.app.route("/")(self.index)
+        # self.app.route("/")(self.index)
         # self.app.route("/chat")(self.chat_display)
         self.app.route("/update-session", methods=["POST"])(self.update_session)
         self.app.route("/generate_token", methods = ["POST"])(self.generate_token)
