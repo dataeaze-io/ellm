@@ -163,9 +163,9 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
     
     def register_routes(self: "DzMicrosoftAuth") -> None:
         """Register authentication routes for Microsoft OAuth."""
-        self.app.route("/login", methods=["GET", "POST"])(self.login)
-        self.app.route("/authorize", methods=["GET", "POST"])(self.authorize)
-        self.app.route("/logout", methods=["GET", "POST"])(self.logout)
+        self.app.route("/microsoft/login", methods=["GET", "POST"])(self.login)
+        self.app.route("/microsoft/authorize", methods=["GET", "POST"])(self.authorize)
+        self.app.route("/microsoft/logout", methods=["GET", "POST"])(self.logout)
 
 
     def login_required(self: "DzMicrosoftAuth", f: Callable) -> Callable:
