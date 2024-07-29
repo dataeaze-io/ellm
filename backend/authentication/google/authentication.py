@@ -155,9 +155,9 @@ class DzGoogleAuth(DZAbstractAuthentication):
 
     def register_routes(self: "DzGoogleAuth") -> None:
         """Register authentication routes for Google OAuth."""
-        self.app.route("/authorize", methods=["GET", "POST"])(self.authorize)
-        self.app.route("/login", methods=["GET", "POST"])(self.login)
-        self.app.route("/logout", methods=["GET", "POST"])(self.logout)
+        self.app.route("/google/authorize", methods=["GET", "POST"])(self.authorize)
+        self.app.route("/google/login", methods=["GET", "POST"])(self.login)
+        self.app.route("/google/logout", methods=["GET", "POST"])(self.logout)
 
     def login_required(self: "DzGoogleAuth", f: Callable) -> Callable:
         """Decorate to enforce login requirement for accessing certain routes.
