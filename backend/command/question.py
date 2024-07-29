@@ -1,11 +1,11 @@
 import contextlib
 import os
-
 import time
+
 import fitz
-from backend.core.command import DZCommand
 from flask import jsonify, request
 
+from backend.core.command import DZCommand
 
 # from backend.functional_blocks.workflows.multiagent.langgraph.helper import question_type
 
@@ -56,23 +56,23 @@ class Question(DZCommand):
             # out = question_type.invoke({"user_query": question})
             # print("*" * 50, flush=True)
             # print("SELECTION", out, flush=True )
-            # tool_selected = out.question_type       
+            # tool_selected = out.question_type
             session = kwargs["session"]
             self.text_db = kwargs["text_db"]
-            session = kwargs['session']
-            
+            session = kwargs["session"]
+
             if session is None:
-                regulator_list = ['rbi']
+                regulator_list = ["rbi"]
                 regulators = "', '".join(regulator_list)
             else:
                 if "topics" not in session:
                     session["topics"] = None
-                    regulator_list = ['rbi']
+                    regulator_list = ["rbi"]
                     regulators = "', '".join(regulator_list)
-                else:      
-                    regulator_list = session['topics']
+                else:
+                    regulator_list = session["topics"]
                     if regulator_list is None or len(regulator_list) == 0 :
-                        regulator_list = ['rbi']
+                        regulator_list = ["rbi"]
                         regulators = "', '".join(regulator_list)
                     else:
                         # regulator = regulator_list[0].upper()
@@ -83,7 +83,7 @@ class Question(DZCommand):
                             # regulator_list = ['rbi']
                             regulator_list = [ i.lower() for i in regulator_list]
                             regulators = "', '".join(regulator_list)
-            print("regulator_in_question_mode",regulators,flush=True)         
+            print("regulator_in_question_mode",regulators,flush=True)
             rag = kwargs["rag"]
             cfg = kwargs["cfg"]
             meter = kwargs["meter"]
@@ -117,7 +117,7 @@ class Question(DZCommand):
             docs, response = rag.search_response(
                 question=question,
                 RETRIEVE_NO_CHUNKS=retrieve_no_chunks,
-                tool_selected='broad'
+                tool_selected="broad",
             )
             end = time.time()
             print(f"Time taken for entire process: {end - start}", flush=True)
@@ -135,7 +135,7 @@ class Question(DZCommand):
                     citation[3],
                     citation[4],
                     citation[5],
-                    regulators.upper()
+                    regulators.upper(),
                 ],
             )
         except KeyError as k:
@@ -211,9 +211,9 @@ class Question(DZCommand):
         """
         pdf_folder_path = cfg["DATA"]["PDFS_PATH"]
         try:
-            chunk_ids_with_hyphens = [i for i in docs if i.count('-') > 1]
-            chunk_ids_without_hyphens = [i for i in docs if i.count('-') < 1]
-            chunk_ids_with_one_hyphen = [ i for i in docs if i.count('-') == 1 ]
+            chunk_ids_with_hyphens = [i for i in docs if i.count("-") > 1]
+            chunk_ids_without_hyphens = [i for i in docs if i.count("-") < 1]
+            chunk_ids_with_one_hyphen = [ i for i in docs if i.count("-") == 1 ]
             # Initialize combined results
             combined_date = []
             combined_show_path = []
@@ -237,7 +237,7 @@ class Question(DZCommand):
                     doc_meta_with_hyphens = []
 
                 page_nums_with_hyphens = [i["meta"].get("page", "") for i in page_meta_with_hyphens]
-                
+
                 # save_paths_with_hyphens = [
                 #     os.path.join("/tmp", str(uuid.uuid4()) + ".pdf") for i in doc_ids_with_hyphens
                 # ]
@@ -304,7 +304,7 @@ class Question(DZCommand):
                     os.path.join(pdf_folder_path, str(i) + ".pdf") for i in chunk_ids_without_hyphens
                 ]
                 # chunk_meta_without_hyphens = [text_db.get_metadata(i) for i in chunk_ids_without_hyphens]
-                
+
                 try:
                     doc_meta_without_hyphens = [self.text_db.get_metadata(i) for i in chunk_ids_without_hyphens]
                 except Exception:
@@ -326,7 +326,7 @@ class Question(DZCommand):
                 combined_page_nums.extend(page_nums_without_hyphens)
                 combined_doc_names.extend(doc_names_without_hyphens)
                 combined_doc_ids.extend(chunk_ids_without_hyphens)
-            
+
             if chunk_ids_with_one_hyphen:
                 doc_ids_with_one_hyphen = [self.text_db.get_parent(i)["parent_id"] for i in chunk_ids_with_one_hyphen]
                 pdf_paths_with_one_hyphen = [
