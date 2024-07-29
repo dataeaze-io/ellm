@@ -5,9 +5,10 @@ from datetime import datetime
 from typing import Mapping, Optional, Sequence
 
 import pdfplumber
-from backend.core.command import DZCommand
 from flask import jsonify, request
 from langchain.prompts.prompt import PromptTemplate
+
+from backend.core.command import DZCommand
 
 # from backend.domain.complieaze import DzComplieaze as application
 
@@ -20,20 +21,20 @@ class Changes(DZCommand):
         curr_norm_name = response_json["norm_name"]
         curr_date = response_json["date"]
         try:
-            curr_date = self.convert_date_format(curr_date).replace("-",".")
+            curr_date = self.convert_date_format(curr_date)
         except Exception:
             curr_date = None
         if curr_date is None:
-            result = text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'norm_number' = '{curr_norm_name}';")
+            result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'norm_number' = '{curr_norm_name}';")
         else:
-            result = text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'norm_number' = '{curr_norm_name}' AND d.meta->>'date' = '{curr_date}';")
+            result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'norm_number' = '{curr_norm_name}' AND d.meta->>'date' = '{curr_date}';")
         if len(result) < 1:
             if curr_date is None:
-                result = text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{curr_name}';")
+                result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{curr_name}';")
             else:
-                result = text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{curr_name}' AND d.meta->>'date' = '{curr_date}';")
+                result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{curr_name}' AND d.meta->>'date' = '{curr_date}';")
             if len(result) < 1:
-                result = text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{curr_name}';")
+                result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{curr_name}';")
         # pdf_paths = [
         #         os.path.join(pdf_folder_path, str(i['id']) + ".pdf") for i in result
         #     ]
@@ -47,6 +48,7 @@ class Changes(DZCommand):
         # file_names = [os.path.basename(i) for i in save_paths]
         return [
                 f"https://complieaze.ai/pdf/{i['id']!s}"
+                # f"http://localhost:5000/pdf/{i['id']!s}"
                 for i in result
             ]
 
@@ -54,9 +56,12 @@ class Changes(DZCommand):
     # Parse the date string into a datetime object
         if date_str is None:
             return None
-        date_obj = datetime.strptime(date_str, "%d-%m-%Y")
-        # Format the datetime object into the desired format
-        return date_obj.strftime("%d-%-m-%Y")
+        try:
+            date_obj = datetime.strptime(date_str, "%d-%m-%Y")
+            # Format the datetime object into the desired format
+            return date_obj.strftime("%d-%-m-%Y")
+        except Exception:
+            return date_str
 
     def run(self: "Changes", context_document: Optional[str] = None, context_date: Optional[str] = None, **kwargs: Mapping):
         """Execute the command to retrieve changes made to circular documents.
@@ -78,19 +83,19 @@ class Changes(DZCommand):
         with contextlib.suppress(Exception):
             context_document = request.json["context_document"]
         try:
-            graph_db = kwargs["graph_db"]
+            self.graph_db = kwargs["graph_db"]
             session = kwargs["session"]
-            text_db = kwargs["text_db"]
-            cfg = kwargs["cfg"]
+            self.text_db = kwargs["text_db"]
+            # cfg = kwargs["cfg"]
 
             user_input = kwargs.get("user_input", None)
             # print(user_input, flush=True)
             if user_input and len(user_input) > 1:
                 # if len(user_input) > 1:
-                # context = " ".join(kwargs["user_input"][1:])
-                context = user_input[1]
-                if len(user_input) > 2:
-                    context_date = user_input[2].replace(".","-").replace("/","-")
+                context = " ".join(kwargs["user_input"][1:])
+                # context = user_input[1]
+                # if len(user_input) > 2:
+                #     context_date = user_input[2].replace(".","-").replace("/","-")
                 # print('qqqqqqqqq', kwargs['user_input'], flush=True)
                 # print('wwwwwwwww', context, flush=True)
             elif context_document:
@@ -109,26 +114,26 @@ class Changes(DZCommand):
             }
             if context_date is None:
                 cypher_query = f"""
-                MATCH (c:CIRCULAR {{normalized_name: '{context}'}})
-                MATCH (c)-[:has_title]->(c_title)
+                MATCH (c {{normalized_name: '{context}'}})
+                OPTIONAL MATCH (c)-[:has_title]->(c_title)
                 MATCH (c)-[d:makes_changes_to]->(n)
                 OPTIONAL MATCH (n)-[:has_title]->(n_title)
-                RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName,
-                n.name AS Name, n.date AS Date, n.year AS Year, n.normalized_name as ChangeNormName,
+                RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName, c.document_id as document_id,
+                n.name AS Name, n.date AS Date, n.year AS Year, n.normalized_name as ChangeNormName, n.document_id as ChangedDocumentId,
                 d.explanation as Explanation,
                 n_title.subject AS ReferredSubject, labels(n) AS NodeLabels;
                 """
             else:
                 cypher_query = f"""
-                    MATCH (c:CIRCULAR {{normalized_name: '{context}', date: '{context_date}'}})
-                    MATCH (c)-[:has_title]->(c_title)
+                    MATCH (c {{normalized_name: '{context}', date: '{context_date}'}})
+                    OPTIONAL MATCH (c)-[:has_title]->(c_title)
                     MATCH (c)-[d:makes_changes_to]->(n)
                     OPTIONAL MATCH (n)-[:has_title]->(n_title)
-                    RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName,
-                    n.name AS Name, n.date AS Date, n.year AS Year, n.normalized_name as ChangeNormName,
+                    RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName, c.document_id as document_id,
+                    n.name AS Name, n.date AS Date, n.year AS Year, n.normalized_name as ChangeNormName, n.document_id as ChangedDocumentId,
                     d.explanation as Explanation,
                     n_title.subject AS ReferredSubject, labels(n) AS NodeLabels; """
-            result = graph_db.run_query(cypher_query)
+            result = self.graph_db.run_query(cypher_query)
             if len(result) < 1:
                 try:
                     context_date = self.convert_date_format(context_date)
@@ -142,31 +147,43 @@ class Changes(DZCommand):
                     },
                 )
                 cypher_query = f"""
-                    MATCH (c:CIRCULAR {{normalized_name: '{context}', date: '{context_date}'}})
-                    MATCH (c)-[:has_title]->(c_title)
+                    MATCH (c {{normalized_name: '{context}', date: '{context_date}'}})
+                    OPTIONAL MATCH (c)-[:has_title]->(c_title)
                     MATCH (c)-[d:makes_changes_to]->(n)
                     OPTIONAL MATCH (n)-[:has_title]->(n_title)
-                    RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName,
-                    n.name AS Name, n.date AS Date, n.year AS Year, n.normalized_name as ChangeNormName,
+                    RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName, c.document_id as document_id,
+                    n.name AS Name, n.date AS Date, n.year AS Year, n.normalized_name as ChangeNormName, n.document_id as ChangedDocumentId,
                     d.explanation as Explanation,
                     n_title.subject AS ReferredSubject, labels(n) AS NodeLabels; """
-                result = graph_db.run_query(cypher_query)
+                result = self.graph_db.run_query(cypher_query)
             if len(result) >= 1:
                 for record in result:
                     Explanation = record["Explanation"] if record["Explanation"] else "Explanation not provided"
                     referred_subject = record["ReferredSubject"] if record["ReferredSubject"] else "No alternative title"
+                    document_id = record.get("document_id","")
+                    if document_id:
+                        cur_path = f"https://complieaze.ai/pdf/{document_id!s}"
+                        # cur_path = f"http://localhost:5000/pdf/{document_id!s}"
+                    else:
+                        cur_path = None
                     current_document = {
                         "name": record["CircularName"],
                         "date": record["CurrDate"],
                         "norm_name": record["NormName"],
                         "CurrSubject": record["CircularSubject"],
-                        "path":"",
+                        "path":cur_path,
                     }
-                    try:
-                        current_path = self.get_citations(cfg = cfg, response_json=current_document, text_db=text_db)
-                        current_document["path"] = current_path[0]
-                    except Exception:
-                        pass
+                    # try:
+                    #     current_path = self.get_citations(cfg = cfg, response_json=current_document, text_db=text_db)
+                    #     current_document["path"] = current_path[0]
+                    # except Exception:
+                    #     pass
+                    change_doc_id = record.get("ChangedDocumentId","")
+                    if change_doc_id:
+                        change_path =f"https://complieaze.ai/pdf/{change_doc_id!s}"
+                        # change_path =f"http://localhost:5000/pdf/{change_doc_id!s}"
+                    else:
+                        change_path = None
                     if record["Date"] is None:
                         change_documents = {
                             "name": record["Name"],
@@ -175,14 +192,14 @@ class Changes(DZCommand):
                             "norm_name": record["ChangeNormName"],
                             "ReferredSubject": referred_subject,
                             "Nodelabel": record["NodeLabels"],
-                            "path": "",
+                            "path": change_path,
                         }
-                        try:
-                            change_path = self.get_citations(cfg = cfg, response_json=change_documents, text_db=text_db)
-                            change_documents["path"] = change_path[0]
-                        except Exception:
-                            # print("Error here2", e, flush=True)
-                            pass
+                        # try:
+                        #     change_path = self.get_citations(cfg = cfg, response_json=change_documents, text_db=text_db)
+                        #     change_documents["path"] = change_path[0]
+                        # except Exception:
+                        #     # print("Error here2", e, flush=True)
+                        #     pass
                         result_json["referredDocuments"].append(change_documents)
                     elif record["Year"] is None:
                         change_documents = {
@@ -192,13 +209,13 @@ class Changes(DZCommand):
                             "norm_name": record["ChangeNormName"],
                             "ReferredSubject": referred_subject,
                             "Nodelabel": record["NodeLabels"],
-                            "path": "",
+                            "path": change_path,
                         }
-                        try:
-                            change_path = self.get_citations(cfg = cfg, response_json=change_documents, text_db=text_db)
-                            change_documents["path"] = change_path[0]
-                        except Exception:
-                            pass
+                        # try:
+                        #     change_path = self.get_citations(cfg = cfg, response_json=change_documents, text_db=text_db)
+                        #     change_documents["path"] = change_path[0]
+                        # except Exception:
+                        #     pass
                         result_json["referredDocuments"].append(change_documents)
                 result_json["circular"].append(current_document)
                 result = json.dumps(result_json)
@@ -255,10 +272,10 @@ class Changes(DZCommand):
         # print(isinstance(app, application))
         # self.meter = self.app.import_name
 
-        self.circulars_path = self.cfg["DATA"]["RBI_PDFS_PATH"]
+        self.circulars_path = self.cfg["DATA"]["PDFS_PATH"]
         # self.circulars_filename_csv_path = self.cfg["DATA"]["CIRCULARS_FILENAME_CSV_PATH"]
 
-        self.graph_db = kwargs.get("graph_db")
+        # self.graph_db = kwargs.get("graph_db")
         self.generator = kwargs.get("generator")
         self.text_db = kwargs.get("text_db")
         with contextlib.suppress(Exception):
@@ -308,7 +325,7 @@ class Changes(DZCommand):
                     return jsonify(return_data)
             except Exception:
                 try:
-                    start_date = self.convert_date_format(start_node_date).replace("-",".")
+                    start_date = self.convert_date_format(start_node_date)
                 except Exception:
                     start_date = None
                 if start_date is None:
@@ -323,7 +340,7 @@ class Changes(DZCommand):
                     if len(start_result) < 1:
                         start_result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{start_node}';")
                 try:
-                    end_date = self.convert_date_format(end_node_date).replace("-",".")
+                    end_date = self.convert_date_format(end_node_date)
                 except Exception:
                     end_date = None
                 if end_date is None:
