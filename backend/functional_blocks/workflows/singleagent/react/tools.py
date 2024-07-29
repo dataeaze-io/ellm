@@ -2,12 +2,11 @@ import re
 from datetime import date
 from typing import Any, Dict, Optional, Type
 
+from backend.core.command import DZCommand
 from flask import request
 from langchain.callbacks.manager import CallbackManagerForToolRun
 from langchain.tools.base import BaseTool
 from pydantic import BaseModel, Field
-
-from backend.core.command import DZCommand
 
 
 class GetCircularnumber(BaseModel):
@@ -263,13 +262,15 @@ class ListCircularsTool(BaseTool):
 
     metadata_df: Any = Field(None)
     text_db: Any = Field(None)
+    tsession: Any = Field(None)
     commands: Dict[str, DZCommand] = []
 
-    def __init__(self, metadata_df, text_db, commands, **kwargs) -> None:
+    def __init__(self, metadata_df, text_db,tsession, commands, **kwargs) -> None:
         super().__init__(
             metadata_df=metadata_df,
             text_db=text_db,
             commands=commands,
+            tsession=tsession,
             **kwargs,
         )
 
@@ -289,6 +290,7 @@ class ListCircularsTool(BaseTool):
             text_db=self.text_db,
             start_date=start_date,
             end_date=end_date,
+            session = self.tsession
         )
 
     def _parse_dates(self, dates):
