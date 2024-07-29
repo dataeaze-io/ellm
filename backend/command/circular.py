@@ -3,10 +3,12 @@
 import json
 from datetime import datetime
 from typing import Mapping, Optional, Sequence
-from datasets import load_from_disk
+
 import numpy as np
-from backend.core.command import DZCommand
+from datasets import load_from_disk
 from flask import jsonify
+
+from backend.core.command import DZCommand
 
 
 class Circular(DZCommand):
@@ -52,7 +54,7 @@ class Circular(DZCommand):
                 # context_document = user_input[1]
                 # if len(user_input) > 2:
                 #     context_date = user_input[2].replace(".","-").replace("/","-")
-            self.session['qa_context_circular'] = context_document
+            self.session["qa_context_circular"] = context_document
 
             context_document = context_document.replace(" ","").strip()
             if context_date is not None:
@@ -72,7 +74,7 @@ class Circular(DZCommand):
                     metadatas =  self.text_db.execute_query(f"""SELECT d.meta,d.regulator FROM docmeta d WHERE d.meta->>'norm_number' = '{context_document}' AND d.meta->>'date' = '{context_date}';""")
             else:
                 metadatas =  self.text_db.execute_query(f"""SELECT d.meta,d.regulator FROM docmeta d WHERE d.meta->>'norm_number' = '{context_document}';""")
-            
+
             if len(metadatas) < 1:
                 metadatas =  self.text_db.execute_query(f"""SELECT d.meta,d.regulator FROM docmeta d WHERE d.meta->>'norm_subject' = '{context_document}';""")
             pdf_id = metadatas[0]["meta"]["id"]
@@ -96,10 +98,10 @@ class Circular(DZCommand):
             circular_number = metadatas[0]["meta"]["table_circular_number"]
             subject = metadatas[0]["meta"]["subject"]
             date = metadatas[0]["meta"]["date"]
-            regulator  = metadatas[0]['regulator']
+            regulator  = metadatas[0]["regulator"]
             regulator = regulator.upper()
-            self.session['regulator']  = regulator
-    
+            self.session["regulator"]  = regulator
+
             try:
                 summary = metadatas[0]["meta"]["summary"]
             except Exception:
@@ -110,7 +112,7 @@ class Circular(DZCommand):
                     "subject":subject,
                     "summary":summary,
                     "path": pdf_path,
-                    "regulator" : regulator
+                    "regulator" : regulator,
                 }
             action_response = self.action.run(context_document, context_date,**kwargs)
             references_response = self.references.run(context_document, context_date, **kwargs)
@@ -170,20 +172,20 @@ class Circular(DZCommand):
         #     my_array[i] = np.array(vecs[i])
         self.session["mode"] = "circularqa"
 
-        metadata = self.dataset['id']
+        metadata = self.dataset["id"]
 
-        texts = self.dataset['text']
-        embeddings = self.dataset['embedding']
+        texts = self.dataset["text"]
+        embeddings = self.dataset["embedding"]
         indices = list(map(lambda x: x[0], filter(lambda x: x[1].startswith(str(circular_id)), enumerate(metadata))))
         print("indices",indices,flush=True)
         text_embeddings_subset = np.array([embeddings[i] for i in indices])
-        
+
         texts_subset = [texts[i] for i in indices]
         metadatas_subset = [metadata[i] for i in indices]
         metadatas_subset = [{"id": i} for i in metadatas_subset]
-        self.session['metadatas_subset'] = metadatas_subset
-        self.session['texts_subset'] = texts_subset
-        self.session['text_embeddings_subset'] = text_embeddings_subset
+        self.session["metadatas_subset"] = metadatas_subset
+        self.session["texts_subset"] = texts_subset
+        self.session["text_embeddings_subset"] = text_embeddings_subset
         # self.session["chunks"] = chunks
         # self.session["matrix"] =  my_array
 
@@ -207,13 +209,13 @@ class Circular(DZCommand):
 
         """
         self.cfg = kwargs["cfg"]
-        self.action = kwargs['action']
-        self.changes = kwargs['changes']
-        self.references = kwargs['references']
+        self.action = kwargs["action"]
+        self.changes = kwargs["changes"]
+        self.references = kwargs["references"]
         self.app = kwargs["app"]
-        self.dataset = load_from_disk(self.cfg['DATA']['DATASET_PATH'])
-        self.dataset.set_format('numpy', columns=['embedding'])
-        
-        
+        self.dataset = load_from_disk(self.cfg["DATA"]["DATASET_PATH"])
+        self.dataset.set_format("numpy", columns=["embedding"])
+
+
         super().__init__(*args, **kwargs)
         self.add_endpoint(rule=rule, methods=methods, view_func=self.run, **kwargs)
