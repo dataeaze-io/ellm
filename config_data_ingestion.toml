@@ -1,0 +1,45 @@
+REGULATOR = "RBI"
+
+DESTINATION_TYPE = 'LOCAL'
+
+MERGE_COLUMNS = ['subject','html_link','date','pdf_link','regulator','regulator_document_type']
+
+[REGULATOR_DOC_TYPE] 
+#master_directions = 'https://website.rbi.org.in/web/rbi/notifications/master-directions'
+circulars = 'https://website.rbi.org.in/web/rbi/notifications/rbi-circulars'
+#circulars =  'https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=1&ssid=7&smid=0'
+#master_circulars =  'https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=1&ssid=6&smid=0'
+#acts = 'https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=1&ssid=1&smid=0'
+#rules = 'https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=1&ssid=2&smid=0'
+#regulations = 'https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=1&ssid=3&smid=0'
+#general_orders = 'https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=1&ssid=4&smid=0'
+#guidance_notes = 'https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=1&ssid=85&smid=0'
+#gazette_notifictaions = 'https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=1&ssid=82&smid=0'
+
+
+[LOCAL]
+DESTINATION_FOLDER_PATH = '/home/user/complieaze/SEBI/test/data_pipeline'
+CSV_FILE_NAME = 'metadata.csv'
+PDF_FOLDER_NAME = 'landing_folder'
+PROCESSED_PDF_FOLDER = "destination_folder"
+EMBEDDING_FOLDER = "rbi_embedding"
+
+[S3]
+CONNECTION_STRING = ''
+
+[PROMPTS]
+TEXTDB = ["circular_number","action_summary"]
+GRAPHDB = ["kgraph"]
+
+[DATA_INGESTION]
+CONFIG_FILE = "backend/config/aws_config.toml"
+SECRET_CONFIG_FILE = "backend/config/.secrets.toml"
+
+
+[RDBMS.TEXTDB]
+RDBMS_NAME = 'postgresql'
+USERNAME = 'postgres'
+HOST = 'localhost'
+PORT = '5432'
+DATABASE_NAME = "testpr"
+PASSWORD = "postgresPass"
