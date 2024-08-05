@@ -2,6 +2,10 @@
 
 import importlib
 from typing import Mapping
+from datetime import datetime
+from pytz import timezone
+import numpy as np
+
 
 from dynaconf import Dynaconf
 from flask import Flask, Response, jsonify, request, session
@@ -16,14 +20,7 @@ from backend.core.handler import (
     metadata_handler,
     relationaldb_handler,
     vectordb_handler,
-)
-from backend.functional_blocks.agents import (
-    ActionsTool,
-    ChangesInsightTool,
-    ListCircularsTool,
-    ReferenceInsightTool,
-    SearchInsightTool,
-    SystemDateTool,
+    workflow_handler,
 )
 from backend.functional_blocks.rag_handler import DZRAGHandler
 from backend.non_functional_block.chat_history.llm_chat_history import DZChatHistory
@@ -67,31 +64,25 @@ class DZCompliEazeChatBot(DzChatBot):
             config=self.cfg, embedding=self.embedding_model
         )
         self.graph_db = graphdb_handler(config=self.cfg)
+        
+
+        self.text_db = relationaldb_handler(config=self.cfg)
+        # self.text_db_isg = relationaldb_handler(
+        #     text_database_name=str(config["RDBMS"]["TEXTDB"]["CLASS_NAME"]),
+        #     rdbms_name=str(config["RDBMS"]["TEXTDB"]["RDBMS_NAME"]),
+        #     username=str(config["RDBMS"]["TEXTDB"]["USERNAME"]),
+        #     password=str(config["RDBMS_PASSWORD"]["TEXTDB_PASSWORD"]),
+        #     host=str(config["RDBMS"]["TEXTDB"]["HOST"]),
+        #     port=int(config["RDBMS"]["TEXTDB"]["PORT"]),
+        #     database_name=str(config["RDBMS"]["TEXTDB"]["ISG_DATABASE_NAME"]),
+        # )
         self.rag = DZRAGHandler(
-            cfg=self.cfg, vector_db=self.vector_db, generator=self.generator
-        )
-        self.rag_isg = DZRAGHandler(
-            cfg=self.cfg, vector_db=self.vector_db, generator=self.generator
+            cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db
         )
 
-        self.text_db = relationaldb_handler(
-            text_database_name=str(config["RDBMS"]["TEXTDB"]["CLASS_NAME"]),
-            rdbms_name=str(config["RDBMS"]["TEXTDB"]["RDBMS_NAME"]),
-            username=str(config["RDBMS"]["TEXTDB"]["USERNAME"]),
-            password=str(config["RDBMS_PASSWORD"]["TEXTDB_PASSWORD"]),
-            host=str(config["RDBMS"]["TEXTDB"]["HOST"]),
-            port=int(config["RDBMS"]["TEXTDB"]["PORT"]),
-            database_name=str(config["RDBMS"]["TEXTDB"]["DATABASE_NAME"]),
-        )
-        self.text_db_isg = relationaldb_handler(
-            text_database_name=str(config["RDBMS"]["TEXTDB"]["CLASS_NAME"]),
-            rdbms_name=str(config["RDBMS"]["TEXTDB"]["RDBMS_NAME"]),
-            username=str(config["RDBMS"]["TEXTDB"]["USERNAME"]),
-            password=str(config["RDBMS_PASSWORD"]["TEXTDB_PASSWORD"]),
-            host=str(config["RDBMS"]["TEXTDB"]["HOST"]),
-            port=int(config["RDBMS"]["TEXTDB"]["PORT"]),
-            database_name=str(config["RDBMS"]["TEXTDB"]["ISG_DATABASE_NAME"]),
-        )
+        # self.rag_isg = DZRAGHandler(
+        #     cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db_isg, graph_db=self.graph_db
+        # )
 
         self.metadata_df = metadata_handler(config=self.cfg)
         self.register_routes()
@@ -111,59 +102,21 @@ class DZCompliEazeChatBot(DzChatBot):
         self.register_command_routes()
 
         # Register all the tools to be used by the agent
-        self.tools = [
-            ChangesInsightTool(
-                commands=self.commands,
-                tsession=self.session,
-                graph_db=self.graph_db,
-                generator=self.generator,
-                text_db=self.text_db,
-                cfg=self.cfg,
-            ),
-            ReferenceInsightTool(
-                commands=self.commands,
-                tsession=self.session,
-                graph_db=self.graph_db,
-                text_db=self.text_db,
-                cfg=self.cfg,
-            ),
-            SearchInsightTool(
-                commands=self.commands,
-                generator=self.generator,
-                tsession=self.session,
-                vector_db=self.vector_db,
-                rag=self.rag,
-                cfg=self.cfg,
-                embedding_model=self.embedding_model,
-                meter=self.meter,
-                text_db=self.text_db,
-            ),
-            ListCircularsTool(
-                metadata_df=self.metadata_df,
-                text_db=self.text_db,
-                commands=self.commands,
-            ),
-            ActionsTool(
-                commands=self.commands,
-                tsession=self.session,
-                text_db=self.text_db,
-                metadata_df=self.metadata_df,
-            ),
-            SystemDateTool(),
-        ]
-
         # Initialize an agent
-        self.agent_chain = None
-        if self.cfg["AGENT"]["ENABLED"].lower() == "true":
-            self.agent_chain = initialize_agent(
-                self.tools,
-                self.generator,
-                handle_parsing_errors=True,
-                agent=AgentType.ZERO_SHOT_REACT_DESCRIPTION,
-                return_intermediate_steps=True,
-                max_iterations=2,
-                verbose=True,
-            )
+        self.agent_worflow = workflow_handler(
+            config=self.cfg,
+            commands=self.commands,
+            generator=self.generator,
+            vector_db=self.vector_db,
+            graph_db=self.graph_db,
+            text_db=self.text_db,
+            metadata_df=self.metadata_df,
+            session=self.session,
+            rag=self.rag,
+            cfg=self.cfg,
+            embedding_model=self.embedding_model,
+            meter=self.meter,
+        )
 
     def register_commands(self: "DZCompliEazeChatBot", **kwargs: Mapping) -> None:
         """Register commands in the chatbot application.
@@ -275,10 +228,15 @@ class DZCompliEazeChatBot(DzChatBot):
         """
         self.app.route("/get_response", methods=["GET", "POST"])(
             self.auth_handler.login_required(self.get_response)
+            # self.get_response
         )
-        self.app.route("/pdf/<int:id>", methods=["GET"])(
+        self.app.route("/pdf/<id>", methods=["GET"])(
             self.auth_handler.login_required(self.get_pdf)
+            # self.get_pdf
         )
+        self.app.route("/get_topic", methods=["POST"])(self.topic_list)
+        self.app.route("/get_regulator")(self.get_regulator)
+
 
     def get_response(self: "DZCompliEazeChatBot") -> jsonify:
         """Handle user input and returns appropriate responses.
@@ -294,8 +252,56 @@ class DZCompliEazeChatBot(DzChatBot):
             self.session["mode"] = "question"
         if "topic" not in self.session:
             self.session["topic"] = "global"
+        if "topics" not in self.session:
+            self.session["topics"] = None
 
         response = None
+        
+        try:
+            if self.session is None:
+                regulator = 'RBI'
+            else:
+                if "topics" not in self.session:
+                    self.session["topics"] = None
+                    regulator = 'RBI'
+                else:      
+                    regulator_list = self.session['topics']
+                    print('session_changes:',regulator_list,flush=True)
+                    # regulator_list = helper.generate_regulator_list(session_dict=session_dict)
+                    if regulator_list is None or len(regulator_list) == 0 :
+                        regulator = 'RBI'
+                    else:
+                        # self.regulator = regulator_list[0].upper()
+                        if len(regulator_list) > 1:
+                            regulator_list.sort()
+                            regulator_list = [ i.lower() for i in regulator_list]
+                            regulator = "_".join(regulator_list)
+                        else:
+                            regulator = regulator_list[0].lower()
+            
+            print("get_response_regulator:",regulator,flush=True)        
+            self.vector_db = vectordb_handler(self.cfg, self.embedding_model,regulator=regulator)
+        
+            self.rag = DZRAGHandler(
+            cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db
+        )
+            
+            self.agent_worflow = workflow_handler(
+                config=self.cfg,
+                commands=self.commands,
+                generator=self.generator,
+                vector_db=self.vector_db,
+                graph_db=self.graph_db,
+                text_db=self.text_db,
+                metadata_df=self.metadata_df,
+                session=self.session,
+                rag=self.rag,
+                cfg=self.cfg,
+                embedding_model=self.embedding_model,
+                meter=self.meter,
+            )
+        except Exception as e:
+            return f"error getting in new session: {str(e)}"
         # print(request.args.get("view"), "VIEW", flush=True)
         # print(request.args.get("circular"), "CIRCULAR", flush=True)
         # if request.args.get("circular"):
@@ -315,7 +321,7 @@ class DZCompliEazeChatBot(DzChatBot):
             user_input = request.json["user_input"]
         except Exception as e:
             return f"error getting user input: {str(e)}"
-
+        
         if user_input[0] == "/":
             # user_input = user_input[1:].lower().split(" ")
             user_input = user_input[1:].strip().split(" ")
@@ -365,7 +371,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 metadata_df=self.metadata_df,
                 meter=self.meter,
                 text_db=self.text_db,
-                rag_isg=self.rag_isg,
+                # rag_isg=self.rag_isg,
                 embedding_model=self.embedding_model,
             )
         elif user_input[0] == "@":
@@ -391,23 +397,11 @@ class DZCompliEazeChatBot(DzChatBot):
                 embedding_model=self.embedding_model,
                 meter=self.meter,
                 text_db=self.text_db,
+                graph_db=self.graph_db,
             )
 
         elif self.cfg["AGENT"]["ENABLED"].lower() == "true":
-            prompt = f"""
-            From the given tools make use of the correct tool to answer the user query.
-            When using the search_insights tool, do not switch to another tool during iterations no matter what.
-
-            user_input:
-            {user_input}
-            """
-            response = self.agent_chain(prompt)
-            print("agent response:", response, flush=True)
-            if response["intermediate_steps"]:
-                for i in response["intermediate_steps"]:
-                    if isinstance(i[1], Response):
-                        print(type(i[1]), flush=True)
-                        response = i[1]
+            response = self.agent_worflow.execute(user_query=user_input)
 
         elif self.session["mode"] == "search":
             command = command_handler(self.session["mode"].capitalize())
@@ -438,6 +432,111 @@ class DZCompliEazeChatBot(DzChatBot):
             )
 
         return response
+    
+    def get_regulator(self:"DZCompliEazeChatBot") -> dict:
+        """Get database statistics and the used regulator."""
+        try:
+            if self.session is None:
+                regulator = 'RBI'
+                regulator_list = ['rbi']
+                regulators = "', '".join(regulator_list)
+            else:
+                if "topics" not in self.session:
+                    self.session["topics"] = None
+                    regulator = 'RBI'
+                    regulator_list = ['rbi']
+                    regulators = "', '".join(regulator_list)
+                else:      
+                    regulator_list = self.session['topics']
+                    print('session_changes:',regulator_list,flush=True)
+                    # regulator_list = helper.generate_regulator_list(session_dict=session_dict)
+                    if regulator_list is None or len(regulator_list) == 0 :
+                        regulator = 'RBI'
+                        regulator_list = ['rbi']
+                        regulators = "', '".join(regulator_list)
+                    else:
+                        # regulator = regulator_list[0].upper()
+                        if len(regulator_list) > 1:
+                            regulator_list.sort()
+                            regulator_list = [ i.lower() for i in regulator_list]
+                            regulator = ",".join(regulator_list)
+                            regulators = "', '".join(regulator_list)
+                        else:
+                            regulator = regulator_list[0]
+                            # regulator_list = ['rbi']
+                            regulator_list = [ i.lower() for i in regulator_list]
+                            regulators = "', '".join(regulator_list)
+                            
+            results = self.text_db.execute_query(f"""SELECT DISTINCT d.meta->>'regulator_document_type' AS regulator_document_type
+            FROM docmeta d
+            WHERE d.meta->>'doc_type' = 'document' and regulator IN ('{regulators}');""")
+            result_dict = {}
+            list_of_doc_type=[]
+            for i in results:
+                list_of_doc_type.append(i['regulator_document_type'])
+                
+            for entry in list_of_doc_type:
+                entry_query = f"""SELECT count(*) from docmeta d
+            WHERE d.meta->>'regulator_document_type' = '{entry}' and regulator IN ('{regulators}');"""
+                temp_results = self.text_db.execute_query(entry_query)
+                count = temp_results[0]
+                result_dict[entry] = count   
+            latest_circular_query = f"""
+                SELECT d.meta
+                FROM docmeta d
+                WHERE d.meta->>'table_circular_number' IS NOT NULL and regulator IN ('{regulators}');
+            """
+            latest_circular = self.text_db.execute_query(latest_circular_query)
+            formatted_date = datetime.now(timezone("Asia/Kolkata")).date()
+            dates_list = [d["meta"]["date"] for d in latest_circular]
+            count_dates_list = ([datetime.strptime(i, "%d-%m-%Y").replace
+                (tzinfo=timezone("Asia/Kolkata")).date() for i in dates_list])
+            diff_dates = [int((formatted_date - i).days) for i in count_dates_list]
+            index_date = np.argmin(diff_dates)
+            result_dict['Latest Circular'] = latest_circular[index_date]["meta"]["table_circular_number"]
+            result_dict['Latest Circular Date'] = latest_circular[index_date]["meta"]["date"]
+            result_upper_dict = {k.title(): v for k, v in result_dict.items()}
+            
+            return jsonify({"regulator": regulator.upper(), "metadata": result_upper_dict})
+        except KeyError as e:
+            return jsonify({"error": str(e)})  
+                   
+        #     self.text_db = relationaldb_handler(config=self.cfg)
+        #     mas_circular_query = """SELECT count(*) from docmeta d WHERE
+        #     d.meta->>'regulator_document_type' = 'master_circular';"""
+        #     mas_direction_query = """SELECT count(*) from docmeta d
+        #     WHERE d.meta->>'regulator_document_type' = 'master_direction';"""
+        #     circular_query = """SELECT count(*) from docmeta d WHERE
+        #     d.meta->>'regulator_document_type' = 'circulars';"""
+        #     latest_circular_query = """
+        #         SELECT d.meta
+        #         FROM docmeta d
+        #         WHERE d.meta->>'table_circular_number' IS NOT NULL;
+        #     """
+        #     mas_circular = self.text_db.execute_query(mas_circular_query)
+        #     mas_direction = self.text_db.execute_query(mas_direction_query)
+        #     circular = self.text_db.execute_query(circular_query)
+        #     latest_circular = self.text_db.execute_query(latest_circular_query)
+        #     formatted_date = datetime.now(timezone("Asia/Kolkata")).date()
+        #     dates_list = [d["meta"]["date"] for d in latest_circular]
+        #     count_dates_list = ([datetime.strptime(i, "%d-%m-%Y").replace
+        #         (tzinfo=timezone("Asia/Kolkata")).date() for i in dates_list])
+        #     diff_dates = [int((formatted_date - i).days) for i in count_dates_list]
+        #     index_date = np.argmin(diff_dates)
+        #     db_metadata = {
+        #         "Master Circulars" : mas_circular[0],
+        #         "Master Directions" : mas_direction[0],
+        #         "Circulars": circular[0],
+        #         "Latest Circular": latest_circular[index_date]["meta"] \
+        #         ["table_circular_number"],
+        #         "Latest Circular Date": latest_circular[index_date]["meta"]["date"],
+        #     }
+        #     # Retrieve the value of REGULATOR key
+        #     regulator = self.cfg.get("REGULATOR",
+        #                              "REGULATOR value not found in the config file.")
+        #     return jsonify({"regulator": regulator, "metadata": db_metadata})
+        # except KeyError as e:
+        #     return jsonify({"error": str(e)})
 
     def get_topic_response(self: "DZCompliEazeChatBot", user_input: str) -> str:
         """Return responses based on the specified topic.
@@ -495,3 +594,81 @@ class DZCompliEazeChatBot(DzChatBot):
         pdf_response = Response(pdf_bytes, mimetype="application/pdf")
         print(pdf_response)
         return pdf_response
+    
+    def topic_list(self):
+        data = request.json
+        self.session["topics"] = data["regulators"]
+        # self.session['topics'] = data
+        regulator_list = self.session['topics']
+        self.session["mode"] = "question"
+        
+        print("session_topic:",self.session['topics'],flush=True)
+        
+        if regulator_list is None or len(regulator_list) == 0:
+            regulator_list = ['rbi']
+            regulator = 'rbi'
+            self.session["topics"] = ['rbi']
+        elif len(regulator_list) > 1:
+            regulator_list.sort()
+            regulator_list = [ i.lower() for i in regulator_list]
+            regulator = "_".join(regulator_list)
+        else:
+            regulator = regulator_list[0].lower()
+            
+        self.vector_db = vectordb_handler(self.cfg, self.embedding_model,regulator=regulator)
+        
+        self.rag = DZRAGHandler(
+            cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db
+        )
+        
+        self.agent_worflow = workflow_handler(
+            config=self.cfg,
+            commands=self.commands,
+            generator=self.generator,
+            vector_db=self.vector_db,
+            graph_db=self.graph_db,
+            text_db=self.text_db,
+            metadata_df=self.metadata_df,
+            session=self.session,
+            rag=self.rag,
+            cfg=self.cfg,
+            embedding_model=self.embedding_model,
+            meter=self.meter,
+        )
+ 
+
+        return jsonify(message="session variable set")
+    
+
+    # def update_rag(self: "DZCompliEazeChatBot",vector_db) -> None:
+    #     """Update the RAG.
+
+    #     Args:
+    #     ----
+    #         self (DZCompliEazeChatBot): Instance of the chatbot.
+
+    #     Returns:
+    #     -------
+    #         None
+
+    #     """
+    #     self.rag = DZRAGHandler(
+    #         cfg=self.cfg, vector_db=vector_db, generator=self.generator)
+    #     return self.rag
+    
+    # def update_workflow(self,vector_db,rag):
+    #     self.agent_worflow = workflow_handler(
+    #         config=self.cfg,
+    #         commands=self.commands,
+    #         generator=self.generator,
+    #         vector_db=self.vector_db,
+    #         graph_db=self.graph_db,
+    #         text_db=self.text_db,
+    #         metadata_df=self.metadata_df,
+    #         session=self.session,
+    #         rag=self.rag,
+    #         cfg=self.cfg,
+    #         embedding_model=self.embedding_model,
+    #         meter=self.meter,
+    #     )
+ 

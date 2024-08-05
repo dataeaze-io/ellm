@@ -50,34 +50,49 @@ class DzOpenSearchVectorSearch(AbstractVectorDB, MixinTestConnection, \
     """
 
     def __init__(self:DzOpenSearchVectorSearch, \
-        config: dict, embeddings: callable) -> None:
+        config: dict, embeddings: callable, index_name:str=None) -> None:
 
         try:
+            if config["VECTOR"]["LOCALHOST"] == "False":
 
-            index_name:str = str(config["VECTOR"]["INDEX_NAME"])
-            url:str = str(config["VECTOR"]["OPENSEARCH_URL"])
-            bulk_size:int = int(config["VECTOR"]["BULK_SIZE"])
-            engine:str = str(config["VECTOR"]["ENGINE"])
-            region_name:str = str(config["GENERATOR"]["REGION_NAME"])
-            platform_name:str = str(config["PLATFORM"])
-            __aws_access_key_id:str = str(config[platform_name]["ACCESS_ID"])
-            __aws_secret_access_key:str = str(config[platform_name]["ACCESS_KEY"])
-            credentials = boto3.Session(aws_access_key_id=__aws_access_key_id,
-                                        aws_secret_access_key=__aws_secret_access_key).get_credentials()
-            if str(config["VECTOR"]["SERVERLESS"]) == "False":
-                service = "es"
+                index_name:str = str(config["VECTOR"]["INDEX_NAME"])
+                url:str = str(config["VECTOR"]["OPENSEARCH_URL"])
+                bulk_size:int = int(config["VECTOR"]["BULK_SIZE"])
+                engine:str = str(config["VECTOR"]["ENGINE"])
+                region_name:str = str(config["VECTOR"]["REGION_NAME"])
+                platform_name:str = str(config["PLATFORM"])
+                __aws_access_key_id:str = str(config[platform_name]["ACCESS_ID"])
+                __aws_secret_access_key:str = str(config[platform_name]["ACCESS_KEY"])
+                credentials = boto3.Session(aws_access_key_id=__aws_access_key_id,
+                                            aws_secret_access_key=__aws_secret_access_key).get_credentials()
+                if str(config["VECTOR"]["SERVERLESS"]) == "False":
+                    service = "es"
+                else:
+                    service = "aoss"
+                auth = AWSV4SignerAuth(credentials, region_name, service=service)
+                print(credentials.access_key,credentials.secret_key,service,region_name,flush=True)
+                super().__init__(opensearch_url=url,
+                                index_name=index_name,
+                                embedding_function=embeddings,
+                                timeout=100,
+                                bulk_size=bulk_size,
+                                engine=engine,
+                                verify_certs=True,
+                                connection_class=RequestsHttpConnection,
+                                http_auth=auth)
             else:
-                service = "aoss"
-            auth = AWSV4SignerAuth(credentials, region_name, service=service)
-            super().__init__(opensearch_url=url,
-                            index_name=index_name,
-                            embedding_function=embeddings,
-                            timeout=100,
-                            bulk_size=bulk_size,
-                            engine=engine,
-                            verify_certs=True,
-                            connection_class=RequestsHttpConnection,
-                            http_auth=auth)
+                if index_name is None:
+                    # index_name = config["VECTOR"]["INDEX_NAME"]
+                    index_name = 'rbi_index'
+                else:
+                    index_name = index_name
+                print("Vector Index name:", index_name,flush=True)
+                super().__init__(opensearch_url=config["VECTOR"]["OPENSEARCH_URL"],
+                                index_name=index_name,
+                                embedding_function=embeddings,
+                                connection_class = RequestsHttpConnection,
+                                verify_certs = False)
+                
 
         except Exception as e:
             logging.exception("Exception in DzBedrockChat:")
@@ -151,25 +166,46 @@ class DzOpenSearchVectorSearch(AbstractVectorDB, MixinTestConnection, \
             handle_gracefully(e)
             return False
 
-    def update_vectordb(self:DzOpenSearchVectorSearch,\
-        texts:list,metadata:list,bulk_size:int=200000)-> None:
-        """Update texts and metadata to the OpenSearch Vector Search Database.
+    # def update_vectordb(self:DzOpenSearchVectorSearch,\
+    #     texts:list,metadata:list,bulk_size:int=200000)-> None:
+    #     """Update texts and metadata to the OpenSearch Vector Search Database.
 
-        Returns
-        -------
-            None.
+    #     Returns
+    #     -------
+    #         None.
 
-        """
-        try:
-            self.add_texts(
-                texts=texts,
-                metadatas=metadata,
-                bulk_size=bulk_size,
-            )
-        except Exception as e:
-            logging.exception("Exception in update_vectordb of DzBedrockChat:")
-            handle_gracefully(e)
-            return False
+    #     """
+    #     try:
+    #         self.add_texts(
+    #             texts=texts,
+    #             metadatas=metadata,
+    #             bulk_size=bulk_size,
+    #         )
+    #     except Exception as e:
+    #         logging.exception("Exception in update_vectordb of DzBedrockChat:")
+    #         handle_gracefully(e)
+    #         return False
+        
+    def update_vectordb(self:DzOpenSearchVectorSearch,config:dict,
+                        embedding_model:callable,
+                        text_embeddings:list,
+                        texts:list,
+                        metadatas:list,
+                        regulator:str):
+        index_name = regulator + "_index"
+        
+        
+        self.from_embeddings(opensearch_url=config['VECTOR']['OPENSEARCH_URL'],
+                         embeddings=text_embeddings,
+                         texts=texts,
+                         metadatas=metadatas,
+                         embedding=embedding_model,
+                         bulk_size=len(texts),
+                         verify_certs = False,
+                         index_name = index_name,
+                         timeout = 1000000,
+                         engine = 'faiss'
+                         )
 
 
 

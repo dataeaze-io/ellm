@@ -18,6 +18,9 @@ from backend.non_functional_block.usage_limit_controller.usage_limit_controller 
 from backend.non_functional_block.user_management.user_management import (
     DZUserManagement,
 )
+from backend.non_functional_block.browse.browse_wrapper import (
+    DZDocumentBrowse,
+)
 from dynaconf import Dynaconf
 from flask import Flask, jsonify, request, send_file, session
 from flask_session import Session
@@ -100,6 +103,9 @@ class DzComplieaze(DZApplication):
                                     (session=session,
                                      app=self.app,
                                      cfg=self.cfg))
+        self.browse = DZDocumentBrowse(cfg=self.cfg,
+                                       app=self.app,
+                                        session=session)
         self.app_configuration()
 
         self.register_routes()
@@ -139,7 +145,7 @@ class DzComplieaze(DZApplication):
     def register_routes(self: "DzComplieaze") -> None:
         """Register routes for handling API endpoints."""
         self.app.route("/chat")(self.authorize.login_required(self.chat_display))
-        self.app.route("/")(self.index)
+        # self.app.route("/")(self.index)
         # self.app.route("/chat")(self.chat_display)
         self.app.route("/update-session", methods=["POST"])(self.update_session)
         self.app.route("/generate_token", methods = ["POST"])(self.generate_token)

@@ -46,9 +46,7 @@ data_loader = RbiDataLoader(
     graph_db=graph_db,
     processor=processor,
     vector_db= vector_db,
-    generator = generator,
-    kgraph_prompt=kgraph_prompt,
-    action_prompt=action_prompt
+    generator = generator
 )
 
 sender_email = "complieaze.alerts@dataeaze.io"
