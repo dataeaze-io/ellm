@@ -61,7 +61,13 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
         self.register_routes()
         
 
-    def login(self) -> str:
+    def login(self):
+        pass
+    def logout(self):
+        pass
+    def authorize(self):
+        pass
+    def login_microsoft(self) -> str:
         """Initiate the Microsoft OAuth login process.
 
         Returns
@@ -73,12 +79,12 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
         try:
                 self.app.config["SESSION_COOKIE_NAME"] = "microsoft-login-session"
                 self.app.config["SESSION_PERMANENT"] = True
-                redirect_uri = url_for('authorize', _external=True, _scheme='https')
+                redirect_uri = url_for('authorize_microsoft', _external=True, _scheme='https')
                 return self.microsoft.authorize(callback=redirect_uri)
         except KeyError as e:
             return f"Error in login: {e}"
 
-    def logout(self: "DzMicrosoftAuth") -> str:
+    def logout_microsoft(self: "DzMicrosoftAuth") -> str:
         """Log the user out and revokes access token.
 
         Returns
@@ -104,7 +110,7 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
             # audit.handle_logout(username, None, access_token)
             return f"Error in logout: {e}"
 
-    def authorize(self):
+    def authorize_microsoft(self):
         """
         Handle the response after successful authorization from Microsoft.
 
@@ -114,6 +120,7 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
             The redirection response to the chat interface if successful, or an error message if there's an issue during login.
         """
         try:
+            audit = self.audit
 
             response = self.microsoft.authorized_response()
             print(response, flush=True)
@@ -129,20 +136,26 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
             self.session.permanent=True
 
             user_info = self.microsoft.get('me')
-            print("####", user_info, flush=True)
+            # print("####", user_info, flush=True)
             # ConversationHandler.process_user_details(user_info, token,session)
-            # username = user_info.data.get('userPrincipalName')
-            # firstname=user_info.data.get('givenName')
-            # lastname=user_info.data.get('surname')
-            # login_type = 'Microsoft'
-            # usr_info = user_info.raw_data
-            self.session["profile"] = user_info.raw_data
-            print(user_info.raw_data, flush=True)
+            # {"@odata.context":"https://graph.microsoft.com/v1.0/$metadata#users/$entity","userPrincipalName":"atharva.inamdar511@gmail.com","id":"835390663da509b2","displayName":"ATHARVA INAMDAR","surname":"INAMDAR","givenName":"ATHARVA","preferredLanguage":"en-IN","mail":"atharva.inamdar511@gmail.com","mobilePhone":null,"jobTitle":null,"officeLocation":null,"businessPhones":[]}
+            user_info = user_info.raw_data.decode("utf-8")
+            user_info = json.loads(user_info)
+            username = user_info.get('userPrincipalName')
+            firstname=user_info.get('givenName')
+            lastname=user_info.get('surname')
+            login_type = "Microsoft"
+            self.session["profile"] = user_info
+            login_type = "Microsoft"
+            self.session["login_type"] = "Microsoft"
+            print("--------------Microsoft login creds-------------------")
+            print(user_info, flush=True)
+            print(type(user_info))
             # self.audit.handle_login(username, None, user_info)
-            # if user_info:
-            #     self.user_management.create_user(username,firstname,lastname,login_type)
-            # # user_management.upsert_user(username,firstname,lastname,login_type)
-            #     audit.record_user_login(login_type, username)
+            if user_info:
+                self.user_management.create_user(username,firstname,lastname,login_type)
+            # user_management.upsert_user(username,firstname,lastname,login_type)
+                audit.record_user_login(login_type, username)
             
             # redirect_uri = url_for("chat", _external=True, _scheme='http')
             redirect_uri = self.cfg["AUTHENTICATION"]["AUTHORIZED_REDIRECT_URI"]
@@ -163,9 +176,9 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
     
     def register_routes(self: "DzMicrosoftAuth") -> None:
         """Register authentication routes for Microsoft OAuth."""
-        self.app.route("/microsoft/login", methods=["GET", "POST"])(self.login)
-        self.app.route("/microsoft/authorize", methods=["GET", "POST"])(self.authorize)
-        self.app.route("/microsoft/logout", methods=["GET", "POST"])(self.logout)
+        self.app.route("/microsoft/login", methods=["GET", "POST"])(self.login_microsoft)
+        self.app.route("/microsoft/authorize", methods=["GET", "POST"])(self.authorize_microsoft)
+        self.app.route("/microsoft/logout", methods=["GET", "POST"])(self.logout_microsoft)
 
 
     def login_required(self: "DzMicrosoftAuth", f: Callable) -> Callable:

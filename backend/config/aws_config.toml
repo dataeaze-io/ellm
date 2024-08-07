@@ -13,29 +13,29 @@ LOGOUT_URI = "https://complieaze.ai:5000/logout"
 
 [AUTHENTICATION.GOOGLE]
 ACCESS_TOKEN_URL = "https://accounts.google.com/o/oauth2/token"
+AUTHENTICATION_TYPE = "google"
+AUTHORIZED_REDIRECT_URI = "https://complieaze.ai/chat"
 GOOGLE_CLIENT_ID = "257598232195-n003u8u8dks7e3qb7oimga3q7ud0vura.apps.googleusercontent.com"
 REDIRECT_URI = "https://complieaze.ai/google/authorize"
 
 [AUTHENTICATION.MICROSOFT]
-ACCESS_TOKEN_URL = "https://login.microsoftonline.com/common/oauth2/v2.0/token"
-AUTHORIZE_URL = "https://login.microsoftonline.com/common/oauth2/v2.0/authorize"
-MICROSOFT_CONSUMER_KEY = ""
-MICROSOFT_CONSUMER_SECRET = ""
+ACCESS_TOKEN_URL = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token"
+AUTHENTICATION_TYPE = "microsoft"
+AUTHORIZE_URL = "https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize"
+MICROSOFT_CONSUMER_KEY = "c08fa187-c298-4e0a-b013-9f5d4eddc224"
+MICROSOFT_CONSUMER_SECRET = "SU88Q~pEMN_vax_II-Qa05hDCQWGRgmJJ90lLb.n"
 REDIRECT_URI = "https://complieaze.ai/microsoft/authorize"
 
 [DATA]
 CIRCULARS_FILENAME_CSV_PATH = "../../bankereaze_data/circulars/circular_filename_csv/circular_filenames_rbi_sebi_v3.csv"
 CIRCULARS_PATH = "../../bankereaze_data/circulars/sebi_rbi_circulars/Circular_Files"
-DATASET_PATH = "../../bankereaze_data/embeddings/aws_embeddings/rbi_embeddings/rbi_sebi_text_embedding_complete_dataset_complete"
+DATASET_PATH = "../../bankereaze_data/rbi_sebi_text_embedding_complete_dataset_complete"
 DB_FAISS_PATH = "../../bankereaze_data/faiss_index_12000"
 DOC_LINKS = "../../bankereaze_data/doc_links.json"
 GRAPH_PDF_PATH = "../../bankereaze_data/rbi_pdf_knowledge_graph"
-GRAPH_PDF_PATH = "../../bankereaze_data/rbi_pdf_knowledge_graph"
-PDFS_PATH = "../../bankereaze_data/common_pdfs"
-PDF_PATH = "../../bankereaze_data/pdf"
+PDFS_PATH = "../../bankereaze_data/rbi_pdfs"
 PDF_PATH = "../../bankereaze_data/pdf"
 RBI_GRAPH_METADATA_CSV_PATH = "../../bankereaze_data/metadata/rbi_metadata/rbi_metadata_v6.csv"
-RBI_PDFS_PATH = "../../bankereaze_data/rbi_pdfs"
 RBI_PDFS_PATH = "../../bankereaze_data/rbi_pdfs"
 SEBI_ALL_PDFS = "../../bankereaze_data/sebi_circulars/pdf"
 TMP_SAVE_PATH = "../../bankereaze_data/tmp"
@@ -45,10 +45,10 @@ TMP_SAVE_PATH = "../../bankereaze_data/tmp"
 
 [AGENT]
 ENABLED = "True"
-# WORKFLOW = "singleagent"
-WORKFLOW = "multiagent"
-# WORKFLOW_IMPLEMENTATION = "react"
-WORKFLOW_IMPLEMENTATION = "langgraph"
+WORKFLOW = "singleagent"
+# WORKFLOW = "multiagent"
+WORKFLOW_IMPLEMENTATION = "react"
+# WORKFLOW_IMPLEMENTATION = "langgraph"
 
 [URL]
 DOCUMENTS_URL = "http://localhost:80/test"
@@ -88,13 +88,13 @@ RETRIEVE_NO_CHUNKS = 4
 #INDEX_NAME = 'payment_index'
 VECTOR_STORE_API = "OpenSearchVectorSearch"
 # INDEX_NAME = 'payment_index'
-INDEX_NAME = 'rbi_index'
-LOCALHOST = "True"
-OPENSEARCH_URL = "https://admin:Complieaze@423@localhost:9200"
-SERVERLESS = "False"
-#OPENSEARCH_URL = 'https://search-dzcomplieaze4-zegq6lawxez4rb6v3wzb6akvra.aos.us-west-2.on.aws'
 BULK_SIZE = 2000
 ENGINE = 'faiss'
+INDEX_NAME = 'rbi_index'
+LOCALHOST = "True"
+OPENSEARCH_URL = "https://admin:Complieaze@123@localhost:9200"
+# OPENSEARCH_URL = 'https://search-dzcomplieaze4-zegq6lawxez4rb6v3wzb6akvra.aos.us-west-2.on.aws'
+SERVERLESS = "False"
 
 [NEPTUNE_GRAPH]
 GRAPH_DATABASE_API = "NeptuneDB"
@@ -122,7 +122,7 @@ CHAT_TEMPLATE = """Consider the context and chat history provided below to answe
 
 CHECKLIST_TEMPLATE = """Please create a checklist based on the text below. Keep only the points that are in the checklist. The checklist should be a HTML form.\n\ntext: {text}\n\nChecklist:\n"""
 
-RAG_TEMPLATE = """Use the following pieces of contexts to answer the question at the end. Please use only the context to answer the question. Each context has a Date associated with it, if multiple contexts have relevant information consider the latest information with respect to the date. At the end of your response add a 'Most relevant context' section with the titles and page numbers of all the contexts that contain relevant information. Don't try to make up an answer. Please output the answer in HTML format.
+RAG_TEMPLATE = """Use the following pieces of contexts to answer the question at the end. Please use only the context to answer the question. Each context has a Date associated with it, if multiple contexts have relevant information consider the latest information with respect to the date. At the end of your response add a 'Most relevant context' section with the titles and page numbers of all the contexts that contain relevant information. Don't try to make up an answer.
 
 Context: 
 {context}

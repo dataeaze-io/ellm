@@ -33,7 +33,7 @@ class Action(DZCommand):
         try:
             date_obj = datetime.strptime(date_str, "%d-%m-%Y")
             # Format the datetime object into the desired format
-            return date_obj.strftime("%d-%-m-%Y")
+            return date_obj.strftime("%d-%m-%Y")
         except Exception:
             return date_str
 

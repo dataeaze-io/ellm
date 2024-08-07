@@ -103,15 +103,18 @@ class DZChatHistoryHandler:
             user_feedback_irrelevant_flag = (kwargs.get
             ("user_feedback_irrelevant_flag", False))
             answer_list = kwargs.get("answer_list")
+            print("list", answer_list, flush=True)
             creation_date = datetime.now(timezone("Asia/Kolkata"))
             chatname_formatted = chatname.replace("'", "''")
             message_json = json.dumps({"chat": message}).replace("'", "''")
-
+            print("msg", message_json, flush=True)
             chat_meta_query = create_chat_master_query.format(chatname=chatname_formatted,
                                                         username=username,
                                                         message=message_json,
                                                         creation_date=creation_date)
+            print("query ",chat_meta_query,flush=True)
             rows_inserted = self.db_manager.execute_query(chat_meta_query)
+            print("!!!!",rows_inserted, flush=True)
             if rows_inserted is not None and rows_inserted > 0:
 
 
@@ -309,6 +312,7 @@ class DZChatHistoryHandler:
                     chatname=chatname, username=username)
             # Execute the query
             result_set = self.db_manager.execute_query(query)
+            print("111111", result_set, flush=True)
             # Check if the result_set is not empty
             if result_set:
                 messages = [json.loads((msg[0])["chat"]) for msg in result_set]
@@ -350,6 +354,7 @@ class DZChatHistoryHandler:
                         chatname=chatname, username=username)
                 # Execute the query
                 result_set = self.db_manager.execute_query(query)
+                print("!!!result", result_set, flush=True)
                 # Check if the result_set is not empty
                 if result_set:
                     messages = [json.loads((msg[0])["chat"]) for msg in result_set]

@@ -30,7 +30,7 @@ import { Viewer } from '@react-pdf-viewer/core';
 import { defaultLayoutPlugin } from '@react-pdf-viewer/default-layout';
 import '@react-pdf-viewer/core/lib/styles/index.css';
 import '@react-pdf-viewer/default-layout/lib/styles/index.css';
-import { FaQuestionCircle, FaChartBar, FaExchangeAlt, FaListAlt, FaClipboardCheck, FaFileAlt, FaInfoCircle } from 'react-icons/fa';
+import { FaQuestionCircle, FaChartBar, FaExchangeAlt, FaListAlt, FaClipboardCheck, FaFileAlt ,FaInfoCircle} from 'react-icons/fa';
 
 
 const PdfViewerComponent = ({ pdfUrl }) => {
@@ -156,23 +156,18 @@ const ChatUI = () => {
     }
   };
 
-  // const [topicsByRegulator, setTopicsByRegulator] = useState({});
   const [currentPage, setCurrentPage] = useState(1);
-  const rowsPerPage = 10;
-  const [currentData, setCurrentData] = useState([]);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [totalDataCount, setTotalDataCount] = useState(0);
   const [noDataMessage, setNoDataMessage] = useState('');
-  // const [isFormLoading, setFormLoading] = useState('true');
-  useEffect(() => {
-    const startRowIndex = (currentPage - 1) * rowsPerPage;
-    const endRowIndex = startRowIndex + rowsPerPage;
-    const slicedData = apiResponse.slice(startRowIndex, endRowIndex);
-    setCurrentData(slicedData);
-  }, [apiResponse, currentPage]);
-
-
+  
   const handleBrowseInputChange = event => {
     setBrowseInputText(event.target.value);
   };
+  useEffect(() => {
+    setTotalDataCount(apiResponse.length);
+  }, [apiResponse]);
+
   const handleBrowseSubmit = async () => {
     const payload = {};
 
@@ -187,24 +182,72 @@ const ChatUI = () => {
 
       payload[selectedOption.toLowerCase().replace(/ /g, '_')] = inputText;
     }
+
     setBrowseLoading(true);
     setApiResponse([]);
     setNoDataMessage('');
+
     try {
       const response = await axios.post('/browse_document', payload);
-      if (typeof response.data === 'string' && response.data.includes('No documents found matching the search criteria.')) {
+
+      if (Array.isArray(response.data) && response.data.length === 1 && typeof response.data[0] === 'string' && response.data[0].includes('An error occurred')) {
         setNoDataMessage('No documents found matching the search criteria.');
         setApiResponse([]);
-      }
-      else {
+      } else if (typeof response.data === 'string' && response.data.includes('No documents found matching the search criteria.')) {
+        setNoDataMessage('No documents found matching the search criteria.');
+        setApiResponse([]);
+      } else if (response.data.length === 0) {
+        setNoDataMessage('No documents found matching the search criteria.');
+      } else {
         setApiResponse(response.data);
       }
     } catch (error) {
       console.error('Error submitting browse data:', error);
+      setNoDataMessage('An error occurred while searching for documents.');
     } finally {
       setBrowseLoading(false);
     }
   };
+  // const handleBrowseSubmit = async () => {
+  //   const payload = {};
+  
+  //   if (selectedTopic) payload.topic = selectedTopic;
+  //   if (startDate) payload.startDate = format(startDate, 'dd-MM-yyyy');
+  //   if (endDate) payload.endDate = format(endDate, 'dd-MM-yyyy');
+  //   if (selectedOption && browseInputText) {
+  //     let inputText = browseInputText;
+  //     if (selectedOption.toLowerCase().replace(/ /g, '_') === 'circular_number') {
+  //       inputText = inputText.replace(/\\n/g, '\n');
+  //     }
+  
+  //     payload[selectedOption.toLowerCase().replace(/ /g, '_')] = inputText;
+  //   }
+  
+  //   setBrowseLoading(true);
+  //   setApiResponse([]);
+  //   setNoDataMessage('');
+  
+  //   try {
+  //     const response = await axios.post('/browse_document', payload);
+  
+  //     if (Array.isArray(response.data) && response.data.length === 1 && typeof response.data[0] === 'string' && response.data[0].includes('An error occurred')) {
+  //       setNoDataMessage('No documents found matching the search criteria.');
+  //       setApiResponse([]);
+  //     } else if (typeof response.data === 'string' && response.data.includes('No documents found matching the search criteria.')) {
+  //       setNoDataMessage('No documents found matching the search criteria.');
+  //       setApiResponse([]);
+  //     } else if (response.data.length === 0) {
+  //       setNoDataMessage('No documents found matching the search criteria.');
+  //     } else {
+  //       setApiResponse(response.data);
+  //     }
+  //   } catch (error) {
+  //     console.error('Error submitting browse data:', error);
+  //     setNoDataMessage('An error occurred while searching for documents.');
+  //   } finally {
+  //     setBrowseLoading(false);
+  //   }
+  // };
   const apiResponseColumns = [
 
     {
@@ -231,7 +274,7 @@ const ChatUI = () => {
       type: "date",
       valueGetter: (params) => {
         const dateStr = params.value;
-        const [day, month, year] = dateStr.split(".");
+        const [day, month, year] = dateStr.split("-");
         return new Date(year, month - 1, day);
       },
     },
@@ -247,21 +290,34 @@ const ChatUI = () => {
       ),
     },
     { field: "document_type", headerName: "Document Type", flex: 1 },
+    {
+      field: "regulator",
+      headerName: "Regulator",
+      flex: 1,
+      width: 90,
+      renderCell: (params) => (
+        <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {params.value}
+        </div>
+      ),
+    },
   ];
   const transformApiResponse = (apiResponse) => {
     return apiResponse.map((item, index) => ({
+      id: item.id,
       serialNumber: index + 1,
-      circularNumber: item.meta.circular_number,
+      circularNumber: item.meta.circular_number || item.meta.subject || "NA",
       date: item.meta.date,
       subject: item.meta.subject,
-      document_type: item.meta.rbi_document_type,
+      document_type: item.meta.regulator_document_type,
+      regulator: item.regulator
     }));
   };
 
-
-  const startRowIndex = (currentPage - 1) * rowsPerPage;
-  const endRowIndex = startRowIndex + rowsPerPage;
-
+  // const startRowIndex = (currentPage - 1) * rowsPerPage;
+  // const endRowIndex = startRowIndex + rowsPerPage;
+  const currentData = transformApiResponse(apiResponse);
+  console.log(currentData)
   const generateDummyEmbeddings = (numPoints) => {
     const embeddings2D = Array.from({ length: numPoints }, () => [
       Math.random(),
@@ -323,51 +379,184 @@ const ChatUI = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalData, setModalData] = useState(null);
   const [isRecording, setIsRecording] = useState(false);
+  // const placeholderText = (
+  //   <div className="containerr">
+  //     <div className='row1'>
+  //       <button className="box" onClick={() => sendMessage('/question')}>
+  //         <FaQuestionCircle className="icon" />
+  //         <h4>/question</h4>
+  //         <p>Get an answer to your query resolved along with appropriate references</p>
+  //       </button>
+  //       <button className="box" onClick={() => sendMessage('/references')}>
+  //         <FaChartBar className="icon" />
+  //         <h4>/references</h4>
+  //         <p>Get an interactive graph showing the references made by a particular circular</p>
+  //       </button>
+  //       <button className="box" onClick={() => sendMessage('/changes')}>
+  //         <FaExchangeAlt className="icon" />
+  //         <h4>/changes</h4>
+  //         <p>Get an interactive graph showing the changes made by a particular circular</p>
+  //       </button>
+  //     </div>
+  //     <div className='row2'>
+  //       <button className="box" onClick={() => sendMessage('/action')}>
+  //         <FaListAlt className="icon" />
+  //         <h4>/action</h4>
+  //         <p>Get a table showing the action items present in a particular circular</p>
+  //       </button>
+  //       <button className="box" onClick={() => sendMessage('/compliance')}>
+  //         <FaClipboardCheck className="icon" />
+  //         <h4>/compliance</h4>
+  //         <p>Get an interactive table showing all the RBI circulars</p>
+  //       </button>
+  //       <button className="box" onClick={() => sendMessage('/circular')}>
+  //         <FaFileAlt className="icon" />
+  //         <h4>/circular</h4>
+  //         <p>Get important information about a circular along with an AI-generated summary</p>
+  //       </button>
+  //     </div>
+  //   </div>
+  // );
+
+  // const sendMessage = (message) => {
+  //   setChatPlaceholder('');
+  //   setInputText(message);
+  //   handleSendMessage(message);
+  // };
   const placeholderText = (
     <div className="containerr">
-      <div className='row1'>
+       <div className='row1'>
         <button className="box" onClick={() => sendMessage('/question')}>
           <FaQuestionCircle className="icon" />
-          <h4>/question</h4>
-          <p>Get an answer to your query resolved along with appropriate references</p>
+          <h3>question</h3>
+          {/* <p>Get an answer to your query resolved along with appropriate references</p> */}
         </button>
         <button className="box" onClick={() => sendMessage('/references')}>
           <FaChartBar className="icon" />
-          <h4>/references</h4>
-          <p>Get an interactive graph showing the references made by a particular circular</p>
+          <h3>references</h3>
+          {/* <p>Get an interactive graph showing the references made by a particular circular</p> */}
         </button>
         <button className="box" onClick={() => sendMessage('/changes')}>
           <FaExchangeAlt className="icon" />
-          <h4>/changes</h4>
-          <p>Get an interactive graph showing the changes made by a particular circular</p>
+          <h3>changes</h3>
+          {/* <p>Get an interactive graph showing the changes made by a particular circular</p> */}
         </button>
       </div>
       <div className='row2'>
         <button className="box" onClick={() => sendMessage('/action')}>
           <FaListAlt className="icon" />
-          <h4>/action</h4>
-          <p>Get a table showing the action items present in a particular circular</p>
+          <h3 >action</h3>
+          {/* <p>Get a table showing the action items present in a particular circular</p> */}
         </button>
         <button className="box" onClick={() => sendMessage('/compliance')}>
           <FaClipboardCheck className="icon" />
-          <h4>/compliance</h4>
-          <p>Get an interactive table showing all the RBI circulars</p>
+          <h3>compliance</h3>
+          {/* <p>Get an interactive table showing all the RBI circulars</p> */}
         </button>
         <button className="box" onClick={() => sendMessage('/circular')}>
           <FaFileAlt className="icon" />
-          <h4>/circular</h4>
-          <p>Get important information about a circular along with an AI-generated summary</p>
+          <h3>circular</h3>
+          {/* <p>Get important information about a circular along with an AI-generated summary</p> */}
         </button>
       </div>
     </div>
   );
-
-  const sendMessage = (message) => {
+  const sendMessage = (userMessage) => {
     setChatPlaceholder('');
-    setInputText(message);
-    handleSendMessage(message);
-  };
+    let botMessage = '';
+    if (userMessage === '/question') {
+      botMessage = (
+        <div>
+        <ul>
+          <li><strong>Description:</strong> Get an answer to your query resolved along with appropriate references</li>
+          <li><strong>Syntax:</strong> /question &lt;user_query&gt;</li>
+          <li><strong>Example:</strong> /question How often should IRRBB guidelines be reviewed?</li>
+          <li><strong>Natural Language example:</strong> How often should IRBB guidelines be reviewed?</li>
+        </ul>
+        <a href="#!" onClick={handleBackToMenu}>Back to Menu</a>
+        </div>
+      );
+    } 
+    else if (userMessage === '/references') {
+      botMessage = (
+        <div>
+        <ul>
+          <li><strong>Description:</strong> Get an interactive graph showing the references made by a particular circular</li>
+          <li><strong>Syntax:</strong> /references &lt;circular_number&gt;</li>
+          <li><strong>Example:</strong> /references DoR.RET.REC.59/12.01.001/2023-24</li>
+          <li><strong>Natural Language example:</strong> What are the circulars referred by circular DoR.RET.REC.59/12.01.001/2023-24</li>
+        </ul>
+        <a href="#!" onClick={handleBackToMenu}>Back to Menu</a>
+        </div>
+      );
+    }
+    else if (userMessage === '/changes') {
+      botMessage = (
+        <div>
+        <ul>
+          <li><strong>Description:</strong>  Get an interactive graph showing the changes made by a particular circular</li>
+          <li><strong>Syntax:</strong> /changes &lt;circular_number&gt;</li>
+          <li><strong>Example:</strong> /changes DoR.RET.REC.59/12.01.001/2023-24</li>
+          <li><strong>Natural Language example:</strong> What are the changes made by circular DoR.RET.REC.59/12.01.001/2023-24</li>
+        </ul>
+        <a href="#!" onClick={handleBackToMenu}>Back to Menu</a>
+        </div>
+      );
+    }
+    else if (userMessage === '/action') {
+      botMessage = (
+        <div>
+        <ul>
+          <li><strong>Description:</strong> Get a table showing the action items present in particular circular</li>
+          <li><strong>Syntax:</strong> /action &lt;circular_number&gt;</li>
+          <li><strong>Example:</strong> /action DoR.RET.REC.59/12.01.001/2023-24</li>
+          <li><strong>Natural Language example:</strong> What are action items mentioned in the circular DoR.RET.REC.59/12.01.001/2023-24</li>
+        </ul>
+        <a href="#!" onClick={handleBackToMenu}>Back to Menu</a>
+        </div>
+      );
+    }
+    else if (userMessage === '/compliance') {
+      botMessage = (
+        <div>
+        <ul>
+          <li><strong>Description:</strong> Get an interactive table showing all the RBI circulars</li>
+          <li><strong>Syntax:</strong> /compliance</li>
+          <li><strong>Example:</strong> /compliance</li>
+          <li><strong>Natural Language example:</strong> 1. List all the RBI circulars from last month 
+          2. List all the RBI circulars from first quarter of 2023</li>
+        </ul>
+        <a href="#!" onClick={handleBackToMenu}>Back to Menu</a>
+        </div>
+      );
+    }
+    else if (userMessage === '/circular') {
+      botMessage = (
+        <div>
+        <ul>
+          <li><strong>Description:</strong> Get the important information about a circular, an AI generated summary along with three buttons to access the references, changes and actions related to that circular.</li>
+          <li><strong>Syntax:</strong> /circular &lt;circular_number&gt;</li>
+          <li><strong>Example:</strong> /circular DoR.REG/LIC.No.72/16.05.000/2023-24</li>
+          <li><strong>Natural Language example:</strong> Natural language support for this command is still under development</li>
+        </ul>
+        <a href="#!" onClick={handleBackToMenu}>Back to Menu</a>
+        </div>
+      );
+    }
+    else {
+      botMessage = 'Here is the hard-coded response for ' + userMessage;
+    }
 
+    setMessages((prevMessages) => [
+      ...prevMessages,
+      { isUser: true, text: userMessage },
+      { isUser: false, text: botMessage },
+    ]);
+  };
+  const handleBackToMenu = () => {
+    setMessages([]);
+    setChatPlaceholder(placeholderText);
+  };
 
   const [showRegulatorForm, setShowRegulatorForm] = useState(false);
   const [topicsByRegulator, setTopicsByRegulator] = useState({});
@@ -974,8 +1163,8 @@ const ChatUI = () => {
                         <tr key={index}>
                           <td>{index + 1}</td>
                           <td>
-                            <a href="#" onClick={(e) => handlepdfClick(pdfLink)}>
-                              {/* <a href={pdfLink} onClick={(e) => openPdfInMinimizedWindow(e, pdfLink)}> */}
+                            {/* <a href="#" onClick={(e) => handlepdfClick(pdfLink)}> */}
+                              <a href={pdfLink} onClick={(e) => openPdfInMinimizedWindow(e, pdfLink)}>
                               {pdfNames[index] || `PDF ${index + 1}`}
                             </a>
                           </td>
@@ -1180,10 +1369,10 @@ const ChatUI = () => {
         Circular: circular?.trim() || 'Not Applicable',
         Date: date[index]?.trim() || 'Not Applicable',
         Title: title[index]?.trim() || 'Not Applicable',
-        Deadline: deadline[index]?.trim() || 'Not Applicable',
+        // Deadline: deadline[index]?.trim() || 'Not Applicable',
         // Status: status[index],
-        Recipients: recipients[index]?.trim() || 'Not Applicable',
-        Sender: sender[index]?.trim() || 'Not Applicable',
+        // Recipients: recipients[index]?.trim() || 'Not Applicable',
+        // Sender: sender[index]?.trim() || 'Not Applicable',
         Pdf_url: pdf_url[index]
       }));
 
@@ -1194,10 +1383,10 @@ const ChatUI = () => {
               <th>Circular</th>
               <th>Date</th>
               <th>Title</th>
-              <th>Deadline</th>
+              {/* <th>Deadline</th> */}
               {/* <th>Status</th> */}
-              <th>Recipients</th>
-              <th>Sender</th>
+              {/* <th>Recipients</th> */}
+              {/* <th>Sender</th> */}
             </tr>
           </thead>
           <tbody>
@@ -1206,10 +1395,10 @@ const ChatUI = () => {
                 <td>{row.Circular}</td>
                 <td>{row.Date}</td>
                 <td>{row.Title}</td>
-                <td>{row.Deadline}</td>
+                {/* <td>{row.Deadline}</td> */}
                 {/* <td>{row.Status}</td> */}
-                <td>{row.Recipients}</td>
-                <td>{row.Sender}</td>
+                {/* <td>{row.Recipients}</td> */}
+                {/* <td>{row.Sender}</td> */}
               </tr>
             ))}
           </tbody>
@@ -1338,36 +1527,36 @@ const ChatUI = () => {
                     field: "Title",
                     headerName: "Title",
                     cellClassName: "Title",
-                    flex: 1,
+                    flex: 4,
                     height: 100,
                   },
-                  {
-                    field: "Deadline",
-                    headerName: "Deadline",
-                    cellClassName: "circularStyle",
-                    flex: 1,
-                    height: 100,
-                  },
+                  // {
+                  //   field: "Deadline",
+                  //   headerName: "Deadline",
+                  //   cellClassName: "circularStyle",
+                  //   flex: 1,
+                  //   height: 100,
+                  // },
                   // {
                   //   field: "Status",
                   //   headerName: "Status",
                   //   height: 100,
                   //   width: 80,
                   // },
-                  {
-                    field: "Recipients",
-                    headerName: "Recipients",
-                    cellClassName: "Recipients",
-                    flex: 1,
-                    height: 100
-                  },
-                  {
-                    field: "Sender",
-                    headerName: "Sender",
-                    cellClassName: "Sender",
-                    flex: 1,
-                    height: 100,
-                  },
+                  // {
+                  //   field: "Recipients",
+                  //   headerName: "Recipients",
+                  //   cellClassName: "Recipients",
+                  //   flex: 1,
+                  //   height: 100
+                  // },
+                  // {
+                  //   field: "Sender",
+                  //   headerName: "Sender",
+                  //   cellClassName: "Sender",
+                  //   flex: 1,
+                  //   height: 100,
+                  // },
                 ]}
                 pageSize={20}
                 pagination={true}
@@ -1920,9 +2109,9 @@ const ChatUI = () => {
 
   const [circularNumberr, setCirNumber] = useState("");
   const [qaContext, setQAContext] = useState("");
-
   const handleSendMessage = async (message = null) => {
-    const textToSend = message ? message.trim() : inputText.trim();
+    // Check if message is a string before calling trim
+    const textToSend = message && typeof message === 'string' ? message.trim() : inputText && typeof inputText === 'string' ? inputText.trim() : '';
     try {
       if (textToSend !== '') {
         const userMessage = { text: textToSend, isUser: true };
@@ -1930,7 +2119,7 @@ const ChatUI = () => {
         setLoading(true);
         setInputText('');
         setSuggestionsVisible(false);
-
+  
         const response = await fetch('/get_response', {
           method: 'POST',
           headers: {
@@ -1938,7 +2127,7 @@ const ChatUI = () => {
           },
           body: JSON.stringify({ user_input: textToSend }),
         });
-
+  
         console.log(response);
         console.log(textToSend);
         if (response.ok) {
@@ -1946,9 +2135,13 @@ const ChatUI = () => {
           const content = Response_body['content'];
           const content_type = Response_body['content_type'];
           console.log(content_type);
-          Component = UIComponentFactory(content_type);
-          console.log(Component);
-          Component.transform(Response_body);
+  
+          const Component = UIComponentFactory(content_type);
+          if (Component && typeof Component.transform === 'function') {
+            Component.transform(Response_body);
+          } else {
+            console.error('Error: Invalid component or transform method not found');
+          }
         } else if (response.status === 302) {
           // Handle redirection
           const redirectedUrl = response.headers.get('Location');
@@ -1964,6 +2157,50 @@ const ChatUI = () => {
       setLoading(false);
     }
   };
+  
+  // const handleSendMessage = async (message = null) => {
+  //   const textToSend = message ? message.trim() : inputText.trim();
+  //   try {
+  //     if (textToSend !== '') {
+  //       const userMessage = { text: textToSend, isUser: true };
+  //       setMessages((prevMessages) => [...prevMessages, userMessage]);
+  //       setLoading(true);
+  //       setInputText('');
+  //       setSuggestionsVisible(false);
+  
+  //       const response = await fetch('/get_response', {
+  //         method: 'POST',
+  //         headers: {
+  //           'Content-Type': 'application/json',
+  //         },
+  //         body: JSON.stringify({ user_input: textToSend }),
+  //       });
+  
+  //       console.log(response);
+  //       console.log(textToSend);
+  //       if (response.ok) {
+  //         const Response_body = await response.json();
+  //         const content = Response_body['content'];
+  //         const content_type = Response_body['content_type'];
+  //         console.log(content_type);
+  //         Component = UIComponentFactory(content_type);
+  //         console.log(Component);
+  //         Component.transform(Response_body);
+  //       } else if (response.status === 302) {
+  //         // Handle redirection
+  //         const redirectedUrl = response.headers.get('Location');
+  //         console.log('Redirected URL:', redirectedUrl);
+  //         // Fetch the redirected URL or handle it accordingly
+  //       } else {
+  //         console.error('Error:', response.statusText);
+  //       }
+  //     }
+  //   } catch (error) {
+  //     console.error('Error:', error);
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
 
   // const handleSendMessage = async () => {
   //   try {
@@ -2875,21 +3112,44 @@ const ChatUI = () => {
       //   window.location.href = '/profile';
       //   break;
       case 'Logout':
-        console.log('Logout clicked');
-        try {
-          const response = await fetch('/logout', {
-            method: 'GET',
-            credentials: 'include',
-          });
-          if (response.ok) {
-            window.location.href = '/';
-          } else {
-            console.error('Logout failed:', response);
-          }
-        } catch (error) {
-          console.error('There was an error logging out', error);
+      console.log('Logout clicked');
+      try {
+        // Fetch the authentication type
+        const authTypeResponse = await fetch('/logout_type', {
+          method: 'POST',
+          credentials: 'include',
+        });
+        if (!authTypeResponse.ok) {
+          throw new Error('Failed to get authentication type');
         }
-        break;
+        
+        const authTypeData = await authTypeResponse.json();
+        const authType = authTypeData.authentication_type;
+        
+        // Determine the logout URL based on the authentication type
+        let logoutUrl;
+        if (authType === 'Microsoft') {
+          logoutUrl = '/microsoft/logout';
+        } else if (authType === 'Google') {
+          logoutUrl = '/google/logout';
+        } else {
+          throw new Error('Unknown authentication type');
+        }
+        
+        // Perform the logout
+        const response = await fetch(logoutUrl, {
+          method: 'GET',
+          credentials: 'include',
+        });
+        if (response.ok) {
+          window.location.href = '/';
+        } else {
+          console.error('Logout failed:', response);
+        }
+      } catch (error) {
+        console.error('There was an error logging out', error);
+      }
+      break;
       case 'Generate Token':
         console.log('Generate Token clicked');
         fetch('/generate_token', {
@@ -3450,7 +3710,12 @@ const ChatUI = () => {
                                   :
                                   message.text.type === 'span' ? (
                                     <div
-                                      dangerouslySetInnerHTML={{ __html: message.text.props.children[0].props.dangerouslySetInnerHTML.__html }}
+                                      // dangerouslySetInnerHTML={{ __html: message.text.props.children[1].props.dangerouslySetInnerHTML.__html }}
+                                      dangerouslySetInnerHTML={{
+                                        __html: message.text.props.children[1]?.props.dangerouslySetInnerHTML?.__html || 
+                                                message.text.props.children[0]?.props.dangerouslySetInnerHTML?.__html || 
+                                                ''
+                                      }}
                                     />
                                   ) : (
                                     message.text
@@ -3572,8 +3837,20 @@ const ChatUI = () => {
             <>
               {/* <div className="header-buttons">
               </div> */}
-
               <div className="browse-header-text">
+                {renderMetadataRows()}
+                {showModal && (
+                  <div className="metadatamodal">
+                    <div className="metadatamodal-content">
+                      <span className="metadataclose" onClick={() => setShowModal(false)}>
+                        &times;
+                      </span>
+                      {renderModalContent()}
+                    </div>
+                  </div>
+                )}
+              </div>
+              {/* <div className="browse-header-text">
                 <div className="row-one">
                   <div className="regulator-pair">
                     <span className="key">Regulator:</span>
@@ -3605,11 +3882,10 @@ const ChatUI = () => {
                 <div className="row-three">
                   <div className="circular-number-pair">
                     <span className="key">Browse Documents...</span>
-                    {/* <span className="value">{qaContext}</span> */}
                   </div>
                 </div>
+              </div> */}
 
-              </div>
               <hr className="browse-divider" />
               <div className="browse-mode-content">
                 <div className="dropdown-container">
@@ -3675,7 +3951,7 @@ const ChatUI = () => {
                   <div className="table-container1">
                     <div style={{ height: 385, width: "1086px" }}>
                       <DataGrid
-                        rows={transformApiResponse(currentData)}
+                        rows={currentData}
                         columns={apiResponseColumns.map((column) => {
                           if (column.field === 'circularNumber') {
                             return {
@@ -3694,7 +3970,10 @@ const ChatUI = () => {
                         pageSize={rowsPerPage}
                         pagination={true}
                         rowsPerPageOptions={[10, 20, 50, 100]}
+                        rowCount={totalDataCount}
                         getRowId={(row) => row.serialNumber}
+                        onPageChange={(params) => setCurrentPage(params.page)}
+                        onPageSizeChange={(params) => setRowsPerPage(params.pageSize)}
                         // onRowClick={(params) => { }}
                         components={{
                           Toolbar: () => (
@@ -3707,11 +3986,11 @@ const ChatUI = () => {
                     </div>
                   </div>
                 )}
-                {viewMode === "list" && apiResponse.length > 0 && (
+                {/* {viewMode === "list" && apiResponse.length > 0 && (
                   <button onClick={() => setViewMode("graph")} className="graph-button">
                     Show Similarity Graph
                   </button>
-                )}
+                )} */}
                 {viewMode === "graph" && apiResponse.length > 0 && (
                   <div>
                     <div className="toggle-button-container">

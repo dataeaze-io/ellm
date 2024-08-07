@@ -116,7 +116,10 @@ class DZChatHistory:
                               user_feedback_irrelevant_flag=user_feedback_irrelevant_flag)
             else:
                 # Create a new chat record
+                print("~~~~~0", data, flush=True)
+                print("in save usernameeeeeee:",username,flush=True)
                 user_msg = data["chat"][0]["text"]
+                print("!!!", user_msg, flush=True)
                 words = user_msg.split(" ")
                 chatname = " ".join(words[:5])
                 message = json.dumps(data, ensure_ascii=False)
@@ -126,18 +129,18 @@ class DZChatHistory:
                         if msg.get("isUser") and
                         isinstance(msg.get("text"), str)
                 ]
-                answer_returned_list = [
-                        message["text"]["props"]["children"][0]["props"]["dangerouslySetInnerHTML"]["__html"]
-                        for message in data["chat"]
-                        if isinstance(message.get("text"), dict)
-                        and "props" in message["text"]
-                        and "children" in message["text"]["props"]
-                        and isinstance(message["text"]["props"]["children"], list)
-                        and len(message["text"]["props"]["children"]) > 0
-                    ]
+
+                data2 = json.loads(message)
+                print("!!2", type(data2), flush=True)
+                print("!!2", data2["chat"], flush=True)
+                answer_returned_list = data2["chat"][1]["text"]["props"]["children"][1]["props"]["dangerouslySetInnerHTML"]["__html"]
+                # print()
+
                 answer_list = answer_returned_list
+                print("*************", answer_list, flush=True)
 
                 is_answer_returned = bool(answer_list)
+                print("is_answer_returned",is_answer_returned,flush=True)
                 user_feedback_incorrect_flag = False
                 user_feedback_irrelevant_flag = False
                 self.chat_handler.create_chat(username, message, chatname,
@@ -160,7 +163,15 @@ class DZChatHistory:
 
         """
         try:
-            username= self.session.get("profile", {}).get("email")
+            if self.session['login_type'] == "Google":
+                username = self.session.get("profile", {}).get("email", "")
+                pass
+            elif self.session['login_type'] == "Microsoft":
+                username = self.session.get('profile', {}).get('userPrincipalName', "")
+                print(f"recorded email: {username}", flush = True)
+                pass
+            else:
+                pass
             data = request.get_json(force =True)
             chat_name = data.get("chatname")
             chat_id = data.get("chatid")
@@ -177,7 +188,16 @@ class DZChatHistory:
 
         """
         try:
-            username= self.session.get("profile", {}).get("email")
+            if self.session['login_type'] == "Google":
+                username = self.session.get("profile", {}).get("email", "")
+                pass
+            elif self.session['login_type'] == "Microsoft":
+                username = self.session.get('profile', {}).get('userPrincipalName', "")
+                print(f"recorded email: {username}", flush = True)
+                pass
+            else:
+                pass
+            print("in save chat usernameeeeeee:",username,flush=True)
             data = request.get_json(force=True)
             result = self.save_chat_method(username,data)
             return jsonify(result)
@@ -194,7 +214,16 @@ class DZChatHistory:
 
         """
         try:
-            username = self.session.get("profile", {}).get("email")
+            if self.session['login_type'] == "Google":
+                username = self.session.get("profile", {}).get("email", "")
+                pass
+            elif self.session['login_type'] == "Microsoft":
+                username = self.session.get('profile', {}).get('userPrincipalName', "")
+                print(f"recorded email: {username}", flush = True)
+                pass
+            else:
+                pass
+            print("usernameeeeeee:",username,flush=True)
             result = self.chat_handler.get_chats_for_user(username)
             return jsonify(result)
         except KeyError as e:
@@ -210,7 +239,16 @@ class DZChatHistory:
         """
         try:
 
-            username = self.session.get("profile", {}).get("email")
+            if self.session['login_type'] == "Google":
+                username = self.session.get("profile", {}).get("email", "")
+                pass
+            elif self.session['login_type'] == "Microsoft":
+                username = self.session.get('profile', {}).get('userPrincipalName', "")
+                print(f"recorded email: {username}", flush = True)
+                pass
+            else:
+                pass
+            print("get specific usernameeeeeee:",username,flush=True)
             chatname = self.session.get("chatname")
             chat_id = self.session.get("chatid")
             if chat_id is None:
