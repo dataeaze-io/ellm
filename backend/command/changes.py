@@ -83,7 +83,7 @@ class Changes(DZCommand):
         with contextlib.suppress(Exception):
             context_document = request.json["context_document"]
         try:
-            self.graph_db = kwargs["graph_db"]
+            # self.graph_db = kwargs["graph_db"]
             session = kwargs["session"]
             self.text_db = kwargs["text_db"]
             # cfg = kwargs["cfg"]
@@ -267,7 +267,7 @@ class Changes(DZCommand):
         self.circulars_path = self.cfg["DATA"]["PDFS_PATH"]
         # self.circulars_filename_csv_path = self.cfg["DATA"]["CIRCULARS_FILENAME_CSV_PATH"]
 
-        # self.graph_db = kwargs.get("graph_db")
+        self.graph_db = kwargs.get("graph_db")
         self.generator = kwargs.get("generator")
         self.text_db = kwargs.get("text_db")
         with contextlib.suppress(Exception):
@@ -385,7 +385,8 @@ class Changes(DZCommand):
 
                 return jsonify(explanation_result)
 
-        except Exception:
+        except Exception as e:
+            print(e,"Exception",flush=True)
             return jsonify("The changed document is not accessible")
 
     def _read_pdf_file(self: "Changes", file_name):

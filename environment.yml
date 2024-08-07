@@ -64,6 +64,7 @@ dependencies:
     - beautifulsoup4
     - langgraph 
     - langchain_groq
+    - flask_oauthlib
 
 
 prefix: /home/atharvainamdar/mambaforge/envs/bot
