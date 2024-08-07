@@ -60,7 +60,7 @@ class DeadlineChecker:
 # Usage example
 config_file = "backend/config/aws_config.toml"
 secret_config_file = "backend/config/.secrets.toml"
-database_link = "postgresql://postgres:pass@localhost:5432/rbi_text_db"
+database_link = ""
 
 deadline_checker = DeadlineChecker(config_file, secret_config_file, database_link)
 deadline_checker.check_deadlines()

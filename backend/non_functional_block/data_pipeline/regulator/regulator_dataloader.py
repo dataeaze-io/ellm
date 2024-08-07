@@ -1,7 +1,5 @@
 from tqdm import tqdm
-import fitz
 from backend.non_functional_block.data_pipeline.document.document_dataloader import DocumentDataLoader
-import os
 
 class RegulatorDataLoader(DocumentDataLoader):
     def __init__(

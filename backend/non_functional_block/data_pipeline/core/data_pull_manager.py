@@ -1,5 +1,7 @@
 import importlib
 from tqdm import tqdm
+import pandas as pd
+import asyncio
 
 import logging
 logging.basicConfig(level=logging.INFO)
@@ -8,11 +10,7 @@ from backend.non_functional_block.data_pipeline.core.datascraper_utils import ha
     generate_id_from_name_date_html_link, download_pdf_from_url, download_pdf_from_html_text
 
 
-import toml 
-import argparse
-import pandas as pd
 
-import asyncio
 
 
 class DataPullManager():

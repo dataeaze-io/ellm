@@ -7,10 +7,8 @@ from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
 from dateutil import parser
-from datetime import datetime
 
 import nest_asyncio
-import asyncio
 from pyppeteer import launch
 
 import hashlib

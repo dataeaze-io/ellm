@@ -3,7 +3,6 @@ from backend.non_functional_block.data_pipeline.core.prompt_processor import DZP
 import fitz
 import json
 from datetime import datetime
-import os
 
 class RegulatorGenericPromptProcessor(DZPromptProcessor):
     def __init__(self, generator, prompts) -> None:

@@ -2,21 +2,19 @@ from urllib.request import urlopen
 
 import requests
 from bs4 import BeautifulSoup
-
-import logging
-logging.basicConfig(level=logging.INFO)
-
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
 from dateutil import parser
-from datetime import datetime
 
 import nest_asyncio
-import asyncio
 from pyppeteer import launch
 
 import hashlib
+import logging
+logging.basicConfig(level=logging.INFO)
+
+
 
 
 def download_pdf_from_url(url: str, pdf_save_location: str) -> bool:

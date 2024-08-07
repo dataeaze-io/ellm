@@ -1,10 +1,7 @@
-from typing import Dict, Tuple
 from tqdm import tqdm
 from datasets import Dataset,concatenate_datasets, load_from_disk
 import os
 import concurrent.futures
-from datasets import Dataset, load_from_disk, concatenate_datasets
-import gc
 from langchain_community.vectorstores.opensearch_vector_search import (
     OpenSearchVectorSearch,
 )

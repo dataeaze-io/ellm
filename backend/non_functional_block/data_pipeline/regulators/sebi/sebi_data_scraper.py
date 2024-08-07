@@ -1,30 +1,16 @@
 from bs4 import BeautifulSoup 
 import time
-import os
-import re
-import requests 
-import urllib
-import asyncio
 import pandas as pd
-from pathlib import Path
 from tqdm.auto import tqdm 
-from selenium import webdriver
-from bs4 import BeautifulSoup
 from urllib.request import urlopen
 from selenium.webdriver.common.by import By
-from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.wait import WebDriverWait
-from selenium.webdriver.chrome.service import Service
-from selenium.webdriver.chrome.options import Options
 
-from urllib.request import urlopen
-import requests
 
 from backend.non_functional_block.data_pipeline.core.abstract_datascraper import AbstractDataScraper
 
-from backend.non_functional_block.data_pipeline.core.datascraper_utils import convert_date_format, get_driver, generate_pdf_id_from_url,\
-    generate_id_from_name_date_html_link,download_pdf_from_url,download_pdf_from_html_text
+from backend.non_functional_block.data_pipeline.core.datascraper_utils import convert_date_format, get_driver
 
 class SebiDataScraper(AbstractDataScraper):
     def __init__(self,config):
@@ -62,11 +48,13 @@ class SebiDataScraper(AbstractDataScraper):
                 lis = list(zip(subject, html_links, dates, pdf_links))
                 dic[count] = lis
                 count += 1
-                if count  == 2:
-                    next_page = False
+                # if count  == 2:
+                #     next_page = False
 
-                try: next_button = driver.find_element(by = By.CSS_SELECTOR, value = 'a[title = Next]')
-                except: break
+                try: 
+                    next_button = driver.find_element(by = By.CSS_SELECTOR, value = 'a[title = Next]')
+                except:
+                    break
                 next_button.click()
                 time.sleep(1)
 
@@ -115,7 +103,7 @@ class SebiDataScraper(AbstractDataScraper):
             pdf_link = pdf_link['src'].replace("../../../web/?file=","")
             pdf_link = fix_sebi_url_scheme(pdf_link)
             return pdf_link
-        except Exception as e :
+        except Exception:
             return html_link
         
     

@@ -1,5 +1,4 @@
 from abc import ABC, abstractmethod
-from typing import Dict
 
 from backend.non_functional_block.data_pipeline.core.dataloader_utils_mixin import \
     DataLoaderUtilsMixin

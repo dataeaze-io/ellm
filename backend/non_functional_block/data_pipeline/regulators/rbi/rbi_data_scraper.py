@@ -1,34 +1,18 @@
 from bs4 import BeautifulSoup 
 import time
-import os
-import re
-import requests 
-import urllib
-import asyncio
 import pandas as pd
-from pathlib import Path
 from tqdm.auto import tqdm 
-from selenium import webdriver
-from bs4 import BeautifulSoup
 from urllib.request import urlopen
 from selenium.webdriver.common.by import By
-from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.support.wait import WebDriverWait
-from selenium.webdriver.chrome.service import Service
-from selenium.webdriver.chrome.options import Options
-from selenium.webdriver.common.by import By
+# from selenium.webdriver.support.wait import WebDriverWait
 from selenium.webdriver.support.ui import WebDriverWait
-from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import ElementClickInterceptedException
 
-from urllib.request import urlopen
-import requests
 
 from backend.non_functional_block.data_pipeline.core.abstract_datascraper import AbstractDataScraper
 
-from backend.non_functional_block.data_pipeline.core.datascraper_utils import convert_date_format, get_driver, generate_pdf_id_from_url,\
-    generate_id_from_name_date_html_link,download_pdf_from_url,download_pdf_from_html_text,get_bs_object
+from backend.non_functional_block.data_pipeline.core.datascraper_utils import convert_date_format, get_driver
 
 class RbiDataScraper(AbstractDataScraper):
     def __init__(self,config):
@@ -108,8 +92,8 @@ class RbiDataScraper(AbstractDataScraper):
                 lis = list(zip(subject, html_links, dates, pdf_links))
                 dic[count] = lis
                 count += 1
-                if count  == 1:
-                    next_page = False
+                # if count  == 2:
+                #     next_page = False
                 
                 
                 try:
