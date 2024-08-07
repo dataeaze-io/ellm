@@ -1,0 +1,136 @@
+from urllib.request import urlopen
+
+import requests
+from bs4 import BeautifulSoup
+
+import logging
+logging.basicConfig(level=logging.INFO)
+
+from selenium import webdriver
+from selenium.webdriver.chrome.options import Options
+
+from dateutil import parser
+from datetime import datetime
+
+import nest_asyncio
+import asyncio
+from pyppeteer import launch
+
+import hashlib
+
+
+def download_pdf_from_url(url: str, pdf_save_location: str) -> bool:
+    """Download and save the pdf to a pdf_location."""
+    try:
+        # Sending a GET request to download the content of the PDF
+        response = requests.get(url, stream=True)
+
+        # Check if the request was successful (status code 200)
+        if response.status_code != 200:
+            return False
+
+        # Check if the content type is PDF
+        content_type = response.headers.get("Content-Type", "")
+        if "application/pdf" not in content_type:
+            return False
+
+        # Writing the content to a PDF file in the specified save location
+        with open(pdf_save_location, "wb") as pdf_file:
+            pdf_file.write(response.content)
+            return True
+    except requests.RequestException:
+        return False
+    except OSError:
+        return False
+    
+def convert_date_format(date_str):
+    try:
+        # Check if the date_str is just a year
+        if len(date_str) == 4 and date_str.isdigit():
+            return str(date_str)
+
+        # Attempt to parse the date string
+        date_obj = parser.parse(date_str)
+        
+        # Convert to DD-MM-YYYY format
+        return str(date_obj.strftime('%d-%m-%Y'))
+    except ValueError:
+        # If it doesn't match any expected format, raise an error
+        raise ValueError("Date format not recognized")
+
+
+async def download_pdf_from_html_text(url, output_path):
+    nest_asyncio.apply()
+    
+    """If pdf link is not present, functions converts the text to pdf and downloads the pdf"""
+    browser = await launch()
+    page = await browser.newPage()
+    await page.goto(url, {'waitUntil': 'networkidle2'})
+
+    # Select the specific section by class name and extract its HTML
+    section_html = await page.evaluate('''() => {
+        const section = document.querySelector('.main_section');
+        return section.innerHTML;
+    }''')
+
+    # Load the extracted HTML into the page
+    await page.setContent(section_html)
+
+    # Generate PDF from the modified page content
+    await page.pdf({'path': output_path, 'format': 'A4'})
+    await browser.close()
+
+def generate_id_from_name_date_html_link(date_str,circular_name,html_link):
+
+    # Step 2: Combine inputs
+#     date =  convert_date_format(date_str)
+    combined_string = f"{date_str} - {circular_name} - {html_link}"
+
+    # Step 3: Hash the combined string to get a unique number
+    unique_num = hashlib.sha256(combined_string.encode()).hexdigest()
+    return unique_num
+
+def generate_pdf_id_from_url(pdf_url):
+    # Download PDF content
+
+    response = requests.get(pdf_url)
+    pdf_content = response.content
+
+    # Calculate SHA-256 hash
+    hash_object = hashlib.sha256()
+    hash_object.update(pdf_content)
+    pdf_hash = hash_object.hexdigest()
+
+    return pdf_hash 
+
+
+
+def get_driver(
+        headless:bool = True
+        ) -> webdriver.chrome.webdriver.WebDriver:
+    options = Options(
+
+    )
+    options.add_argument("--headless")  # Ensure GUI is off
+    options.add_argument("--no-sandbox")
+    options.add_argument("--disable-dev-shm-usage")
+    # driver = webdriver.Safari(path, options = options)
+    driver = webdriver.Chrome(options = options)
+    return driver
+
+
+def handle_gracefully(e: Exception) -> None:
+    """Handle exceptions gracefully by logging them."""
+    logging.exception("Exception in: %s",e)
+    
+def get_bs_object(url: str) -> BeautifulSoup:
+        response = urlopen(url)
+        soup = BeautifulSoup(response, "html.parser")
+        return soup
+
+def parse_local_html(
+    file_path: str
+    ) -> BeautifulSoup:
+    file = open(file_path, mode = 'r').read()
+    bs = BeautifulSoup(file, "html.parser")
+    return bs
