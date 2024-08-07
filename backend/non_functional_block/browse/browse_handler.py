@@ -9,27 +9,38 @@ from backend.core.handler import (
 import time
     
 metadata_query = """SELECT * FROM docmeta limit 10;"""
-search_by_type_query = """SELECT * FROM docmeta WHERE meta->>'regulator_document_type' ILIKE '%{doc_type}%';"""
+search_by_type_query = """SELECT * FROM docmeta WHERE meta->>'regulator_document_type' ILIKE '%{doc_type}%' AND regulator IN ({regulator});"""
 search_by_topic_query = """SELECT * FROM docmeta WHERE meta->>'topic' ILIKE '%{topic}%';"""
 search_by_title_query = """
                 SELECT *
                 FROM docmeta
-                WHERE meta->>'subject' ILIKE '%%{title}%%'
+                WHERE meta->>'subject' ILIKE '%%{title}%%' AND regulator IN ({regulator})
             """
-all_documents = """SELECT d.meta FROM docmeta d WHERE d.meta->>'subject' IS NOT NULL""";
+all_documents = """SELECT * FROM docmeta  WHERE meta->>'subject' IS NOT NULL AND regulator IN ({regulator})""";
 search_by_circular_query = """
                 SELECT *
                 FROM docmeta
-                WHERE meta->>'table_circular_number' ILIKE '%{circular_number}%'"""
+                WHERE meta->>'table_circular_number' ILIKE '%{circular_number}%' AND regulator IN ({regulator})"""
 
 
+# search_in_time_range_query = """SELECT *
+# FROM docmeta
+# WHERE to_date(meta->>'date', 'DD-MM-YYYY') >= to_date('{from_date}', 'DD-MM-YYYY')
+#   AND to_date(meta->>'date', 'DD-MM-YYYY') <= to_date('{to_date}', 'DD-MM-YYYY');
+# """
 search_in_time_range_query = """SELECT *
 FROM docmeta
-WHERE to_date(meta->>'date', 'DD.MM.YYYY') >= to_date('{from_date}', 'DD-MM-YYYY')
-  AND to_date(meta->>'date', 'DD.MM.YYYY') <= to_date('{to_date}', 'DD-MM-YYYY');
+WHERE 
+  CASE 
+    WHEN (meta->>'date') ~ '^[0-9]{{2}}-[0-9]{{2}}-[0-9]{{4}}$' THEN 
+      to_date(meta->>'date', 'DD-MM-YYYY') 
+    ELSE 
+      NULL 
+  END IS NOT NULL
+  AND to_date(meta->>'date', 'DD-MM-YYYY') >= to_date('{from_date}', 'DD-MM-YYYY')
+  AND to_date(meta->>'date', 'DD-MM-YYYY') <= to_date('{to_date}', 'DD-MM-YYYY') AND regulator IN ({regulator});
 """
-
-search_by_context_query = """SELECT * FROM docmeta WHERE meta->>'id' IN ({ids});"""
+search_by_context_query = """SELECT * FROM docmeta WHERE meta->>'id' IN ({ids}) AND regulator IN ({regulator});"""
 
 
 class LLMDocumentBrowseHandler:
@@ -54,7 +65,7 @@ class LLMDocumentBrowseHandler:
         except Exception as e:
             raise Exception(f"An error occurred during initialization: {e}")   
     
-    def search_by_type(self:"LLMDocumentBrowseHandler", doc_type:str) -> list:
+    def search_by_type(self:"LLMDocumentBrowseHandler", doc_type: str, regulator: str) -> list:
         """
         Search documents by document type.
 
@@ -65,14 +76,14 @@ class LLMDocumentBrowseHandler:
         list: A list of dictionaries representing documents matching the given type.
         """
         try:
-            query = search_by_type_query.format(doc_type=doc_type)
+            query = search_by_type_query.format(doc_type=doc_type,regulator=regulator)
             result = self.text_db.execute_query(query=query)
             documents = [dict(row) for row in result]  
             return documents
         except Exception as e:
             raise Exception(f"An error occurred during search by type: {e}")
     
-    def search_by_topic(self:"LLMDocumentBrowseHandler", topic:str) -> list:
+    def search_by_topic(self:"LLMDocumentBrowseHandler", topic:str, regulator: str) -> list:
         """
         Search documents by document type.
 
@@ -83,7 +94,7 @@ class LLMDocumentBrowseHandler:
         list: A list of dictionaries representing documents matching the given type.
         """
         try:
-            query = search_by_topic_query.format(topic=topic)
+            query = search_by_topic_query.format(topic=topic, regulator=regulator)
             result = self.text_db.execute_query(query=query)
             documents = [dict(row) for row in result]  
             return documents
@@ -91,7 +102,7 @@ class LLMDocumentBrowseHandler:
             raise Exception(f"An error occurred during search by topic: {e}")
     
     
-    def search_by_title(self:"LLMDocumentBrowseHandler", title: str) -> list:
+    def search_by_title(self:"LLMDocumentBrowseHandler", title: str, regulator: str) -> list:
         """
         Search documents by title.
 
@@ -102,23 +113,23 @@ class LLMDocumentBrowseHandler:
         list: A list of dictionaries representing documents matching the given title.
         """
         try:
-            query = search_by_title_query.format(title=title)
+            query = search_by_title_query.format(title=title, regulator=regulator)
             results = self.text_db.execute_query(query=query)
             mapped_results = [dict(row) for row in results]
             return mapped_results
         except Exception as e:
             raise Exception(f"An error occurred during search by title: {e}")
     
-    def search_by_circular(self:"LLMDocumentBrowseHandler", circular_number: str) -> list:
+    def search_by_circular(self:"LLMDocumentBrowseHandler", circular_number: str, regulator: str) -> list:
         try:
-            query = search_by_circular_query.format(circular_number=circular_number)
+            query = search_by_circular_query.format(circular_number=circular_number, regulator=regulator)
             results = self.text_db.execute_query(query=query)
             mapped_results = [dict(row) for row in results]
             return mapped_results
         except Exception as e:
             raise Exception(f"An error occurred during search by circular: {e}")
     
-    def search_in_time_range(self:"LLMDocumentBrowseHandler", from_date:str, to_date:str) -> list:
+    def search_in_time_range(self:"LLMDocumentBrowseHandler", from_date:str, to_date:str, regulator: str) -> list:
         """
         Search documents within a specified time range.
 
@@ -130,13 +141,15 @@ class LLMDocumentBrowseHandler:
         list: A list of dictionaries representing documents within the specified time range.
         """
         try:
-            query = search_in_time_range_query.format(from_date=from_date, to_date=to_date)
+            query = search_in_time_range_query.format(from_date=from_date, to_date=to_date, regulator=regulator)
+            print("query",query,flush=True)
             query_result = self.text_db.execute_query(query)
+            print("query result....",query_result,flush=True)
             return [dict(row) for row in query_result]
         except Exception as e:
             raise Exception(f"An error occurred during the time range search: {e}")   
         
-    def search_by_context(self: "LLMDocumentBrowseHandler", search_string: str) -> list:
+    def search_by_context(self: "LLMDocumentBrowseHandler", search_string: str,regulator:str) -> list:
         """
         Search documents by context.
 
@@ -184,7 +197,8 @@ class LLMDocumentBrowseHandler:
             
             unique_ids_string = ', '.join(unique_ids)  
             query_start = time.perf_counter()
-            query = search_by_context_query.format(ids=unique_ids_string)
+            print("regulator...",regulator,flush=True)
+            query = search_by_context_query.format(ids=unique_ids_string,regulator=regulator)
             result = self.text_db.execute_query(query)
             query_end = time.perf_counter()
             print("query time:",query_end-query_start,flush=True)
@@ -195,6 +209,7 @@ class LLMDocumentBrowseHandler:
         except Exception as e:
             raise Exception(f"An error occurred during the search by context: {e}")   
         
-    def all_documents(self: "LLMDocumentBrowseHandler") -> list:
-        result = self.text_db.execute_query(all_documents)
+    def all_documents(self: "LLMDocumentBrowseHandler",regulator:str) -> list:
+        query = all_documents.format(regulator=regulator)
+        result = self.text_db.execute_query(query)
         return [dict(row) for row in result]

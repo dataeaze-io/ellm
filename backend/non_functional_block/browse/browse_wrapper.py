@@ -29,7 +29,7 @@ class DZDocumentBrowse:
         self.handler = LLMDocumentBrowseHandler(cfg=cfg)
         self.register_routes()
     
-    def search_document(self: "DZDocumentBrowse", data: dict) -> list:
+    def search_document(self: "DZDocumentBrowse", data: dict, regulator_list:list) -> list:
         """
         Search documents based on provided parameters.
 
@@ -45,7 +45,7 @@ class DZDocumentBrowse:
             doc_type = data.get('doc_type')
             if doc_type:
                 provided_params += 1
-                doc_type_documents = self.handler.search_by_type(doc_type)
+                doc_type_documents = self.handler.search_by_type(doc_type,regulator_list)
                 if doc_type_documents:
                     search_results.append(doc_type_documents)
                 else:
@@ -55,7 +55,7 @@ class DZDocumentBrowse:
             topic = data.get('topic')
             if topic:
                 provided_params += 1
-                topic_documents = self.handler.search_by_topic(doc_type)
+                topic_documents = self.handler.search_by_topic(doc_type,regulator_list)
                 if topic_documents:
                     search_results.append(topic_documents)
                 else:
@@ -65,7 +65,7 @@ class DZDocumentBrowse:
             title = data.get('title')
             if title:
                 provided_params += 1
-                title_documents = self.handler.search_by_title(title)
+                title_documents = self.handler.search_by_title(title,regulator_list)
                 if title_documents:
                     search_results.append(title_documents)
                 else:
@@ -75,7 +75,7 @@ class DZDocumentBrowse:
             circular_number = data.get('circular_number')
             if circular_number:
                 provided_params += 1
-                circular_documents = self.handler.search_by_circular(circular_number)
+                circular_documents = self.handler.search_by_circular(circular_number,regulator_list)
                 if circular_documents:
                     search_results.append(circular_documents)
                 else:
@@ -86,7 +86,7 @@ class DZDocumentBrowse:
             to_date = data.get('endDate')
             if from_date and to_date:
                 provided_params += 1
-                time_range_documents = self.handler.search_in_time_range(from_date, to_date)
+                time_range_documents = self.handler.search_in_time_range(from_date, to_date,regulator_list)
                 if time_range_documents:
                     search_results.append(time_range_documents)
                 else:
@@ -95,7 +95,7 @@ class DZDocumentBrowse:
             search_string = data.get('context')
             if search_string:
                 provided_params += 1
-                context_documents = self.handler.search_by_context(search_string)
+                context_documents = self.handler.search_by_context(search_string,regulator_list)
                 if context_documents:
                     search_results.append(context_documents)
                 else:
@@ -170,10 +170,13 @@ class DZDocumentBrowse:
         """
         try:
             data = request.get_json()
+            topics = session.get('topics', [])
+            print(topics,flush=True)
+            regulator_list = ', '.join(f"'{topic.lower()}'" for topic in topics)
             if not data:
-                documents= self.handler.all_documents()
+                documents= self.handler.all_documents(regulator_list)
             else:
-                documents = self.search_document(data)
+                documents = self.search_document(data,regulator_list)
             return jsonify(documents)
         except Exception as e:
             raise Exception(f"An error occurred during document search API: {e}")

@@ -2,29 +2,34 @@ import contextlib
 import datetime
 import logging
 import sys
-from pathlib import Path
 
 import jwt
+from pathlib import Path
+
 from backend.authentication.core.handler import authentication_handler
 from backend.core.application import DZApplication
-from backend.core.contactus import ContactUs
 from backend.core.validator import validation
 from backend.functional_blocks.chatbot import DZCompliEazeChatBot
 from backend.non_functional_block.audit.llm_audit_manager import DZLLMAuditManager
-from backend.non_functional_block.browse.browse_wrapper import (
-    DZDocumentBrowse,
-)
 from backend.non_functional_block.metering.llm_metering import DZLLMMeteringManager
-from backend.non_functional_block.rbac.rbac_handler import (
-    RBACHandler,
-)
 from backend.non_functional_block.usage_limit_controller.usage_limit_controller import (
     DZUsageLimitController,
 )
 from backend.non_functional_block.user_management.user_management import (
     DZUserManagement,
 )
+from backend.non_functional_block.browse.browse_wrapper import (
+    DZDocumentBrowse,
+)
+# from backend.non_functional_block.rbac.rbac_handler import (
+#     RBACHandler,
+# )
 
+from dynaconf import Dynaconf
+from flask import Flask, jsonify, request, send_file, session
+from flask_session import Session
+from werkzeug.middleware.proxy_fix import ProxyFix
+from backend.core.contactus import ContactUs
 
 class DzComplieaze(DZApplication):
     """Custom Flask application class for DZComplieaze."""
@@ -87,15 +92,21 @@ class DzComplieaze(DZApplication):
         self.user_management = DZUserManagement(cfg=self.cfg,
                                                  app=self.app,
                                                  session=session)
-        self.authorize = authentication_handler(cfg=self.cfg,
+        self.authorize_google = authentication_handler(cfg=self.cfg,
                                                  app=self.app, audit = self.audit,
                                                  user_management=self.user_management,
-                                                 session=session)
+                                                 session=session,
+                                                 auth_provider = "GOOGLE")
+        self.authorize_microsoft = authentication_handler(cfg=self.cfg,
+                                                 app=self.app, audit = self.audit,
+                                                 user_management=self.user_management,
+                                                 session=session,
+                                                 auth_provider = "MICROSOFT")
         self.chat_bot = DZCompliEazeChatBot(config=self.cfg,
                                             session=session,
                                             app=self.app,
                                             meter=meter,
-                                            auth_handler = self.authorize)
+                                            auth_handler = self.authorize_microsoft)
         self.usage_limit_control = (DZUsageLimitController
                                     (session=session,
                                      app=self.app,
@@ -142,11 +153,16 @@ class DzComplieaze(DZApplication):
 
     def register_routes(self: "DzComplieaze") -> None:
         """Register routes for handling API endpoints."""
-        self.app.route("/chat")(self.authorize.login_required(self.chat_display))
-        # self.app.route("/")(self.index)
+        self.app.route("/chat")(self.authorize_microsoft.login_required(self.chat_display))
+        self.app.route("/")(self.index)
         # self.app.route("/chat")(self.chat_display)
         self.app.route("/update-session", methods=["POST"])(self.update_session)
         self.app.route("/generate_token", methods = ["POST"])(self.generate_token)
+        self.app.route("/logout_type", methods = ["POST"])(self.authentication_type)
+
+    def authentication_type(self: "DzComplieaze"):
+        authentication_type = session.get("login_type", "")
+        return jsonify({"authentication_type": authentication_type})
 
     def register_validation(self: "DzComplieaze") -> None:
         self.app.route("/validation", methods = ["GET","POST"])(self.validation)

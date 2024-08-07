@@ -134,11 +134,11 @@ class DzGoogleAuth(DZAbstractAuthentication):
             username = user_info.get("email")
             firstname = user_info.get("given_name")
             lastname = user_info.get("family_name")
-            login_type = "Google"
+            self.session['login_type'] = "Google"
             audit.handle_login(username, None, user_info)
             if user_info:
-                user_management.create_user(username, firstname, lastname, login_type)
-                audit.record_user_login(login_type, username)
+                user_management.create_user(username, firstname, lastname, self.session['login_type'])
+                audit.record_user_login(self.session['login_type'], username)
             return redirect(session.get("incoming_url",
                     self.cfg["AUTHENTICATION"]["AUTHORIZED_REDIRECT_URI"],
                 ))
