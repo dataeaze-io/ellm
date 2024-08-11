@@ -46,7 +46,7 @@ class RegulatorPromptFactory(DzPromptFactory):
                 Here is the notification:
                 {context}""")
 
-        self.checklist_prompt = PromptTemplate(
+        self.create_checklist_prompt = PromptTemplate(
                     input_variables=["context"],
                     template= """
                     An audit checklist is a tool used during the conduct of an audit. Defined broadly, audit is an inspection or a systematic, independent and documented review of an organisation's financial activities or management systems.
@@ -87,6 +87,6 @@ class RegulatorPromptFactory(DzPromptFactory):
         
     def get_prompts(self):
         return {"textdb":{"action_summary": self.action_plan_prompt,
-            "checklist_prompt": self.checklist_prompt, "circular_number": self.circular_number_prompt},
+            "create_checklist_prompt": self.create_checklist_prompt, "circular_number": self.circular_number_prompt},
             "graphdb":{"kgraph": self.kgraph_prompt}
             }

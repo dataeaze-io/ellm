@@ -8,7 +8,7 @@ logging.basicConfig(level=logging.INFO)
 
 from backend.non_functional_block.data_pipeline.core.datascraper_utils import handle_gracefully, generate_pdf_id_from_url,\
     generate_id_from_name_date_html_link, download_pdf_from_url, download_pdf_from_html_text
-
+import os
 
 
 
@@ -61,39 +61,88 @@ class DataPullManager():
     
 
     def generate_id_and_download_pdf(self,df_to_process,connector):
-        
-        pdf_folder_path  = connector.get_destination_pdf_folder_path()
-        
-        for i in tqdm(range(len(df_to_process)),desc="Updating new data"):
-            csv_path = connector.get_csv_file_path()
+        pdf_folder_path = connector.get_destination_pdf_folder_path()
+        print("df_to_process!!", df_to_process, flush=True)
+
+        # Initialize CSV path and check if it exists
+        csv_path = connector.get_csv_file_path()
+        if connector.path_exists(csv_path):
+            df_existing = connector.read_csv()
+            id_list = df_existing['id'].tolist()
+        else:
+            # Initialize an empty DataFrame with column names
+            columns = self.config['MERGE_COLUMNS']
+            df_existing = pd.DataFrame(columns=columns)
             id_list = []
-            header = not connector.path_exists(csv_path)
-            if connector.path_exists(csv_path):
-                df = pd.read_csv(csv_path)
-                id_list = [i for i in df['id']]
-            
-            df_row = df_to_process[i:i+1]
-            df_row = df_row.reset_index(drop=True)
-            
+
+        for i in tqdm(range(len(df_to_process)), desc="Updating new data"):
+            print("$$$", i, flush=True)
+            df_row = df_to_process.iloc[i:i+1].reset_index(drop=True)
             pdf_link = df_row['pdf_link'][0]
-            
+
             if pdf_link.endswith('.pdf') or pdf_link.endswith('.PDF'):
                 id = generate_pdf_id_from_url(pdf_link)
                 if id in id_list:
-                    id = generate_id_from_name_date_html_link(date_str=df_row['date'][0],circular_name=df_row['subject'][0],html_link=df_row['html_link'][0])
-                df_row.loc[:, 'id'] = ''
-                df_row.loc[0, 'id'] = id
-                pdf_save_location = pdf_folder_path + "/" + id + ".pdf"
-                download_pdf_from_url(pdf_link, pdf_save_location)
+                    id = generate_id_from_name_date_html_link(date_str=df_row['date'][0], circular_name=df_row['subject'][0], html_link=df_row['html_link'][0])
+                df_row.loc[:, 'id'] = id
+
+                pdf_save_location = self.config[self.config["DESTINATION_TYPE"]]["DESTINATION_FOLDER_PATH"]+ "/"+self.config[self.config["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"]+"/"+ f"{id}.pdf"
+                print("$$$$5", pdf_link, pdf_save_location, flush=True)
+                download_pdf_from_url(pdf_link, pdf_save_location, connector)
+
+            elif pdf_link.endswith('.html') or pdf_link.endswith('.HTML'):
+                id = generate_id_from_name_date_html_link(date_str=df_row['date'][0], circular_name=df_row['subject'][0], html_link=df_row['html_link'][0])
+                df_row.loc[:, 'id'] = id
+
+                pdf_save_location = os.path.join(pdf_folder_path, f"{id}.pdf")
+                asyncio.get_event_loop().run_until_complete(download_pdf_from_html_text(pdf_link, pdf_save_location))
+
+            # Append new data to the existing DataFrame
+            df_existing = pd.concat([df_existing, df_row], ignore_index=True)
+
+            # Save the updated DataFrame to the CSV file
+            # Ensure the CSV file is written with headers only if it’s being created for the first time
+            connector.save_csv(df_existing, mode='w', header=True)
+            
+        # pdf_folder_path  = connector.get_destination_pdf_folder_path()
+        # print("df_to_process!!", df_to_process , flush=True)
+        
+        # for i in tqdm(range(len(df_to_process)),desc="Updating new data"):
+        #     print("$$$", i , flush=True)
+        #     csv_path = connector.get_csv_file_path()
+        #     print("$$$1", csv_path, flush=True)
+        #     id_list = []
+        #     header = not connector.path_exists(csv_path)
+        #     print("$$$2", header, flush=True)
+        #     if connector.path_exists(csv_path):
+        #         print("$$$2.1", flush=True)
+        #         df = connector.read_csv()
+        #         print("$$$3", df, flush=True)
+        #         id_list = [i for i in df['id']]
+            
+        #     df_row = df_to_process[i:i+1]
+        #     print("$$$4", df_row, flush=True)
+        #     df_row = df_row.reset_index(drop=True)
+            
+        #     pdf_link = df_row['pdf_link'][0]
+            
+        #     if pdf_link.endswith('.pdf') or pdf_link.endswith('.PDF'):
+        #         id = generate_pdf_id_from_url(pdf_link)
+        #         if id in id_list:
+        #             id = generate_id_from_name_date_html_link(date_str=df_row['date'][0],circular_name=df_row['subject'][0],html_link=df_row['html_link'][0])
+        #         df_row.loc[:, 'id'] = ''
+        #         df_row.loc[0, 'id'] = id
+        #         pdf_save_location = pdf_folder_path + "/" + id + ".pdf"
+        #         download_pdf_from_url(pdf_link, pdf_save_location)
                 
-            if pdf_link.endswith('.html') or pdf_link.endswith('.HTML'):
-                id = generate_id_from_name_date_html_link(date_str=df_row['date'][0],circular_name=df_row['subject'][0],html_link=df_row['html_link'][0])
-                df_row.loc[:, 'id'] = ''
-                df_row.loc[0, 'id'] = id
-                pdf_save_location = pdf_folder_path + "/" + id + ".pdf"
-                asyncio.get_event_loop().run_until_complete(download_pdf_from_html_text(pdf_link,pdf_save_location))
+        #     if pdf_link.endswith('.html') or pdf_link.endswith('.HTML'):
+        #         id = generate_id_from_name_date_html_link(date_str=df_row['date'][0],circular_name=df_row['subject'][0],html_link=df_row['html_link'][0])
+        #         df_row.loc[:, 'id'] = ''
+        #         df_row.loc[0, 'id'] = id
+        #         pdf_save_location = pdf_folder_path + "/" + id + ".pdf"
+        #         asyncio.get_event_loop().run_until_complete(download_pdf_from_html_text(pdf_link,pdf_save_location))
                 
-            connector.save_csv(df_row,mode='a',header=header)
+        #     connector.save_csv(df_row,mode='a',header=header)
         
 
     def run(self, connector):
@@ -101,11 +150,14 @@ class DataPullManager():
     
         scraper = self.get_scraper()
         df_new = scraper.get_new_df()
+        print("~~~~", df_new, flush=True)
 
         # connector = self.get_connector()
         if connector.path_exists(connector.get_csv_file_path()):  
             df_old = connector.read_csv()
+            print("!!!!!", df_old, flush=True)
             df_to_process = self.get_df_to_process(df_old,df_new)
+            print("###1", df_to_process, flush=True)
         else:
             df_to_process = df_new
 

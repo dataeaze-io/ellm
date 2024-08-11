@@ -13,5 +13,6 @@ class RbiDataLoader(RegulatorDataLoader):
                          node_creator = kwargs["node_creator"],
                          node_resolver = kwargs["node_resolver"],
                          edge_creator = kwargs["edge_creator"],
-                         prompt_processor = kwargs["prompt_processor"]
+                         prompt_processor = kwargs["prompt_processor"],
+                         connector = kwargs["connector"]
                          )    

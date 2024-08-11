@@ -4,33 +4,96 @@ from langchain_core.documents import Document
 
 
 class DocumentStatedbManager():
-    def __init__(self, text_db, processor) -> None:
+    def __init__(self, text_db, processor, connector, config_data_ingestion) -> None:
         self.text_db=text_db
         self.processor = processor
+        self.app_platform_config = config_data_ingestion
+        self.connector = connector
 
     def get_chunk_text(self, doc_id):
-        query = f"""SELECT d.id, d.text FROM doctext d
-                JOIN docmeta m 
-                ON d.id = m.id 
-                WHERE m.meta->>'doc_type' = 'chunk' and m.id LIKE '{doc_id}%' """
+        query_template = self.app_platform_config["QUERIES"]["GET_CHUNK_TEST"]
+        query = query_template.format(doc_id=doc_id)
         metadatas = self.text_db.execute_query(query)
         return metadatas
 
-    def insert_data(self, file_path: str, metadata: Dict[str, str], regulator:str):
+    # def insert_data(self, file_path: str, metadata: Dict[str, str], regulator:str):
+    #     try:
+    #         document_id = str(metadata["id"])
+    #     except KeyError:
+    #         raise Exception("Document should have a valid id")
+    #     except Exception as e:
+    #         raise Exception(f"Document should have a valid id -> {e}")
+    #     pages = self.processor.read_file_pages(file_path=file_path)
+    #     chunks = self.processor.parse_file_pages(pages)
+    #     self.__insert_document(metadata=metadata, file_path=file_path, regulator=regulator)
+    #     self.__insert_pages(pages=pages, document_id=document_id, regulator=regulator)
+    #     self.__insert_chunks(chunks=chunks, document_id=document_id, regulator=regulator)
+    def insert_data(self, file_path: str, metadata: Dict[str, str], regulator: str):
         try:
-            document_id = str(metadata["id"])
-        except KeyError:
-            raise Exception("Document should have a valid id")
-        except Exception as e:
-            raise Exception(f"Document should have a valid id -> {e}")
-        pages = self.processor.read_file_pages(file_path=file_path)
-        chunks = self.processor.parse_file_pages(pages)
-        self.__insert_document(metadata=metadata, file_path=file_path, regulator=regulator)
-        self.__insert_pages(pages=pages, document_id=document_id, regulator=regulator)
-        self.__insert_chunks(chunks=chunks, document_id=document_id, regulator=regulator)
+            # Validate that metadata contains a valid "id"
+            try:
+                document_id = str(metadata["id"])
+            except KeyError:
+                raise KeyError("Document should have a valid 'id' in metadata.")
+            except Exception as e:
+                raise Exception(f"Unexpected error while retrieving 'id' from metadata: {e}")
 
-    def update_docmeta(self,doc_id, meta, regulator):
-        self.text_db.update_metadata(id=doc_id, updates=meta, regulator=regulator)
+            # Read the pages of the PDF file
+            try:
+                pages = self.processor.read_file_pages(file_path=file_path)
+            except FileNotFoundError:
+                raise FileNotFoundError(f"The file at {file_path} was not found.")
+            except Exception as e:
+                raise Exception(f"Failed to read file pages from {file_path}: {e}")
+
+            # Parse the pages into chunks
+            try:
+                chunks = self.processor.parse_file_pages(pages)
+            except Exception as e:
+                raise Exception(f"Failed to parse file pages into chunks: {e}")
+
+            # Insert the document metadata
+            try:
+                self.__insert_document(metadata=metadata, file_path=file_path, regulator=regulator)
+            except Exception as e:
+                raise Exception(f"Failed to insert document metadata: {e}")
+
+            # Insert the pages into the database
+            try:
+                self.__insert_pages(pages=pages, document_id=document_id, regulator=regulator)
+            except Exception as e:
+                raise Exception(f"Failed to insert pages for document_id '{document_id}': {e}")
+
+            # Insert the parsed chunks into the database
+            try:
+                self.__insert_chunks(chunks=chunks, document_id=document_id, regulator=regulator)
+            except Exception as e:
+                raise Exception(f"Failed to insert chunks for document_id '{document_id}': {e}")
+            
+            self.connector.mark_doc_id_as_processed(document_id, "textdb_checkpoint_file.txt")
+
+        except Exception as e:
+            # General exception handler for any unexpected errors
+            print(f"An error occurred during data insertion: {e}")
+            raise
+
+
+    # def update_docmeta(self,doc_id, meta, regulator):
+    #     self.text_db.update_metadata(id=doc_id, updates=meta, regulator=regulator)
+    def update_docmeta(self, doc_id, meta, regulator):
+        try:
+            # Attempt to update the document metadata
+            self.text_db.update_metadata(id=doc_id, updates=meta, regulator=regulator)
+        except KeyError:
+            # Handle the case where a required key is missing
+            raise KeyError(f"Key error: Missing key in metadata for doc_id {doc_id}")
+        except ConnectionError:
+            # Handle any connection issues with the database
+            raise ConnectionError(f"Failed to connect to the database while updating metadata for doc_id {doc_id}")
+        except Exception as e:
+            # General exception handling for any other errors
+            raise Exception(f"An error occurred while updating metadata for doc_id {doc_id}: {e}")
+
 
 
     def __insert_document(self, metadata, file_path, regulator):

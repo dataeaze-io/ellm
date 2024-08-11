@@ -4,17 +4,17 @@ import shutil
 
 class DataLoaderUtilsMixin:
 
-    def scan_landing_destination(self):
+    def scan_landing_destination(self, connector):
         files_to_be_processed = []
-        for filename in os.listdir(self.landing_folder):
-            file_path = os.path.join(self.landing_folder, filename)
-            if os.path.isfile(file_path) and filename.lower().endswith(".pdf"):
-                status = self.is_file_present(
-                    data_folder=self.destination_folder , landing_pdf=file_path
-                )
-                if not status:
-                    files_to_be_processed.append(file_path)
+        files = connector.list_files(self.landing_folder)
+        
+        for file_path in files:
+            filename = os.path.basename(file_path)
+            if not connector.is_file_present(self.destination_folder, filename):
+                files_to_be_processed.append(file_path)
+        
         return files_to_be_processed
+
 
     def move_to_data_folder(self, file_path: str, data_folder: str) -> None:
         file_name = os.path.basename(file_path)
@@ -51,26 +51,6 @@ class DataLoaderUtilsMixin:
                     return True
         return False
     
-    def is_doc_id_processed(self, doc_id, checkpoint_file):
-        """Check if the doc_id is already processed."""
-        if not os.path.exists(checkpoint_file):
-            return False
-
-        with open(checkpoint_file, 'r') as f:
-            processed_ids = f.read().splitlines()
-            return doc_id in processed_ids
-        
-
-    def mark_doc_id_as_processed(self, doc_id, checkpoint_file):
-        """Mark the doc_id as processed by adding it to the checkpoint file."""
-        with open(checkpoint_file, 'a') as f:
-            f.write(f"{doc_id}\n")
-
-    def initialize_checkpoint_file(self, checkpoint_file):
-        """Create the checkpoint file if it doesn't exist."""
-        if not os.path.exists(checkpoint_file):
-            with open(checkpoint_file, 'w') as f:
-                pass  # Create an empty file
 
     def extract_json(self, output):
         start_markers = ["```json", "```"]

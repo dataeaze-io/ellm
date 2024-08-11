@@ -1,4 +1,4 @@
-REGULATOR = "RBI"
+REGULATOR = 'RBI'
 
 DESTINATION_TYPE = 'LOCAL'
 
@@ -17,27 +17,46 @@ circulars = 'https://website.rbi.org.in/web/rbi/notifications/rbi-circulars'
 #gazette_notifictaions = 'https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=1&ssid=82&smid=0'
 
 [LOCAL]
-DESTINATION_FOLDER_PATH = '/home/user/complieaze/SEBI'
+DESTINATION_FOLDER_PATH = '/home/user/complieaze_database'
 CSV_FILE_NAME = 'metadata.csv'
 PDF_FOLDER_NAME = 'landing_folder'
-PROCESSED_PDF_FOLDER = "destination_folder"
-EMBEDDING_FOLDER = "rbi_embedding"
+PROCESSED_PDF_FOLDER = 'destination_folder'
+MASTER_PDF_SECTION_NAME = 'master_section'
+EMBEDDING_FOLDER = "embedding"
+
+[AZURE]
+CONNECTION_STRING= ''
+DESTINATION_FOLDER_PATH= 'rbi'
+CSV_FILE_NAME= 'metadata.csv'
+PDF_FOLDER_NAME= 'landing_folder'
+PROCESSED_PDF_FOLDER= 'destination_folder'
+MASTER_PDF_SECTION_NAME = 'master_section'
+EMBEDDING_FOLDER = "embedding"
+
 
 [S3]
 CONNECTION_STRING = ''
 
 [PROMPTS]
-TEXTDB = ["circular_number","action_summary"]
+TEXTDB = ["circular_number","action_summary", "create_checklist_prompt"]
 GRAPHDB = ["kgraph"]
 
 [DATA_INGESTION]
-CONFIG_FILE = "backend/config/aws_config.toml"
+CONFIG_FILE = "backend/config/azure_config.toml"
 SECRET_CONFIG_FILE = "backend/config/.secrets.toml"
+
+[QUERIES]
+GET_CHUNK_TEST = """
+SELECT d.id, d.text FROM doctext d
+JOIN docmeta m 
+ON d.id = m.id 
+WHERE m.meta->>'doc_type' = 'chunk' and m.id LIKE '{doc_id}%' 
+"""
 
 [RDBMS.TEXTDB]
 RDBMS_NAME = 'postgresql'
 USERNAME = 'postgres'
 HOST = 'localhost'
 PORT = '5432'
-DATABASE_NAME = "test"
-PASSWORD = " "
+DATABASE_NAME = "textdb"
+PASSWORD = ""

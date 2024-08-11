@@ -1,7 +1,5 @@
-import os
 from typing import List
 
-from langchain.document_loaders import PyPDFLoader
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain_core.documents import Document
 
@@ -33,7 +31,7 @@ class DocumentDataProcessor(DzDocumentProcessor):
         Splits the pages of a PDF file into smaller text chunks and returns them as a list of Document objects.
     """
 
-    def __init__(self, chunk_size: int, chunk_overlap: int) -> None:
+    def __init__(self, chunk_size: int, chunk_overlap: int, connector) -> None:
         """
         Initializes the RegulatorRecursivePDFProcessor with the provided chunk size and chunk overlap.
 
@@ -49,6 +47,7 @@ class DocumentDataProcessor(DzDocumentProcessor):
         )
         self.chunk_size = chunk_size
         self.chunk_overlap = chunk_overlap
+        self.connector = connector
 
     def read_file_pages(self, file_path: str) -> List[Document]:
         """
@@ -72,10 +71,11 @@ class DocumentDataProcessor(DzDocumentProcessor):
         FileNotFoundError
             If the specified file does not exist.
         """
-        if not os.path.exists(file_path):
-            raise FileNotFoundError
-        pdf_loader = PyPDFLoader(file_path)
-        pages = pdf_loader.load()
+        pages = self.connector.read_pdf_pages(file_path)
+        # if not os.path.exists(file_path):
+        #     raise FileNotFoundError
+        # pdf_loader = PyPDFLoader(file_path)
+        # pages = pdf_loader.load()
         
         return pages
 
@@ -100,6 +100,7 @@ class DocumentDataProcessor(DzDocumentProcessor):
         return chunks
     
     def read_pdf_as_binary(self, pdf_path: str):
-        with open(pdf_path, "rb") as file:
-            pdf_content = file.read()
+        pdf_content = self.connector.get_pdf_as_binary(pdf_path)
+        # with open(pdf_path, "rb") as file:
+        #     pdf_content = file.read()
         return pdf_content

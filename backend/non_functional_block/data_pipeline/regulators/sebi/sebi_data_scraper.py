@@ -47,8 +47,8 @@ class SebiDataScraper(AbstractDataScraper):
                 subject, html_links, dates, pdf_links = self.scrape_table(source)
                 lis = list(zip(subject, html_links, dates, pdf_links))
                 dic[count] = lis
-                count += 1
-                # if count  == 2:
+                # count += 1
+                # if count  == 1:
                 #     next_page = False
 
                 try: 
