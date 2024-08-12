@@ -2,11 +2,12 @@
 
 import json
 
+from dynaconf import Dynaconf
+from flask import Flask, jsonify, request, session
+
 from backend.non_functional_block.chat_history.llm_core_chat_history_manager_handler import (
     DZChatHistoryHandler,
 )
-from dynaconf import Dynaconf
-from flask import Flask, jsonify, request, session
 
 
 class DZChatHistory:
@@ -116,10 +117,7 @@ class DZChatHistory:
                               user_feedback_irrelevant_flag=user_feedback_irrelevant_flag)
             else:
                 # Create a new chat record
-                print("~~~~~0", data, flush=True)
-                print("in save usernameeeeeee:",username,flush=True)
                 user_msg = data["chat"][0]["text"]
-                print("!!!", user_msg, flush=True)
                 words = user_msg.split(" ")
                 chatname = " ".join(words[:5])
                 message = json.dumps(data, ensure_ascii=False)
@@ -131,16 +129,20 @@ class DZChatHistory:
                 ]
 
                 data2 = json.loads(message)
-                print("!!2", type(data2), flush=True)
-                print("!!2", data2["chat"], flush=True)
-                answer_returned_list = data2["chat"][1]["text"]["props"]["children"][1]["props"]["dangerouslySetInnerHTML"]["__html"]
-                # print()
+                answer_returned_list = []
+
+                # Extract the value based on the condition
+                if "isGraph" in data2["chat"][1] and data2["chat"][1]["isGraph"]:
+                    answer_returned_list.append(" ")
+                elif "isTable" in data2["chat"][1] and data2["chat"][1]["isTable"]:
+                    answer_returned_list.append(" ")
+                else:
+                    answer_returned_list.append(
+                        data2["chat"][1]["text"]["props"]["children"][1]["props"]["dangerouslySetInnerHTML"]["__html"],
+                    )
 
                 answer_list = answer_returned_list
-                print("*************", answer_list, flush=True)
-
                 is_answer_returned = bool(answer_list)
-                print("is_answer_returned",is_answer_returned,flush=True)
                 user_feedback_incorrect_flag = False
                 user_feedback_irrelevant_flag = False
                 self.chat_handler.create_chat(username, message, chatname,
@@ -154,6 +156,7 @@ class DZChatHistory:
             return {"error":"""Invalid JSON format
                     or failed to process the request"""}, 400
 
+
     def delete_chat(self: "DZChatHistory") -> dict:
         """Delete chat history for a user.
 
@@ -163,15 +166,12 @@ class DZChatHistory:
 
         """
         try:
-            if self.session['login_type'] == "Google":
+            if self.session["login_type"] == "Google":
                 username = self.session.get("profile", {}).get("email", "")
-                pass
-            elif self.session['login_type'] == "Microsoft":
-                username = self.session.get('profile', {}).get('userPrincipalName', "")
-                print(f"recorded email: {username}", flush = True)
-                pass
+            elif self.session["login_type"] == "Microsoft":
+                username = self.session.get("profile", {}).get("userPrincipalName", "")
             else:
-                pass
+                return "username not found"
             data = request.get_json(force =True)
             chat_name = data.get("chatname")
             chat_id = data.get("chatid")
@@ -188,17 +188,14 @@ class DZChatHistory:
 
         """
         try:
-            if self.session['login_type'] == "Google":
+            if self.session["login_type"] == "Google":
                 username = self.session.get("profile", {}).get("email", "")
-                pass
-            elif self.session['login_type'] == "Microsoft":
-                username = self.session.get('profile', {}).get('userPrincipalName', "")
-                print(f"recorded email: {username}", flush = True)
-                pass
+            elif self.session["login_type"] == "Microsoft":
+                username = self.session.get("profile", {}).get("userPrincipalName", "")
             else:
-                pass
-            print("in save chat usernameeeeeee:",username,flush=True)
+                return "username not found"
             data = request.get_json(force=True)
+            print("data..........",data,flush=True)
             result = self.save_chat_method(username,data)
             return jsonify(result)
 
@@ -214,16 +211,12 @@ class DZChatHistory:
 
         """
         try:
-            if self.session['login_type'] == "Google":
+            if self.session["login_type"] == "Google":
                 username = self.session.get("profile", {}).get("email", "")
-                pass
-            elif self.session['login_type'] == "Microsoft":
-                username = self.session.get('profile', {}).get('userPrincipalName', "")
-                print(f"recorded email: {username}", flush = True)
-                pass
+            elif self.session["login_type"] == "Microsoft":
+                username = self.session.get("profile", {}).get("userPrincipalName", "")
             else:
-                pass
-            print("usernameeeeeee:",username,flush=True)
+                return "username not found"
             result = self.chat_handler.get_chats_for_user(username)
             return jsonify(result)
         except KeyError as e:
@@ -239,16 +232,12 @@ class DZChatHistory:
         """
         try:
 
-            if self.session['login_type'] == "Google":
+            if self.session["login_type"] == "Google":
                 username = self.session.get("profile", {}).get("email", "")
-                pass
-            elif self.session['login_type'] == "Microsoft":
-                username = self.session.get('profile', {}).get('userPrincipalName', "")
-                print(f"recorded email: {username}", flush = True)
-                pass
+            elif self.session["login_type"] == "Microsoft":
+                username = self.session.get("profile", {}).get("userPrincipalName", "")
             else:
-                pass
-            print("get specific usernameeeeeee:",username,flush=True)
+                return "username not found"
             chatname = self.session.get("chatname")
             chat_id = self.session.get("chatid")
             if chat_id is None:

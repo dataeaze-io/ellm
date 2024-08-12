@@ -81,14 +81,12 @@ class ActionsTool(BaseTool):
     args_schema: Type[GetCircularnumber] = GetCircularnumber
     # app: Any = Field(None)
     commands: Dict[str, DZCommand] = []
-    metadata_df: Any = Field(None)
     text_db: Any = Field(None)
     tsession: Any = Field(None)
 
-    def __init__(self, commands, metadata_df, text_db, tsession, **kwargs) -> None:
+    def __init__(self, commands,  text_db, tsession, **kwargs) -> None:
         super().__init__(
             commands=commands,
-            metadata_df=metadata_df,
             text_db=text_db,
             tsession=tsession,
             **kwargs,
@@ -105,7 +103,6 @@ class ActionsTool(BaseTool):
         return action_instance.run(
             context_document=object_name,
             session=self.tsession,
-            metadata_df=self.metadata_df,
             text_db=self.text_db,
         )
 
@@ -260,14 +257,12 @@ class ListCircularsTool(BaseTool):
   Do no mention any variable name to the list. Do no mention the box brackets '[]'.Just return the dates in the following format: <date1>,<date2>.
   """
 
-    metadata_df: Any = Field(None)
     text_db: Any = Field(None)
     tsession: Any = Field(None)
     commands: Dict[str, DZCommand] = []
 
-    def __init__(self, metadata_df, text_db,tsession, commands, **kwargs) -> None:
+    def __init__(self, text_db,tsession, commands, **kwargs) -> None:
         super().__init__(
-            metadata_df=metadata_df,
             text_db=text_db,
             commands=commands,
             tsession=tsession,
@@ -286,7 +281,6 @@ class ListCircularsTool(BaseTool):
             start_date, end_date = None, None
         compliance_instance = self.commands["compliance"]
         return compliance_instance.run(
-            metadata_df=self.metadata_df,
             text_db=self.text_db,
             start_date=start_date,
             end_date=end_date,

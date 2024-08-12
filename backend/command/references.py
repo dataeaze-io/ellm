@@ -29,6 +29,7 @@ class References(DZCommand):
         curr_name = response_json["name"]
         curr_norm_name = response_json["norm_name"]
         curr_date = response_json["date"]
+        domain = self.cfg["DOMAIN"]
         try:
             curr_date = self.convert_date_format(curr_date)
         except Exception:
@@ -56,7 +57,7 @@ class References(DZCommand):
         #     doc.save(save_paths[ind], garbage=4, deflate=True, clean=True)
         # file_names = [os.path.basename(i) for i in save_paths]
         return [
-                f"https://complieaze.ai/pdf/{i['id']!s}"
+                f"https://{domain}/pdf/{i['id']!s}"
                 # f"http://localhost:5000/pdf/{i['id']!s}"
                 for i in result
             ]
@@ -97,6 +98,7 @@ class References(DZCommand):
             session = kwargs["session"]
             self.text_db = kwargs["text_db"]
             # cfg = kwargs["cfg"]
+            domain = self.cfg["DOMAIN"]
             with contextlib.suppress(Exception):
                 context_document = request.json["context_document"]
 
@@ -176,7 +178,7 @@ class References(DZCommand):
                     )
                     document_id = record.get("document_id","")
                     if document_id:
-                        cur_path = f"https://complieaze.ai/pdf/{document_id!s}"
+                        cur_path = f"https://{domain}/pdf/{document_id!s}"
                         # cur_path = f"http://localhost:5000/pdf/{document_id!s}"
                     else:
                         cur_path = None
@@ -194,7 +196,7 @@ class References(DZCommand):
                     #     pass
                     ref_doc_id = record.get('ReferredDocumentId','')
                     if ref_doc_id:  
-                        ref_path =f"https://complieaze.ai/pdf/{ref_doc_id!s}"
+                        ref_path =f"https://{domain}/pdf/{ref_doc_id!s}"
                         # cur_path = f"http://localhost:5000/pdf/{document_id!s}"
                     else:
                         ref_path = None

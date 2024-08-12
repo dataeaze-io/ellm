@@ -62,6 +62,8 @@ class Action(DZCommand):
             session = kwargs["session"]
             # metadata_df = kwargs["metadata_df"]
             self.text_db = kwargs["text_db"]
+            cfg = kwargs["cfg"]
+            domain = cfg["DOMAIN"]
             # print("actions...",circular_number,context_date,flush=True)
 
 
@@ -148,7 +150,7 @@ class Action(DZCommand):
                         action_required = "\n".join(f"{i + 1}. {item}" for i, item in enumerate(action_required))
                 previous_deadline = metadatas[0]["meta"]["PreviousDeadline"]
                 new_deadline = metadatas[0]["meta"]["NewDeadline"]
-                pdf_path = f"https://complieaze.ai/pdf/{document_id!s}"
+                pdf_path = f"https://{domain}/pdf/{document_id!s}"
                 # pdf_path = f"http://localhost:5000/pdf/{document_id!s}"
                 print("pdf_path",pdf_path,flush=True)
                 # action_required = filtered_data["ActionRequired"].values[0]
@@ -178,7 +180,7 @@ class Action(DZCommand):
                 checklist = metadatas[0]["meta"]["auditor_checklist"]
                 document_id = metadatas[0]["meta"]["id"]
                 title = metadatas[0]["meta"]["subject"]
-                pdf_path = f"https://complieaze.ai/pdf/{document_id!s}"
+                pdf_path = f"https://{domain}/pdf/{document_id!s}"
                 # pdf_path = f"http://localhost:5000/pdf/{document_id!s}"
 
                 return self.response_jsonify((checklist, title, pdf_path))

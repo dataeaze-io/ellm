@@ -2,7 +2,7 @@
 
 import functools
 from typing import Callable, Mapping, Sequence
-
+import json
 import jwt
 import requests
 from backend.authentication.core.authentication import DZAbstractAuthentication
@@ -11,7 +11,6 @@ from backend.non_functional_block.user_management.user_management import (
     DZUserManagement,
 )
 from authlib.integrations.flask_client import OAuth
-from authlib.integrations.flask_client import OAuth as AuthlibOAuth
 from flask_oauthlib.client import OAuth 
 
 from dynaconf import Dynaconf
@@ -49,7 +48,7 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
         self.microsoft = self.azure_oauth.remote_app(
             'microsoft',
             consumer_key=self.cfg["AUTHENTICATION"]["MICROSOFT"]["MICROSOFT_CONSUMER_KEY"],
-            consumer_secret=self.cfg["AUTHENTICATION"]["MICROSOFT"]["MICROSOFT_CONSUMER_SECRET"],
+            consumer_secret=self.cfg["MICROSOFT"]["MICROSOFT_CONSUMER_SECRET"],
             request_token_params={'scope': 'User.Read User.ReadBasic.All'},
             base_url='https://graph.microsoft.com/v1.0/',
             request_token_url=None,
@@ -77,9 +76,11 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
 
         """
         try:
+                print("in login...",flush=True)
                 self.app.config["SESSION_COOKIE_NAME"] = "microsoft-login-session"
                 self.app.config["SESSION_PERMANENT"] = True
                 redirect_uri = url_for('authorize_microsoft', _external=True, _scheme='https')
+                print("redisrect uri:",redirect_uri,flush=True)
                 return self.microsoft.authorize(callback=redirect_uri)
         except KeyError as e:
             return f"Error in login: {e}"
@@ -121,7 +122,7 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
         """
         try:
             audit = self.audit
-
+            print("in authorize.....",flush=True)
             response = self.microsoft.authorized_response()
             print(response, flush=True)
             self.app.logger.info(f"Microsoft Response: {response}")
@@ -131,7 +132,7 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
 
             self.session['microsoft_token'] = (response['access_token'], '')
             self.session["authenticated"] = True
-            token= self.session['microsoft_token']
+            # token= self.session['microsoft_token']
             
             self.session.permanent=True
 
