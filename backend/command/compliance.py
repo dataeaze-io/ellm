@@ -84,7 +84,7 @@ class Compliance(DZCommand):
                             regulator_list = [ i.lower() for i in regulator_list]
                             regulators = "', '".join(regulator_list)
             # metadata_df = kwargs["metadata_df"]
-
+            cfg = kwargs["cfg"]
             metadatas =  self.text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'table_circular_number' IS NOT NULL and regulator IN ('{regulators}');""")
             dates = [i["meta"]["date"] for i in metadatas]
             circular_nums = [i["meta"]["table_circular_number"] for i in metadatas]
@@ -147,7 +147,8 @@ class Compliance(DZCommand):
                 status_list.append(latest_rows["Status"][i])
                 recipient_list.append(latest_rows["recipients"][i])
                 sender_list.append(latest_rows["sender"][i])
-                pdf_url_list.append(f"https://complieaze.ai/pdf/{latest_rows['ids'][i]}")
+                domain = cfg.get('DOMAIN')
+                pdf_url_list.append(f"https://{domain}/pdf/{latest_rows['ids'][i]}")
                 # pdf_url_list.append(f"http://localhost:5000/pdf/{latest_rows['ids'][i]}")
             # print("PDF URLS", pdf_url_list, flush=True)
             return self.response_jsonify((circular_list, date_list, title_list,

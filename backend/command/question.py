@@ -1,5 +1,4 @@
 import contextlib
-import os
 import time
 
 import fitz
@@ -60,6 +59,7 @@ class Question(DZCommand):
             session = kwargs["session"]
             self.text_db = kwargs["text_db"]
             session = kwargs["session"]
+            
 
             if session is None:
                 regulator_list = ["rbi"]
@@ -209,7 +209,8 @@ class Question(DZCommand):
             tuple: A tuple containing context, distance, PDF URL, page numbers, and document names.
 
         """
-        pdf_folder_path = cfg["DATA"]["PDFS_PATH"]
+        # pdf_folder_path = cfg["DATA"]["PDFS_PATH"]
+        domain = cfg["DOMAIN"]
         try:
             chunk_ids_with_hyphens = [i for i in docs if i.count("-") > 1]
             chunk_ids_without_hyphens = [i for i in docs if i.count("-") < 1]
@@ -225,9 +226,9 @@ class Question(DZCommand):
             if chunk_ids_with_hyphens:
                 page_ids_with_hyphens = [self.text_db.get_parent(id=i)["parent_id"] for i in chunk_ids_with_hyphens]
                 doc_ids_with_hyphens = [self.text_db.get_parent(i)["parent_id"] for i in page_ids_with_hyphens]
-                pdf_paths_with_hyphens = [
-                    os.path.join(pdf_folder_path, str(i) + ".pdf") for i in doc_ids_with_hyphens
-                ]
+                # pdf_paths_with_hyphens = [
+                #     os.path.join(pdf_folder_path, str(i) + ".pdf") for i in doc_ids_with_hyphens
+                # ]
                 # chunk_meta_with_hyphens = [text_db.get_metadata(i) for i in chunk_ids_with_hyphens]
                 page_meta_with_hyphens = [self.text_db.get_metadata(i) for i in page_ids_with_hyphens]
 
@@ -279,14 +280,14 @@ class Question(DZCommand):
                 except Exception:
                     date_with_hyphens = []
 
-                file_names_with_hyphens = [os.path.basename(i) for i in pdf_paths_with_hyphens]
+                # file_names_with_hyphens = [os.path.basename(i) for i in pdf_paths_with_hyphens]
 
                 # Increment page_nums by 1 to show
                 page_nums_with_hyphens = [str(int(i) + 1) for i in page_nums_with_hyphens]
                 show_path_with_hyphens = [
                     # f"http://localhost:5000/pdf/{i.split('.')[0]}#page={j}"
-                    f"https://complieaze.ai/pdf/{i.split('.')[0]}#page={j}"
-                    for i, j in zip(file_names_with_hyphens, page_nums_with_hyphens)
+                    f"https://{domain}/pdf/{i.split('.')[0]}#page={j}"
+                    for i, j in zip(doc_ids_with_hyphens, page_nums_with_hyphens)
                 ]
 
                 # Combine results from this section
@@ -300,9 +301,9 @@ class Question(DZCommand):
             if chunk_ids_without_hyphens:
                 # Define your different processing logic here
                 # For example, just return basic metadata or perform a simpler operation
-                pdf_paths_without_hyphens = [
-                    os.path.join(pdf_folder_path, str(i) + ".pdf") for i in chunk_ids_without_hyphens
-                ]
+                # pdf_paths_without_hyphens = [
+                #     os.path.join(pdf_folder_path, str(i) + ".pdf") for i in chunk_ids_without_hyphens
+                # ]
                 # chunk_meta_without_hyphens = [text_db.get_metadata(i) for i in chunk_ids_without_hyphens]
 
                 try:
@@ -310,10 +311,10 @@ class Question(DZCommand):
                 except Exception:
                     doc_meta_without_hyphens = []
 
-                file_names_without_hyphens = [os.path.basename(i) for i in pdf_paths_without_hyphens]
+                # file_names_without_hyphens = [os.path.basename(i) for i in pdf_paths_without_hyphens]
 
                 # Use empty lists for unused variables
-                show_path_without_hyphens = [f"https://complieaze.ai/pdf/{i.split('.')[0]}" for i in file_names_without_hyphens]
+                show_path_without_hyphens = [f"https://{domain}/pdf/{i.split('.')[0]}" for i in chunk_ids_without_hyphens]
                 # show_path_without_hyphens = [f"http://localhost:5000/pdf/{i.split('.')[0]}" for i in file_names_without_hyphens]
                 date_without_hyphens = [i["meta"].get("date", "") for i in doc_meta_without_hyphens]
                 page_nums_without_hyphens = [""] * len(chunk_ids_without_hyphens)
@@ -329,9 +330,9 @@ class Question(DZCommand):
 
             if chunk_ids_with_one_hyphen:
                 doc_ids_with_one_hyphen = [self.text_db.get_parent(i)["parent_id"] for i in chunk_ids_with_one_hyphen]
-                pdf_paths_with_one_hyphen = [
-                    os.path.join(pdf_folder_path, str(i) + ".pdf") for i in doc_ids_with_one_hyphen
-                ]
+                # pdf_paths_with_one_hyphen = [
+                #     os.path.join(pdf_folder_path, str(i) + ".pdf") for i in doc_ids_with_one_hyphen
+                # ]
                 chunk_meta_with_one_hyphen = [self.text_db.get_metadata(i) for i in chunk_ids_with_one_hyphen]
 
                 try:
@@ -357,13 +358,13 @@ class Question(DZCommand):
                 except Exception:
                     date_with_one_hyphen = []
 
-                file_names_with_one_hyphen = [os.path.basename(i) for i in pdf_paths_with_one_hyphen]
+                # file_names_with_one_hyphen = [os.path.basename(i) for i in pdf_paths_with_one_hyphen]
 
                 page_nums_with_one_hyphen = [str(int(i) + 1) for i in page_nums_with_one_hyphen]
                 show_path_with_one_hyphen = [
-                    f"https://complieaze.ai/pdf/{i.split('.')[0]}#page={j}"
+                    f"https://{domain}/pdf/{i.split('.')[0]}#page={j}"
                     # f"http://localhost:5000/pdf/{i.split('.')[0]}#page={j}"
-                    for i, j in zip(file_names_with_one_hyphen, page_nums_with_one_hyphen)
+                    for i, j in zip(doc_ids_with_one_hyphen, page_nums_with_one_hyphen)
                 ]
 
                 # Combine results from this section

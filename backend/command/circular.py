@@ -1,11 +1,10 @@
 """Module for Circular command functionality."""
 
-import json
+
 from datetime import datetime
 from typing import Mapping, Optional, Sequence
+import json
 
-import numpy as np
-from datasets import load_from_disk
 from flask import jsonify
 
 from backend.core.command import DZCommand
@@ -41,11 +40,11 @@ class Circular(DZCommand):
     def run(self: "Circular", context_document: Optional[str] = None, context_date: Optional[str] = None,
             **kwargs: Mapping) -> jsonify:
         try:
-            # kwargs["cfg"]
             # pdf_folder_path = cfg["DATA"]["RBI_PDFS_PATH"]
             self.text_db = kwargs["text_db"]
+            # self.cfg = kwargs["cfg"]
             self.session = kwargs["session"]
-
+            domain = self.cfg["DOMAIN"]
             # self.vector_db = kwargs['vector_db']
             self.embedding_model = kwargs["embedding_model"]
             user_input = kwargs.get("user_input", None)
@@ -93,7 +92,7 @@ class Circular(DZCommand):
             # ]
             # print('pdf_paths!!!!!!!',pdf_paths, flush=True)
             # print(show_path, flush=True)
-            pdf_path = f"https://complieaze.ai/pdf/{pdf_id!s}"
+            pdf_path = f"https://{domain}/pdf/{pdf_id!s}"
             # pdf_path = f"http://localhost:5000/pdf/{pdf_id!s}"
             circular_number = metadatas[0]["meta"]["table_circular_number"]
             subject = metadatas[0]["meta"]["subject"]
@@ -171,21 +170,39 @@ class Circular(DZCommand):
         # for i in range(len(my_array)):
         #     my_array[i] = np.array(vecs[i])
         self.session["mode"] = "circularqa"
+        if self.vector_db is None:
+            print("Error: vector_db is not initialized", flush=True)
+            return
+        #print("circular_id",str(circular_id),flush=True)
+        
+        results = self.text_db.execute_query(f"""SELECT id FROM doctext WHERE id LIKE '{str(circular_id)}-%-%';""")
+        doc_ids = [i['id'] for i in results]
+        #print(doc_ids,flush=True)
+        try:
+            subset_embeddings,subset_text,subset_metadata  = self.vector_db.get_sub_dataset(doc_ids= doc_ids)
+            #print(len(subset_embeddings), subset_embeddings[0],flush=True)
+            #print(len(subset_text), subset_text[0],flush=True)
+            #print(len(subset_metadata), subset_metadata[0],flush=True)
+            self.session["metadatas_subset"] = subset_metadata
+            self.session["texts_subset"] = subset_text
+            self.session["text_embeddings_subset"] = subset_embeddings
+            
+        except Exception as e:
+            print(e, flush=True)
+        # metadata = self.dataset["id"]
 
-        metadata = self.dataset["id"]
+        # texts = self.dataset["text"]
+        # embeddings = self.dataset["embedding"]
+        # indices = list(map(lambda x: x[0], filter(lambda x: x[1].startswith(str(circular_id)), enumerate(metadata))))
+        # print("indices",indices,flush=True)
+        # text_embeddings_subset = np.array([embeddings[i] for i in indices])
 
-        texts = self.dataset["text"]
-        embeddings = self.dataset["embedding"]
-        indices = list(map(lambda x: x[0], filter(lambda x: x[1].startswith(str(circular_id)), enumerate(metadata))))
-        print("indices",indices,flush=True)
-        text_embeddings_subset = np.array([embeddings[i] for i in indices])
-
-        texts_subset = [texts[i] for i in indices]
-        metadatas_subset = [metadata[i] for i in indices]
-        metadatas_subset = [{"id": i} for i in metadatas_subset]
-        self.session["metadatas_subset"] = metadatas_subset
-        self.session["texts_subset"] = texts_subset
-        self.session["text_embeddings_subset"] = text_embeddings_subset
+        # texts_subset = [texts[i] for i in indices]
+        # metadatas_subset = [metadata[i] for i in indices]
+        # metadatas_subset = [{"id": i} for i in metadatas_subset]
+        # self.session["metadatas_subset"] = metadatas_subset
+        # self.session["texts_subset"] = texts_subset
+        # self.session["text_embeddings_subset"] = text_embeddings_subset
         # self.session["chunks"] = chunks
         # self.session["matrix"] =  my_array
 
@@ -213,8 +230,9 @@ class Circular(DZCommand):
         self.changes = kwargs["changes"]
         self.references = kwargs["references"]
         self.app = kwargs["app"]
-        self.dataset = load_from_disk(self.cfg["DATA"]["DATASET_PATH"])
-        self.dataset.set_format("numpy", columns=["embedding"])
+        # self.dataset = load_from_disk(self.cfg["DATA"]["DATASET_PATH"])
+        # self.dataset.set_format("numpy", columns=["embedding"])
+        self.vector_db = kwargs.get("vector_db", None)
 
 
         super().__init__(*args, **kwargs)

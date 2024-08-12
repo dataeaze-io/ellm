@@ -1,12 +1,14 @@
 """chat history handler module."""
 
 import json
+import urllib.parse
 from datetime import datetime
 from typing import Mapping
 
-from backend.functional_blocks.state_db_manager import DZStateDBManager
 from dynaconf import Dynaconf
 from pytz import timezone
+
+from backend.functional_blocks.state_db_manager import DZStateDBManager
 
 create_chat_master_query = """
         INSERT INTO chat_master (chatname, username, message, creation_date)
@@ -55,8 +57,8 @@ class DZChatHistoryHandler:
         password = cfg["RDBMS_PASSWORD"]["USER_PASSWORD"]
         host = cfg["RDBMS.USER"]["HOST"]
         database_name = cfg["RDBMS.USER"]["DATABASE_NAME"]
-
-        self.RDBMS_USER_MANAGEMENT_URL = f"{rdbms_name}://{username}:{password}@{host}"
+        encoded_password = urllib.parse.quote_plus(password)
+        self.RDBMS_USER_MANAGEMENT_URL = f"{rdbms_name}://{username}:{encoded_password}@{host}"
         self.RDBMS_USER_MANAGEMENT_DB = database_name
 
         self.db_manager = DZStateDBManager(self.RDBMS_USER_MANAGEMENT_URL,
@@ -103,18 +105,43 @@ class DZChatHistoryHandler:
             user_feedback_irrelevant_flag = (kwargs.get
             ("user_feedback_irrelevant_flag", False))
             answer_list = kwargs.get("answer_list")
-            print("list", answer_list, flush=True)
             creation_date = datetime.now(timezone("Asia/Kolkata"))
             chatname_formatted = chatname.replace("'", "''")
+
             message_json = json.dumps({"chat": message}).replace("'", "''")
-            print("msg", message_json, flush=True)
-            chat_meta_query = create_chat_master_query.format(chatname=chatname_formatted,
-                                                        username=username,
-                                                        message=message_json,
-                                                        creation_date=creation_date)
-            print("query ",chat_meta_query,flush=True)
+            message_data = json.loads(message_json)
+            chat_json_string = message_data.get("chat", "")
+
+            chat_data = {}
+            is_graph_present = False
+
+            if isinstance(chat_json_string, str):
+                chat_data = json.loads(chat_json_string)
+                is_graph_present = any(
+                    item.get("isGraph") for item in chat_data["chat"]
+                    )
+            if is_graph_present:
+                # Filter out any dictionary that contains "isGraph": true
+                filtered_data = {
+                    "chat": [
+                        item for item in chat_data["chat"]
+                        if not item.get("isGraph")
+                    ],
+                }
+                inner_json_string = json.dumps(filtered_data, ensure_ascii=False)
+                # Convert the filtered data back to a JSON string
+                result_json = json.dumps({"chat": inner_json_string},
+                                         ensure_ascii=False, indent=4)
+            else:
+                # If "isGraph": true is not present, return the original JSON string
+                result_json = message_json
+            chat_meta_query = create_chat_master_query.format(
+                chatname=chatname_formatted,
+                username=username,
+                message=result_json,
+                creation_date=creation_date,
+                )
             rows_inserted = self.db_manager.execute_query(chat_meta_query)
-            print("!!!!",rows_inserted, flush=True)
             if rows_inserted is not None and rows_inserted > 0:
 
 
@@ -137,7 +164,7 @@ class DZChatHistoryHandler:
                         )
                         self.db_manager.execute_query(chat_questions_query)
                     return chat_id
-        except Exception as e:
+        except KeyError as e:
             return f"Failed to create chat, please check your query or data: {e!s}"
 
     def update_chat(self: "DZChatHistoryHandler",
@@ -178,14 +205,37 @@ class DZChatHistoryHandler:
             update_date = datetime.now(timezone("Asia/Kolkata"))
 
             message_json = json.dumps({"chat": message}).replace("'", "''")
+            message_data = json.loads(message_json)
+            chat_json_string = message_data.get("chat", "")
 
-            chat_meta_query = chat_update_query.format(message=message_json,
+            chat_data = {}
+            is_graph_present = False
+
+            if isinstance(chat_json_string, str):
+                chat_data = json.loads(chat_json_string)
+                is_graph_present = any(
+                    item.get("isGraph") for item in chat_data["chat"]
+                    )
+
+            if is_graph_present:
+                # Filter out any dictionary that contains "isGraph": true
+                filtered_data = {
+                    "chat": [
+                        item for item in chat_data["chat"]
+                        if not item.get("isGraph")
+                    ],
+                }
+                inner_json_string = json.dumps(filtered_data, ensure_ascii=False)
+                # Convert the filtered data back to a JSON string
+                result_json = json.dumps({"chat": inner_json_string},
+                                         ensure_ascii=False, indent=4)
+            else:
+                result_json = message_json
+            chat_meta_query = chat_update_query.format(message=result_json,
                                                     update_date=update_date,
                                                     chat_id=chat_id)
-            # Execute the chat_meta_query and commit the changes
             rows_inserted = self.db_manager.execute_query(chat_meta_query)
 
-            # Check if rows_inserted contains data
             if rows_inserted is not None and rows_inserted > 0:
 
                 chat_id_result = self.db_manager.execute_query(chat_id_query)
@@ -209,7 +259,7 @@ class DZChatHistoryHandler:
                         # Execute the chat_questions_query and commit the changes
                         self.db_manager.execute_query(chat_questions_query)
                     return chat_id
-        except Exception as e:
+        except KeyError as e:
             return f"Failed to update chat, please check your query or data: {e!s}"
 
     def save_chat(self: "DZChatHistoryHandler", chat_id: int, username: str) -> dict:
@@ -237,7 +287,7 @@ class DZChatHistoryHandler:
                 chat = self.db_manager.execute_query(query)
                 if chat:
                     return chat
-        except Exception as e:
+        except KeyError as e:
             return {"error": f"Failed to save chat due to error: {e!s}"}
 
     def delete_chat(self: "DZChatHistoryHandler", chat_id: int,
@@ -312,15 +362,12 @@ class DZChatHistoryHandler:
                     chatname=chatname, username=username)
             # Execute the query
             result_set = self.db_manager.execute_query(query)
-            print("111111", result_set, flush=True)
             # Check if the result_set is not empty
             if result_set:
                 messages = [json.loads((msg[0])["chat"]) for msg in result_set]
                 return {"messages": messages}
         except KeyError as e:
             return {"error": "KeyError: " + str(e)}, 500
-        except Exception as e:
-            return {"error": "An error occurred: " + str(e)}, 500
 
     def get_specific_chats1(self: "DZChatHistoryHandler",
                             username: str,
@@ -354,7 +401,6 @@ class DZChatHistoryHandler:
                         chatname=chatname, username=username)
                 # Execute the query
                 result_set = self.db_manager.execute_query(query)
-                print("!!!result", result_set, flush=True)
                 # Check if the result_set is not empty
                 if result_set:
                     messages = [json.loads((msg[0])["chat"]) for msg in result_set]
@@ -379,20 +425,22 @@ class DZChatHistoryHandler:
         """
         try:
             # Ensure that a username is provided
-
             if username is None:
                 return {"error": "Username not found"}
+
             try:
                 query = get_chat_for_user_query.format(username=username)
                 # Execute the query
                 result_set = self.db_manager.execute_query(query)
-                chat_list = [{"id": chat[0], "name":
-                    chat[1]} for chat in result_set]
-                return ({"chats": chat_list})
-            except Exception as e:
+                chat_list = [{"id": chat[0], "name": chat[1]} for chat in result_set]
+            except KeyError as e:
                 return {"error": str(e)}
-        except Exception as e:
+            else:
+                return {"chats": chat_list}
+
+        except KeyError as e:
             return {"error": f"Failed to get chat: {e!s}"}
+
 
 
 
