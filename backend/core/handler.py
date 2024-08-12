@@ -5,7 +5,7 @@ import importlib
 import logging
 
 import pandas as pd
-
+import urllib.parse
 logging.basicConfig(level=logging.INFO)
 
 
@@ -60,7 +60,7 @@ def embedding_handler(config: dict) -> object:
 
         return False
 
-def vectordb_handler(config: dict, embedding: object,regulator:str="rbi") -> object:
+def vectordb_handler(config: dict, embedding: object,regulator_list:list=["rbi"]) -> object:
     """Initialize and return a vector database handler.
 
     Args:
@@ -83,13 +83,14 @@ def vectordb_handler(config: dict, embedding: object,regulator:str="rbi") -> obj
         vectordb_class = getattr\
             (importlib.import_module(full_import_path), vectordb_model_name)
 
-        if config["VECTOR"]["LOCALHOST"] == "True":
-            index_name = regulator.lower() + "_index"
+        # if config["VECTOR"]["LOCALHOST"] == "True":
+        #     # index_name = regulator.lower() + "_index"
+        #     index_name = [f"{i.lower()}_index" for i in regulator]
 
-            return vectordb_class(config, embedding,index_name)
-
-        return vectordb_class(config, embedding)
-
+        #     return vectordb_class(config, embedding,index_name)
+        
+        index_list = [f"{i.lower()}_index" for i in regulator_list]
+        return vectordb_class(config, embedding,index_list)
 
 
     except Exception as e:
@@ -112,7 +113,7 @@ def graphdb_handler(config: dict) -> object:
     """
     try:
         graphdb_model_name = \
-            "Dz" + str(config["NEPTUNE_GRAPH"]["GRAPH_DATABASE_API"])
+            "Dz" + str(config["GRAPH"]["GRAPH_DATABASE_API"])
         full_import_path = \
             f"backend.app_platform.{config['PLATFORM'].lower()}.graphdb"
 
@@ -148,9 +149,9 @@ def relationaldb_handler(config:dict) -> object:
         host=str(config["RDBMS"]["TEXTDB"]["HOST"])
         port=int(config["RDBMS"]["TEXTDB"]["PORT"])
         database_name=str(config["RDBMS"]["TEXTDB"]["DATABASE_NAME"])
-
+        encoded_password = urllib.parse.quote_plus(password)
         text_database_link  = \
-            f"{rdbms_name}://{username}:{password}@{host}:{port}/{database_name}"
+            f"{rdbms_name}://{username}:{encoded_password}@{host}:{port}/{database_name}"
 
         full_import_path = "backend.core.database"
         textdb_class = \

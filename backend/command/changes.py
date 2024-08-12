@@ -1,6 +1,5 @@
 import contextlib
 import json
-import os
 from datetime import datetime
 from typing import Mapping, Optional, Sequence
 
@@ -46,8 +45,9 @@ class Changes(DZCommand):
         #     doc = fitz.open(pdf_paths[ind])
         #     doc.save(save_paths[ind], garbage=4, deflate=True, clean=True)
         # file_names = [os.path.basename(i) for i in save_paths]
+        domain = cfg['DOMAIN']
         return [
-                f"https://complieaze.ai/pdf/{i['id']!s}"
+                f"https://{domain}/pdf/{i['id']!s}"
                 # f"http://localhost:5000/pdf/{i['id']!s}"
                 for i in result
             ]
@@ -86,7 +86,9 @@ class Changes(DZCommand):
             # self.graph_db = kwargs["graph_db"]
             session = kwargs["session"]
             self.text_db = kwargs["text_db"]
-            # cfg = kwargs["cfg"]
+            cfg = kwargs["cfg"]
+            domain = cfg.get('DOMAIN')
+
 
             user_input = kwargs.get("user_input", None)
             # print(user_input, flush=True)
@@ -154,7 +156,7 @@ class Changes(DZCommand):
                     referred_subject = record["ReferredSubject"] if record["ReferredSubject"] else "No alternative title"
                     document_id = record.get("document_id","")
                     if document_id:
-                        cur_path = f"https://complieaze.ai/pdf/{document_id!s}"
+                        cur_path = f"https://{domain}/pdf/{document_id!s}"
                         # cur_path = f"http://localhost:5000/pdf/{document_id!s}"
                     else:
                         cur_path = None
@@ -172,7 +174,7 @@ class Changes(DZCommand):
                     #     pass
                     change_doc_id = record.get("ChangedDocumentId","")
                     if change_doc_id:
-                        change_path =f"https://complieaze.ai/pdf/{change_doc_id!s}"
+                        change_path =f"https://{domain}/pdf/{change_doc_id!s}"
                         # change_path =f"http://localhost:5000/pdf/{change_doc_id!s}"
                     else:
                         change_path = None
@@ -264,7 +266,7 @@ class Changes(DZCommand):
         # print(isinstance(app, application))
         # self.meter = self.app.import_name
 
-        self.circulars_path = self.cfg["DATA"]["PDFS_PATH"]
+        # self.circulars_path = self.cfg["DATA"]["PDFS_PATH"]
         # self.circulars_filename_csv_path = self.cfg["DATA"]["CIRCULARS_FILENAME_CSV_PATH"]
 
         self.graph_db = kwargs.get("graph_db")
@@ -347,19 +349,26 @@ class Changes(DZCommand):
                     if len(end_result) < 1:
                         end_result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{end_node}';")
                 # path_csv = self.circulars_filename_csv_path
-                rbi_all_pdfs = self.circulars_path
+                # rbi_all_pdfs = self.circulars_path
                 # file1_name = (path_csv.loc[path_csv["norm_number"]
                 #                             == start_node, "File Name"].values[0])
                 # file2_name = (path_csv.loc[path_csv["norm_number"]
                 #                             == end_node, "File Name"].values[0])
-                file1_name = start_result[0]["id"] + ".pdf"
-                file2_name = end_result[0]["id"] + ".pdf"
+                # file1_name = start_result[0]["id"] + ".pdf"
+                # file2_name = end_result[0]["id"] + ".pdf"
                 # print(file1_name, file2_name, flush= True)
-                circ1_path = os.path.join(rbi_all_pdfs, file1_name)
-                circ2_path = os.path.join(rbi_all_pdfs, file2_name)
+                # circ1_path = os.path.join(rbi_all_pdfs, file1_name)
+                # circ2_path = os.path.join(rbi_all_pdfs, file2_name)
                 # print(circ1_path, circ2_path, flush=True)
-                circ1_text = self._read_pdf_file(circ1_path)
-                circ2_text = self._read_pdf_file(circ2_path)
+                # circ1_text = self._read_pdf_file(circ1_path)
+                # circ2_text = self._read_pdf_file(circ2_path)
+                circ1_text = self.text_db.execute_query(f"SELECT text from doctext where id= '{start_node}'")[0]['text']
+                circ2_text = self.text_db.execute_query(f"SELECT text from doctext where id= '{end_node}'")[0]['text']
+                circ2_num_tokens = self.text_db.execute_query(f"SELECT meta from docmeta where id= '{end_node}'")[0]['meta'].get('num_tokens','')
+                
+                if circ2_num_tokens > 5000:
+                    return jsonify("Context length exceeded")
+                
                 prompt = (PromptTemplate(template=self.cfg["TEMPLATES"]
                                             ["EXPLANATION_PROMPT"],
                                         input_variables=["circular1","circular2"]))
