@@ -78,6 +78,27 @@ class AzureConnector():
         finally:
             doc.close()
         return full_text
+    
+    def get_pdf_first_page(self, file_path):
+        try:
+            blob_client = self.container_client.get_blob_client(file_path)
+            blob_data = blob_client.download_blob()
+            pdf_content = blob_data.readall()
+            pdf_stream = io.BytesIO(pdf_content)
+            doc = fitz.open(stream=pdf_stream, filetype="pdf")
+            full_text = ""
+            
+            # for page_num in range(doc.page_count):
+            page = doc.load_page(0)
+            text = page.get_text()
+            full_text += text
+
+        except Exception as e:
+            print("An error occurred:", e)
+            full_text = ""
+        finally:
+            doc.close()
+        return full_text
 
     
     def save_csv(self, df, mode='w', header=True):

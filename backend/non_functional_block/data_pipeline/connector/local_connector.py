@@ -45,6 +45,20 @@ class LocalConnector(AbstractConnector):
     def read_csv(self):
         return pd.read_csv(self.csv_file_path)
     
+    def get_pdf_first_page(self, file_path):
+        print("in first",file_path)
+        try:
+            doc = fitz.open(file_path)
+            full_text = ""
+            page = doc.load_page(0)
+            text = page.get_text()
+            full_text += text
+        except Exception as e:
+            print("An error occurred:", e)
+        finally:
+            doc.close()
+        return full_text
+    
     def get_pdf_text(self, file_path: str) -> str:
         try:
             doc = fitz.open(file_path)

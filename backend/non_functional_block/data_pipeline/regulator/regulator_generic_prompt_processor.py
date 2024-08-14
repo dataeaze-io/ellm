@@ -78,6 +78,13 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                     prompt_template = self.__get_text_prompt(prompt_name)
                     json_obj = self.extract_action_from_section(all_sections=all_sections, prompt=prompt_template, metadata=metadata)
                     return json_obj
+                elif prompt_name == "circular_number":
+                    prompt_template = self.__get_text_prompt(prompt_name)
+                    pdf_text = self.connector.get_pdf_first_page(file_path=file_path)
+                    input_text = prompt_template.format(context=pdf_text)
+                    response = self.generator.generate_response(input_text)
+                    json_obj = self.__process_circular_number_response(response=response)
+                    return json_obj
 
             elif str(metadata["regulator_document_type"]) == "circulars":
                 full_text = self.connector.get_pdf_text(file_path=file_path)
@@ -88,7 +95,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                     return json_obj
                 elif prompt_name == "circular_number":
                     prompt_template = self.__get_text_prompt(prompt_name)
-                    pdf_text = self.connector.get_pdf_text(file_path=file_path)
+                    pdf_text = self.connector.get_pdf_first_page(file_path=file_path)
                     input_text = prompt_template.format(context=pdf_text)
                     response = self.generator.generate_response(input_text)
                     json_obj = self.__process_circular_number_response(response=response)

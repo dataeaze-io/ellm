@@ -91,9 +91,9 @@ class RbiDataScraper(AbstractDataScraper):
                     subject, html_links, dates, pdf_links = self.scrape_rbi_table(source)
                 lis = list(zip(subject, html_links, dates, pdf_links))
                 dic[count] = lis
-                # count += 1
-                # if count  == 12:
-                #     next_page = False
+                count += 1
+                if count  == 5:
+                    next_page = False
                 
                 
                 try:

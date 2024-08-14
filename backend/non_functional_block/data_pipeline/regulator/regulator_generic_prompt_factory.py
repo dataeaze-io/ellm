@@ -49,23 +49,25 @@ class RegulatorPromptFactory(DzPromptFactory):
         self.create_checklist_prompt = PromptTemplate(
                     input_variables=["context"],
                     template= """
-                    An audit checklist is a tool used during the conduct of an audit. Defined broadly, audit is an inspection or a systematic, independent and documented review of an organisation's financial activities or management systems.
-                    A process audit checklist is a list of questions that you can use to evaluate performance across departments to determine whether processes are functioning effectively.
-                    Generate a comprehensive process audit checklist from the given text. Ensure each action item is clear and concise, capturing critical details necessary for auditing processes. If the given chapters/sections do not contain ANY audit-relevant information or actionable items, return an empty list.
-                    Return it in the following json format:
-                    {{
-                        "checklist":[
-                            {{
-                                short_title: This will be a short title for the action item
-                                action_item: The description of the action item, what the auditor is supposed to do.
-                            }}
-                        ]
+    An audit checklist is a tool used during the conduct of an audit. Defined broadly, audit is an inspection or a systematic, independent and documented review of an organisation's financial activities or management systems.
+    A process audit checklist is a list of questions that you can use to evaluate performance across departments to determine whether processes are functioning effectively.
+    Generate a comprehensive process audit checklist from the given text. Ensure each action item is clear and concise, capturing critical details necessary for auditing processes. If the given chapters/sections do not contain ANY audit-relevant information or actionable items, return an empty list.
 
-                    }}
-                    Text:
-                    {context}
-                    wrap the json response in ```
-                    """
+    Extract only actions relevant to an auditor. Extract each action item as a seperate entry in the list. You can return an empty list if you do not find any actions as specified.
+
+    Return it in the following json format:
+    {{
+        "checklist":[
+            {{
+                short_title: This will be a short title for the action item
+                action_item: A detailed description of the action item, what the auditor is supposed to do. Include all the relevant information.
+            }}
+        ]
+    }}
+    Text:
+    {context}
+    
+        """
                 )
         
         self.circular_number_prompt = PromptTemplate(

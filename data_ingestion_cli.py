@@ -1,7 +1,5 @@
-import os
 import argparse
 from tqdm import tqdm
-import pandas as pd
 import toml
 import logging
 from dynaconf import Dynaconf
@@ -38,19 +36,7 @@ def pull_data(config_data_ingestion, connector):
 def get_files_metadata_to_process(connector):
     files_to_be_processed = connector.get_files_to_be_processed()
     metas_to_be_processed = connector.get_metadatas_to_be_processed(files_to_be_processed)
-    # try:
-    # files_to_be_processed = data_loader.scan_landing_destination(connector)
-    # metadata_df.id = metadata_df.id.astype(str)
-    # master_directions_dic = metadata_df.to_dict(orient="records")
-    # metas_to_be_processed = [
-    #     m for f in files_to_be_processed
-    #     for m in master_directions_dic
-    #     if m["id"] == os.path.splitext(os.path.basename(f))[0]
-    # ]
     return files_to_be_processed, metas_to_be_processed
-    # except Exception as metadata_processing_error:
-    #     logging.error(f"Error while processing metadata: {metadata_processing_error}")
-    #     return [], []
 
 def ingest_pull_data(config_data_ingestion, connector):
     try:    
@@ -58,7 +44,6 @@ def ingest_pull_data(config_data_ingestion, connector):
         embedding_model = embedding_handler(config=app_platform_config)
         generator = generator_handler(config=app_platform_config)
         graph_db = graphdb_handler(config=app_platform_config)
-        print("~~~~~~~~~~~~~~~~~~~",type(graph_db), flush=True)
         text_db = relationaldb_handler(config=config_data_ingestion)
         processor = DocumentDataProcessor(chunk_size=500, chunk_overlap=50, connector=connector)
         statedb_manager = DocumentStatedbManager(text_db=text_db, processor=processor, config_data_ingestion=config_data_ingestion, connector=connector)
@@ -78,7 +63,6 @@ def ingest_pull_data(config_data_ingestion, connector):
                                           prompt_processor=prompt_processor,connector=connector)
         metadata_df = connector.read_csv()
         files, metadata = get_files_metadata_to_process(connector=connector)
-        print("123", files, metadata, flush=True)
         data_loader.run(files_to_be_processed=files, metas_to_be_processed=metadata)
 
         for file, metadata in tqdm(
