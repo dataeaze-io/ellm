@@ -14,58 +14,33 @@ import { faMicrophone } from '@fortawesome/free-solid-svg-icons';
 import { faCircleNotch } from '@fortawesome/free-solid-svg-icons';
 import { useParams } from 'react-router-dom';
 import { format } from 'date-fns';
-// import { Select, MenuItem, FormControl, InputLabel, OutlinedInput, Checkbox, ListItemText, Chip,Button } from '@mui/material';
-// import csvFile from '../../circular_filenames_rbi_sebi_v6.csv'
 import { DataGrid, GridToolbarExport } from "@mui/x-data-grid";
 import Modal from './Modal';
 import axios from 'axios';
 import { Document, Page } from 'react-pdf';
 import Plot from "react-plotly.js";
 import PdfModalPage from './PdfModalPage';
-import { Select, MenuItem, FormControl, InputLabel, OutlinedInput, Checkbox, ListItemText, Chip, Button, IconButton } from '@mui/material';
+import { Select, MenuItem, FormControl, InputLabel, OutlinedInput, Checkbox, ListItemText, Chip,Button,IconButton } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
-
-// import { DzGraphUiComponent, DzActionUiComponent, DzReferencesUiComponent } from './component';
+import { faArrowDown } from '@fortawesome/free-solid-svg-icons';
 import { Viewer } from '@react-pdf-viewer/core';
 import { defaultLayoutPlugin } from '@react-pdf-viewer/default-layout';
 import '@react-pdf-viewer/core/lib/styles/index.css';
 import '@react-pdf-viewer/default-layout/lib/styles/index.css';
 import { FaQuestionCircle, FaChartBar, FaExchangeAlt, FaListAlt, FaClipboardCheck, FaFileAlt ,FaInfoCircle} from 'react-icons/fa';
 
-
-const PdfViewerComponent = ({ pdfUrl }) => {
-  // Create new plugin instance
-  const defaultLayoutPluginInstance = defaultLayoutPlugin();
-  useEffect(() => {
-    console.log('PDF URL changed:', pdfUrl);
-  }, [pdfUrl]);
-  return (
-    <div>
-      <Viewer
-        fileUrl={pdfUrl}
-        plugins={[
-          // Register plugins
-          defaultLayoutPluginInstance,
-          // Add more plugins if needed
-        ]}
-      />
-    </div>
-  );
-};
-
-
 const ChatUI = () => {
-
+  
   const urlParams = new URLSearchParams(window.location.href);
   const obj = Object.fromEntries(urlParams);
   var cir_number = obj['https://complieaze.ai/chat?circular_number']
   var cir_date = obj['date']
+
   if (typeof cir_date === 'undefined') {
     var circularNumber = `/circular ${cir_number}`
   } else {
     var circularNumber = `/circular ${cir_number} ${cir_date}`
   }
-
   if (typeof cir_number === 'undefined') {
     var circularNumber = '';
   }
@@ -122,11 +97,44 @@ const ChatUI = () => {
   const [selectedTopic, setSelectedTopic] = useState('');
   const [selectedOption, setSelectedOption] = useState('Context');
   const [apiResponse, setApiResponse] = useState([]);
-  const [viewMode, setViewMode] = useState("list"); // 'list' or 'graph'
+  const [viewMode, setViewMode] = useState("list"); 
   const [dimension, setDimension] = useState("2D");
   // const [showRegulatorForm, setShowRegulatorForm] = useState(false);
   const [pdfmodalOpen, setpdfModalOpen] = useState(false);
   const [selectedPdfUrl, setSelectedPdfUrl] = useState('');
+  const [showMore, setShowMore] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const rowsPerPage = 10;
+  const [currentData, setCurrentData] = useState([]);
+  const [noDataMessage, setNoDataMessage] = useState('');
+  const startRowIndex = (currentPage - 1) * rowsPerPage;
+  const endRowIndex = startRowIndex + rowsPerPage;
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalData, setModalData] = useState(null);
+  const [isRecording, setIsRecording] = useState(false); 
+  const [showRegulatorForm, setShowRegulatorForm] = useState(false);
+  const [topicsByRegulator, setTopicsByRegulator] = useState({});
+  const [errorMessage, setErrorMessage] = useState(null);
+  const [isErrorModalOpen, setIsErrorModalOpen] = useState(false);
+  const [isUserProfileDropdownOpen, setIsUserProfileDropdownOpen] = useState(false);
+  const [isCommentFormOpen, setIsCommentFormOpen] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [transcript, setTranscript] = useState('');
+  const colors = ['orange', 'white', 'green'];
+  const dotStyle = { marginRight: '5px' };
+  const [dotSequence, setDotSequence] = useState(0);
+  const [fetchAudioTrigger, setFetchAudioTrigger] = useState(false);
+  const [selectedRegulator, setSelectedRegulator] = useState([]);
+  const [topicsData, setTopicsData] = useState({});
+  const [availableTopics, setAvailableTopics] = useState([]);
+  const [selectedTopics, setSelectedTopics] = useState([]);
+
+  useEffect(() => {
+    const startRowIndex = (currentPage - 1) * rowsPerPage;
+    const endRowIndex = startRowIndex + rowsPerPage;
+    const slicedData = apiResponse.slice(startRowIndex, endRowIndex);
+    setCurrentData(slicedData);
+  }, [apiResponse, currentPage]);
 
   const openPdfInModal = (pdfUrl) => {
     setSelectedPdfUrl(pdfUrl);
@@ -152,25 +160,16 @@ const ChatUI = () => {
     if (circularNumberMatch) {
       const extractedCircularNumber = circularNumberMatch[1];
       setInputText(`/circular ${extractedCircularNumber}`);
-      setIsDarkMode(false);
+      setIsDarkMode(false); 
     }
   };
 
-  const [currentPage, setCurrentPage] = useState(1);
-  const [rowsPerPage, setRowsPerPage] = useState(10);
-  const [totalDataCount, setTotalDataCount] = useState(0);
-  const [noDataMessage, setNoDataMessage] = useState('');
-  
   const handleBrowseInputChange = event => {
     setBrowseInputText(event.target.value);
   };
-  useEffect(() => {
-    setTotalDataCount(apiResponse.length);
-  }, [apiResponse]);
-
   const handleBrowseSubmit = async () => {
     const payload = {};
-
+  
     if (selectedTopic) payload.topic = selectedTopic;
     if (startDate) payload.startDate = format(startDate, 'dd-MM-yyyy');
     if (endDate) payload.endDate = format(endDate, 'dd-MM-yyyy');
@@ -179,17 +178,17 @@ const ChatUI = () => {
       if (selectedOption.toLowerCase().replace(/ /g, '_') === 'circular_number') {
         inputText = inputText.replace(/\\n/g, '\n');
       }
-
+  
       payload[selectedOption.toLowerCase().replace(/ /g, '_')] = inputText;
     }
-
+  
     setBrowseLoading(true);
     setApiResponse([]);
     setNoDataMessage('');
-
+  
     try {
       const response = await axios.post('/browse_document', payload);
-
+  
       if (Array.isArray(response.data) && response.data.length === 1 && typeof response.data[0] === 'string' && response.data[0].includes('An error occurred')) {
         setNoDataMessage('No documents found matching the search criteria.');
         setApiResponse([]);
@@ -208,48 +207,9 @@ const ChatUI = () => {
       setBrowseLoading(false);
     }
   };
-  // const handleBrowseSubmit = async () => {
-  //   const payload = {};
   
-  //   if (selectedTopic) payload.topic = selectedTopic;
-  //   if (startDate) payload.startDate = format(startDate, 'dd-MM-yyyy');
-  //   if (endDate) payload.endDate = format(endDate, 'dd-MM-yyyy');
-  //   if (selectedOption && browseInputText) {
-  //     let inputText = browseInputText;
-  //     if (selectedOption.toLowerCase().replace(/ /g, '_') === 'circular_number') {
-  //       inputText = inputText.replace(/\\n/g, '\n');
-  //     }
-  
-  //     payload[selectedOption.toLowerCase().replace(/ /g, '_')] = inputText;
-  //   }
-  
-  //   setBrowseLoading(true);
-  //   setApiResponse([]);
-  //   setNoDataMessage('');
-  
-  //   try {
-  //     const response = await axios.post('/browse_document', payload);
-  
-  //     if (Array.isArray(response.data) && response.data.length === 1 && typeof response.data[0] === 'string' && response.data[0].includes('An error occurred')) {
-  //       setNoDataMessage('No documents found matching the search criteria.');
-  //       setApiResponse([]);
-  //     } else if (typeof response.data === 'string' && response.data.includes('No documents found matching the search criteria.')) {
-  //       setNoDataMessage('No documents found matching the search criteria.');
-  //       setApiResponse([]);
-  //     } else if (response.data.length === 0) {
-  //       setNoDataMessage('No documents found matching the search criteria.');
-  //     } else {
-  //       setApiResponse(response.data);
-  //     }
-  //   } catch (error) {
-  //     console.error('Error submitting browse data:', error);
-  //     setNoDataMessage('An error occurred while searching for documents.');
-  //   } finally {
-  //     setBrowseLoading(false);
-  //   }
-  // };
   const apiResponseColumns = [
-
+    
     {
       field: "serialNumber",
       headerName: "Sr. No.",
@@ -274,7 +234,7 @@ const ChatUI = () => {
       type: "date",
       valueGetter: (params) => {
         const dateStr = params.value;
-        const [day, month, year] = dateStr.split("-");
+        const [day, month, year] = dateStr.split(".");
         return new Date(year, month - 1, day);
       },
     },
@@ -290,34 +250,18 @@ const ChatUI = () => {
       ),
     },
     { field: "document_type", headerName: "Document Type", flex: 1 },
-    {
-      field: "regulator",
-      headerName: "Regulator",
-      flex: 1,
-      width: 90,
-      renderCell: (params) => (
-        <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-          {params.value}
-        </div>
-      ),
-    },
   ];
+
   const transformApiResponse = (apiResponse) => {
-    return apiResponse.map((item, index) => ({
-      id: item.id,
+    return apiResponse.map((item,index) => ({
       serialNumber: index + 1,
-      circularNumber: item.meta.circular_number || item.meta.subject || "NA",
+      circularNumber: item.meta.circular_number,
       date: item.meta.date,
       subject: item.meta.subject,
-      document_type: item.meta.regulator_document_type,
-      regulator: item.regulator
+      document_type: item.meta.rbi_document_type,
     }));
   };
 
-  // const startRowIndex = (currentPage - 1) * rowsPerPage;
-  // const endRowIndex = startRowIndex + rowsPerPage;
-  const currentData = transformApiResponse(apiResponse);
-  console.log(currentData)
   const generateDummyEmbeddings = (numPoints) => {
     const embeddings2D = Array.from({ length: numPoints }, () => [
       Math.random(),
@@ -337,7 +281,7 @@ const ChatUI = () => {
     setDimension(dimension === "2D" ? "3D" : "2D");
   };
 
-
+ 
   const graphLayout2D = {
     title: "Document Similarity Graph",
     autosize: true,
@@ -368,206 +312,201 @@ const ChatUI = () => {
       zaxis: { title: "Dimension 3" },
     },
   };
-
+  
   const suggestionIndexRef = useRef(-1);
   const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState(-1);
   const inputRef = useRef(null);
+
   const handleButtonClick = (commandText) => {
     setInputText(commandText);
     setChatPlaceholder('');
   };
-  const [modalOpen, setModalOpen] = useState(false);
-  const [modalData, setModalData] = useState(null);
-  const [isRecording, setIsRecording] = useState(false);
-  // const placeholderText = (
-  //   <div className="containerr">
-  //     <div className='row1'>
-  //       <button className="box" onClick={() => sendMessage('/question')}>
-  //         <FaQuestionCircle className="icon" />
-  //         <h4>/question</h4>
-  //         <p>Get an answer to your query resolved along with appropriate references</p>
-  //       </button>
-  //       <button className="box" onClick={() => sendMessage('/references')}>
-  //         <FaChartBar className="icon" />
-  //         <h4>/references</h4>
-  //         <p>Get an interactive graph showing the references made by a particular circular</p>
-  //       </button>
-  //       <button className="box" onClick={() => sendMessage('/changes')}>
-  //         <FaExchangeAlt className="icon" />
-  //         <h4>/changes</h4>
-  //         <p>Get an interactive graph showing the changes made by a particular circular</p>
-  //       </button>
-  //     </div>
-  //     <div className='row2'>
-  //       <button className="box" onClick={() => sendMessage('/action')}>
-  //         <FaListAlt className="icon" />
-  //         <h4>/action</h4>
-  //         <p>Get a table showing the action items present in a particular circular</p>
-  //       </button>
-  //       <button className="box" onClick={() => sendMessage('/compliance')}>
-  //         <FaClipboardCheck className="icon" />
-  //         <h4>/compliance</h4>
-  //         <p>Get an interactive table showing all the RBI circulars</p>
-  //       </button>
-  //       <button className="box" onClick={() => sendMessage('/circular')}>
-  //         <FaFileAlt className="icon" />
-  //         <h4>/circular</h4>
-  //         <p>Get important information about a circular along with an AI-generated summary</p>
-  //       </button>
-  //     </div>
-  //   </div>
-  // );
 
-  // const sendMessage = (message) => {
-  //   setChatPlaceholder('');
-  //   setInputText(message);
-  //   handleSendMessage(message);
-  // };
+  const [isCommandModalOpen, setIsCommandModalOpen] = useState(false);
+  const [CommandmodalContent, setCommandModalContent] = useState('');
+  const [CommandmodalPosition, setCommandModalPosition] = useState({ top: 0, left: 40 });
+
+  const openCommandModal = (content, event) => {
+    if (event && event.currentTarget) {
+      const { top, left, height } = event.currentTarget.getBoundingClientRect();
+      const adjustedTop = 119; // Adding 5px to create some space below the box
+      const boxIndex = parseInt(event.currentTarget.dataset.index, 10) || 0;
+
+    // Calculate the left position based on the index
+    const adjustedLeft = 40 + 172 * boxIndex;
+
+    console.log('Box Index:', boxIndex);
+    console.log('Adjusted Left:', adjustedLeft);
+      setCommandModalPosition({ top: adjustedTop, left: adjustedLeft });
+      setCommandModalContent(content);
+      setIsCommandModalOpen(true);
+    } else {
+      console.error('Event object is missing or incorrect');
+    }
+  };
+
+  const closeCommandModal = () => {
+    setIsCommandModalOpen(false);
+    setCommandModalContent('');
+  };
+
+  const sendMessage = (userMessage, event) => {
+    let content = '';
+    if (userMessage === '/question') {
+      content = (
+        <div ref={modalRef}>
+            {/* <a href="#!" onClick={closeCommandModal}>X</a> */}
+          <ul>
+            <li><strong>Description:</strong> Get an answer to your query resolved along with appropriate references</li>
+            <li><strong>Syntax:</strong> /question &lt;user_query&gt;</li>
+            <li><strong>Example:</strong> /question How often should IRRBB guidelines be reviewed?</li>
+            <li><strong>Natural Language example:</strong> How often should IRBB guidelines be reviewed?</li>
+          </ul>
+        </div>
+      );
+    } else if (userMessage === '/references') {
+      content = (
+        <div ref={modalRef}>
+            {/* <a href="#!" onClick={closeCommandModal}>X</a> */}
+          <ul>
+            <li><strong>Description:</strong> Get an interactive graph showing the references made by a particular circular</li>
+            <li><strong>Syntax:</strong> /references &lt;circular_number&gt;</li>
+            <li><strong>Example:</strong> /references DoR.RET.REC.59/12.01.001/2023-24</li>
+            <li><strong>Natural Language example:</strong> What are the circulars referred by circular DoR.RET.REC.59/12.01.001/2023-24</li>
+          </ul>
+        </div>
+      );
+    } else if (userMessage === '/changes') {
+      content = (
+        <div ref={modalRef}>
+               {/* <a href="#!" onClick={closeCommandModal}>X</a> */}
+          <ul>
+            <li><strong>Description:</strong> Get an interactive graph showing the changes made by a particular circular</li>
+            <li><strong>Syntax:</strong> /changes &lt;circular_number&gt;</li>
+            <li><strong>Example:</strong> /changes DoR.RET.REC.59/12.01.001/2023-24</li>
+            <li><strong>Natural Language example:</strong> What are the changes made by circular DoR.RET.REC.59/12.01.001/2023-24</li>
+          </ul>
+        </div>
+      );
+    } else if (userMessage === '/action') {
+      content = (
+        <div ref={modalRef}>
+           {/* <a href="#!" onClick={closeCommandModal}>X</a> */}
+          <ul>
+            <li><strong>Description:</strong> Get a table showing the action items present in particular circular</li>
+            <li><strong>Syntax:</strong> /action &lt;circular_number&gt;</li>
+            <li><strong>Example:</strong> /action DoR.RET.REC.59/12.01.001/2023-24</li>
+            <li><strong>Natural Language example:</strong> What are action items mentioned in the circular DoR.RET.REC.59/12.01.001/2023-24</li>
+          </ul>
+        </div>
+      );
+    } else if (userMessage === '/compliance') {
+      content = (
+        <div ref={modalRef}>
+           {/* <a href="#!" onClick={closeCommandModal}>X</a> */}
+          <ul>
+            <li><strong>Description:</strong> Get an interactive table showing all the RBI circulars</li>
+            <li><strong>Syntax:</strong> /compliance</li>
+            <li><strong>Example:</strong> /compliance</li>
+            <li><strong>Natural Language example:</strong> 1. List all the RBI circulars from last month 
+            2. List all the RBI circulars from first quarter of 2023</li>
+          </ul>
+        </div>
+      );
+    } else if (userMessage === '/circular') {
+      content = (
+        <div ref={modalRef}>
+          {/* <a href="#!" onClick={closeCommandModal}>X</a> */}
+          <ul>
+            <li><strong>Description:</strong> Get the important information about a circular, an AI generated summary along with three buttons to access the references, changes and actions related to that circular.</li>
+            <li><strong>Syntax:</strong> /circular &lt;circular_number&gt;</li>
+            <li><strong>Example:</strong> /circular DoR.REG/LIC.No.72/16.05.000/2023-24</li>
+            <li><strong>Natural Language example:</strong> Natural language support for this command is still under development</li>
+          </ul>
+        </div>
+      );
+    } else {
+      content = 'Here is the hard-coded response for ' + userMessage;
+    }
+
+    openCommandModal(content, event);
+  };
+  const modalRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (modalRef.current && !modalRef.current.contains(event.target)) {
+        closeCommandModal();
+      }
+    };
+
+    // Add event listener when the modal is open
+    if (isCommandModalOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+
+    // Remove event listener when the modal is closed
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isCommandModalOpen]);
+
   const placeholderText = (
     <div className="containerr">
-       <div className='row1'>
-        <button className="box" onClick={() => sendMessage('/question')}>
-          <FaQuestionCircle className="icon" />
-          <h3>question</h3>
-          {/* <p>Get an answer to your query resolved along with appropriate references</p> */}
+      <div className='row1'>
+        <button className="box" data-index="0" onClick={(event) => sendMessage('/question', event)}>
+          <img src="/question-icon.png" alt="Question Icon" className="icon" />
+          <h4>/question</h4>
         </button>
-        <button className="box" onClick={() => sendMessage('/references')}>
-          <FaChartBar className="icon" />
-          <h3>references</h3>
-          {/* <p>Get an interactive graph showing the references made by a particular circular</p> */}
+        <button className="box"data-index="1" onClick={(event) => sendMessage('/references', event)}>
+          <img src="/references-icon.png" alt="References Icon" className="icon" />
+          <h4>/references</h4>
         </button>
-        <button className="box" onClick={() => sendMessage('/changes')}>
-          <FaExchangeAlt className="icon" />
-          <h3>changes</h3>
-          {/* <p>Get an interactive graph showing the changes made by a particular circular</p> */}
+        <button className="box" data-index="2" onClick={(event) => sendMessage('/changes', event)}>
+          <img src="/changes-icon.png" alt="Changes Icon" className="icon" />
+          <h4>/changes</h4>
         </button>
-      </div>
-      <div className='row2'>
-        <button className="box" onClick={() => sendMessage('/action')}>
-          <FaListAlt className="icon" />
-          <h3 >action</h3>
-          {/* <p>Get a table showing the action items present in a particular circular</p> */}
+        <button className="box" data-index="3" onClick={(event) => sendMessage('/action', event)}>
+          <img src="/action-icon.png" alt="Action Icon" className="icon" />
+          <h4>/action</h4>
         </button>
-        <button className="box" onClick={() => sendMessage('/compliance')}>
-          <FaClipboardCheck className="icon" />
-          <h3>compliance</h3>
-          {/* <p>Get an interactive table showing all the RBI circulars</p> */}
+        <button className="box" data-index="4" onClick={(event) => sendMessage('/compliance', event)}>
+          <img src="/compliance-icon.png" alt="Compliance Icon" className="icon" />
+          <h4>/compliance</h4>
         </button>
-        <button className="box" onClick={() => sendMessage('/circular')}>
-          <FaFileAlt className="icon" />
-          <h3>circular</h3>
-          {/* <p>Get important information about a circular along with an AI-generated summary</p> */}
+        <button className="box" data-index="5" onClick={(event) => sendMessage('/circular', event)}>
+          <img src="/circular-icon.png" alt="Circular Icon" className="icon" />
+          <h4>/circular</h4>
         </button>
       </div>
+      {isCommandModalOpen && (
+                      <div
+                        className="Commandmodal"
+                        style={{
+                          position: 'absolute',
+                          top: CommandmodalPosition.top,
+                          left: CommandmodalPosition.left,
+                          backgroundColor: '#fff',
+                          border: '1px solid #ccc',
+                          padding: '10px',
+                          zIndex: 1000,
+                          width: '300px',
+                          boxShadow: '0px 4px 8px rgba(0, 0, 0, 0.1)',
+                          borderRadius: '4px',
+                        }}
+                      >
+                        {CommandmodalContent}
+                      </div>
+                    )}
     </div>
   );
-  const sendMessage = (userMessage) => {
-    setChatPlaceholder('');
-    let botMessage = '';
-    if (userMessage === '/question') {
-      botMessage = (
-        <div>
-        <ul>
-          <li><strong>Description:</strong> Get an answer to your query resolved along with appropriate references</li>
-          <li><strong>Syntax:</strong> /question &lt;user_query&gt;</li>
-          <li><strong>Example:</strong> /question How often should IRRBB guidelines be reviewed?</li>
-          <li><strong>Natural Language example:</strong> How often should IRBB guidelines be reviewed?</li>
-        </ul>
-        <a href="#!" onClick={handleBackToMenu}>Back to Menu</a>
-        </div>
-      );
-    } 
-    else if (userMessage === '/references') {
-      botMessage = (
-        <div>
-        <ul>
-          <li><strong>Description:</strong> Get an interactive graph showing the references made by a particular circular</li>
-          <li><strong>Syntax:</strong> /references &lt;circular_number&gt;</li>
-          <li><strong>Example:</strong> /references DoR.RET.REC.59/12.01.001/2023-24</li>
-          <li><strong>Natural Language example:</strong> What are the circulars referred by circular DoR.RET.REC.59/12.01.001/2023-24</li>
-        </ul>
-        <a href="#!" onClick={handleBackToMenu}>Back to Menu</a>
-        </div>
-      );
-    }
-    else if (userMessage === '/changes') {
-      botMessage = (
-        <div>
-        <ul>
-          <li><strong>Description:</strong>  Get an interactive graph showing the changes made by a particular circular</li>
-          <li><strong>Syntax:</strong> /changes &lt;circular_number&gt;</li>
-          <li><strong>Example:</strong> /changes DoR.RET.REC.59/12.01.001/2023-24</li>
-          <li><strong>Natural Language example:</strong> What are the changes made by circular DoR.RET.REC.59/12.01.001/2023-24</li>
-        </ul>
-        <a href="#!" onClick={handleBackToMenu}>Back to Menu</a>
-        </div>
-      );
-    }
-    else if (userMessage === '/action') {
-      botMessage = (
-        <div>
-        <ul>
-          <li><strong>Description:</strong> Get a table showing the action items present in particular circular</li>
-          <li><strong>Syntax:</strong> /action &lt;circular_number&gt;</li>
-          <li><strong>Example:</strong> /action DoR.RET.REC.59/12.01.001/2023-24</li>
-          <li><strong>Natural Language example:</strong> What are action items mentioned in the circular DoR.RET.REC.59/12.01.001/2023-24</li>
-        </ul>
-        <a href="#!" onClick={handleBackToMenu}>Back to Menu</a>
-        </div>
-      );
-    }
-    else if (userMessage === '/compliance') {
-      botMessage = (
-        <div>
-        <ul>
-          <li><strong>Description:</strong> Get an interactive table showing all the RBI circulars</li>
-          <li><strong>Syntax:</strong> /compliance</li>
-          <li><strong>Example:</strong> /compliance</li>
-          <li><strong>Natural Language example:</strong> 1. List all the RBI circulars from last month 
-          2. List all the RBI circulars from first quarter of 2023</li>
-        </ul>
-        <a href="#!" onClick={handleBackToMenu}>Back to Menu</a>
-        </div>
-      );
-    }
-    else if (userMessage === '/circular') {
-      botMessage = (
-        <div>
-        <ul>
-          <li><strong>Description:</strong> Get the important information about a circular, an AI generated summary along with three buttons to access the references, changes and actions related to that circular.</li>
-          <li><strong>Syntax:</strong> /circular &lt;circular_number&gt;</li>
-          <li><strong>Example:</strong> /circular DoR.REG/LIC.No.72/16.05.000/2023-24</li>
-          <li><strong>Natural Language example:</strong> Natural language support for this command is still under development</li>
-        </ul>
-        <a href="#!" onClick={handleBackToMenu}>Back to Menu</a>
-        </div>
-      );
-    }
-    else {
-      botMessage = 'Here is the hard-coded response for ' + userMessage;
-    }
+  
 
-    setMessages((prevMessages) => [
-      ...prevMessages,
-      { isUser: true, text: userMessage },
-      { isUser: false, text: botMessage },
-    ]);
-  };
   const handleBackToMenu = () => {
     setMessages([]);
     setChatPlaceholder(placeholderText);
   };
 
-  const [showRegulatorForm, setShowRegulatorForm] = useState(false);
-  const [topicsByRegulator, setTopicsByRegulator] = useState({});
-
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const toggleSidebar = () => {
-    console.log("Toggling sidebar");
-    setIsSidebarOpen(!isSidebarOpen);
-  };
-  const [errorMessage, setErrorMessage] = useState(null);
-  const [isErrorModalOpen, setIsErrorModalOpen] = useState(false);
 
   const handleChatContainerError = () => {
     setErrorMessage("Complieaze is down. Please contact the team.");
@@ -578,11 +517,7 @@ const ChatUI = () => {
     fetchData();
   }, []);
 
-  const [selectedRegulator, setSelectedRegulator] = useState([]);
-  const [topicsData, setTopicsData] = useState({});
 
-  const [availableTopics, setAvailableTopics] = useState([]);
-  const [selectedTopics, setSelectedTopics] = useState([]);
   useEffect(() => {
     if (selectedRegulator) {
       setAvailableTopics(topicsByRegulator[selectedRegulator]);
@@ -624,13 +559,13 @@ const ChatUI = () => {
       setRegulator(data.regulator);
       setMetadata(data.metadata);
       setQAContext(`${data.regulator} all documents`)
-
+      
     } catch (error) {
       console.error('Error fetching regulator:', error);
     }
   };
 
-  const handleSubmit = async () => {
+const handleSubmit = async () => {
     setFormLoading(true);
     try {
       await fetchTopics();
@@ -645,6 +580,10 @@ const ChatUI = () => {
 
   const handleCloseForm = () => {
     setShowRegulatorForm(false);
+  };
+
+  const handleToggleForm = () => {
+    setShowRegulatorForm(!showRegulatorForm);
   };
 
   const handleTopicChange = (event) => {
@@ -665,11 +604,6 @@ const ChatUI = () => {
             <Chip key={value} label={value} style={{ margin: 2 }} />
           ))}
           <span>...</span>
-          {/* <div className="all-selected-topics">
-            {selected.map((value) => (
-              <Chip key={value} label={value} style={{ margin: 2 }} />
-            ))}
-          </div> */}
         </div>
       );
     }
@@ -687,10 +621,8 @@ const ChatUI = () => {
         return response.json();
       })
       .then((data) => {
-        // Process the data from the backend
       })
       .catch((error) => {
-        // Check if the error status code is not 200
         if (error.response && error.response.status !== 200) {
           handleChatContainerError();
         }
@@ -700,19 +632,9 @@ const ChatUI = () => {
   const closeModal = () => {
     setIsErrorModalOpen(false);
   };
+
   const [chatPlaceholder, setChatPlaceholder] = useState(placeholderText);
-  const [isUserProfileDropdownOpen, setIsUserProfileDropdownOpen] = useState(false);
-
-  const [isCommentFormOpen, setIsCommentFormOpen] = useState(false);
-
-  const [isListening, setIsListening] = useState(false);
-  const [transcript, setTranscript] = useState('');
-  // const [isRecording, setIsRecording] = useState(false);
-  const colors = ['orange', 'white', 'green'];
-  const dotStyle = { marginRight: '5px' };
-  const [dotSequence, setDotSequence] = useState(0);
-  const [fetchAudioTrigger, setFetchAudioTrigger] = useState(false);
-
+  
   useEffect(() => {
     let interval;
     if (isRecording) {
@@ -725,74 +647,11 @@ const ChatUI = () => {
     return () => clearInterval(interval);
   }, [isRecording]);
 
-  // const handleRecordAndTranscribe = async () => {
-  //   setIsRecording(true);
-  //   try {
-  //     const response = await axios.get('http://127.0.0.1:5000/asr');
-  //     //setTranscript(response.data);
-  //     setInputText(response.data);
-  //   } catch (error) {
-  //     console.error('Error:', error);
-  //   } finally {
-  //     setIsRecording(false);
-  //   }
-  // };
-  // const handleKebabMenuClick = (event) => {
-  //     event.stopPropagation();
-  //     setKebabMenuOpen(!kebabMenuOpen);
-  //   };
-  // useEffect(() => {
-  //     const fetchAudio = async () => {
-  //       try {
-  //         const response = await axios.get('http://127.0.0.1:5000/tts', {
-  //         params: { text: assistantResponse },
-  //         responseType: 'blob',
-  //       });
-  //         console.log('TTS Response:', response);
-
-  //         const blob = new Blob([response.data], { type: 'audio/mp3' });
-
-  //         if (blob.size > 0) {
-  //           setAudioUrl(URL.createObjectURL(blob));
-  //           // Trigger audio playback immediately
-  //           const audio = new Audio(URL.createObjectURL(blob));
-  //           audio.play().catch((error) => console.error('Error playing audio:', error));
-  //         } else {
-  //           console.error('Empty audio received from the TTS service.');
-  //         }
-  //       } catch (error) {
-  //         console.error('Error fetching audio', error);
-  //       }
-  //     };
-
-
-  //     if (fetchAudioTrigger) {
-  //       fetchAudio();
-
-  //       setFetchAudioTrigger(false);
-  //     }
-  //   }, [assistantResponse, fetchAudioTrigger]);
-
-
-  //   const handleOptionClick = (option, event) => {
-  //     event.stopPropagation();
-  //     console.log(`Option "${option}" clicked!`);
-  //     setKebabMenuOpen(false);
-  //   };
-  //   const renderRecordingText = () => {
-  //     let dots = [];
-  //     for (let i = 0; i < dotSequence + 1; i++) {
-  //       dots.push(
-  //         <span key={i} style={{ ...dotStyle, color: colors[i] }}>
-  //           •
-  //         </span>
-  //       );
-  //     }
-  //     return dots;
-  //   };
+  
   const toggleUserProfileDropdown = () => {
     setIsUserProfileDropdownOpen(!isUserProfileDropdownOpen);
   };
+
   const toggleMobileMenu = () => {
     setMobileMenuOpen(!isMobileMenuOpen);
   };
@@ -803,15 +662,13 @@ const ChatUI = () => {
     const filteredSuggestions = allSuggestions.filter((suggestion) =>
       suggestion.toLowerCase().startsWith(newText.toLowerCase())
     );
-
-
     setSuggestions(filteredSuggestions);
     setSuggestionsVisible(newText.trim() !== '' && filteredSuggestions.length > 0);
     // setChatPlaceholder(newText.trim() === '' ? placeholderText : '');
     if (newText.trim() === '' && messages.length === 0) {
       setChatPlaceholder(placeholderText);
     } else {
-      setChatPlaceholder('');
+      setChatPlaceholder(placeholderText);
     }
   };
 
@@ -836,7 +693,6 @@ const ChatUI = () => {
     transform(response) {
       const graphData_unparsed = response['content'];
       console.log(graphData_unparsed)
-      // console.log("asst response", graphData_unparsed.asstresponse)
       let botResponse = "";
       if (graphData_unparsed.asstresponse === "Error: No context provided.") {
         botResponse = setBotResponse(graphData_unparsed.asstresponse);
@@ -861,9 +717,9 @@ const ChatUI = () => {
   class DzActionUiComponent extends DzUiComponent {
     constructor() {
       super();
-      // this.handleSubmit = this.handleSubmit.bind(this);
-      // this.toggleFormVisibility = this.toggleFormVisibility.bind(this);
-      this.isFormVisible = {};
+      this.handleSubmit = this.handleSubmit.bind(this);
+      this.toggleFormVisibility = this.toggleFormVisibility.bind(this);
+      this.isFormVisible = false;
     }
 
     // let isFormVisible = false;
@@ -878,18 +734,12 @@ const ChatUI = () => {
 
     handleSubmit = async (event) => {
       event.preventDefault();
-
-      // Extract action status and comment from form fields
       const actionStatus = event.target.elements.actionStatus.value;
       const comment = event.target.elements.comment.value;
-
-      // Check if either action status or comment is empty
       if (actionStatus === 'select-action' || comment.trim() === '') {
         window.alert("Please select action status and provide a comment.");
-        return; // Stop further execution
+        return; 
       }
-
-      // Make API call
       try {
         const response = await fetch('/add/circular_action_status', {
           method: 'POST',
@@ -897,7 +747,7 @@ const ChatUI = () => {
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            circular_number: this.actionCirculars.cir_num, // Assuming cir_num is accessible here
+            circular_number: this.actionCirculars.cir_num,
             action_status: actionStatus,
             comment: comment,
           }),
@@ -906,18 +756,11 @@ const ChatUI = () => {
         if (!response.ok) {
           throw new Error('Failed to insert data');
         }
-
         event.target.reset();
-
-        // Handle success response
         const responseData = await response.json();
         console.log(responseData);
-
         window.alert("Your submission was successful!");
-
         this.toggleFormVisibility();
-
-        // Additional logic after successful submission (e.g., show success message)
       } catch (error) {
         console.error('Error:', error);
       }
@@ -925,7 +768,6 @@ const ChatUI = () => {
 
     transform(response) {
       this.actionCirculars = response['content'];
-
       const cir_num = this.actionCirculars['cir_num'];
       const summary = this.actionCirculars["summary"];
       const action_required = this.actionCirculars["action"];
@@ -950,18 +792,6 @@ const ChatUI = () => {
         </table>
       );
 
-      // let isFormVisible = false; // Initialize form visibility state
-
-      // const toggleFormVisibility = () => {
-      //   isFormVisible = !isFormVisible;
-
-      //   // Locate form and toggle display style
-      //   const formContainer = document.querySelector('.form-container');
-      //   if (formContainer) {
-      //     formContainer.style.display = isFormVisible ? 'block' : 'none';
-      //   }
-      // };
-
       let botResponse = {
         text: (
           <div>
@@ -973,7 +803,6 @@ const ChatUI = () => {
               alt="Comment"
               className='comment-btn'
               onClick={this.toggleFormVisibility}
-            // style={{float: 'right'}}
             />
             <form onSubmit={(event) => this.handleSubmit(event)} className="form-container" style={{ display: 'none' }}>
               <div className="form-action">
@@ -1004,28 +833,6 @@ const ChatUI = () => {
     constructor() {
       super();
     }
-
-    //  transform(res) {
-    //     try {
-    //       const content = res['content'];
-    //       const asstResponse = content['asstresponse'];
-
-    //       console.log(`asstResponse ${asstResponse}`)
-    //       let botResponse = {
-    //         text: (
-    //           <span>
-    //              <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
-    //           </span>
-    //         ),
-    //       };
-
-    //       setMessages((prevMessages) => [...prevMessages, botResponse]);
-    //       setLoading(false);
-    //     } catch (error) {
-    //       console.error("Error in transforming search UI component:", error);
-    //       return setBotResponse("Error: Failed to process response data.");
-    //     }
-    //   }
     async transform(res) {
       try {
         const content = res['content'];
@@ -1121,31 +928,22 @@ const ChatUI = () => {
     transform(res) {
       try {
         const assistantMessages = res;
-        console.log(assistantMessages)
         const content = assistantMessages['content'];
-        console.log(content['asstresponse'])
-        console.log(content['pdf_link'])
-
-        // if (!content || !content['asstresponse'] || !content['pdf_link'] || !content['page_num'] || !content['distance']) {
-        //   return setBotResponse("Error: Incomplete response data.");
-        // }
-
         const asstResponse = content['asstresponse'];
         const pdfLinks = content['pdf_link'];
         const pageNumbers = content['page_num'];
         const distances = content['distance'];
-        const pdfNames = content['pdf_name'] || []; // Using empty array as default if pdf_name is not provided
+        const pdfNames = content['pdf_name'] || []; 
         const docIds = content['doc_id']
         const QA_context = content['qa_context']
-        setQAContext(`${QA_context}`)
+        setQAContext(`${QA_context}`) 
         console.log(`doc_ids: ${docIds}`)
 
         let botResponse = {
           text: (
             <span>
               {pdfmodalOpen && <PdfModalPage pdfUrl={selectedPdfUrl} onClose={closePdfModal} />}
-              <div dangerouslySetInnerHTML={{ __html: asstResponse }}
-                style={{ whiteSpace: 'pre-wrap' }} />
+              <div dangerouslySetInnerHTML={{ __html: asstResponse }} style={{ whiteSpace: 'pre-wrap' }} />
               <br />
               {pdfLinks && pdfLinks.length > 0 && (
                 <div>
@@ -1156,6 +954,7 @@ const ChatUI = () => {
                         <th>PDF Name</th>
                         <th>Page Number</th>
                         <th>Date</th>
+                        <th>Download</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1163,48 +962,27 @@ const ChatUI = () => {
                         <tr key={index}>
                           <td>{index + 1}</td>
                           <td>
-                            {/* <a href="#" onClick={(e) => handlepdfClick(pdfLink)}> */}
-                              <a href={pdfLink} onClick={(e) => openPdfInMinimizedWindow(e, pdfLink)}>
+                            <a href={pdfLink} onClick={(e) => openPdfInMinimizedWindow(e, pdfLink)}>
                               {pdfNames[index] || `PDF ${index + 1}`}
                             </a>
                           </td>
                           <td>{pageNumbers[index]}</td>
                           <td>{distances[index]}</td>
+                          <td>
+                            <a href={pdfLink} download target="_blank" rel="noopener noreferrer">
+                              <FontAwesomeIcon icon={faArrowDown} />
+                            </a>
+                          </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
               )}
-              {/* <FontAwesomeIcon
-                  icon={isPlaying ? faCircleNotch : faVolumeUp}
-                  spin={isPlaying}
-                  onClick={() => {
-                    const extractTextContent = (element) => {
-                      if (typeof element === 'string') {
-                        return element; 
-                      } else if (Array.isArray(element)) {
-                        return element.map(extractTextContent).join(' '); 
-                      } else if (element.props && element.props.children) {
-                        return extractTextContent(element.props.children); 
-                      } else if (element.props && element.props.dangerouslySetInnerHTML) {
-                        return element.props.dangerouslySetInnerHTML.__html; 
-                      } else {
-                        return ''; 
-                      }
-                    };
-
-                    const textContent = extractTextContent(botResponse.text);
-                    handleTextToSpeech(textContent);
-                  }}
-                  style={{ marginLeft: '5px', cursor: 'pointer', opacity: isPlaying ? 0.5 : 1 }}
-                  disabled={isPlaying}
-                /> */}
-
-
             </span>
           ),
         };
+        
         {
           pdfUrl && (
             <div className="pdf-viewer-container">
@@ -1226,89 +1004,6 @@ const ChatUI = () => {
     }
   }
 
-  // class DzSearchUiComponent extends DzUiComponent {
-  //   constructor(props) {
-  //     super(props);
-  //     this.state = {
-  //       isPdfViewerOpen: false,
-  //       pdfUrl: null,
-  //     };
-  //   }
-
-  //   openPdfViewer = (e, pdfUrl) => {
-  //     e.preventDefault();
-  //     const { updatePdfViewerState } = this.props;
-  //     if (updatePdfViewerState) {
-  //       updatePdfViewerState(true, pdfUrl);
-  //     }
-  //   };
-
-  //   closePdfViewer = () => {
-  //     const { updatePdfViewerState } = this.props;
-  //     if (updatePdfViewerState) {
-  //       updatePdfViewerState(false, null);
-  //     }
-  //   };
-
-  //   transform(res) {
-  //     try {
-  //       const assistantMessages = res;
-  //       const content = assistantMessages['content'];
-
-  //       const asstResponse = content['asstresponse'];
-  //       const pdfLinks = content['pdf_link'];
-  //       const pageNumbers = content['page_num'];
-  //       const distances = content['distance'];
-  //       const pdfNames = content['pdf_name'] || [];
-
-  //       let botResponse = {
-  //         text: (
-  //           <span>
-  //             <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
-  //             <br />
-  //             {pdfLinks && pdfLinks.length > 0 && (
-  //               <div>
-  //                 <table className="pdf-table">
-  //                   <thead>
-  //                     <tr>
-  //                       <th>Sr. Number</th>
-  //                       <th>PDF Name</th>
-  //                       <th>Page Number</th>
-  //                       <th>Date</th>
-  //                     </tr>
-  //                   </thead>
-  //                   <tbody>
-  //                     {pdfLinks.map((pdfLink, index) => (
-  //                       <tr key={index}>
-  //                         <td>{index + 1}</td>
-  //                         <td>
-  //                           <a href={pdfLink} onClick={(e) => this.openPdfViewer(e, pdfLink)}>
-  //                             {pdfNames[index] || `PDF ${index + 1}`}
-  //                           </a>
-  //                         </td>
-  //                         <td>{pageNumbers[index]}</td>
-  //                         <td>{distances[index]}</td>
-  //                       </tr>
-  //                     ))}
-  //                   </tbody>
-  //                 </table>
-  //               </div>
-  //             )}
-  //           </span>
-  //         ),
-  //       };
-
-  //       setMessages((prevMessages) => [...prevMessages, botResponse]);
-  //       setLoading(false);
-  //     } catch (error) {
-  //       console.error("Error in transforming search UI component:", error);
-  //       return setBotResponse("Error: Failed to process response data.");
-  //     }
-  //   }
-  // }
-
-
-  // ParentComponent.js
 
   class ParentComponent extends React.Component {
     constructor(props) {
@@ -1328,9 +1023,7 @@ const ChatUI = () => {
 
       return (
         <div>
-          {/* Your other components */}
           <DzSearchUiComponent updatePdfViewerState={this.updatePdfViewerState} />
-          {/* Your other components */}
           {isPdfViewerOpen && pdfUrl && (
             <div className="pdf-viewer-container">
               <button onClick={this.closePdfViewer}>Close PDF Viewer</button>
@@ -1355,24 +1048,23 @@ const ChatUI = () => {
     transform(response) {
       const responseData = response;
       const content = responseData['content'];
-      const circular_list = content['circular_list'] || [];
-      const date = content['date_list'] || [];
-      const title = content['title_list'] || [];
-      const deadline = content['deadline_list'] || [];
-      // const status = content['status_list'];
-      const recipients = content['recipient_list'] || [];
-      const sender = content['sender_list'] || [];
+      const circular_list = content['circular_list'];
+      const date = content['date_list'];
+      const title = content['title_list'];
+      const deadline = content['deadline_list'];
+      const recipients = content['recipient_list'];
+      const sender = content['sender_list'];
       const pdf_url = content['pdf_url']
 
       const circularTableData = circular_list.map((circular, index) => ({
         id: index,
-        Circular: circular?.trim() || 'Not Applicable',
-        Date: date[index]?.trim() || 'Not Applicable',
-        Title: title[index]?.trim() || 'Not Applicable',
-        // Deadline: deadline[index]?.trim() || 'Not Applicable',
+        Circular: circular,
+        Date: date[index],
+        Title: title[index],
+        Deadline: deadline[index],
         // Status: status[index],
-        // Recipients: recipients[index]?.trim() || 'Not Applicable',
-        // Sender: sender[index]?.trim() || 'Not Applicable',
+        Recipients: recipients[index],
+        Sender: sender[index],
         Pdf_url: pdf_url[index]
       }));
 
@@ -1383,10 +1075,6 @@ const ChatUI = () => {
               <th>Circular</th>
               <th>Date</th>
               <th>Title</th>
-              {/* <th>Deadline</th> */}
-              {/* <th>Status</th> */}
-              {/* <th>Recipients</th> */}
-              {/* <th>Sender</th> */}
             </tr>
           </thead>
           <tbody>
@@ -1395,10 +1083,6 @@ const ChatUI = () => {
                 <td>{row.Circular}</td>
                 <td>{row.Date}</td>
                 <td>{row.Title}</td>
-                {/* <td>{row.Deadline}</td> */}
-                {/* <td>{row.Status}</td> */}
-                {/* <td>{row.Recipients}</td> */}
-                {/* <td>{row.Sender}</td> */}
               </tr>
             ))}
           </tbody>
@@ -1428,15 +1112,7 @@ const ChatUI = () => {
               onClick={(e) => {
                 e.preventDefault();
                 handleCircularClick(e, params.value, params.row.Date);
-                // const selectedOption = e.target.textContent;
-                // setInputText("/references");
                 handleSendMessage("/references");
-                // var element = document.getElementById('autoclick');
-                // console.log(element.className, "Class Name")
-                // console.log(element.id, "ID")
-                // simulateMouseClick(element);
-                // document.getElementById("autoclick").click()
-                // document.getElementById("autoclick").addEventListener("click", simulateClick);
               }}
             >
               What are the documents referred?
@@ -1446,29 +1122,16 @@ const ChatUI = () => {
               onClick={(e) => {
                 e.preventDefault();
                 handleCircularClick(e, params.value, params.row.Date);
-                // const selectedOption = e.target.textContent;
                 handleSendMessage("/changes");
               }}
             >
               What are the documents changed?
             </a>
-            {/* <a
-                        href="#"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          handleCircularClick(e, params.value);
-                          // const selectedOption = e.target.textContent;
-                          setInputText("/relevance");
-                        }}
-                      >
-                        Who is it addressed to?
-                      </a> */}
             <a
               href="#"
               onClick={(e) => {
                 e.preventDefault();
                 handleCircularClick(e, params.value, params.row.Date);
-                // const selectedOption = e.target.textContent;
                 handleSendMessage("/action");
               }}
             >
@@ -1491,15 +1154,15 @@ const ChatUI = () => {
             </span>
             <br />
             <span className="headClass">Circulars:</span>
-            <div style={{ height: 700, width: "100%" }}>
+            <div style={{ height: 500, width: "100%" }}>
               <DataGrid
                 rows={circularTableData}
                 columns={[
                   {
                     field: "id",
                     headerName: "Sr.Number",
-                    cellClassName: "circularStyle",
                     width: 80,
+                    flex: 1,
                     hide: true,
                     height: 100,
                   },
@@ -1508,13 +1171,13 @@ const ChatUI = () => {
                     headerName: "Circular",
                     cellClassName: "circularStyle",
                     renderCell: CustomCell,
-                    height: 200,
-                    flex: 1,
+                    height: 100,
+                    width: 100,
+                    flex: 2,
                   },
                   {
                     field: "Date",
                     headerName: "Date",
-                    cellClassName: "circularStyle",
                     width: 100,
                     type: "date",
                     height: 100,
@@ -1526,42 +1189,14 @@ const ChatUI = () => {
                   {
                     field: "Title",
                     headerName: "Title",
-                    cellClassName: "Title",
                     flex: 4,
+                    width: 100,
                     height: 100,
                   },
-                  // {
-                  //   field: "Deadline",
-                  //   headerName: "Deadline",
-                  //   cellClassName: "circularStyle",
-                  //   flex: 1,
-                  //   height: 100,
-                  // },
-                  // {
-                  //   field: "Status",
-                  //   headerName: "Status",
-                  //   height: 100,
-                  //   width: 80,
-                  // },
-                  // {
-                  //   field: "Recipients",
-                  //   headerName: "Recipients",
-                  //   cellClassName: "Recipients",
-                  //   flex: 1,
-                  //   height: 100
-                  // },
-                  // {
-                  //   field: "Sender",
-                  //   headerName: "Sender",
-                  //   cellClassName: "Sender",
-                  //   flex: 1,
-                  //   height: 100,
-                  // },
                 ]}
                 pageSize={20}
                 pagination={true}
                 rowsPerPageOptions={[20, 50, 100]}
-                getRowClassName={() => 'customRowStyle'}
                 onRowClick={(params) => { }}
                 components={{
                   Toolbar: CustomToolbar,
@@ -1630,8 +1265,6 @@ const ChatUI = () => {
     }
 
     handleReferencesClick(referencesContent) {
-      // console.log("getting called")
-      // console.log("References content:", referencesContent); 
       const referencesUiComponent = new DzReferencesUiComponent();
       referencesUiComponent.transform(referencesContent);
     }
@@ -1648,470 +1281,254 @@ const ChatUI = () => {
   }
   class DzAuditorUiComponent extends DzUiComponent {
     constructor() {
-      super();
-      this.handleSubmit = this.handleSubmit.bind(this);
-      this.toggleFormVisibility = this.toggleFormVisibility.bind(this);
-      this.handleDownload = this.handleDownload.bind(this);
-      this.isFormVisible = false;
+        super();
+        this.handleSubmit = this.handleSubmit.bind(this);
+        this.toggleFormVisibility = this.toggleFormVisibility.bind(this);
+        this.handleDownload = this.handleDownload.bind(this);
+        this.isFormVisible = false;
     }
 
     toggleFormVisibility = () => {
-      this.isFormVisible = !this.isFormVisible;
-      const formContainer = document.querySelector('.form-container');
-      if (formContainer) {
-        formContainer.style.display = this.isFormVisible ? 'block' : 'none';
-      }
+        this.isFormVisible = !this.isFormVisible;
+        const formContainer = document.querySelector('.form-container');
+        if (formContainer) {
+            formContainer.style.display = this.isFormVisible ? 'block' : 'none';
+        }
     };
 
     handleSubmit = async (event) => {
-      event.preventDefault();
-
-      // Extract action status and comment from form fields
-      const actionStatus = event.target.elements.actionStatus.value;
-      const comment = event.target.elements.comment.value;
-
-      // Check if either action status or comment is empty
-      if (actionStatus === 'select-action' || comment.trim() === '') {
-        window.alert("Please select action status and provide a comment.");
-        return; // Stop further execution
-      }
-
-      // Make API call
-      try {
-        const response = await fetch('/add/circular_action_status', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            circular_number: this.actionCirculars.cir_num, // Assuming cir_num is accessible here
-            action_status: actionStatus,
-            comment: comment,
-          }),
-        });
-
-        if (!response.ok) {
-          throw new Error('Failed to insert data');
+        event.preventDefault();
+        const actionStatus = event.target.elements.actionStatus.value;
+        const comment = event.target.elements.comment.value;
+        if (actionStatus === 'select-action' || comment.trim() === '') {
+            window.alert("Please select action status and provide a comment.");
+            return; 
         }
+        try {
+            const response = await fetch('/add/circular_action_status', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    circular_number: this.actionCirculars.cir_num,
+                    action_status: actionStatus,
+                    comment: comment,
+                }),
+            });
 
-        event.target.reset();
+            if (!response.ok) {
+                throw new Error('Failed to insert data');
+            }
 
-        // Handle success response
-        const responseData = await response.json();
-        console.log(responseData);
-
-        window.alert("Your submission was successful!");
-
-        this.toggleFormVisibility();
-
-        // Additional logic after successful submission (e.g., show success message)
-      } catch (error) {
-        console.error('Error:', error);
-      }
+            event.target.reset();
+            const responseData = await response.json();
+            console.log(responseData);
+            window.alert("Your submission was successful!");
+            this.toggleFormVisibility();
+        } catch (error) {
+            console.error('Error:', error);
+        }
     };
 
-    handleDownload = async (jsonResponse, title) => {
+    handleDownload = async (jsonResponse,title) => {
       try {
-        const response = await fetch('/download_excel', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ json_output: jsonResponse }),
-        });
-
-        if (!response.ok) {
-          throw new Error('Failed to download');
-        }
-
-        const blob = await response.blob();
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${title}.xlsx`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        window.URL.revokeObjectURL(url);
-
-        window.alert("Download successful!");
+          const response = await fetch('/download_excel', {
+              method: 'POST',
+              headers: {
+                  'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({ json_output: jsonResponse }),
+          });
+  
+          if (!response.ok) {
+              throw new Error('Failed to download');
+          }
+  
+          const blob = await response.blob();
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${title}.xlsx`; 
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          window.URL.revokeObjectURL(url);
+  
+          window.alert("Download successful!");
       } catch (error) {
-        console.error('Error:', error);
-        window.alert("Download failed!");
+          console.error('Error:', error);
+          window.alert("Download failed!");
       }
-    };
-
+  };
+  
 
     async transform(res) {
-      try {
-        const content = res['content'];
-        const asstResponse = content['asstresponse'];
-        const title = content['title'];
-        const pdf_path = content['pdf_path'];
-        const json_response = content['json_output'];
+        try {
+            const content = res['content'];
+            const asstResponse = content['asstresponse'];
+            const title = content['title'];
+            const pdf_path = content['pdf_path'];
+            const json_response = content['json_output'];
 
-        console.log(`asstResponse ${asstResponse}`);
+            console.log(`asstResponse ${asstResponse}`);
 
-        let botResponse = {};
-        if (asstResponse.includes('<script')) {
-          const scriptUrlRegex = /<script.*?src=["'](.*?)["']/;
-          const match = asstResponse.match(scriptUrlRegex);
-          if (match) {
-            const scriptUrl = match[1];
-            const proxyUrl = 'https://cors.bridged.cc/';
-            const response = await fetch(proxyUrl + scriptUrl);
-            const scriptContent = await response.text();
-            botResponse = {
-              text: (
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <a
-                      href={pdf_path}
-                      onClick={(e) => openPdfInMinimizedWindow(e, pdf_path)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <h2 style={{ color: '#333' }}>{title}</h2>
-                    </a>
-                    {json_response !== null && (
-                      //   <button style={{
-                      //     marginLeft: '10px',
-                      //     padding: '10px',
-                      //     fontSize: '20px',
-                      //     color: 'blue',
-                      // }}
-                      //       onClick={() => this.handleDownload(json_response,title)}
-                      //        title="Download file"
-                      //   >
-                      //       Download
-                      //   </button>
-                      <button
-                        style={{
-                          marginLeft: '10px',
-                          padding: '10px',
-                          color: 'blue',
-                          fontSize: '20px',
-                          background: 'none',
-                          border: 'none',
-                          cursor: 'pointer',
-                        }}
-                        onClick={() => this.handleDownload(json_response, title)}
-                        title="Download file"
-                      >
-                        <i className="fas fa-download"></i>
-                      </button>
-                    )}
-                  </div>
-                  <span>
-                    <ReactMarkdown>{scriptContent}</ReactMarkdown>
-                  </span>
-                </div>
-              ),
-            };
-          } else {
-            botResponse = {
-              text: (
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <a
-                      href={pdf_path}
-                      onClick={(e) => openPdfInMinimizedWindow(e, pdf_path)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <h2 style={{ color: '#333' }}>{title}</h2>
-                    </a>
-                    {json_response !== null && (
-                      // <button
-                      //     onClick={() => this.handleDownload(json_response,title)}
-                      // >
-                      //     Download
-                      // </button>
-                      <button
-                        style={{
-                          marginLeft: '10px',
-                          padding: '10px',
-                          color: 'blue',
-                          fontSize: '20px',
-                          background: 'none',
-                          border: 'none',
-                          cursor: 'pointer',
-                        }}
-                        onClick={() => this.handleDownload(json_response, title)}
-                        title="Download file"
-                      >
-                        <i className="fas fa-download"></i>
-                      </button>
-                    )}
-                  </div>
-                  <span>
-                    <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
-                  </span>
-                </div>
-              ),
-            };
-          }
-        } else {
-          botResponse = {
-            text: (
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <a
-                    href={pdf_path}
-                    onClick={(e) => openPdfInMinimizedWindow(e, pdf_path)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <h2 style={{ color: '#333' }}>{title}</h2>
-                  </a>
-                  {json_response !== null && (
-                    // <button
-                    //     onClick={() => this.handleDownload(json_response,title)}
-                    // >
-                    //     Download
-                    // </button>
-                    <button
-                      style={{
-                        marginLeft: '10px',
-                        padding: '10px',
-                        fontSize: '20px',
-                        color: 'blue',
-                        background: 'none',
-                        border: 'none',
-                        cursor: 'pointer',
-                      }}
-                      onClick={() => this.handleDownload(json_response, title)}
-                      title="Download file"
-                    >
-                      <i className="fas fa-download"></i>
-                    </button>
-                  )}
-                </div>
-                <span>
-                  <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
-                </span>
-                <img
-                  src={process.env.PUBLIC_URL + '/chatbot.png'}
-                  alt="Comment"
-                  className='comment-btn'
-                  onClick={this.toggleFormVisibility}
-                />
-                <form onSubmit={(event) => this.handleSubmit(event)} className="form-container" style={{ display: 'none' }}>
-                  <div className="form-action">
-                    <label htmlFor="actionStatus">Action Status:</label>
-                    <select name="actionStatus" id="actionStatus" className="action-status-dropdown">
-                      <option value="select-action">Select Action Status</option>
-                      <option value="completed">Completed</option>
-                      <option value="incomplete">Incomplete</option>
-                    </select>
-                  </div>
-                  <div className="form-comment">
-                    <label htmlFor="comment">Comment:</label>
-                    <textarea id="comment" name="comment" className="comment-input" rows="4" cols="50" placeholder="Add your comment here..."></textarea>
-                  </div>
-                  <button type="submit" className="form-submit-button">Submit</button>
-                </form>
-              </div>
-            ),
-          };
+            let botResponse = {};
+            if (asstResponse.includes('<script')) {
+                const scriptUrlRegex = /<script.*?src=["'](.*?)["']/;
+                const match = asstResponse.match(scriptUrlRegex);
+                if (match) {
+                    const scriptUrl = match[1];
+                    const proxyUrl = 'https://cors.bridged.cc/';
+                    const response = await fetch(proxyUrl + scriptUrl);
+                    const scriptContent = await response.text();
+                    botResponse = {
+                        text: (
+                            <div>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <a
+                                        href={pdf_path}
+                                        onClick={(e) => openPdfInMinimizedWindow(e, pdf_path)}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                    >
+                                        <h2 style={{ color: '#333' }}>{title}</h2>
+                                    </a>
+                                    {json_response !== null && (
+                                      <button
+                                        style={{
+                                            marginLeft: '10px',
+                                            padding: '10px',
+                                            color: 'blue',
+                                            fontSize: '20px',
+                                            background: 'none',
+                                            border: 'none',
+                                            cursor: 'pointer',
+                                        }}
+                                        onClick={() => this.handleDownload(json_response, title)}
+                                        title="Download file"
+                                    >
+                                        <i className="fas fa-download"></i>
+                                    </button>
+                                    )}
+                                </div>
+                                <span>
+                                    <ReactMarkdown>{scriptContent}</ReactMarkdown>
+                                </span>
+                            </div>
+                        ),
+                    };
+                } else {
+                    botResponse = {
+                        text: (
+                            <div>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <a
+                                        href={pdf_path}
+                                        onClick={(e) => openPdfInMinimizedWindow(e, pdf_path)}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                    >
+                                        <h2 style={{ color: '#333' }}>{title}</h2>
+                                    </a>
+                                    {json_response !== null &&  (
+                                        <button
+                                        style={{
+                                            marginLeft: '10px',
+                                            padding: '10px',
+                                            color: 'blue',
+                                            fontSize: '20px',
+                                            background: 'none',
+                                            border: 'none',
+                                            cursor: 'pointer',
+                                        }}
+                                        onClick={() => this.handleDownload(json_response, title)}
+                                        title="Download file"
+                                    >
+                                        <i className="fas fa-download"></i>
+                                    </button>
+                                    )}
+                                </div>
+                                <span>
+                                    <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
+                                </span>
+                            </div>
+                        ),
+                    };
+                }
+            } else {
+                botResponse = {
+                    text: (
+                        <div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <a
+                                    href={pdf_path}
+                                    onClick={(e) => openPdfInMinimizedWindow(e, pdf_path)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
+                                    <h2 style={{ color: '#333' }}>{title}</h2>
+                                </a>
+                                {json_response !== null && (
+                                    <button
+                                        style={{
+                                            marginLeft: '10px',
+                                            padding: '10px',
+                                            fontSize: '20px',
+                                            color: 'blue',
+                                            background: 'none',
+                                            border: 'none',
+                                            cursor: 'pointer',
+                                        }}
+                                        onClick={() => this.handleDownload(json_response, title)}
+                                        title="Download file"
+                                    >
+                                        <i className="fas fa-download"></i>
+                                    </button>
+                                )}
+                            </div>
+                            <span>
+                                <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
+                            </span>
+                            <img
+                                src={process.env.PUBLIC_URL + '/chatbot.png'}
+                                alt="Comment"
+                                className='comment-btn'
+                                onClick={this.toggleFormVisibility}
+                            />
+                            <form onSubmit={(event) => this.handleSubmit(event)} className="form-container" style={{ display: 'none' }}>
+                                <div className="form-action">
+                                    <label htmlFor="actionStatus">Action Status:</label>
+                                    <select name="actionStatus" id="actionStatus" className="action-status-dropdown">
+                                        <option value="select-action">Select Action Status</option>
+                                        <option value="completed">Completed</option>
+                                        <option value="incomplete">Incomplete</option>
+                                    </select>
+                                </div>
+                                <div className="form-comment">
+                                    <label htmlFor="comment">Comment:</label>
+                                    <textarea id="comment" name="comment" className="comment-input" rows="4" cols="50" placeholder="Add your comment here..."></textarea>
+                                </div>
+                                <button type="submit" className="form-submit-button">Submit</button>
+                            </form>
+                        </div>
+                    ),
+                };
+            }
+            setMessages((prevMessages) => [...prevMessages, botResponse]);
+            setLoading(false);
+        } catch (error) {
+            console.error("Error in transforming search UI component:", error);
+            return setBotResponse("Error: Failed to process response data.");
         }
-        setMessages((prevMessages) => [...prevMessages, botResponse]);
-        setLoading(false);
-      } catch (error) {
-        console.error("Error in transforming search UI component:", error);
-        return setBotResponse("Error: Failed to process response data.");
-      }
     }
-  }
-
-  // class DzAuditorUiComponent extends DzUiComponent {
-  //       constructor() {
-  //         super();
-  //         this.handleSubmit = this.handleSubmit.bind(this);
-  //         this.toggleFormVisibility = this.toggleFormVisibility.bind(this);
-  //         this.isFormVisible = false;
-  //       }
-
-  //     toggleFormVisibility = () => {
-  //       this.isFormVisible = !this.isFormVisible;
-  //       const formContainer = document.querySelector('.form-container');
-  //       if (formContainer) {
-  //         formContainer.style.display = this.isFormVisible ? 'block' : 'none';
-  //       }
-  //     };
-
-
-  //     handleSubmit = async (event) => {
-  //       event.preventDefault();
-
-  //       // Extract action status and comment from form fields
-  //       const actionStatus = event.target.elements.actionStatus.value;
-  //       const comment = event.target.elements.comment.value;
-
-  //       // Check if either action status or comment is empty
-  //       if (actionStatus === 'select-action' || comment.trim() === '') {
-  //         window.alert("Please select action status and provide a comment.");
-  //         return; // Stop further execution
-  //       }
-
-  //       // Make API call
-  //       try {
-  //         const response = await fetch('/add/circular_action_status', {
-  //           method: 'POST',
-  //           headers: {
-  //             'Content-Type': 'application/json',
-  //           },
-  //           body: JSON.stringify({
-  //             circular_number: this.actionCirculars.cir_num, // Assuming cir_num is accessible here
-  //             action_status: actionStatus,
-  //             comment: comment,
-  //           }),
-  //         });
-
-  //         if (!response.ok) {
-  //           throw new Error('Failed to insert data');
-  //         }
-
-  //         event.target.reset();
-
-
-  //         // Handle success response
-  //         const responseData = await response.json();
-  //         console.log(responseData); 
-
-  //         window.alert("Your submission was successful!");
-
-  //         this.toggleFormVisibility();
-
-
-  //         // Additional logic after successful submission (e.g., show success message)
-  //       } catch (error) {
-  //         console.error('Error:', error);
-  //       }
-  //     };
-  //     async transform(res) {
-  //       try {
-  //           const content = res['content'];
-  //           const asstResponse = content['asstresponse'];
-  //           const title = content['title'];
-  //           const pdf_path = content['pdf_path'];
-
-  //           console.log(`asstResponse ${asstResponse}`);
-
-  //           let botResponse = {};
-  //           console.log("test1")
-  //           if (asstResponse.includes('<script')) {
-  //             const scriptUrlRegex = /<script.*?src=["'](.*?)["']/;
-  //             const match = asstResponse.match(scriptUrlRegex);
-  //             if (match) {
-  //                 const scriptUrl = match[1];
-  //             const proxyUrl = 'https://cors.bridged.cc/'; 
-  //             const response = await fetch(proxyUrl + scriptUrl);
-  //             const scriptContent = await response.text();
-  //             console.log("in here dummy")
-  //             botResponse = {
-  //               text: (
-  //                 <div>
-  //                   <div>
-  //                     <a
-  //                       href={pdf_path}
-  //                       onClick={(e) => openPdfInMinimizedWindow(e, pdf_path)}
-  //                       target="_blank"
-  //                       rel="noopener noreferrer"
-  //                     >
-  //                       <h2 style={{ color: '#333', textAlign: 'center' }}>{title}</h2>
-  //                     </a>
-  //                   </div>
-  //                   <span>
-  //                     <ReactMarkdown>{scriptContent}</ReactMarkdown>
-  //                   </span>
-  //                 </div>
-
-  //               ),
-  //             };
-  //             } else {
-  //               console.log("test2")
-  //                 console.error('Script URL not found in the response');
-  //                 botResponse = {
-  //                   text: (
-  //                     <div>
-  //                       <div>
-  //                         <a
-  //                           href={pdf_path}
-  //                           onClick={(e) => openPdfInMinimizedWindow(e, pdf_path)}
-  //                           target="_blank"
-  //                           rel="noopener noreferrer"
-  //                         >
-  //                           <h2 style={{ color: '#333', textAlign: 'center' }}>{title}</h2>
-  //                         </a>
-  //                       </div>
-  //                       <span>
-  //                         <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
-  //                       </span>
-  //                     </div>
-  //                   ),
-  //                 };
-  //             }
-  //            } else {
-  //             console.log("test3")
-  //                console.error("Gist file not found");
-  //                botResponse = {
-  //                 text: (
-  //                   <div>
-  //                     <div>
-  //                       <a
-  //                         href={pdf_path}
-  //                         onClick={(e) => openPdfInMinimizedWindow(e, pdf_path)}
-  //                         target="_blank"
-  //                         rel="noopener noreferrer"
-  //                       >
-  //                         <h2 style={{ color: '#333', textAlign: 'center' }}>{title}</h2>
-  //                       </a>
-  //                     </div>
-  //                     <span>
-  //                       <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
-  //                     </span>
-  //                     <img
-  //                     src={process.env.PUBLIC_URL + '/chatbot.png'}
-  //                     alt="Comment"
-  //                     className='comment-btn'
-  //                     onClick={this.toggleFormVisibility}
-  //                     // style={{float: 'right'}}
-  //                   /> 
-  //                     <form onSubmit={(event) => this.handleSubmit(event)} className="form-container" style={{ display: 'none' }}>
-  //                     <div className="form-action">
-  //                       <label htmlFor="actionStatus">Action Status:</label>
-  //                       <select name="actionStatus" id="actionStatus" className="action-status-dropdown">
-  //                         <option value="select-action">Select Action Status</option>
-  //                         <option value="completed">Completed</option>
-  //                         <option value="incomplete">Incomplete</option>
-  //                       </select>
-  //                     </div>
-  //                     <div className="form-comment">
-  //                       <label htmlFor="comment">Comment:</label>
-  //                       <textarea id="comment" name="comment" className="comment-input" rows="4" cols="50" placeholder="Add your comment here..."></textarea>
-  //                     </div>
-  //                     <button type="submit" className="form-submit-button">Submit</button>
-  //                   </form>
-  //                   </div>
-  //                 ),
-  //               };
-  //            }
-  //           setMessages((prevMessages) => [...prevMessages, botResponse]);
-  //           setLoading(false);
-  //       } catch (error) {
-  //           console.error("Error in transforming search UI component:", error);
-  //           return setBotResponse("Error: Failed to process response data.");
-  //       }
-  //   }
-
-  //   }
+}
 
   const [circularNumberr, setCirNumber] = useState("");
   const [qaContext, setQAContext] = useState("");
+
   const handleSendMessage = async (message = null) => {
-    // Check if message is a string before calling trim
-    const textToSend = message && typeof message === 'string' ? message.trim() : inputText && typeof inputText === 'string' ? inputText.trim() : '';
+    const textToSend = message ? message.trim() : inputText.trim();
     try {
       if (textToSend !== '') {
         const userMessage = { text: textToSend, isUser: true };
@@ -2127,26 +1544,14 @@ const ChatUI = () => {
           },
           body: JSON.stringify({ user_input: textToSend }),
         });
-  
-        console.log(response);
-        console.log(textToSend);
         if (response.ok) {
           const Response_body = await response.json();
           const content = Response_body['content'];
           const content_type = Response_body['content_type'];
-          console.log(content_type);
-  
           const Component = UIComponentFactory(content_type);
-          if (Component && typeof Component.transform === 'function') {
-            Component.transform(Response_body);
-          } else {
-            console.error('Error: Invalid component or transform method not found');
-          }
+          Component.transform(Response_body);
         } else if (response.status === 302) {
-          // Handle redirection
           const redirectedUrl = response.headers.get('Location');
-          console.log('Redirected URL:', redirectedUrl);
-          // Fetch the redirected URL or handle it accordingly
         } else {
           console.error('Error:', response.statusText);
         }
@@ -2158,95 +1563,6 @@ const ChatUI = () => {
     }
   };
   
-  // const handleSendMessage = async (message = null) => {
-  //   const textToSend = message ? message.trim() : inputText.trim();
-  //   try {
-  //     if (textToSend !== '') {
-  //       const userMessage = { text: textToSend, isUser: true };
-  //       setMessages((prevMessages) => [...prevMessages, userMessage]);
-  //       setLoading(true);
-  //       setInputText('');
-  //       setSuggestionsVisible(false);
-  
-  //       const response = await fetch('/get_response', {
-  //         method: 'POST',
-  //         headers: {
-  //           'Content-Type': 'application/json',
-  //         },
-  //         body: JSON.stringify({ user_input: textToSend }),
-  //       });
-  
-  //       console.log(response);
-  //       console.log(textToSend);
-  //       if (response.ok) {
-  //         const Response_body = await response.json();
-  //         const content = Response_body['content'];
-  //         const content_type = Response_body['content_type'];
-  //         console.log(content_type);
-  //         Component = UIComponentFactory(content_type);
-  //         console.log(Component);
-  //         Component.transform(Response_body);
-  //       } else if (response.status === 302) {
-  //         // Handle redirection
-  //         const redirectedUrl = response.headers.get('Location');
-  //         console.log('Redirected URL:', redirectedUrl);
-  //         // Fetch the redirected URL or handle it accordingly
-  //       } else {
-  //         console.error('Error:', response.statusText);
-  //       }
-  //     }
-  //   } catch (error) {
-  //     console.error('Error:', error);
-  //   } finally {
-  //     setLoading(false);
-  //   }
-  // };
-
-  // const handleSendMessage = async () => {
-  //   try {
-  //     if (inputText.trim() !== '') {
-  //       const userMessage = { text: inputText.trim(), isUser: true };
-  //       setMessages([...messages, userMessage]);
-  //       setLoading(true);
-  //       setInputText('');
-  //       setSuggestionsVisible(false);
-  //       if (inputText.trim().startsWith('/circular')) {
-  //         const circularNumber = inputText.trim().substring(9);
-  //         const formattedText = circularNumber;
-  //         // setQAContext(formattedText.trim());
-  //       } 
-  //       const response = await fetch('/get_response', {
-  //         method: 'POST',
-  //         headers: {
-  //           'Content-Type': 'application/json',
-  //         },
-  //         body: JSON.stringify({ user_input: inputText }),
-  //       });
-  //       console.log(response)
-  //       console.log(inputText)
-  //       if (response.ok) {
-  //         const Response_body = await response.json();
-  //         const content = Response_body['content'];
-  //         const content_type = Response_body['content_type'];
-  //         console.log(content_type);
-  //         Component = UIComponentFactory(content_type);
-  //         console.log(Component);
-  //         Component.transform(Response_body);
-  //       } else if (response.status === 302) {
-  //         // Handle redirection
-  //         const redirectedUrl = response.headers.get('Location');
-  //         console.log('Redirected URL:', redirectedUrl);
-  //         // Fetch the redirected URL or handle it accordingly
-  //       } else {
-  //         console.error('Error:', response.statusText);
-  //       }
-  //     }
-  //   } catch (error) {
-  //     console.error('Error:', error);
-  //   }
-  // };
-
-
   function UIComponentFactory(content_type) {
     switch (content_type) {
       case "DzTableUiComponent":
@@ -2343,11 +1659,9 @@ const ChatUI = () => {
 
   const parseDate = (dateString) => {
     if (dateString.includes('-')) {
-      // Assume the date format in the CSV row is "d-m-yyyy"
       const [day, month, year] = dateString.split('-');
       return new Date(`${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`);
     } else {
-      // Assume the date format is "yyyy"
       return parseInt(dateString);
     }
   };
@@ -2422,14 +1736,12 @@ const ChatUI = () => {
 
         const contentType = response.headers.get('content-type');
         if (contentType && contentType.startsWith('audio')) {
-          // Handle audio response
           const audioBlob = await response.blob();
           const audioUrl = URL.createObjectURL(audioBlob);
           const audio = new Audio(audioUrl);
           audio.play();
           audio.onended = () => setIsPlaying(false);
         } else {
-          // Handle JSON response
           const data = await response.json();
           console.log('OpenAI API response:', data);
           setIsPlaying(false);
@@ -2442,6 +1754,7 @@ const ChatUI = () => {
   };
 
   const handleRecordAndTranscribe = async () => {
+    console.log("function called")
     if (!isRecording) {
       setIsRecording(true);
 
@@ -2472,15 +1785,11 @@ const ChatUI = () => {
             });
 
             const data = await response.json();
-            console.log("Response:", data);
 
             if (data && data.text) {
-              // setTranscript(data.text);
               setInputText(data.text)
-              setChatPlaceholder("");
-              console.log("Transcription:", data.text);
+              setChatPlaceholder(placeholderText);
             } else {
-              console.log("No transcription data found in the response");
             }
           } catch (error) {
             console.error('Error transcribing speech:', error);
@@ -2499,18 +1808,14 @@ const ChatUI = () => {
     }
   };
 
-  const Graph = ({ jsonData, title, sendMessage }) => {
-    console.log("title", title)
+  const Graph = ({ jsonData, title,sendMessage }) => {
     const graphRef = useRef(null);
 
     useEffect(() => {
-
       const menu = document.querySelector(".custom-menu");
       const transformData = (data) => {
         const nodes = [];
         const edges = [];
-
-        // Add main circular node
         if (data.circular && data.circular.length > 0) {
           nodes.push({
             id: data.circular[0].name,
@@ -2527,7 +1832,6 @@ const ChatUI = () => {
             physics: false
           });
           let nodeid = 0
-          // Add referred document nodes and edges
           data.referredDocuments.forEach((doc, index) => {
             const groupId = determineGroup(doc);
             const uniqueId = doc.name + nodeid++;
@@ -2563,8 +1867,6 @@ const ChatUI = () => {
       };
 
       const { nodes, edges } = transformData(jsonData);
-
-      // Network configuration
       const data = { nodes, edges };
       const options = {
         groups: {
@@ -2633,9 +1935,8 @@ const ChatUI = () => {
           tooltipDelay: 200,
           hoverConnectedEdges: true
         }
-      }; // You can add options here
+      }; 
 
-      // Initialize network
       const network = new Network(graphRef.current, data, options);
       network.stabilize();
 
@@ -2656,17 +1957,15 @@ const ChatUI = () => {
           const nodeLabel = nodes.get(nodeId).norm;
           const nodeDate = nodes.get(nodeId).date;
           const pdf_open = nodes.get(nodeId).pdf_url
-          console.log(nodeLabel)
-          console.log(nodeDate)
           handleNodeClick(pdf_open);
         } else if (params.edges.length > 0) {
-          var edgeId = params.edges[0]; // get the id of the clicked edge
+          var edgeId = params.edges[0]; 
           var edge = network.body.edges[edgeId];
           var edgeLabel = edge.options.label;
           if (edgeLabel === "makes changes to") {
-            var startNodeId = edge.from; // get the id of the start node
+            var startNodeId = edge.from; 
             var endNodeId = edge.to;
-            var startNode = network.body.data.nodes.get(startNodeId.id); // get the start node object
+            var startNode = network.body.data.nodes.get(startNodeId.id);
             var endNode = network.body.data.nodes.get(endNodeId.id);
             var data = {
               startNode: startNode.norm,
@@ -2674,9 +1973,6 @@ const ChatUI = () => {
               endNode: endNode.norm,
               endNodeDate: endNode.date
             };
-            console.log(data)
-
-            // Send data to backend
             fetch('/explanation', {
               method: 'POST',
               headers: {
@@ -2699,63 +1995,34 @@ const ChatUI = () => {
 
       network.on("oncontext", function (params) {
         params.event.preventDefault();
-
-        // Display the context menu
         const nodeId = network.getNodeAt(params.pointer.DOM);
         const docid = nodes.get(nodeId).norm;
         const nodeDate = nodes.get(nodeId).date;
-        console.log(docid, "This is the DOC id")
-        // Only show the context menu if a node was clicked
         if (nodeId) {
-          // Display the context menu
           handleCircularClick(params.event, docid, nodeDate);
           menu.style.display = 'block';
-
-          // Get the bounding rectangle of the graph container
           const x = params.event.clientX;
           const y = params.event.clientY;
-
-          // Position the context menu
           menu.style.top = `${y}px`;
           menu.style.left = `${x}px`;
-
-
-          // Add your custom logic here
         }
-
-
-        // Add your custom logic here
       });
 
       document.getElementById('menu-option1').addEventListener('click', function () {
-        console.log('Option 1 clicked');
-        setInputText('/references')
-        // Add your custom logic here
+        handleSendMessage('/references')
         menu.style.display = 'none';
       });
 
       document.getElementById('menu-option2').addEventListener('click', function () {
-        console.log('Option 2 clicked');
-        setInputText('/changes')
-        // Add your custom logic here
+        handleSendMessage('/changes')
         menu.style.display = 'none';
       });
-
-      // document.getElementById('menu-option3').addEventListener('click', function() {
-      //   console.log('Option 3 clicked');
-      //   setInputText('/relevance')
-      //   // Add your custom logic here
-      //   menu.style.display = 'none';
-      // });
 
       document.getElementById('menu-option4').addEventListener('click', function () {
-        console.log('Option 4 clicked');
-        setInputText('/action')
-        // Add your custom logic here
+        handleSendMessage('/action')
         menu.style.display = 'none';
       });
 
-      // Hide context menu when clicking anywhere else
       document.addEventListener('click', function (event) {
         if (event.target.closest('.custom-menu') === null) {
           menu.style.display = 'none';
@@ -2763,26 +2030,17 @@ const ChatUI = () => {
       });
 
 
-    }, [jsonData, title, sendMessage]); // Make sure to include jsonData in the dependency array
+    }, [jsonData, title,sendMessage]); 
 
     return (
       <div style={{ display: 'flex', justifyContent: 'center', flexDirection: 'column', alignItems: 'flex-start', height: '100%', width: '98%', transform: "none", transition: "none", overflow: "hidden" }}>
-        {/* <div style={{ marginBottom: '20px', textAlign: 'left', padding: '10px', borderRadius: '5px', width: '300px' }}>
-      <ul style={{marginBottom: '5px' }}>
-        <li>Hover over nodes and edges for more information</li>
-        <li>Right click for more information</li>
-        <li>Left click to open PDF</li>
-      </ul>
-      </div> */}
         {title && <h2 style={{ marginBottom: '20px' }}>{title}</h2>}
         <div ref={graphRef} style={{ width: '100%', height: '600px', paddingBottom: '20px' }} />
         <div class="custom-menu">
           <p id="menu-option1">/references</p>
           <p id="menu-option2">/changes</p>
-          {/* <p id="menu-option3">/relevance</p> */}
           <p id="menu-option4">/action</p>
         </div>
-        {/* Legends Box */}
         <div style={{ backgroundColor: '#ffffff', padding: '10px', paddingTop: '0px', borderRadius: '5px', boxShadow: '0 0 5px rgba(0, 0, 0, 0.3)', marginBottom: '20px', marginLeft: '20px', alignSelf: "flex-start" }}>
           <h3>Legend</h3>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -2837,7 +2095,7 @@ const ChatUI = () => {
       )
     );
   }
-  // This function converts the JSON data to DOT format.
+
   function convertToDot(data) {
     let dot = `digraph G {
       node [shape=rectangle, color="#F0F8FF", fontname="Helvetica"];
@@ -2853,7 +2111,6 @@ const ChatUI = () => {
     return dot;
   }
 
-  // This function sets the bot response for errors or success.
   function setBotResponse(content, isGraph = false) {
     return {
       text: (
@@ -2861,13 +2118,13 @@ const ChatUI = () => {
         <div style={{
           border: '1px solid #ddd',
           borderRadius: '4px',
-          overflow: 'hidden', // Use 'auto' if you want to allow scrolling
+          overflow: 'hidden', 
           boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-          maxWidth: '90vw', // The graph can now go up to 90% of the viewport width
-          width: '100%', // The div will take the full width of its container
-          margin: '20px auto', // Centers the div on the page with some margin from the top and bottom
-          padding: '10px', // Optional: adds some space inside the div, around the Graphviz component
-          backgroundColor: '#fff', // Optional: sets a background color for the div that contains the graph
+          maxWidth: '90vw', 
+          width: '100%', 
+          margin: '20px auto', 
+          padding: '10px', 
+          backgroundColor: '#fff', 
         }}>
           {content}
         </div>
@@ -2900,10 +2157,11 @@ const ChatUI = () => {
       if (messages.length > 0) {
         setIsSavingChat(true);
         let saveChatResponse = null;
+  
         if (activeChatIndex !== null) {
           const updatedHistory = [...chatHistory];
           const updatedChat = updatedHistory[activeChatIndex];
-
+  
           if (updatedChat && updatedChat.id && updatedChat.name) {
             updatedChat.messages = [...messages];
             saveChatResponse = await fetch('/save_chat', {
@@ -2916,17 +2174,11 @@ const ChatUI = () => {
                 chatName: updatedChat.name,
                 messages: updatedChat.messages,
               }),
-
             });
-            console.log('Chat messages:', updatedChat.messages);
-            console.log('Chat updated:', saveChatResponse);
           }
-          setIsSavingChat(false);
-          setChatHistory(updatedHistory);
-
         } else {
           const firstUserMessage = messages.find((message) => message.isUser);
-          const chatName = firstUserMessage.text.split(' ').slice(0, 5).join(' ');
+          const chatName = firstUserMessage.text;
           const newChat = { name: chatName, messages: messages };
           saveChatResponse = await fetch('/save_chat', {
             method: 'POST',
@@ -2936,48 +2188,55 @@ const ChatUI = () => {
             body: JSON.stringify({ chat: messages }),
           });
           setChatHistory([newChat, ...chatHistory]);
-          setIsSavingChat(false);
         }
-        // setIsSavingChat(false);
-        alert('Chat saved successfully!');
-        const savedChatData = await saveChatResponse.json();
-        if (savedChatData && savedChatData.chatId) {
-
-          await fetch(`/get_chatnames?chatId=${savedChatData.chatId}`, {
-            method: 'GET',
+  
+        if (saveChatResponse.ok) {
+          const savedChatData = await saveChatResponse.json();
+  
+          if (savedChatData && savedChatData.chatId) {
+            await fetch(`/get_chatnames?chatId=${savedChatData.chatId}`, {
+              method: 'GET',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+            });
+          }
+  
+          const getResponse = await fetch('/get_response', {
+            method: 'POST',
             headers: {
               'Content-Type': 'application/json',
             },
+            body: JSON.stringify({ user_input: '/new' }),
           });
+  
+          if (getResponse.ok) {
+            const assistantMessages = await getResponse.json();
+            console.log('Assistant messages:', assistantMessages);
+          } else {
+            const errorText = await getResponse.text();
+            console.error('Error in get_response:', errorText);
+          }
+  
+          alert('Chat saved successfully!');
+        } else {
+          const errorText = await saveChatResponse.text();
+          console.error('Error in save_chat:', errorText);
         }
-
-
-
-        const getResponse = await fetch('/get_response', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ user_input: '/new' }),
-        });
-
-        const assistantMessages = await getResponse.json();
-
-
+  
+        setIsSavingChat(false);
+        setResponseData(null);
+        setMessages([]);
+        setActiveChatIndex(null);
+        setChatPlaceholder(placeholderText);
       }
-      setIsSavingChat(false);
-      setResponseData(null);
-      setMessages([]);
-      setActiveChatIndex(null);
-      setChatPlaceholder(placeholderText);
     } catch (error) {
       setIsSavingChat(false);
       console.error('Error in handleNewChat:', error);
     }
-
   };
-
-
+  
+ 
   useEffect(() => {
     const apiUrl = '/get_chatnames';
     fetch(apiUrl)
@@ -3000,13 +2259,10 @@ const ChatUI = () => {
 
   const handleChatHistoryClick = async (index) => {
     setActiveChatIndex(index);
-    console.log("history method------")
     if (index >= 0 && index < chatHistory.length) {
       const selectedChat = chatHistory[index];
       const chatId = selectedChat.id;
-      console.log('Selected Chat:', selectedChat);
       const chatName = selectedChat.name;
-      console.log('Chat Name:', chatName);
       try {
 
         const response = await fetch('/get_chatnames_api', {
@@ -3025,8 +2281,6 @@ const ChatUI = () => {
 
           if (secondApiResponse.ok) {
             const responseData = await secondApiResponse.json();
-            console.log('Response Data from Second API:', responseData);
-
             setResponseData(responseData);
           } else {
             console.error('Error fetching response from the second API.');
@@ -3038,15 +2292,13 @@ const ChatUI = () => {
         console.error('Error handling chat history click:', error);
       }
     }
-    setChatPlaceholder('');
+    setChatPlaceholder(placeholderText);
   };
 
   const handleDeleteChat = async (index, event) => {
     event.stopPropagation();
-
     const updatedHistory = [...chatHistory];
     const chatToDelete = updatedHistory[index];
-
     updatedHistory.splice(index, 1);
     setChatHistory(updatedHistory);
 
@@ -3069,9 +2321,6 @@ const ChatUI = () => {
           chatid: chatToDelete.id,
         }),
       });
-
-      console.log('Chat deleted:', deleteChatResponse);
-
     }
     catch (error) {
       console.error('Error deleting chat:', error);
@@ -3107,49 +2356,22 @@ const ChatUI = () => {
   const handleUserOptionClick = async (option) => {
     console.log(option);
     switch (option) {
-      // case 'Profile':
-      //   console.log('Profile clicked');
-      //   window.location.href = '/profile';
-      //   break;
       case 'Logout':
-      console.log('Logout clicked');
-      try {
-        // Fetch the authentication type
-        const authTypeResponse = await fetch('/logout_type', {
-          method: 'POST',
-          credentials: 'include',
-        });
-        if (!authTypeResponse.ok) {
-          throw new Error('Failed to get authentication type');
+        console.log('Logout clicked');
+        try {
+          const response = await fetch('/logout', {
+            method: 'GET',
+            credentials: 'include',
+          });
+          if (response.ok) {
+            window.location.href = '/';
+          } else {
+            console.error('Logout failed:', response);
+          }
+        } catch (error) {
+          console.error('There was an error logging out', error);
         }
-        
-        const authTypeData = await authTypeResponse.json();
-        const authType = authTypeData.authentication_type;
-        
-        // Determine the logout URL based on the authentication type
-        let logoutUrl;
-        if (authType === 'Microsoft') {
-          logoutUrl = '/microsoft/logout';
-        } else if (authType === 'Google') {
-          logoutUrl = '/google/logout';
-        } else {
-          throw new Error('Unknown authentication type');
-        }
-        
-        // Perform the logout
-        const response = await fetch(logoutUrl, {
-          method: 'GET',
-          credentials: 'include',
-        });
-        if (response.ok) {
-          window.location.href = '/';
-        } else {
-          console.error('Logout failed:', response);
-        }
-      } catch (error) {
-        console.error('There was an error logging out', error);
-      }
-      break;
+        break;
       case 'Generate Token':
         console.log('Generate Token clicked');
         fetch('/generate_token', {
@@ -3195,10 +2417,7 @@ const ChatUI = () => {
             console.error('Failed to generate token:', error);
           });
         break;
-      case 'Multiple Regulator':
-        setIsUserProfileDropdownOpen(false);
-        setShowRegulatorForm(true);
-        break;
+      
       case 'Prompt':
         console.log('Prompt mode clicked');
         setIsDarkMode(true)
@@ -3209,10 +2428,10 @@ const ChatUI = () => {
         setIsDarkMode(false);
         break;
 
-      case 'Multiple Regulator':
-        setIsUserProfileDropdownOpen(false);
-        setShowRegulatorForm(true);
-        break;
+      // case 'Multiple Regulator':
+      //   setIsUserProfileDropdownOpen(false);
+      //   setShowRegulatorForm(true);
+      //   break;
 
       default:
         console.log('Default case');
@@ -3234,7 +2453,7 @@ const ChatUI = () => {
       setIsUserProfileDropdownOpen(false);
     }
   };
-
+  
   document.addEventListener('click', handleDocumentClick);
 
   const handleComponentUnmount = () => {
@@ -3255,9 +2474,6 @@ const ChatUI = () => {
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);
 
-  // const handleStartDateChange = date => {
-  //   setStartDate(date);
-  // };
   const handleStartDateChange = (date) => {
     setStartDate(date);
     if (!endDate) {
@@ -3267,16 +2483,7 @@ const ChatUI = () => {
   const handleEndDateChange = date => {
     setEndDate(date);
   };
-  // Add event listener for click events on the document object
-  // useEffect(() => {
-  //   document.addEventListener('click', handleDocumentClick1);
-  //   return () => {
-  //     document.removeEventListener('click', handleDocumentClick1);
-  //   };
-  // }, []);
-
-
-  // Function to handle input box clicks
+ 
   const handleInputClick = () => {
     setSuggestionsVisible(true);
   };
@@ -3288,20 +2495,12 @@ const ChatUI = () => {
   };
 
   const handleLogout = () => {
-    //localStorage.removeItem('userToken');
-    console.log("button clicked")
     window.location.href = '/logout';
   };
 
   const toggleLogout = () => {
     setIsLogoutVisible(!isLogoutVisible);
   };
-
-
-
-  // const toggleDarkMode = () => {
-  //   setIsDarkMode(!isDarkMode);
-  // };
 
   const handleSuggestionClick = (suggestion) => {
     setInputText(suggestion);
@@ -3311,6 +2510,7 @@ const ChatUI = () => {
   };
 
   const [userDetails, setUserDetails] = useState(null);
+
   useEffect(() => {
     const fetchUserDetails = async () => {
       try {
@@ -3324,31 +2524,7 @@ const ChatUI = () => {
     fetchUserDetails();
   }, []);
 
-  // const [regulator, setRegulator] = useState('');
-  // const [circularCount, setCircularCount] = useState(0);
-  // const [masterCircularCount, setMasterCircularCount] = useState(0);
-  // const [masterDirectionCount, setMasterDirectionCount] = useState(0);
-  // const [latestCircular, setLatestCircular] = useState('');
-  // const [latestCircularDate, setLatestCircularDate] = useState('');
-
-  // useEffect(() => {
-  //   async function fetchRegulator() {
-  //     try {
-  //       const response = await axios.get('/get_regulator');
-  //       const data = response.data;
-  //       setRegulator(data.regulator);
-  //       setCircularCount(data.metadata['Circulars']['count']);
-  //       setMasterCircularCount(data.metadata['Master Circulars']['count']);
-  //       setMasterDirectionCount(data.metadata['Master Directions']['count']);
-  //       setLatestCircular(data.metadata['Latest Circular']);
-  //       setLatestCircularDate(data.metadata['Latest Circular Date']);
-  //     } catch (error) {
-  //       console.error('Error fetching regulator:', error);
-  //     }
-  //   }
-  //   fetchRegulator();
-  // }, []);
-
+ 
   const [regulator, setRegulator] = useState('');
   const [circularCount, setCircularCount] = useState(0);
   const [masterCircularCount, setMasterCircularCount] = useState(0);
@@ -3356,7 +2532,7 @@ const ChatUI = () => {
   const [latestCircular, setLatestCircular] = useState('');
   const [latestCircularDate, setLatestCircularDate] = useState('');
   const [metadata, setMetadata] = useState({});
-
+  
   useEffect(() => {
     async function fetchRegulator() {
       try {
@@ -3372,11 +2548,69 @@ const ChatUI = () => {
     fetchRegulator();
   }, []);
   const [showModal, setShowModal] = useState(false);
+  const renderMetadataRows = () => {
+    const keys = Object.keys(metadata);
+    const rows = [];
+  
+    // Define the first row with Regulator and QA context
+    const firstRowItems = [
+      <div key="regulator" className="metadata-pair">
+        <span className="key">Regulator:</span>
+        <span className="value">{regulator}</span>
+      </div>,
+      <div key="qaContext" className="metadata-pair">
+        <span className="key">QA context:</span>
+        <span className="value">{qaContext}</span>
+      </div>,
+      ...keys.slice(0, 2).map((key) => (
+        <div key={key} className="metadata-pair">
+          <span className="key">{key.replace(/_/g, ' ')}:</span>
+          <span className="value">
+            {typeof metadata[key] === 'object' ? metadata[key].count : metadata[key]}
+          </span>
+        </div>
+      )),
+    ];
+  
+    // Add the first row to the rows array
+    rows.push(
+      <div key="first-row" className="row">
+        {firstRowItems}
+        {keys.length > 4 && (
+          <button key="toggle-link" className="toggle-link" onClick={() => setShowMore(!showMore)}>
+            {showMore ? 'Less' : 'More'}
+          </button>
+        )}
+      </div>
+    );
+  
+    // Add additional rows if "More" is clicked
+    if (showMore) {
+      const remainingItems = keys.slice(2).map((key) => (
+        <div key={key} className="metadata-pair">
+          <span className="key">{key.replace(/_/g, ' ')}:</span>
+          <span className="value">
+            {typeof metadata[key] === 'object' ? metadata[key].count : metadata[key]}
+          </span>
+        </div>
+      ));
+  
+      for (let i = 0; i < remainingItems.length; i += 4) {
+        rows.push(
+          <div key={`row-${i / 4 + 2}`} className="row">
+            {remainingItems.slice(i, i + 4)}
+          </div>
+        );
+      }
+    }
+  
+    return rows;
+  };
+  
   // const renderMetadataRows = () => {
   //   const keys = Object.keys(metadata);
   //   const rows = [];
-  //   let i = 0;
-  //   const firstRowItems = keys.slice(0, 2).map((key) => (
+  //   const firstRowItems = keys.slice(0, 3).map((key) => (
   //     <div key={key} className="metadata-pair">
   //       <span className="key">{key.replace(/_/g, ' ')}:</span>
   //       <span className="value">
@@ -3384,6 +2618,7 @@ const ChatUI = () => {
   //       </span>
   //     </div>
   //   ));
+
   //   rows.push(
   //     <div key="first-row" className="row">
   //       <div className="metadata-pair">
@@ -3391,12 +2626,16 @@ const ChatUI = () => {
   //         <span className="value">{regulator}</span>
   //       </div>
   //       {firstRowItems}
+  //       {Object.keys(metadata).length > 4 && (
+  //         <button key="toggle-link" className="toggle-link" onClick={() => setShowMore(!showMore)}>
+  //           {showMore ? 'Less' : 'More'}
+  //         </button>
+  //       )}
   //     </div>
   //   );
-  //   i = 2; 
 
-  //   for (; i < keys.length; i += 3) {
-  //     const rowItems = keys.slice(i, i + 3).map((key) => (
+  //   if (showMore) {
+  //     const remainingItems = keys.slice(3).map((key) => (
   //       <div key={key} className="metadata-pair">
   //         <span className="key">{key.replace(/_/g, ' ')}:</span>
   //         <span className="value">
@@ -3404,42 +2643,14 @@ const ChatUI = () => {
   //         </span>
   //       </div>
   //     ));
-  //     rows.push(<div key={i} className="row">{rowItems}</div>);
+  //     rows.push(<div key="more-row" className="row">{remainingItems}</div>);
   //   }
+
   //   return rows;
   // };
-
-  const renderMetadataRows = () => {
-    return (
-      <div className="row">
-        <div className="metadata-pair">
-          <span className="key">Regulator:</span>
-          <span className="value">{regulator}</span>
-        </div>
-        <div>
-          <span className="key">QA context:</span>
-          <span className="value">{qaContext}</span>
-        </div>
-        <FaInfoCircle className="info-icon" onClick={() => setShowModal(true)} />
-      </div>
-    );
-  };
-
-  const renderModalContent = () => {
-    const keys = Object.keys(metadata);
-    return keys.map((key, index) => (
-      <div key={index} className="metadata-pair">
-        <span className="key">{key.replace(/_/g, ' ')}:</span>
-        <span className="value">
-          {typeof metadata[key] === 'object' ? metadata[key].count : metadata[key]}
-        </span>
-      </div>
-    ));
-  };
-
-
+  
   return (
-
+    
     <div>
       {isErrorModalOpen && (
         <div className="modal" id="errorModal">
@@ -3450,14 +2661,7 @@ const ChatUI = () => {
         </div>
       )}
       <div className={`chat-container ${isDarkMode ? 'dark-mode' : 'light-mode'}`}>
-        <button
-          className={`hamburger-button ${isMobileMenuOpen ? 'open' : ''}`}
-          onClick={toggleMobileMenu}
-        >
-          <div className="hamburger-icon"></div>
-          <div className="hamburger-icon"></div>
-          <div className="hamburger-icon"></div>
-        </button>
+       
         {isMobileMenuOpen && (
           <MobileMenu
             chatHistory={chatHistory}
@@ -3468,33 +2672,73 @@ const ChatUI = () => {
             handleDeleteChat={handleDeleteChat}
           />
         )}
-        <button
-          className={`hamburger-buttonn ${isSidebarOpen ? 'open' : ''}`}
-          onClick={() => {
-            console.log("Hamburger button clicked");
-            toggleSidebar();
-          }}
-        >
-          <div className="hamburger-iconn"></div>
-          <div className="hamburger-iconn"></div>
-          <div className="hamburger-iconn"></div>
-        </button>
+        <div className='complieaze-header'>
+          <div className='complieaze-logo'>
         <a href="https://complieaze.ai" target="_blank" rel="noopener noreferrer">
           <div className="logo">
-            <span style={{ color: "#4FC2C9" }}>Compli</span>
+            <span style={{ color: "#3F9BA1" }}>Compli</span>
             <span style={{ color: "#000" }}>eaze</span>
           </div>
         </a>
         <h2 className="titlee">Regulatory compliance assistant</h2>
-        <div className={`sidebar ${isDarkMode ? 'dark-mode' : 'light-mode'} ${isSidebarOpen ? 'sidebar-open' : 'sidebar-closed'}`}>
+        </div>
+        <div className="user-profile-container">
+          <button id="profile-btn" className="user-profile-button" type="button" onClick={toggleUserProfileDropdown}>
+            <div className="user-profile-image">
+              <img src={process.env.PUBLIC_URL + '/account_circle.png'} alt="User Profile" />
+            </div>
+          </button>
+          {isUserProfileDropdownOpen && (
+            <div className="user-profile-dropdown">
+              <div onClick={() => handleUserOptionClick('Logout')}>Logout</div>
+              <div onClick={() => handleUserOptionClick('Generate Token')}>Generate Token</div>
+              {/* <div onClick={() => handleUserOptionClick('Multiple Regulator')}>Multiple Regulator</div> */}
+              <div onClick={() => toggleDarkMode('prompt')}>Prompt</div>
+              <div onClick={() => toggleDarkMode('browse')}>Browse</div>
+              {/* <div onClick={() => handleUserOptionClick('Sidebar Toggle')}>Sidebar Toggle</div> */}
+            </div>
+          )}
+    {/* {showRegulatorForm && (
+        <div className="form-containerrr">
+           <IconButton className="close-button" onClick={handleCloseForm}>
+            <CloseIcon />
+          </IconButton> 
+          <div className="form-group">
+            <span className="key">Regulator:</span>
+            <FormControl variant="outlined" size="small" style={{ minWidth: 160, border: 'none' }}>
+              <InputLabel>Regulator</InputLabel>
+              <Select
+                multiple
+                value={selectedRegulator}
+                onChange={handleRegulatorChange}
+                input={<OutlinedInput label="Regulator" style={{ border: 'none' }} />}
+                renderValue={(selected) => selected.join(', ')}
+              >
+                {regulators.map((regulator) => (
+                  <MenuItem key={regulator} value={regulator}>
+                    <Checkbox checked={selectedRegulator.indexOf(regulator) > -1} />
+                    <ListItemText primary={regulator} />
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          </div>
+          <Button className="submit-button" variant="contained" color="primary" onClick={handleSubmit}>
+            Submit
+          </Button>
+          {isFormLoading && (
+            <div className="form-loader-container">
+              <div className="formloader"></div>
+            </div>
+          )}
+        </div>
+      )} */}
+      </div>
+      </div>
+      <div className="body-container">
+        <div className={`sidebar ${isDarkMode ? 'dark-mode' : 'light-mode'}`}>
           {!isDarkMode ? (
             <>
-              <div className="sidebar-header">
-                <div className="recent-chat-label">Recent Chat</div>
-                <div className="divider-container">
-                  <hr className="divider-below-recent-chat" />
-                </div>
-
                 <div className="chat-history">
                   {chatHistory.map((chat, index) => (
                     <div
@@ -3511,180 +2755,96 @@ const ChatUI = () => {
                     </div>
                   ))}
                 </div>
-              </div>
-            </>
+                <button id="newchat" className="new-chat-button" onClick={handleNewChat}>
+                 + New Chat
+                </button>
+
+            </> 
           ) : (
-            <>
-              {/* Browse mode sidebar content */}
-              <div className="sidebar-header">
+            <> 
+               <div className="sidebar-header">
                 <div className="browse-chat-label">Browse documents</div>
                 <div className="divider-container">
                   <hr className="divider-below-recent-chat" />
                 </div>
-              </div>
-            </>
-          )}
-        </div>
-        <div className="bottom-left-section">
-          <p className="bottom-left-text">A product by</p>
-          <a href="https://www.dataeaze.io/" target="_blank">
-            <img src="dataease-logo.png" alt="Product Image" class="bottom-left-logo" />
-          </a>
-        </div>
-
-        <div className="user-profile-container">
-          {userDetails && (
-            <div className='message-container'>
-              {userDetails.first_name && userDetails.last_name ? (
-                <div className='welcome-message-container'>
-                  <p>
-                    Welcome <strong>{userDetails.first_name} {userDetails.last_name}</strong> to <em>Complieaze</em>! How may I assist you?
-                  </p>
-                </div>
-              ) : (
-                <div className='welcome-message-container'>
-                  <p>
-                    Welcome to <em>Complieaze</em>! How may I assist You?
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
-          <button id="profile-btn" className="user-profile-button" type="button" onClick={toggleUserProfileDropdown}>
-            <div className="user-profile-image">
-              <img src={process.env.PUBLIC_URL + '/user-3-line.png'} alt="User Profile" />
-            </div>
-          </button>
-          {isUserProfileDropdownOpen && (
-            <div className="user-profile-dropdown">
-              <div onClick={() => handleUserOptionClick('Logout')}>Logout</div>
-              <div onClick={() => handleUserOptionClick('Generate Token')}>Generate Token</div>
-              <div onClick={() => handleUserOptionClick('Multiple Regulator')}>Multiple Regulator</div>
-              <div onClick={() => toggleDarkMode('prompt')}>Prompt</div>
-              <div onClick={() => toggleDarkMode('browse')}>Browse</div>
-              {/* <div onClick={() => handleUserOptionClick('Sidebar Toggle')}>Sidebar Toggle</div> */}
-            </div>
-          )}
-          {showRegulatorForm && (
-            <div className="form-containerrr">
-              <IconButton className="close-button" onClick={handleCloseForm}>
-                <CloseIcon />
-              </IconButton>
-              <div className="form-group">
-                <span className="key">Regulator:</span>
-                <FormControl variant="outlined" size="small" style={{ minWidth: 160, border: 'none' }}>
-                  <InputLabel>Regulator</InputLabel>
-                  <Select
-                    multiple
-                    value={selectedRegulator}
-                    onChange={handleRegulatorChange}
-                    input={<OutlinedInput label="Regulator" style={{ border: 'none' }} />}
-                    renderValue={(selected) => selected.join(', ')}
-                  >
-                    {regulators.map((regulator) => (
-                      <MenuItem key={regulator} value={regulator}>
-                        <Checkbox checked={selectedRegulator.indexOf(regulator) > -1} />
-                        <ListItemText primary={regulator} />
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              </div>
-              <Button className="submit-button" variant="contained" color="primary" onClick={handleSubmit}>
-                Submit
-              </Button>
-              {isFormLoading && (
-                <div className="form-loader-container">
-                  <div className="formloader"></div>
-                </div>
-              )}
-            </div>
+              </div> 
+             </>
           )}
         </div>
         <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} data={modalData} />
-        <div className={`chat-content ${isDarkMode ? 'dark-mode' : 'light-mode'} ${isSidebarOpen ? '' : 'sidebar-closed'} ${isSavingChat ? 'saving' : ''}`}>
+        <div className={`chat-content ${isDarkMode ? 'dark-mode' : 'light-mode'} ${isSavingChat ? 'saving' : ''}${isDarkMode ? 'chat-content-browse' : 'chat-content'}`}>
           {!isDarkMode ? (
             <>
-              <div className="header-buttons">
-                <button className="clear-chat-button" onClick={() => { setResponseData([]); setMessages([]); }}>
-                  Clear Chat
-                </button>
-                <button id="newchat" className="new-chat-button" onClick={handleNewChat}>
-                  New Chat
-                </button>
-              </div>
-              {/* {isSavingChat && (
-        <div className="loader-containerr">
-          <div className="loaderr"></div>
-        </div>
-      )} */}
-              {/* <div className="header-text">
-          <div className="ask-question-text">{regulator}</div>
-        </div> */}
-              {/* 
-              <div className="header-text">
-                <div className="row-one">
-                  <div className="regulator-pair">
-                    <span className="key">Regulator:</span>
-                    <span className="value">{regulator}</span>
-                  </div>
-                  <div className="circulars-pair">
-                    <span className="key">Circulars count:</span>
-                    <span className="value">{circularCount}</span>
-                  </div>
-                  <div className="master-pair">
-                    <span className="key">Master Circulars count:</span>
-                    <span className="value">{masterCircularCount}</span>
-                  </div>
-                </div>
-                <div className="row-two">
-                  <div className="master-directions-pair">
-                    <span className="key">Master directions count:</span>
-                    <span className="value">{masterDirectionCount}</span>
-                  </div>
-                  <div className="latest-circular-pair">
-                    <span className="key">Latest circular:</span>
-                    <span className="value">{latestCircular}</span>
-                  </div>
-                  <div className="latest-circular-date-pair">
-                    <span className="key">Latest circular date:</span>
-                    <span className="value">{latestCircularDate}</span>
-                  </div>
-                </div>
-                <div className="row-three">
-                  <div className="circular-number-pair">
-                    <span className="key">QA context:</span>
-                    <span className="value">{qaContext}</span>
-                  </div>
-                </div>
-              </div> */}
-              {/* <div className="header-text">
-      {renderMetadataRows()}
-      <div className="row-three">
-                  <div className="circular-number-pair">
-                    <span className="key">QA context:</span>
-                    <span className="value">{qaContext}</span>
-                  </div>
-                </div>
-    </div> */}
-              <div className="header-text">
-                {renderMetadataRows()}
-                {showModal && (
-                  <div className="metadatamodal">
-                    <div className="metadatamodal-content">
-                      <span className="metadataclose" onClick={() => setShowModal(false)}>
-                        &times;
-                      </span>
-                      {renderModalContent()}
+            <div className='header-content'>
+                    <div className="header-text">
+                            {renderMetadataRows()}
                     </div>
-                  </div>
-                )}
-              </div>
-              <hr className="divider" />
-              <div className="chat-messages" ref={chatContainerRef}>
-                <div className={`chat-placeholder ${chatPlaceholder ? 'visible' : ''}`}>
+                            {/* Regulator button to toggle the form */}
+                            <button className="regulator-button" variant="outlined" onClick={handleToggleForm}>
+                              Select Regulator
+                            </button>
+
+                            {/* Regulator form */}
+                            {showRegulatorForm && (
+                              <div className="form-containerrr">
+                                <IconButton className="close-button" onClick={handleCloseForm}>
+                                  <CloseIcon />
+                                </IconButton>
+                                <div className="form-group">
+                                  <span className="key">Regulator:</span>
+                                  <FormControl variant="outlined" size="small" style={{ minWidth: 160, border: 'none' }}>
+                                    <InputLabel>Regulator</InputLabel>
+                                    <Select
+                                      multiple
+                                      value={selectedRegulator}
+                                      onChange={handleRegulatorChange}
+                                      input={<OutlinedInput label="Regulator" style={{ border: 'none' }} />}
+                                      renderValue={(selected) => selected.join(', ')}
+                                    >
+                                      {regulators.map((regulator) => (
+                                        <MenuItem key={regulator} value={regulator}>
+                                          <Checkbox checked={selectedRegulator.indexOf(regulator) > -1} />
+                                          <ListItemText primary={regulator} />
+                                        </MenuItem>
+                                      ))}
+                                    </Select>
+                                  </FormControl>
+                                </div>
+                                <button className="submit-button" variant="contained" color="primary" onClick={handleSubmit}>
+                                  Submit
+                                </button>
+                                {isFormLoading && (
+                                  <div className="form-loader-container">
+                                    <div className="formloader"></div>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+              <div className='chat-details'>
+              <div className={`chat-placeholder ${chatPlaceholder ? 'visible' : ''}`}>
                   {chatPlaceholder}
+                         {isCommandModalOpen && (
+                      <div
+                        className="Commandmodal"
+                        style={{
+                          position: 'absolute',
+                          top: CommandmodalPosition.top,
+                          left: CommandmodalPosition.left,
+                          backgroundColor: '#fff',
+                          border: '1px solid #ccc',
+                          padding: '10px',
+                          zIndex: 1000,
+                          width: '300px',
+                          boxShadow: '0px 4px 8px rgba(0, 0, 0, 0.1)',
+                          borderRadius: '4px',
+                        }}
+                      >
+                        {CommandmodalContent}
+                      </div>
+                    )}
                 </div>
+              <div className="chat-messages" ref={chatContainerRef}>
                 {/* <div className={`chat-placeholder ${suggestionsVisible ? 'visible' : ''}`}>
         <placeholderText handleSendMessage={handleSendMessage} />
       </div> */}
@@ -3710,12 +2870,7 @@ const ChatUI = () => {
                                   :
                                   message.text.type === 'span' ? (
                                     <div
-                                      // dangerouslySetInnerHTML={{ __html: message.text.props.children[1].props.dangerouslySetInnerHTML.__html }}
-                                      dangerouslySetInnerHTML={{
-                                        __html: message.text.props.children[1]?.props.dangerouslySetInnerHTML?.__html || 
-                                                message.text.props.children[0]?.props.dangerouslySetInnerHTML?.__html || 
-                                                ''
-                                      }}
+                                      dangerouslySetInnerHTML={{ __html: message.text.props.children[1].props.dangerouslySetInnerHTML.__html }}
                                     />
                                   ) : (
                                     message.text
@@ -3794,13 +2949,18 @@ const ChatUI = () => {
                 </div>
               )}
               <div className="input-box-container">
-                <button
+                 <button
                   onClick={handleRecordAndTranscribe}
                   disabled={isRecording}
                   className="microphone-button"
                 >
-                  <FontAwesomeIcon icon={isRecording ? faCircleNotch : faMicrophone} spin={isRecording} />
+                  <img
+                    src={process.env.PUBLIC_URL + (isRecording ? '/stop.ico' : '/container.png')}
+                     alt={isRecording ? "Stop Recording" : "Start Recording"}
+                    className="microphone-icon"
+                  />
                 </button>
+                <div className='input-content'>
                 <input
                   ref={inputRef}
                   type="text"
@@ -3825,68 +2985,25 @@ const ChatUI = () => {
                     </ul>
                   )}
                 </div>
-                <button id="autoclick" onClick={handleSendMessage} className="send-button">
+                <button id="autoclick" onClick={() => handleSendMessage()}  className="send-button">
                   <div className="send-button-image">
                     <img src={process.env.PUBLIC_URL + '/paper-plane.png'} alt="User Profile" />
                   </div>
                 </button>
+                </div>
+                <button className="clear-chat-button" onClick={() => { setResponseData([]); setMessages([]); setChatPlaceholder(placeholderText) }}>
+                  Clear Chat
+                </button>
               </div>
+               </div>
 
             </>
           ) : (
-            <>
-              {/* <div className="header-buttons">
-              </div> */}
+            <>              
               <div className="browse-header-text">
-                {renderMetadataRows()}
-                {showModal && (
-                  <div className="metadatamodal">
-                    <div className="metadatamodal-content">
-                      <span className="metadataclose" onClick={() => setShowModal(false)}>
-                        &times;
-                      </span>
-                      {renderModalContent()}
-                    </div>
-                  </div>
-                )}
+                   {renderMetadataRows()}
               </div>
-              {/* <div className="browse-header-text">
-                <div className="row-one">
-                  <div className="regulator-pair">
-                    <span className="key">Regulator:</span>
-                    <span className="value">{regulator}</span>
-                  </div>
-                  <div className="circulars-pair">
-                    <span className="key">Circulars count:</span>
-                    <span className="value">{circularCount}</span>
-                  </div>
-                  <div className="master-pair">
-                    <span className="key">Master Circulars count:</span>
-                    <span className="value">{masterCircularCount}</span>
-                  </div>
-                </div>
-                <div className="row-two">
-                  <div className="master-directions-pair">
-                    <span className="key">Master directions count:</span>
-                    <span className="value">{masterDirectionCount}</span>
-                  </div>
-                  <div className="latest-circular-pair">
-                    <span className="key">Latest circular:</span>
-                    <span className="value">{latestCircular}</span>
-                  </div>
-                  <div className="latest-circular-date-pair">
-                    <span className="key">Latest circular date:</span>
-                    <span className="value">{latestCircularDate}</span>
-                  </div>
-                </div>
-                <div className="row-three">
-                  <div className="circular-number-pair">
-                    <span className="key">Browse Documents...</span>
-                  </div>
-                </div>
-              </div> */}
-
-              <hr className="browse-divider" />
+              {/* <hr className="browse-divider" /> */}
               <div className="browse-mode-content">
                 <div className="dropdown-container">
                   <select className="browse-dropdown" onChange={handleFirstDropdownChange} value={selectedTopic}>
@@ -3918,13 +3035,12 @@ const ChatUI = () => {
                       className="date-picker"
                     />
                   </div>
-                </div>
-                <div className="dropdown-container">
-                  <select className="browsee-dropdown" onChange={handleSecondDropdownChange} value={selectedOption}>
-                    <option value="Context">Context</option>
-                    <option value="Title">Title</option>
-                    <option value="Circular Number">Circular Number</option>
-                  </select>
+                <div className="dropdown-container1">
+                <select className="browsee-dropdown" onChange={handleSecondDropdownChange} value={selectedOption}>
+                <option value="Context">Context</option>
+                <option value="Title">Title</option>
+                <option value="Circular Number">Circular Number</option>
+              </select>
                   <input
                     type="text"
                     placeholder="Enter your input"
@@ -3936,32 +3052,34 @@ const ChatUI = () => {
                 <button onClick={handleBrowseSubmit} className="submitt-button">
                   Submit
                 </button>
+                </div>
+                
                 {/* <button onClick={() => setViewMode("graph")} className="graph-button">
         Show Similarity Graph
       </button> */}
                 {isBrowseLoading && (
-                  <div className="browse-loader-container">
-                    <div className="loader"></div>
-                  </div>
-                )}
-                {!isBrowseLoading && noDataMessage && (
-                  <div className="no-data-message">{noDataMessage}</div>
-                )}
+                <div className="browse-loader-container">
+                  <div className="loader"></div>
+                </div>
+              )}
+               {!isBrowseLoading && noDataMessage && (
+        <div className="no-data-message">{noDataMessage}</div>
+      )}
                 {viewMode === "list" && apiResponse.length > 0 && (
                   <div className="table-container1">
                     <div style={{ height: 385, width: "1086px" }}>
                       <DataGrid
-                        rows={currentData}
+                        rows={transformApiResponse(currentData)}
                         columns={apiResponseColumns.map((column) => {
-                          if (column.field === 'circularNumber') {
-                            return {
+                          if (column.field === 'circularNumber'){
+                            return{
                               ...column,
                               renderCell: (params) => (
                                 <span onClick={() => handleCircularNumberClick(params.value)}
-                                  style={{ cursor: 'pointer', color: 'blue' }}
+                                style={{cursor: 'pointer',color:'blue'}}
                                 >
                                   {params.value}
-                                </span>
+                                  </span>
                               ),
                             };
                           }
@@ -3969,11 +3087,8 @@ const ChatUI = () => {
                         })}
                         pageSize={rowsPerPage}
                         pagination={true}
-                        rowsPerPageOptions={[10, 20, 50, 100]}
-                        rowCount={totalDataCount}
+                        rowsPerPageOptions={[10,20, 50, 100]}
                         getRowId={(row) => row.serialNumber}
-                        onPageChange={(params) => setCurrentPage(params.page)}
-                        onPageSizeChange={(params) => setRowsPerPage(params.pageSize)}
                         // onRowClick={(params) => { }}
                         components={{
                           Toolbar: () => (
@@ -3986,66 +3101,67 @@ const ChatUI = () => {
                     </div>
                   </div>
                 )}
-                {/* {viewMode === "list" && apiResponse.length > 0 && (
-                  <button onClick={() => setViewMode("graph")} className="graph-button">
-                    Show Similarity Graph
-                  </button>
-                )} */}
+                 {viewMode === "list" && apiResponse.length > 0 && (
+        <button onClick={() => setViewMode("graph")} className="graph-button">
+          Show Similarity Graph
+        </button>
+      )}
                 {viewMode === "graph" && apiResponse.length > 0 && (
-                  <div>
-                    <div className="toggle-button-container">
-                      <span className="toggle-label">2D</span>
-                      <div className="toggle-button-wrapper">
-                        <button
-                          className={`toggle-button ${dimension === "2D" ? "toggle-left" : "toggle-right"}`}
-                          onClick={toggleDimension}
-                        >
-                          <span className="toggle-button-slider"></span>
-                        </button>
-                      </div>
-                      <span className="toggle-label">3D</span>
-                    </div>
-                    <div className="graph-container">
-                      {dimension === "2D" ? (
-                        <Plot
-                          data={[
-                            {
-                              type: "scatter",
-                              mode: "markers",
-                              x: graphData.embeddings2D.map((point) => point[0]),
-                              y: graphData.embeddings2D.map((point) => point[1]),
-                              text: apiResponse.map((doc) => doc.title),
-                              marker: { size: 4 },
-                            },
-                          ]}
-                          layout={graphLayout2D}
-                          style={{ width: "300px", height: "250px" }}
-                          className="plotly-graph"
-                        />
-                      ) : (
-                        <Plot
-                          data={[
-                            {
-                              type: "scatter3d",
-                              mode: "markers",
-                              x: graphData.embeddings3D.map((point) => point[0]),
-                              y: graphData.embeddings3D.map((point) => point[1]),
-                              z: graphData.embeddings3D.map((point) => point[2]),
-                              text: apiResponse.map((doc) => doc.title),
-                              marker: { size: 4 },
-                            },
-                          ]}
-                          layout={graphLayout3D}
-                          style={{ width: "300px", height: "250px" }}
-                          className="plotly-graph"
-                        />
-                      )}
-                    </div>
-                  </div>
-                )}
+        <div>
+          <div className="toggle-button-container">
+      <span className="toggle-label">2D</span>
+      <div className="toggle-button-wrapper">
+        <button
+          className={`toggle-button ${dimension === "2D" ? "toggle-left" : "toggle-right"}`}
+          onClick={toggleDimension}
+        >
+          <span className="toggle-button-slider"></span>
+        </button>
+      </div>
+      <span className="toggle-label">3D</span>
+    </div>
+          <div className="graph-container">
+            {dimension === "2D" ? (
+              <Plot
+                data={[
+                  {
+                    type: "scatter",
+                    mode: "markers",
+                    x: graphData.embeddings2D.map((point) => point[0]),
+                    y: graphData.embeddings2D.map((point) => point[1]),
+                    text: apiResponse.map((doc) => doc.title),
+                    marker: { size: 4 },
+                  },
+                ]}
+                layout={graphLayout2D}
+                style={{ width: "300px", height: "250px" }}
+                className="plotly-graph"
+              />
+            ) : (
+              <Plot
+                data={[
+                  {
+                    type: "scatter3d",
+                    mode: "markers",
+                    x: graphData.embeddings3D.map((point) => point[0]),
+                    y: graphData.embeddings3D.map((point) => point[1]),
+                    z: graphData.embeddings3D.map((point) => point[2]),
+                    text: apiResponse.map((doc) => doc.title),
+                    marker: { size: 4 },
+                  },
+                ]}
+                layout={graphLayout3D}
+                style={{ width: "300px", height: "250px" }}
+                className="plotly-graph"
+              />
+            )}
+          </div>
+        </div>
+      )}
               </div>
             </>
           )}
+        </div>
         </div>
 
         {isSavingChat && (
@@ -4053,11 +3169,6 @@ const ChatUI = () => {
             <div className="loaderr"></div>
           </div>
         )}
-        <div className="bottom-left-secton">
-          <a href="https://aws.amazon.com/what-is-cloud-computing" target="_blank" rel="noopener noreferrer">
-            <img src="https://d0.awsstatic.com/logos/powered-by-aws.png" alt="Powered by AWS Cloud Computing" className="bottom-left-imge" />
-          </a>
-        </div>
 
       </div>
     </div>
