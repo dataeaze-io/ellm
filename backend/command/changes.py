@@ -83,7 +83,6 @@ class Changes(DZCommand):
         with contextlib.suppress(Exception):
             context_document = request.json["context_document"]
         try:
-            # self.graph_db = kwargs["graph_db"]
             session = kwargs["session"]
             self.text_db = kwargs["text_db"]
             cfg = kwargs["cfg"]
@@ -91,15 +90,12 @@ class Changes(DZCommand):
 
 
             user_input = kwargs.get("user_input", None)
-            # print(user_input, flush=True)
             if user_input and len(user_input) > 1:
-                # if len(user_input) > 1:
                 context = " ".join(kwargs["user_input"][1:])
-                # context = user_input[1]
-                # if len(user_input) > 2:
-                #     context_date = user_input[2].replace(".","-").replace("/","-")
-                # print('qqqqqqqqq', kwargs['user_input'], flush=True)
-                # print('wwwwwwwww', context, flush=True)
+                context = user_input[1]
+                if len(user_input) > 2:
+                    context_date = user_input[2].replace(".","-").replace("/","-")
+
             elif context_document:
                 context = context_document
                 context_date = context_date
@@ -115,104 +111,93 @@ class Changes(DZCommand):
                 "relationship": "makes changes to",
             }
             if context_date is None:
+                print("Date is not provided", flush=True)
                 cypher_query = f"""
-                MATCH (c {{normalized_name: '{context}'}})
-                OPTIONAL MATCH (c)-[:has_title]->(c_title)
-                MATCH (c)-[d:makes_changes_to]->(n)
-                OPTIONAL MATCH (n)-[:has_title]->(n_title)
-                RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName, c.document_id as document_id,
-                n.name AS Name, n.date AS Date, n.year AS Year, n.normalized_name as ChangeNormName, n.document_id as ChangedDocumentId,
-                d.explanation as Explanation,
-                n_title.subject AS ReferredSubject, labels(n) AS NodeLabels;
+                    MATCH (c {{norm_number: '{context}'}})
+                    MATCH (c)-[d:makes_changes_to]->(n)
+                    RETURN c.circular_number AS CircularName, c.date AS CurrDate, c.subject AS CircularSubject, 
+                        c.circular_number as NormName, c.id as document_id,
+                        n.circular_number AS Name, n.date AS Date, n.circular_number as ChangeNormName, n.id as ChangedDocumentId,
+                        d.explanation as Explanation,
+                        n.subject AS ReferredSubject, labels(n) AS NodeLabels;
                 """
             else:
+                print("Date is provided", flush=True)
                 cypher_query = f"""
-                    MATCH (c {{normalized_name: '{context}', date: '{context_date}'}})
-                    OPTIONAL MATCH (c)-[:has_title]->(c_title)
+                    MATCH (c {{norm_number: '{context}', date: '{context_date}'}})
                     MATCH (c)-[d:makes_changes_to]->(n)
-                    OPTIONAL MATCH (n)-[:has_title]->(n_title)
-                    RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName, c.document_id as document_id,
-                    n.name AS Name, n.date AS Date, n.year AS Year, n.normalized_name as ChangeNormName, n.document_id as ChangedDocumentId,
-                    d.explanation as Explanation,
-                    n_title.subject AS ReferredSubject, labels(n) AS NodeLabels; """
-            result = self.graph_db.run_query(cypher_query)
-            if len(result) < 1:
-               
-                context_date = self.convert_date_format(context_date)
+                    RETURN c.circular_number AS CircularName, c.date AS CurrDate, c.subject AS CircularSubject, 
+                        c.circular_number as NormName, c.id as document_id,
+                        n.circular_number AS Name, n.date AS Date, n.circular_number as ChangeNormName, n.id as ChangedDocumentId,
+                        d.explanation as Explanation,
+                        n.subject AS ReferredSubject, labels(n) AS NodeLabels;
+                """
 
+            # Execute the query
+            result = self.graph_db.run_query(cypher_query)
+            print(f"GraphDB query executed: {result}", flush=True)
+
+            # Handle case where no results are found
+            if len(result) < 1:
+                try:
+                    context_date = self.convert_date_format(context_date)
+                except Exception:
+                    return jsonify({
+                        "content_type": "DzTextUiComponent",
+                        "content": {
+                            "asstresponse": "Only pass a date with the circular number, do not pass anything else.",
+                        },
+                    })
+
+                # Re-execute the query with the formatted date
                 cypher_query = f"""
-                    MATCH (c {{normalized_name: '{context}', date: '{context_date}'}})
-                    OPTIONAL MATCH (c)-[:has_title]->(c_title)
+                    MATCH (c {{norm_number: '{context}', date: '{context_date}'}})
                     MATCH (c)-[d:makes_changes_to]->(n)
-                    OPTIONAL MATCH (n)-[:has_title]->(n_title)
-                    RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName, c.document_id as document_id,
-                    n.name AS Name, n.date AS Date, n.year AS Year, n.normalized_name as ChangeNormName, n.document_id as ChangedDocumentId,
-                    d.explanation as Explanation,
-                    n_title.subject AS ReferredSubject, labels(n) AS NodeLabels; """
+                    RETURN c.circular_number AS CircularName, c.date AS CurrDate, c.subject AS CircularSubject, 
+                        c.circular_number as NormName, c.id as document_id,
+                        n.circular_number AS Name, n.date AS Date, n.circular_number as ChangeNormName, n.id as ChangedDocumentId,
+                        d.explanation as Explanation,
+                        n.subject AS ReferredSubject, labels(n) AS NodeLabels;
+                """
                 result = self.graph_db.run_query(cypher_query)
+                print(f"Re-executed query result: {result}", flush=True)
+
+            # Process the results
             if len(result) >= 1:
+                print("Results found", flush=True)
                 for record in result:
-                    Explanation = record["Explanation"] if record["Explanation"] else "Explanation not provided"
-                    referred_subject = record["ReferredSubject"] if record["ReferredSubject"] else "No alternative title"
-                    document_id = record.get("document_id","")
-                    if document_id:
-                        cur_path = f"https://{domain}/pdf/{document_id!s}"
-                        # cur_path = f"http://localhost:5000/pdf/{document_id!s}"
-                    else:
-                        cur_path = None
+                    Explanation = record.get("Explanation", "Explanation not provided")
+                    referred_subject = record.get("ReferredSubject", "No alternative title")
+                    
+                    document_id = record.get("document_id", "")
+                    cur_path = f"https://complieaze.ai/pdf/{document_id!s}" if document_id else None
+                    
                     current_document = {
                         "name": record["CircularName"],
                         "date": record["CurrDate"],
                         "norm_name": record["NormName"],
                         "CurrSubject": record["CircularSubject"],
-                        "path":cur_path,
+                        "path": cur_path,
                     }
-                    # try:
-                    #     current_path = self.get_citations(cfg = cfg, response_json=current_document, text_db=text_db)
-                    #     current_document["path"] = current_path[0]
-                    # except Exception:
-                    #     pass
-                    change_doc_id = record.get("ChangedDocumentId","")
-                    if change_doc_id:
-                        change_path =f"https://{domain}/pdf/{change_doc_id!s}"
-                        # change_path =f"http://localhost:5000/pdf/{change_doc_id!s}"
-                    else:
-                        change_path = None
-                    if record["Date"] is None:
-                        change_documents = {
-                            "name": record["Name"],
-                            "date": record["Year"],
-                            "explanation": Explanation,
-                            "norm_name": record["ChangeNormName"],
-                            "ReferredSubject": referred_subject,
-                            "Nodelabel": record["NodeLabels"],
-                            "path": change_path,
-                        }
-                        # try:
-                        #     change_path = self.get_citations(cfg = cfg, response_json=change_documents, text_db=text_db)
-                        #     change_documents["path"] = change_path[0]
-                        # except Exception:
-                        #     # print("Error here2", e, flush=True)
-                        #     pass
-                        result_json["referredDocuments"].append(change_documents)
-                    elif record["Year"] is None:
-                        change_documents = {
-                            "name": record["Name"],
-                            "date": record["Date"],
-                            "explanation": Explanation,
-                            "norm_name": record["ChangeNormName"],
-                            "ReferredSubject": referred_subject,
-                            "Nodelabel": record["NodeLabels"],
-                            "path": change_path,
-                        }
-                        # try:
-                        #     change_path = self.get_citations(cfg = cfg, response_json=change_documents, text_db=text_db)
-                        #     change_documents["path"] = change_path[0]
-                        # except Exception:
-                        #     pass
-                        result_json["referredDocuments"].append(change_documents)
+                    
+                    change_doc_id = record.get("ChangedDocumentId", "")
+                    change_path = f"https://complieaze.ai/pdf/{change_doc_id!s}" if change_doc_id else None
+                    
+                    change_documents = {
+                        "name": record["Name"],
+                        "date": record["Date"],
+                        "explanation": Explanation,
+                        "norm_name": record["ChangeNormName"],
+                        "ReferredSubject": referred_subject,
+                        "Nodelabel": record["NodeLabels"],
+                        "path": change_path,
+                    }
+                    
+                    result_json["referredDocuments"].append(change_documents)
+                
                 result_json["circular"].append(current_document)
                 result = json.dumps(result_json)
+                print(f"Final result: {result}", flush=True)
 
                 return jsonify(
                     {
@@ -259,24 +244,13 @@ class Changes(DZCommand):
         """
         self.cfg = kwargs.get("cfg")
 
-        # self.app = kwargs.get('app')
         super().__init__(*args, **kwargs)
-        # print(app)
-        # print(isinstance(app, application))
-        # print(isinstance(app, application))
-        # self.meter = self.app.import_name
-
-        # self.circulars_path = self.cfg["DATA"]["PDFS_PATH"]
-        # self.circulars_filename_csv_path = self.cfg["DATA"]["CIRCULARS_FILENAME_CSV_PATH"]
 
         self.graph_db = kwargs.get("graph_db")
         self.generator = kwargs.get("generator")
         self.text_db = kwargs.get("text_db")
         with contextlib.suppress(Exception):
             self.add_endpoint(rule=rule, methods=methods, view_func=self.run, **kwargs)
-        # self.graph_db = self.app.chat_bot.graph_db
-        # self.graph_driver = self.graph_db
-        # self.register_routes()
         # pass
 
 

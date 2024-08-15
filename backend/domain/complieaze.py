@@ -153,9 +153,9 @@ class DzComplieaze(DZApplication):
 
     def register_routes(self: "DzComplieaze") -> None:
         """Register routes for handling API endpoints."""
-        self.app.route("/chat")(self.authorize_microsoft.login_required(self.chat_display))
+        # self.app.route("/chat")(self.authorize.login_required(self.chat_display))
         self.app.route("/")(self.index)
-        # self.app.route("/chat")(self.chat_display)
+        self.app.route("/chat")(self.chat_display)
         self.app.route("/update-session", methods=["POST"])(self.update_session)
         self.app.route("/generate_token", methods = ["POST"])(self.generate_token)
         self.app.route("/logout_type", methods = ["POST"])(self.authentication_type)
