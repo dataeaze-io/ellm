@@ -3,10 +3,12 @@
 import json
 from datetime import datetime
 from typing import Mapping, Optional, Sequence
-from datasets import load_from_disk
+
 import numpy as np
-from backend.core.command import DZCommand
+from datasets import load_from_disk
 from flask import jsonify
+
+from backend.core.command import DZCommand
 
 
 class Circular(DZCommand):
@@ -29,17 +31,21 @@ class Circular(DZCommand):
     # Parse the date string into a datetime object
         if date_str is None:
             return None
-        date_obj = datetime.strptime(date_str, "%d-%m-%Y")
-        # Format the datetime object into the desired format
-        return date_obj.strftime("%d-%-m-%Y")
+        try:
+            date_obj = datetime.strptime(date_str, "%d-%m-%Y")
+            # Format the datetime object into the desired format
+            return date_obj.strftime("%d-%-m-%Y")
+        except Exception:
+            return date_str
 
     def run(self: "Circular", context_document: Optional[str] = None, context_date: Optional[str] = None,
             **kwargs: Mapping) -> jsonify:
         try:
             # kwargs["cfg"]
             # pdf_folder_path = cfg["DATA"]["RBI_PDFS_PATH"]
-            text_db = kwargs["text_db"]
+            self.text_db = kwargs["text_db"]
             self.session = kwargs["session"]
+
             # self.vector_db = kwargs['vector_db']
             self.embedding_model = kwargs["embedding_model"]
             user_input = kwargs.get("user_input", None)
@@ -48,10 +54,11 @@ class Circular(DZCommand):
                 # context_document = user_input[1]
                 # if len(user_input) > 2:
                 #     context_date = user_input[2].replace(".","-").replace("/","-")
+            self.session["qa_context_circular"] = context_document
 
             context_document = context_document.replace(" ","").strip()
             if context_date is not None:
-                metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{context_document}' AND d.meta->>'date' = '{context_date.replace('-','.')}';""")
+                metadatas =  self.text_db.execute_query(f"""SELECT d.meta, d.regulator FROM docmeta d WHERE d.meta->>'norm_number' = '{context_document}' AND d.meta->>'date' = '{context_date}';""")
                 if len(metadatas) < 1:
                     try:
                         context_date = self.convert_date_format(context_date)
@@ -64,16 +71,14 @@ class Circular(DZCommand):
                                 },
                             },
                         )
-                    metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{context_document}' AND d.meta->>'date' = '{context_date}';""")
+                    metadatas =  self.text_db.execute_query(f"""SELECT d.meta,d.regulator FROM docmeta d WHERE d.meta->>'norm_number' = '{context_document}' AND d.meta->>'date' = '{context_date}';""")
             else:
-                metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{context_document}';""")
-            
+                metadatas =  self.text_db.execute_query(f"""SELECT d.meta,d.regulator FROM docmeta d WHERE d.meta->>'norm_number' = '{context_document}';""")
+
             if len(metadatas) < 1:
-                metadatas =  text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_subject' = '{context_document}';""")
-            # print(metadatas, flush=True)
+                metadatas =  self.text_db.execute_query(f"""SELECT d.meta,d.regulator FROM docmeta d WHERE d.meta->>'norm_subject' = '{context_document}';""")
             pdf_id = metadatas[0]["meta"]["id"]
-            print(pdf_id, flush=True)
-            self.build_vector_DB(circular_id=pdf_id, text_db=text_db)
+            self.build_vector_DB(circular_id=pdf_id, text_db=self.text_db)
             # pdf_paths = [os.path.join(pdf_folder_path, str(metadatas[0]['meta']['id']) + ".pdf")]
             # self.build_vector_DB(pdf_path=pdf_paths[0])
             # save_paths = [os.path.join("/tmp", str(uuid.uuid4()) + ".pdf")]
@@ -89,9 +94,14 @@ class Circular(DZCommand):
             # print('pdf_paths!!!!!!!',pdf_paths, flush=True)
             # print(show_path, flush=True)
             pdf_path = f"https://complieaze.ai/pdf/{pdf_id!s}"
+            # pdf_path = f"http://localhost:5000/pdf/{pdf_id!s}"
             circular_number = metadatas[0]["meta"]["table_circular_number"]
             subject = metadatas[0]["meta"]["subject"]
             date = metadatas[0]["meta"]["date"]
+            regulator  = metadatas[0]["regulator"]
+            regulator = regulator.upper()
+            self.session["regulator"]  = regulator
+
             try:
                 summary = metadatas[0]["meta"]["summary"]
             except Exception:
@@ -102,6 +112,7 @@ class Circular(DZCommand):
                     "subject":subject,
                     "summary":summary,
                     "path": pdf_path,
+                    "regulator" : regulator,
                 }
             action_response = self.action.run(context_document, context_date,**kwargs)
             references_response = self.references.run(context_document, context_date, **kwargs)
@@ -151,7 +162,7 @@ class Circular(DZCommand):
         #                 ON t.id = m.id
         #                 WHERE t.id LIKE '{circular_id}-%' AND m.meta ->> 'doc_type' = 'chunk'
         #                 """
-        # chunks = text_db.execute_query(chunk_query)
+        # chunks = self.text_db.execute_query(chunk_query)
         # self.session['circulardb'] = vectordb
         # texts = [i["text"] for i in chunks][0:len(chunks)]
         # vecs = [self.embedding_model.get_embeddings(query=i) for i in texts]
@@ -161,18 +172,20 @@ class Circular(DZCommand):
         #     my_array[i] = np.array(vecs[i])
         self.session["mode"] = "circularqa"
 
-        metadata = self.dataset['id']
+        metadata = self.dataset["id"]
 
-        texts = self.dataset['text']
-        embeddings = self.dataset['embedding']
+        texts = self.dataset["text"]
+        embeddings = self.dataset["embedding"]
         indices = list(map(lambda x: x[0], filter(lambda x: x[1].startswith(str(circular_id)), enumerate(metadata))))
+        print("indices",indices,flush=True)
         text_embeddings_subset = np.array([embeddings[i] for i in indices])
+
         texts_subset = [texts[i] for i in indices]
         metadatas_subset = [metadata[i] for i in indices]
         metadatas_subset = [{"id": i} for i in metadatas_subset]
-        self.session['metadatas_subset'] = metadatas_subset
-        self.session['texts_subset'] = texts_subset
-        self.session['text_embeddings_subset'] = text_embeddings_subset
+        self.session["metadatas_subset"] = metadatas_subset
+        self.session["texts_subset"] = texts_subset
+        self.session["text_embeddings_subset"] = text_embeddings_subset
         # self.session["chunks"] = chunks
         # self.session["matrix"] =  my_array
 
@@ -196,11 +209,13 @@ class Circular(DZCommand):
 
         """
         self.cfg = kwargs["cfg"]
-        self.action = kwargs['action']
-        self.changes = kwargs['changes']
-        self.references = kwargs['references']
+        self.action = kwargs["action"]
+        self.changes = kwargs["changes"]
+        self.references = kwargs["references"]
         self.app = kwargs["app"]
-        self.dataset = load_from_disk(self.cfg['DATA']['DATASET_PATH'])
-        self.dataset.set_format('numpy', columns=['embedding'])
+        self.dataset = load_from_disk(self.cfg["DATA"]["DATASET_PATH"])
+        self.dataset.set_format("numpy", columns=["embedding"])
+
+
         super().__init__(*args, **kwargs)
         self.add_endpoint(rule=rule, methods=methods, view_func=self.run, **kwargs)

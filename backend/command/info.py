@@ -5,9 +5,10 @@ from typing import Mapping, Sequence
 from urllib.error import HTTPError
 
 import requests
-from backend.core.command import DZCommand
 from flask import jsonify
 from tabulate import tabulate
+
+from backend.core.command import DZCommand
 
 
 class Info(DZCommand):
