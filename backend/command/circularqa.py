@@ -6,16 +6,13 @@ import os
 from typing import Mapping, Sequence
 
 import fitz
+
 from flask import jsonify, request
 from langchain_community.vectorstores import FAISS
 
 from backend.core.command import DZCommand
 from backend.functional_blocks.advanced_retrieval import DZAdvancedRetrieval
-from dynaconf import Dynaconf
-from flask import jsonify, request
-from sklearn.metrics.pairwise import cosine_similarity
-from langchain_community.vectorstores import FAISS
-import gc
+
 
 class Circularqa(DZCommand):
     """Represents a Circularqa command class.
@@ -80,7 +77,9 @@ class Circularqa(DZCommand):
 
             ret_response = [dict(i[0]) for i in docs]
             chunk_ids = [i["metadata"]["id"] for i in ret_response]
+
             ret_response, chunk_ids = self.adjust_chunk_ids(chunk_ids)
+
             texts = adv_texts.get_page_context(ret_response)
             unique_ids = set()
 
@@ -243,7 +242,7 @@ class Circularqa(DZCommand):
             tuple: A tuple containing context, distance, PDF URL, page numbers, and document names.
 
         """
-        pdf_folder_path = cfg["DATA"]["RBI_PDFS_PATH"]
+        pdf_folder_path = cfg["DATA"]["PDFS_PATH"]
         try:
             chunk_ids_with_hyphens = [i for i in docs if i.count("-") > 1]
             chunk_ids_without_hyphens = [i for i in docs if i.count("-") < 1]
@@ -395,9 +394,8 @@ class Circularqa(DZCommand):
 
                 page_nums_with_one_hyphen = [str(int(i) + 1) for i in page_nums_with_one_hyphen]
                 show_path_with_one_hyphen = [
-                    f"https://complieaze.ai/pdf/{i.split('.')[0]}#page={j}"
+                    f"https://complieaze.ai/pdf/{i.split('.')[0]}#page={j}"  # FIXME: remove hard coding
                     # f"https://localhost:5000/pdf/{i.split('.')[0]}#page={j}"
-
                     for i, j in zip(file_names_with_one_hyphen, page_nums_with_one_hyphen)
                 ]
 
