@@ -9,7 +9,7 @@ from backend.core.handler import (
 import time
     
 metadata_query = """SELECT * FROM docmeta limit 10;"""
-search_by_type_query = """SELECT * FROM docmeta WHERE meta->>'rbi_document_type' ILIKE '%{doc_type}%';"""
+search_by_type_query = """SELECT * FROM docmeta WHERE meta->>'regulator_document_type' ILIKE '%{doc_type}%';"""
 search_by_topic_query = """SELECT * FROM docmeta WHERE meta->>'topic' ILIKE '%{topic}%';"""
 search_by_title_query = """
                 SELECT *
@@ -46,15 +46,7 @@ class LLMDocumentBrowseHandler:
         None
         """
         try:
-            self.text_db = relationaldb_handler(
-                text_database_name=str(cfg["RDBMS"]["TEXTDB"]["CLASS_NAME"]),
-                rdbms_name=str(cfg["RDBMS"]["TEXTDB"]["RDBMS_NAME"]),
-                username=str(cfg["RDBMS"]["TEXTDB"]["USERNAME"]),
-                password=str(cfg["RDBMS_PASSWORD"]["TEXTDB_PASSWORD"]),
-                host=str(cfg["RDBMS"]["TEXTDB"]["HOST"]),
-                port=int(cfg["RDBMS"]["TEXTDB"]["PORT"]),
-                database_name=str(cfg["RDBMS"]["TEXTDB"]["DATABASE_NAME"]),
-            )
+            self.text_db = relationaldb_handler(config=cfg)
             self.embedding_model = embedding_handler(config=cfg)
             self.vector_db = vectordb_handler(
                 config=cfg, embedding=self.embedding_model
