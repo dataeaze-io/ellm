@@ -39,7 +39,9 @@ a:-webkit-any-link {
   margin-top: 20px;
   border-collapse: collapse;
 }
-
+.box-container{
+  display: flex;
+}
 .mode-toggle-buttons {
   display: flex;
   justify-content: center;
@@ -67,7 +69,8 @@ a:-webkit-any-link {
   color: #fff;
 }
 .table-container1 {
-  max-height: 400px; 
+  max-height: 500px; 
+  margin-bottom: 5%;
 }
 
 .api-response-table {
@@ -145,9 +148,13 @@ a:-webkit-any-link {
   height: 85vh;
   margin: 10px;
   padding-top: 4%;
+  overflow-y: hidden;
   background-color: #FFFFFF;
   flex-direction: column;
   align-items: center;
+}
+.browse-mode-content:hover{
+  overflow-y: auto;
 }
 .dropdown-container {
   display: flex;
@@ -159,20 +166,36 @@ a:-webkit-any-link {
 }
 .browse-dropdown {
   height: 60px;
-  width: 60%;
+  width: 100%;
   padding: 10px;
   border: 1px solid #ccc;
   border-radius: 4px;
   font-size: 16px;
+  appearance: none; 
+  -webkit-appearance: none; 
+  -moz-appearance: none; 
+}
+.dropdown-control {
+  position: relative;
+  z-index: 1; /* Ensure this is above other elements when dropdown is open */
+}
+
+.dropdown-open {
+  z-index: 999; /* Increase z-index when the dropdown is open */
 }
 .dropdown-container1{
   display: flex;
   justify-content: space-between;
     width: 60%;
+    position: relative;
+    align-items: center;
 }
 .browsee-dropdown {
   width: 25%;
   height: 60px;
+  appearance: none; 
+  -webkit-appearance: none; 
+  -moz-appearance: none; 
   padding: 10px;
   margin-bottom: 16px;
   border: 1px solid #ccc;
@@ -198,18 +221,37 @@ a:-webkit-any-link {
 
 
 .submitt-button {
-  padding: 8px 16px;
   background-color: #4fc2c9;
   color: #fff;
-  display: flex;
-  align-self: center;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 16px;
-  margin-top: -10px;
-  margin-bottom: 19px;
+  border: 1px solid gray;
+    cursor: pointer;
+    height: 41px;
+    font-size: 14px;
+    font-weight: 500;
+    font-family: 'Manrope';
+    /* margin-left: 30px; */
+    margin-bottom: 7px;
+    justify-content: space-around;
+    border-radius: 16pc;
+    opacity: 1;
+    width: 15%;
 }
+.clear-search-button {
+  border: 1px solid gray;
+    cursor: pointer;
+    height: 41px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #3F9BA1;
+    font-family: 'Manrope';
+    /* margin-left: 30px; */
+    margin-bottom: 7px;
+    justify-content: space-around;
+    border-radius: 16pc;
+    opacity: 1;
+    width: 15%;
+}
+
 .form-containerrr {
   position: absolute;
   top: 70px; 
@@ -233,13 +275,16 @@ a:-webkit-any-link {
   font-weight: bold;
 }
 
-.submit-button {
+.regulator-submit-button {
   display: block;
   width: 100%;
   padding: 10px;
   background: #3f9ba1;
   color: #fff;
   border: none;
+  font-family: 'Manrope';
+  font-size: 14px;
+  font-weight: 500;
   border-radius: 4px;
   cursor: pointer;
 }
@@ -577,8 +622,8 @@ a:-webkit-any-link {
 }
 .close-button {
   position: absolute !important;
-  top: 10px;
-  right: 10px;
+  top: 0px;
+  right: 0px;
 }
 
 .key{
@@ -1151,12 +1196,7 @@ a:-webkit-any-link {
   text-decoration: none;
   cursor: pointer;
 }
-.info-icon{
-  background-color: white;
-  border-radius: 100%;
-  cursor: pointer;
-  margin: 5px;
-}
+
 .metadatamodal {
   display: block;
   position: fixed;
@@ -1242,14 +1282,15 @@ a:-webkit-any-link {
 } 
 .chat-details{
   background-color: #fff;
-  height: 80vh;
+  height: 82vh;
   display: flex;
+  overflow: auto;
   flex-direction: column;
   margin: 10px;
 }
 .chat-messages {
   flex-grow: 1;
-  margin-top: 10px;
+  /* margin-top: -14px; */
   padding: 10px;
   overflow-y: hidden;
   display: flex;
@@ -1332,8 +1373,6 @@ a:-webkit-any-link {
   /* position: absolute; */
   width: 40px;
   height: 40px;
-  border-radius: 100%;
-  border: 1px solid black;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1382,8 +1421,6 @@ a:-webkit-any-link {
   margin-top: 5px;
 }
 .bot-icon {
-  width: 40px;
-  height: 40px;
   background: #3F9BA1;
   border-radius: 50%;
   display: flex;
@@ -1402,8 +1439,8 @@ a:-webkit-any-link {
 }
 
 .bot-icon img {
-  width: 44px;
-  height: 44px;
+  width: 35px;
+  height: 35px;
   background: transparent;
   object-fit: cover;
 }
@@ -1497,7 +1534,7 @@ a:-webkit-any-link {
   margin-left: 8px;
 } */
 .bot-response {
-  margin-top: 20px;
+  /* margin-top: 20px; */
   font-family: 'Manrope';
   color: #20324E;
   font-size: 14px;
@@ -1631,7 +1668,8 @@ a:-webkit-any-link {
   flex-direction: row;
   align-items: center; /* Aligns items vertically centered */
   box-sizing: border-box;
-  border: 1px solid #abb2ba;
+  border: none;
+  justify-content: space-between;
   position: relative; 
   font-size: 0.9em;
   cursor: pointer;
@@ -1639,12 +1677,15 @@ a:-webkit-any-link {
 }
 
 .icon {
-  margin-right: 8px; /* Adds some space between the icon and the text */
   width: 20px;
   height: 20px;
 }
 
-
+.info-icon{
+  Width:18.33px;
+  Height:18.33px;
+  color: #727784;
+}
 
 .box code {
   background-color: #f0f0f0;
@@ -1714,7 +1755,10 @@ a:-webkit-any-link {
   margin-left: -50px;
   margin-bottom: 10px;
 }
-
+.send-button-image{
+  width: 24px;
+  height: 24px;
+}
 .send-icon {
   width: 24px;
   height: 24px;
@@ -2063,6 +2107,7 @@ a:-webkit-any-link {
 .date-picker-container {
   display: flex;
   justify-content: space-between;
+  gap: 30px;
   width: 60%;
 }
 
@@ -2071,10 +2116,53 @@ a:-webkit-any-link {
   border: 1px solid #ccc;
   border-radius: 4px;
   font-size: 16px;
-  width: 22vw;
+  width: 24vw;
   height: 40px;
 }
+.date-picker-wrapper {
+  position: relative;
+  display: inline-block;
+  /* width: 100%; */
+}
 
+.date-picker {
+  /* width: 100%;
+  padding-right: 30px;  */
+}
+.browse_buttons{
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 60%;
+}
+.calendar-icon {
+  position: absolute;
+  right: 5%;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none; 
+}
+.arrow-icon{
+  position: absolute;
+  right: 4%;
+  transform: translateY(-50%);
+  pointer-events: none; 
+  height: auto;
+    width: auto;
+    max-height: 60%;
+    max-width: 20px;
+}
+.arrow-iconn{
+  position: absolute;
+  left: 21%;
+  top: 34%;
+}
+.content-dropdown{
+  display: flex;
+  width: 60%;
+  position: relative;
+  align-items: center;
+}
 .date-picker:focus {
   border-color: black;
   outline: none; /* Optional: to remove the default outline */
@@ -2601,9 +2689,15 @@ td {
 label {
   display: block;
   margin-bottom: 5px;
-  margin-top: 7px;
+  font-family: 'Manrope' !important;
+  /* margin-top: 7px; */
 }
-
+.css-yb0lig {
+  font-family: 'Manrope', sans-serif !important;
+}
+.select{
+  font-family: 'Manrope' !important;
+}
 textarea {
   width: calc(100% - 8px) !important; 
   padding: 8px !important;

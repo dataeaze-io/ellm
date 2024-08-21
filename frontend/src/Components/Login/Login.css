@@ -225,7 +225,7 @@ text-decoration: none;
   align-items: center; 
   justify-content: space-between; 
   width: 27vw;
-  gap: 50px;
+  /* gap: 50px; */
 }
 
 
@@ -269,6 +269,7 @@ text-decoration: none;
 
 .google-login-button {
   /* width: 120px; */
+  width: 12vw;
   height: 41px;
   background-color: #3F9BA1;
   border: none;
@@ -280,11 +281,11 @@ text-decoration: none;
   text-align: center;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
 }
 
 .google-login-button img {
-  margin-right: 20px;
+  margin-right: 22px;
   width: 25%;
   height: 100%;
   /* border-radius: 50%; */
@@ -325,6 +326,6 @@ text-decoration: none;
 
 .footer-image {
   margin-left: 8px;
-  width: 50px;
-  height: 25px;
+  width: 80px;
+  height: 30px;
 }

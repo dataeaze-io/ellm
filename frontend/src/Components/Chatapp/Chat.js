@@ -104,11 +104,11 @@ const ChatUI = () => {
   const [selectedPdfUrl, setSelectedPdfUrl] = useState('');
   const [showMore, setShowMore] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const rowsPerPage = 10;
-  const [currentData, setCurrentData] = useState([]);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [totalDataCount, setTotalDataCount] = useState(0);
   const [noDataMessage, setNoDataMessage] = useState('');
-  const startRowIndex = (currentPage - 1) * rowsPerPage;
-  const endRowIndex = startRowIndex + rowsPerPage;
+  // const startRowIndex = (currentPage - 1) * rowsPerPage;
+  // const endRowIndex = startRowIndex + rowsPerPage;
   const [modalOpen, setModalOpen] = useState(false);
   const [modalData, setModalData] = useState(null);
   const [isRecording, setIsRecording] = useState(false); 
@@ -128,13 +128,13 @@ const ChatUI = () => {
   const [topicsData, setTopicsData] = useState({});
   const [availableTopics, setAvailableTopics] = useState([]);
   const [selectedTopics, setSelectedTopics] = useState([]);
-
-  useEffect(() => {
-    const startRowIndex = (currentPage - 1) * rowsPerPage;
-    const endRowIndex = startRowIndex + rowsPerPage;
-    const slicedData = apiResponse.slice(startRowIndex, endRowIndex);
-    setCurrentData(slicedData);
-  }, [apiResponse, currentPage]);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  // useEffect(() => {
+  //   const startRowIndex = (currentPage - 1) * rowsPerPage;
+  //   const endRowIndex = startRowIndex + rowsPerPage;
+  //   const slicedData = apiResponse.slice(startRowIndex, endRowIndex);
+  //   setCurrentData(slicedData);
+  // }, [apiResponse, currentPage]);
 
   const openPdfInModal = (pdfUrl) => {
     setSelectedPdfUrl(pdfUrl);
@@ -167,6 +167,17 @@ const ChatUI = () => {
   const handleBrowseInputChange = event => {
     setBrowseInputText(event.target.value);
   };
+  const handleClearSearch = () => {
+    setSelectedTopic('');
+    setStartDate(null);
+    setEndDate(null);
+    setSelectedOption('Context');
+    setBrowseInputText('');
+  };
+  useEffect(() => {
+    setTotalDataCount(apiResponse.length);
+  }, [apiResponse]);
+
   const handleBrowseSubmit = async () => {
     const payload = {};
   
@@ -209,7 +220,7 @@ const ChatUI = () => {
   };
   
   const apiResponseColumns = [
-    
+
     {
       field: "serialNumber",
       headerName: "Sr. No.",
@@ -220,7 +231,7 @@ const ChatUI = () => {
     {
       field: "circularNumber",
       headerName: "Circular Number",
-      flex: 1,
+      flex: 2,
       renderCell: (params) => (
         <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           {params.value}
@@ -234,7 +245,7 @@ const ChatUI = () => {
       type: "date",
       valueGetter: (params) => {
         const dateStr = params.value;
-        const [day, month, year] = dateStr.split(".");
+        const [day, month, year] = dateStr.split("-");
         return new Date(year, month - 1, day);
       },
     },
@@ -250,18 +261,30 @@ const ChatUI = () => {
       ),
     },
     { field: "document_type", headerName: "Document Type", flex: 1 },
+    {
+      field: "regulator",
+      headerName: "Regulator",
+      flex: 1,
+      width: 90,
+      renderCell: (params) => (
+        <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {params.value}
+        </div>
+      ),
+    },
   ];
-
   const transformApiResponse = (apiResponse) => {
-    return apiResponse.map((item,index) => ({
+    return apiResponse.map((item, index) => ({
+      id: item.id,
       serialNumber: index + 1,
-      circularNumber: item.meta.circular_number,
+      circularNumber: item.meta.circular_number || item.meta.subject || "NA",
       date: item.meta.date,
       subject: item.meta.subject,
-      document_type: item.meta.rbi_document_type,
+      document_type: item.meta.regulator_document_type,
+      regulator: item.regulator
     }));
   };
-
+  const currentData = transformApiResponse(apiResponse);
   const generateDummyEmbeddings = (numPoints) => {
     const embeddings2D = Array.from({ length: numPoints }, () => [
       Math.random(),
@@ -329,11 +352,11 @@ const ChatUI = () => {
   const openCommandModal = (content, event) => {
     if (event && event.currentTarget) {
       const { top, left, height } = event.currentTarget.getBoundingClientRect();
-      const adjustedTop = 119; // Adding 5px to create some space below the box
+      const adjustedTop = 128; // Adding 5px to create some space below the box
       const boxIndex = parseInt(event.currentTarget.dataset.index, 10) || 0;
 
     // Calculate the left position based on the index
-    const adjustedLeft = 40 + 172 * boxIndex;
+    const adjustedLeft = 30 + 172 * boxIndex;
 
     console.log('Box Index:', boxIndex);
     console.log('Adjusted Left:', adjustedLeft);
@@ -352,7 +375,7 @@ const ChatUI = () => {
 
   const sendMessage = (userMessage, event) => {
     let content = '';
-    if (userMessage === '/question') {
+    if (userMessage === 'question') {
       content = (
         <div ref={modalRef}>
             {/* <a href="#!" onClick={closeCommandModal}>X</a> */}
@@ -364,7 +387,7 @@ const ChatUI = () => {
           </ul>
         </div>
       );
-    } else if (userMessage === '/references') {
+    } else if (userMessage === 'references') {
       content = (
         <div ref={modalRef}>
             {/* <a href="#!" onClick={closeCommandModal}>X</a> */}
@@ -376,7 +399,7 @@ const ChatUI = () => {
           </ul>
         </div>
       );
-    } else if (userMessage === '/changes') {
+    } else if (userMessage === 'changes') {
       content = (
         <div ref={modalRef}>
                {/* <a href="#!" onClick={closeCommandModal}>X</a> */}
@@ -388,7 +411,7 @@ const ChatUI = () => {
           </ul>
         </div>
       );
-    } else if (userMessage === '/action') {
+    } else if (userMessage === 'action') {
       content = (
         <div ref={modalRef}>
            {/* <a href="#!" onClick={closeCommandModal}>X</a> */}
@@ -400,7 +423,7 @@ const ChatUI = () => {
           </ul>
         </div>
       );
-    } else if (userMessage === '/compliance') {
+    } else if (userMessage === 'compliance') {
       content = (
         <div ref={modalRef}>
            {/* <a href="#!" onClick={closeCommandModal}>X</a> */}
@@ -413,7 +436,7 @@ const ChatUI = () => {
           </ul>
         </div>
       );
-    } else if (userMessage === '/circular') {
+    } else if (userMessage === 'circular') {
       content = (
         <div ref={modalRef}>
           {/* <a href="#!" onClick={closeCommandModal}>X</a> */}
@@ -454,50 +477,44 @@ const ChatUI = () => {
   const placeholderText = (
     <div className="containerr">
       <div className='row1'>
-        <button className="box" data-index="0" onClick={(event) => sendMessage('/question', event)}>
+        <button className="box" data-index="0" onMouseEnter={(event) => sendMessage('question', event)}
+         onMouseLeave={closeCommandModal}>
           <img src="/question-icon.png" alt="Question Icon" className="icon" />
           <h4>/question</h4>
+          <img src="/info.png" alt="Question Icon" className="info-icon" />
         </button>
-        <button className="box"data-index="1" onClick={(event) => sendMessage('/references', event)}>
+        <button className="box"data-index="1" onMouseEnter={(event) => sendMessage('references', event)}
+         onMouseLeave={closeCommandModal}>
           <img src="/references-icon.png" alt="References Icon" className="icon" />
           <h4>/references</h4>
+          <img src="/info.png" alt="Question Icon" className="info-icon" />
         </button>
-        <button className="box" data-index="2" onClick={(event) => sendMessage('/changes', event)}>
+        <button className="box" data-index="2" onMouseEnter={(event) => sendMessage('changes', event)}
+         onMouseLeave={closeCommandModal}>
           <img src="/changes-icon.png" alt="Changes Icon" className="icon" />
           <h4>/changes</h4>
+          <img src="/info.png" alt="Question Icon" className="info-icon" />
         </button>
-        <button className="box" data-index="3" onClick={(event) => sendMessage('/action', event)}>
+        <button className="box" data-index="3" onMouseEnter={(event) => sendMessage('action', event)}
+         onMouseLeave={closeCommandModal}>
           <img src="/action-icon.png" alt="Action Icon" className="icon" />
           <h4>/action</h4>
+          <img src="/info.png" alt="Question Icon" className="info-icon" />
         </button>
-        <button className="box" data-index="4" onClick={(event) => sendMessage('/compliance', event)}>
+        <button className="box" data-index="4" onMouseEnter={(event) => sendMessage('compliance', event)}
+         onMouseLeave={closeCommandModal}>
           <img src="/compliance-icon.png" alt="Compliance Icon" className="icon" />
           <h4>/compliance</h4>
+          <img src="/info.png" alt="Question Icon" className="info-icon" />
         </button>
-        <button className="box" data-index="5" onClick={(event) => sendMessage('/circular', event)}>
+        <button className="box" data-index="5" onMouseEnter={(event) => sendMessage('circular', event)}
+         onMouseLeave={closeCommandModal}>
           <img src="/circular-icon.png" alt="Circular Icon" className="icon" />
           <h4>/circular</h4>
+          <img src="/info.png" alt="Question Icon" className="info-icon" />
         </button>
       </div>
-      {isCommandModalOpen && (
-                      <div
-                        className="Commandmodal"
-                        style={{
-                          position: 'absolute',
-                          top: CommandmodalPosition.top,
-                          left: CommandmodalPosition.left,
-                          backgroundColor: '#fff',
-                          border: '1px solid #ccc',
-                          padding: '10px',
-                          zIndex: 1000,
-                          width: '300px',
-                          boxShadow: '0px 4px 8px rgba(0, 0, 0, 0.1)',
-                          borderRadius: '4px',
-                        }}
-                      >
-                        {CommandmodalContent}
-                      </div>
-                    )}
+
     </div>
   );
   
@@ -2372,51 +2389,61 @@ const handleSubmit = async () => {
           console.error('There was an error logging out', error);
         }
         break;
-      case 'Generate Token':
-        console.log('Generate Token clicked');
-        fetch('/generate_token', {
-          method: 'POST',
-          credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({})
-        })
+        case 'Generate Token':
+          console.log('Generate Token clicked');
+          fetch('/generate_token', {
+              method: 'POST',
+              credentials: 'include',
+              headers: {
+                  'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({})
+          })
           .then(response => response.json())
           .then(data => {
-            const token = data.token;
-            const htmlContent = `
-              <!DOCTYPE html>
-              <html lang="en">
-              <head>
-                <meta charset="UTF-8">
-                <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                <title>Token</title>
-                <style>
-                  body {
-                    font-family: Arial, sans-serif;
-                    margin: 0;
-                    padding: 20px;
-                    background-color: #f8f9fa;
-                  }
-                  h1 {
-                    margin-top: 0;
-                  }
-                </style>
-              </head>
-              <body>
-                <h1>Token</h1>
-                <p>${token}</p>
-                <p>Please copy this token as it won't be visible afterwards.</p>
-              </body>
-              </html>
-            `;
-            openPdfInMinimizedWindow3(htmlContent);
+              const token = data.token;
+              let htmlContent = `
+                  <!DOCTYPE html>
+                  <html lang="en">
+                  <head>
+                      <meta charset="UTF-8">
+                      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                      <title>Token</title>
+                      <style>
+                          body {
+                              font-family: 'Manrope';
+                              margin: 0;
+                              padding: 20px;
+                              background-color: #f8f9fa;
+                          }
+                          h1 {
+                              margin-top: 0;
+                          }
+                      </style>
+                  </head>
+                  <body>
+                      <h1>Token</h1>
+                      <p>${token}</p>
+              `;
+      
+              // Check if the token is a success message or an error
+              if (token !== "Unable to generate token. Please try again.") {
+                  htmlContent += `
+                      <p>Please copy this token as it won't be visible afterwards.</p>
+                  `;
+              }
+      
+              htmlContent += `
+                  </body>
+                  </html>
+              `;
+      
+              openPdfInMinimizedWindow3(htmlContent);
           })
           .catch(error => {
-            console.error('Failed to generate token:', error);
+              console.error('Failed to generate token:', error);
           });
-        break;
+          break;
       
       case 'Prompt':
         console.log('Prompt mode clicked');
@@ -2578,7 +2605,7 @@ const handleSubmit = async () => {
         {firstRowItems}
         {keys.length > 4 && (
           <button key="toggle-link" className="toggle-link" onClick={() => setShowMore(!showMore)}>
-            {showMore ? 'Less' : 'More'}
+            {showMore ? 'Less...' : 'More...'}
           </button>
         )}
       </div>
@@ -2785,32 +2812,31 @@ const handleSubmit = async () => {
                             </button>
 
                             {/* Regulator form */}
-                            {showRegulatorForm && (
+                            {/* {showRegulatorForm && (
                               <div className="form-containerrr">
                                 <IconButton className="close-button" onClick={handleCloseForm}>
                                   <CloseIcon />
                                 </IconButton>
                                 <div className="form-group">
-                                  <span className="key">Regulator:</span>
-                                  <FormControl variant="outlined" size="small" style={{ minWidth: 160, border: 'none' }}>
+                                  <FormControl variant="outlined" size="small" style={{ minWidth: 160, marginTop:10, border: 'none' }}>
                                     <InputLabel>Regulator</InputLabel>
                                     <Select
                                       multiple
                                       value={selectedRegulator}
                                       onChange={handleRegulatorChange}
-                                      input={<OutlinedInput label="Regulator" style={{ border: 'none' }} />}
+                                      input={<OutlinedInput label="Regulator" style={{ border: 'none',fontFamily: 'Manrope, sans-serif !impotant' }} />}
                                       renderValue={(selected) => selected.join(', ')}
                                     >
                                       {regulators.map((regulator) => (
-                                        <MenuItem key={regulator} value={regulator}>
+                                        <MenuItem key={regulator} value={regulator}style={{ fontFamily: 'Manrope, sans-serif !important' }}>
                                           <Checkbox checked={selectedRegulator.indexOf(regulator) > -1} />
-                                          <ListItemText primary={regulator} />
+                                          <ListItemText primary={regulator} style={{ fontFamily: 'Manrope, sans-serif !important' }}/>
                                         </MenuItem>
                                       ))}
                                     </Select>
                                   </FormControl>
                                 </div>
-                                <button className="submit-button" variant="contained" color="primary" onClick={handleSubmit}>
+                                <button className="regulator-submit-button" variant="contained" color="primary" onClick={handleSubmit}>
                                   Submit
                                 </button>
                                 {isFormLoading && (
@@ -2819,7 +2845,64 @@ const handleSubmit = async () => {
                                   </div>
                                 )}
                               </div>
-                            )}
+                            )} */}
+                                                          {showRegulatorForm && (
+                                <div className="form-containerrr">
+                                  <IconButton className="close-button" onClick={handleCloseForm}>
+                                    <CloseIcon />
+                                  </IconButton>
+                                  <div className="form-group">
+                                    <FormControl 
+                                      variant="outlined" 
+                                      size="small" 
+                                      className={`dropdown-control ${isDropdownOpen ? 'dropdown-open' : ''}`} 
+                                      style={{ minWidth: 160, marginTop: 10 }}
+                                    >
+                                      <InputLabel>Regulator</InputLabel>
+                                      <Select
+                                        multiple
+                                        value={selectedRegulator}
+                                        onChange={(e) => {
+                                          handleRegulatorChange(e);
+                                          setIsDropdownOpen(e.target.open);  // Update the dropdown open state
+                                        }}
+                                        onClose={() => setIsDropdownOpen(false)}  // Reset when dropdown is closed
+                                        onOpen={() => setIsDropdownOpen(true)}  // Set when dropdown is open
+                                        input={
+                                          <OutlinedInput 
+                                            label="Regulator" 
+                                            style={{ fontFamily: 'Manrope, sans-serif !important' }} 
+                                          />
+                                        }
+                                        renderValue={(selected) => selected.join(', ')}
+                                      >
+                                        {regulators.map((regulator) => (
+                                          <MenuItem 
+                                            key={regulator} 
+                                            value={regulator} 
+                                            style={{ fontFamily: 'Manrope, sans-serif !important' }}
+                                          >
+                                            <Checkbox checked={selectedRegulator.indexOf(regulator) > -1} />
+                                            <ListItemText 
+                                              primary={regulator} 
+                                              style={{ fontFamily: 'Manrope, sans-serif !important' }}
+                                            />
+                                          </MenuItem>
+                                        ))}
+                                      </Select>
+                                    </FormControl>
+                                  </div>
+                                  <button className="regulator-submit-button" variant="contained" color="primary" onClick={handleSubmit}>
+                                    Submit
+                                  </button>
+                                  {isFormLoading && (
+                                    <div className="form-loader-container">
+                                      <div className="formloader"></div>
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+
                           </div>
               <div className='chat-details'>
               <div className={`chat-placeholder ${chatPlaceholder ? 'visible' : ''}`}>
@@ -2857,7 +2940,7 @@ const handleSubmit = async () => {
                             <div className={`message-content ${message.isUser ? 'user-content' : 'bot-content'}`}>
                               {message.isUser ? (
                                 <div className="user-icon">
-                                  <img src="/user-3-black.png" alt="User" />
+                                  <img src="/account_circle.png" alt="User" />
                                 </div>
                               ) : (
                                 <div className="bot-icon">
@@ -2895,7 +2978,7 @@ const handleSubmit = async () => {
                     <div className={`message-content ${message.isUser ? 'user-content' : 'bot-content'}`}>
                       {message.isUser ? (
                         <div className="user-icon">
-                          <img src="/user-3-black.png" alt="User" />
+                          <img src="/account_circle.png" alt="User" />
                         </div>
                       ) : (
                         <div className="bot-icon">
@@ -2987,7 +3070,7 @@ const handleSubmit = async () => {
                 </div>
                 <button id="autoclick" onClick={() => handleSendMessage()}  className="send-button">
                   <div className="send-button-image">
-                    <img src={process.env.PUBLIC_URL + '/paper-plane.png'} alt="User Profile" />
+                    <img src={process.env.PUBLIC_URL + '/send_icon.png'} alt="User Profile" />
                   </div>
                 </button>
                 </div>
@@ -3006,13 +3089,17 @@ const handleSubmit = async () => {
               {/* <hr className="browse-divider" /> */}
               <div className="browse-mode-content">
                 <div className="dropdown-container">
+                  <div className='content-dropdown'>
                   <select className="browse-dropdown" onChange={handleFirstDropdownChange} value={selectedTopic}>
                     <option value="">Select Topic</option>
                     <option value="master_circular">Tax</option>
                     <option value="circulars">Banking</option>
                     <option value="master_direction"> Payment</option>
                   </select>
+                  <img src="/arrow-icon.png" alt="arrow Icon" className="arrow-icon" />
+                  </div>
                   <div className="date-picker-container">
+                  <div className="date-picker-wrapper">
                     <DatePicker
                       selected={startDate}
                       onChange={handleStartDateChange}
@@ -3023,6 +3110,9 @@ const handleSubmit = async () => {
                       placeholderText="Start Date"
                       className="date-picker"
                     />
+                    <img src="/calendar-icon.png" alt="Calendar Icon" className="calendar-icon" />
+                  </div>
+                  <div className="date-picker-wrapper">
                     <DatePicker
                       selected={endDate}
                       onChange={handleEndDateChange}
@@ -3034,6 +3124,8 @@ const handleSubmit = async () => {
                       placeholderText="End Date"
                       className="date-picker"
                     />
+                    <img src="/calendar-icon.png" alt="Calendar Icon" className="calendar-icon" />
+                  </div>
                   </div>
                 <div className="dropdown-container1">
                 <select className="browsee-dropdown" onChange={handleSecondDropdownChange} value={selectedOption}>
@@ -3041,6 +3133,7 @@ const handleSubmit = async () => {
                 <option value="Title">Title</option>
                 <option value="Circular Number">Circular Number</option>
               </select>
+              <img src="/arrow-icon.png" alt="arrow Icon" className="arrow-iconn" />
                   <input
                     type="text"
                     placeholder="Enter your input"
@@ -3049,9 +3142,14 @@ const handleSubmit = async () => {
                     onChange={handleBrowseInputChange}
                   />
                 </div>
+                <div className='browse_buttons'>
+                <button onClick={handleClearSearch} className="clear-search-button">
+                  Clear Search
+                </button>
                 <button onClick={handleBrowseSubmit} className="submitt-button">
                   Submit
                 </button>
+                </div>
                 </div>
                 
                 {/* <button onClick={() => setViewMode("graph")} className="graph-button">
@@ -3067,9 +3165,9 @@ const handleSubmit = async () => {
       )}
                 {viewMode === "list" && apiResponse.length > 0 && (
                   <div className="table-container1">
-                    <div style={{ height: 385, width: "1086px" }}>
+                    <div style={{ height: 485, width: "1086px" }}>
                       <DataGrid
-                        rows={transformApiResponse(currentData)}
+                        rows={currentData}
                         columns={apiResponseColumns.map((column) => {
                           if (column.field === 'circularNumber'){
                             return{
@@ -3088,7 +3186,10 @@ const handleSubmit = async () => {
                         pageSize={rowsPerPage}
                         pagination={true}
                         rowsPerPageOptions={[10,20, 50, 100]}
+                        rowCount={totalDataCount}
                         getRowId={(row) => row.serialNumber}
+                        onPageChange={(params) => setCurrentPage(params.page)}
+                        onPageSizeChange={(params) => setRowsPerPage(params.pageSize)}
                         // onRowClick={(params) => { }}
                         components={{
                           Toolbar: () => (
@@ -3101,11 +3202,11 @@ const handleSubmit = async () => {
                     </div>
                   </div>
                 )}
-                 {viewMode === "list" && apiResponse.length > 0 && (
+                 {/* {viewMode === "list" && apiResponse.length > 0 && (
         <button onClick={() => setViewMode("graph")} className="graph-button">
           Show Similarity Graph
         </button>
-      )}
+      )} */}
                 {viewMode === "graph" && apiResponse.length > 0 && (
         <div>
           <div className="toggle-button-container">
