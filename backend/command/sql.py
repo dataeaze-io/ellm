@@ -1,7 +1,7 @@
 import contextlib
 from typing import Mapping, Sequence
 from flask import jsonify, request
-from sqlalchemy import create_engine, inspect, text  # Add inspect import
+from sqlalchemy import text
 import pandas as pd
 import asyncio
 

@@ -1,5 +1,4 @@
 import re
-import asyncio
 from pprint import pprint
 import sqlparse
 from typing import List, Sequence

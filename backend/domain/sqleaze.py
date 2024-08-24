@@ -1,7 +1,6 @@
 import contextlib
 import datetime
 import logging
-import sys
 import jwt
 from pathlib import Path
 from backend.authentication.core.handler import authentication_handler
@@ -17,7 +16,7 @@ from backend.non_functional_block.user_management.user_management import (
     DZUserManagement,
 )
 from dynaconf import Dynaconf
-from flask import Flask, jsonify, request, send_file, session
+from flask import Flask, jsonify,  send_file, session
 from flask_session import Session
 from werkzeug.middleware.proxy_fix import ProxyFix
 
