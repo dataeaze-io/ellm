@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from typing import Dict, NoReturn, Optional
-
+from sqlalchemy import inspect
 from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text
 
 
@@ -174,3 +174,16 @@ class CompliDataBase(DzTextDB):
         res = self.execute_query(query=query)
         # print(res, "SQL query", flush=True)
         return res[0]
+
+    def get_inspector(self):
+        """Return an inspector object for the database."""
+        return inspect(self.engine)
+
+
+    def get_schema(self, inspector):
+        """Extract schema with data types from the database."""
+        schema = {}
+        for table_name in inspector.get_table_names():
+            columns = inspector.get_columns(table_name)
+            schema[table_name] = [(column["name"], str(column["type"])) for column in columns]
+        return schema

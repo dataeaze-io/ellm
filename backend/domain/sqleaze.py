@@ -2,14 +2,12 @@ import contextlib
 import datetime
 import logging
 import sys
-
 import jwt
 from pathlib import Path
-
 from backend.authentication.core.handler import authentication_handler
 from backend.core.application import DZApplication
 # from backend.core.validator import validation
-from backend.functional_blocks.sqleaze_chatbot import DZSQLEazeChatBot 
+from backend.functional_blocks.sqleaze_chatbot import DZSQLEazeChatBot
 from backend.non_functional_block.audit.llm_audit_manager import DZLLMAuditManager
 from backend.non_functional_block.metering.llm_metering import DZLLMMeteringManager
 from backend.non_functional_block.usage_limit_controller.usage_limit_controller import (
@@ -58,7 +56,7 @@ class DZSQLEaze(DZApplication):
                               static_folder=static_folder,
                               static_url_path=static_url_path,
                               **kwargs)
-        
+
         self.app = Flask(import_name,
                          static_folder = static_folder,
                          static_url_path=static_url_path)
@@ -67,39 +65,40 @@ class DZSQLEaze(DZApplication):
         except Exception as e:
             logging.error("Error loading configuration: %s", e)
             raise
-        
+
         # validation_status = validation(config=self.cfg)
         # if not validation_status:
-            
+
         #     logging.info("%s Configuration validation failed. Exiting...",
         #                  self.cfg["PLATFORM"])
         #     logging.info(f"validation:{validation_status}")
         #     self.register_validation()
-            
+
         #     sys.exit()
-            
+
         self.import_name = import_name
         self.config_file = config_file
         self.secret_config_file = secret_config_file
-        print(self.secret_config_file)
         meter = DZLLMMeteringManager(cfg=self.cfg,
                                      app = self.app,
                                      session=session)
-        
+
         self.audit = DZLLMAuditManager(cfg=self.cfg)
-        
-        # self.user_management = DZUserManagement(cfg=self.cfg,
-        #                                          app=self.app,
-        #                                          session=session)
-        # self.authorize = authentication_handler(cfg=self.cfg,
-        #                                          app=self.app, audit = self.audit,
-        #                                          user_management=self.user_management,
-        #                                          session=session)
+
+        self.user_management = DZUserManagement(cfg=self.cfg,
+                                                 app=self.app,
+                                                 session=session)
+
+        self.authorize = authentication_handler(cfg=self.cfg,
+                                                 app=self.app, audit = self.audit,
+                                                 user_management=self.user_management,
+                                                 session=session)
         self.chat_bot = DZSQLEazeChatBot(config=self.cfg,
                                             session=session,
                                             app=self.app,
-                                            meter=meter)
-                                            # auth_handler = self.authorize)
+                                            meter=meter,
+                                            auth_handler = self.authorize)
+
         self.usage_limit_control = (DZUsageLimitController
                                     (session=session,
                                      app=self.app,
@@ -185,9 +184,10 @@ class DZSQLEaze(DZApplication):
         return send_file("frontend/build/index.html")
 
 
-    
+
 
     def run_app(self: "DZSQLEaze") -> None:
+        print("we are in run app")
         """Run the application.
 
         This method executes the main functionality of the application.
@@ -250,14 +250,14 @@ class DZSQLEaze(DZApplication):
     #     token = jwt.encode(payload, secret_key, algorithm="HS256")
 
     #     return jsonify({"token": token})
-    
+
     def generate_token(self):
         # session = request.json  # Example session data
         with contextlib.suppress(Exception):
             try:
                 email = session["profile"].get("email")
             except KeyError:
-                return jsonify({"token": "Unable to generate token. Please try again."})           
+                return jsonify({"token": "Unable to generate token. Please try again."})
             # email = session["profile"].get("email")
 
         payload = {
@@ -270,4 +270,5 @@ class DZSQLEaze(DZApplication):
 
         return jsonify({"token": token})
     def get_application(self):
+        print("we are in get ")
         return self.app

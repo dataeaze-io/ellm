@@ -274,10 +274,12 @@ class DZCompliEazeChatBot(DzChatBot):
 
         """
         self.app.route("/get_response", methods=["GET", "POST"])(
-            self.auth_handler.login_required(self.get_response)
+            # self.auth_handler.login_required(self.get_response)
+            self.get_response
         )
         self.app.route("/pdf/<int:id>", methods=["GET"])(
-            self.auth_handler.login_required(self.get_pdf)
+            # self.auth_handler.login_required(self.get_pdf)
+            self.get_pdf
         )
 
     def get_response(self: "DZCompliEazeChatBot") -> jsonify:

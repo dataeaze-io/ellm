@@ -24,8 +24,8 @@ class DZSQLEazeChatBot(DzChatBot):
         config: Dynaconf,
         session: session,
         app: Flask,
-        meter: object
-        # auth_handler: object,
+        meter: object,
+        auth_handler: object,
     ) -> None:
         """Initialize the DZChatBot.
 
@@ -45,7 +45,7 @@ class DZSQLEazeChatBot(DzChatBot):
         self.session = session
         self.cfg = config
         self.meter = meter
-        # self.auth_handler = auth_handler
+        self.auth_handler = auth_handler
         self.chat_history = DZChatHistory(cfg=self.cfg, app=app, session=self.session)
         
 
@@ -71,7 +71,7 @@ class DZSQLEazeChatBot(DzChatBot):
         self.register_routes()
 
         self.register_commands(
-            # auth_handler=self.auth_handler,
+            auth_handler=self.auth_handler,
             # generator=self.generator,
             # graph_db=self.graph_db,
             session=self.session,
@@ -95,12 +95,20 @@ class DZSQLEazeChatBot(DzChatBot):
         -------
             None
         """
+        # self.commands = {
+        #     "chat": command_handler("chat"),
+        #     "help": command_handler("help"),
+        #     "info": command_handler("info"),
+        #     "sql": command_handler("sql"),
+        # }
+
+
         self.commands = {
-            "chat": command_handler("chat"),
-            "help": command_handler("help"),
-            "info": command_handler("info"),
-            "sql": command_handler("sql"),
-        }
+        "chat": command_handler("chat", rule="/chat", methods=["GET", "POST"], **kwargs),
+        "help": command_handler("help", rule="/help", methods=["GET", "POST"], **kwargs),
+        "info": command_handler("info", rule="/info", methods=["GET", "POST"], **kwargs),
+        "sql": command_handler("sql", rule="/sql", methods=["GET", "POST"], **kwargs),
+    }
 
     def register_command_routes(self: "DZSQLEazeChatBot") -> None:
         """Register routes for commands in the chatbot application.
@@ -157,8 +165,13 @@ class DZSQLEazeChatBot(DzChatBot):
             None
 
         """
+        # self.app.route("/get_response", methods=["GET", "POST"])(
+        #     self.get_response
+        # )
+
         self.app.route("/get_response", methods=["GET", "POST"])(
-            self.get_response
+            self.auth_handler.login_required(self.get_response)
+            # self.get_response
         )
         # self.app.route("/pdf/<int:id>", methods=["GET"])(
         #     self.auth_handler.login_required(self.get_pdf)
@@ -182,47 +195,59 @@ class DZSQLEazeChatBot(DzChatBot):
         except Exception as e:
             return f"error getting user input: {str(e)}"
 
-        if user_input[0] == "/":
-            user_input = user_input[1:].strip().split(" ")
-            valid_commands = {
-                "chat",
-                "help",
-                "info",
-                "sql",
-            }
-            if user_input[0].lower() not in valid_commands:
-                response = jsonify(
-                    {
-                        "content_type": "DzTextUiComponent",
-                        "content": {
-                            "asstresponse": f"The {user_input[0]} command is invalid. Please enter a valid command from the provided list: [ /chat, /help, /info ].",
-                        },
-                    }
-                )
-                return response
-            command = self.commands.get(user_input[0].lower())
-            response = command.run(
-                user_input=user_input,
-                session=self.session,
-                cfg=self.cfg,
-            )
-        # else:
-        #     db = SQLDatabase.from_uri("sqlite:////home/ubuntu/Downloads/SampleSalesDB.db")
-
-        #     # Create an AI agent
-        #     llm = ChatOpenAI(model="gpt-3.5-turbo", temperature=0)
-
-        #     # Create agent executor
-        #     agent_executor = create_sql_agent(llm, db=db, agent_type="openai-tools", verbose=True)
-
-        #     # Invoke the agent with the provided question
-        #     agent_response = agent_executor.invoke(user_input)
-        #     response = jsonify(
-        #         {
-        #             "content_type": "DzTableUiComponent",
-        #             "content": {
-        #                 "asstresponse": agent_response
-        #             },
-        #         }
+        # if user_input[0] == "/":
+        #     user_input = user_input[1:].strip().split(" ")
+        #     valid_commands = {
+        #         "chat",
+        #         "help",
+        #         "info",
+        #         "sql",
+        #     }
+        #     if user_input[0].lower() not in valid_commands:
+        #         response = jsonify(
+        #             {
+        #                 "content_type": "DzTextUiComponent",
+        #                 "content": {
+        #                     "asstresponse": f"The {user_input[0]} command is invalid. Please enter a valid command from the provided list: [ /chat, /help, /info ].",
+        #                 },
+        #             }
+        #         )
+        #         return response
+        #     command = self.commands.get(user_input[0].lower())
+        #     response = command.run(
+        #         user_input=user_input,
+        #         session=self.session,
+        #         cfg=self.cfg,
         #     )
+        #
+        # return response
+
+            # Set default command to /sql if no command is specified
+        if not user_input.startswith("/"):
+            user_input = f"/sql {user_input}"
+
+        user_input = user_input[1:].strip().split(" ")
+        valid_commands = {
+            "chat",
+            "help",
+            "info",
+            "sql",
+        }
+        if user_input[0].lower() not in valid_commands:
+            response = jsonify(
+                {
+                    "content_type": "DzTextUiComponent",
+                    "content": {
+                        "asstresponse": f"The {user_input[0]} command is invalid. Please enter a valid command from the provided list: [ /chat, /help, /info, /sql ].",
+                    },
+                }
+            )
+            return response
+        command = self.commands.get(user_input[0].lower())
+        response = command.run(
+            user_input=user_input,
+            session=self.session,
+            cfg=self.cfg,
+        )
+
         return response

@@ -75,7 +75,8 @@ class DzGoogleAuth(DZAbstractAuthentication):
             google = self.google_oauth.create_client("google")
             state = secrets.token_urlsafe(32)
             self.session["oauth_state"] = state
-            redirect_uri = url_for("authorize", _external=True, _scheme="https")
+            # redirect_uri = url_for("authorize", _external=True, _scheme="https")
+            redirect_uri = url_for("authorize", _external=True)
             return google.authorize_redirect(redirect_uri, state=state)
         except KeyError as e:
             return f"Error in login: {e}"
