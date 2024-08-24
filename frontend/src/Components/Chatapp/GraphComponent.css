@@ -1,0 +1,77 @@
+/* Add your custom styling here */
+.container {
+  margin-top: 20px ;
+  height: auto !important;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+}
+
+.table th,
+.table td {
+  border: 1px solid #ddd;
+  padding: 8px;
+  text-align: left;
+}
+
+.table th {
+  background-color: #f2f2f2;
+}
+
+.form-label {
+  margin-bottom: 5px;
+}
+
+.form-select {
+  width: 100%;
+  padding: 8px;
+  margin-bottom: 10px;
+}
+.css-1rtnrqa {
+  justify-content: left !important;
+  padding: 14px !important;
+}
+.css-aop0yh .MuiDataGrid-columnHeader:focus,
+.css-aop0yh .MuiDataGrid-cell:focus {
+  outline: 0 !important;
+}
+.tableDatagrid .MuiDataGrid-root {
+  transition: none;
+}
+.css-aop0yh {
+  font-family: Red Hat Display, sans-serif !important;
+}
+.css-opb0c2 {
+  overflow: scroll !important;
+}
+/* Add more styling as needed */
+
+
+.graph-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px; /* Reduced margin */
+}
+
+.form-select {
+  margin-right: 200px; /* Reduced margin */
+  padding: 2px 5px; /* Reduced padding */
+  font-size: 14px;
+}
+
+#export-container {
+  padding: 20px;
+}
+
+#graph-container {
+  margin-top: 20px;
+}
+
+.tableDatagrid {
+  width: 100%;
+}
+/* Add more styling as needed */
