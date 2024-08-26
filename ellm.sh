@@ -7,7 +7,7 @@ PDF_SERVER_PORT=8000
 echo $1
 echo $0
 
-BACKEND_PATH="/home/user/complieaze_abc/ellm"
+BACKEND_PATH="$(dirname "$(realpath $0)")"
 echo $BACKEND_PATH
 NUM_WORKERS=4
 MENV_NAME="bot1"

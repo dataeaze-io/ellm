@@ -78,22 +78,7 @@ class Circular(DZCommand):
                 metadatas =  self.text_db.execute_query(f"""SELECT d.meta,d.regulator FROM docmeta d WHERE d.meta->>'norm_subject' = '{context_document}';""")
             pdf_id = metadatas[0]["meta"]["id"]
             self.build_vector_DB(circular_id=pdf_id, text_db=self.text_db)
-            # pdf_paths = [os.path.join(pdf_folder_path, str(metadatas[0]['meta']['id']) + ".pdf")]
-            # self.build_vector_DB(pdf_path=pdf_paths[0])
-            # save_paths = [os.path.join("/tmp", str(uuid.uuid4()) + ".pdf")]
-            # print(len(save_paths))
-            # for ind in range(len(pdf_paths)):
-            #     doc = fitz.open(pdf_paths[ind])
-            #     doc.save(save_paths[ind], garbage=4, deflate=True, clean=True)
-            # file_names = [os.path.basename(i) for i in save_paths]
-            # show_path = [
-            #     f"https://complieaze.ai:8000/tmp/{i}"
-            #     for i in file_names
-            # ]
-            # print('pdf_paths!!!!!!!',pdf_paths, flush=True)
-            # print(show_path, flush=True)
-            pdf_path = f"https://{domain}/pdf/{pdf_id!s}"
-            # pdf_path = f"http://localhost:5000/pdf/{pdf_id!s}"
+            pdf_path = f"{domain}/pdf/{pdf_id!s}"
             circular_number = metadatas[0]["meta"]["table_circular_number"]
             subject = metadatas[0]["meta"]["subject"]
             date = metadatas[0]["meta"]["date"]
@@ -116,16 +101,12 @@ class Circular(DZCommand):
             action_response = self.action.run(context_document, context_date,**kwargs)
             references_response = self.references.run(context_document, context_date, **kwargs)
             changes_response = self.changes.run(context_document, context_date, **kwargs)
-            # print(dir(action_response), flush=True)
-            # print(action_response.data, flush = True)
-            # print(action_response.get_data(), flush=True)
             action_response_str = action_response.data.decode("utf-8")
             references_response_str = references_response.data.decode("utf-8")
             changes_response_str = changes_response.data.decode("utf-8")
             action_response_json = json.loads(action_response_str)
             references_response_json = json.loads(references_response_str)
             changes_response_json = json.loads(changes_response_str)
-            # print("changes response", changes_response_json, flush=True)
             circular_response = {
                 "content":{
                 "circular_metadata":metadta_dic,
@@ -156,55 +137,21 @@ class Circular(DZCommand):
                     )
 
     def build_vector_DB(self: "Circular", circular_id, text_db) -> None:
-        # chunk_query = f"""SELECT t.id, t.text FROM doctext t
-        #                 JOIN docmeta m
-        #                 ON t.id = m.id
-        #                 WHERE t.id LIKE '{circular_id}-%' AND m.meta ->> 'doc_type' = 'chunk'
-        #                 """
-        # chunks = self.text_db.execute_query(chunk_query)
-        # self.session['circulardb'] = vectordb
-        # texts = [i["text"] for i in chunks][0:len(chunks)]
-        # vecs = [self.embedding_model.get_embeddings(query=i) for i in texts]
-        # array_shape = (len(texts), 1536)
-        # my_array = np.zeros(array_shape)
-        # for i in range(len(my_array)):
-        #     my_array[i] = np.array(vecs[i])
         self.session["mode"] = "circularqa"
-        if self.vector_db is None:
-            print("Error: vector_db is not initialized", flush=True)
-            return
-        #print("circular_id",str(circular_id),flush=True)
-        
+        print("circular_id",str(circular_id),flush=True)
+        regulator_name = self.text_db.execute_query(f"""select regulator from docmeta where id = '{circular_id}'""")[0]['regulator']
         results = self.text_db.execute_query(f"""SELECT id FROM doctext WHERE id LIKE '{str(circular_id)}-%-%';""")
         doc_ids = [i['id'] for i in results]
-        #print(doc_ids,flush=True)
+        print(doc_ids,flush=True)
         try:
-            subset_embeddings,subset_text,subset_metadata  = self.vector_db.get_sub_dataset(doc_ids= doc_ids)
-            #print(len(subset_embeddings), subset_embeddings[0],flush=True)
-            #print(len(subset_text), subset_text[0],flush=True)
-            #print(len(subset_metadata), subset_metadata[0],flush=True)
+            subset_embeddings,subset_text,subset_metadata  = self.vector_db.get_sub_dataset(doc_ids= doc_ids,regulator_name=regulator_name)
             self.session["metadatas_subset"] = subset_metadata
             self.session["texts_subset"] = subset_text
+            print("text subset in session...",self.session["texts_subset"],flush=True)
             self.session["text_embeddings_subset"] = subset_embeddings
             
         except Exception as e:
             print(e, flush=True)
-        # metadata = self.dataset["id"]
-
-        # texts = self.dataset["text"]
-        # embeddings = self.dataset["embedding"]
-        # indices = list(map(lambda x: x[0], filter(lambda x: x[1].startswith(str(circular_id)), enumerate(metadata))))
-        # print("indices",indices,flush=True)
-        # text_embeddings_subset = np.array([embeddings[i] for i in indices])
-
-        # texts_subset = [texts[i] for i in indices]
-        # metadatas_subset = [metadata[i] for i in indices]
-        # metadatas_subset = [{"id": i} for i in metadatas_subset]
-        # self.session["metadatas_subset"] = metadatas_subset
-        # self.session["texts_subset"] = texts_subset
-        # self.session["text_embeddings_subset"] = text_embeddings_subset
-        # self.session["chunks"] = chunks
-        # self.session["matrix"] =  my_array
 
 
 
@@ -230,8 +177,6 @@ class Circular(DZCommand):
         self.changes = kwargs["changes"]
         self.references = kwargs["references"]
         self.app = kwargs["app"]
-        # self.dataset = load_from_disk(self.cfg["DATA"]["DATASET_PATH"])
-        # self.dataset.set_format("numpy", columns=["embedding"])
         self.vector_db = kwargs.get("vector_db", None)
 
 
