@@ -27,7 +27,7 @@ from backend.non_functional_block.browse.browse_wrapper import (
 
 from dynaconf import Dynaconf
 from flask import Flask, jsonify, request, send_file, session
-from flask_session import Session
+from flask_session import Session 
 from werkzeug.middleware.proxy_fix import ProxyFix
 from backend.core.contactus import ContactUs
 
@@ -153,7 +153,7 @@ class DzComplieaze(DZApplication):
 
     def register_routes(self: "DzComplieaze") -> None:
         """Register routes for handling API endpoints."""
-        # self.app.route("/chat")(self.authorize.login_required(self.chat_display))
+        # self.app.route("/chat")(self.authorize_microsoft.login_required(self.chat_display))
         self.app.route("/")(self.index)
         self.app.route("/chat")(self.chat_display)
         self.app.route("/update-session", methods=["POST"])(self.update_session)
@@ -212,6 +212,10 @@ class DzComplieaze(DZApplication):
         data = request.json
         session["context_document"] = data.get("circularName")
         session["context_date"] = data.get("circularDate")
+        print("*" * 100, flush = True)
+        print(f"CircularName: {session['context_document']}", flush = True)
+        print(f"ContextDate: {session['context_date']}", flush = True)
+        print("*" * 100, flush = True)
         return jsonify(message="Session variable set")
 
     def run_app(self: "DzComplieaze") -> None:

@@ -259,13 +259,15 @@ class ListCircularsTool(BaseTool):
 
     text_db: Any = Field(None)
     tsession: Any = Field(None)
+    cfg: Any = Field(None)
     commands: Dict[str, DZCommand] = []
 
-    def __init__(self, text_db,tsession, commands, **kwargs) -> None:
+    def __init__(self, text_db,tsession, commands, cfg,**kwargs) -> None:
         super().__init__(
             text_db=text_db,
             commands=commands,
             tsession=tsession,
+            cfg=cfg,
             **kwargs,
         )
 
@@ -284,6 +286,7 @@ class ListCircularsTool(BaseTool):
             text_db=self.text_db,
             start_date=start_date,
             end_date=end_date,
+            cfg=self.cfg,
             session = self.tsession
         )
 

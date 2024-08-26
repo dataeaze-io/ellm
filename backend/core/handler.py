@@ -112,8 +112,9 @@ def graphdb_handler(config: dict) -> object:
 
     """
     try:
+        graphdb=config['GRAPH_DB'].upper() + "_GRAPH"
         graphdb_model_name = \
-            "Dz" + str(config["GRAPH"]["GRAPH_DATABASE_API"])
+            "Dz" + str(config[graphdb]["GRAPH_DATABASE_API"])
         full_import_path = \
             f"backend.app_platform.{config['PLATFORM'].lower()}.graphdb"
 

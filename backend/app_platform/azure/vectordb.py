@@ -44,6 +44,11 @@ class DzAzureSearch(AbstractVectorDB,MixinTestConnection,AzureSearch):
         # index_name = config["VECTOR"]["INDEX_NAME"]
         azure_search_endpoint = config["VECTOR"]["AZURE_SEARCH_ENDPOINT"]
         azure_search_key = config[platform_name]["AZURE_SEARCH_KEY"]
+        
+        self.azure_search_endpoint = azure_search_endpoint
+        self.azure_search_key = azure_search_key
+        self.embedding_model = embedding
+        
         self.vectordb_list = []
         # index_list = ['rbi_index','sebi_index']
         for i in index_list:
@@ -100,20 +105,27 @@ class DzAzureSearch(AbstractVectorDB,MixinTestConnection,AzureSearch):
         pass
 
 
-    def get_sub_dataset(self:DzAzureSearch,doc_ids:list)->list:
+    def get_sub_dataset(self:DzAzureSearch,doc_ids:list,regulator_name:str)->list:
+        
         """Create the subset of dataset for given ids.
 
         """
+        
         subset_embeddings = []
         subset_text = []
         subset_metadata = []
-
-        # print('get_subset',self.vectordb_list[0].client,flush=True)
+        print( 11111111111111111,flush=True)
+        subset_vectordb = AzureSearch(azure_search_endpoint=self.azure_search_endpoint,
+                                azure_search_key=self.azure_search_key,
+                                index_name=f"{regulator_name.lower()}_index",
+                                embedding_function=self.embedding_model,
+                                semantic_configuration_name="default")
+        print("***********",flush=True)
         for ids in doc_ids:
-            # vectordb.client.get_document(key=id)['id']
-            results = self.vectordb_list[0].client.get_document(key=ids)
-            subset_text.append(results["content"])
-            subset_embeddings.append(results["content_vector"])
-            subset_metadata.append(json.loads(results["metadata"]))
-
+            results = subset_vectordb.client.get_document(key=ids)
+            subset_text.append(results['content'])
+            subset_embeddings.append(results['content_vector'])
+            subset_metadata.append(json.loads(results['metadata']))
+            print("in vector db....",flush=True)                        
         return subset_embeddings,subset_text,subset_metadata
+    

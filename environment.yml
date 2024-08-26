@@ -38,6 +38,7 @@ dependencies:
   - dynaconf
   - ruff
   - pip:
+    - openpyxl
     - bitsandbytes
     - huggingface-hub
     - neo4j
