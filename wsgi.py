@@ -21,7 +21,5 @@ app = DzComplieaze(__name__,
 
 flask_app = app.get_application()
 
-
 # if __name__ == "__main__":
-#     flask_app.run_app()
-    # pass
+#     flask_app.run(host='0.0.0.0',port=5000)

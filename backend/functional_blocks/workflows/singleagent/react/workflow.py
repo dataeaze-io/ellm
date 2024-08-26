@@ -67,6 +67,7 @@ class DzReact(DzWorkflow):
             ListCircularsTool(
                 text_db=self.text_db,
                 tsession=self.session,
+                cfg=self.cfg,
                 commands=self.commands,
             ),
             ActionsTool(
