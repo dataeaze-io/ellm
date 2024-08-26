@@ -1,4 +1,4 @@
-name: bot1
+name: bot
 channels:
   - pytorch
 #  - nvidia 

@@ -119,146 +119,150 @@ const ChatUI = () => {
   const [modalData, setModalData] = useState(null);
   const [isRecording, setIsRecording] = useState(false);
   const placeholderText = "";
-    // <div class="containerr">
-    //   <div style={{ display: "flex", justifyContent: "center" }}>
-    //     <div class="box">
-    //       <h2>/question</h2>
-    //       <p>
-    //         Get an answer to your query resolved along with appropriate
-    //         references
-    //       </p>
-    //       <p>
-    //         <strong>Command Syntax:</strong>{" "}
-    //         <code>/question &lt;user_query&gt;</code>
-    //       </p>
-    //       <p>
-    //         <strong>Command example:</strong>{" "}
-    //         <code>/question How often should IRBB guidelines be reviewed?</code>
-    //       </p>
-    //       <p>
-    //         <strong>Natural Language example:</strong> How often should IRBB
-    //         guidelines be reviewed?
-    //       </p>
-    //     </div>
-    //     <div class="box">
-    //       <h2>/references</h2>
-    //       <p>
-    //         Get an interactive graph showing the references made by a particular
-    //         circular
-    //       </p>
-    //       <p>
-    //         <strong>Command syntax:</strong>{" "}
-    //         <code>
-    //           /references &lt;circular_number&gt; &lt;date (optional)&gt;
-    //         </code>
-    //       </p>
-    //       <p>
-    //         <strong>Command example:</strong>{" "}
-    //         <code>/references DoR.RET.REC.59/12.01.001/2023-24</code>
-    //       </p>
-    //       <p>
-    //         <strong>Natural Language example:</strong> What are the circulars
-    //         referred by circular DoR.RET.REC.59/12.01.001/2023-24
-    //       </p>
-    //     </div>
-    //   </div>
-      {/* <div class="box">
+  // <div class="containerr">
+  //   <div style={{ display: "flex", justifyContent: "center" }}>
+  //     <div class="box">
+  //       <h2>/question</h2>
+  //       <p>
+  //         Get an answer to your query resolved along with appropriate
+  //         references
+  //       </p>
+  //       <p>
+  //         <strong>Command Syntax:</strong>{" "}
+  //         <code>/question &lt;user_query&gt;</code>
+  //       </p>
+  //       <p>
+  //         <strong>Command example:</strong>{" "}
+  //         <code>/question How often should IRBB guidelines be reviewed?</code>
+  //       </p>
+  //       <p>
+  //         <strong>Natural Language example:</strong> How often should IRBB
+  //         guidelines be reviewed?
+  //       </p>
+  //     </div>
+  //     <div class="box">
+  //       <h2>/references</h2>
+  //       <p>
+  //         Get an interactive graph showing the references made by a particular
+  //         circular
+  //       </p>
+  //       <p>
+  //         <strong>Command syntax:</strong>{" "}
+  //         <code>
+  //           /references &lt;circular_number&gt; &lt;date (optional)&gt;
+  //         </code>
+  //       </p>
+  //       <p>
+  //         <strong>Command example:</strong>{" "}
+  //         <code>/references DoR.RET.REC.59/12.01.001/2023-24</code>
+  //       </p>
+  //       <p>
+  //         <strong>Natural Language example:</strong> What are the circulars
+  //         referred by circular DoR.RET.REC.59/12.01.001/2023-24
+  //       </p>
+  //     </div>
+  //   </div>
+  {
+    /* <div class="box">
         <h2>/references</h2>
         <p>Get an interactive graph showing the references made by a particular circular</p>
         <p><strong>Command syntax:</strong> <code>/references &lt;circular_number&gt;</code></p>
         <p><strong>Command example:</strong> <code>/references DoR.RET.REC.59/12.01.001/2023-24</code></p>
         <p><strong>Natural Language example:</strong> What are the circulars referred by circular DoR.RET.REC.59/12.01.001/2023-24</p>
-      </div> */}
-      // <div style={{ display: "flex", justifyContent: "center" }}>
-      //   <div class="box">
-      //     <h2>/changes</h2>
-      //     <p>
-      //       Get an interactive graph showing the changes made by a particular
-      //       circular
-      //     </p>
-      //     <p>
-      //       <strong>Command syntax:</strong>{" "}
-      //       <code>
-      //         /changes &lt;circular_number&gt; &lt;date (optional)&gt;
-      //       </code>
-      //     </p>
-      //     <p>
-      //       <strong>Command example:</strong>{" "}
-      //       <code>/changes DoR.RET.REC.59/12.01.001/2023-24</code>
-      //     </p>
-      //     <p>
-      //       <strong>Natural Language example:</strong> What are the changes made
-      //       by circular DoR.RET.REC.59/12.01.001/2023-24
-      //     </p>
-      //   </div>
-      //   <div class="box">
-      //     <h2>/action</h2>
-      //     <p>
-      //       Get a table showing the action items present in a particular
-      //       circular
-      //     </p>
-      //     <p>
-      //       <strong>Command syntax:</strong>{" "}
-      //       <code>/action &lt;circular_number&gt; &lt;date (optional)&gt;</code>
-      //     </p>
-      //     <p>
-      //       <strong>Command example:</strong>{" "}
-      //       <code>/action DoR.RET.REC.59/12.01.001/2023-24</code>
-      //     </p>
-      //     <p>
-      //       <strong>Natural Language example:</strong> What are action items
-      //       mentioned in the circular DoR.RET.REC.59/12.01.001/2023-24
-      //     </p>
-      //   </div>
-      // </div>
-      {/* <div class="box">
+      </div> */
+  }
+  // <div style={{ display: "flex", justifyContent: "center" }}>
+  //   <div class="box">
+  //     <h2>/changes</h2>
+  //     <p>
+  //       Get an interactive graph showing the changes made by a particular
+  //       circular
+  //     </p>
+  //     <p>
+  //       <strong>Command syntax:</strong>{" "}
+  //       <code>
+  //         /changes &lt;circular_number&gt; &lt;date (optional)&gt;
+  //       </code>
+  //     </p>
+  //     <p>
+  //       <strong>Command example:</strong>{" "}
+  //       <code>/changes DoR.RET.REC.59/12.01.001/2023-24</code>
+  //     </p>
+  //     <p>
+  //       <strong>Natural Language example:</strong> What are the changes made
+  //       by circular DoR.RET.REC.59/12.01.001/2023-24
+  //     </p>
+  //   </div>
+  //   <div class="box">
+  //     <h2>/action</h2>
+  //     <p>
+  //       Get a table showing the action items present in a particular
+  //       circular
+  //     </p>
+  //     <p>
+  //       <strong>Command syntax:</strong>{" "}
+  //       <code>/action &lt;circular_number&gt; &lt;date (optional)&gt;</code>
+  //     </p>
+  //     <p>
+  //       <strong>Command example:</strong>{" "}
+  //       <code>/action DoR.RET.REC.59/12.01.001/2023-24</code>
+  //     </p>
+  //     <p>
+  //       <strong>Natural Language example:</strong> What are action items
+  //       mentioned in the circular DoR.RET.REC.59/12.01.001/2023-24
+  //     </p>
+  //   </div>
+  // </div>
+  {
+    /* <div class="box">
         <h2>/action</h2>
         <p>Get a table showing the action items present in a particular circular</p>
         <p><strong>Command syntax:</strong> <code>/action &lt;circular_number&gt;</code></p>
         <p><strong>Command example:</strong> <code>/action DoR.RET.REC.59/12.01.001/2023-24</code></p>
         <p><strong>Natural Language example:</strong> What are action items mentioned in the circular DoR.RET.REC.59/12.01.001/2023-24</p>
-      </div> */}
-    //   <div style={{ display: "flex", justifyContent: "center" }}>
-    //     <div class="box">
-    //       <h2>/compliance</h2>
-    //       <p>Get an interactive table showing all the RBI circulars</p>
-    //       <p>
-    //         <strong>Command syntax:</strong> <code>/compliance</code>
-    //       </p>
-    //       <p>
-    //         <strong>Command example:</strong> <code>/compliance</code>
-    //       </p>
-    //       <p>
-    //         <strong>Natural Language examples:</strong>
-    //         <ul>
-    //           <li>List all the RBI circulars from last month</li>
-    //           <li>List all the RBI circulars from the first quarter of 2023</li>
-    //         </ul>
-    //       </p>
-    //     </div>
-    //     <div class="box">
-    //       <h2>/circular</h2>
-    //       <p>
-    //         Get important information about a circular along with an
-    //         AI-generated summary and buttons to access the references, changes,
-    //         and actions related to that circular
-    //       </p>
-    //       <p>
-    //         <strong>Command syntax:</strong>{" "}
-    //         <code>
-    //           /circular &lt;circular_number&gt; &lt;date (optional)&gt;
-    //         </code>
-    //       </p>
-    //       <p>
-    //         <strong>Command example:</strong>{" "}
-    //         <code>/circular DoR.REG/LIC.No.72/16.05.000/2023-24</code>
-    //       </p>
-    //       <p>
-    //         <strong>Natural language example:</strong> Natural language support
-    //         for this command is still under development.
-    //       </p>
-    //     </div>
-    //   </div>
+      </div> */
+  }
+  //   <div style={{ display: "flex", justifyContent: "center" }}>
+  //     <div class="box">
+  //       <h2>/compliance</h2>
+  //       <p>Get an interactive table showing all the RBI circulars</p>
+  //       <p>
+  //         <strong>Command syntax:</strong> <code>/compliance</code>
+  //       </p>
+  //       <p>
+  //         <strong>Command example:</strong> <code>/compliance</code>
+  //       </p>
+  //       <p>
+  //         <strong>Natural Language examples:</strong>
+  //         <ul>
+  //           <li>List all the RBI circulars from last month</li>
+  //           <li>List all the RBI circulars from the first quarter of 2023</li>
+  //         </ul>
+  //       </p>
+  //     </div>
+  //     <div class="box">
+  //       <h2>/circular</h2>
+  //       <p>
+  //         Get important information about a circular along with an
+  //         AI-generated summary and buttons to access the references, changes,
+  //         and actions related to that circular
+  //       </p>
+  //       <p>
+  //         <strong>Command syntax:</strong>{" "}
+  //         <code>
+  //           /circular &lt;circular_number&gt; &lt;date (optional)&gt;
+  //         </code>
+  //       </p>
+  //       <p>
+  //         <strong>Command example:</strong>{" "}
+  //         <code>/circular DoR.REG/LIC.No.72/16.05.000/2023-24</code>
+  //       </p>
+  //       <p>
+  //         <strong>Natural language example:</strong> Natural language support
+  //         for this command is still under development.
+  //       </p>
+  //     </div>
+  //   </div>
   //   </div>
   // );
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
@@ -3338,7 +3342,7 @@ const ChatUI = () => {
           rel="noopener noreferrer"
         >
           <div className="logo">
-            <span style={{ color: "#4FC2C9" }}>SQL</span>
+            <span style={{ color: "#ff4a01" }}>SQL</span>
             <span style={{ color: "#000" }}>eaze</span>
           </div>
         </a>

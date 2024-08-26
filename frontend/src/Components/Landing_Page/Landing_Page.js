@@ -33,24 +33,22 @@ function App() {
     lookingFor: "",
     message: "",
   });
-  
+
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData((prevData) => ({ ...prevData, [name]: value }));
   };
-  
+
   const handleFormSubmit = async (e) => {
     e.preventDefault();
-  
+
     try {
-      const response = await axios.post(
-        "/submit-form",
-        formData,
-        { headers: { "Content-Type": "application/json" } }
-      );
-      
+      const response = await axios.post("/submit-form", formData, {
+        headers: { "Content-Type": "application/json" },
+      });
+
       console.log(response.data);
-  
+
       setFormData({
         name: "",
         contactNumber: "",
@@ -60,7 +58,7 @@ function App() {
         lookingFor: "",
         message: "",
       });
-  
+
       alert("Form submitted successfully!");
     } catch (error) {
       console.error("Error submitting form:", error.message);
@@ -106,7 +104,7 @@ function App() {
   ];
   const videoRef = useRef(null);
   // const [isVideoPlaying, setIsVideoPlaying] = useState(false);
-  
+
   useEffect(() => {
     const handleVideoEnded = () => {
       if (videoRef.current) {
@@ -121,62 +119,65 @@ function App() {
     };
 
     if (videoRef.current) {
-      videoRef.current.addEventListener('ended', handleVideoEnded);
-      videoRef.current.addEventListener('canplaythrough', handleCanPlayThrough);
+      videoRef.current.addEventListener("ended", handleVideoEnded);
+      videoRef.current.addEventListener("canplaythrough", handleCanPlayThrough);
     }
 
     return () => {
       if (videoRef.current) {
-        videoRef.current.removeEventListener('ended', handleVideoEnded);
-        videoRef.current.removeEventListener('canplaythrough', handleCanPlayThrough);
+        videoRef.current.removeEventListener("ended", handleVideoEnded);
+        videoRef.current.removeEventListener(
+          "canplaythrough",
+          handleCanPlayThrough
+        );
       }
     };
   }, []);
-//   useEffect(() => {
-//     const options = {
-//       root: null,
-//       rootMargin: "0px",
-//       threshold: 0.5, 
-//     };
+  //   useEffect(() => {
+  //     const options = {
+  //       root: null,
+  //       rootMargin: "0px",
+  //       threshold: 0.5,
+  //     };
 
-//     const observer = new IntersectionObserver((entries) => {
-//       entries.forEach((entry) => {
-//         if (entry.isIntersecting) {
-//           setIsVideoPlaying(true);
-//         } else {
-//           setIsVideoPlaying(false);
-//         }
-//       });
-//     }, options);
+  //     const observer = new IntersectionObserver((entries) => {
+  //       entries.forEach((entry) => {
+  //         if (entry.isIntersecting) {
+  //           setIsVideoPlaying(true);
+  //         } else {
+  //           setIsVideoPlaying(false);
+  //         }
+  //       });
+  //     }, options);
 
-//   //   if (videoRef.current) {
-//   //     observer.observe(videoRef.current);
-//   //   }
+  //   //   if (videoRef.current) {
+  //   //     observer.observe(videoRef.current);
+  //   //   }
 
-//   //   return () => {
-//   //     if (videoRef.current) {
-//   //       observer.unobserve(videoRef.current);
-//   //     }
-//   //   };
-//   // }, [videoRef]);
-//   const handleVideoEnded = () => {
-//     if (videoRef.current) {
-//       videoRef.current.play();
-//     }
-//   };
+  //   //   return () => {
+  //   //     if (videoRef.current) {
+  //   //       observer.unobserve(videoRef.current);
+  //   //     }
+  //   //   };
+  //   // }, [videoRef]);
+  //   const handleVideoEnded = () => {
+  //     if (videoRef.current) {
+  //       videoRef.current.play();
+  //     }
+  //   };
 
-//   if (videoRef.current) {
-//     observer.observe(videoRef.current);
-//     videoRef.current.addEventListener('ended', handleVideoEnded);
-//   }
+  //   if (videoRef.current) {
+  //     observer.observe(videoRef.current);
+  //     videoRef.current.addEventListener('ended', handleVideoEnded);
+  //   }
 
-//   return () => {
-//     if (videoRef.current) {
-//       observer.unobserve(videoRef.current);
-//       videoRef.current.removeEventListener('ended', handleVideoEnded);
-//     }
-//   };
-// }, [videoRef]);
+  //   return () => {
+  //     if (videoRef.current) {
+  //       observer.unobserve(videoRef.current);
+  //       videoRef.current.removeEventListener('ended', handleVideoEnded);
+  //     }
+  //   };
+  // }, [videoRef]);
 
   const handleCardClick = (cardId) => {
     setActiveCard(cardId === activeCard ? null : cardId);
@@ -194,42 +195,41 @@ function App() {
           <NavbarComponent />
           <section id="home" className="home-section">
             <h1 className="homeText">
-              A GenAI assistant to make regulatory compliance easy.
-              <button
+              Welcome to SQL-eaze
+              {/* <button
                 className="demo-buttonApp"
                 onClick={() => handleDemoButtonClick()}
               >
                 Get a Demo
-              </button>
+              </button> */}
             </h1>
             <div className="col-12 cardProperty">
               <div className="col-4 cardView">
-                <p className="lightText col-1">With complieaze</p>
+                <p className="lightText col-1">With SQLeaze</p>
                 <div className="cardDarktext col-3">
                   Save time in search of regulatory compliance documents by 80%
                 </div>
               </div>
               <div className="col-4 cardView">
-                <p className="lightText col-1">With complieaze</p>
+                <p className="lightText col-1">With SQLeaze</p>
                 <div className="cardDarktext col-3">
-                  Get 360 degree summary of a given compliance document
+                  Get a AI generated SQL queries
                 </div>
               </div>
               <div className="col-4 cardView">
-                <p className="lightText col-1">With complieaze</p>
+                <p className="lightText col-1">With SQLeaze</p>
                 <div className="cardDarktext col-3">
-                  Access and analyse thousands of compliance circulars and
-                  documents
+                  Access and analyze thousands of SQL queries and results
                 </div>
               </div>
             </div>
           </section>
           <section id="feature" className="feature-section">
             <h1 className="featureHead col-12">
-              <span className="col-6">Working with Compliance</span>
+              <span className="col-6">Working with SQL Queries</span>
               <span className="col-6 docflex">
-                <span>Documents is</span>
-                <span className="complexColor">Complex</span>
+                <span>Has Never Been</span>
+                <span className="complexColor">Easier</span>
               </span>
             </h1>
             <div className="col-12 featureCard">
@@ -249,9 +249,9 @@ function App() {
                   }}
                 >
                   <span className="complexColor" style={{ fontSize: "30px" }}>
-                    Work overloaded
+                    SQL Query Overload
                   </span>
-                  <h1 style={{ fontSize: "30px" }}>compliance officers</h1>
+                  <h1 style={{ fontSize: "30px" }}>Data Analysts</h1>
                   <span
                     style={{
                       inlineSize: "289px",
@@ -259,8 +259,8 @@ function App() {
                       lineHeight: "1",
                     }}
                   >
-                    Vast and ever-changing nature regulations have always been a
-                    risk for businesses.
+                    The vast and ever-changing nature of data regulations has
+                    always been a challenge for businesses.
                   </span>
                   <br />
                   <span
@@ -270,8 +270,8 @@ function App() {
                       lineHeight: "1",
                     }}
                   >
-                    Compliance departments, consultants and experts are
-                    overloaded with information.
+                    Data analysts, consultants, and experts are overloaded with
+                    information.
                   </span>
                 </div>
                 <div className="col-3">
@@ -314,10 +314,10 @@ function App() {
                 >
                   <div style={{ inlineSize: "310px" }}>
                     <span style={{ fontSize: "30px" }}>
-                      Huge piles of documents.
+                      Huge piles of data.
                     </span>
                     <span className="complexColor" style={{ fontSize: "30px" }}>
-                      Unstructured text data is not easily queryable
+                      Data is not easily queryable
                     </span>
                   </div>
                   <span
@@ -328,8 +328,8 @@ function App() {
                       marginTop: "3%",
                     }}
                   >
-                    Making sense of the rules and regulations and their
-                    implications requires natural language understanding.
+                    Making sense of the data and its implications requires
+                    natural language understanding.
                   </span>
                 </div>
               </div>
@@ -344,10 +344,10 @@ function App() {
               }}
             >
               <span className="complexColor" style={{ display: "block" }}>
-                We built Complieaze to simplify
+                We built SQLeaze to simplify
               </span>
               <span className="complexColor" style={{ display: "block" }}>
-                regulatory compliance management
+                data query management
               </span>
             </div>
             <div
@@ -361,7 +361,7 @@ function App() {
               }}
             >
               <span style={{ display: "block" }}>
-                RegTech re-engineered with “Software 3.0”
+                DataTech re-engineered with “Software 3.0”
               </span>
               <span style={{ display: "block" }}>
                 Built with Foundation Models, Gen AI, Machine Learning, NLP
@@ -373,32 +373,30 @@ function App() {
                   <img src={assistant} alt="Logo" loading="lazy" />
                   <h1>Assistant</h1>
                   <span className="cardText">
-                    As a knowledge-assistant helps find information needed from
-                    a database of regulatory documents like acts, rules,
-                    regulations, master circulars, circular and notifications.
-                    The interface is chat based and the answers are supported by
-                    references.
+                    As a knowledge-assistant, it helps find information needed
+                    from a database of SQL queries and results. The interface is
+                    chat-based, and the answers are supported by references.
                   </span>
                 </div>
                 <div className="col-4">
                   <img src={consultant} alt="Logo" loading="lazy" />
                   <h1>Consultant</h1>
                   <span className="cardText">
-                    The AI assists with, Alerts on impactful regulatory changes,
-                    Enlist the actions to be taken along with deadlines, Explain
-                    the regulatory change in the notification, Build a knowledge
-                    graph of the ever-changing rules to enable querying for
-                    applicability, impact, timelines of the rules
+                    The AI assists with alerts on impactful data changes,
+                    enlists the actions to be taken along with deadlines,
+                    explains the data changes, and builds a knowledge graph of
+                    the ever-changing data to enable querying for applicability,
+                    impact, and timelines.
                   </span>
                 </div>
                 <div className="col-4">
                   <img src={analyst} alt="Logo" loading="lazy" />
                   <h1>Analyst</h1>
                   <span className="cardText">
-                    Help analyze the numbers periodically published by
-                    regulatory bodies like NAVs, indexes etc in a natural
-                    language interface. The system can generate plots and human
-                    readable summaries in addition to tabular output.
+                    Helps analyze the numbers periodically published by data
+                    sources like indexes, etc., in a natural language interface.
+                    The system can generate plots and human-readable summaries
+                    in addition to tabular output.
                   </span>
                 </div>
               </div>
@@ -435,93 +433,92 @@ function App() {
             </div>
           </div>
         </div> */}
-        <div className="col-12 backgroundCurve">
-          <div className="nextText">
-            <span>Ready to take the next step?</span>
-            <br />
-            <span>Explore complieaze now.</span>
-            <br />
-          </div>
-          <button
-            className="demo-buttonFeature"
-            onClick={() => handleDemoButtonClick()}
-          >
-            Get Started
-          </button>
-        </div>
-          <div
-          style={{
-            textAlign: "center",
-            fontSize: "40px",
-            fontWeight: "bold",
-            fontFamily: "Zoho Puvi",
-            marginTop: "4%",
-          }}
-        >
-          <span>Not just a documents aggregator</span>
-          <br />
-          <span style={{color:"#4FC2C9"}}>Not just a chatbot</span>
-          <br />
-        </div>
-        <div style={{ textAlign: "center", marginTop: "20px" }}
-        ref={videoRef}>
-        <video 
-        width="850" 
-        height="500" 
-        autoPlay
-        loop
-        muted>
-    <source
-      src={process.env.PUBLIC_URL + "/Demo (1).mp4"}
-      type="video/mp4"
-    />
-    Your browser does not support the video tag.
-  </video>
-</div>
-<div
-          style={{
-            textAlign: "center",
-            fontSize: "40px",
-            fontWeight: "600",
-            fontFamily: "Zoho Puvi",
-            marginTop: "6%",
-          }}
-        >
-          <span className="complexColor" style={{ display: "block" }}>
-          Brings back the human element in the dry and 
-          </span>
-          <span className="complexColor" style={{ display: "block",color:"black"}}>
-          mechanical process of regulatory compliance
-          </span>
-        </div>
-<div className="flip-cards-container">
+            <div className="col-12 backgroundCurve">
+              <div className="nextText">
+                <span>Ready to take the next step?</span>
+                <br />
+                <span>Explore SQLeaze now.</span>
+                <br />
+              </div>
+              <button
+                className="demo-buttonFeature"
+                onClick={() => handleDemoButtonClick()}
+              >
+                Get Started
+              </button>
+            </div>
+            <div
+              style={{
+                textAlign: "center",
+                fontSize: "40px",
+                fontWeight: "bold",
+                fontFamily: "Zoho Puvi",
+                marginTop: "4%",
+              }}
+            >
+              <span>Not just a SQL query generator</span>
+              <br />
+              <span style={{ color: "#ff4a01" }}>Not just a chatbot</span>
+              <br />
+            </div>
+            <div
+              style={{ textAlign: "center", marginTop: "20px" }}
+              ref={videoRef}
+            >
+              <video width="850" height="500" autoPlay loop muted>
+                <source
+                  src={process.env.PUBLIC_URL + "/Demo (1).mp4"}
+                  type="video/mp4"
+                />
+                Your browser does not support the video tag.
+              </video>
+            </div>
+            <div
+              style={{
+                textAlign: "center",
+                fontSize: "40px",
+                fontWeight: "600",
+                fontFamily: "Zoho Puvi",
+                marginTop: "6%",
+              }}
+            >
+              <span className="complexColor" style={{ display: "block" }}>
+                Brings back the human element in the complex and
+              </span>
+              <span
+                className="complexColor"
+                style={{ display: "block", color: "black" }}
+              >
+                technical process of SQL query generation
+              </span>
+            </div>
+            <div className="flip-cards-container">
+              <div className="flip-card">
+                <div className="flip-card-inner">
+                  <div className="flip-card-front">
+                    <img src={ecosystem} alt="Image 1" />
+                    <h3>Integrates with your AWS Ecosystem</h3>
+                  </div>
+                  <div className="flip-card-back">
+                    <p>Easy and effortless Integration to your AWS workflow.</p>
+                  </div>
+                </div>
+              </div>
 
-  <div className="flip-card">
-    <div className="flip-card-inner">
-      <div className="flip-card-front">
-        <img src={ecosystem}alt="Image 1" />
-        <h3>Integrates with your AWS Ecosystem</h3>
-      </div>
-      <div className="flip-card-back">
-        <p>Easy and effortless Integration to your AWS workflow.
-</p>
-      </div>
-    </div>
-  </div>
-
-  
-  <div className="flip-card">
-    <div className="flip-card-inner">
-      <div className="flip-card-front">
-        <img src={custom} alt="Image 2" />
-        <h3>Customizability</h3>
-      </div>
-      <div className="flip-card-back">
-        <p>Your Workflows, Business Domains & Use case specific customizable</p>
-      </div>
-    </div>
-  </div>
-
+              <div className="flip-card">
+                <div className="flip-card-inner">
+                  <div className="flip-card-front">
+                    <img src={custom} alt="Image 2" />
+                    <h3>Customizability</h3>
+                  </div>
+                  <div className="flip-card-back">
+                    <p>
+                      Your Workflows, Business Domains & Use case specific
+                      customizable
+                    </p>
+                  </div>
+                </div>
+              </div>
 
               <div className="flip-card">
                 <div className="flip-card-inner">
@@ -560,7 +557,7 @@ function App() {
             marginTop: "4%",
           }}
         >
-          <span>complieaze is built by data experts</span>
+          <span>SQLeaze is built by data experts</span>
           <br />
           <span>at dataeaze systems</span>
           <br />
@@ -609,8 +606,7 @@ function App() {
             }}
           >
             <span>
-              Complieaze is built by AI/ML experts empowering industry since
-              2015
+              SQLeaze is built by AI/ML experts empowering industry since 2015
             </span>
           </div>
           <div className=" contentWrapper">
@@ -703,7 +699,7 @@ function App() {
                   <span>platform, with LLMs</span>
                   <br />
                   <span>from AWS Bedrock </span>
-                  <br/>
+                  <br />
                   <span>like Claude</span>
                   {/* <br />
                   <br />
@@ -727,10 +723,10 @@ function App() {
                   <br />
                   <span> AWS public or private cloud,</span>
                   <br />
-                  <span> with "RegLLM", an open LLM </span>
+                  <span> with "DZText2SQL-LLM", an open LLM </span>
                   <br />
                   <span>adapted and fine tuned </span>
-                  <br/>
+                  <br />
                   <span>for regulatory compliance</span>
                   <div className="hrLine-below"></div>
                   {/* <span>0.96 USD per 1K tokens</span>
@@ -747,16 +743,16 @@ function App() {
                 <h2>Enterprise</h2>
                 <hr className="header-line"></hr>
                 <div>
-                  <span>"RegLLM" model can be </span>
+                  <span>"DZText2SQL-LLM" model can be </span>
                   <br />
                   <span>adapted to work on </span>
                   <br />
                   <span>enterprise private data and</span>
                   <br />
                   <span> fine tuned as per your specific</span>
-                  <br/>
+                  <br />
                   <span> Customisation to use cases </span>
-                  <br/>
+                  <br />
                   <span>business use cases.</span>
                   <div className="hrLine-below"></div>
                   {/* <span>Contact sales</span> */}
@@ -775,7 +771,7 @@ function App() {
                 marginBottom: "-25px",
               }}
             >
-              <span style={{ marginBottom: "10px" }}>Get complieaze demo</span>
+              <span style={{ marginBottom: "10px" }}>Get SQLeaze demo</span>
               <br />
               <div
                 style={{
@@ -795,7 +791,7 @@ function App() {
             </div>
 
             <div className="contact-form">
-            <form
+              <form
                 onSubmit={handleFormSubmit}
                 style={{ backgroundColor: "#f7faff" }}
               >
@@ -818,7 +814,7 @@ function App() {
                     placeholder="Contact Number*"
                     name="contactNumber"
                     value={formData.contactNumber}
-                    onChange={handleInputChange} 
+                    onChange={handleInputChange}
                   />
                 </div>
                 <div className="form-input">
@@ -880,7 +876,7 @@ function App() {
                   <label htmlFor="agree">
                     <input type="checkbox" id="agree" name="agree" required />
                     By clicking submit you agree to our
-                    <span style={{ color: "#4FC2C9" }}> Privacy Policy.</span>
+                    <span style={{ color: "#ff4a01" }}> Privacy Policy.</span>
                   </label>
                 </div>
                 <button type="submit" className="submit-button">

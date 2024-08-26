@@ -41,7 +41,7 @@ body {
   .demo-buttonApp1 {
     width: 35%;
     height: 45px;
-    background-color: #4fc2c9;
+    background-color: #ff4a01;
     color: #ffffff;
     border-radius: 6px;
     font-size: 18px;
@@ -60,7 +60,7 @@ body {
   }
   
   .home-section-heading {
-    color: #4fc2c9;
+    color: #ff4a01;
     font-size: 20px;
     font-size: "Zoho Puri";
     font-weight: 500;
@@ -88,7 +88,7 @@ body {
   }
   
   .complex {
-    color: #4fc2c9;
+    color: #ff4a01;
     font-weight: bold;
   }
   
@@ -112,7 +112,7 @@ body {
   }
   
   .overload-span {
-    color: #4fc2c9;
+    color: #ff4a01;
   }
   
   .overload-paragraph {
@@ -130,7 +130,7 @@ body {
   }
   
   .overload-bankereaze-heading {
-    color: #4fc2c9;
+    color: #ff4a01;
     font-size: 31px;
     font-size: "Zoho Puri";
     font-weight: bold;
@@ -199,7 +199,7 @@ body {
   .demo-buttonFeatureMob {
     top: 78%;
     left: 34%;
-    background: #4fc2c9 0% 0% no-repeat padding-box;
+    background: #ff4a01 0% 0% no-repeat padding-box;
     border-radius: 6px;
     border: none;
     text-align: center;
@@ -238,7 +238,7 @@ body {
   }
   
   .card-domainExpert-heading {
-    color: #4fc2c9;
+    color: #ff4a01;
     font-size: 24px;
     font-weight: 500;
     margin-top: 11px;
@@ -266,7 +266,7 @@ body {
     margin-left: 30px;
   }
   .bg-priceSection {
-    background-color: #4fc2c9;
+    background-color: #ff4a01;
     background-size: cover;
     height: 1680px;
     border-top-left-radius: 101px;
@@ -324,7 +324,7 @@ body {
   .breakLine1 {
     width: 300px;
     height: 3px;
-    background-color: #4fc2c9;
+    background-color: #ff4a01;
     display: inline-block;
   }
   
@@ -437,13 +437,13 @@ body {
     padding: 0px;
   }
   .clicking {
-    color: #4fc2c9;
+    color: #ff4a01;
   }
   
   .button {
     width: 98%;
     height: 45px;
-    background-color: #4fc2c9;
+    background-color: #ff4a01;
     color: #ffffff;
     border-radius: 6px;
     font-size: 20px;
@@ -507,7 +507,7 @@ body {
     width: 88%;
   }
   .feature-cardMob.active h2 {
-    color: #4fc2c9;
+    color: #ff4a01;
   }
   .card-containerMob {
     display: flex;

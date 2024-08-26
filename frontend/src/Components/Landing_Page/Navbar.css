@@ -23,7 +23,7 @@
   width: 150px;
   height: 50px;
   background: var(--tq1) 0% 0% no-repeat padding-box;
-  background: #4fc2c9 0% 0% no-repeat padding-box;
+  background: #ff4a01 0% 0% no-repeat padding-box;
   border-radius: 6px;
   border: none;
   color: var(--white);
@@ -95,7 +95,7 @@
   .nav-link {
     margin-right: 10px;
     padding: 15px;
-    border-bottom: 1px solid #4fc2c952;
+    border-bottom: 1px solid #ff4a0152;
     width: 100%;
   }
   .breadcrumb-toggle {
@@ -143,6 +143,6 @@
   .nav-name {
     flex-direction: column;
     overflow-x: hidden;
-    color: #4fc2c9;
+    color: #ff4a01;
   }
 }
