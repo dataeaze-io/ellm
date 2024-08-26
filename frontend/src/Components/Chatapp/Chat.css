@@ -616,7 +616,7 @@ a:-webkit-any-link {
   flex-direction: column;
   align-items: flex-start;
   margin-bottom: 10px;
-  width: 50px;
+  width: 60px;
   gap: 5px;
   margin-right: 12%; 
 }
@@ -643,6 +643,37 @@ a:-webkit-any-link {
   font-family: 'Manrope';
   color: #20324E;
 }
+.metadata-pair {
+  position: relative;
+  margin-bottom: 10px;
+}
+
+.metadata-pair .value {
+  display: inline-block;
+  max-width: 150px; 
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.metadata-pair .tooltip {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: 100%;
+  background: #fff;
+  border: 1px solid #ccc;
+  padding: 5px;
+  z-index: 10;
+  white-space: normal;
+  width: max-content; 
+  box-shadow: 0 0 5px rgba(0, 0, 0, 0.2);
+}
+
+.metadata-pair:hover .tooltip {
+  display: block;
+}
+
 .regulator-button {
   background-color: #3F9BA1; 
   color: #FFFFFF; 
@@ -1633,6 +1664,16 @@ a:-webkit-any-link {
 .chat-placeholder:not(.visible) {
   display: none;
 }
+.clickable-link {
+  color: blue;
+  text-decoration: underline;
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+}
+
 .containerr {
   flex-direction: column;
   align-items: center; 
