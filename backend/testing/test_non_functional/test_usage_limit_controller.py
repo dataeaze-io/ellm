@@ -16,7 +16,7 @@ import_name = __name__
 static_folder = "frontend/build"
 static_url_path = "/"
 
-session = {"profile":{"email":"vaishnavi.avhad@dataeaze.io"}}
+session = {}
 
 app = Flask(import_name,
             static_folder=static_folder,
