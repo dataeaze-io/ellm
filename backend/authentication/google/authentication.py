@@ -3,7 +3,8 @@
 import functools
 import secrets
 from typing import Callable, Mapping, Sequence
-
+import os
+import secrets
 import jwt
 import requests
 from authlib.integrations.flask_client import OAuth as AuthlibOAuth
@@ -14,6 +15,10 @@ from backend.non_functional_block.user_management.user_management import (
 )
 from dynaconf import Dynaconf
 from flask import Flask, jsonify, redirect, request, session, url_for
+
+from dotenv import load_dotenv
+# Load environment variables from .env file
+load_dotenv()
 
 
 class DzGoogleAuth(DZAbstractAuthentication):
@@ -245,9 +250,9 @@ class DzGoogleAuth(DZAbstractAuthentication):
                     )
 
                 try:
-                    secret_key = "dummy_key"
+                    SECRET_KEY = os.getenv('JWT_SECRET_KEY')
                     # decoded_token = jwt.decode(token, current_app.config['SECRET_KEY'], algorithms=['HS256'])
-                    decoded_token = jwt.decode(token, secret_key, algorithms=["HS256"])
+                    decoded_token = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
                     request.decoded_token = (
                         decoded_token  # Store the decoded token in the request object
                     )
