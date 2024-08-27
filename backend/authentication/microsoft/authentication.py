@@ -10,12 +10,17 @@ from backend.non_functional_block.audit.llm_audit_manager import DZLLMAuditManag
 from backend.non_functional_block.user_management.user_management import (
     DZUserManagement,
 )
+import os
+import secrets
 from authlib.integrations.flask_client import OAuth
 from flask_oauthlib.client import OAuth 
 
 from dynaconf import Dynaconf
 from flask import Flask, jsonify, redirect, request, session, url_for
 
+from dotenv import load_dotenv
+# Load environment variables from .env file
+load_dotenv()
 
 class DzMicrosoftAuth(DZAbstractAuthentication):
     """Class for handling Microsoft OAuth authentication."""
@@ -265,8 +270,8 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
                     )
 
                 try:
-                    secret_key = "dummy_key"
-                    decoded_token = jwt.decode(token, secret_key, algorithms=["HS256"])
+                    SECRET_KEY = os.getenv('JWT_SECRET_KEY')  # Use a secure method to generate or retrieve the key
+                    decoded_token = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
                     request.decoded_token = (
                         decoded_token  # Store the decoded token in the request object
                     )

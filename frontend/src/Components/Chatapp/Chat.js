@@ -28,6 +28,7 @@ import { defaultLayoutPlugin } from '@react-pdf-viewer/default-layout';
 import '@react-pdf-viewer/core/lib/styles/index.css';
 import '@react-pdf-viewer/default-layout/lib/styles/index.css';
 import { FaQuestionCircle, FaChartBar, FaExchangeAlt, FaListAlt, FaClipboardCheck, FaFileAlt, FaInfoCircle } from 'react-icons/fa';
+import DOMPurify from 'dompurify';
 
 const ChatUI = () => {
 
@@ -1581,37 +1582,76 @@ const ChatUI = () => {
       }
     };
 
+    // handleDownload = async (jsonResponse, title) => {
+    //   try {
+    //     const response = await fetch('/download_excel', {
+    //       method: 'POST',
+    //       headers: {
+    //         'Content-Type': 'application/json',
+    //       },
+    //       body: JSON.stringify({ json_output: jsonResponse, title: title }),
+    //     });
+
+    //     if (!response.ok) {
+    //       throw new Error('Failed to download');
+    //     }
+
+    //     const blob = await response.blob();
+    //     const url = window.URL.createObjectURL(blob);
+    //     const a = document.createElement('a');
+    //     a.href = url;
+    //     a.download = `${title}.xlsx`;
+    //     document.body.appendChild(a);
+    //     a.click();
+    //     a.remove();
+    //     window.URL.revokeObjectURL(url);
+
+    //     window.alert("Download successful!");
+    //   } catch (error) {
+    //     console.error('Error:', error);
+    //     window.alert("Download failed!");
+    //   }
+    // };
+
     handleDownload = async (jsonResponse, title) => {
       try {
+        // Sanitize the title to remove any invalid characters
+        const sanitizedTitle = title.replace(/[^a-zA-Z0-9-_]/g, '');
+    
+        // Make a POST request to the server
         const response = await fetch('/download_excel', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({ json_output: jsonResponse, title: title }),
+          body: JSON.stringify({ json_output: jsonResponse, title: sanitizedTitle }),
         });
-
+    
         if (!response.ok) {
           throw new Error('Failed to download');
         }
-
+    
+        // Create a Blob from the response
         const blob = await response.blob();
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `${title}.xlsx`;
+        a.download = `${sanitizedTitle}.xlsx`;
+    
+        // Trigger the download
         document.body.appendChild(a);
         a.click();
-        a.remove();
+        document.body.removeChild(a);
+    
+        // Revoke the object URL
         window.URL.revokeObjectURL(url);
-
         window.alert("Download successful!");
       } catch (error) {
         console.error('Error:', error);
         window.alert("Download failed!");
       }
     };
-
+    
 
     async transform(res) {
       try {
@@ -1623,6 +1663,49 @@ const ChatUI = () => {
 
         console.log(`asstResponse ${asstResponse}`);
 
+        // let botResponse = {};
+        // if (asstResponse.includes('<script')) {
+        //   const scriptUrlRegex = /<script.*?src=["'](.*?)["']/;
+        //   const match = asstResponse.match(scriptUrlRegex);
+        //   if (match) {
+        //     const scriptUrl = match[1];
+        //     const proxyUrl = 'https://cors.bridged.cc/';
+        //     const response = await fetch(proxyUrl + scriptUrl);
+        //     const scriptContent = await response.text();
+        //     botResponse = {
+        //       text: (
+        //         <div>
+        //           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        //             <a
+        //               href={pdf_path}
+        //               onClick={(e) => openPdfInMinimizedWindow(e, pdf_path)}
+        //               target="_blank"
+        //               rel="noopener noreferrer"
+        //             >
+        //               <h2 style={{ color: '#333' }}>{title}</h2>
+        //             </a>
+        //             {json_response !== null && (
+        //               <button
+        //                 style={{
+        //                   marginLeft: '10px',
+        //                   padding: '10px',
+        //                   color: 'blue',
+        //                   fontSize: '20px',
+        //                   background: 'none',
+        //                   border: 'none',
+        //                   cursor: 'pointer',
+        //                 }}
+        //                 onClick={() => this.handleDownload(json_response, title)}
+        //                 title="Download file"
+        //               >
+        //                 <i className="fas fa-download"></i>
+        //               </button>
+        //             )}
+        //           </div>
+        //           <span>
+        //             <div dangerouslySetInnerHTML={{ __html: scriptContent }} />
+        //           </span>
+        //         </div>
         let botResponse = {};
         if (asstResponse.includes('<script')) {
           const scriptUrlRegex = /<script.*?src=["'](.*?)["']/;
@@ -1632,6 +1715,7 @@ const ChatUI = () => {
             const proxyUrl = 'https://cors.bridged.cc/';
             const response = await fetch(proxyUrl + scriptUrl);
             const scriptContent = await response.text();
+            const sanitizedScriptContent = DOMPurify.sanitize(scriptContent);
             botResponse = {
               text: (
                 <div>
@@ -1663,9 +1747,11 @@ const ChatUI = () => {
                     )}
                   </div>
                   <span>
-                    <div dangerouslySetInnerHTML={{ __html: scriptContent }} />
+                    <div dangerouslySetInnerHTML={{ __html: sanitizedScriptContent }} />
                   </span>
                 </div>
+
+
               ),
             };
           } else {
@@ -2488,47 +2574,69 @@ const ChatUI = () => {
   //     console.error('Error in handleNewChat:', error);
   //   }
   // };
+
   const handleNewChat = async () => {
     try {
       if (messages.length > 0) {
         setIsSavingChat(true);
         let saveChatResponse = null;
-
+  
         if (activeChatIndex !== null) {
-          const updatedHistory = [...chatHistory];
-          const updatedChat = updatedHistory[activeChatIndex];
-
-          if (updatedChat && updatedChat.id && updatedChat.name) {
-            updatedChat.messages = [...messages];
+          if (Number.isInteger(activeChatIndex) && activeChatIndex >= 0 && activeChatIndex < chatHistory.length) {
+            const updatedHistory = [...chatHistory];
+            const updatedChat = updatedHistory[activeChatIndex];
+  
+            if (updatedChat && typeof updatedChat === 'object' && updatedChat.id && updatedChat.name) {
+              updatedChat.messages = [...messages];
+              const sanitizedMessages = updatedChat.messages.map(message => ({
+                ...message,
+              }));
+  
+              saveChatResponse = await fetch('/save_chat', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                  chatId: updatedChat.id,
+                  chatName: updatedChat.name,
+                  messages: sanitizedMessages,
+                }),
+              });
+            } else {
+              console.error('Invalid updatedChat:', updatedChat);
+              throw new Error('Invalid chat object');
+            }
+          } else {
+            console.error('Invalid activeChatIndex:', activeChatIndex);
+            throw new Error('Invalid active chat index');
+          }
+        } else {
+          const firstUserMessage = messages.find((message) => message.isUser);
+          const chatName = firstUserMessage ? firstUserMessage.text : "New Chat";
+          const newChat = { name: chatName, messages: [...messages] };
+          if (typeof newChat === 'object' && Array.isArray(newChat.messages)) {
+            const sanitizedMessages = newChat.messages.map(message => ({
+              ...message,
+            }));
+  
             saveChatResponse = await fetch('/save_chat', {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
               },
-              body: JSON.stringify({
-                chatId: updatedChat.id,
-                chatName: updatedChat.name,
-                messages: updatedChat.messages,
-              }),
+              body: JSON.stringify({ chat: sanitizedMessages }),
             });
+            setChatHistory([newChat, ...chatHistory]);
+          } else {
+            console.error('Invalid newChat:', newChat);
+            throw new Error('Invalid chat object');
           }
-        } else {
-          const firstUserMessage = messages.find((message) => message.isUser);
-          const chatName = firstUserMessage ? firstUserMessage.text : "New Chat";
-          const newChat = { name: chatName, messages: messages };
-          saveChatResponse = await fetch('/save_chat', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ chat: messages }),
-          });
-          setChatHistory([newChat, ...chatHistory]);
         }
-
-        if (saveChatResponse.ok) {
+  
+        if (saveChatResponse && saveChatResponse.ok) {
           const savedChatData = await saveChatResponse.json();
-
+  
           if (savedChatData && savedChatData.chatId) {
             await fetch(`/get_chatnames?chatId=${savedChatData.chatId}`, {
               method: 'GET',
@@ -2537,21 +2645,18 @@ const ChatUI = () => {
               },
             });
           }
-
+  
           alert('Chat saved successfully!');
         } else {
-          const errorText = await saveChatResponse.text();
+          const errorText = saveChatResponse ? await saveChatResponse.text() : 'Unknown error';
           console.error('Error in save_chat:', errorText);
         }
-
-        // Clear messages for new chat
         setIsSavingChat(false);
         setResponseData(null);
-        setMessages([]); // Clear messages
-        setActiveChatIndex(null); // Reset active chat index
+        setMessages([]);
+        setActiveChatIndex(null);
         setChatPlaceholder(placeholderText);
       } else {
-        // Clear messages if no previous messages to save
         setMessages([]);
         setResponseData(null);
         setActiveChatIndex(null);
@@ -2562,7 +2667,6 @@ const ChatUI = () => {
       console.error('Error in handleNewChat:', error);
     }
   };
-
 
 
   useEffect(() => {
@@ -2723,9 +2827,17 @@ const ChatUI = () => {
       `width=${windowWidth}, height=${windowHeight}, top=${topPosition}, left=${leftPosition}`
     );
 
-    if (newWindow) {
+    // if (newWindow) {
+    //   newWindow.focus();
+    //   newWindow.document.write(htmlContent);
+    //   newWindow.document.close();
+    // }
+     if (newWindow) {
       newWindow.focus();
-      newWindow.document.write(htmlContent);
+      const sanitizedHtmlContent = DOMPurify.sanitize(htmlContent);
+
+    newWindow.document.write(sanitizedHtmlContent);
+      // newWindow.document.write(htmlContent);
       newWindow.document.close();
     }
   };

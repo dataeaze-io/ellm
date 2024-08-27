@@ -2,6 +2,7 @@
 import ast
 from datetime import datetime
 from typing import Mapping, Optional, Sequence
+import re
 
 import pandas as pd
 from backend.core.command import DZCommand
@@ -25,7 +26,18 @@ class Action(DZCommand):
         response_jsonify: Formats the response data into a JSON format.
 
     """
+    base_query = "SELECT d.meta FROM docmeta d WHERE d.meta->>'{field}' = '{value}';"
 
+    def sanitize_input(self, value: str) -> str:
+        """Sanitize user input to prevent SQL injection."""
+        # Escape single quotes and other potentially dangerous characters
+        return re.sub(r"(['\"\\])", r"\\\1", value)
+
+    def build_query(self, field: str, value: str) -> str:
+        """Build SQL query with sanitized input."""
+        sanitized_value = self.sanitize_input(value)
+        return self.base_query.format(field=field, value=sanitized_value)
+    
     def convert_date_format(self, date_str):
     # Parse the date string into a datetime object
         if date_str is None:
@@ -94,8 +106,12 @@ class Action(DZCommand):
             
             circular_number = circular_number.replace(" ","").strip()
             metadatas = []
+
             if context_date is not None:
-                metadatas =  self.text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}' AND d.meta->>'date' = '{context_date}';""")
+                # query = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}' AND d.meta->>'date' = '{context_date}'; """
+                # query1 = query1.format(circular_number=circular_number,context_date=context_date)
+                query1 = self.build_query('norm_number', circular_number) + " AND d.meta->>'date' = '{0}';".format(self.sanitize_input(context_date))
+                metadatas =  self.text_db.execute_query(query1)
                 if len(metadatas) < 1:
                     try:
                         context_date = self.convert_date_format(context_date)
@@ -108,12 +124,21 @@ class Action(DZCommand):
                                 },
                             },
                         )
-                    metadatas =  self.text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}' AND d.meta->>'date' = '{context_date}';""")
+                    # query2 = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}' AND d.meta->>'date' = '{context_date}';"""
+                    # query2 = query2.format(circular_number=circular_number,context_date=context_date)
+                    query2 = self.build_query('norm_number', circular_number) + " AND d.meta->>'date' = '{0}';".format(self.sanitize_input(context_date))
+                    metadatas =  self.text_db.execute_query(query2)
             else:
-                metadatas =  self.text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}';""")
+                # query3 = query3.format(circular_number=circular_number)
+                query3 = self.build_query('norm_number', circular_number)
+                # query3 = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}';"""
+                metadatas =  self.text_db.execute_query(query3)
 
             if len(metadatas) < 1:
-                metadatas =  self.text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_subject' = '{circular_number}';""")
+                # query4 = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_subject' = '{circular_number}';"""
+                # query4 = query4.format(circular_number=circular_number)
+                query4 = self.build_query('norm_subject', circular_number)
+                metadatas =  self.text_db.execute_query(query4)
 
             rbi_doc_type = metadatas[0]["meta"]["regulator_document_type"]
             if rbi_doc_type.lower() == "circulars":
@@ -155,7 +180,10 @@ class Action(DZCommand):
             else:
                 latest_version = metadatas[0]["meta"].get("latest_version", None)
                 if latest_version:
-                    metadatas =  self.text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'id' = '{latest_version}';""")
+                    # query5 = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'id' = '{latest_version}';"""
+                    # query5 = query5.format(latest_version=latest_version)
+                    query5 = self.build_query('id', latest_version)
+                    metadatas =  self.text_db.execute_query(query5)
                 checklist = metadatas[0]["meta"]["auditor_checklist"]
                 document_id = metadatas[0]["meta"]["id"]
                 title = metadatas[0]["meta"]["subject"]
@@ -302,3 +330,4 @@ class Action(DZCommand):
         """
         super().__init__( *args, **kwargs)
         self.add_endpoint(rule=rule, methods=methods, view_func=self.run, **kwargs)
+
