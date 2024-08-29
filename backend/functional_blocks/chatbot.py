@@ -4,8 +4,11 @@ import importlib
 
 import pandas as pd
 import io
+# from openpyxl import Workbook
+# from openpyxl.styles import Font, Alignment
 from openpyxl import Workbook
-from openpyxl.styles import Font, Alignment
+from openpyxl.styles import Font, Alignment, Border, Side
+from openpyxl.styles import PatternFill
 from datetime import datetime, timedelta
 from typing import Mapping
 
@@ -229,11 +232,11 @@ class DZCompliEazeChatBot(DzChatBot):
         """
         self.app.route("/get_response", methods=["GET", "POST"])(
             self.auth_handler.login_required(self.get_response)
-            #self.get_response
+            # self.get_response
         )
         self.app.route("/pdf/<id>", methods=["GET"])(
-            #self.auth_handler.login_required(self.get_pdf)
-            self.get_pdf
+            self.auth_handler.login_required(self.get_pdf)
+            # self.get_pdf
         )
         self.app.route("/get_topic", methods=["POST"])(self.topic_list)
         self.app.route("/get_regulator")(self.get_regulator)
@@ -281,11 +284,80 @@ class DZCompliEazeChatBot(DzChatBot):
     def download_excel(self: "DZCompliEazeChatBot"):
 
         data = request.json["json_output"]
-        title=request.json["title"]
-        print(data, flush=True)
+        subject=request.json["title"]
+        # all_data = []
+        # try:
+        #     all_data = []
+        #     # Process the data
+        #     for result in data:
+        #         chapter_name = result['chapter_name']
+        #         if len(result['checklist']) < 1:
+        #             # Append "Not Applicable" row if checklist is empty
+        #             all_data.append({
+        #                 'Section/Title': chapter_name,
+        #                 'Clause/Sub Clause of regulation': 'Not Applicable',
+        #                 'Recommended CHECKLIST POINT': 'Not Applicable',
+        #                 'Recommended AUDIT STEPS': 'Not Applicable'
+        #             })
+        #         else:
+        #             for item in result['checklist']:
+        #                 if 'steps' in item:
+        #                     item['Recommended AUDIT STEPS'] = '\n'.join([f"{i+1}. {step}" for i, step in enumerate(item['steps'])])
+        #                 else:
+        #                     item['Recommended AUDIT STEPS'] = 'Not Applicable'
+        #                 item['Section/Title'] = chapter_name
+        #                 item['Recommended CHECKLIST POINT'] = f"{item['short_title']}: {item['action_item']}"
+        #                 if 'text_span' not in item:
+        #                     item['text_span'] = 'Not Applicable'
+        #                 else:
+        #                     item['Clause/Sub Clause of regulation'] = item['text_span']
+        #                 all_data.append(item)
+
+        #     # Create a new workbook and select the active sheet
+        #     wb = Workbook()
+        #     ws = wb.active
+
+        #     # Add File Name and Date rows
+        #     file_name = title
+        #     # date_str = datetime.now().strftime('%Y-%m-%d')
+        #     date_str = (datetime.now() - timedelta(days=2)).strftime('%Y-%m-%d')
+
+        #     ws.append(['File Name', file_name, '', ''])
+        #     ws.append(['Date of checklist generation', date_str, '', ''])
+        #     ws.append(['', '', '', ''])
+        #     # Add header row
+        #     headers = ['Section/Title', 'Clause/Sub Clause of regulation', 'Recommended CHECKLIST POINT', 'Recommended AUDIT STEPS']
+        #     ws.append(headers)
+
+        #     # Add data rows
+        #     for row in all_data:
+        #         ws.append([row.get(header, '') for header in headers])
+
+        #     # Apply styling
+        #     for row in ws.iter_rows(min_row=1, max_row=3, min_col=1, max_col=4):
+        #         for cell in row:
+        #             cell.font = Font(bold=True)
+        #             cell.alignment = Alignment(wrap_text=True)
+
+        #     for row in ws.iter_rows(min_row=4, max_row=4, min_col=1, max_col=4):
+        #         for cell in row:
+        #             cell.font = Font(bold=True)
+        #             cell.alignment = Alignment(wrap_text=True)
+
+        #     # Adjust column widths
+        #     for col in ws.columns:
+        #         max_length = 0
+        #         column = col[0].column_letter
+        #         for cell in col:
+        #             try:
+        #                 if len(str(cell.value)) > max_length:
+        #                     max_length = len(cell.value)
+        #             except Exception:
+        #                 pass
+        #         adjusted_width = (max_length + 2)
+        #         ws.column_dimensions[column].width = adjusted_width
         all_data = []
         try:
-            all_data = []
             # Process the data
             for result in data:
                 chapter_name = result['chapter_name']
@@ -311,55 +383,102 @@ class DZCompliEazeChatBot(DzChatBot):
                             item['Clause/Sub Clause of regulation'] = item['text_span']
                         all_data.append(item)
 
-            # Create a new workbook and select the active sheet
             wb = Workbook()
             ws = wb.active
 
-            # Add File Name and Date rows
-            file_name = title
-            # date_str = datetime.now().strftime('%Y-%m-%d')
-            date_str = (datetime.now() - timedelta(days=2)).strftime('%Y-%m-%d')
+            # Define styles
+            large_bold_font = Font(bold=True, size=14)  # Larger font for file details and headers
+            medium_bold_font = Font(bold=True, size=12)
+            medium_font = Font(size=12)
+            wrap_alignment = Alignment(wrap_text=True, vertical='center')
+            center_top_alignment = Alignment(horizontal='center', vertical='top', wrap_text=True)
 
-            ws.append(['File Name', file_name, '', ''])
-            ws.append(['Date of checklist generation', date_str, '', ''])
-            ws.append(['', '', '', ''])
+            # Define border styles
+            thin_border = Border(left=Side(style='thin'), 
+                                right=Side(style='thin'), 
+                                top=Side(style='thin'), 
+                                bottom=Side(style='thin'))
+
+            thick_border = Border(left=Side(style='medium', color='000000'),
+                                right=Side(style='medium', color='000000'),
+                                top=Side(style='medium', color='000000'),
+                                bottom=Side(style='medium', color='000000'))
+
+            # Define fill color for header
+            header_fill = PatternFill(start_color="E6E6E6", end_color="E6E6E6", fill_type="solid")
+
+            file_name = subject
+            date = (datetime.now() - timedelta(days=2)).strftime('%Y-%m-%d')
+
+            # Add File Name and Date rows
+            file_details = [
+                ['Subject', file_name],
+                ['Date of checklist generation', date],
+                ['', '']
+            ]
+
+            for row_index, row_data in enumerate(file_details, start=1):
+                for col_index, value in enumerate(row_data, start=1):
+                    cell = ws.cell(row=row_index, column=col_index, value=value)
+                    cell.font = large_bold_font
+                    if col_index == 1:  # Only apply border to the first column
+                        cell.border = Border(left=Side(style='thin'), right=Side(style='thin'), 
+                                            top=Side(style='thin') if row_index == 1 else None, 
+                                            bottom=Side(style='thin') if row_index == len(file_details) else None)
+
             # Add header row
             headers = ['Section/Title', 'Clause/Sub Clause of regulation', 'Recommended CHECKLIST POINT', 'Recommended AUDIT STEPS']
             ws.append(headers)
+            for cell in ws[4]:
+                cell.font = large_bold_font
+                cell.border = thick_border
+                cell.fill = header_fill
+                cell.alignment = center_top_alignment
 
-            # Add data rows
+            # Add data rows and apply formatting
             for row in all_data:
                 ws.append([row.get(header, '') for header in headers])
 
-            # Apply styling
-            for row in ws.iter_rows(min_row=1, max_row=3, min_col=1, max_col=4):
-                for cell in row:
-                    cell.font = Font(bold=True)
-                    cell.alignment = Alignment(wrap_text=True)
+            # Set column widths
+            ws.column_dimensions['A'].width = 40
+            for col in ['B', 'C', 'D']:
+                ws.column_dimensions[col].width = 60
 
-            for row in ws.iter_rows(min_row=4, max_row=4, min_col=1, max_col=4):
+            # Apply formatting to all cells
+            for row in ws.iter_rows(min_row=5, max_row=ws.max_row, min_col=1, max_col=4):
                 for cell in row:
-                    cell.font = Font(bold=True)
-                    cell.alignment = Alignment(wrap_text=True)
+                    cell.border = thin_border
+                    if cell.column == 1:  # If it's the first column
+                        cell.alignment = center_top_alignment  # Apply center alignment
+                        cell.font = medium_bold_font # Make the entire first column bold
+                    else:
+                        cell.alignment = wrap_alignment
+                        cell.font = medium_font
 
-            # Adjust column widths
-            for col in ws.columns:
-                max_length = 0
-                column = col[0].column_letter
-                for cell in col:
-                    try:
-                        if len(str(cell.value)) > max_length:
-                            max_length = len(cell.value)
-                    except Exception:
-                        pass
-                adjusted_width = (max_length + 2)
-                ws.column_dimensions[column].width = adjusted_width
+            # Merge cells in "Section/Title" column
+            current_value = None
+            merge_start = 5
+            for row in range(5, ws.max_row + 1):
+                cell_value = ws.cell(row=row, column=1).value
+                if cell_value != current_value:
+                    if current_value is not None:
+                        ws.merge_cells(start_row=merge_start, start_column=1, end_row=row-1, end_column=1)
+                        merged_cell = ws.cell(row=merge_start, column=1)
+                        merged_cell.alignment = center_top_alignment
+                    current_value = cell_value
+                    merge_start = row
+
+            # Merge the last section if needed
+            if merge_start < ws.max_row:
+                ws.merge_cells(start_row=merge_start, start_column=1, end_row=ws.max_row, end_column=1)
+                merged_cell = ws.cell(row=merge_start, column=1)
+                merged_cell.alignment = center_top_alignment
             output = io.BytesIO()
             wb.save(output)
             output.seek(0)
 
             # Return the output as a downloadable file
-            return send_file(output, download_name=f'{title}.xlsx', as_attachment=True)
+            return send_file(output, download_name=f'{subject}.xlsx', as_attachment=True)
 
         except Exception as e:
             print(e, flush=True)
@@ -466,10 +585,6 @@ class DZCompliEazeChatBot(DzChatBot):
                 )
 
             command = self.commands.get(user_input[0].lower())
-            print("*" * 100, flush = True)
-            print("Session inside chatbot:", flush = True)
-            print(self.session, flush = True)
-            print("*" * 100, flush = True)
             response = command.run(
                 user_input=user_input,
                 generator=self.generator,
