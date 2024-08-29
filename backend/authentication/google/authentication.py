@@ -191,7 +191,7 @@ class DzGoogleAuth(DZAbstractAuthentication):
                 a = f(*args, **kwargs)
             else:
                 self.session["incoming_url"] = request.url
-                a = redirect(url_for("login"))
+                a = redirect(url_for("/"))
             return a
 
         return decorated_function

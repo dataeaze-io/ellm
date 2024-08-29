@@ -1616,7 +1616,9 @@ const ChatUI = () => {
     handleDownload = async (jsonResponse, title) => {
       try {
         // Sanitize the title to remove any invalid characters
-        const sanitizedTitle = title.replace(/[^a-zA-Z0-9-_]/g, '');
+        // const sanitizedTitle = title.replace(/[^a-zA-Z0-9-_]/g, '');
+        const sanitizedTitle = title
+
     
         // Make a POST request to the server
         const response = await fetch('/download_excel', {
@@ -1637,6 +1639,8 @@ const ChatUI = () => {
         const a = document.createElement('a');
         a.href = url;
         a.download = `${sanitizedTitle}.xlsx`;
+        // a.download = `file_name.xlsx`;
+
     
         // Trigger the download
         document.body.appendChild(a);
