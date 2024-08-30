@@ -35,7 +35,10 @@ class ChecklistRephraseProcessor:
     def process_checklist(self, checklist_json_path, meta, regulator):
         with open(self.action_item_failures_file, 'a') as item_fail_log, \
              open(self.action_steps_failures_file, 'a') as steps_fail_log:
-            checklist = self.load_checklist(checklist_json_path)
+            if isinstance(checklist_json_path, list):
+                checklist = checklist_json_path
+            else:
+                checklist = self.load_checklist(checklist_json_path)
             for item in checklist:
                 print(item['chapter_name'])
                 if len(item['checklist']) > 0:
