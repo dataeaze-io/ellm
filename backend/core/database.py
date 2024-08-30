@@ -1,7 +1,9 @@
 from abc import ABC, abstractmethod
 from typing import Dict, NoReturn, Optional
-
+from pathlib import Path
 from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text
+from tqdm import tqdm
+
 
 
 class DzTextDB(ABC):
@@ -21,7 +23,7 @@ class DzTextDB(ABC):
         __table_args__ = {"extend_existing": True}
 
     class DocData(SQLModel, table=True):
-        id: Optional[int] = Field(default=None, primary_key=True)
+        id: str = Field(default=None, primary_key=True)
         content: bytes  # Store PDF as binary data
         __table_args__ = {"extend_existing": True}
 
@@ -31,8 +33,7 @@ class DzTextDB(ABC):
         query: Optional[str] = None,
     ) -> NoReturn:
         raise NotImplementedError
-
-
+    
 class CompliDataBase(DzTextDB):
     # SQL Model classes
     class DocText(SQLModel, table=True):
@@ -48,11 +49,10 @@ class CompliDataBase(DzTextDB):
     class DocMeta(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
         meta: Dict = Field(default={}, sa_column=Column("meta", JSON))
-        regulator: str
         __table_args__ = {"extend_existing": True}
 
     class DocData(SQLModel, table=True):
-        id: Optional[int] = Field(default=None, primary_key=True)
+        id: str = Field(default=None, primary_key=True)
         content: bytes  # Store PDF as binary data
         __table_args__ = {"extend_existing": True}
 
@@ -71,9 +71,7 @@ class CompliDataBase(DzTextDB):
 
     def check_health(self):
         # Get the ids of docs from doctext
-        doc_ids_query = (
-            "SELECT d.id FROM docmeta d WHERE d.meta ->> 'doc_type' = 'document' "
-        )
+        doc_ids_query = ( "SELECT d.id FROM docmeta d WHERE d.meta ->> 'doc_type' = 'document' ")
         doc_ids_data_query = "SELECT d.id FROM docdata d"
         ids = self.execute_query(doc_ids_query)
         ids_data = self.execute_query(doc_ids_data_query)
@@ -106,10 +104,8 @@ class CompliDataBase(DzTextDB):
         query: Optional[str] = None,
     ):
         with Session(self.engine) as session:
-            #print(query,flush=True)
             result = session.exec(text(query))
             responses = result.fetchall()
-            #print(responses, flush=True)
             lis = []
             for i in responses:
                 dic = dict(zip(result.keys(), i))
@@ -132,7 +128,6 @@ class CompliDataBase(DzTextDB):
         self,
         id: str,
         updates: Dict[str, str],
-        regulator:str
     ) -> None:
         with Session(self.engine) as session:
             statement = text(f"SELECT * FROM docmeta d WHERE d.id = '{id}'")
@@ -151,7 +146,7 @@ class CompliDataBase(DzTextDB):
             meta_data.update(updates)
 
             # Create a modified doc
-            modified_doc = self.DocMeta(id=id, meta=meta_data, regulator=regulator)
+            modified_doc = self.DocMeta(id=id, meta=meta_data)
 
             # Delete the original doc
             session.exec(delete_statement)
@@ -178,3 +173,67 @@ class CompliDataBase(DzTextDB):
         res = self.execute_query(query=query)
         # print(res, "SQL query", flush=True)
         return res[0]
+    from tqdm import tqdm
+
+    def check_id(self, doc_id:str):
+        id_query = f"select * from doctext where id='{doc_id}';"
+        page_query = f"select * from doctext where id like '{doc_id}-%' and id not like '{doc_id}-%-%';"
+        chunk_query = f"select * from doctext where id like '{doc_id}-%-%-%';"
+        get_id = [i['id'] for i in self.execute_query(id_query)]
+        get_page = [i['id'] for i in self.execute_query(page_query)]
+        get_chunks = [i['id'] for i in self.execute_query(chunk_query)]
+        if len(get_id) == 0:
+            return doc_id, 0, len(get_page), len(get_chunks)
+        return get_id[0], len(get_id), len(get_page), len(get_chunks)
+
+    def check_ingestion_health(self, ids_checkpoint_path: str):
+        documents_no_chunks_no_pages = []
+        documents_with_chunks_no_pages = []
+        documents_with_pages_no_chunks = []
+        documents = []
+        no_documents = []
+        no_documents_with_chunks_no_pages = []
+        no_documents_with_pages_no_chunks = []
+        no_document_with_chunks_with_pages = []
+
+        ingested_ids_path = Path(ids_checkpoint_path)
+        all_doc_ids_ingested = ingested_ids_path.read_text().strip().split("\n")
+        # all_doc_ids = [i.stem for i in landing_folder_path.iterdir()]
+        for doc_id in tqdm(all_doc_ids_ingested, total = len(all_doc_ids_ingested)):
+            id, len_id, num_pages, num_chunks = self.check_id(doc_id) 
+
+            if len_id > 0:
+                if num_chunks == 0 and num_pages == 0:
+                    documents_no_chunks_no_pages.append(doc_id)
+
+                elif num_chunks > 0 and num_pages == 0:
+                    documents_with_chunks_no_pages.append(doc_id)
+
+                elif num_pages > 0 and num_chunks == 0:
+                    documents_with_pages_no_chunks.append(doc_id)
+                
+                else:
+                    documents.append(doc_id)
+                
+            else:
+                if num_chunks == 0 and num_pages == 0:
+                    no_documents.append(doc_id)
+
+                elif num_chunks > 0 and num_pages == 0:
+                    no_documents_with_chunks_no_pages.append(doc_id)
+
+                elif num_pages > 0 and num_chunks == 0:
+                    no_documents_with_pages_no_chunks.append(doc_id)
+
+                else:
+                    no_document_with_chunks_with_pages.append(doc_id)
+        dic ={}
+        dic['no_documents'] = no_documents
+        dic['no_documents_with_pages_no_chunks'] = no_documents_with_pages_no_chunks
+        dic['no_documents_with_chunks_no_pages'] = no_documents_with_chunks_no_pages
+        dic['no_documents_with_chunks_and_pages'] = no_document_with_chunks_with_pages
+        dic['documents'] = documents
+        dic['documents_no_chunks_no_pages'] = documents_no_chunks_no_pages
+        dic['documents_with_chunks_no_pages'] = documents_with_chunks_no_pages
+        dic['documents_with_pages_no_chunks'] = documents_with_pages_no_chunks
+        return dic
