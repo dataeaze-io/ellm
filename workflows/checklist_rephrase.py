@@ -93,9 +93,12 @@ class ChecklistRephraseProcessor:
         
         try:
             response = self.generator.generate_response(final1)
+            if '```' in response:
+                response = self.extract_json(response)
             json_response = json.loads(response)
             return json_response.get('action_item', action_item)
         except Exception:
+            print(response)
             log_file.write(f"Failed action_item: {action_item}\n")
             return action_item
 
@@ -110,9 +113,12 @@ class ChecklistRephraseProcessor:
                 ]
         try:
             response = self.generator.generate_response(final2)
+            if '```' in response:
+                response = self.extract_json(response)
             json_response = json.loads(response)
             return json_response.get('action_steps', action_steps)
         except Exception:
+            print(response)
             log_file.write(f"Failed action_steps: {action_steps}\n")
             return action_steps
 
