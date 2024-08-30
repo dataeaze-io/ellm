@@ -215,7 +215,7 @@ class MasterDocumentParser():
 
     def extract_action_from_section(self, all_sections, prompt, metadata, regulator):
         json_obj = {}
-        correct_circ_num = metadata["subject"]
+        correct_circ_num = metadata.get("subject", " ")
         json_obj["table_circular_number"] = correct_circ_num
         norm_number = correct_circ_num.replace(" ", "")
         
@@ -313,7 +313,6 @@ class MasterDocumentParser():
             os.makedirs(save_path, exist_ok=True)
             final_section_path = os.path.join(save_path, f'{metadata["id"]}_section_extracts.json')
             with open(final_section_path, 'w') as json_file:
-                json.dump(all_sections, json_file, indent=4)
 
         return all_sections
 

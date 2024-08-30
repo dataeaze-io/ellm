@@ -19,7 +19,6 @@ class DzReact(DzWorkflow):
         vector_db,
         graph_db,
         text_db,
-        metadata_df,
         session,
         rag,
         cfg,
@@ -37,7 +36,6 @@ class DzReact(DzWorkflow):
         self.cfg = cfg
         self.embedding_model = embedding_model
         self.meter = meter
-        self.metadata_df = metadata_df
         self.session = session
         self.tools = [
             ChangesInsightTool(
@@ -67,16 +65,15 @@ class DzReact(DzWorkflow):
                 text_db=self.text_db,
             ),
             ListCircularsTool(
-                metadata_df=self.metadata_df,
                 text_db=self.text_db,
                 tsession=self.session,
+                cfg=self.cfg,
                 commands=self.commands,
             ),
             ActionsTool(
                 commands=self.commands,
                 tsession=self.session,
                 text_db=self.text_db,
-                metadata_df=self.metadata_df,
             ),
             SystemDateTool(),
         ]
