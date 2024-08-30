@@ -2,11 +2,12 @@
 
 import json
 
+from dynaconf import Dynaconf
+from flask import Flask, jsonify, request, session
+
 from backend.non_functional_block.chat_history.llm_core_chat_history_manager_handler import (
     DZChatHistoryHandler,
 )
-from dynaconf import Dynaconf
-from flask import Flask, jsonify, request, session
 
 
 class DZChatHistory:
@@ -126,17 +127,21 @@ class DZChatHistory:
                         if msg.get("isUser") and
                         isinstance(msg.get("text"), str)
                 ]
-                answer_returned_list = [
-                        message["text"]["props"]["children"][0]["props"]["dangerouslySetInnerHTML"]["__html"]
-                        for message in data["chat"]
-                        if isinstance(message.get("text"), dict)
-                        and "props" in message["text"]
-                        and "children" in message["text"]["props"]
-                        and isinstance(message["text"]["props"]["children"], list)
-                        and len(message["text"]["props"]["children"]) > 0
-                    ]
-                answer_list = answer_returned_list
 
+                data2 = json.loads(message)
+                answer_returned_list = []
+
+                # Extract the value based on the condition
+                if "isGraph" in data2["chat"][1] and data2["chat"][1]["isGraph"]:
+                    answer_returned_list.append(" ")
+                elif "isTable" in data2["chat"][1] and data2["chat"][1]["isTable"]:
+                    answer_returned_list.append(" ")
+                else:
+                    answer_returned_list.append(
+                        data2["chat"][1]["text"]["props"]["children"][1]["props"]["dangerouslySetInnerHTML"]["__html"],
+                    )
+
+                answer_list = answer_returned_list
                 is_answer_returned = bool(answer_list)
                 user_feedback_incorrect_flag = False
                 user_feedback_irrelevant_flag = False
@@ -151,6 +156,7 @@ class DZChatHistory:
             return {"error":"""Invalid JSON format
                     or failed to process the request"""}, 400
 
+
     def delete_chat(self: "DZChatHistory") -> dict:
         """Delete chat history for a user.
 
@@ -160,7 +166,12 @@ class DZChatHistory:
 
         """
         try:
-            username= self.session.get("profile", {}).get("email")
+            if self.session["login_type"] == "Google":
+                username = self.session.get("profile", {}).get("email", "")
+            elif self.session["login_type"] == "Microsoft":
+                username = self.session.get("profile", {}).get("userPrincipalName", "")
+            else:
+                return "username not found"
             data = request.get_json(force =True)
             chat_name = data.get("chatname")
             chat_id = data.get("chatid")
@@ -177,8 +188,14 @@ class DZChatHistory:
 
         """
         try:
-            username= self.session.get("profile", {}).get("email")
+            if self.session["login_type"] == "Google":
+                username = self.session.get("profile", {}).get("email", "")
+            elif self.session["login_type"] == "Microsoft":
+                username = self.session.get("profile", {}).get("userPrincipalName", "")
+            else:
+                return "username not found"
             data = request.get_json(force=True)
+            print("data..........",data,flush=True)
             result = self.save_chat_method(username,data)
             return jsonify(result)
 
@@ -194,7 +211,12 @@ class DZChatHistory:
 
         """
         try:
-            username = self.session.get("profile", {}).get("email")
+            if self.session["login_type"] == "Google":
+                username = self.session.get("profile", {}).get("email", "")
+            elif self.session["login_type"] == "Microsoft":
+                username = self.session.get("profile", {}).get("userPrincipalName", "")
+            else:
+                return "username not found"
             result = self.chat_handler.get_chats_for_user(username)
             return jsonify(result)
         except KeyError as e:
@@ -210,7 +232,12 @@ class DZChatHistory:
         """
         try:
 
-            username = self.session.get("profile", {}).get("email")
+            if self.session["login_type"] == "Google":
+                username = self.session.get("profile", {}).get("email", "")
+            elif self.session["login_type"] == "Microsoft":
+                username = self.session.get("profile", {}).get("userPrincipalName", "")
+            else:
+                return "username not found"
             chatname = self.session.get("chatname")
             chat_id = self.session.get("chatid")
             if chat_id is None:

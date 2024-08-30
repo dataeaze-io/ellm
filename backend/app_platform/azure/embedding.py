@@ -5,7 +5,6 @@ from langchain_community.embeddings import AzureOpenAIEmbeddings
 
 from backend.core.embedding import AbstractEmbeddings
 from backend.core.mixin_text_connection import MixinTestConnection
-from langchain_community.embeddings import AzureOpenAIEmbeddings
 
 
 class DzAzureOpenAIEmbeddings(AbstractEmbeddings,MixinTestConnection,\
