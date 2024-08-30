@@ -1,18 +1,14 @@
-import boto3
-from langchain_community.chat_models import BedrockChat
-import time
 import json
-from openai import AzureOpenAI
 import copy
 import os
 from tqdm import tqdm
-from groq import Groq
 
 
 class ChecklistProcessor:
-    def __init__(self, llm, llm_type):
-        self.llm = llm
-        self.llm_type = llm_type
+    def __init__(self, generator, text_db, save_directory=None):
+        self.llm = generator
+        self.text_db = text_db
+        self.directory_path = save_directory
         self.system_prompt = """
         You are a highly knowledgeable and experienced Compliance Officer in the Indian finance industry. Your primary responsibility is to ensure that your organization adheres to all relevant laws, regulations, and industry standards. This involves a range of key functions:
         Regulatory Compliance: Stay up-to-date with an ever-changing landscape of regulations from the Reserve Bank of India (RBI), Securities and Exchange Board of India (SEBI), Insurance Regulatory and Development Authority of India (IRDAI), and other relevant bodies. Interpret and implement these rules within the organization to prevent non-compliance, avoiding legal penalties and damage to the company's reputation.
@@ -33,7 +29,7 @@ class ChecklistProcessor:
 
     def extract_json(self, output):
         """Extract JSON content from a string."""
-        start_markers = ["```json", "```"]
+        start_markers = ["```json:","```json", "```"]
         end_marker = "```"
 
         for start_marker in start_markers:
@@ -48,20 +44,6 @@ class ChecklistProcessor:
 
         result_text = output
         return result_text
-
-    def use_llm(self, prompt):
-        """Use the specified LLM to get a response."""
-        if self.llm_type == 'gpt4o':
-            final_prompt = [{"role": "system", "content": self.system_prompt},
-                            {"role": "user", "content": prompt}]
-            response = self.llm.chat.completions.create(model="checklist-granularity", messages=final_prompt, temperature=0.01)
-            response = response.choices[0].message.content
-        elif self.llm_type == 'claude':
-            response = self.llm.invoke(prompt).content
-
-        response_json = json.loads(self.extract_json(response))
-        
-        return response_json
 
     def get_section_text(self, chapter_name, sections):
         """Get section text for the given chapter name."""
@@ -80,22 +62,31 @@ class ChecklistProcessor:
             checklist_text = str(chunk)
             final_span_prompt = span_prompt.format(checklist=checklist_text, section_text=section_text)
             final_steps_prompt = action_steps_prompt.format(checklist=checklist_text, section_text=section_text)
-            system_final_steps_prompt = "System: \n" + self.system_prompt + "\n User: \n" + final_steps_prompt
+            system_final_steps_prompt = [
+                            (
+                                "system",
+                                self.system_prompt,
+                            ),
+                            ("human", final_steps_prompt),
+                        ]
 
 
-            span_results_chunk = self.use_llm(final_span_prompt)
+            span_response = self.llm.generate_response(final_span_prompt)
+            span_results_chunk = json.loads(self.extract_json(span_response))
             span_results["checklist"].extend(span_results_chunk['checklist'])
 
-            steps_results_chunk = self.use_llm(system_final_steps_prompt)
+            steps_response = self.llm.generate_response(system_final_steps_prompt)
+            steps_results_chunk = json.loads(self.extract_json(steps_response))
             steps_results["checklist"].extend(steps_results_chunk['checklist'])
 
         return span_results, steps_results
     
-    def combine_results(self, span_results, steps_results, mapping_list, directory_path, llm_type, document_id):
+    def combine_results(self, span_results, steps_results, mapping_list, metadata, regulator):
         """Combine the span results with action items and steps."""
+        document_id = metadata['id']
         results_copy = copy.deepcopy(span_results)
-        worked = False
         for result_item in range(len(results_copy)):
+            worked = False
             if len(results_copy[result_item]['checklist']) > 0:
                 for entry in results_copy[result_item]['checklist']:
                     short_title = entry['short_title']
@@ -111,18 +102,33 @@ class ChecklistProcessor:
                     else:
                         entry['action_item'] = []
                         entry['steps'] = []
+        
+        combined_dict = {
+            'auditor_checklist': results_copy
+        }
+        self.text_db.update_metadata(id = document_id, updates = combined_dict, regulator = regulator)
 
-        final_file_path = os.path.join(directory_path, f'combined_results/{llm_type}_{document_id}_results_combined.json')
-        with open(final_file_path, 'w') as final_file:
-            json.dump(results_copy, final_file, indent=4)
+        if self.directory_path is not None:
+            combined_dir = os.path.join(self.directory_path, 'combined_results')
+            os.makedirs(combined_dir, exist_ok=True)
+            final_file_path = os.path.join(combined_dir, f'{document_id}_results_combined.json')
+            with open(final_file_path, 'w') as final_file:
+                json.dump(results_copy, final_file, indent=4)
 
-    def main(self, section_json_path, checklist_path, directory_path, span_prompt, action_steps_prompt, document_id):
+    def main(self, section_json_path, checklist_path, span_prompt, action_steps_prompt, metadata, regulator):
+        
+        document_id = metadata['id']
 
+        if isinstance(section_json_path, list):
+            section = section_json_path
         with open(section_json_path, 'r') as file:
             section = json.load(file)
 
-        with open(checklist_path, 'r') as file:
-            checklist = json.load(file)
+        if isinstance(checklist_path, list):
+            checklist = checklist_path
+        else:
+            with open(checklist_path, 'r') as file:
+                checklist = json.load(file)
 
         mapping_list = []
         for item in checklist:
@@ -132,8 +138,11 @@ class ChecklistProcessor:
             else:
                 mapping_list.append({})
 
-        with open(os.path.join(directory_path, f'mapping_dicts/{document_id}_mapping_list.json'), 'w') as mapping_file:
-            json.dump(mapping_list, mapping_file, indent=4)
+        if self.directory_path is not None:
+            mapping_dir = os.path.join(self.directory_path, 'mapping_dicts')
+            os.makedirs(mapping_dir, exist_ok=True)
+            with open(os.path.join(mapping_dir, f'{document_id}_mapping_list.json'), 'w') as mapping_file:
+                json.dump(mapping_list, mapping_file, indent=4)
 
         span_results, steps_results = [], []
         for check_item in tqdm(checklist):
@@ -148,10 +157,19 @@ class ChecklistProcessor:
             steps_results.append(steps_result)
 
         def save_results(results, filename):
-            with open(os.path.join(directory_path, filename), 'w') as file:
+            # Ensure the directory exists
+            file_path = os.path.join(self.directory_path, filename)
+            directory = os.path.dirname(file_path)
+            os.makedirs(directory, exist_ok=True)
+
+            # Save the results to the file
+            with open(file_path, 'w') as file:
                 json.dump(results, file, indent=4)
 
-        save_results(span_results, f'span_results/{self.llm_type}_{document_id}_results_span.json')
-        save_results(steps_results, f'step_results/{self.llm_type}_{document_id}_results_steps.json')
+        # Save the span_results and steps_results
+        if self.directory_path is not None:
+            save_results(span_results, f'span_results/{document_id}_results_span.json')
+            save_results(steps_results, f'step_results/{document_id}_results_steps.json')
 
-        self.combine_results(span_results, steps_results, mapping_list, directory_path, self.llm_type, document_id)
+        self.combine_results(span_results, steps_results, mapping_list, metadata, regulator)
+    
