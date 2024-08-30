@@ -2,7 +2,7 @@ import json
 import os
 
 class ChecklistRephraseProcessor:
-    def __init__(self, client, text_db, save_dir=None):
+    def __init__(self, client, text_db=None, save_dir=None):
         self.generator = client
         self.text_db = text_db
         self.save_dir = save_dir
@@ -32,7 +32,7 @@ class ChecklistRephraseProcessor:
         result_text = output
         return result_text
 
-    def process_checklist(self, checklist_json_path, meta, regulator):
+    def process_checklist(self, checklist_json_path, meta=None, regulator=None):
         with open(self.action_item_failures_file, 'a') as item_fail_log, \
              open(self.action_steps_failures_file, 'a') as steps_fail_log:
             if isinstance(checklist_json_path, list):
@@ -62,10 +62,14 @@ class ChecklistRephraseProcessor:
             new_checklist = {
                 "auditor_checklist": checklist
             }
-            self.text_db.update_metadata(id=str(meta['id']), updates=new_checklist, regulator=regulator)
+
+            if self.text_db is not None:
+                self.text_db.update_metadata(id=str(meta['id']), updates=new_checklist, regulator=regulator)
 
             if self.save_dir is not None:
                 self.save_updated_checklist(checklist, meta['id'])
+            
+        return new_checklist
     
     def process_relevancy(self, checklist_point):
         relavancy = self.format_relevancy_prompt(checklist_point)

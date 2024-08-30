@@ -7,12 +7,11 @@ import os
 
 
 class MasterDocumentParser():
-    def __init__(self, generator, text_db, graph_db, save_dir=None) -> None:
+    def __init__(self, generator, text_db=None, save_dir=None) -> None:
 
         self.all_responses = []
         self.client = generator
         self.text_db = text_db
-        self.graph_db = graph_db
         self.save_dir = save_dir
         self.string_match_prompt = """
         Extract the headers for all the MAIN sections that are present in the body of the provided text.
@@ -213,7 +212,7 @@ class MasterDocumentParser():
         return result
 
 
-    def extract_action_from_section(self, all_sections, prompt, metadata, regulator):
+    def extract_action_from_section(self, all_sections, prompt, metadata, regulator=None):
         json_obj = {}
         correct_circ_num = metadata["subject"]
         json_obj["table_circular_number"] = correct_circ_num
@@ -252,7 +251,9 @@ class MasterDocumentParser():
             # print(response_json)
             all_responses.append(response_json)
         json_obj['auditor_checklist'] = all_responses
-        self.text_db.update_metadata(id=str(metadata["id"]), updates=json_obj, regulator = regulator)
+
+        if self.text_db is not None:
+            self.text_db.update_metadata(id=str(metadata["id"]), updates=json_obj, regulator = regulator)
 
         if self.save_dir is not None:
             action_save_path = os.path.join(self.save_dir, 'audit_checklist')
@@ -261,9 +262,9 @@ class MasterDocumentParser():
             with open(final_section_path, 'w') as json_file:
                 json.dump(all_responses, json_file, indent=4)
 
-        return all_responses
+        return json_obj
     
-    def extract_section(self, file_path, metadata, regulator):
+    def extract_section(self, file_path, metadata=None, regulator=None):
         all_texts = self.process_pdf_in_chunks(file_path)
         all_sections = []
         for all_text in all_texts:
@@ -306,7 +307,9 @@ class MasterDocumentParser():
         section_dict = {
             "sections": all_sections
         }
-        self.text_db.update_metadata(id=str(metadata["id"]), updates=section_dict, regulator = regulator)
+
+        if self.text_db is not None:
+            self.text_db.update_metadata(id=str(metadata["id"]), updates=section_dict, regulator = regulator)
 
         if self.save_dir is not None:
             save_path = os.path.join(self.save_dir, 'section_extracts')
@@ -315,7 +318,7 @@ class MasterDocumentParser():
             with open(final_section_path, 'w') as json_file:
                 json.dump(all_sections, json_file, indent=4)
 
-        return all_sections
+        return section_dict
 
 
 
