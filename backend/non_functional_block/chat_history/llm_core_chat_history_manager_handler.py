@@ -5,10 +5,9 @@ import urllib.parse
 from datetime import datetime
 from typing import Mapping
 
+from backend.functional_blocks.state_db_manager import DZStateDBManager
 from dynaconf import Dynaconf
 from pytz import timezone
-
-from backend.functional_blocks.state_db_manager import DZStateDBManager
 
 create_chat_master_query = """
         INSERT INTO chat_master (chatname, username, message, creation_date)
