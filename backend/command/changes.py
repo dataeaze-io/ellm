@@ -164,42 +164,13 @@ class Changes(DZCommand):
                 "relationship": "makes changes to",
             }
             if context_date is None:
-                # cypher_query = f"""
-                # MATCH (c {{normalized_name: '{context}'}})
-                # OPTIONAL MATCH (c)-[:has_title]->(c_title)
-                # MATCH (c)-[d:makes_changes_to]->(n)
-                # OPTIONAL MATCH (n)-[:has_title]->(n_title)
-                # RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName, c.document_id as document_id,
-                # n.name AS Name, n.date AS Date, n.year AS Year, n.normalized_name as ChangeNormName, n.document_id as ChangedDocumentId,
-                # d.explanation as Explanation,
-                # n_title.subject AS ReferredSubject, labels(n) AS NodeLabels;
-                # """
                 cypher_query = cypher_query1.format(context=context)
             else:
-                # cypher_query = f"""
-                #     MATCH (c {{normalized_name: '{context}', date: '{context_date}'}})
-                #     OPTIONAL MATCH (c)-[:has_title]->(c_title)
-                #     MATCH (c)-[d:makes_changes_to]->(n)
-                #     OPTIONAL MATCH (n)-[:has_title]->(n_title)
-                #     RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName, c.document_id as document_id,
-                #     n.name AS Name, n.date AS Date, n.year AS Year, n.normalized_name as ChangeNormName, n.document_id as ChangedDocumentId,
-                #     d.explanation as Explanation,
-                #     n_title.subject AS ReferredSubject, labels(n) AS NodeLabels; """
                 cypher_query = cypher_query2.format(context=context,context_date=context_date)
             result = self.graph_db.run_query(cypher_query)
             if len(result) < 1:
                
                 context_date = self.convert_date_format(context_date)
-
-                # cypher_query = f"""
-                #     MATCH (c {{normalized_name: '{context}', date: '{context_date}'}})
-                #     OPTIONAL MATCH (c)-[:has_title]->(c_title)
-                #     MATCH (c)-[d:makes_changes_to]->(n)
-                #     OPTIONAL MATCH (n)-[:has_title]->(n_title)
-                #     RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName, c.document_id as document_id,
-                #     n.name AS Name, n.date AS Date, n.year AS Year, n.normalized_name as ChangeNormName, n.document_id as ChangedDocumentId,
-                #     d.explanation as Explanation,
-                #     n_title.subject AS ReferredSubject, labels(n) AS NodeLabels; """
                 cypher_query = cypher_query3.format(context=context,context_date=context_date)
                 result = self.graph_db.run_query(cypher_query)
             if len(result) >= 1:
@@ -326,12 +297,6 @@ class Changes(DZCommand):
         end_node = data.get("endNode")
         start_node_date = data.get("startNodeDate")
         end_node_date = data.get("endNodeDate")
-    #     explain_query = f"""
-    #     match (c:CIRCULAR {{normalized_name:"{start_node}"}})-
-    #     [r:makes_changes_to]-> (c2:CIRCULAR
-    #     {{normalized_name: "{end_node}"}})
-    #     return r.explanation_final as Explanation
-    # """
         try:
             explain_query = explain_query.format(start_node=start_node,end_node=end_node)
             data = self.graph_db.run_query(explain_query)
@@ -386,9 +351,6 @@ class Changes(DZCommand):
                     if len(end_result) < 1:
                         end_result_query5 = end_result_query5.format(end_node=end_node)
                         end_result = self.text_db.execute_query(end_result_query5)
-                # circ1_text = self.text_db.execute_query(f"SELECT text from doctext where id= '{start_node}'")[0]['text']
-                # circ2_text = self.text_db.execute_query(f"SELECT text from doctext where id= '{end_node}'")[0]['text']
-                # circ2_num_tokens = self.text_db.execute_query(f"SELECT meta from docmeta where id= '{end_node}'")[0]['meta'].get('num_tokens','')
                 circ1_text_query = circ1_text_query.format(start_node=start_node)
                 circ2_text_query = circ2_text_query.format(end_node=end_node)
                 circ2_num_tokens_query = circ2_num_tokens_query.format(end_node=end_node)
@@ -412,13 +374,6 @@ class Changes(DZCommand):
                 if explanation_result == "The was an error extracting the text":
                     return jsonify("We encountered an error, please try again.")
 
-                # memorisation
-                # update_query = f"""MATCH (c:CIRCULAR \
-                #     {{normalized_name:"{start_node}"}})-\
-                #     [r:makes_changes_to]->(c2:CIRCULAR \
-                #         {{normalized_name: "{end_node}"}})
-                # SET r.explanation_final = "{explanation_result}"
-                # """
                 escaped_start_node = self.escape_cypher_string(start_node)
                 escaped_end_node = self.escape_cypher_string(end_node)
                 escaped_explanation_result = self.escape_cypher_string(explanation_result)
