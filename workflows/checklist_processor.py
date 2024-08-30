@@ -115,6 +115,8 @@ class ChecklistProcessor:
             with open(final_file_path, 'w') as final_file:
                 json.dump(results_copy, final_file, indent=4)
 
+        return results_copy
+
     def main(self, section_json_path, checklist_path, span_prompt, action_steps_prompt, metadata, regulator):
         
         document_id = metadata['id']
@@ -171,5 +173,7 @@ class ChecklistProcessor:
             save_results(span_results, f'span_results/{document_id}_results_span.json')
             save_results(steps_results, f'step_results/{document_id}_results_steps.json')
 
-        self.combine_results(span_results, steps_results, mapping_list, metadata, regulator)
+        final_checklist = self.combine_results(span_results, steps_results, mapping_list, metadata, regulator)
+
+        return final_checklist
     
