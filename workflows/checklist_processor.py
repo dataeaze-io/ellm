@@ -5,7 +5,7 @@ from tqdm import tqdm
 
 
 class ChecklistProcessor:
-    def __init__(self, generator, text_db, save_directory=None):
+    def __init__(self, generator, text_db = None, save_directory=None):
         self.llm = generator
         self.text_db = text_db
         self.directory_path = save_directory
@@ -81,9 +81,14 @@ class ChecklistProcessor:
 
         return span_results, steps_results
     
-    def combine_results(self, span_results, steps_results, mapping_list, metadata, regulator):
+    def combine_results(self, span_results, steps_results, mapping_list, metadata=None, regulator=None):
         """Combine the span results with action items and steps."""
-        document_id = metadata['id']
+
+        if metadata is not None:
+            document_id = metadata['id']
+        else:
+            document_id = None
+
         results_copy = copy.deepcopy(span_results)
         for result_item in range(len(results_copy)):
             worked = False
@@ -106,20 +111,25 @@ class ChecklistProcessor:
         combined_dict = {
             'auditor_checklist': results_copy
         }
-        self.text_db.update_metadata(id = document_id, updates = combined_dict, regulator = regulator)
 
-        if self.directory_path is not None:
+        if self.text_db is not None and document_id is not None:
+            self.text_db.update_metadata(id = document_id, updates = combined_dict, regulator = regulator)
+
+        if self.directory_path is not None and document_id is not None:
             combined_dir = os.path.join(self.directory_path, 'combined_results')
             os.makedirs(combined_dir, exist_ok=True)
             final_file_path = os.path.join(combined_dir, f'{document_id}_results_combined.json')
             with open(final_file_path, 'w') as final_file:
                 json.dump(results_copy, final_file, indent=4)
 
-        return results_copy
+        return combined_dict
 
-    def main(self, section_json_path, checklist_path, span_prompt, action_steps_prompt, metadata, regulator):
+    def main(self, section_json_path, checklist_path, span_prompt, action_steps_prompt, metadata=None, regulator=None):
         
-        document_id = metadata['id']
+        if metadata is not None:
+            document_id = metadata['id']
+        else:
+            document_id = None
 
         if isinstance(section_json_path, list):
             section = section_json_path
@@ -140,7 +150,7 @@ class ChecklistProcessor:
             else:
                 mapping_list.append({})
 
-        if self.directory_path is not None:
+        if self.directory_path is not None and document_id is not None:
             mapping_dir = os.path.join(self.directory_path, 'mapping_dicts')
             os.makedirs(mapping_dir, exist_ok=True)
             with open(os.path.join(mapping_dir, f'{document_id}_mapping_list.json'), 'w') as mapping_file:
@@ -169,7 +179,7 @@ class ChecklistProcessor:
                 json.dump(results, file, indent=4)
 
         # Save the span_results and steps_results
-        if self.directory_path is not None:
+        if self.directory_path is not None and document_id is not None:
             save_results(span_results, f'span_results/{document_id}_results_span.json')
             save_results(steps_results, f'step_results/{document_id}_results_steps.json')
 
