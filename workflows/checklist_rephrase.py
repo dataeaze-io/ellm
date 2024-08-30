@@ -50,14 +50,14 @@ class ChecklistRephraseProcessor:
                         item2['action_item'] = self.process_action_item(action_item, item_fail_log) # comment these two lines if you want to check 'Relevancy' of a checklist point
                         item2['steps'] = self.process_action_steps(action_steps, steps_fail_log)
 
-                        action_item = item2['action_item']
-                        relevancy = self.process_relevancy(action_item)
+                        # action_item = item2['action_item']
+                    #     relevancy = self.process_relevancy(action_item)
 
-                        if relevancy.lower() != 'no':
-                            new_checklist.append(item2)
+                    #     if relevancy.lower() != 'no':
+                    #         new_checklist.append(item2)
 
-                    # Replace the original checklist with the new one
-                    item['checklist'] = new_checklist
+                    # # Replace the original checklist with the new one
+                    # item['checklist'] = new_checklist
 
             new_checklist = {
                 "auditor_checklist": checklist
