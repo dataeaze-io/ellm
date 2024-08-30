@@ -35,9 +35,9 @@ def test_init():
     assert user_manager.app == app
 
 def test_create_user():
-    username= "bhushan.akolkar@dataeaze.io"
-    firstname= "Bhushan"
-    lastname= "Akolkar"
+    username= ""
+    firstname= ""
+    lastname= ""
     login_type= "Google"
     with app.app_context():
         res = user_manager.create_user(username=username, firstname=firstname,

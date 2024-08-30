@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from langchain_community.graphs.neo4j_graph import Neo4jGraph
+# from langchain_community.graphs.neo4j_graph import Neo4jGraph
+from neo4j import GraphDatabase
 
 from backend.core.graphdb import AbstractGraphDB
 from backend.core.mixin_text_connection import MixinTestConnection
 
 
-class DzNeo4jGraph(AbstractGraphDB,MixinTestConnection,Neo4jGraph):
+class DzNeo4jGraph(AbstractGraphDB,MixinTestConnection):
     """A class for interacting with the Neo4j Graph Database.
 
     This class inherits from AbstractGraphDB for general graph database functionality,
@@ -36,14 +37,18 @@ class DzNeo4jGraph(AbstractGraphDB,MixinTestConnection,Neo4jGraph):
     def __init__(self: DzNeo4jGraph, config: dict) -> None:
 
         platform_name  = config["PLATFORM"]
+        db_type  = config["GRAPH_DB"].upper()
+        password_type = db_type + "_PASSWORD"
+        db_name = db_type + "_GRAPH"
 
-        url=config["GRAPH"]["URL"]
-        username=config["GRAPH"]["USERNAME"]
-        password=config[platform_name]["NEO4J_PASSWORD"]
+        url=config[db_name]["URL"]
+        username=config[db_name]["USERNAME"]
+        password=config[platform_name][password_type]
+        self.driver=GraphDatabase.driver(url,auth=(username,password))
 
-        super().__init__(url=url,username=username,password=password)
-
-    def run_query(self: DzNeo4jGraph,query: str) -> list:
+        # super().__init__(url=url,username=username,password=password)
+    
+    def run_query(self: DzNeo4jGraph, query: str) -> list:
         """Execute a Cypher query on the Neo4j Graph Database.
 
         Args:
@@ -55,8 +60,11 @@ class DzNeo4jGraph(AbstractGraphDB,MixinTestConnection,Neo4jGraph):
             list: A list of dictionaries representing the query results.
 
         """
-        return self.query(query)
+        with self.driver.session() as session:
+            result = session.run(query)
+            data = result.data()  # This consumes the result
 
+        return data
 
     def test_connection(self: DzNeo4jGraph) -> bool:
         """Test the connection to the Neo4j Graph Database.
@@ -66,5 +74,41 @@ class DzNeo4jGraph(AbstractGraphDB,MixinTestConnection,Neo4jGraph):
             bool: True if connection succeeded, False otherwise.
 
         """
-        return bool(self.query("MATCH (n) RETURN COUNT(n) AS count"))
+        try:
+            results = self.run_query("MATCH (n) RETURN COUNT(n) AS count")
+            return bool(results)
+        except Exception as e:
+            print(f"Connection test failed: {e}")
+            return False
+
+
+    # def run_query(self: DzNeo4jGraph,query: str) -> list:
+    #     """Execute a Cypher query on the Neo4j Graph Database.
+
+    #     Args:
+    #     ----
+    #         query (str): The Cypher query to be executed.
+
+    #     Returns:
+    #     -------
+    #         list: A list of dictionaries representing the query results.
+
+    #     """
+    #     with self.driver.session() as session:
+    #         result=session.run(query)
+    
+            
+    #     return result.data()
+    #     # return self.query(query)
+
+
+    # def test_connection(self: DzNeo4jGraph) -> bool:
+    #     """Test the connection to the Neo4j Graph Database.
+
+    #     Returns
+    #     -------
+    #         bool: True if connection succeeded, False otherwise.
+
+    #     """
+    #     return bool(self.run_query("MATCH (n) RETURN COUNT(n) AS count"))
 

@@ -29,7 +29,7 @@ class DZDocumentBrowse:
         self.handler = LLMDocumentBrowseHandler(cfg=cfg)
         self.register_routes()
     
-    def search_document(self: "DZDocumentBrowse", data: dict) -> list:
+    def search_document(self: "DZDocumentBrowse", data: dict, regulator_list:list) -> list:
         """
         Search documents based on provided parameters.
 
@@ -44,46 +44,63 @@ class DZDocumentBrowse:
         try:
             doc_type = data.get('doc_type')
             if doc_type:
-                doc_type_documents = self.handler.search_by_type(doc_type)
+                provided_params += 1
+                doc_type_documents = self.handler.search_by_type(doc_type,regulator_list)
                 if doc_type_documents:
                     search_results.append(doc_type_documents)
-                    provided_params += 1
+                else:
+                    return ["No documents found matching the search criteria."]
+                    
             
             topic = data.get('topic')
             if topic:
-                topic_documents = self.handler.search_by_topic(doc_type)
+                provided_params += 1
+                topic_documents = self.handler.search_by_topic(doc_type,regulator_list)
                 if topic_documents:
                     search_results.append(topic_documents)
-                    provided_params += 1
+                else:
+                    return ["No documents found matching the search criteria."]
+                    
 
             title = data.get('title')
             if title:
-                title_documents = self.handler.search_by_title(title)
+                provided_params += 1
+                title_documents = self.handler.search_by_title(title,regulator_list)
                 if title_documents:
                     search_results.append(title_documents)
-                    provided_params += 1
+                else:
+                    return ["No documents found matching the search criteria."]
+                    
 
             circular_number = data.get('circular_number')
             if circular_number:
-                circular_documents = self.handler.search_by_circular(circular_number)
+                provided_params += 1
+                circular_documents = self.handler.search_by_circular(circular_number,regulator_list)
                 if circular_documents:
                     search_results.append(circular_documents)
-                    provided_params += 1
+                else:
+                    return ["No documents found matching the search criteria."]
+                    
                         
             from_date = data.get('startDate')
             to_date = data.get('endDate')
             if from_date and to_date:
-                time_range_documents = self.handler.search_in_time_range(from_date, to_date)
+                provided_params += 1
+                time_range_documents = self.handler.search_in_time_range(from_date, to_date,regulator_list)
                 if time_range_documents:
                     search_results.append(time_range_documents)
-                    provided_params += 1
+                else:
+                    return ["No documents found matching the search criteria."]
 
             search_string = data.get('context')
             if search_string:
-                context_documents = self.handler.search_by_context(search_string)
+                provided_params += 1
+                context_documents = self.handler.search_by_context(search_string,regulator_list)
                 if context_documents:
                     search_results.append(context_documents)
-                    provided_params += 1
+                else:
+                    return ["No documents found matching the search criteria."]
+                    
 
             if provided_params == 1:
                 return search_results[0]
@@ -113,7 +130,10 @@ class DZDocumentBrowse:
 
         intersection_documents = [value for key, value in document_dict.items() if all(key in set(doc['id'] for doc in sublist) for sublist in documents_list)]
 
-        return intersection_documents
+        if len(intersection_documents) < 1:
+            return ["No documents found matching the search criteria."]
+        else:
+            return intersection_documents
     
     def search_documents_api(self:"DZDocumentBrowse") -> tuple:
         """
@@ -150,10 +170,13 @@ class DZDocumentBrowse:
         """
         try:
             data = request.get_json()
+            topics = session.get('topics', [])
+            print(topics,flush=True)
+            regulator_list = ', '.join(f"'{topic.lower()}'" for topic in topics)
             if not data:
-                documents= self.handler.all_documents()
+                documents= self.handler.all_documents(regulator_list)
             else:
-                documents = self.search_document(data)
+                documents = self.search_document(data,regulator_list)
             return jsonify(documents)
         except Exception as e:
             raise Exception(f"An error occurred during document search API: {e}")
