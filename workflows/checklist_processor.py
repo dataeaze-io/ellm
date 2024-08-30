@@ -133,8 +133,9 @@ class ChecklistProcessor:
 
         if isinstance(section_json_path, list):
             section = section_json_path
-        with open(section_json_path, 'r') as file:
-            section = json.load(file)
+        else:
+            with open(section_json_path, 'r') as file:
+                section = json.load(file)
 
         if isinstance(checklist_path, list):
             checklist = checklist_path
