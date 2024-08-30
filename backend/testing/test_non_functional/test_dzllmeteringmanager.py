@@ -63,7 +63,7 @@ def test_initialize(config,metering,app):
 
 def test_get_counts(metering):
     # test get_counts with dummy id and timestamp
-    user_id = "test@gmail.com"
+    user_id = ""
     timestamp = str(datetime.today().strftime("%Y-%m-%d"))
     counts = metering.get_counts(login_user_id=user_id, timestamp=timestamp)
     assert isinstance(counts, list)
