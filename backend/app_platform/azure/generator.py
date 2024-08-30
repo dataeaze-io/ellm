@@ -7,6 +7,13 @@ from backend.core.generator import AbstractGenrator
 from backend.core.mixin_text_connection import MixinTestConnection
 
 
+from tenacity import (
+    retry,
+    stop_after_attempt,
+    wait_random_exponential,
+) 
+
+
 class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
     """A class for interacting with the Azure Chat OpenAI model.
 
@@ -55,6 +62,7 @@ class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
                          temperature=temperature,
                          max_tokens=max_tokens)
 
+    @retry(wait=wait_random_exponential(min=1, max=60), stop=stop_after_attempt(100))
     def generate_response(self:DzAzureChatOpenAI, input_text:str) -> str:
         """Generate a response for the input text using the Azure Chat OpenAI model.
 
