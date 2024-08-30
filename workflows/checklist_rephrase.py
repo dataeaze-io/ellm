@@ -128,24 +128,29 @@ class ChecklistRephraseProcessor:
     def format_action_item_prompt(self, checklist_point):
         return f"""
         Example 1:
-        From the checklist point generated for a specifc document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee.
+        From the checklist point generated for a specifc document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee. Wrap the json response in triple backticks (```).
         Checklist point:
         Ensure that finance is extended to borrowers who propose to let out the purchased house on a rental basis due to posting outside headquarters or employer-provided accommodation.
         Rephrased point:
+        ```json
         {{
         "action_item":"Review loan records to verify that finance was extended only to borrowers who intended to let out the purchased house on a rental basis due to posting outside headquarters or employer-provided accommodation."
         }}
+        ```
 
         Example 2:
-        From the checklist point generated for a specifc document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee.
+        From the checklist point generated for a specifc document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee. Wrap the json response in triple backticks (```).
         Checklist point:
         Ensure that a copy of the sanctioned plan by a competent authority is obtained before sanctioning a home loan for construction on a plot owned by the applicant.
         Rephrased point:
+        ```json
         {{
         "action_item":"Verify that a copy of the sanctioned plan from a competent authority is on file before the home loan for construction on a plot owned by the applicant is sanctioned."
         }}
+        ```
 
         From the checklist point generated for a specifc document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee.
+        Wrap the json response in triple backticks (```). 
         Checklist point:
         {checklist_point}
         Rephrased point:
@@ -155,23 +160,28 @@ class ChecklistRephraseProcessor:
         return f"""
         Example 1:
         From the action steps generated for a specific document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee.
+        Wrap the json response in triple backticks (```).
         Action steps:
         [Ensure that finance is extended to borrowers who propose to let out the purchased house on a rental basis due to posting outside headquarters or employer-provided accommodation.]
         Rephrased action steps:
+        ```json
         {{
             "action_steps":["Review loan records and verify that finance is only extended to borrowers who propose to let out the purchased house on a rental basis due to posting outside headquarters or employer-provided accommodation."]
         }}
+        ```
 
         Example 2:
-        From the action steps generated for a specific document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee.
+        From the action steps generated for a specific document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee. Wrap the json response in triple backticks (```).
         Action steps:
         ["Ensure that the loan application clearly states the intended use of the property.", "Verify that the property is meant for residential use.", "Ensure no loans are given if the applicant intends to use the residential property for commercial purposes."]
         Rephrased action steps:
+        ```json
         {{
             "action_steps":["Review loan applications to confirm that the intended use of the property is clearly stated.","Verify that the stated intended use of the property aligns with residential purposes.", "Confirm that no loans have been approved for applicants intending to use the residential property for commercial purposes."]
         }}
+        ```
 
-        From the action steps generated for a specific document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee.
+        From the action steps generated for a specific document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee. Wrap the json response in triple backticks (```).
         Action steps:
         {action_steps}
         Rephrased action steps:
