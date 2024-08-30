@@ -29,10 +29,11 @@ import '@react-pdf-viewer/core/lib/styles/index.css';
 import '@react-pdf-viewer/default-layout/lib/styles/index.css';
 import { FaQuestionCircle, FaChartBar, FaExchangeAlt, FaListAlt, FaClipboardCheck, FaFileAlt ,FaInfoCircle} from 'react-icons/fa';
 // import {DzChangesUiComponent} from '../uiComponents/DzChangesUiComponent';
-import DzUiComponent from '../uiComponents/DzUiComponent';
+// import DzUiComponent from '../uiComponents/DzUiComponent';
 // import DzActionUiComponent from '../uiComponents/DzActionUiComponent';
-import DzTextUiComponent from '../uiComponents/DzTextUiComponent';
-import {Graph} from '../uiComponents/Graph';
+// import DzTextUiComponent from '../uiComponents/DzTextUiComponent';
+// import {Graph} from '../uiComponents/Graph';
+import {Tooltip} from 'react-tooltip';
 
 export const ChatUI = () => {
   
@@ -49,7 +50,7 @@ export const ChatUI = () => {
   if (typeof cir_number === 'undefined') {
     var circularNumber = '';
   }
-
+ 
   const [browseInputText, setBrowseInputText] = useState("");
   const [messages, setMessages] = useState([]);
   const [chatHistory, setChatHistory] = useState([]);
@@ -350,53 +351,250 @@ export const ChatUI = () => {
     setChatPlaceholder('');
   };
 
-const [isCommandModalOpen, setIsCommandModalOpen] = useState(false);
-const [CommandmodalContent, setCommandmodalContent] = useState('');
-const [CommandmodalPosition, setCommandmodalPosition] = useState({ top: 0, left: 0 });
-const [isModalStable, setIsModalStable] = useState(false);
-const modalRef = useRef(null);
+// const [isCommandModalOpen, setIsCommandModalOpen] = useState(false);
+// const [CommandmodalContent, setCommandmodalContent] = useState('');
+// const [CommandmodalPosition, setCommandmodalPosition] = useState({ top: 0, left: 0 });
+// const [isModalStable, setIsModalStable] = useState(false);
+// const modalRef = useRef(null);
 
-const openCommandModal = (content, event) => {
-  if (event && event.currentTarget) {
-    const { top, left, height } = event.currentTarget.getBoundingClientRect();
-    const adjustedTop = 128;
-    const boxIndex = parseInt(event.currentTarget.dataset.index, 10) || 0;
-    const adjustedLeft = 30 + 172 * boxIndex;
+// const openCommandModal = (content, event) => {
+//   if (event && event.currentTarget) {
+//     const { top, left, height } = event.currentTarget.getBoundingClientRect();
+//     const adjustedTop = 128;
+//     const boxIndex = parseInt(event.currentTarget.dataset.index, 10) || 0;
+//     const adjustedLeft = 30 + 172 * boxIndex;
 
-    setCommandmodalPosition({ top: adjustedTop, left: adjustedLeft });
-    setCommandmodalContent(content);
-    setIsCommandModalOpen(true);
-    setIsModalStable(false); // Ensure modal is not stable on hover
-  }
-};
+//     setCommandmodalPosition({ top: adjustedTop, left: adjustedLeft });
+//     setCommandmodalContent(content);
+//     setIsCommandModalOpen(true);
+//     setIsModalStable(false); // Ensure modal is not stable on hover
+//   }
+// };
 
-const closeCommandModal = () => {
-  if (!isModalStable) {
-    setIsCommandModalOpen(false);
-    setCommandmodalContent('');
-  }
-};
+// const closeCommandModal = () => {
+//   if (!isModalStable) {
+//     setIsCommandModalOpen(false);
+//     setCommandmodalContent('');
+//   }
+// };
 
-const sendMessage = (userMessage, event) => {
-  let content = '';
+// const sendMessage = (userMessage, event) => {
+//   let content = '';
 
-  if (userMessage === 'question') {
-    content = (
-      <div ref={modalRef}>
-        <ul>
-          <li><strong>Description:</strong> Get an answer to your query resolved along with appropriate references</li>
-          <li><strong>Syntax:</strong> /question &lt;user_query&gt;</li>
-          <li><strong>Example:</strong> 
-          <span
-          className="clickable-link" onClick={() => handleSendMessage("/question How often should IRRBB guidelines be reviewed?")}>/question How often should IRRBB guidelines be reviewed?</span></li>
-          <li><strong>Natural Language example:</strong> How often should IRRBB guidelines be reviewed?</li>
-        </ul>
-      </div>
-    );
-  } else if (userMessage === 'references') {
-    content = (
-      <div ref={modalRef}>
-        <ul>
+//   if (userMessage === 'question') {
+//     content = (
+//       <div ref={modalRef}>
+//         <ul>
+//           <li><strong>Description:</strong> Get an answer to your query resolved along with appropriate references</li>
+//           <li><strong>Syntax:</strong> /question &lt;user_query&gt;</li>
+//           <li><strong>Example:</strong> 
+//           <span
+//           className="clickable-link" onClick={() => handleSendMessage("/question How often should IRRBB guidelines be reviewed?")}>/question How often should IRRBB guidelines be reviewed?</span></li>
+//           <li><strong>Natural Language example:</strong> How often should IRRBB guidelines be reviewed?</li>
+//         </ul>
+//       </div>
+//     );
+//   } else if (userMessage === 'references') {
+//     content = (
+//       <div ref={modalRef}>
+//         <ul>
+//           <li><strong>Description:</strong> Get an interactive graph showing the references made by a particular circular</li>
+//           <li><strong>Syntax:</strong> /references &lt;circular_number&gt;</li>
+//           <li><strong>Example:</strong> 
+//           <span
+//           className="clickable-link" onClick={() => handleSendMessage("/references DoR.RET.REC.59/12.01.001/2023-24")}>/references DoR.RET.REC.59/12.01.001/2023-24</span></li>
+//           <li><strong>Natural Language example:</strong> What are the circulars referred by circular DoR.RET.REC.59/12.01.001/2023-24</li>
+//         </ul>
+//       </div>
+//     );
+//   } else if (userMessage === 'changes') {
+//     content = (
+//       <div ref={modalRef}>
+//         <ul>
+//           <li><strong>Description:</strong> Get an interactive graph showing the changes made by a particular circular</li>
+//           <li><strong>Syntax:</strong> /changes &lt;circular_number&gt;</li>
+//           <li><strong>Example:</strong> 
+//           <span
+//           className="clickable-link" onClick={() => handleSendMessage("/changes DoR.RET.REC.59/12.01.001/2023-24")}>/changes DoR.RET.REC.59/12.01.001/2023-24</span></li>
+//           <li><strong>Natural Language example:</strong> What are the changes made by circular DoR.RET.REC.59/12.01.001/2023-24</li>
+//         </ul>
+//       </div>
+//     );
+//   } else if (userMessage === 'action') {
+//     content = (
+//       <div ref={modalRef}>
+//         <ul>
+//           <li><strong>Description:</strong> Get a table showing the action items present in particular circular</li>
+//           <li><strong>Syntax:</strong> /action &lt;circular_number&gt;</li>
+//           <li><strong>Example:</strong> 
+//           <span
+//           className="clickable-link" onClick={() => handleSendMessage("/action DoR.RET.REC.59/12.01.001/2023-24")}>/action DoR.RET.REC.59/12.01.001/2023-24</span></li>
+//           <li><strong>Natural Language example:</strong> What are action items mentioned in the circular DoR.RET.REC.59/12.01.001/2023-24</li>
+//         </ul>
+//       </div>
+//     );
+//   } else if (userMessage === 'compliance') {
+//     content = (
+//       <div ref={modalRef}>
+//         <ul>
+//           <li><strong>Description:</strong> Get an interactive table showing all the RBI circulars</li>
+//           <li><strong>Syntax:</strong> /compliance</li>
+//           <li><strong>Example:</strong> 
+//           <span
+//           className="clickable-link" onClick={() => handleSendMessage("/compliance")}>/compliance</span></li>
+//           <li><strong>Natural Language example:</strong> 1. List all the RBI circulars from last month <br /> 2. List all the RBI circulars from first quarter of 2023</li>
+//         </ul>
+//       </div>
+//     );
+//   } else if (userMessage === 'circular') {
+//     content = (
+//       <div ref={modalRef}>
+//         <ul>
+//           <li><strong>Description:</strong> Get the important information about a circular, an AI generated summary along with three buttons to access the references, changes and actions related to that circular.</li>
+//           <li><strong>Syntax:</strong> /circular &lt;circular_number&gt;</li>
+//           <li><strong>Example:</strong>
+//           <span
+//           className="clickable-link" onClick={() => handleSendMessage("/circular DoR.REG/LIC.No.72/16.05.000/2023-24")}>/circular DoR.REG/LIC.No.72/16.05.000/2023-24</span></li>
+//           <li><strong>Natural Language example:</strong> Natural language support for this command is still under development</li>
+//         </ul>
+//       </div>
+//     );
+//   }
+
+//   openCommandModal(content, event);
+// };
+
+// const handleModalClick = () => {
+//   setIsModalStable(true);
+// };
+
+
+
+// useEffect(() => {
+//   const handleClickOutside = (event) => {
+//     if (modalRef.current && !modalRef.current.contains(event.target)) {
+//       setIsModalStable(false);
+//       closeCommandModal();
+//     }
+//   };
+
+//   if (isCommandModalOpen) {
+//     document.addEventListener('mousedown', handleClickOutside);
+//   }
+
+//   return () => {
+//     document.removeEventListener('mousedown', handleClickOutside);
+//   };
+// }, [isCommandModalOpen]);
+
+// const placeholderText = (
+//   <div className="containerr">
+//     <div className='row1'>
+//       <button
+//         className="box"
+//         data-index="0"
+//         onMouseEnter={(event) => sendMessage('question', event)}
+//         onClick={(event) => {
+//           sendMessage('question', event);
+//           handleModalClick();
+//         }}
+//       >
+//         <img src="/question-icon.png" alt="Question Icon" className="icon" />
+//         <h4>/question</h4>
+//         <img src="/info.png" alt="Info Icon" className="info-icon" />
+//       </button>
+//       <button
+//         className="box"
+//         data-index="1"
+//         onMouseEnter={(event) => sendMessage('references', event)}
+//         onClick={(event) => {
+//           sendMessage('references', event);
+//           handleModalClick();
+//         }}
+//       >
+//         <img src="/references-icon.png" alt="References Icon" className="icon" />
+//         <h4>/references</h4>
+//         <img src="/info.png" alt="Info Icon" className="info-icon" />
+//       </button>
+//       <button
+//         className="box"
+//         data-index="2"
+//         onMouseEnter={(event) => sendMessage('changes', event)}
+//         onClick={(event) => {
+//           sendMessage('changes', event);
+//           handleModalClick();
+//         }}
+//       >
+//         <img src="/changes-icon.png" alt="Changes Icon" className="icon" />
+//         <h4>/changes</h4>
+//         <img src="/info.png" alt="Info Icon" className="info-icon" />
+//       </button>
+//       <button
+//         className="box"
+//         data-index="3"
+//         onMouseEnter={(event) => sendMessage('action', event)}
+//         onClick={(event) => {
+//           sendMessage('action', event);
+//           handleModalClick();
+//         }}
+//       >
+//         <img src="/action-icon.png" alt="Action Icon" className="icon" />
+//         <h4>/action</h4>
+//         <img src="/info.png" alt="Info Icon" className="info-icon" />
+//       </button>
+//       <button
+//         className="box"
+//         data-index="4"
+//         onMouseEnter={(event) => sendMessage('compliance', event)}
+//         onClick={(event) => {
+//           sendMessage('compliance', event);
+//           handleModalClick();
+//         }}
+//       >
+//         <img src="/compliance-icon.png" alt="Compliance Icon" className="icon" />
+//         <h4>/compliance</h4>
+//         <img src="/info.png" alt="Info Icon" className="info-icon" />
+//       </button>
+//       <button
+//         className="box"
+//         data-index="5"
+//         onMouseEnter={(event) => sendMessage('circular', event)}
+//         onClick={(event) => {
+//           sendMessage('circular', event);
+//           handleModalClick();
+//         }}
+//       >
+//         <img src="/circular-icon.png" alt="Circular Icon" className="icon" />
+//         <h4>/circular</h4>
+//         <img src="/info.png" alt="Info Icon" className="info-icon" />
+//       </button>
+//     </div>
+//   </div>
+// );
+
+const placeholderText = () => {
+  return (
+    <div className="containerr">
+      <div className="row1">
+        <button className="box">
+          <img src="/question-icon.png" alt="Question Icon" className="icon" />
+          <h4>Question</h4>
+          <img src="/info.png" alt="Info Icon" className="info-icon" />
+          <span className="header-tooltip">
+            <ul>
+              <li><strong>Description:</strong> Get an answer to your query resolved along with appropriate references</li>
+              <li><strong>Syntax:</strong> /question &lt;user_query&gt;</li>
+              <li><strong>Example:</strong> <span className="clickable-link"  onClick={() => handleSendMessage("/question How often should IRRBB guidelines be reviewed?")}>/question How often should IRRBB guidelines be reviewed?</span></li>
+              <li><strong>Natural Language example:</strong> How often should IRRBB guidelines be reviewed?</li>
+            </ul>
+          </span>
+        </button>
+        <button className="box">
+          <img src="/references-icon.png" alt="Question Icon" className="icon" />
+          <h4>References</h4>
+          <img src="/info.png" alt="Info Icon" className="info-icon" />
+          <span className="header-tooltip">
+          <ul>
           <li><strong>Description:</strong> Get an interactive graph showing the references made by a particular circular</li>
           <li><strong>Syntax:</strong> /references &lt;circular_number&gt;</li>
           <li><strong>Example:</strong> 
@@ -404,12 +602,14 @@ const sendMessage = (userMessage, event) => {
           className="clickable-link" onClick={() => handleSendMessage("/references DoR.RET.REC.59/12.01.001/2023-24")}>/references DoR.RET.REC.59/12.01.001/2023-24</span></li>
           <li><strong>Natural Language example:</strong> What are the circulars referred by circular DoR.RET.REC.59/12.01.001/2023-24</li>
         </ul>
-      </div>
-    );
-  } else if (userMessage === 'changes') {
-    content = (
-      <div ref={modalRef}>
-        <ul>
+          </span>
+        </button>
+        <button className="box">
+          <img src="/changes-icon.png" alt="Question Icon" className="icon" />
+          <h4>Changes</h4>
+          <img src="/info.png" alt="Info Icon" className="info-icon" />
+          <span className="header-tooltip">
+          <ul>
           <li><strong>Description:</strong> Get an interactive graph showing the changes made by a particular circular</li>
           <li><strong>Syntax:</strong> /changes &lt;circular_number&gt;</li>
           <li><strong>Example:</strong> 
@@ -417,12 +617,14 @@ const sendMessage = (userMessage, event) => {
           className="clickable-link" onClick={() => handleSendMessage("/changes DoR.RET.REC.59/12.01.001/2023-24")}>/changes DoR.RET.REC.59/12.01.001/2023-24</span></li>
           <li><strong>Natural Language example:</strong> What are the changes made by circular DoR.RET.REC.59/12.01.001/2023-24</li>
         </ul>
-      </div>
-    );
-  } else if (userMessage === 'action') {
-    content = (
-      <div ref={modalRef}>
-        <ul>
+          </span>
+        </button>
+        <button className="box">
+          <img src="/action-icon.png" alt="Question Icon" className="icon" />
+          <h4>Action</h4>
+          <img src="/info.png" alt="Info Icon" className="info-icon" />
+          <span className="header-tooltip">
+          <ul>
           <li><strong>Description:</strong> Get a table showing the action items present in particular circular</li>
           <li><strong>Syntax:</strong> /action &lt;circular_number&gt;</li>
           <li><strong>Example:</strong> 
@@ -430,12 +632,14 @@ const sendMessage = (userMessage, event) => {
           className="clickable-link" onClick={() => handleSendMessage("/action DoR.RET.REC.59/12.01.001/2023-24")}>/action DoR.RET.REC.59/12.01.001/2023-24</span></li>
           <li><strong>Natural Language example:</strong> What are action items mentioned in the circular DoR.RET.REC.59/12.01.001/2023-24</li>
         </ul>
-      </div>
-    );
-  } else if (userMessage === 'compliance') {
-    content = (
-      <div ref={modalRef}>
-        <ul>
+          </span>
+        </button>
+        <button className="box">
+          <img src="/compliance-icon.png" alt="Question Icon" className="icon" />
+          <h4>Compliance</h4>
+          <img src="/info.png" alt="Info Icon" className="info-icon" />
+          <span className="header-tooltip">
+          <ul>
           <li><strong>Description:</strong> Get an interactive table showing all the RBI circulars</li>
           <li><strong>Syntax:</strong> /compliance</li>
           <li><strong>Example:</strong> 
@@ -443,12 +647,14 @@ const sendMessage = (userMessage, event) => {
           className="clickable-link" onClick={() => handleSendMessage("/compliance")}>/compliance</span></li>
           <li><strong>Natural Language example:</strong> 1. List all the RBI circulars from last month <br /> 2. List all the RBI circulars from first quarter of 2023</li>
         </ul>
-      </div>
-    );
-  } else if (userMessage === 'circular') {
-    content = (
-      <div ref={modalRef}>
-        <ul>
+          </span>
+        </button>
+        <button className="box">
+          <img src="/circular-icon.png" alt="Question Icon" className="icon" />
+          <h4>Circular</h4>
+          <img src="/info.png" alt="Info Icon" className="info-icon" />
+          <span className="header-tooltip">
+          <ul>
           <li><strong>Description:</strong> Get the important information about a circular, an AI generated summary along with three buttons to access the references, changes and actions related to that circular.</li>
           <li><strong>Syntax:</strong> /circular &lt;circular_number&gt;</li>
           <li><strong>Example:</strong>
@@ -456,120 +662,12 @@ const sendMessage = (userMessage, event) => {
           className="clickable-link" onClick={() => handleSendMessage("/circular DoR.REG/LIC.No.72/16.05.000/2023-24")}>/circular DoR.REG/LIC.No.72/16.05.000/2023-24</span></li>
           <li><strong>Natural Language example:</strong> Natural language support for this command is still under development</li>
         </ul>
+          </span>
+        </button>
       </div>
-    );
-  }
-
-  openCommandModal(content, event);
-};
-
-const handleModalClick = () => {
-  setIsModalStable(true);
-};
-
-
-
-useEffect(() => {
-  const handleClickOutside = (event) => {
-    if (modalRef.current && !modalRef.current.contains(event.target)) {
-      setIsModalStable(false);
-      closeCommandModal();
-    }
-  };
-
-  if (isCommandModalOpen) {
-    document.addEventListener('mousedown', handleClickOutside);
-  }
-
-  return () => {
-    document.removeEventListener('mousedown', handleClickOutside);
-  };
-}, [isCommandModalOpen]);
-
-const placeholderText = (
-  <div className="containerr">
-    <div className='row1'>
-      <button
-        className="box"
-        data-index="0"
-        onMouseEnter={(event) => sendMessage('question', event)}
-        onClick={(event) => {
-          sendMessage('question', event);
-          handleModalClick();
-        }}
-      >
-        <img src="/question-icon.png" alt="Question Icon" className="icon" />
-        <h4>/question</h4>
-        <img src="/info.png" alt="Info Icon" className="info-icon" />
-      </button>
-      <button
-        className="box"
-        data-index="1"
-        onMouseEnter={(event) => sendMessage('references', event)}
-        onClick={(event) => {
-          sendMessage('references', event);
-          handleModalClick();
-        }}
-      >
-        <img src="/references-icon.png" alt="References Icon" className="icon" />
-        <h4>/references</h4>
-        <img src="/info.png" alt="Info Icon" className="info-icon" />
-      </button>
-      <button
-        className="box"
-        data-index="2"
-        onMouseEnter={(event) => sendMessage('changes', event)}
-        onClick={(event) => {
-          sendMessage('changes', event);
-          handleModalClick();
-        }}
-      >
-        <img src="/changes-icon.png" alt="Changes Icon" className="icon" />
-        <h4>/changes</h4>
-        <img src="/info.png" alt="Info Icon" className="info-icon" />
-      </button>
-      <button
-        className="box"
-        data-index="3"
-        onMouseEnter={(event) => sendMessage('action', event)}
-        onClick={(event) => {
-          sendMessage('action', event);
-          handleModalClick();
-        }}
-      >
-        <img src="/action-icon.png" alt="Action Icon" className="icon" />
-        <h4>/action</h4>
-        <img src="/info.png" alt="Info Icon" className="info-icon" />
-      </button>
-      <button
-        className="box"
-        data-index="4"
-        onMouseEnter={(event) => sendMessage('compliance', event)}
-        onClick={(event) => {
-          sendMessage('compliance', event);
-          handleModalClick();
-        }}
-      >
-        <img src="/compliance-icon.png" alt="Compliance Icon" className="icon" />
-        <h4>/compliance</h4>
-        <img src="/info.png" alt="Info Icon" className="info-icon" />
-      </button>
-      <button
-        className="box"
-        data-index="5"
-        onMouseEnter={(event) => sendMessage('circular', event)}
-        onClick={(event) => {
-          sendMessage('circular', event);
-          handleModalClick();
-        }}
-      >
-        <img src="/circular-icon.png" alt="Circular Icon" className="icon" />
-        <h4>/circular</h4>
-        <img src="/info.png" alt="Info Icon" className="info-icon" />
-      </button>
     </div>
-  </div>
-);
+  );
+};
 
   const handleBackToMenu = () => {
     setMessages([]);
@@ -1143,16 +1241,16 @@ const handleSubmit = async () => {
           <thead>
             <tr>
               <th>Circular</th>
-              <th>Date</th>
               <th>Title</th>
+              <th>Date</th>
             </tr>
           </thead>
           <tbody>
             {circularTableData.map((row, index) => (
               <tr key={index}>
                 <td>{row.Circular}</td>
-                <td>{row.Date}</td>
                 <td>{row.Title}</td>
+                <td>{row.Date}</td>
               </tr>
             ))}
           </tbody>
@@ -1241,9 +1339,16 @@ const handleSubmit = async () => {
                     headerName: "Circular",
                     cellClassName: "circularStyle",
                     renderCell: CustomCell,
-                    height: 100,
+                    height: 200,
                     width: 100,
-                    flex: 2,
+                    flex: 3,
+                  },
+                  {
+                    field: "Title",
+                    headerName: "Title",
+                    flex: 4,
+                    width: 100,
+                    height: 100,
                   },
                   {
                     field: "Date",
@@ -1255,13 +1360,6 @@ const handleSubmit = async () => {
                       const [day, month, year] = params.value.split("-");
                       return new Date(year, month - 1, day);
                     },
-                  },
-                  {
-                    field: "Title",
-                    headerName: "Title",
-                    flex: 4,
-                    width: 100,
-                    height: 100,
                   },
                 ]}
                 pageSize={20}
@@ -1598,7 +1696,7 @@ const handleSubmit = async () => {
   const [qaContext, setQAContext] = useState("");
 
   const handleSendMessage = async (message = null) => {
-    closeCommandModal(); 
+    // closeCommandModal(); 
     const textToSend = message ? message.trim() : inputText.trim();
     try {
       if (textToSend !== '') {
@@ -1879,265 +1977,265 @@ const handleSubmit = async () => {
     }
   };
 
-  // const Graph = ({ jsonData, title,sendMessage }) => {
-  //   const graphRef = useRef(null);
+  const Graph = ({ jsonData, title,sendMessage }) => {
+    const graphRef = useRef(null);
 
-  //   useEffect(() => {
-  //     const menu = document.querySelector(".custom-menu");
-  //     const transformData = (data) => {
-  //       const nodes = [];
-  //       const edges = [];
-  //       if (data.circular && data.circular.length > 0) {
-  //         nodes.push({
-  //           id: data.circular[0].name,
-  //           label: data.circular[0].name,
-  //           title: `${data.circular[0].CurrSubject} - Date: ${data.circular[0].date}`,
-  //           norm: data.circular[0].norm_name,
-  //           date: data.circular[0].date,
-  //           pdf_url: data.circular[0].path,
-  //           group: 'group3',
-  //           shape: 'dot',
-  //           font: {
-  //             color: 'black'
-  //           },
-  //           physics: false
-  //         });
-  //         let nodeid = 0
-  //         data.referredDocuments.forEach((doc, index) => {
-  //           const groupId = determineGroup(doc);
-  //           const uniqueId = doc.name + nodeid++;
-  //           nodes.push({
-  //             id: uniqueId,
-  //             docid: doc.name,
-  //             label: doc.name,
-  //             norm: doc.norm_name,
-  //             date: doc.date,
-  //             pdf_url: doc.path,
-  //             title: `${doc.ReferredSubject} - Date: ${doc.date}`,
-  //             shape: 'box',
-  //             group: groupId,
-  //             margin: 20,
-  //             fixedsize: true,
-  //           });
+    useEffect(() => {
+      const menu = document.querySelector(".custom-menu");
+      const transformData = (data) => {
+        const nodes = [];
+        const edges = [];
+        if (data.circular && data.circular.length > 0) {
+          nodes.push({
+            id: data.circular[0].name,
+            label: data.circular[0].name,
+            title: `${data.circular[0].CurrSubject} - Date: ${data.circular[0].date}`,
+            norm: data.circular[0].norm_name,
+            date: data.circular[0].date,
+            pdf_url: data.circular[0].path,
+            group: 'group3',
+            shape: 'dot',
+            font: {
+              color: 'black'
+            },
+            physics: false
+          });
+          let nodeid = 0
+          data.referredDocuments.forEach((doc, index) => {
+            const groupId = determineGroup(doc);
+            const uniqueId = doc.name + nodeid++;
+            nodes.push({
+              id: uniqueId,
+              docid: doc.name,
+              label: doc.name,
+              norm: doc.norm_name,
+              date: doc.date,
+              pdf_url: doc.path,
+              title: `${doc.ReferredSubject} - Date: ${doc.date}`,
+              shape: 'box',
+              group: groupId,
+              margin: 20,
+              fixedsize: true,
+            });
 
-  //           let edge = {
-  //             from: data.circular[0].name,
-  //             to: uniqueId,
-  //             label: data.relationship
-  //           };
+            let edge = {
+              from: data.circular[0].name,
+              to: uniqueId,
+              label: data.relationship
+            };
 
-  //           if (data.relationship === 'refers to') {
-  //             edge.title = doc.explanation;
-  //           }
+            if (data.relationship === 'refers to') {
+              edge.title = doc.explanation;
+            }
 
-  //           edges.push(edge);
-  //         });
-  //       }
+            edges.push(edge);
+          });
+        }
 
-  //       return { nodes: new DataSet(nodes), edges: new DataSet(edges) };
-  //     };
+        return { nodes: new DataSet(nodes), edges: new DataSet(edges) };
+      };
 
-  //     const { nodes, edges } = transformData(jsonData);
-  //     const data = { nodes, edges };
-  //     const options = {
-  //       groups: {
-  //         group1: {
-  //           color: { background: '#ef898e', border: 'black' },
-  //         },
-  //         group2: {
-  //           color: { background: '#80f5a0', border: 'black' },
-  //         },
-  //         group3: {
-  //           color: { background: '#8ed8f3', border: 'black' }
-  //         },
-  //         group0: {
-  //           color: { background: '#FFFFED', border: 'black' }
-  //         }
-  //       },
-  //       nodes: {
-  //         font: {
-  //           color: 'black',
-  //           face: 'Roboto',
-  //         },
-  //         size: 40,
-  //         borderWidth: 2,
-  //         shadow: true,
-  //         shapeProperties: {
-  //           useBorderWithImage: true
-  //         }
-  //       },
-  //       edges: {
-  //         width: 2,
-  //         shadow: true,
-  //         color: {
-  //           color: '#848484',
-  //           highlight: '#848484',
-  //           hover: '#848484',
-  //         },
-  //         font: {
+      const { nodes, edges } = transformData(jsonData);
+      const data = { nodes, edges };
+      const options = {
+        groups: {
+          group1: {
+            color: { background: '#ef898e', border: 'black' },
+          },
+          group2: {
+            color: { background: '#80f5a0', border: 'black' },
+          },
+          group3: {
+            color: { background: '#8ed8f3', border: 'black' }
+          },
+          group0: {
+            color: { background: '#FFFFED', border: 'black' }
+          }
+        },
+        nodes: {
+          font: {
+            color: 'black',
+            face: 'Roboto',
+          },
+          size: 40,
+          borderWidth: 2,
+          shadow: true,
+          shapeProperties: {
+            useBorderWithImage: true
+          }
+        },
+        edges: {
+          width: 2,
+          shadow: true,
+          color: {
+            color: '#848484',
+            highlight: '#848484',
+            hover: '#848484',
+          },
+          font: {
 
-  //           face: 'Roboto',
-  //         },
-  //         arrows: {
-  //           to: { enabled: true, scaleFactor: 1, type: 'arrow' }
-  //         }
-  //       },
-  //       layout: {
-  //         improvedLayout: true,
-  //         hierarchical: {
-  //           enabled: false
-  //         }
-  //       },
-  //       physics: {
-  //         barnesHut: {
-  //           gravitationalConstant: -50000,
-  //           centralGravity: 0,
-  //           springLength: 200
-  //         },
-  //         maxVelocity: 10,
-  //         minVelocity: 0,
-  //         wind: {
-  //           x: 0,
-  //           y: 0
-  //         }
-  //       },
-  //       interaction: {
-  //         hover: true,
-  //         tooltipDelay: 200,
-  //         hoverConnectedEdges: true
-  //       }
-  //     }; 
+            face: 'Roboto',
+          },
+          arrows: {
+            to: { enabled: true, scaleFactor: 1, type: 'arrow' }
+          }
+        },
+        layout: {
+          improvedLayout: true,
+          hierarchical: {
+            enabled: false
+          }
+        },
+        physics: {
+          barnesHut: {
+            gravitationalConstant: -50000,
+            centralGravity: 0,
+            springLength: 200
+          },
+          maxVelocity: 10,
+          minVelocity: 0,
+          wind: {
+            x: 0,
+            y: 0
+          }
+        },
+        interaction: {
+          hover: true,
+          tooltipDelay: 200,
+          hoverConnectedEdges: true
+        }
+      }; 
 
-  //     const network = new Network(graphRef.current, data, options);
-  //     network.stabilize();
+      const network = new Network(graphRef.current, data, options);
+      network.stabilize();
 
-  //     network.on("hoverEdge", function (params) {
-  //       var edgeId = params.edge;
-  //       var edgeData = network.body.edges[edgeId];
-  //       if (edgeData.options.label === 'makes changes to') {
-  //         network.canvas.body.container.style.cursor = 'pointer';
-  //       }
-  //     });
-  //     network.on("blurEdge", function () {
-  //       network.canvas.body.container.style.cursor = 'default';
-  //     });
+      network.on("hoverEdge", function (params) {
+        var edgeId = params.edge;
+        var edgeData = network.body.edges[edgeId];
+        if (edgeData.options.label === 'makes changes to') {
+          network.canvas.body.container.style.cursor = 'pointer';
+        }
+      });
+      network.on("blurEdge", function () {
+        network.canvas.body.container.style.cursor = 'default';
+      });
 
-  //     network.on("click", function (params) {
-  //       if (params.nodes.length > 0) {
-  //         const nodeId = params.nodes[0];
-  //         const nodeLabel = nodes.get(nodeId).norm;
-  //         const nodeDate = nodes.get(nodeId).date;
-  //         const pdf_open = nodes.get(nodeId).pdf_url
-  //         handleNodeClick(pdf_open);
-  //       } else if (params.edges.length > 0) {
-  //         var edgeId = params.edges[0]; 
-  //         var edge = network.body.edges[edgeId];
-  //         var edgeLabel = edge.options.label;
-  //         if (edgeLabel === "makes changes to") {
-  //           var startNodeId = edge.from; 
-  //           var endNodeId = edge.to;
-  //           var startNode = network.body.data.nodes.get(startNodeId.id);
-  //           var endNode = network.body.data.nodes.get(endNodeId.id);
-  //           var data = {
-  //             startNode: startNode.norm,
-  //             startNodeDate: startNode.date,
-  //             endNode: endNode.norm,
-  //             endNodeDate: endNode.date
-  //           };
-  //           fetch('/explanation', {
-  //             method: 'POST',
-  //             headers: {
-  //               'Content-Type': 'application/json'
-  //             },
-  //             body: JSON.stringify(data)
-  //           })
-  //             .then(response => response.json())
-  //             .then(data => {
-  //               console.log("this is different data", data);
-  //               setModalData(data);
-  //               setModalOpen(true);
-  //             })
-  //             .catch((error) => {
-  //               console.error('Error:', error);
-  //             });
-  //         }
-  //       }
-  //     });
+      network.on("click", function (params) {
+        if (params.nodes.length > 0) {
+          const nodeId = params.nodes[0];
+          const nodeLabel = nodes.get(nodeId).norm;
+          const nodeDate = nodes.get(nodeId).date;
+          const pdf_open = nodes.get(nodeId).pdf_url
+          handleNodeClick(pdf_open);
+        } else if (params.edges.length > 0) {
+          var edgeId = params.edges[0]; 
+          var edge = network.body.edges[edgeId];
+          var edgeLabel = edge.options.label;
+          if (edgeLabel === "makes changes to") {
+            var startNodeId = edge.from; 
+            var endNodeId = edge.to;
+            var startNode = network.body.data.nodes.get(startNodeId.id);
+            var endNode = network.body.data.nodes.get(endNodeId.id);
+            var data = {
+              startNode: startNode.norm,
+              startNodeDate: startNode.date,
+              endNode: endNode.norm,
+              endNodeDate: endNode.date
+            };
+            fetch('/explanation', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify(data)
+            })
+              .then(response => response.json())
+              .then(data => {
+                console.log("this is different data", data);
+                setModalData(data);
+                setModalOpen(true);
+              })
+              .catch((error) => {
+                console.error('Error:', error);
+              });
+          }
+        }
+      });
 
-  //     network.on("oncontext", function (params) {
-  //       params.event.preventDefault();
-  //       const nodeId = network.getNodeAt(params.pointer.DOM);
-  //       const docid = nodes.get(nodeId).norm;
-  //       const nodeDate = nodes.get(nodeId).date;
-  //       if (nodeId) {
-  //         handleCircularClick(params.event, docid, nodeDate);
-  //         menu.style.display = 'block';
-  //         const x = params.event.clientX;
-  //         const y = params.event.clientY;
-  //         menu.style.top = `${y}px`;
-  //         menu.style.left = `${x}px`;
-  //       }
-  //     });
+      network.on("oncontext", function (params) {
+        params.event.preventDefault();
+        const nodeId = network.getNodeAt(params.pointer.DOM);
+        const docid = nodes.get(nodeId).norm;
+        const nodeDate = nodes.get(nodeId).date;
+        if (nodeId) {
+          handleCircularClick(params.event, docid, nodeDate);
+          menu.style.display = 'block';
+          const x = params.event.clientX;
+          const y = params.event.clientY;
+          menu.style.top = `${y}px`;
+          menu.style.left = `${x}px`;
+        }
+      });
 
-  //     document.getElementById('menu-option1').addEventListener('click', function () {
-  //       handleSendMessage('/references')
-  //       menu.style.display = 'none';
-  //     });
+      document.getElementById('menu-option1').addEventListener('click', function () {
+        handleSendMessage('/references')
+        menu.style.display = 'none';
+      });
 
-  //     document.getElementById('menu-option2').addEventListener('click', function () {
-  //       handleSendMessage('/changes')
-  //       menu.style.display = 'none';
-  //     });
+      document.getElementById('menu-option2').addEventListener('click', function () {
+        handleSendMessage('/changes')
+        menu.style.display = 'none';
+      });
 
-  //     document.getElementById('menu-option4').addEventListener('click', function () {
-  //       handleSendMessage('/action')
-  //       menu.style.display = 'none';
-  //     });
+      document.getElementById('menu-option4').addEventListener('click', function () {
+        handleSendMessage('/action')
+        menu.style.display = 'none';
+      });
 
-  //     document.addEventListener('click', function (event) {
-  //       if (event.target.closest('.custom-menu') === null) {
-  //         menu.style.display = 'none';
-  //       }
-  //     });
-
-
-  //   }, [jsonData, title,sendMessage]); 
-
-  //   return (
-  //     <div style={{ display: 'flex', justifyContent: 'center', flexDirection: 'column', alignItems: 'flex-start', height: '100%', width: '98%', transform: "none", transition: "none", overflow: "hidden" }}>
-  //       {title && <h2 style={{ marginBottom: '20px' }}>{title}</h2>}
-  //       <div ref={graphRef} style={{ width: '100%', height: '600px', paddingBottom: '20px' }} />
-  //       <div class="custom-menu">
-  //         <p id="menu-option1">/references</p>
-  //         <p id="menu-option2">/changes</p>
-  //         <p id="menu-option4">/action</p>
-  //       </div>
-  //       <div style={{ backgroundColor: '#ffffff', padding: '10px', paddingTop: '0px', borderRadius: '5px', boxShadow: '0 0 5px rgba(0, 0, 0, 0.3)', marginBottom: '20px', marginLeft: '20px', alignSelf: "flex-start" }}>
-  //         <h3>Legend</h3>
-  //         <div style={{ display: 'flex', flexDirection: 'column' }}>
-  //           <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
-  //             <div style={{ width: '20px', height: '20px', backgroundColor: '#8ed8f3', border: '1px solid black', marginRight: '5px' }}></div>
-  //             <span>Circular</span>
-  //           </div>
-  //           <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
-  //             <div style={{ width: '20px', height: '20px', backgroundColor: '#80f5a0', border: '1px solid black', marginRight: '5px' }}></div>
-  //             <span>Act</span>
-  //           </div>
-  //           <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
-  //             <div style={{ width: '20px', height: '20px', backgroundColor: '#ef898e', border: '1px solid black', marginRight: '5px' }}></div>
-  //             <span>Master Direction</span>
-  //           </div>
-  //           <div style={{ display: 'flex', alignItems: 'center' }}>
-  //             <div style={{ width: '20px', height: '20px', backgroundColor: '#FFFFED', border: '1px solid black', marginRight: '5px' }}></div>
-  //             <span>Other Notifications</span>
-  //           </div>
-  //         </div>
-  //       </div>
-  //     </div>
+      document.addEventListener('click', function (event) {
+        if (event.target.closest('.custom-menu') === null) {
+          menu.style.display = 'none';
+        }
+      });
 
 
-  //   );
-  // };
+    }, [jsonData, title,sendMessage]); 
+
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center', flexDirection: 'column', alignItems: 'flex-start', height: '100%', width: '98%', transform: "none", transition: "none", overflow: "hidden" }}>
+        {title && <h2 style={{ marginBottom: '20px' }}>{title}</h2>}
+        <div ref={graphRef} style={{ width: '100%', height: '600px', paddingBottom: '20px' }} />
+        <div class="custom-menu">
+          <p id="menu-option1">/references</p>
+          <p id="menu-option2">/changes</p>
+          <p id="menu-option4">/action</p>
+        </div>
+        <div style={{ backgroundColor: '#ffffff', padding: '10px', paddingTop: '0px', borderRadius: '5px', boxShadow: '0 0 5px rgba(0, 0, 0, 0.3)', marginBottom: '20px', marginLeft: '20px', alignSelf: "flex-start" }}>
+          <h3>Legend</h3>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
+              <div style={{ width: '20px', height: '20px', backgroundColor: '#8ed8f3', border: '1px solid black', marginRight: '5px' }}></div>
+              <span>Circular</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
+              <div style={{ width: '20px', height: '20px', backgroundColor: '#80f5a0', border: '1px solid black', marginRight: '5px' }}></div>
+              <span>Act</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
+              <div style={{ width: '20px', height: '20px', backgroundColor: '#ef898e', border: '1px solid black', marginRight: '5px' }}></div>
+              <span>Master Direction</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center' }}>
+              <div style={{ width: '20px', height: '20px', backgroundColor: '#FFFFED', border: '1px solid black', marginRight: '5px' }}></div>
+              <span>Other Notifications</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+    );
+  };
 
   const handleNodeClick = (pdf_url) => {
     if (pdf_url) {
@@ -2223,18 +2321,23 @@ const handleSubmit = async () => {
     }
   };
   const [isSavingChat, setIsSavingChat] = useState(false);
-  const handleNewChat = async () => {
-    try {
-      if (messages.length > 0) {
-        setIsSavingChat(true);
-        let saveChatResponse = null;
-  
-        if (activeChatIndex !== null) {
+ const handleNewChat = async () => {
+  try {
+    if (messages.length > 0) {
+      setIsSavingChat(true);
+      let saveChatResponse = null;
+
+      if (activeChatIndex !== null) {
+        if (Number.isInteger(activeChatIndex) && activeChatIndex >= 0 && activeChatIndex < chatHistory.length) {
           const updatedHistory = [...chatHistory];
           const updatedChat = updatedHistory[activeChatIndex];
-  
-          if (updatedChat && updatedChat.id && updatedChat.name) {
+
+          if (updatedChat && typeof updatedChat === 'object' && updatedChat.id && updatedChat.name) {
             updatedChat.messages = [...messages];
+            const sanitizedMessages = updatedChat.messages.map(message => ({
+              ...message,
+            }));
+
             saveChatResponse = await fetch('/save_chat', {
               method: 'POST',
               headers: {
@@ -2243,69 +2346,73 @@ const handleSubmit = async () => {
               body: JSON.stringify({
                 chatId: updatedChat.id,
                 chatName: updatedChat.name,
-                messages: updatedChat.messages,
+                messages: sanitizedMessages,
               }),
             });
+          } else {
+            console.error('Invalid updatedChat:', updatedChat);
+            throw new Error('Invalid chat object');
           }
         } else {
-          const firstUserMessage = messages.find((message) => message.isUser);
-          const chatName = firstUserMessage.text;
-          const newChat = { name: chatName, messages: messages };
+          console.error('Invalid activeChatIndex:', activeChatIndex);
+          throw new Error('Invalid active chat index');
+        }
+      } else {
+        const firstUserMessage = messages.find((message) => message.isUser);
+        const chatName = firstUserMessage ? firstUserMessage.text : "New Chat";
+        const newChat = { name: chatName, messages: [...messages] };
+        if (typeof newChat === 'object' && Array.isArray(newChat.messages)) {
+          const sanitizedMessages = newChat.messages.map(message => ({
+            ...message,
+          }));
+
           saveChatResponse = await fetch('/save_chat', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
             },
-            body: JSON.stringify({ chat: messages }),
+            body: JSON.stringify({ chat: sanitizedMessages }),
           });
           setChatHistory([newChat, ...chatHistory]);
+        } else {
+          console.error('Invalid newChat:', newChat);
+          throw new Error('Invalid chat object');
         }
-  
-        if (saveChatResponse.ok) {
-          const savedChatData = await saveChatResponse.json();
-  
-          if (savedChatData && savedChatData.chatId) {
-            await fetch(`/get_chatnames?chatId=${savedChatData.chatId}`, {
-              method: 'GET',
-              headers: {
-                'Content-Type': 'application/json',
-              },
-            });
-          }
-  
-          const getResponse = await fetch('/get_response', {
-            method: 'POST',
+      }
+
+      if (saveChatResponse && saveChatResponse.ok) {
+        const savedChatData = await saveChatResponse.json();
+
+        if (savedChatData && savedChatData.chatId) {
+          await fetch(`/get_chatnames?chatId=${savedChatData.chatId}`, {
+            method: 'GET',
             headers: {
               'Content-Type': 'application/json',
             },
-            body: JSON.stringify({ user_input: '/new' }),
           });
-  
-          if (getResponse.ok) {
-            const assistantMessages = await getResponse.json();
-            console.log('Assistant messages:', assistantMessages);
-          } else {
-            const errorText = await getResponse.text();
-            console.error('Error in get_response:', errorText);
-          }
-  
-          alert('Chat saved successfully!');
-        } else {
-          const errorText = await saveChatResponse.text();
-          console.error('Error in save_chat:', errorText);
         }
-  
-        setIsSavingChat(false);
-        setResponseData(null);
-        setMessages([]);
-        setActiveChatIndex(null);
-        setChatPlaceholder(placeholderText);
+
+        alert('Chat saved successfully!');
+      } else {
+        const errorText = saveChatResponse ? await saveChatResponse.text() : 'Unknown error';
+        console.error('Error in save_chat:', errorText);
       }
-    } catch (error) {
       setIsSavingChat(false);
-      console.error('Error in handleNewChat:', error);
+      setResponseData(null);
+      setMessages([]);
+      setActiveChatIndex(null);
+      setChatPlaceholder(placeholderText);
+    } else {
+      setMessages([]);
+      setResponseData(null);
+      setActiveChatIndex(null);
+      setChatPlaceholder(placeholderText);
     }
-  };
+  } catch (error) {
+    setIsSavingChat(false);
+    console.error('Error in handleNewChat:', error);
+  }
+};
   
  
   useEffect(() => {
@@ -2584,7 +2691,7 @@ const handleSubmit = async () => {
   };
 
   const handleSuggestionClick = (suggestion) => {
-    setInputText(suggestion);
+    handleSendMessage(suggestion);
     setSuggestionsVisible(false);
     suggestionIndexRef.current = -1;
 
@@ -2628,6 +2735,7 @@ const handleSubmit = async () => {
     }
     fetchRegulator();
   }, []);
+  
   const [showModal, setShowModal] = useState(false);
   const renderMetadataRows = () => {
     const keys = Object.keys(metadata);
@@ -2862,7 +2970,7 @@ const handleSubmit = async () => {
               <div className='chat-details'>
               <div className={`chat-placeholder ${chatPlaceholder ? 'visible' : ''}`}>
                   {chatPlaceholder}
-                         {isCommandModalOpen && (
+                          {/* {isCommandModalOpen && (
                       <div
                         className="Commandmodal"
                         style={{
@@ -2880,7 +2988,7 @@ const handleSubmit = async () => {
                       >
                         {CommandmodalContent}
                       </div>
-                    )}
+                    )}  */}
                 </div>
               <div className="chat-messages" ref={chatContainerRef}>
                 {/* <div className={`chat-placeholder ${suggestionsVisible ? 'visible' : ''}`}>
@@ -3025,7 +3133,7 @@ const handleSubmit = async () => {
                 </div>
                 <button id="autoclick" onClick={() => handleSendMessage()}  className="send-button">
                   <div className="send-button-image">
-                    <img src={process.env.PUBLIC_URL + '/send_icon.png'} alt="User Profile" />
+                    <img src={process.env.PUBLIC_URL + '/white_arrow.png'} alt="User Profile" />
                   </div>
                 </button>
                 </div>

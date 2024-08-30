@@ -647,7 +647,11 @@ a:-webkit-any-link {
   position: relative;
   margin-bottom: 10px;
 }
-
+.__react_component_tooltip {
+  z-index: 9999;
+  background-color: #333;
+  color: #fff;
+}
 .metadata-pair .value {
   display: inline-block;
   max-width: 150px; 
@@ -1677,6 +1681,8 @@ a:-webkit-any-link {
 .containerr {
   flex-direction: column;
   align-items: center; 
+  position: relative;
+  display: inline-block;
   margin: auto;
   /* padding: 20px;  */
   max-width: 100%; 
@@ -1688,7 +1694,38 @@ a:-webkit-any-link {
   justify-content: center; 
   /* margin: 10px 0;  */
 }
+.header-tooltip {
+  display: none; /* Hidden by default */
+  position: absolute; /* Positioned relative to the button */
+  left: 0;
+  top:100%;
+  /* transform: translateX(-50%); */
+  background-color: white; 
+  color: black; /* Tooltip text color */
+  padding: 8px;
+  border-radius: 4px;
+  /* white-space: nowrap; */
+  z-index: 1000;
+  box-shadow: 0 0 5px rgba(0, 0, 0, 0.2);
+  width: 300px; /* Adjust width as needed */
+}
 
+/* Tooltip visible on hover */
+.box:hover .header-tooltip {
+  display: block;
+}
+
+/* Arrow for the tooltip */
+.header-tooltip::after {
+  content: '';
+  position: absolute;
+  top: 100%; /* Bottom of the tooltip */
+  left: 50%;
+  margin-left: -5px;
+  border-width: 5px;
+  border-style: solid;
+  border-color: #333 transparent transparent transparent; /* Same color as tooltip background */
+}
 .box h4 {
   margin: 0; /* Removes any default margin from the h4 */
   display: inline-block; /* Ensures it stays in the same line */
@@ -1703,6 +1740,7 @@ a:-webkit-any-link {
   padding: 6px;
   margin: 6px; 
   width: 10vw;
+  position: relative;
   border-radius: 30px;
   background: #E6EBF0;
   display: flex;
