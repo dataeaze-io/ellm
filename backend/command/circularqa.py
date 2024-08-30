@@ -31,7 +31,7 @@ class Circularqa(DZCommand):
 
     """
 
-    def run(self: "Circularqa", **kwargs: Mapping):
+    def run(self: "Circularqa", neighbors: int = 4, **kwargs: Mapping):
         """Execute the Circularqa command.
 
         Retrieves user input, session data, and configuration settings.
@@ -73,7 +73,7 @@ class Circularqa(DZCommand):
                 gc.collect()
             self.vectordb = FAISS.from_embeddings(text_embedding_pairs, embedding_model, metadatas=metadatas_subset)
             docs = (self.vectordb.similarity_search_with_score
-                        (query=question, k=4))
+                        (query=question, k=neighbors))
 
             ret_response = [dict(i[0]) for i in docs]
             chunk_ids = [i["metadata"]["id"] for i in ret_response]
@@ -132,7 +132,7 @@ class Circularqa(DZCommand):
         for chunk_id in chunk_ids:
             print(chunk_id, flush=True)
             parts = chunk_id.split('-')
-            doc_id, page_num, chunk_size, chunk_no = parts[0], parts[1], parts[2], parts[3]
+            doc_id, page_num = parts[0], parts[1]
             page_num = int(page_num)
 
             # Original chunk_id
@@ -146,8 +146,7 @@ class Circularqa(DZCommand):
 
             # Incremented page_num
             incremented_page_num = page_num + 1
-            incremented_chunk_id = f"{doc_id}-{incremented_page_num}-{chunk_size}-{chunk_no}"
-            print(incremented_chunk_id, flush=True)
+            incremented_chunk_id = f"{doc_id}-{incremented_page_num}"
             incremented = self.text_db.execute_query(f"SELECT * FROM docmeta WHERE id = '{incremented_chunk_id}'")
             if len(incremented)>0:
                 entry2 = {
@@ -161,7 +160,7 @@ class Circularqa(DZCommand):
             # Decremented page_num
             if page_num > 0:
                 decremented_page_num = page_num - 1
-                decremented_chunk_id = f"{doc_id}-{decremented_page_num}-{chunk_size}-{chunk_no}"
+                decremented_chunk_id = f"{doc_id}-{decremented_page_num}"
                 print(decremented_chunk_id, flush=True)
                 decremented = self.text_db.execute_query(f"SELECT * FROM docmeta WHERE id = '{incremented_chunk_id}'")
                 if len(decremented)>0:
@@ -326,8 +325,8 @@ class Circularqa(DZCommand):
 
                 page_nums_with_one_hyphen = [str(int(i) + 1) for i in page_nums_with_one_hyphen]
                 show_path_with_one_hyphen = [
-                    f"{domain}/pdf/{i.split('.')[0]}#page={j}"  # FIXME: remove hard coding
-                    for i, j in zip(chunk_ids_without_hyphens, page_nums_with_one_hyphen)
+                    f"{domain}/pdf/{i.split('.')[0]}#page={j}" 
+                    for i, j in zip(chunk_ids_with_one_hyphen, page_nums_with_one_hyphen)
                 ]
 
                 # Combine results from this section
