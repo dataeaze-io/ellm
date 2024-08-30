@@ -1,6 +1,5 @@
 import contextlib
 import json
-import os
 from datetime import datetime
 from typing import Mapping, Optional, Sequence
 
@@ -10,7 +9,67 @@ from langchain.prompts.prompt import PromptTemplate
 
 from backend.core.command import DZCommand
 
-# from backend.domain.complieaze import DzComplieaze as application
+update_query = update_query = """
+                MATCH (c:CIRCULAR {{normalized_name:"{start_node}"}})-\
+                [r:makes_changes_to]->(c2:CIRCULAR {{normalized_name: "{end_node}"}})
+                SET r.explanation_final = "{explanation_result}"
+            """
+circ1_text_query = """SELECT text from doctext where id= '{start_node}'")[0]['text']"""
+circ2_text_query ="""SELECT text from doctext where id= '{end_node}'")[0]['text'] """
+circ2_num_tokens_query = """ SELECT meta from docmeta where id= '{end_node}'")[0]['meta'].get('num_tokens','')"""
+end_result_query1 = """SELECT d.id from docmeta d WHERE d.meta->>'norm_number' = '{end_node}';"""
+end_result_query2 = """SELECT d.id from docmeta d WHERE d.meta->>'norm_number' = '{end_node}' AND d.meta->>'date' = '{end_date}';"""
+end_result_query3 = """SELECT d.id from docmeta d WHERE d.meta->>'norm_subject' = '{end_node}'; """
+end_result_query4 = """SELECT d.id from docmeta d WHERE d.meta->>'norm_subject' = '{end_node}' AND d.meta->>'date' = '{end_date}'"""
+end_result_query5 ="""SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{end_node}';"""
+
+start_result_query1 = """ SELECT d.id from docmeta d WHERE d.meta->>'norm_number' = '{start_node}';"""
+start_result_query2 = """ SELECT d.id from docmeta d WHERE d.meta->>'norm_number' = '{start_node}' AND d.meta->>'date' = '{start_date}';"""
+start_result_query3 = """ SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{start_node}';"""
+start_result_query4 = """SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{start_node}' AND d.meta->>'date' = '{start_date}' """
+start_result_query5 = """ SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{start_node}';"""
+
+explain_query = """
+        match (c:CIRCULAR {{normalized_name:"{start_node}"}})-
+        [r:makes_changes_to]-> (c2:CIRCULAR
+        {{normalized_name: "{end_node}"}})
+        return r.explanation_final as Explanation
+    """
+
+cypher_query1 = """
+                MATCH (c {{normalized_name: '{context}'}})
+                OPTIONAL MATCH (c)-[:has_title]->(c_title)
+                MATCH (c)-[d:makes_changes_to]->(n)
+                OPTIONAL MATCH (n)-[:has_title]->(n_title)
+                RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName, c.document_id as document_id,
+                n.name AS Name, n.date AS Date, n.year AS Year, n.normalized_name as ChangeNormName, n.document_id as ChangedDocumentId,
+                d.explanation as Explanation,
+                n_title.subject AS ReferredSubject, labels(n) AS NodeLabels;
+                """  
+cypher_query2 = """
+                MATCH (c {{normalized_name: '{context}', date: '{context_date}'}})
+                OPTIONAL MATCH (c)-[:has_title]->(c_title)
+                MATCH (c)-[d:makes_changes_to]->(n)
+                OPTIONAL MATCH (n)-[:has_title]->(n_title)
+                RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName, c.document_id as document_id,
+                n.name AS Name, n.date AS Date, n.year AS Year, n.normalized_name as ChangeNormName, n.document_id as ChangedDocumentId,
+                d.explanation as Explanation,
+                n_title.subject AS ReferredSubject, labels(n) AS NodeLabels; """
+cypher_query3 = """
+                    MATCH (c {{normalized_name: '{context}', date: '{context_date}'}})
+                    OPTIONAL MATCH (c)-[:has_title]->(c_title)
+                    MATCH (c)-[d:makes_changes_to]->(n)
+                    OPTIONAL MATCH (n)-[:has_title]->(n_title)
+                    RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName, c.document_id as document_id,
+                    n.name AS Name, n.date AS Date, n.year AS Year, n.normalized_name as ChangeNormName, n.document_id as ChangedDocumentId,
+                    d.explanation as Explanation,
+                    n_title.subject AS ReferredSubject, labels(n) AS NodeLabels; """
+                    
+result_query1 = """SELECT d.id from docmeta d WHERE d.meta->>'norm_number' = '{curr_norm_name}';"""
+result_query2 ="""SELECT d.id from docmeta d WHERE d.meta->>'norm_number' = '{curr_norm_name}' AND d.meta->>'date' = '{curr_date}'; """
+result_query3 = """SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{curr_name}'; """
+result_query4 = """SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{curr_name}' AND d.meta->>'date' = '{curr_date}'; """
+result_query5 = """SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{curr_name}';"""
 
 class Changes(DZCommand):
     """A class representing a command to retrieve changes made to circular documents."""
@@ -25,30 +84,25 @@ class Changes(DZCommand):
         except Exception:
             curr_date = None
         if curr_date is None:
-            result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'norm_number' = '{curr_norm_name}';")
+            result_query1 = result_query1.format(curr_norm_name=curr_norm_name)
+            result = self.text_db.execute_query(result_query1)
         else:
-            result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'norm_number' = '{curr_norm_name}' AND d.meta->>'date' = '{curr_date}';")
+            result_query2 = result_query2.format(curr_norm_name=curr_norm_name,curr_date=curr_date)
+            result = self.text_db.execute_query(result_query2)
         if len(result) < 1:
             if curr_date is None:
-                result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{curr_name}';")
+                result_query3 = result_query3.format(curr_name=curr_name)
+                result = self.text_db.execute_query(result_query3)
             else:
-                result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{curr_name}' AND d.meta->>'date' = '{curr_date}';")
+                result_query4 = result_query4.format(curr_name=curr_name,curr_date=curr_date)
+                result = self.text_db.execute_query(result_query4)
             if len(result) < 1:
-                result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{curr_name}';")
-        # pdf_paths = [
-        #         os.path.join(pdf_folder_path, str(i['id']) + ".pdf") for i in result
-        #     ]
-        # save_paths = [
-        #         os.path.join("/tmp", str(uuid.uuid4()) + ".pdf") for i in result
-        #     ]
-        # print(pdf_paths, flush=True)
-        # for ind in range(len(pdf_paths)):
-        #     doc = fitz.open(pdf_paths[ind])
-        #     doc.save(save_paths[ind], garbage=4, deflate=True, clean=True)
-        # file_names = [os.path.basename(i) for i in save_paths]
+                result_query5 = result_query5.format(curr_name=curr_name)
+                result = self.text_db.execute_query(result_query5)
+
+        domain = cfg['DOMAIN']
         return [
-                f"https://complieaze.ai/pdf/{i['id']!s}"
-                # f"http://localhost:5000/pdf/{i['id']!s}"
+                f"https://{domain}/pdf/{i['id']!s}"
                 for i in result
             ]
 
@@ -83,21 +137,18 @@ class Changes(DZCommand):
         with contextlib.suppress(Exception):
             context_document = request.json["context_document"]
         try:
-            self.graph_db = kwargs["graph_db"]
+            # self.graph_db = kwargs["graph_db"]
             session = kwargs["session"]
             self.text_db = kwargs["text_db"]
-            # cfg = kwargs["cfg"]
+            cfg = kwargs["cfg"]
+            domain = cfg.get('DOMAIN')
+
 
             user_input = kwargs.get("user_input", None)
             # print(user_input, flush=True)
             if user_input and len(user_input) > 1:
-                # if len(user_input) > 1:
                 context = " ".join(kwargs["user_input"][1:])
-                # context = user_input[1]
-                # if len(user_input) > 2:
-                #     context_date = user_input[2].replace(".","-").replace("/","-")
-                # print('qqqqqqqqq', kwargs['user_input'], flush=True)
-                # print('wwwwwwwww', context, flush=True)
+
             elif context_document:
                 context = context_document
                 context_date = context_date
@@ -113,48 +164,43 @@ class Changes(DZCommand):
                 "relationship": "makes changes to",
             }
             if context_date is None:
-                cypher_query = f"""
-                MATCH (c {{normalized_name: '{context}'}})
-                OPTIONAL MATCH (c)-[:has_title]->(c_title)
-                MATCH (c)-[d:makes_changes_to]->(n)
-                OPTIONAL MATCH (n)-[:has_title]->(n_title)
-                RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName, c.document_id as document_id,
-                n.name AS Name, n.date AS Date, n.year AS Year, n.normalized_name as ChangeNormName, n.document_id as ChangedDocumentId,
-                d.explanation as Explanation,
-                n_title.subject AS ReferredSubject, labels(n) AS NodeLabels;
-                """
+                # cypher_query = f"""
+                # MATCH (c {{normalized_name: '{context}'}})
+                # OPTIONAL MATCH (c)-[:has_title]->(c_title)
+                # MATCH (c)-[d:makes_changes_to]->(n)
+                # OPTIONAL MATCH (n)-[:has_title]->(n_title)
+                # RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName, c.document_id as document_id,
+                # n.name AS Name, n.date AS Date, n.year AS Year, n.normalized_name as ChangeNormName, n.document_id as ChangedDocumentId,
+                # d.explanation as Explanation,
+                # n_title.subject AS ReferredSubject, labels(n) AS NodeLabels;
+                # """
+                cypher_query = cypher_query1.format(context=context)
             else:
-                cypher_query = f"""
-                    MATCH (c {{normalized_name: '{context}', date: '{context_date}'}})
-                    OPTIONAL MATCH (c)-[:has_title]->(c_title)
-                    MATCH (c)-[d:makes_changes_to]->(n)
-                    OPTIONAL MATCH (n)-[:has_title]->(n_title)
-                    RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName, c.document_id as document_id,
-                    n.name AS Name, n.date AS Date, n.year AS Year, n.normalized_name as ChangeNormName, n.document_id as ChangedDocumentId,
-                    d.explanation as Explanation,
-                    n_title.subject AS ReferredSubject, labels(n) AS NodeLabels; """
+                # cypher_query = f"""
+                #     MATCH (c {{normalized_name: '{context}', date: '{context_date}'}})
+                #     OPTIONAL MATCH (c)-[:has_title]->(c_title)
+                #     MATCH (c)-[d:makes_changes_to]->(n)
+                #     OPTIONAL MATCH (n)-[:has_title]->(n_title)
+                #     RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName, c.document_id as document_id,
+                #     n.name AS Name, n.date AS Date, n.year AS Year, n.normalized_name as ChangeNormName, n.document_id as ChangedDocumentId,
+                #     d.explanation as Explanation,
+                #     n_title.subject AS ReferredSubject, labels(n) AS NodeLabels; """
+                cypher_query = cypher_query2.format(context=context,context_date=context_date)
             result = self.graph_db.run_query(cypher_query)
             if len(result) < 1:
-                try:
-                    context_date = self.convert_date_format(context_date)
-                except Exception:
-                    return jsonify(
-                    {
-                        "content_type": "DzTextUiComponent",
-                        "content": {
-                            "asstresponse": "Only pass a date with the circular number, do not pass anything else.",
-                        },
-                    },
-                )
-                cypher_query = f"""
-                    MATCH (c {{normalized_name: '{context}', date: '{context_date}'}})
-                    OPTIONAL MATCH (c)-[:has_title]->(c_title)
-                    MATCH (c)-[d:makes_changes_to]->(n)
-                    OPTIONAL MATCH (n)-[:has_title]->(n_title)
-                    RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName, c.document_id as document_id,
-                    n.name AS Name, n.date AS Date, n.year AS Year, n.normalized_name as ChangeNormName, n.document_id as ChangedDocumentId,
-                    d.explanation as Explanation,
-                    n_title.subject AS ReferredSubject, labels(n) AS NodeLabels; """
+               
+                context_date = self.convert_date_format(context_date)
+
+                # cypher_query = f"""
+                #     MATCH (c {{normalized_name: '{context}', date: '{context_date}'}})
+                #     OPTIONAL MATCH (c)-[:has_title]->(c_title)
+                #     MATCH (c)-[d:makes_changes_to]->(n)
+                #     OPTIONAL MATCH (n)-[:has_title]->(n_title)
+                #     RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName, c.document_id as document_id,
+                #     n.name AS Name, n.date AS Date, n.year AS Year, n.normalized_name as ChangeNormName, n.document_id as ChangedDocumentId,
+                #     d.explanation as Explanation,
+                #     n_title.subject AS ReferredSubject, labels(n) AS NodeLabels; """
+                cypher_query = cypher_query3.format(context=context,context_date=context_date)
                 result = self.graph_db.run_query(cypher_query)
             if len(result) >= 1:
                 for record in result:
@@ -162,8 +208,7 @@ class Changes(DZCommand):
                     referred_subject = record["ReferredSubject"] if record["ReferredSubject"] else "No alternative title"
                     document_id = record.get("document_id","")
                     if document_id:
-                        cur_path = f"https://complieaze.ai/pdf/{document_id!s}"
-                        # cur_path = f"http://localhost:5000/pdf/{document_id!s}"
+                        cur_path = f"{domain}/pdf/{document_id!s}"
                     else:
                         cur_path = None
                     current_document = {
@@ -173,15 +218,10 @@ class Changes(DZCommand):
                         "CurrSubject": record["CircularSubject"],
                         "path":cur_path,
                     }
-                    # try:
-                    #     current_path = self.get_citations(cfg = cfg, response_json=current_document, text_db=text_db)
-                    #     current_document["path"] = current_path[0]
-                    # except Exception:
-                    #     pass
+
                     change_doc_id = record.get("ChangedDocumentId","")
                     if change_doc_id:
-                        change_path =f"https://complieaze.ai/pdf/{change_doc_id!s}"
-                        # change_path =f"http://localhost:5000/pdf/{change_doc_id!s}"
+                        change_path =f"{domain}/pdf/{change_doc_id!s}"
                     else:
                         change_path = None
                     if record["Date"] is None:
@@ -194,12 +234,6 @@ class Changes(DZCommand):
                             "Nodelabel": record["NodeLabels"],
                             "path": change_path,
                         }
-                        # try:
-                        #     change_path = self.get_citations(cfg = cfg, response_json=change_documents, text_db=text_db)
-                        #     change_documents["path"] = change_path[0]
-                        # except Exception:
-                        #     # print("Error here2", e, flush=True)
-                        #     pass
                         result_json["referredDocuments"].append(change_documents)
                     elif record["Year"] is None:
                         change_documents = {
@@ -211,11 +245,6 @@ class Changes(DZCommand):
                             "Nodelabel": record["NodeLabels"],
                             "path": change_path,
                         }
-                        # try:
-                        #     change_path = self.get_citations(cfg = cfg, response_json=change_documents, text_db=text_db)
-                        #     change_documents["path"] = change_path[0]
-                        # except Exception:
-                        #     pass
                         result_json["referredDocuments"].append(change_documents)
                 result_json["circular"].append(current_document)
                 result = json.dumps(result_json)
@@ -265,28 +294,18 @@ class Changes(DZCommand):
         """
         self.cfg = kwargs.get("cfg")
 
-        # self.app = kwargs.get('app')
         super().__init__(*args, **kwargs)
-        # print(app)
-        # print(isinstance(app, application))
-        # print(isinstance(app, application))
-        # self.meter = self.app.import_name
-
-        self.circulars_path = self.cfg["DATA"]["PDFS_PATH"]
-        # self.circulars_filename_csv_path = self.cfg["DATA"]["CIRCULARS_FILENAME_CSV_PATH"]
-
-        # self.graph_db = kwargs.get("graph_db")
+        self.graph_db = kwargs.get("graph_db")
         self.generator = kwargs.get("generator")
         self.text_db = kwargs.get("text_db")
         with contextlib.suppress(Exception):
             self.add_endpoint(rule=rule, methods=methods, view_func=self.run, **kwargs)
-        # self.graph_db = self.app.chat_bot.graph_db
-        # self.graph_driver = self.graph_db
-        # self.register_routes()
-        # pass
 
 
-
+    def escape_cypher_string(self,value):
+        # Escape characters that could potentially alter the query
+        return value.replace('\\', '\\\\').replace('"', '\\"')
+    
     def explanation(self: "Changes"):
         """Handle the explanation route.
 
@@ -307,13 +326,14 @@ class Changes(DZCommand):
         end_node = data.get("endNode")
         start_node_date = data.get("startNodeDate")
         end_node_date = data.get("endNodeDate")
-        explain_query = f"""
-        match (c:CIRCULAR {{normalized_name:"{start_node}"}})-
-        [r:makes_changes_to]-> (c2:CIRCULAR
-        {{normalized_name: "{end_node}"}})
-        return r.explanation_final as Explanation
-    """
+    #     explain_query = f"""
+    #     match (c:CIRCULAR {{normalized_name:"{start_node}"}})-
+    #     [r:makes_changes_to]-> (c2:CIRCULAR
+    #     {{normalized_name: "{end_node}"}})
+    #     return r.explanation_final as Explanation
+    # """
         try:
+            explain_query = explain_query.format(start_node=start_node,end_node=end_node)
             data = self.graph_db.run_query(explain_query)
             try:
                 return_data = data[0]["Explanation"]  # graph database lookup
@@ -329,45 +349,56 @@ class Changes(DZCommand):
                 except Exception:
                     start_date = None
                 if start_date is None:
-                    start_result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'norm_number' = '{start_node}';")
+                    start_result_query1 = start_result_query1.format(start_node=start_node)
+                    start_result = self.text_db.execute_query(start_result_query1)
                 else:
-                    start_result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'norm_number' = '{start_node}' AND d.meta->>'date' = '{start_date}';")
+                    start_result_query2 = start_result_query2.format(start_node=start_node,start_date=start_date)
+                    start_result = self.text_db.execute_query(start_result_query2)
                 if len(start_result) < 1:
                     if start_date is None:
-                        start_result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{start_node}';")
+                        start_result_query3 =start_result_query3.format(start_node=start_node)
+                        start_result = self.text_db.execute_query(start_result_query3)
                     else:
-                        start_result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{start_node}' AND d.meta->>'date' = '{start_date}';")
+                        start_result_query4 = start_result_query4.format(start_node=start_node,start_date=start_date)
+                        start_result = self.text_db.execute_query(start_result_query4)
                     if len(start_result) < 1:
-                        start_result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{start_node}';")
+                        start_result_query5 = start_result_query5.format(start_node=start_node)
+                        start_result = self.text_db.execute_query(start_result_query5)
                 try:
                     end_date = self.convert_date_format(end_node_date)
                 except Exception:
                     end_date = None
                 if end_date is None:
-                    end_result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'norm_number' = '{end_node}';")
+                    # end_result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'norm_number' = '{end_node}';")
+                    end_result_query1 = end_result_query1.format(end_node=end_node)
+                    end_result = self.text_db.execute_query(end_result_query1)
+
                 else:
-                    end_result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'norm_number' = '{end_node}' AND d.meta->>'date' = '{end_date}';")
+                    end_result_query2 = end_result_query2.format(end_node=end_node,end_date=end_date)
+                    end_result = self.text_db.execute_query(end_result_query2)
                 if len(end_result) < 1:
                     if end_date is None:
-                        end_result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'norm_subject' = '{end_node}';")
+                        end_result_query3 = end_result_query3.format(end_node=end_node)
+                        end_result = self.text_db.execute_query(end_result_query3)
                     else:
-                        end_result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'norm_subject' = '{end_node}' AND d.meta->>'date' = '{end_date}';")
+                        end_result_query4 =end_result_query4.format()
+                        end_result = self.text_db.execute_query(end_result_query4)
                     if len(end_result) < 1:
-                        end_result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{end_node}';")
-                # path_csv = self.circulars_filename_csv_path
-                rbi_all_pdfs = self.circulars_path
-                # file1_name = (path_csv.loc[path_csv["norm_number"]
-                #                             == start_node, "File Name"].values[0])
-                # file2_name = (path_csv.loc[path_csv["norm_number"]
-                #                             == end_node, "File Name"].values[0])
-                file1_name = start_result[0]["id"] + ".pdf"
-                file2_name = end_result[0]["id"] + ".pdf"
-                # print(file1_name, file2_name, flush= True)
-                circ1_path = os.path.join(rbi_all_pdfs, file1_name)
-                circ2_path = os.path.join(rbi_all_pdfs, file2_name)
-                # print(circ1_path, circ2_path, flush=True)
-                circ1_text = self._read_pdf_file(circ1_path)
-                circ2_text = self._read_pdf_file(circ2_path)
+                        end_result_query5 = end_result_query5.format(end_node=end_node)
+                        end_result = self.text_db.execute_query(end_result_query5)
+                # circ1_text = self.text_db.execute_query(f"SELECT text from doctext where id= '{start_node}'")[0]['text']
+                # circ2_text = self.text_db.execute_query(f"SELECT text from doctext where id= '{end_node}'")[0]['text']
+                # circ2_num_tokens = self.text_db.execute_query(f"SELECT meta from docmeta where id= '{end_node}'")[0]['meta'].get('num_tokens','')
+                circ1_text_query = circ1_text_query.format(start_node=start_node)
+                circ2_text_query = circ2_text_query.format(end_node=end_node)
+                circ2_num_tokens_query = circ2_num_tokens_query.format(end_node=end_node)
+                circ1_text = self.text_db.execute_query(circ1_text_query)
+                circ2_text = self.text_db.execute_query(circ2_text_query)
+                circ2_num_tokens = self.text_db.execute_query(circ2_num_tokens_query)
+                
+                if circ2_num_tokens > 5000:
+                    return jsonify("Context length exceeded")
+                
                 prompt = (PromptTemplate(template=self.cfg["TEMPLATES"]
                                             ["EXPLANATION_PROMPT"],
                                         input_variables=["circular1","circular2"]))
@@ -382,18 +413,22 @@ class Changes(DZCommand):
                     return jsonify("We encountered an error, please try again.")
 
                 # memorisation
-                update_query = f"""MATCH (c:CIRCULAR \
-                    {{normalized_name:"{start_node}"}})-\
-                    [r:makes_changes_to]->(c2:CIRCULAR \
-                        {{normalized_name: "{end_node}"}})
-                SET r.explanation_final = "{explanation_result}"
-                """
-
+                # update_query = f"""MATCH (c:CIRCULAR \
+                #     {{normalized_name:"{start_node}"}})-\
+                #     [r:makes_changes_to]->(c2:CIRCULAR \
+                #         {{normalized_name: "{end_node}"}})
+                # SET r.explanation_final = "{explanation_result}"
+                # """
+                escaped_start_node = self.escape_cypher_string(start_node)
+                escaped_end_node = self.escape_cypher_string(end_node)
+                escaped_explanation_result = self.escape_cypher_string(explanation_result)
+                update_query = update_query.format(start_node=escaped_start_node,end_node=escaped_end_node, explanation_result=escaped_explanation_result)
                 self.graph_db.run_query(update_query)
 
                 return jsonify(explanation_result)
 
-        except Exception:
+        except Exception as e:
+            print(e,"Exception",flush=True)
             return jsonify("The changed document is not accessible")
 
     def _read_pdf_file(self: "Changes", file_name):

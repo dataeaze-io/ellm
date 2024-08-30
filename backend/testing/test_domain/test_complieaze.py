@@ -14,14 +14,16 @@ from backend.non_functional_block.usage_limit_controller.usage_limit_controller 
 from backend.non_functional_block.user_management.user_management import (
     DZUserManagement,
 )
+from dotenv import load_dotenv
+load_dotenv()
+
+secret_config_file = os.getenv('SECRET_CONFIG_FILE')
 
 module_dir = os.path.abspath("/home/ubuntu/complieaze/bankereaze")
 sys.path.insert(0, module_dir)
 
 
 config_file = "backend/config/aws_config.toml"
-
-secret_config_file = "backend/config/.secrets.toml"
 
 
 complieaze_manager = DzComplieaze(__name__,
