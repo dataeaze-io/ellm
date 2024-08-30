@@ -12,8 +12,8 @@ function App() {
         <Switch>
           {/* <Route path="/register" exact component={SignInPage} /> */}
           <Route path="/chat" exact component={ChatUI} />
-          <Route path="/" exact component={LandingPage} />
-           <Route path="/login_page" component={Login} /> 
+          <Route path="/landingpage" exact component={LandingPage} />
+           <Route path="/" component={Login} /> 
         </Switch>
       </Router>
     </div>

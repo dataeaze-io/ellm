@@ -48,6 +48,7 @@ class CompliDataBase(DzTextDB):
     class DocMeta(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
         meta: Dict = Field(default={}, sa_column=Column("meta", JSON))
+        regulator: str
         __table_args__ = {"extend_existing": True}
 
     class DocData(SQLModel, table=True):
@@ -105,8 +106,10 @@ class CompliDataBase(DzTextDB):
         query: Optional[str] = None,
     ):
         with Session(self.engine) as session:
+            #print(query,flush=True)
             result = session.exec(text(query))
             responses = result.fetchall()
+            #print(responses, flush=True)
             lis = []
             for i in responses:
                 dic = dict(zip(result.keys(), i))
@@ -129,6 +132,7 @@ class CompliDataBase(DzTextDB):
         self,
         id: str,
         updates: Dict[str, str],
+        regulator:str
     ) -> None:
         with Session(self.engine) as session:
             statement = text(f"SELECT * FROM docmeta d WHERE d.id = '{id}'")
@@ -147,7 +151,7 @@ class CompliDataBase(DzTextDB):
             meta_data.update(updates)
 
             # Create a modified doc
-            modified_doc = self.DocMeta(id=id, meta=meta_data)
+            modified_doc = self.DocMeta(id=id, meta=meta_data, regulator=regulator)
 
             # Delete the original doc
             session.exec(delete_statement)

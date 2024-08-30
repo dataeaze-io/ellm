@@ -3,7 +3,8 @@
 import functools
 import secrets
 from typing import Callable, Mapping, Sequence
-
+import os
+import secrets
 import jwt
 import requests
 from authlib.integrations.flask_client import OAuth as AuthlibOAuth
@@ -14,6 +15,10 @@ from backend.non_functional_block.user_management.user_management import (
 )
 from dynaconf import Dynaconf
 from flask import Flask, jsonify, redirect, request, session, url_for
+
+from dotenv import load_dotenv
+# Load environment variables from .env file
+load_dotenv()
 
 
 class DzGoogleAuth(DZAbstractAuthentication):
@@ -134,11 +139,11 @@ class DzGoogleAuth(DZAbstractAuthentication):
             username = user_info.get("email")
             firstname = user_info.get("given_name")
             lastname = user_info.get("family_name")
-            login_type = "Google"
+            self.session['login_type'] = "Google"
             audit.handle_login(username, None, user_info)
             if user_info:
-                user_management.create_user(username, firstname, lastname, login_type)
-                audit.record_user_login(login_type, username)
+                user_management.create_user(username, firstname, lastname, self.session['login_type'])
+                audit.record_user_login(self.session['login_type'], username)
             return redirect(session.get("incoming_url",
                     self.cfg["AUTHENTICATION"]["AUTHORIZED_REDIRECT_URI"],
                 ))
@@ -155,9 +160,9 @@ class DzGoogleAuth(DZAbstractAuthentication):
 
     def register_routes(self: "DzGoogleAuth") -> None:
         """Register authentication routes for Google OAuth."""
-        self.app.route("/authorize", methods=["GET", "POST"])(self.authorize)
-        self.app.route("/login", methods=["GET", "POST"])(self.login)
-        self.app.route("/logout", methods=["GET", "POST"])(self.logout)
+        self.app.route("/google/authorize", methods=["GET", "POST"])(self.authorize)
+        self.app.route("/google/login", methods=["GET", "POST"])(self.login)
+        self.app.route("/google/logout", methods=["GET", "POST"])(self.logout)
 
     def login_required(self: "DzGoogleAuth", f: Callable) -> Callable:
         """Decorate to enforce login requirement for accessing certain routes.
@@ -186,7 +191,7 @@ class DzGoogleAuth(DZAbstractAuthentication):
                 a = f(*args, **kwargs)
             else:
                 self.session["incoming_url"] = request.url
-                a = redirect(url_for("login"))
+                a = redirect(url_for("/"))
             return a
 
         return decorated_function
@@ -245,9 +250,9 @@ class DzGoogleAuth(DZAbstractAuthentication):
                     )
 
                 try:
-                    secret_key = "dummy_key"
+                    SECRET_KEY = os.getenv('JWT_SECRET_KEY')
                     # decoded_token = jwt.decode(token, current_app.config['SECRET_KEY'], algorithms=['HS256'])
-                    decoded_token = jwt.decode(token, secret_key, algorithms=["HS256"])
+                    decoded_token = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
                     request.decoded_token = (
                         decoded_token  # Store the decoded token in the request object
                     )
