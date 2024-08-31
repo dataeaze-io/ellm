@@ -438,6 +438,7 @@ const ChatUI = () => {
     setChatPlaceholder(placeholderText);
   };
 
+  const [topicsData, setTopicsData] = useState({});
 
   const handleChatContainerError = () => {
     setErrorMessage("Complieaze is down. Please contact the team.");
@@ -451,6 +452,18 @@ const ChatUI = () => {
     }
   }, [selectedRegulator]);
 
+  useEffect(() => {
+    async function fetchTopics() {
+      try {
+        const response = await axios.get('/get_topics');
+        setTopicsData(response.data);
+      } catch (error) {
+        console.error('Error fetching topics data:', error);
+      }
+    }
+    fetchTopics();
+  }, []);
+
 
   const regulators = ['RBI', 'SEBI'];
 
@@ -458,6 +471,17 @@ const ChatUI = () => {
     const { value } = event.target;
     setSelectedRegulator(typeof value === 'string' ? value.split(',') : value);
   };
+
+  const fetchTopics = async () => {
+    try {
+      const response = await axios.post('/get_topic', { regulators: selectedRegulator });
+      console.log('Topics Response:', response.data);
+    } catch (error) {
+      console.error('Error fetching topics data:', error);
+    }
+  };
+
+
   const fetchRegulator = async () => {
     try {
       const response = await axios.get('/get_regulator');
@@ -474,6 +498,7 @@ const ChatUI = () => {
   const handleSubmit = async () => {
     setFormLoading(true);
     try {
+      await fetchTopics();
       await fetchRegulator();
     } catch (error) {
       console.error('Error during form submission:', error);

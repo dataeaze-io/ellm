@@ -179,7 +179,7 @@ class DZDocumentBrowse:
         """
         try:
             data = request.get_json()
-            topics = session.get("topics", [])
+            topics = session.get('topics') or ['rbi']
             print(topics,flush=True)
             regulator_list = ", ".join(f"'{topic.lower()}'" for topic in topics)
             if not data:
