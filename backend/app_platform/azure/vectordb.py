@@ -83,12 +83,18 @@ class DzAzureSearch(AbstractVectorDB,MixinTestConnection,AzureSearch):
             temp_result = vectordb.vector_search_with_score(query=query,k=k)
             for i in temp_result:
                 all_results.append(i)
-        sorted_results = sorted(all_results , key=lambda x: x[1], reverse=True)
-        # sorted_results
-        selected_results = sorted_results[0:4]
+
+        if len(self.vectordb_list) > 1:
+            sorted_results = sorted(all_results , key=lambda x: x[1], reverse=True)
+            # sorted_results
+            selected_results = sorted_results[0:4]
+        else:
+            selected_results = all_results
         # print("all_result:",all_results,flush=True)
         # print("vectordb_list",self.vectordb_list,flush=True)
         return selected_results
+    
+    
 
     def test_connection(self:DzAzureSearch) -> bool:
         """Test the connection to the Azure Search Vector Database.
