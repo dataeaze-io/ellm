@@ -92,7 +92,7 @@ class RbiDataScraper(AbstractDataScraper):
                 lis = list(zip(subject, html_links, dates, pdf_links))
                 dic[count] = lis
                 count += 1
-                if count  == 2:
+                if count  == 1:
                     next_page = False
                 
                 

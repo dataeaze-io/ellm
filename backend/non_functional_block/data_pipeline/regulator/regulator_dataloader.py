@@ -43,7 +43,8 @@ class RegulatorDataLoader(DocumentDataLoader):
                                     elif str(metadata["regulator_document_type"]) in ["master_directions",  "master_circulars"] and prompt_name in ["create_checklist_prompt", "circular_number"]:
                                         meta = self.prompt_processor.process_text_prompt(file_path=file, metadata=metadata, prompt_name=prompt_name)
                                         if meta is not None:
-                                            self.statedb_manager.update_docmeta(doc_id=str(metadata["id"]), meta=meta, regulator=self.data_ingestion_config["REGULATOR"])
+                                            for entry in meta:
+                                                self.statedb_manager.update_docmeta(doc_id=str(metadata["id"]), meta=entry, regulator=self.data_ingestion_config["REGULATOR"])
                                         else:
                                             raise ValueError("Meta is None after processing text prompt.")
                                     elif str(metadata["regulator_document_type"]) =="circulars" and prompt_name in ["action_summary", "circular_number"]:

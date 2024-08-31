@@ -1,18 +1,18 @@
-REGULATOR = 'SEBI'
+REGULATOR = 'RBI'
 
 DESTINATION_TYPE = 'LOCAL'
 
 MERGE_COLUMNS = ['subject','html_link','date','pdf_link','regulator','regulator_document_type']
 
 [REGULATOR_DOC_TYPE] 
-circulars =  'https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=1&ssid=7&smid=0'
-#master_directions = 'https://website.rbi.org.in/web/rbi/notifications/master-directions'
+#circulars =  'https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=1&ssid=7&smid=0'
+master_directions = 'https://website.rbi.org.in/web/rbi/notifications/master-directions'
 #master_circulars = 'https://website.rbi.org.in/web/rbi/notifications/master-circulars'
 #circulars = 'https://website.rbi.org.in/web/rbi/notifications/rbi-circulars?delta=10&start=3'
 
 
 [LOCAL]
-DESTINATION_FOLDER_PATH = '/home/user/mas_test2'
+DESTINATION_FOLDER_PATH = '/home/user/mas_test3'
 CSV_FILE_NAME = 'metadata.csv'
 PDF_FOLDER_NAME = 'landing_folder'
 PROCESSED_PDF_FOLDER = 'destination_folder'
@@ -53,6 +53,6 @@ RDBMS_NAME = 'postgresql'
 USERNAME = 'postgres'
 HOST = 'localhost'
 PORT = '5432'
-DATABASE_NAME = "rbiclean"
-PASSWORD = "postgresPass"
+DATABASE_NAME = ""
+PASSWORD = ""
 

@@ -87,8 +87,116 @@ class RegulatorPromptFactory(DzPromptFactory):
                     {context}"""
                 )
         
+        self.span_prompt = PromptTemplate(
+                    input_variables=["checklist", "section_text"],
+                    template="""From the audit checklist items mentioned below, extract the subsection that conatins the span of text corresponding to each of these checklist items from the given section provided. Make sure to include the parts that can help you identify the subsection like 1), 2), 3), a), b), c), i), ii), iii) etc. 
+                                Audit checklist:
+                                {checklist}
+
+                                Section:
+                                {section_text}
+
+                                Respond in the following JSON format, wrap the json response in ```json:
+                                {{
+                                "checklist": [
+                                        {{
+                                        "short_title":"title of the checklist action item",
+                                        "text_span": "the span of text corresponding to the checklist item
+                                        }}
+                                    ]
+                                }}
+                                """
+                )
+
+        self.action_steps_prompt= PromptTemplate(
+                    input_variables=["checklist", "section_text"],
+                    template="""From the audit checklist items mentioned below, generate a list of steps for each of the checklist item that a compliance officer should take to make sure the checklist points are being complied with.
+                                Audit checklist:
+                                {checklist}
+
+                                Here is the relevant section from the circular, keep the steps grounded to this:
+                                {section_text}
+
+                                Respond in the following JSON format, wrap the json response in ```json:
+                                {{
+                                "checklist": [
+                                        {{
+                                        "short_title":"title of the action item",
+                                        "steps_required": ['step1','step2',etc]
+                                        }}
+                                    ]
+                                }}
+                                """
+                )
+        
+        self.action_rephrase_prompt= PromptTemplate(
+                    input_variables=["checklist_point"],
+                    template="""
+                        Example 1:
+                        From the checklist point generated for a specifc document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee. Wrap the json response in triple backticks (```).
+                        Checklist point:
+                        Ensure that finance is extended to borrowers who propose to let out the purchased house on a rental basis due to posting outside headquarters or employer-provided accommodation.
+                        Rephrased point:
+                        ```json
+                        {{
+                        "action_item":"Review loan records to verify that finance was extended only to borrowers who intended to let out the purchased house on a rental basis due to posting outside headquarters or employer-provided accommodation."
+                        }}
+                        ```
+
+                        Example 2:
+                        From the checklist point generated for a specifc document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee. Wrap the json response in triple backticks (```).
+                        Checklist point:
+                        Ensure that a copy of the sanctioned plan by a competent authority is obtained before sanctioning a home loan for construction on a plot owned by the applicant.
+                        Rephrased point:
+                        ```json
+                        {{
+                        "action_item":"Verify that a copy of the sanctioned plan from a competent authority is on file before the home loan for construction on a plot owned by the applicant is sanctioned."
+                        }}
+                        ```
+
+                        From the checklist point generated for a specifc document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee.
+                        Wrap the json response in triple backticks (```). 
+                        Checklist point:
+                        {checklist_point}
+                        Rephrased point:
+                        """
+                )
+        
+        self.step_rephrase_prompt= PromptTemplate(
+                    input_variables=["action_steps"],
+                    template="""
+                            Example 1:
+                            From the action steps generated for a specific document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee.
+                            Wrap the json response in triple backticks (```).
+                            Action steps:
+                            [Ensure that finance is extended to borrowers who propose to let out the purchased house on a rental basis due to posting outside headquarters or employer-provided accommodation.]
+                            Rephrased action steps:
+                            ```json
+                            {{
+                                "action_steps":["Review loan records and verify that finance is only extended to borrowers who propose to let out the purchased house on a rental basis due to posting outside headquarters or employer-provided accommodation."]
+                            }}
+                            ```
+
+                            Example 2:
+                            From the action steps generated for a specific document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee. Wrap the json response in triple backticks (```).
+                            Action steps:
+                            ["Ensure that the loan application clearly states the intended use of the property.", "Verify that the property is meant for residential use.", "Ensure no loans are given if the applicant intends to use the residential property for commercial purposes."]
+                            Rephrased action steps:
+                            ```json
+                            {{
+                                "action_steps":["Review loan applications to confirm that the intended use of the property is clearly stated.","Verify that the stated intended use of the property aligns with residential purposes.", "Confirm that no loans have been approved for applicants intending to use the residential property for commercial purposes."]
+                            }}
+                            ```
+
+                            From the action steps generated for a specific document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee. Wrap the json response in triple backticks (```).
+                            Action steps:
+                            {action_steps}
+                            Rephrased action steps:
+                            """
+                )
+        
     def get_prompts(self):
         return {"textdb":{"action_summary": self.action_plan_prompt,
-            "create_checklist_prompt": self.create_checklist_prompt, "circular_number": self.circular_number_prompt},
+            "create_checklist_prompt": self.create_checklist_prompt, "circular_number": self.circular_number_prompt, "span_prompt":self.span_prompt, "action_steps_prompt":self.action_steps_prompt,"action_rephrase_prompt":self.action_rephrase_prompt,"step_rephrase_prompt":self.step_rephrase_prompt},
             "graphdb":{"kgraph": self.kgraph_prompt}
             }
