@@ -39,6 +39,12 @@ a:-webkit-any-link {
   flex-direction: column;
   height: 100%;
 }
+
+.dark-mode .sidebar-container {
+  background: #fff;
+  display: none;
+}
+
 .dataeaze-logo{
   width: 13.4vw;
   align-self: center;
@@ -165,7 +171,7 @@ a:-webkit-any-link {
   display: flex;
   height: 85vh;
   margin: 10px;
-  padding-top: 4%;
+  padding-top: 2%;
   overflow-y: hidden;
   background-color: #FFFFFF;
   flex-direction: column;
