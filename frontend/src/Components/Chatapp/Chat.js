@@ -153,10 +153,14 @@ const ChatUI = () => {
     if (circularNumberMatch) {
       const extractedCircularNumber = circularNumberMatch[1];
       setInputText(`/circular ${extractedCircularNumber}`);
-      setIsDarkMode(false);
+      setIsDarkMode(false); 
     }
-  };
-
+else {
+      setInputText(`/circular ${circularString}`);
+      setIsDarkMode(false);
+    };
+  }
+  
   const handleBrowseInputChange = event => {
     setBrowseInputText(event.target.value);
   };
@@ -1076,9 +1080,9 @@ const ChatUI = () => {
                     headerName: "Circular",
                     cellClassName: "circularStyle",
                     renderCell: CustomCell,
-                    height: 100,
+                    height: 300,
                     width: 100,
-                    flex: 2,
+                    flex: 3,
                   },
                   {
                     field: "Date",
@@ -2860,9 +2864,26 @@ const ChatUI = () => {
               </>
             ) : (
               <>
+              <div className='header-content'>
                 <div className="browse-header-text">
                   {renderMetadataRows()}
                 </div>
+                <div className="user-profile-container">
+                    <button id="profile-btn" className="user-profile-button" type="button" onClick={toggleUserProfileDropdown}>
+                      <div className="user-profile-image">
+                        <img src={process.env.PUBLIC_URL + '/account_circle.png'} alt="User Profile" />
+                      </div>
+                    </button>
+                    {isUserProfileDropdownOpen && (
+                      <div className="user-profile-dropdown">
+                        <div onClick={() => handleUserOptionClick('Logout')}>Logout</div>
+                        <div onClick={() => handleUserOptionClick('Generate Token')}>Generate Token</div>
+                        <div onClick={() => toggleDarkMode('prompt')}>Prompt</div>
+                        <div onClick={() => toggleDarkMode('browse')}>Browse</div>
+                      </div>
+                    )}
+                  </div>
+                 </div>
                 {/* <hr className="browse-divider" /> */}
                 <div className="browse-mode-content">
                   <div className="dropdown-container">
