@@ -12,7 +12,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         self.generator=generator
         self.prompts = prompts
         self.connector = connector
-        self.master_parser = MasterDocumentParser(generator=generator, connector=connector)
+        self.master_parser = MasterDocumentParser(generator=generator, connector=connector, string_match_prompt=self.prompts['textdb']['string_match_prompt'], recreation_prompt=self.prompts['textdb']['recreation_prompt'])
         self.checklist_processor = ChecklistProcessor(generator=generator, system_prompt=self.prompts['textdb']['system_prompt'])
         self.checklist_rephrase_processor = ChecklistRephraseProcessor(generator=generator)
 
