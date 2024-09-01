@@ -12,7 +12,6 @@ from dynaconf import Dynaconf
 
 from backend.non_functional_block.data_pipeline.regulator.regulator_node_creator import RegulatorNodeCreator
 from backend.non_functional_block.data_pipeline.regulator.regulator_edge_creator import RegulatorEdgeCreator
-from backend.non_functional_block.data_pipeline.core.data_pull_manager import DataPullManager
 from backend.non_functional_block.data_pipeline.document.document_statedb_manager import DocumentStatedbManager
 from backend.non_functional_block.data_pipeline.document.document_dataprocessor import DocumentDataProcessor
 

@@ -9,8 +9,6 @@ import urllib.parse
 logging.basicConfig(level=logging.INFO)
 
 
-
-
 def generator_handler(config: dict) -> object:
     """Initialize and return a generator.
 
