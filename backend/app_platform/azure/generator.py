@@ -67,7 +67,7 @@ class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
                          temperature=temperature,
                          max_tokens=max_tokens)
 
-    @retry(wait=wait_random_exponential(min=1, max=60), stop=stop_after_attempt(100))
+    @retry(wait=wait_random_exponential(min=1, max=60), stop=stop_after_attempt(10))
     def generate_response(self:DzAzureChatOpenAI, input_text:str) -> str:
         """Generate a response for the input text using the Azure Chat OpenAI model.
 
