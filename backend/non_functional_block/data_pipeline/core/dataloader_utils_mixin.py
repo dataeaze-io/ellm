@@ -4,18 +4,17 @@ import shutil
 
 class DataLoaderUtilsMixin:
 
-    def scan_landing_destination(self):
+    def scan_landing_destination(self, connector):
         files_to_be_processed = []
-        for filename in os.listdir(self.landing_folder):
-            file_path = os.path.join(self.landing_folder, filename)
-            # Check only PDF files
-            if os.path.isfile(file_path) and filename.lower().endswith(".pdf"):
-                status = self.is_file_present(
-                    data_folder=self.destination_folder , landing_pdf=file_path
-                )
-                if not status:
-                    files_to_be_processed.append(file_path)
+        files = connector.list_files(self.landing_folder)
+        
+        for file_path in files:
+            filename = os.path.basename(file_path)
+            if not connector.is_file_present(self.destination_folder, filename):
+                files_to_be_processed.append(file_path)
+        
         return files_to_be_processed
+
 
     def move_to_data_folder(self, file_path: str, data_folder: str) -> None:
         file_name = os.path.basename(file_path)
@@ -51,6 +50,7 @@ class DataLoaderUtilsMixin:
                 if new_pdf_hash == existing_pdf_hash:
                     return True
         return False
+    
 
     def extract_json(self, output):
         start_markers = ["```json", "```"]

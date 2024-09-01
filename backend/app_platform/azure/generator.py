@@ -5,6 +5,11 @@ from langchain_community.chat_models.azure_openai import AzureChatOpenAI
 
 from backend.core.generator import AbstractGenrator
 from backend.core.mixin_text_connection import MixinTestConnection
+from tenacity import (
+    retry,
+    stop_after_attempt,
+    wait_random_exponential,
+)
 
 
 from tenacity import (

@@ -18,6 +18,7 @@ class DzTextDB(ABC):
     class DocMeta(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
         meta: Dict = Field(default={}, sa_column=Column("meta", JSON))
+        regulator: str
         __table_args__ = {"extend_existing": True}
 
     class DocData(SQLModel, table=True):
@@ -52,7 +53,7 @@ class CompliDataBase(DzTextDB):
         __table_args__ = {"extend_existing": True}
 
     class DocData(SQLModel, table=True):
-        id: Optional[int] = Field(default=None, primary_key=True)
+        id: str = Field(default=None, primary_key=True)
         content: bytes  # Store PDF as binary data
         __table_args__ = {"extend_existing": True}
 
@@ -106,10 +107,8 @@ class CompliDataBase(DzTextDB):
         query: Optional[str] = None,
     ):
         with Session(self.engine) as session:
-            #print(query,flush=True)
             result = session.exec(text(query))
             responses = result.fetchall()
-            #print(responses, flush=True)
             lis = []
             for i in responses:
                 dic = dict(zip(result.keys(), i))
