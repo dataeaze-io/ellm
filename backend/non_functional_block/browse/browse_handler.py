@@ -70,6 +70,7 @@ class LLMDocumentBrowseHandler:
 
         """
         try:
+            self.cfg = cfg
             self.text_db = relationaldb_handler(config=cfg)
             self.embedding_model = embedding_handler(config=cfg)
             self.vector_db = vectordb_handler(
@@ -206,46 +207,43 @@ class LLMDocumentBrowseHandler:
         list: A list of dictionaries representing documents matching the given context.
 
         """
-        # try:
-        result = self.vector_db.query_similarity_search_with_score(
-            search_string, k=50)
-        serialized_result = []
-        id_counts = {}  # Changed from tuple to dictionary
+        try:
+            regulator_list = [reg.strip().strip("'") for reg in regulator.split(',')]
+            self.vector_db = vectordb_handler(self.cfg, self.embedding_model,regulator_list)
+            result = self.vector_db.query_similarity_search_with_score(
+                search_string, k=50)
+            serialized_result = []
+            id_counts = {}  # Changed from tuple to dictionary
 
-        for document, score in result:
-            serialized_document = {
-                "metadata": document.metadata,
-                "score": score,
-            }
-            serialized_result.append(serialized_document)
-            doc_id = document.metadata["id"].split("-")[0]
-            id_counts[doc_id] = id_counts.get(doc_id, 0) + 1  # Now this line will work
+            for document, score in result:
+                serialized_document = {
+                    "metadata": document.metadata,
+                    "score": score,
+                }
+                serialized_result.append(serialized_document)
+                doc_id = document.metadata["id"].split("-")[0]
+                id_counts[doc_id] = id_counts.get(doc_id, 0) + 1  # Now this line will work
 
-        processed_ids = set()
-        unique_ids = []
-        print("serialized_result: ", serialized_result, flush=True)
-        for doc in sorted(serialized_result,
-                        key=lambda x: (id_counts[x["metadata"]["id"].split("-")[0]],
-                                        x["score"]),
-                        reverse=True):
-            doc_id = doc["metadata"]["id"].split("-")[0]
-            if doc_id not in processed_ids:
-                processed_ids.add(doc_id)
-                unique_ids.append("'" + doc_id + "'")
-        unique_ids_string = ", ".join(unique_ids)
-        query = search_by_context_query.format(
-            ids=unique_ids_string,
-            regulator=regulator)
-        result = self.text_db.execute_query(query)
-        return [dict(row) for row in result]
+            processed_ids = set()
+            unique_ids = []
+            for doc in sorted(serialized_result,
+                            key=lambda x: (id_counts[x["metadata"]["id"].split("-")[0]],
+                                            x["score"]),
+                            reverse=True):
+                doc_id = doc["metadata"]["id"].split("-")[0]
+                if doc_id not in processed_ids:
+                    processed_ids.add(doc_id)
+                    unique_ids.append("'" + doc_id + "'")
+            unique_ids_string = ", ".join(unique_ids)
+            query = search_by_context_query.format(
+                ids=unique_ids_string,
+                regulator=regulator)
+            result = self.text_db.execute_query(query)
+            return [dict(row) for row in result]
 
-    # except Exception as e:
-    #     error_message = f"An error occurred during the search by context: {e}"
-    #     raise RuntimeError(error_message) from e
-
-        # except Exception as e:
-        #     error_message = f"An error occurred during the search by context: {e}"
-        #     raise RuntimeError(error_message) from e
+        except Exception as e:
+            error_message = f"An error occurred during the search by context: {e}"
+            raise RuntimeError(error_message) from e
 
     def all_documents(self: "LLMDocumentBrowseHandler",regulator:str) -> list:
         """Retrieve all documents for the specified regulator.
