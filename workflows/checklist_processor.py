@@ -2,7 +2,7 @@ import json
 import copy
 import os
 from tqdm import tqdm
-from tenacity import retry, RetryError
+from tenacity import RetryError
 
 class ChecklistProcessor:
     def __init__(self, generator, text_db = None, save_directory=None, chunk_size = 10):
