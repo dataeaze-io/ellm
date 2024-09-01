@@ -2,7 +2,6 @@
 
 import functools
 import json
-import os
 from typing import Callable, Mapping, Sequence
 
 import jwt
