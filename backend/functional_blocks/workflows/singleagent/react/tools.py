@@ -43,7 +43,7 @@ class ChangesInsightTool(BaseTool):
     cfg: Any = Field(None)
 
     def __init__(
-        self, commands, graph_db, tsession, generator, text_db, cfg, **kwargs
+        self, commands, graph_db, tsession, generator, text_db, cfg, **kwargs,
     ) -> None:
         super().__init__(
             commands=commands,
@@ -287,7 +287,7 @@ class ListCircularsTool(BaseTool):
             start_date=start_date,
             end_date=end_date,
             cfg=self.cfg,
-            session = self.tsession
+            session = self.tsession,
         )
 
     def _parse_dates(self, dates):

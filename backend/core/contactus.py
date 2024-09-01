@@ -6,7 +6,6 @@ from flask import jsonify, request
 
 from backend.core.application import DZApplication
 from backend.core.mixin_expose_api import ExposeAPIMixin
-from flask import jsonify, request
 
 
 class ContactUs(ExposeAPIMixin):
@@ -88,4 +87,4 @@ class ContactUs(ExposeAPIMixin):
                             status=200)
         except Exception as e:
             print("An error occurred:", e, flush=True)
-            return jsonify({'message': f'Error sending email.'}, status=500)
+            return jsonify({'message': 'Error sending email.'}, status=500)
