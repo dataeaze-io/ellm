@@ -72,46 +72,46 @@ def get_connector_handler(config)->object:
             handle_gracefully(e)
             return False
     
-def relationaldb_handler(config, **kwargs) -> object:
-    """Initialize and return a relational database handler.
+# def relationaldb_handler(config, **kwargs) -> object:
+#     """Initialize and return a relational database handler.
 
-    Args:
-    ----
-        text_database_name (str): The name of the database handler class.
-        rdbms_name (str): The RDBMS name (e.g., 'mysql', 'postgresql').
-        username (str): Username for connecting to the database.
-        password (str): Password for connecting to the database.
-        host (str): Hostname or IP address of the database server.
-        port (int): Port number of the database server.
-        database_name (str): Name of the database.
+#     Args:
+#     ----
+#         text_database_name (str): The name of the database handler class.
+#         rdbms_name (str): The RDBMS name (e.g., 'mysql', 'postgresql').
+#         username (str): Username for connecting to the database.
+#         password (str): Password for connecting to the database.
+#         host (str): Hostname or IP address of the database server.
+#         port (int): Port number of the database server.
+#         database_name (str): Name of the database.
 
-    Returns:
-    -------
-        obj: An instance of the relational database handler class.
+#     Returns:
+#     -------
+#         obj: An instance of the relational database handler class.
 
-    Raises:
-    ------
-        Exception: If an error occurs during initialization.
+#     Raises:
+#     ------
+#         Exception: If an error occurs during initialization.
 
-    """
-    try:
-        text_database_link  = (
-                                f"{config['RDBMS']['TEXTDB']['RDBMS_NAME']}://"
-                                f"{config['RDBMS']['TEXTDB']['USERNAME']}:"
-                                f"{config['RDBMS']['TEXTDB']['PASSWORD']}@"
-                                f"{config['RDBMS']['TEXTDB']['HOST']}:"
-                                f"{config['RDBMS']['TEXTDB']['PORT']}/"
-                                f"{config['RDBMS']['TEXTDB']['DATABASE_NAME']}"
-                            )
-        text_database_name = 'CompliDataBase'
-        full_import_path = "backend.core.database"
-        textdb_class = \
-            getattr(importlib.import_module(full_import_path), text_database_name)
-        return textdb_class(database_link=text_database_link)
-    except Exception as e:
-        logging.exception("Exception in relationaldb_handler")
-        handle_gracefully(e)
-        return False
+#     """
+#     try:
+#         text_database_link  = (
+#                                 f"{config['RDBMS']['TEXTDB']['RDBMS_NAME']}://"
+#                                 f"{config['RDBMS']['TEXTDB']['USERNAME']}:"
+#                                 f"{config['RDBMS']['TEXTDB']['PASSWORD']}@"
+#                                 f"{config['RDBMS']['TEXTDB']['HOST']}:"
+#                                 f"{config['RDBMS']['TEXTDB']['PORT']}/"
+#                                 f"{config['RDBMS']['TEXTDB']['DATABASE_NAME']}"
+#                             )
+#         text_database_name = 'CompliDataBase'
+#         full_import_path = "backend.core.database"
+#         textdb_class = \
+#             getattr(importlib.import_module(full_import_path), text_database_name)
+#         return textdb_class(database_link=text_database_link)
+#     except Exception as e:
+#         logging.exception("Exception in relationaldb_handler")
+#         handle_gracefully(e)
+#         return False
     
 def handle_gracefully(e: Exception) -> None:
     """Handle exceptions gracefully by logging them."""

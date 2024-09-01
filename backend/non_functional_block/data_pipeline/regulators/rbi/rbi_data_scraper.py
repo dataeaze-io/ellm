@@ -18,35 +18,42 @@ class RbiDataScraper(AbstractDataScraper):
     def __init__(self,config):
         
         self.config = config
-        
+        self.incremental = bool(self.config["INCREMENTAL"])
+        self.pages = int(self.config["PAGES"])
         self.circular_dict = self.config['REGULATOR_DOC_TYPE']
         self.regulator = self.config['REGULATOR']
         
     
     def scrape_rbi_table(self,html):
-    
-        # bs = get_bs_object(html)
-        bs = BeautifulSoup(html, 'html.parser')
-        table = bs.find_all('div', class_="notification-row-each-inner")
-        subject = [row.find('span', class_='mtm_list_item_heading truncatedContent font-resized').get_text(strip=True) for row in table]
-        html_links = [row.find('a').get('href') for row in table]
-        dates = [convert_date_format(row.find('span').get_text(strip=True)) for row in table]
-        pdf_links = [row.find('a', class_='matomo_download').get('href') for row in table]
-        # print('dates:',table[0].find('span').get_text(strip=True),flush=True)
+        try:
+            # bs = get_bs_object(html)
+            bs = BeautifulSoup(html, 'html.parser')
+            table = bs.find_all('div', class_="notification-row-each-inner")
+            subject = [row.find('span', class_='mtm_list_item_heading truncatedContent font-resized').get_text(strip=True) for row in table]
+            html_links = [row.find('a').get('href') for row in table]
+            dates = [convert_date_format(row.find('span').get_text(strip=True)) for row in table]
+            pdf_links = [row.find('a', class_='matomo_download').get('href') for row in table]
+            # print('dates:',table[0].find('span').get_text(strip=True),flush=True)
 
-        return subject, html_links, dates, pdf_links
+            return subject, html_links, dates, pdf_links
+        except Exception as e:
+            print(f"scrape table error {e}")
+            return [], [], [], []
     
     def scrape_circulars_rbi_table(self,html):
-    
-        # bs = get_bs_object(html)
-        bs = BeautifulSoup(html, 'html.parser')
-        row = bs.find_all('td', class_="font-resized")
-        subject = [row[i].get_text() for i in range(3, len(row), 5)]
-        html_links = [row[i].find('a').attrs['href'] for i in range(0, len(row), 5)]
-        dates = [convert_date_format(row[i].get_text()) for i in range(1, len(row), 5)]
-        pdf_links = [self.get_pdf_circular_link(i) for i in html_links]
-        
-        return subject, html_links, dates, pdf_links
+        try:
+            # bs = get_bs_object(html)
+            bs = BeautifulSoup(html, 'html.parser')
+            row = bs.find_all('td', class_="font-resized")
+            subject = [row[i].get_text() for i in range(3, len(row), 5)]
+            html_links = [row[i].find('a').attrs['href'] for i in range(0, len(row), 5)]
+            dates = [convert_date_format(row[i].get_text()) for i in range(1, len(row), 5)]
+            pdf_links = [self.get_pdf_circular_link(i) for i in html_links]
+            
+            return subject, html_links, dates, pdf_links
+        except Exception as e:
+            print(f"scrape table error {e}")
+            return [], [], [], []
     
     def get_pdf_circular_link(self,html_link):
         circular_source = urlopen(html_link)
@@ -92,12 +99,13 @@ class RbiDataScraper(AbstractDataScraper):
                 lis = list(zip(subject, html_links, dates, pdf_links))
                 dic[count] = lis
                 count += 1
-                if count  == 1:
-                    next_page = False
+                if self.incremental:
+                    if count  == self.pages:
+                        next_page = False
                 
                 
                 try:
-                    if regulator_doc_type == 'circulars':
+                    if regulator_doc_type in ['circulars','notifications']:
                         next_button = driver.find_element(By.ID, 'uvlz____')
                     else:
                         next_button = driver.find_element(By.ID, 'fehs____')

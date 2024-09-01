@@ -2,7 +2,10 @@ from abc import ABC, abstractmethod
 from typing import Dict, NoReturn, Optional
 
 from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text
-
+import psycopg2
+from psycopg2 import sql
+from psycopg2.extensions import ISOLATION_LEVEL_AUTOCOMMIT
+from urllib.parse import urlparse
 
 class DzTextDB(ABC):
     class DocText(SQLModel, table=True):
@@ -63,7 +66,11 @@ class CompliDataBase(DzTextDB):
     ) -> None:
 
         self.database_link = database_link
-
+        result = urlparse(self.database_link)
+        # Extract the database name
+        self.database_name = result.path.lstrip('/')
+        if not self.check_database(self.database_name):
+            self.create_new_database(new_database_name=self.database_name)
         # Create the engine to perform operations on database
         self.engine = create_engine(self.database_link)
 
@@ -177,3 +184,55 @@ class CompliDataBase(DzTextDB):
         res = self.execute_query(query=query)
         # print(res, "SQL query", flush=True)
         return res[0]
+
+    def check_database(self, database_name):
+
+        # Parse the connection string
+        result = urlparse(self.database_link)
+
+        # Extract the parameters
+        db_params = {
+            "dbname": "postgres",
+            "user": result.username,
+            "password": result.password,
+            "host": result.hostname
+        }
+
+        try:
+            conn = psycopg2.connect(**db_params)
+            conn.set_isolation_level(ISOLATION_LEVEL_AUTOCOMMIT)  # To execute CREATE DATABASE command
+            cur = conn.cursor()
+            cur.execute(f"SELECT 1 FROM pg_database WHERE datname = '{database_name}';")
+            exists = cur.fetchone()
+
+            if exists:
+                print(f"Database '{database_name}' exists.")
+                return True
+            else:
+                print(f"Database '{database_name}' does not exist.")
+                
+                return False
+        except Exception as e:
+            print(f"An error occurred: {e}")
+
+    def create_new_database(self, new_database_name):
+        result = urlparse(self.database_link)
+        # Extract the parameters
+        db_params = {
+            "user": result.username,
+            "password": result.password,
+            "host": result.hostname
+        }
+
+        # Connect to the default 'postgres' database to create a new database
+        conn = psycopg2.connect(dbname="postgres", **db_params)
+        conn.set_isolation_level(ISOLATION_LEVEL_AUTOCOMMIT)
+        cur = conn.cursor()
+
+        create_db_query = sql.SQL("CREATE DATABASE {}").format(sql.Identifier(new_database_name))
+        cur.execute(create_db_query)
+
+        print(f"Database '{new_database_name}' created successfully.")
+
+        cur.close()
+        conn.close()

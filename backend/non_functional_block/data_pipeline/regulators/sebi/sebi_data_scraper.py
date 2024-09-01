@@ -14,23 +14,28 @@ from backend.non_functional_block.data_pipeline.core.datascraper_utils import co
 
 class SebiDataScraper(AbstractDataScraper):
     def __init__(self,config):
-        
         self.config = config
-        
+        self.incremental = bool(self.config["INCREMENTAL"])
+        self.pages = int(self.config["PAGES"])
         self.circular_dict = self.config['REGULATOR_DOC_TYPE']
         self.regulator = self.config['REGULATOR']
         
     
     def scrape_table(self,html):
-        bs = BeautifulSoup(html, 'html.parser')
-        table = bs.find("table", {"id" : "sample_1"})
-        rows = table.find("tbody").find_all("tr")
-        a_tags = [i.find("a") for i in rows]
-        html_links = [i.attrs.get('href') for i in a_tags]
-        subject = [i.text for i in a_tags]
-        dates = [convert_date_format(i.find("td").text) for i in rows]
-        pdf_links = [self.get_pdf_link(i) for i in html_links]
-        return subject, html_links, dates, pdf_links
+        try:
+            bs = BeautifulSoup(html, 'html.parser')
+            table = bs.find("table", {"id" : "sample_1"})
+            rows = table.find("tbody").find_all("tr")
+            a_tags = [i.find("a") for i in rows]
+            html_links = [i.attrs.get('href') for i in a_tags]
+            subject = [i.text for i in a_tags]
+            dates = [convert_date_format(i.find("td").text) for i in rows]
+            pdf_links = [self.get_pdf_link(i) for i in html_links]
+            return subject, html_links, dates, pdf_links
+        except Exception as e:
+            print(f"scrape table error {e}")
+            return [], [], [], []
+
     
     def scrape_all_pages(self,link,regulator_doc_type,regulator):
         next_page = True
@@ -48,8 +53,9 @@ class SebiDataScraper(AbstractDataScraper):
                 lis = list(zip(subject, html_links, dates, pdf_links))
                 dic[count] = lis
                 count += 1
-                if count  == 2:
-                    next_page = False
+                if self.incremental:
+                    if count  == self.pages:
+                        next_page = False
 
                 try: 
                     next_button = driver.find_element(by = By.CSS_SELECTOR, value = 'a[title = Next]')
