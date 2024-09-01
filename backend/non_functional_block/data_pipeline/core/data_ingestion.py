@@ -14,7 +14,7 @@ from backend.non_functional_block.data_pipeline.regulator.regulator_node_creator
 from backend.non_functional_block.data_pipeline.regulator.regulator_edge_creator import RegulatorEdgeCreator
 from backend.non_functional_block.data_pipeline.document.document_statedb_manager import DocumentStatedbManager
 from backend.non_functional_block.data_pipeline.document.document_dataprocessor import DocumentDataProcessor
-
+from backend.non_functional_block.data_pipeline.core.data_pull_manager import DataPullManager
 class DataIngestion:
     def __init__(self, config_data_ingestion) -> None:
         self.config_data_ingestion=config_data_ingestion

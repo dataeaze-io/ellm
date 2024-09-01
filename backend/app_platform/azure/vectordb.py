@@ -3,18 +3,10 @@ from __future__ import annotations
 
 import json
 from tqdm import tqdm
-from langchain_community.vectorstores.azuresearch import AzureSearch
-
 from backend.core.mixin_text_connection import MixinTestConnection
 from backend.core.vectordb import AbstractVectorDB
 
-import datasets
-from datasets import Dataset, load_dataset, load_from_disk
-from tqdm import tqdm
-import openai
-import os
 
-from langchain_openai import AzureOpenAIEmbeddings
 from langchain.vectorstores.azuresearch import AzureSearch
 
 from azure.core.credentials import AzureKeyCredential
@@ -22,8 +14,6 @@ from azure.core.exceptions import HttpResponseError
 from azure.search.documents.indexes import SearchIndexClient
 
 from azure.search.documents.indexes.models import (  
-    SearchIndex,  
-    SearchField,  
     SearchFieldDataType,  
     SimpleField,  
     SearchableField,  
