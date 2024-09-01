@@ -5,7 +5,7 @@ from tqdm import tqdm
 
 
 class ChecklistProcessor:
-    def __init__(self, generator, text_db = None, save_directory=None):
+    def __init__(self, generator, text_db = None, save_directory=None, chunk_size = 10):
         self.llm = generator
         self.text_db = text_db
         self.directory_path = save_directory
@@ -20,7 +20,7 @@ class ChecklistProcessor:
         When responding to queries, always keep in mind the importance of ethical standards, thoroughness in risk assessment, clarity in policy communication, effectiveness in training, precision in documentation, and diligence in investigations.
         DO NOT REPEAT MY INSTRUCTIONS BACK TO ME.
         """
-        self.chunk_size = 10
+        self.chunk_size = chunk_size
 
     def divide_chunks(self, lst, n):
         """Divide the list into chunks of size n."""
