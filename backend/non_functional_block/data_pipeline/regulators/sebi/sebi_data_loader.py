@@ -14,5 +14,6 @@ class SebiDataLoader(RegulatorDataLoader):
                          node_resolver = kwargs["node_resolver"],
                          edge_creator = kwargs["edge_creator"],
                          prompt_processor = kwargs["prompt_processor"],
-                         connector = kwargs["connector"]
+                         connector = kwargs["connector"],
+                         vector_db=kwargs["vector_db"]
                          )    
