@@ -9,34 +9,34 @@ from langchain.prompts.prompt import PromptTemplate
 
 from backend.core.command import DZCommand
 
-update_query = update_query = """
+UPDATE_QUERY = """
                 MATCH (c:CIRCULAR {{normalized_name:"{start_node}"}})-\
                 [r:makes_changes_to]->(c2:CIRCULAR {{normalized_name: "{end_node}"}})
                 SET r.explanation_final = "{explanation_result}"
             """
-circ1_text_query = """SELECT text from doctext where id= '{start_node}'")[0]['text']"""
-circ2_text_query ="""SELECT text from doctext where id= '{end_node}'")[0]['text'] """
-circ2_num_tokens_query = """ SELECT meta from docmeta where id= '{end_node}'")[0]['meta'].get('num_tokens','')"""
-end_result_query1 = """SELECT d.id from docmeta d WHERE d.meta->>'norm_number' = '{end_node}';"""
-end_result_query2 = """SELECT d.id from docmeta d WHERE d.meta->>'norm_number' = '{end_node}' AND d.meta->>'date' = '{end_date}';"""
-end_result_query3 = """SELECT d.id from docmeta d WHERE d.meta->>'norm_subject' = '{end_node}'; """
-end_result_query4 = """SELECT d.id from docmeta d WHERE d.meta->>'norm_subject' = '{end_node}' AND d.meta->>'date' = '{end_date}'"""
-end_result_query5 ="""SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{end_node}';"""
+CIRC1_TEXT_QUERY = """SELECT text from doctext where id= '{start_node}'")[0]['text']"""
+CIRC2_TEXT_QUERY ="""SELECT text from doctext where id= '{end_node}'")[0]['text'] """
+CIRC2_NUM_TOKENS_QUERY = """ SELECT meta from docmeta where id= '{end_node}'")[0]['meta'].get('num_tokens','')"""
+END_RESULT_QUERY1 = """SELECT d.id from docmeta d WHERE d.meta->>'norm_number' = '{end_node}';"""
+END_RESULT_QUERY2 = """SELECT d.id from docmeta d WHERE d.meta->>'norm_number' = '{end_node}' AND d.meta->>'date' = '{end_date}';"""
+END_RESULT_QUERY3 = """SELECT d.id from docmeta d WHERE d.meta->>'norm_subject' = '{end_node}'; """
+END_RESULT_QUERY4 = """SELECT d.id from docmeta d WHERE d.meta->>'norm_subject' = '{end_node}' AND d.meta->>'date' = '{end_date}'"""
+END_RESULT_QUERY5 ="""SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{end_node}';"""
 
-start_result_query1 = """ SELECT d.id from docmeta d WHERE d.meta->>'norm_number' = '{start_node}';"""
-start_result_query2 = """ SELECT d.id from docmeta d WHERE d.meta->>'norm_number' = '{start_node}' AND d.meta->>'date' = '{start_date}';"""
-start_result_query3 = """ SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{start_node}';"""
-start_result_query4 = """SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{start_node}' AND d.meta->>'date' = '{start_date}' """
-start_result_query5 = """ SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{start_node}';"""
+START_RESULT_QUERY1 = """ SELECT d.id from docmeta d WHERE d.meta->>'norm_number' = '{start_node}';"""
+START_RESULT_QUERY2 = """ SELECT d.id from docmeta d WHERE d.meta->>'norm_number' = '{start_node}' AND d.meta->>'date' = '{start_date}';"""
+START_RESULT_QUERY3 = """ SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{start_node}';"""
+START_RESULT_QUERY4 = """SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{start_node}' AND d.meta->>'date' = '{start_date}' """
+START_RESULT_QUERY5 = """ SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{start_node}';"""
 
-explain_query = """
+EXPLAIN_QUERY = """
         match (c:CIRCULAR {{normalized_name:"{start_node}"}})-
         [r:makes_changes_to]-> (c2:CIRCULAR
         {{normalized_name: "{end_node}"}})
         return r.explanation_final as Explanation
     """
 
-cypher_query1 = """
+CYPHER_QUERY1 = """
                 MATCH (c {{normalized_name: '{context}'}})
                 OPTIONAL MATCH (c)-[:has_title]->(c_title)
                 MATCH (c)-[d:makes_changes_to]->(n)
@@ -46,7 +46,7 @@ cypher_query1 = """
                 d.explanation as Explanation,
                 n_title.subject AS ReferredSubject, labels(n) AS NodeLabels;
                 """  
-cypher_query2 = """
+CYPHER_QUERY2 = """
                 MATCH (c {{normalized_name: '{context}', date: '{context_date}'}})
                 OPTIONAL MATCH (c)-[:has_title]->(c_title)
                 MATCH (c)-[d:makes_changes_to]->(n)
@@ -55,7 +55,7 @@ cypher_query2 = """
                 n.name AS Name, n.date AS Date, n.year AS Year, n.normalized_name as ChangeNormName, n.document_id as ChangedDocumentId,
                 d.explanation as Explanation,
                 n_title.subject AS ReferredSubject, labels(n) AS NodeLabels; """
-cypher_query3 = """
+CYPHER_QUERY3 = """
                     MATCH (c {{normalized_name: '{context}', date: '{context_date}'}})
                     OPTIONAL MATCH (c)-[:has_title]->(c_title)
                     MATCH (c)-[d:makes_changes_to]->(n)
@@ -65,11 +65,11 @@ cypher_query3 = """
                     d.explanation as Explanation,
                     n_title.subject AS ReferredSubject, labels(n) AS NodeLabels; """
                     
-result_query1 = """SELECT d.id from docmeta d WHERE d.meta->>'norm_number' = '{curr_norm_name}';"""
-result_query2 ="""SELECT d.id from docmeta d WHERE d.meta->>'norm_number' = '{curr_norm_name}' AND d.meta->>'date' = '{curr_date}'; """
-result_query3 = """SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{curr_name}'; """
-result_query4 = """SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{curr_name}' AND d.meta->>'date' = '{curr_date}'; """
-result_query5 = """SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{curr_name}';"""
+RESULT_QUERY1 = """SELECT d.id from docmeta d WHERE d.meta->>'norm_number' = '{curr_norm_name}';"""
+RESULT_QUERY2 ="""SELECT d.id from docmeta d WHERE d.meta->>'norm_number' = '{curr_norm_name}' AND d.meta->>'date' = '{curr_date}'; """
+RESULT_QUERY3 = """SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{curr_name}'; """
+RESULT_QUERY4 = """SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{curr_name}' AND d.meta->>'date' = '{curr_date}'; """
+RESULT_QUERY5 = """SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{curr_name}';"""
 
 class Changes(DZCommand):
     """A class representing a command to retrieve changes made to circular documents."""
@@ -84,20 +84,20 @@ class Changes(DZCommand):
         except Exception:
             curr_date = None
         if curr_date is None:
-            result_query1 = result_query1.format(curr_norm_name=curr_norm_name)
+            result_query1 = RESULT_QUERY1.format(curr_norm_name=curr_norm_name)
             result = self.text_db.execute_query(result_query1)
         else:
-            result_query2 = result_query2.format(curr_norm_name=curr_norm_name,curr_date=curr_date)
+            result_query2 = RESULT_QUERY2.format(curr_norm_name=curr_norm_name,curr_date=curr_date)
             result = self.text_db.execute_query(result_query2)
         if len(result) < 1:
             if curr_date is None:
-                result_query3 = result_query3.format(curr_name=curr_name)
+                result_query3 = RESULT_QUERY3.format(curr_name=curr_name)
                 result = self.text_db.execute_query(result_query3)
             else:
-                result_query4 = result_query4.format(curr_name=curr_name,curr_date=curr_date)
+                result_query4 = RESULT_QUERY4.format(curr_name=curr_name,curr_date=curr_date)
                 result = self.text_db.execute_query(result_query4)
             if len(result) < 1:
-                result_query5 = result_query5.format(curr_name=curr_name)
+                result_query5 = RESULT_QUERY5.format(curr_name=curr_name)
                 result = self.text_db.execute_query(result_query5)
 
         domain = cfg['DOMAIN']
@@ -164,14 +164,14 @@ class Changes(DZCommand):
                 "relationship": "makes changes to",
             }
             if context_date is None:
-                cypher_query = cypher_query1.format(context=context)
+                cypher_query = CYPHER_QUERY1.format(context=context)
             else:
-                cypher_query = cypher_query2.format(context=context,context_date=context_date)
+                cypher_query = CYPHER_QUERY2.format(context=context,context_date=context_date)
             result = self.graph_db.run_query(cypher_query)
             if len(result) < 1:
                
                 context_date = self.convert_date_format(context_date)
-                cypher_query = cypher_query3.format(context=context,context_date=context_date)
+                cypher_query = CYPHER_QUERY3.format(context=context,context_date=context_date)
                 result = self.graph_db.run_query(cypher_query)
             if len(result) >= 1:
                 for record in result:
@@ -298,7 +298,7 @@ class Changes(DZCommand):
         start_node_date = data.get("startNodeDate")
         end_node_date = data.get("endNodeDate")
         try:
-            explain_query = explain_query.format(start_node=start_node,end_node=end_node)
+            explain_query = EXPLAIN_QUERY.format(start_node=start_node,end_node=end_node)
             data = self.graph_db.run_query(explain_query)
             try:
                 return_data = data[0]["Explanation"]  # graph database lookup
@@ -314,20 +314,20 @@ class Changes(DZCommand):
                 except Exception:
                     start_date = None
                 if start_date is None:
-                    start_result_query1 = start_result_query1.format(start_node=start_node)
+                    start_result_query1 = START_RESULT_QUERY1.format(start_node=start_node)
                     start_result = self.text_db.execute_query(start_result_query1)
                 else:
-                    start_result_query2 = start_result_query2.format(start_node=start_node,start_date=start_date)
+                    start_result_query2 = START_RESULT_QUERY2.format(start_node=start_node,start_date=start_date)
                     start_result = self.text_db.execute_query(start_result_query2)
                 if len(start_result) < 1:
                     if start_date is None:
-                        start_result_query3 =start_result_query3.format(start_node=start_node)
+                        start_result_query3 =START_RESULT_QUERY3.format(start_node=start_node)
                         start_result = self.text_db.execute_query(start_result_query3)
                     else:
-                        start_result_query4 = start_result_query4.format(start_node=start_node,start_date=start_date)
+                        start_result_query4 = START_RESULT_QUERY4.format(start_node=start_node,start_date=start_date)
                         start_result = self.text_db.execute_query(start_result_query4)
                     if len(start_result) < 1:
-                        start_result_query5 = start_result_query5.format(start_node=start_node)
+                        start_result_query5 = START_RESULT_QUERY5.format(start_node=start_node)
                         start_result = self.text_db.execute_query(start_result_query5)
                 try:
                     end_date = self.convert_date_format(end_node_date)
@@ -335,25 +335,25 @@ class Changes(DZCommand):
                     end_date = None
                 if end_date is None:
                     # end_result = self.text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'norm_number' = '{end_node}';")
-                    end_result_query1 = end_result_query1.format(end_node=end_node)
+                    end_result_query1 = END_RESULT_QUERY1.format(end_node=end_node)
                     end_result = self.text_db.execute_query(end_result_query1)
 
                 else:
-                    end_result_query2 = end_result_query2.format(end_node=end_node,end_date=end_date)
+                    end_result_query2 = END_RESULT_QUERY2.format(end_node=end_node,end_date=end_date)
                     end_result = self.text_db.execute_query(end_result_query2)
                 if len(end_result) < 1:
                     if end_date is None:
-                        end_result_query3 = end_result_query3.format(end_node=end_node)
+                        end_result_query3 = END_RESULT_QUERY3.format(end_node=end_node)
                         end_result = self.text_db.execute_query(end_result_query3)
                     else:
-                        end_result_query4 =end_result_query4.format()
+                        end_result_query4 =END_RESULT_QUERY4.format()
                         end_result = self.text_db.execute_query(end_result_query4)
                     if len(end_result) < 1:
-                        end_result_query5 = end_result_query5.format(end_node=end_node)
+                        end_result_query5 = END_RESULT_QUERY5.format(end_node=end_node)
                         end_result = self.text_db.execute_query(end_result_query5)
-                circ1_text_query = circ1_text_query.format(start_node=start_node)
-                circ2_text_query = circ2_text_query.format(end_node=end_node)
-                circ2_num_tokens_query = circ2_num_tokens_query.format(end_node=end_node)
+                circ1_text_query = CIRC1_TEXT_QUERY.format(start_node=start_node)
+                circ2_text_query = CIRC2_TEXT_QUERY.format(end_node=end_node)
+                circ2_num_tokens_query = CIRC2_NUM_TOKENS_QUERY.format(end_node=end_node)
                 circ1_text = self.text_db.execute_query(circ1_text_query)
                 circ2_text = self.text_db.execute_query(circ2_text_query)
                 circ2_num_tokens = self.text_db.execute_query(circ2_num_tokens_query)
@@ -377,7 +377,7 @@ class Changes(DZCommand):
                 escaped_start_node = self.escape_cypher_string(start_node)
                 escaped_end_node = self.escape_cypher_string(end_node)
                 escaped_explanation_result = self.escape_cypher_string(explanation_result)
-                update_query = update_query.format(start_node=escaped_start_node,end_node=escaped_end_node, explanation_result=escaped_explanation_result)
+                update_query = UPDATE_QUERY.format(start_node=escaped_start_node,end_node=escaped_end_node, explanation_result=escaped_explanation_result)
                 self.graph_db.run_query(update_query)
 
                 return jsonify(explanation_result)
