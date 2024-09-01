@@ -1,4 +1,3 @@
-from openai import AzureOpenAI
 import fitz  # Import PyMuPDF
 import json
 from tqdm import tqdm
@@ -317,7 +316,7 @@ class MasterDocumentParser():
                         og_name = og_name_meta[0]['meta']['subject']
                         text = tag.get_text()
                         links_list.append({'uri': uri, 'text': text, 'og_name': og_name})
-                    except:
+                    except Exception:
                         pass
                 if "noti" in tag['href'].lower():
                     uri = tag['href']
@@ -327,7 +326,7 @@ class MasterDocumentParser():
                         og_name = og_name_meta[0]['meta']['norm_number']
                         text = tag.get_text()
                         links_list.append({'uri': uri, 'text': text, 'og_name': og_name})
-                    except:
+                    except Exception:
                         pass
         return links_list
     
@@ -352,7 +351,7 @@ class MasterDocumentParser():
                     end = result_items[i+1][1]
                     # print(end)
                     end = re.sub(r'[^\x00-\x7F]+', '', end).lower().rstrip('.').replace('"',"").replace("'","")
-                except:
+                except Exception:
                     end = None
                 # print(text_de[23000:])
                 extracted_text, previous_index = self.extract_text_block(start, end, all_text, previous_index, start_offset=100, end_offset=50)
@@ -372,7 +371,7 @@ class MasterDocumentParser():
                             # print(end2)
                             end2 = re.sub(r'[^\x00-\x7F]+', '', end2).lower().rstrip('.').replace('"',"").replace("'","")
                             # end2 = end2.lower().rstrip('.').replace('"',"'")
-                        except:
+                        except Exception:
                             end2 = None
                         # print(text_de[23000:])
                         extracted_text2, previous_index2 = self.extract_text_block(start2, end2, extracted_text, previous_index2, start_offset=100, end_offset=50)

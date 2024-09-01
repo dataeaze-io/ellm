@@ -1,4 +1,3 @@
-from gunicorn.app.base import Application
 from backend.domain.complieaze import DzComplieaze
 import multiprocessing
 import gunicorn.app.base
