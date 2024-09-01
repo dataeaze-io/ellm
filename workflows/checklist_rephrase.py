@@ -2,13 +2,13 @@ import json
 import os
 
 class ChecklistRephraseProcessor:
-    def __init__(self, client, text_db=None, save_dir=None):
+    def __init__(self, client, system_prompt = "You are an expert in Regulatory compliance", text_db=None, save_dir=None):
         self.generator = client
         self.text_db = text_db
         self.save_dir = save_dir
         self.action_item_failures_file = 'action_item_failures.txt'
         self.action_steps_failures_file = 'action_steps_failures.txt'
-        self.system_prompt = "You are an expert in Regulatory compliance"
+        self.system_prompt = system_prompt
 
         
     def load_checklist(self, checklist_json_path):
