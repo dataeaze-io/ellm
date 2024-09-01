@@ -14,7 +14,6 @@ from backend.non_functional_block.data_pipeline.notifications.notification_manag
 from backend.non_functional_block.data_pipeline.regulators.rbi.dataprocessor import (
     RecursivePDFProcessor,
 )
-from backend.non_functional_block.data_pipeline.regulators.rbi import utils
 from backend.core.database import CompliDataBase
 from backend.core.handler import (
     graphdb_handler,

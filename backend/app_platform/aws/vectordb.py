@@ -183,6 +183,29 @@ class DzOpenSearchVectorSearch(AbstractVectorDB, MixinTestConnection, \
             logging.exception("Exception in update_vectordb of DzBedrockChat:")
             handle_gracefully(e)
             return False
+    
+    def get_sub_dataset(self:DzOpenSearchVectorSearch,doc_ids:list,regulator_name)->list:
+        
+        """Create the subset of dataset for given ids."""
+        
+        query = {
+            "query": {
+                "ids": {
+                    "values": doc_ids
+                }
+            },
+            "size": len(doc_ids)
+        }
+        index_name = regulator_name + "_index"
+        
+        vectordb_results = self.client.search(index=index_name,body=query)
+        
+        # print(vectordb_results['hits'],flush=True)
+        subset_embeddings = [vectordb_results['hits']['hits'][i]['_source']['vector_field'] for i in range(len(vectordb_results))]
+        subset_text = [vectordb_results['hits']['hits'][i]['_source']['text'] for i in range(len(vectordb_results))]
+        subset_metadata = [vectordb_results['hits']['hits'][i]['_source']['metadata'] for i in range(len(vectordb_results))]
+        
+        return subset_embeddings,subset_text,subset_metadata
 
 
 

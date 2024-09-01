@@ -61,7 +61,6 @@ class DzLanggraph(DzWorkflow):
                     metadata_df=self.metadata_df,
                     text_db=self.text_db,
                 )
-                pass
             case "get_references":
                 reference_instance = self.commands["references"]
                 context_document = out["circular_number"]
@@ -72,7 +71,6 @@ class DzLanggraph(DzWorkflow):
                     text_db=self.text_db,
                     cfg=self.cfg,
                 )
-                pass
             case "get_answer":
                 answer_instance = self.commands["question"]
                 user_input = out["user_query"]
@@ -87,7 +85,6 @@ class DzLanggraph(DzWorkflow):
                     embedding_model=self.embedding_model,
                     text_db=self.text_db,
                 )
-                pass
             case "get_list":
                 compliance_instance = self.commands["compliance"]
                 date_range = out["date_range"]
@@ -99,7 +96,6 @@ class DzLanggraph(DzWorkflow):
                     start_date=start_date,
                     end_date=end_date,
                 )
-                pass
 
             case _:
                 response = jsonify(

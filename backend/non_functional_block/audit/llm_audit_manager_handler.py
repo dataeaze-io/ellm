@@ -1,8 +1,9 @@
 """Module description: LLMAuditManagerHandler."""
 
+import urllib.parse
+
 from backend.functional_blocks.state_db_manager import DZStateDBManager
 from dynaconf import Dynaconf
-import urllib.parse
 
 audit_insert_query ="""
 INSERT INTO user_actions_audit (user_id, action,
