@@ -1,8 +1,6 @@
 from langchain.prompts import PromptTemplate
 from backend.non_functional_block.data_pipeline.core.prompt_factory import DzPromptFactory
 
-from langchain.prompts import PromptTemplate
-from backend.non_functional_block.data_pipeline.core.prompt_factory import DzPromptFactory
 class RbiPromptFactory(DzPromptFactory):
     def __init__(self) -> None:
 

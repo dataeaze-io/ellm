@@ -26,7 +26,7 @@ def get_chain_out(chain, inps):
 
 
 def route_user_query(state):
-    """take user query and route it to the appropritate tool"""
+    """Take user query and route it to the appropritate tool"""
     user_query = state["user_query"]
     out = get_chain_out(chain=user_query_router, inps={"user_query": user_query})
     tool_selected = out.tool_selected
@@ -44,10 +44,10 @@ def route_date(state):
 
 
 def extract_circular_number(state):
-    """take the user query and extract circular number"""
+    """Take the user query and extract circular number"""
     user_query = state["user_query"]
     out = get_chain_out(
-        chain=circular_number_extractor, inps={"user_query": user_query}
+        chain=circular_number_extractor, inps={"user_query": user_query},
     )
     circular_number = out.circular_number
     print(f"Circular number extracted {circular_number}", flush=True)
@@ -56,8 +56,7 @@ def extract_circular_number(state):
 
 
 def extract_answer(state):
-    """take the circular number and extract actions"""
-
+    """Take the circular number and extract actions"""
     user_query = state["user_query"]
     out = f"get_answer({user_query})"
     state["answer"] = out
@@ -65,8 +64,7 @@ def extract_answer(state):
 
 
 def extract_changes(state):
-    """take the circular number and extract actions"""
-
+    """Take the circular number and extract actions"""
     circular_number = state["circular_number"]
     out = f"get_changes({circular_number})"
     state["changes"] = out
@@ -74,8 +72,7 @@ def extract_changes(state):
 
 
 def extract_references(state):
-    """take the circular number and extract actions"""
-
+    """Take the circular number and extract actions"""
     circular_number = state["circular_number"]
     out = f"get_references({circular_number})"
     state["references"] = out
@@ -83,8 +80,7 @@ def extract_references(state):
 
 
 def extract_actions(state):
-    """take the circular number and extract actions"""
-
+    """Take the circular number and extract actions"""
     circular_number = state["circular_number"]
     out = f"get_actions({circular_number})"
     state["actions"] = out
@@ -123,8 +119,7 @@ def extract_explicit_date(state):
 
 
 def extract_circulars(state):
-    """take the circular number and extract actions"""
-
+    """Take the circular number and extract actions"""
     date_range = state["date_range"]
     out = f"extract_circulars({date_range})"
     state["circulars_list"] = out
