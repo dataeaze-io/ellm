@@ -219,8 +219,40 @@ class RegulatorPromptFactory(DzPromptFactory):
                         {checklist_point}
                         """)
         
+        self.string_match_prompt = PromptTemplate(input_variables=["all_text"],
+                                                  template = """
+                                Extract the headers for all the MAIN sections that are present in the body of the provided text.
+                                For each of the headers get a short chunk of text that is unique from under the headers section, that is not the header itself, that can be used for string matching in the original text. 
+                                Return your response in the prescribed json format.
+                                Wrap the json in ```.
+                                JsonFormat:
+                                {{
+                                header : "actual header of the section (include the complete header)"
+                                text : "short chunk of text to match the header by."
+                                }}
+
+                                Text:
+                                {all_text}
+                                """)
+        
+        self.recreation_prompt = PromptTemplate(input_variables=["header", "header_string", "all_text"],
+                                                template="""
+                                Find the header that matches the actual header '{header}' in the provided text. 
+                                I tried to perform string matching with '{header_string}' under the header in the original text, but it did not work. Try not using the full string or extract another short string to match the header by.
+                                It does not have to be a complete sentence. 
+                                Wrap the json in ```.
+                                JsonFormat:
+                                {{
+                                header : "{header}"
+                                text : "short chunk of text to match the header by."
+                                }}
+
+                                Text:
+                                {text_result}
+                                """        )
+        
     def get_prompts(self):
         return {"textdb":{"action_summary": self.action_plan_prompt,
-            "create_checklist_prompt": self.create_checklist_prompt, "circular_number": self.circular_number_prompt, "span_prompt":self.span_prompt, "action_steps_prompt":self.action_steps_prompt,"action_rephrase_prompt":self.action_rephrase_prompt,"step_rephrase_prompt":self.step_rephrase_prompt, "system_prompt":self.system_prompt},
+            "create_checklist_prompt": self.create_checklist_prompt, "circular_number": self.circular_number_prompt, "span_prompt":self.span_prompt, "action_steps_prompt":self.action_steps_prompt,"action_rephrase_prompt":self.action_rephrase_prompt,"step_rephrase_prompt":self.step_rephrase_prompt, "system_prompt":self.system_prompt, "relevancy_prompt": self.relevancy_prompt, "string_match_prompt": self.string_match_prompt, "recreation_prompt": self.recreation_prompt},
             "graphdb":{"kgraph": self.kgraph_prompt}
             }
