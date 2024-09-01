@@ -11,7 +11,12 @@ class DocumentStatedbManager():
         self.connector = connector
 
     def get_chunk_text(self, doc_id):
-        query_template = self.app_platform_config["QUERIES"]["GET_CHUNK_TEST"]
+        query_template ="""
+                            SELECT d.id, d.text FROM doctext d
+                            JOIN docmeta m 
+                            ON d.id = m.id 
+                            WHERE m.meta->>'doc_type' = 'chunk' and m.id LIKE '{doc_id}%' 
+                        """
         query = query_template.format(doc_id=doc_id)
         metadatas = self.text_db.execute_query(query)
         return metadatas

@@ -50,13 +50,13 @@ class DataPullManager():
     #         return False
 
 
-    def get_df_to_process(self,df_old,df_new):
-                
+    def get_df_to_process(self,df_old,df_new):       
         columns = self.config['MERGE_COLUMNS']
-        merged_df = df_new.merge(df_old, on=columns, how='left', indicator=True)
+        df_temp = df_old[columns ]
+        df_new_unique = df_new.drop_duplicates(subset=columns)
+        merged_df = df_new_unique.merge(df_temp, on=columns, how='left', indicator=True)
         df_to_process = merged_df[merged_df['_merge'] == 'left_only'].drop(columns=['_merge'])
         df_to_process = df_to_process.reset_index(drop=True)
-
         return df_to_process
     
 
