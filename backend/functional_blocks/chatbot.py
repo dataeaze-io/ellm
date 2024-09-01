@@ -1,21 +1,16 @@
 """Module for Chat Bot functionality."""
 
 import importlib
-
-import pandas as pd
 import io
-# from openpyxl import Workbook
-# from openpyxl.styles import Font, Alignment
-from openpyxl import Workbook
-from openpyxl.styles import Font, Alignment, Border, Side
-from openpyxl.styles import PatternFill
 from datetime import datetime, timedelta
 from typing import Mapping
 
 import numpy as np
 from dynaconf import Dynaconf
+from flask import Flask, Response, jsonify, request, send_file, session
 
-from flask import Flask, Response, jsonify, request, session, send_file
+from openpyxl import Workbook
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from pytz import timezone
 
 from backend.core.chatbot import DzChatBot
@@ -67,28 +62,15 @@ class DZCompliEazeChatBot(DzChatBot):
         self.generator = generator_handler(config=self.cfg)
         self.embedding_model = embedding_handler(config=self.cfg)
         self.vector_db = vectordb_handler(
-            config=self.cfg, embedding=self.embedding_model
+            config=self.cfg, embedding=self.embedding_model,
         )
         self.graph_db = graphdb_handler(config=self.cfg)
 
 
         self.text_db = relationaldb_handler(config=self.cfg)
-        # self.text_db_isg = relationaldb_handler(
-        #     text_database_name=str(config["RDBMS"]["TEXTDB"]["CLASS_NAME"]),
-        #     rdbms_name=str(config["RDBMS"]["TEXTDB"]["RDBMS_NAME"]),
-        #     username=str(config["RDBMS"]["TEXTDB"]["USERNAME"]),
-        #     password=str(config["RDBMS_PASSWORD"]["TEXTDB_PASSWORD"]),
-        #     host=str(config["RDBMS"]["TEXTDB"]["HOST"]),
-        #     port=int(config["RDBMS"]["TEXTDB"]["PORT"]),
-        #     database_name=str(config["RDBMS"]["TEXTDB"]["ISG_DATABASE_NAME"]),
-        # )
         self.rag = DZRAGHandler(
-            cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db
+            cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db,
         )
-
-        # self.rag_isg = DZRAGHandler(
-        #     cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db_isg, graph_db=self.graph_db
-        # )
 
         self.register_routes()
 
@@ -106,7 +88,6 @@ class DZCompliEazeChatBot(DzChatBot):
         )
         self.register_command_routes()
 
-        # Register all the tools to be used by the agent
         # Initialize an agent
         self.agent_worflow = workflow_handler(
             config=self.cfg,
@@ -137,10 +118,10 @@ class DZCompliEazeChatBot(DzChatBot):
         """
         self.commands = {
             "action": command_handler(
-                "action", rule="/action", methods=["GET", "POST"], **kwargs
+                "action", rule="/action", methods=["GET", "POST"], **kwargs,
             ),
             "changes": command_handler(
-                "changes", rule="/changes", methods=["GET", "POST"], **kwargs
+                "changes", rule="/changes", methods=["GET", "POST"], **kwargs,
             ),
             "chat": command_handler("chat"),
             "checklist": command_handler("checklist"),
@@ -149,10 +130,10 @@ class DZCompliEazeChatBot(DzChatBot):
             "info": command_handler("info"),
             "new": command_handler("new"),
             "references": command_handler(
-                "references", rule="/references", methods=["GET", "POST"], **kwargs
+                "references", rule="/references", methods=["GET", "POST"], **kwargs,
             ),
             "question": command_handler(
-                "question", rule="/question", methods=["GET", "POST"], **kwargs
+                "question", rule="/question", methods=["GET", "POST"], **kwargs,
             ),
             "search": command_handler("search"),
             "circularqa": command_handler("circularqa"),
@@ -231,11 +212,11 @@ class DZCompliEazeChatBot(DzChatBot):
 
         """
         self.app.route("/get_response", methods=["GET", "POST"])(
-            self.auth_handler.login_required(self.get_response)
+            self.auth_handler.login_required(self.get_response),
             # self.get_response
         )
         self.app.route("/pdf/<id>", methods=["GET"])(
-            self.auth_handler.login_required(self.get_pdf)
+            self.auth_handler.login_required(self.get_pdf),
             # self.get_pdf
         )
         self.app.route("/get_topic", methods=["POST"])(self.topic_list)
@@ -243,144 +224,38 @@ class DZCompliEazeChatBot(DzChatBot):
 
 
         self.app.route("/download_excel", methods=["POST"])(self.download_excel)
+
     
-    # def download_excel(self: "DZCompliEazeChatBot"):
-
-    #     data = request.json["json_output"]
-    #     all_data = []
-    #     try:
-    #         for result in data:
-    #             chapter_name = result['chapter_name']
-    #             for item in result['checklist']:
-    #                 if 'steps_required' in item:
-    #                     item['steps_required'] = '\n'.join([f"{i+1}. {step}" for i, step in enumerate(item['steps_required'])])
-    #                 item['chapter_name'] = chapter_name  # Add the chapter name to each item
-    #                 all_data.append(item)  # Append the item to the all_data list
-
-    #         # Convert the combined data to a DataFrame
-    #         df = pd.DataFrame(all_data)
-    #         # Ensure the columns are in the desired order if present
-    #         desired_order = ['chapter_name', 'short_title', 'action_item', 'steps_required']  # Add other columns as needed
-    #         present_columns = [col for col in desired_order if col in df.columns]
-    #         df = df[present_columns]
-
-    #         output = io.BytesIO()
-
-    #         # Write the DataFrame to the BytesIO object as an Excel file
-    #         with pd.ExcelWriter(output, engine='xlsxwriter') as writer:
-    #             df.to_excel(writer, index=False, sheet_name='Sheet1')
-    #         # Return the output as a downloadable file
-    #         output.seek(0)
-    #         return send_file(output, download_name='checklist.xlsx', as_attachment=True)
-    #     except Exception as e:
-    #         print(e, flush=True)
-    #         return jsonify(
-    #                 {
-    #                     "content_type": "DzTextUiComponent",
-    #                     "content":{"asstresponse": "Something went wrong. Cant download the Excel."},
-    #                     },
-    #                     )
 
     def download_excel(self: "DZCompliEazeChatBot"):
 
         data = request.json["json_output"]
         subject=request.json["title"]
-        # all_data = []
-        # try:
-        #     all_data = []
-        #     # Process the data
-        #     for result in data:
-        #         chapter_name = result['chapter_name']
-        #         if len(result['checklist']) < 1:
-        #             # Append "Not Applicable" row if checklist is empty
-        #             all_data.append({
-        #                 'Section/Title': chapter_name,
-        #                 'Clause/Sub Clause of regulation': 'Not Applicable',
-        #                 'Recommended CHECKLIST POINT': 'Not Applicable',
-        #                 'Recommended AUDIT STEPS': 'Not Applicable'
-        #             })
-        #         else:
-        #             for item in result['checklist']:
-        #                 if 'steps' in item:
-        #                     item['Recommended AUDIT STEPS'] = '\n'.join([f"{i+1}. {step}" for i, step in enumerate(item['steps'])])
-        #                 else:
-        #                     item['Recommended AUDIT STEPS'] = 'Not Applicable'
-        #                 item['Section/Title'] = chapter_name
-        #                 item['Recommended CHECKLIST POINT'] = f"{item['short_title']}: {item['action_item']}"
-        #                 if 'text_span' not in item:
-        #                     item['text_span'] = 'Not Applicable'
-        #                 else:
-        #                     item['Clause/Sub Clause of regulation'] = item['text_span']
-        #                 all_data.append(item)
-
-        #     # Create a new workbook and select the active sheet
-        #     wb = Workbook()
-        #     ws = wb.active
-
-        #     # Add File Name and Date rows
-        #     file_name = title
-        #     # date_str = datetime.now().strftime('%Y-%m-%d')
-        #     date_str = (datetime.now() - timedelta(days=2)).strftime('%Y-%m-%d')
-
-        #     ws.append(['File Name', file_name, '', ''])
-        #     ws.append(['Date of checklist generation', date_str, '', ''])
-        #     ws.append(['', '', '', ''])
-        #     # Add header row
-        #     headers = ['Section/Title', 'Clause/Sub Clause of regulation', 'Recommended CHECKLIST POINT', 'Recommended AUDIT STEPS']
-        #     ws.append(headers)
-
-        #     # Add data rows
-        #     for row in all_data:
-        #         ws.append([row.get(header, '') for header in headers])
-
-        #     # Apply styling
-        #     for row in ws.iter_rows(min_row=1, max_row=3, min_col=1, max_col=4):
-        #         for cell in row:
-        #             cell.font = Font(bold=True)
-        #             cell.alignment = Alignment(wrap_text=True)
-
-        #     for row in ws.iter_rows(min_row=4, max_row=4, min_col=1, max_col=4):
-        #         for cell in row:
-        #             cell.font = Font(bold=True)
-        #             cell.alignment = Alignment(wrap_text=True)
-
-        #     # Adjust column widths
-        #     for col in ws.columns:
-        #         max_length = 0
-        #         column = col[0].column_letter
-        #         for cell in col:
-        #             try:
-        #                 if len(str(cell.value)) > max_length:
-        #                     max_length = len(cell.value)
-        #             except Exception:
-        #                 pass
-        #         adjusted_width = (max_length + 2)
-        #         ws.column_dimensions[column].width = adjusted_width
         all_data = []
         try:
             # Process the data
             for result in data:
-                chapter_name = result['chapter_name']
-                if len(result['checklist']) < 1:
+                chapter_name = result["chapter_name"]
+                if len(result["checklist"]) < 1:
                     # Append "Not Applicable" row if checklist is empty
                     all_data.append({
-                        'Section/Title': chapter_name,
-                        'Clause/Sub Clause of regulation': 'Not Applicable',
-                        'Recommended CHECKLIST POINT': 'Not Applicable',
-                        'Recommended AUDIT STEPS': 'Not Applicable'
+                        "Section/Title": chapter_name,
+                        "Clause/Sub Clause of regulation": "Not Applicable",
+                        "Recommended CHECKLIST POINT": "Not Applicable",
+                        "Recommended AUDIT STEPS": "Not Applicable",
                     })
                 else:
-                    for item in result['checklist']:
-                        if 'steps' in item:
-                            item['Recommended AUDIT STEPS'] = '\n'.join([f"{i+1}. {step}" for i, step in enumerate(item['steps'])])
+                    for item in result["checklist"]:
+                        if "steps" in item:
+                            item["Recommended AUDIT STEPS"] = "\n".join([f"{i+1}. {step}" for i, step in enumerate(item["steps"])])
                         else:
-                            item['Recommended AUDIT STEPS'] = 'Not Applicable'
-                        item['Section/Title'] = chapter_name
-                        item['Recommended CHECKLIST POINT'] = f"{item['short_title']}: {item['action_item']}"
-                        if 'text_span' not in item:
-                            item['text_span'] = 'Not Applicable'
+                            item["Recommended AUDIT STEPS"] = "Not Applicable"
+                        item["Section/Title"] = chapter_name
+                        item["Recommended CHECKLIST POINT"] = f"{item['short_title']}: {item['action_item']}"
+                        if "text_span" not in item:
+                            item["text_span"] = "Not Applicable"
                         else:
-                            item['Clause/Sub Clause of regulation'] = item['text_span']
+                            item["Clause/Sub Clause of regulation"] = item["text_span"]
                         all_data.append(item)
 
             wb = Workbook()
@@ -390,31 +265,31 @@ class DZCompliEazeChatBot(DzChatBot):
             large_bold_font = Font(bold=True, size=14)  # Larger font for file details and headers
             medium_bold_font = Font(bold=True, size=12)
             medium_font = Font(size=12)
-            wrap_alignment = Alignment(wrap_text=True, vertical='center')
-            center_top_alignment = Alignment(horizontal='center', vertical='top', wrap_text=True)
+            wrap_alignment = Alignment(wrap_text=True, vertical="center")
+            center_top_alignment = Alignment(horizontal="center", vertical="top", wrap_text=True)
 
             # Define border styles
-            thin_border = Border(left=Side(style='thin'), 
-                                right=Side(style='thin'), 
-                                top=Side(style='thin'), 
-                                bottom=Side(style='thin'))
+            thin_border = Border(left=Side(style="thin"),
+                                right=Side(style="thin"),
+                                top=Side(style="thin"),
+                                bottom=Side(style="thin"))
 
-            thick_border = Border(left=Side(style='medium', color='000000'),
-                                right=Side(style='medium', color='000000'),
-                                top=Side(style='medium', color='000000'),
-                                bottom=Side(style='medium', color='000000'))
+            thick_border = Border(left=Side(style="medium", color="000000"),
+                                right=Side(style="medium", color="000000"),
+                                top=Side(style="medium", color="000000"),
+                                bottom=Side(style="medium", color="000000"))
 
             # Define fill color for header
             header_fill = PatternFill(start_color="E6E6E6", end_color="E6E6E6", fill_type="solid")
 
             file_name = subject
-            date = (datetime.now() - timedelta(days=2)).strftime('%Y-%m-%d')
+            date = (datetime.now() - timedelta(days=2)).strftime("%Y-%m-%d")
 
             # Add File Name and Date rows
             file_details = [
-                ['Subject', file_name],
-                ['Date of checklist generation', date],
-                ['', '']
+                ["Subject", file_name],
+                ["Date of checklist generation", date],
+                ["", ""],
             ]
 
             for row_index, row_data in enumerate(file_details, start=1):
@@ -422,12 +297,12 @@ class DZCompliEazeChatBot(DzChatBot):
                     cell = ws.cell(row=row_index, column=col_index, value=value)
                     cell.font = large_bold_font
                     if col_index == 1:  # Only apply border to the first column
-                        cell.border = Border(left=Side(style='thin'), right=Side(style='thin'), 
-                                            top=Side(style='thin') if row_index == 1 else None, 
-                                            bottom=Side(style='thin') if row_index == len(file_details) else None)
+                        cell.border = Border(left=Side(style="thin"), right=Side(style="thin"),
+                                            top=Side(style="thin") if row_index == 1 else None,
+                                            bottom=Side(style="thin") if row_index == len(file_details) else None)
 
             # Add header row
-            headers = ['Section/Title', 'Clause/Sub Clause of regulation', 'Recommended CHECKLIST POINT', 'Recommended AUDIT STEPS']
+            headers = ["Section/Title", "Clause/Sub Clause of regulation", "Recommended CHECKLIST POINT", "Recommended AUDIT STEPS"]
             ws.append(headers)
             for cell in ws[4]:
                 cell.font = large_bold_font
@@ -437,11 +312,11 @@ class DZCompliEazeChatBot(DzChatBot):
 
             # Add data rows and apply formatting
             for row in all_data:
-                ws.append([row.get(header, '') for header in headers])
+                ws.append([row.get(header, "") for header in headers])
 
             # Set column widths
-            ws.column_dimensions['A'].width = 40
-            for col in ['B', 'C', 'D']:
+            ws.column_dimensions["A"].width = 40
+            for col in ["B", "C", "D"]:
                 ws.column_dimensions[col].width = 60
 
             # Apply formatting to all cells
@@ -478,7 +353,7 @@ class DZCompliEazeChatBot(DzChatBot):
             output.seek(0)
 
             # Return the output as a downloadable file
-            return send_file(output, download_name=f'{subject}.xlsx', as_attachment=True)
+            return send_file(output, download_name=f"{subject}.xlsx", as_attachment=True)
 
         except Exception as e:
             print(e, flush=True)
@@ -511,17 +386,16 @@ class DZCompliEazeChatBot(DzChatBot):
         try:
             if self.session is None:
                 regulator_list = ["rbi"]
+            elif "topics" not in self.session:
+                self.session["topics"] = None
+                regulator_list = ["rbi"]
             else:
-                if "topics" not in self.session:
-                    self.session["topics"] = None
+                regulator_list = self.session["topics"]
+                if regulator_list is None or len(regulator_list) == 0 :
                     regulator_list = ["rbi"]
                 else:
-                    regulator_list = self.session["topics"]
-                    if regulator_list is None or len(regulator_list) == 0 :
-                        regulator_list = ["rbi"]
-                    else:
-                        regulator_list = [ i.lower() for i in regulator_list]
-                        
+                    regulator_list = [ i.lower() for i in regulator_list]
+
             self.vector_db = vectordb_handler(self.cfg, self.embedding_model,regulator_list=regulator_list)
 
             self.rag = DZRAGHandler(
@@ -664,24 +538,23 @@ class DZCompliEazeChatBot(DzChatBot):
                 regulator = "RBI"
                 regulator_list = ["rbi"]
                 regulators = "', '".join(regulator_list)
+            elif "topics" not in self.session:
+                self.session["topics"] = None
+                regulator = "RBI"
+                regulator_list = ["rbi"]
+                regulators = "', '".join(regulator_list)
             else:
-                if "topics" not in self.session:
-                    self.session["topics"] = None
+                regulator_list = self.session["topics"]
+                # regulator_list = helper.generate_regulator_list(session_dict=session_dict)
+                if regulator_list is None or len(regulator_list) == 0 :
                     regulator = "RBI"
                     regulator_list = ["rbi"]
                     regulators = "', '".join(regulator_list)
                 else:
-                    regulator_list = self.session["topics"]
-                    # regulator_list = helper.generate_regulator_list(session_dict=session_dict)
-                    if regulator_list is None or len(regulator_list) == 0 :
-                        regulator = "RBI"
-                        regulator_list = ["rbi"]
-                        regulators = "', '".join(regulator_list)
-                    else:
-                        regulator_list.sort()
-                        regulator_list = [ i.lower() for i in regulator_list]
-                        regulator = ",".join(regulator_list)
-                        regulators = "', '".join(regulator_list)
+                    regulator_list.sort()
+                    regulator_list = [ i.lower() for i in regulator_list]
+                    regulator = ",".join(regulator_list)
+                    regulators = "', '".join(regulator_list)
 
             results = self.text_db.execute_query(f"""SELECT DISTINCT d.meta->>'regulator_document_type' AS regulator_document_type
             FROM docmeta d
@@ -783,7 +656,7 @@ class DZCompliEazeChatBot(DzChatBot):
             self.session["topics"] = ["RBI"]
         else:
             regulator_list = [ i.lower() for i in regulator_list]
- 
+
         self.vector_db = vectordb_handler(self.cfg, self.embedding_model,regulator_list=regulator_list)
 
         self.rag = DZRAGHandler(

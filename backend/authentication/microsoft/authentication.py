@@ -1,26 +1,27 @@
 """Module for authentication functionality."""
 
 import functools
-from typing import Callable, Mapping, Sequence
 import json
+import os
+from typing import Callable, Mapping, Sequence
+
 import jwt
 import requests
+from authlib.integrations.flask_client import OAuth
 from backend.authentication.core.authentication import DZAbstractAuthentication
 from backend.non_functional_block.audit.llm_audit_manager import DZLLMAuditManager
 from backend.non_functional_block.user_management.user_management import (
     DZUserManagement,
 )
-import os
-import secrets
-from authlib.integrations.flask_client import OAuth
-from flask_oauthlib.client import OAuth 
-
+from dotenv import load_dotenv
 from dynaconf import Dynaconf
 from flask import Flask, jsonify, redirect, request, session, url_for
+from flask_oauthlib.client import OAuth
 
-from dotenv import load_dotenv
 # Load environment variables from .env file
 load_dotenv()
+
+
 
 class DzMicrosoftAuth(DZAbstractAuthentication):
     """Class for handling Microsoft OAuth authentication."""
@@ -51,26 +52,31 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
         self.session = session
         self.azure_oauth=OAuth(app)
         self.microsoft = self.azure_oauth.remote_app(
-            'microsoft',
+            "microsoft",
             consumer_key=self.cfg["AUTHENTICATION"]["MICROSOFT"]["MICROSOFT_CONSUMER_KEY"],
             consumer_secret=self.cfg["MICROSOFT"]["MICROSOFT_CONSUMER_SECRET"],
-            request_token_params={'scope': 'User.Read User.ReadBasic.All'},
-            base_url='https://graph.microsoft.com/v1.0/',
+            request_token_params={"scope": "User.Read User.ReadBasic.All"},
+            base_url = self.cfg["AUTHENTICATION"]["MICROSOFT"]["BASE_URL"],
             request_token_url=None,
-            access_token_method='POST',
+            access_token_method="POST",
             access_token_url=self.cfg["AUTHENTICATION"]["MICROSOFT"]["ACCESS_TOKEN_URL"],
-            authorize_url=self.cfg["AUTHENTICATION"]["MICROSOFT"]["AUTHORIZE_URL"]
+            authorize_url=self.cfg["AUTHENTICATION"]["MICROSOFT"]["AUTHORIZE_URL"],
         )
         self.microsoft.tokengetter(self.get_microsoft_oauth_token)
         self.register_routes()
         
+    def login(self) -> None:
+        """Handle login functionality (currently not implemented)."""
+        pass
 
-    def login(self):
+    def logout(self) -> None:
+        """Handle logout functionality (currently not implemented)."""
         pass
-    def logout(self):
+
+    def authorize(self) -> None:
+        """Handle authorization functionality (currently not implemented)."""
         pass
-    def authorize(self):
-        pass
+
     def login_microsoft(self) -> str:
         """Initiate the Microsoft OAuth login process.
 
@@ -81,11 +87,9 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
 
         """
         try:
-                print("in login...",flush=True)
                 self.app.config["SESSION_COOKIE_NAME"] = "microsoft-login-session"
                 self.app.config["SESSION_PERMANENT"] = True
-                redirect_uri = url_for('authorize_microsoft', _external=True, _scheme='https')
-                print("redisrect uri:",redirect_uri,flush=True)
+                redirect_uri = url_for("authorize_microsoft", _external=True, _scheme="https")
                 return self.microsoft.authorize(callback=redirect_uri)
         except KeyError as e:
             return f"Error in login: {e}"
@@ -105,7 +109,8 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
             access_token = session.get("token", {}).get("access_token")
 
             if access_token:
-                revoke_endpoint = "https://login.microsoftonline.com/consumers/oauth2/v2.0/logout"
+                # revoke_endpoint = "https://login.microsoftonline.com/consumers/oauth2/v2.0/logout"
+                revoke_endpoint = self.cfg["AUTHENTICATION"]["MICROSOFT"]["REVOKE_ENDPOINT"]
                 params = {"token": access_token}
                 requests.get(revoke_endpoint, params=params)
             # audit.handle_logout(username, None, access_token)
@@ -117,69 +122,67 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
             return f"Error in logout: {e}"
 
     def authorize_microsoft(self):
-        """
-        Handle the response after successful authorization from Microsoft.
+        """Handle the response after successful authorization from Microsoft.
 
         This route retrieves the Microsoft access token, logs in the user, and records the user's login in the database.
 
-        Returns:
+        Returns
+        -------
             The redirection response to the chat interface if successful, or an error message if there's an issue during login.
+
         """
         try:
             audit = self.audit
-            print("in authorize.....",flush=True)
-            response = self.microsoft.authorized_response()
-            print(response, flush=True)
-            self.app.logger.info(f"Microsoft Response: {response}")
-            if response is None or 'error' in response:
-                error_description = response.get('error_description', 'No additional details.')
-                return f'Error during login: {error_description}'
 
-            self.session['microsoft_token'] = (response['access_token'], '')
+            response = self.microsoft.authorized_response()
+            self.app.logger.info(f"Microsoft Response: {response}")
+            if response is None or "error" in response:
+                error_description = response.get("error_description", "No additional details.")
+                return f"Error during login: {error_description}"
+
+            self.session["microsoft_token"] = (response["access_token"], "")
             self.session["authenticated"] = True
-            # token= self.session['microsoft_token']
-            
+
             self.session.permanent=True
 
-            user_info = self.microsoft.get('me')
-            # print("####", user_info, flush=True)
-            # ConversationHandler.process_user_details(user_info, token,session)
-            # {"@odata.context":"https://graph.microsoft.com/v1.0/$metadata#users/$entity","userPrincipalName":"atharva.inamdar511@gmail.com","id":"835390663da509b2","displayName":"ATHARVA INAMDAR","surname":"INAMDAR","givenName":"ATHARVA","preferredLanguage":"en-IN","mail":"atharva.inamdar511@gmail.com","mobilePhone":null,"jobTitle":null,"officeLocation":null,"businessPhones":[]}
+            user_info = self.microsoft.get("me")
+
             user_info = user_info.raw_data.decode("utf-8")
             user_info = json.loads(user_info)
-            username = user_info.get('userPrincipalName')
-            firstname=user_info.get('givenName')
-            lastname=user_info.get('surname')
+            username = user_info.get("userPrincipalName")
+            firstname=user_info.get("givenName")
+            lastname=user_info.get("surname")
             login_type = "Microsoft"
             self.session["profile"] = user_info
             login_type = "Microsoft"
             self.session["login_type"] = "Microsoft"
-            print("--------------Microsoft login creds-------------------")
-            print(user_info, flush=True)
-            print(type(user_info))
-            # self.audit.handle_login(username, None, user_info)
             if user_info:
                 self.user_management.create_user(username,firstname,lastname,login_type)
-            # user_management.upsert_user(username,firstname,lastname,login_type)
                 audit.record_user_login(login_type, username)
-            
-            # redirect_uri = url_for("chat", _external=True, _scheme='http')
+
             redirect_uri = self.cfg["AUTHENTICATION"]["AUTHORIZED_REDIRECT_URI"]
             return redirect(redirect_uri)
-        
+
         except Exception as e:
-                # username = user_info.data.get('userPrincipalName','unknown')
-                # audit.handle_login(username,None,usr_info)
-                return f"Error: {str(e)}"
+                return f"Error: {e!s}"
 
-  
 
-    def get_microsoft_oauth_token(self):
-        token = self.session.get('microsoft_token')
-        print("in token$$$",token, flush=True)
-        self.app.logger.info(f"Microsoft Token from Session: {token}")
+
+    def get_microsoft_oauth_token(self) -> str:
+        """Retrieve the Microsoft OAuth token from the session.
+
+        This method fetches the OAuth token for Microsoft stored in the session.
+
+        Returns
+        -------
+        str
+            The Microsoft OAuth token if it exists in the session; otherwise, returns None.
+
+        """
+        token = self.session.get("microsoft_token")
         return token
-    
+
+
     def register_routes(self: "DzMicrosoftAuth") -> None:
         """Register authentication routes for Microsoft OAuth."""
         self.app.route("/microsoft/login", methods=["GET", "POST"])(self.login_microsoft)
@@ -212,9 +215,8 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
         def decorated_function(*args: Sequence, **kwargs: Mapping) -> str:
             if "profile" in self.session:
                 return f(*args, **kwargs)
-            else:
-                self.session["incoming_url"] = request.url
-                return redirect(url_for("login"))
+            self.session["incoming_url"] = request.url
+            return redirect(url_for("login_microsoft"))
 
         return decorated_function
 
@@ -237,49 +239,48 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
         """
 
         @functools.wraps(f)
-        def decorated_function(*args, **kwargs):
+        def decorated_function(*args: Sequence, **kwargs: Mapping) -> str:
             # Check if 'profile' key exists in session
             if "profile" in self.session:
                 return f(*args, **kwargs)
-            else:
-                # Check for token in Authorization header
-                auth_header = request.headers.get("Authorization")
-                if not auth_header:
-                    if request.headers.get(
-                        "Accept",
-                    ) and "text/html" in request.headers.get("Accept"):
-                        return redirect(
-                            url_for("index"),
-                        )  # Redirect to index if no profile in session and no token in headers
+            # Check for token in Authorization header
+            auth_header = request.headers.get("Authorization")
+            if not auth_header:
+                if request.headers.get(
+                    "Accept",
+                ) and "text/html" in request.headers.get("Accept"):
+                    return redirect(
+                        url_for("index"),
+                    )
 
-                    return (
-                        jsonify({"error": "Authorization header is missing"}),
-                        401,
-                    )  # Error response for API call
+                return (
+                    jsonify({"error": "Authorization header is missing"}),
+                    401,
+                )  # Error response for API call
 
-                token = (
-                    auth_header.split("Bearer ")[1]
-                    if auth_header.startswith("Bearer ")
-                    else None
+            token = (
+                auth_header.split("Bearer ")[1]
+                if auth_header.startswith("Bearer ")
+                else None
+            )
+
+            if not token:
+                return (
+                    jsonify({"error": "Token is missing in Authorization header"}),
+                    401,
                 )
 
-                if not token:
-                    return (
-                        jsonify({"error": "Token is missing in Authorization header"}),
-                        401,
-                    )
-
-                try:
-                    SECRET_KEY = os.getenv('JWT_SECRET_KEY')  # Use a secure method to generate or retrieve the key
-                    decoded_token = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
-                    request.decoded_token = (
-                        decoded_token  # Store the decoded token in the request object
-                    )
-                    return f(*args, **kwargs)
-                except jwt.ExpiredSignatureError:
-                    return jsonify({"error": "Token has expired"}), 401
-                except jwt.InvalidTokenError:
-                    return jsonify({"error": "Invalid token"}), 401
+            try:
+                secret_key = os.getenv("JWT_SECRET_KEY")
+                decoded_token = jwt.decode(token, secret_key, algorithms=["HS256"])
+                request.decoded_token = (
+                    decoded_token
+                )
+                return f(*args, **kwargs)
+            except jwt.ExpiredSignatureError:
+                return jsonify({"error": "Token has expired"}), 401
+            except jwt.InvalidTokenError:
+                return jsonify({"error": "Invalid token"}), 401
 
             # Return 200 OK if the session or token is valid
             return "", 200

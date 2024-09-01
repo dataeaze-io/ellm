@@ -9,7 +9,7 @@ from backend.functional_blocks.workflows.multiagent.langgraph.parsers import (
     date_range_parser,
     date_router_parser,
     query_router_parser,
-    question_type_parser
+    question_type_parser,
 )
 from backend.functional_blocks.workflows.multiagent.langgraph.prompts import (
     llama3_circular_extractor_template,
@@ -17,7 +17,7 @@ from backend.functional_blocks.workflows.multiagent.langgraph.prompts import (
     llama3_explicit_date_extraction_prompt,
     llama3_implicit_date_extraction_prompt,
     llama3_query_router_prompt,
-    llama3_question_type_prompt
+    llama3_question_type_prompt,
 )
 from langchain.prompts import PromptTemplate
 
@@ -25,18 +25,18 @@ from langchain.prompts import PromptTemplate
 llm = get_llama3_groq()
 # Circular extractor node
 circular_number_extractor_prompt = PromptTemplate(
-    template=llama3_circular_extractor_template, input_variables=["user_query"]
+    template=llama3_circular_extractor_template, input_variables=["user_query"],
 )
 
 user_query_router_prompt = PromptTemplate(
-    template=llama3_query_router_prompt, input_variables=["user_query"]
+    template=llama3_query_router_prompt, input_variables=["user_query"],
 )
 
 user_date_router_prompt = PromptTemplate(
-    template=llama3_date_router_prompt, input_variables=["user_query"]
+    template=llama3_date_router_prompt, input_variables=["user_query"],
 )
 explicit_date_extractor_prompt = PromptTemplate(
-    template=llama3_explicit_date_extraction_prompt, input_variables=["user_query"]
+    template=llama3_explicit_date_extraction_prompt, input_variables=["user_query"],
 )
 
 implicit_date_extractor_prompt = PromptTemplate(
@@ -65,14 +65,14 @@ question_type = question_type_prompt | llm | question_type_parser
 if __name__ == "__main__":
     while True:
         user_input = input("User query: ")
-        if user_input.lower() == "\q":
+        if user_input.lower() == r"\q":
             break
         else:
             today = date.today()
             current_date = today.strftime("%d-%m-%Y")
             # print(current_date)
             out = implicit_date_extractor.invoke(
-                {"user_query": user_input, "current_date": current_date}
+                {"user_query": user_input, "current_date": current_date},
             ).content
             out = out.replace("\n", "").lstrip().rstrip()
             out = json.loads(out)
