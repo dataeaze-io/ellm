@@ -2,13 +2,37 @@
 from __future__ import annotations
 
 import json
-
+from tqdm import tqdm
 from langchain_community.vectorstores.azuresearch import AzureSearch
 
 from backend.core.mixin_text_connection import MixinTestConnection
 from backend.core.vectordb import AbstractVectorDB
 
+import datasets
+from datasets import Dataset, load_dataset, load_from_disk
+from tqdm import tqdm
+import openai
+import os
 
+from langchain_openai import AzureOpenAIEmbeddings
+from langchain.vectorstores.azuresearch import AzureSearch
+
+from azure.core.credentials import AzureKeyCredential
+from azure.core.exceptions import HttpResponseError
+from azure.search.documents.indexes import SearchIndexClient
+
+from azure.search.documents.indexes.models import (  
+    SearchIndex,  
+    SearchField,  
+    SearchFieldDataType,  
+    SimpleField,  
+    SearchableField,  
+    SearchIndex,
+    SearchField,  
+    VectorSearch,
+    VectorSearchProfile,
+    HnswAlgorithmConfiguration
+) 
 class DzAzureSearch(AbstractVectorDB,MixinTestConnection,AzureSearch):
     """A class for interacting with the Azure Search Vector Database.
 
@@ -48,9 +72,11 @@ class DzAzureSearch(AbstractVectorDB,MixinTestConnection,AzureSearch):
         self.azure_search_endpoint = azure_search_endpoint
         self.azure_search_key = azure_search_key
         self.embedding_model = embedding
+        credential = AzureKeyCredential(azure_search_key)
+        self.client = SearchIndexClient(azure_search_endpoint, credential)
         
         self.vectordb_list = []
-        # index_list = ['rbi_index','sebi_index']
+        # index_list = ['sebi_test1_index']
         for i in index_list:
         # index_name = ['rbi_index','sebi_index']
             azure_search_endpoint = azure_search_endpoint
@@ -104,6 +130,84 @@ class DzAzureSearch(AbstractVectorDB,MixinTestConnection,AzureSearch):
     def update_vectordb(self: AbstractVectorDB) -> None:
         pass
 
+    def update_vectordb_using_embedidngs(self:DzAzureSearch,regulator_name:str,dataset) -> None:
+            
+            index_name = f"{regulator_name.lower()}_index"
+            temp_vectordb = AzureSearch(azure_search_endpoint=self.azure_search_endpoint,
+                                    azure_search_key=self.azure_search_key,
+                                    index_name=index_name,
+                                    embedding_function=self.embedding_model,
+                                    semantic_configuration_name="default")
+            data = range(len(dataset))
+            batch_size = 2000
+            num_batches = len(data) // batch_size + (1 if len(data) % batch_size > 0 else 0)
+            for i in tqdm(range(num_batches), desc= 'ingesting in index'):
+                batch_start = i * batch_size
+                batch_end = min((i + 1) * batch_size, len(data))
+                temp_emb = list(dataset[batch_start:batch_end]['embedding'])
+                temp_metadata = [{"id": i} for i in dataset[batch_start:batch_end]['id']]
+                temp_text = list(dataset[batch_start:batch_end]['text'])
+                temp_id = list(dataset[batch_start:batch_end]['id'])
+
+                temp_vectordb.add_embeddings(keys= temp_id,
+                                text_embeddings=list(zip(temp_text, temp_emb)),
+                           metadatas=temp_metadata,
+                               )
+            
+            # temp_vectordb.add_embeddings(keys= ids,
+            #                     text_embeddings=list(zip(text, embeddings)),
+            #             metadatas=metadata,
+            #                 )
+            print(f'Data updated in {index_name} in vectordb.')
+    
+    def create_index(self,index_name):
+        
+        fields = [
+        SimpleField(name="id", type=SearchFieldDataType.String, key=True, sortable=True, filterable=True, facetable=True),
+        SearchableField(name="metadata", type=SearchFieldDataType.String, sortable=True, filterable=True, facetable=True),
+        SearchableField(name="content", type=SearchFieldDataType.String),
+        SearchField(name="content_vector", type=SearchFieldDataType.Collection(SearchFieldDataType.Single),
+                    searchable=True, vector_search_dimensions=1536, vector_search_profile_name="my-vector-config"),
+        ]
+        vector_search = VectorSearch(
+            profiles=[VectorSearchProfile(name="my-vector-config", algorithm_configuration_name="my-algorithms-config")],
+            algorithms=[HnswAlgorithmConfiguration(name="my-algorithms-config")],
+        )
+
+        index = SearchIndex(name=index_name, fields=fields, vector_search=vector_search)
+        self.client.create_or_update_index(index)
+        
+        print("Index_created")
+
+
+    def check_index_exists(self,index_name):
+        # Function to check if an index exists
+        # def check_index(self,index_name):
+        try:
+            # Try to get the index
+            self.client.get_index(index_name)
+            return True
+        except HttpResponseError as e:
+            if e.status_code == 404:
+                return False
+            raise  # Re-raise other exceptions
+
+        # Check if the index exists
+        # index_exists = self.check_index(index_name)
+
+        # if index_exists:
+        #     print(f"Index '{index_name}' exists.")
+        # else:
+        #     print(f"Index '{index_name}' does not exist.")
+        
+    def update_vectordb_using_texts(self:DzAzureSearch,regulator_name:str,ids:list,text:list,metadata:list):
+        index_name = f"{regulator_name.lower()}_index"
+        temp_vectordb = AzureSearch(azure_search_endpoint=self.azure_search_endpoint,
+                                azure_search_key=self.azure_search_key,
+                                index_name=index_name,
+                                embedding_function=self.embedding_model,
+                                semantic_configuration_name="default")
+        temp_vectordb.add_texts(texts=text,embedding=self.embedding_model,metadatas=metadata,keys=ids)
 
     def get_sub_dataset(self:DzAzureSearch,doc_ids:list,regulator_name:str)->list:
         

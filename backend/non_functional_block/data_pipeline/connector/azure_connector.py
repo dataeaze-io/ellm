@@ -249,13 +249,23 @@ class AzureConnector():
         blob_data = blob_client.download_blob()
         csv_data = blob_data.content_as_text()
         df = pd.read_csv(pd.io.common.StringIO(csv_data))
-        df.id = df.id.astype(str)
         master_directions_dic = df.to_dict(orient="records")
-        metas_to_be_processed = [
-            m for f in files_to_be_processed
-            for m in master_directions_dic
-            if m["id"] == os.path.splitext(os.path.basename(f))[0]]
-        return metas_to_be_processed
+        metadata_dict = {m["id"]: m for m in master_directions_dic}
+
+        metas_to_be_processed = []
+        files_matched = []
+
+        for f in files_to_be_processed:
+            file_id = os.path.splitext(os.path.basename(f))[0]
+            metadata = metadata_dict.get(file_id)
+            
+            if metadata is not None:
+                files_matched.append(f)
+                metas_to_be_processed.append(metadata)
+            else:
+                print(f"Warning: No metadata found for file '{f}' with id '{file_id}'")
+
+        return files_matched,metas_to_be_processed
 
 
 
