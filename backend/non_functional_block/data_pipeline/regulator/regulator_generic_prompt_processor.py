@@ -13,7 +13,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         self.prompts = prompts
         self.connector = connector
         self.master_parser = MasterDocumentParser(generator=generator, connector=connector)
-        self.checklist_processor = ChecklistProcessor(generator=generator)
+        self.checklist_processor = ChecklistProcessor(generator=generator, system_prompt=self.prompts['textdb']['system_prompt'])
         self.checklist_rephrase_processor = ChecklistRephraseProcessor(generator=generator)
 
     def __get_text_prompt(self, prompt_name):
@@ -83,7 +83,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                     json_obj = self.__process_circular_number_response(response=response)
                     return (json_obj,)
 
-            elif str(metadata["regulator_document_type"]) == "circulars":
+            elif str(metadata["regulator_document_type"]) in ["circulars","notifications"]:
                 full_text = self.connector.get_pdf_text(file_path=file_path)
                 try:
                     if prompt_name == "action_summary":
