@@ -12,11 +12,6 @@ from tenacity import (
 )
 
 
-from tenacity import (
-    retry,
-    stop_after_attempt,
-    wait_random_exponential,
-) 
 
 
 class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
