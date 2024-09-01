@@ -2,7 +2,7 @@ import json
 import copy
 import os
 from tqdm import tqdm
-
+from tenacity import RetryError
 
 class ChecklistProcessor:
     def __init__(self, generator, system_prompt, text_db = None, save_directory=None, chunk_size=10):
@@ -60,13 +60,77 @@ class ChecklistProcessor:
                             ("human", final_steps_prompt),
                         ]
 
+            try:
+                span_response = self.llm.generate_response(final_span_prompt)
+                print("RESPONSE:", span_response)
+                span_results_chunk = json.loads(self.extract_json(span_response))
+            except RetryError as retry_exc:
+                 # Check if the RetryError was caused by a ValueError related to the content filter
+                cause = retry_exc.last_attempt.exception()
+                if isinstance(cause, ValueError) and "content filter" in str(cause):
+        
+                    print("Content filter triggered, assigning default 'Couldn't extract span message.")
+                    # Manually construct steps_results_chunk to match the checklist structure
+                    span_results_chunk = {
+                        "checklist": [
+                            {"short_title": item["short_title"], "text_span": "Couldn't extract span due to content filter"}
+                            for item in chunk
+                        ]
+                    }
+                else:
+                    raise
 
-            span_response = self.llm.generate_response(final_span_prompt)
-            span_results_chunk = json.loads(self.extract_json(span_response))
+            except ValueError as value_err:
+                 # Check if the RetryError was caused by a ValueError related to the content filter
+                if "content filter" in str(value_err):
+        
+                    print("Content filter triggered, assigning default 'Couldn't extract span message.")
+                    # Manually construct steps_results_chunk to match the checklist structure
+                    span_results_chunk = {
+                        "checklist": [
+                            {"short_title": item["short_title"], "text_span": "Couldn't extract span due to content filter"}
+                            for item in chunk
+                        ]
+                    }
+                else:
+                    raise
+            
             span_results["checklist"].extend(span_results_chunk['checklist'])
 
-            steps_response = self.llm.generate_response(system_final_steps_prompt)
-            steps_results_chunk = json.loads(self.extract_json(steps_response))
+            try:
+                steps_response = self.llm.generate_response(system_final_steps_prompt)
+                print("RESPONSE:", steps_response)
+                steps_results_chunk = json.loads(self.extract_json(steps_response))
+            except RetryError as retry_exc:
+                 # Check if the RetryError was caused by a ValueError related to the content filter
+                cause = retry_exc.last_attempt.exception()
+                if isinstance(cause, ValueError) and "content filter" in str(cause):       
+                    print("Content filter triggered, assigning default 'Couldn't extract steps' message.")
+                    # Manually construct steps_results_chunk to match the checklist structure
+                    steps_results_chunk = {
+                        "checklist": [
+                            {"short_title": item["short_title"], "steps_required": ["Couldn't extract steps due to content filter"]}
+                            for item in chunk
+                        ]
+                    }
+                else:
+                    raise
+
+            except ValueError as value_err:
+                 # Check if the RetryError was caused by a ValueError related to the content filter
+                if "content filter" in str(value_err):
+        
+                    print("Content filter triggered, assigning default 'Couldn't extract steps' message.")
+                    # Manually construct steps_results_chunk to match the checklist structure
+                    steps_results_chunk = {
+                        "checklist": [
+                            {"short_title": item["short_title"], "steps_required": "Couldn't extract steps due to content filter"}
+                            for item in chunk
+                        ]
+                    }
+                else:
+                    raise
+
             steps_results["checklist"].extend(steps_results_chunk['checklist'])
 
         return span_results, steps_results
