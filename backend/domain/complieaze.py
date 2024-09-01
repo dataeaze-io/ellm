@@ -2,7 +2,6 @@ import contextlib
 import datetime
 import logging
 import sys
-
 import jwt
 from pathlib import Path
 
@@ -131,7 +130,7 @@ class DzComplieaze(DZApplication):
                                      x_for=1, x_proto=1,
                                      x_host=1, x_prefix=1)
         Session(self.app)
-
+    
     def allow_cors(self: "DzComplieaze", response: str) -> None:
         """Allow Cross-Origin Resource Sharing (CORS) for requests.
 
@@ -144,18 +143,33 @@ class DzComplieaze(DZApplication):
             Response: The modified response object with CORS headers.
 
         """
-        response.headers["Access-Control-Allow-Origin"] = "*"
-        response.headers[
-            "Access-Control-Allow-Headers"
-        ] = "Content-Type"
+        trusted_origin = self.cfg["DOMAIN"]
+        origin = request.headers.get("Origin")
+        if origin == trusted_origin:
+            response.headers["Access-Control-Allow-Origin"] = origin
+        else:
+            response.headers["Access-Control-Allow-Origin"] = "null"  
+
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+        csp_policy = (
+            "default-src 'self'; "
+            "script-src 'self' 'unsafe-eval';"
+            "style-src 'self' 'unsafe-inline'; "
+            "font-src 'self'; "
+            "object-src 'none'; "
+            "frame-ancestors 'none'; "
+            "img-src 'self' data:; "
+            "connect-src 'self'; "
+        )
+        response.headers["Content-Security-Policy-Report-Only"] = csp_policy
+
         return response
-
-
+    
     def register_routes(self: "DzComplieaze") -> None:
         """Register routes for handling API endpoints."""
-        # self.app.route("/chat")(self.authorize_microsoft.login_required(self.chat_display))
+        # self.app.route("/chat")(self.chat_display)
+        self.app.route("/chat")(self.authorize_microsoft.login_required(self.chat_display))
         self.app.route("/")(self.index)
-        self.app.route("/chat")(self.chat_display)
         self.app.route("/update-session", methods=["POST"])(self.update_session)
         self.app.route("/generate_token", methods = ["POST"])(self.generate_token)
         self.app.route("/logout_type", methods = ["POST"])(self.authentication_type)
@@ -264,39 +278,19 @@ class DzComplieaze(DZApplication):
         else:
             msg = "Config file not found."
             raise FileNotFoundError(msg)
-
-
-
-    # def generate_token(self):
-    #     # session = request.json  # Example session data
-    #     with contextlib.suppress(Exception):
-    #         email = session["profile"].get("email")
-
-    #     payload = {
-    #         "username": email,
-    #         "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=1),
-    #     }
-    #     secret_key = "dummy_key"
-    #     # secret_key = self.app.config['SECRET_KEY']
-    #     token = jwt.encode(payload, secret_key, algorithm="HS256")
-
-    #     return jsonify({"token": token})
     
     def generate_token(self):
-        # session = request.json  # Example session data
         with contextlib.suppress(Exception):
             try:
                 email = session["profile"].get("email")
             except KeyError:
                 return jsonify({"token": "Unable to generate token. Please try again."})           
-            # email = session["profile"].get("email")
 
         payload = {
             "username": email,
             "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=1),
         }
         secret_key = "dummy_key"
-        # secret_key = self.app.config['SECRET_KEY']
         token = jwt.encode(payload, secret_key, algorithm="HS256")
 
         return jsonify({"token": token})

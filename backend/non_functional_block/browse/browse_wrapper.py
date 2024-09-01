@@ -2,47 +2,52 @@
 
 from backend.non_functional_block.browse.browse_handler import (
     LLMDocumentBrowseHandler,
-) 
+)
 from dynaconf import Dynaconf
-from flask import Flask, jsonify, session
-from flask import request
+from flask import Flask, jsonify, request, session
+
+
 class DZDocumentBrowse:
     """Class for handling document browsing."""
+
     def __init__(self: "DZDocumentBrowse",
                  session: session,
                  app: Flask,
                  cfg: Dynaconf) -> None:
-        """
-        Initialize DZDocumentBrowse.
+        """Initialize DZDocumentBrowse.
 
-        Parameters:
+        Parameters
+        ----------
         - session (session): The Flask session object.
         - app (Flask): The Flask application instance.
         - cfg (Dynaconf): The configuration object.
 
-        Returns:
+        Returns
+        -------
         None
+
         """
-        
         self.app = app
         self.session=session
         self.handler = LLMDocumentBrowseHandler(cfg=cfg)
         self.register_routes()
-    
-    def search_document(self: "DZDocumentBrowse", data: dict, regulator_list:list) -> list:
-        """
-        Search documents based on provided parameters.
 
-        Parameters:
+    def search_document(self: "DZDocumentBrowse", data: dict, regulator_list:list) -> list:
+        """Search documents based on provided parameters.
+
+        Parameters
+        ----------
         - data (dict): A dictionary containing search parameters.
 
-        Returns:
+        Returns
+        -------
         list: A list of documents matching the search criteria.
+
         """
         search_results = []
         provided_params = 0
         try:
-            doc_type = data.get('doc_type')
+            doc_type = data.get("doc_type")
             if doc_type:
                 provided_params += 1
                 doc_type_documents = self.handler.search_by_type(doc_type,regulator_list)
@@ -50,9 +55,9 @@ class DZDocumentBrowse:
                     search_results.append(doc_type_documents)
                 else:
                     return ["No documents found matching the search criteria."]
-                    
-            
-            topic = data.get('topic')
+
+
+            topic = data.get("topic")
             if topic:
                 provided_params += 1
                 topic_documents = self.handler.search_by_topic(doc_type,regulator_list)
@@ -60,9 +65,9 @@ class DZDocumentBrowse:
                     search_results.append(topic_documents)
                 else:
                     return ["No documents found matching the search criteria."]
-                    
 
-            title = data.get('title')
+
+            title = data.get("title")
             if title:
                 provided_params += 1
                 title_documents = self.handler.search_by_title(title,regulator_list)
@@ -70,9 +75,9 @@ class DZDocumentBrowse:
                     search_results.append(title_documents)
                 else:
                     return ["No documents found matching the search criteria."]
-                    
 
-            circular_number = data.get('circular_number')
+
+            circular_number = data.get("circular_number")
             if circular_number:
                 provided_params += 1
                 circular_documents = self.handler.search_by_circular(circular_number,regulator_list)
@@ -80,10 +85,10 @@ class DZDocumentBrowse:
                     search_results.append(circular_documents)
                 else:
                     return ["No documents found matching the search criteria."]
-                    
-                        
-            from_date = data.get('startDate')
-            to_date = data.get('endDate')
+
+
+            from_date = data.get("startDate")
+            to_date = data.get("endDate")
             if from_date and to_date:
                 provided_params += 1
                 time_range_documents = self.handler.search_in_time_range(from_date, to_date,regulator_list)
@@ -92,7 +97,7 @@ class DZDocumentBrowse:
                 else:
                     return ["No documents found matching the search criteria."]
 
-            search_string = data.get('context')
+            search_string = data.get("context")
             if search_string:
                 provided_params += 1
                 context_documents = self.handler.search_by_context(search_string,regulator_list)
@@ -100,46 +105,49 @@ class DZDocumentBrowse:
                     search_results.append(context_documents)
                 else:
                     return ["No documents found matching the search criteria."]
-                    
+
 
             if provided_params == 1:
                 return search_results[0]
 
-            elif provided_params > 1:
+            if provided_params > 1:
                 return self.get_intersection(search_results)
         except Exception as e:
             return [f"An error occurred while searching for documents: {e}"]
 
         return ["No documents found matching the search criteria."]
 
-            
-    def get_intersection(self:"DZDocumentBrowse", documents_list:list) -> list:
-        """
-        Get the intersection of documents.
 
-        Parameters:
+    def get_intersection(self:"DZDocumentBrowse", documents_list:list) -> list:
+        """Get the intersection of documents.
+
+        Parameters
+        ----------
         - documents_list (list): A list of lists containing documents.
 
-        Returns:
+        Returns
+        -------
         list: A list of documents that satisfy all search criteria.
-        # """
+        #
+
+        """
         if not documents_list:
             return []
 
-        document_dict = {doc['id']: doc for sublist in documents_list for doc in sublist}
+        document_dict = {doc["id"]: doc for sublist in documents_list for doc in sublist}
 
-        intersection_documents = [value for key, value in document_dict.items() if all(key in set(doc['id'] for doc in sublist) for sublist in documents_list)]
+        intersection_documents = [value for key, value in document_dict.items() if all(key in set(doc["id"] for doc in sublist) for sublist in documents_list)]
 
         if len(intersection_documents) < 1:
             return ["No documents found matching the search criteria."]
-        else:
-            return intersection_documents
-    
+        return intersection_documents
+
     def search_documents_api(self:"DZDocumentBrowse") -> tuple:
-        """
-        This endpoint searches documents based on provided parameters.
+        """This endpoint searches documents based on provided parameters.
         ---
-        parameters:
+
+        Parameters
+        ----------
         - name: arguments_json
             in: body
             schema:
@@ -167,12 +175,13 @@ class DZDocumentBrowse:
             description: A list of documents matching the search criteria.
         400:
             description: Bad request if parameters are missing or invalid.
+
         """
         try:
             data = request.get_json()
-            topics = session.get('topics', [])
+            topics = session.get('topics') or ['rbi']
             print(topics,flush=True)
-            regulator_list = ', '.join(f"'{topic.lower()}'" for topic in topics)
+            regulator_list = ", ".join(f"'{topic.lower()}'" for topic in topics)
             if not data:
                 documents= self.handler.all_documents(regulator_list)
             else:
@@ -180,7 +189,7 @@ class DZDocumentBrowse:
             return jsonify(documents)
         except Exception as e:
             raise Exception(f"An error occurred during document search API: {e}")
-        
+
     def register_routes(self: "DZDocumentBrowse") -> None:
         """Register routes for handling API endpoints."""
-        self.app.route("/browse_document", methods=['POST'])(self.search_documents_api)
+        self.app.route("/browse_document", methods=["POST"])(self.search_documents_api)

@@ -2,12 +2,11 @@
 
 import json
 
-from dynaconf import Dynaconf
-from flask import Flask, jsonify, request, session
-
 from backend.non_functional_block.chat_history.llm_core_chat_history_manager_handler import (
     DZChatHistoryHandler,
 )
+from dynaconf import Dynaconf
+from flask import Flask, jsonify, request, session
 
 
 class DZChatHistory:
@@ -132,13 +131,22 @@ class DZChatHistory:
                 answer_returned_list = []
 
                 # Extract the value based on the condition
-                if "isGraph" in data2["chat"][1] and data2["chat"][1]["isGraph"]:
-                    answer_returned_list.append(" ")
-                elif "isTable" in data2["chat"][1] and data2["chat"][1]["isTable"]:
+                # if "isGraph" in data2["chat"][1] and data2["chat"][1]["isGraph"] or "isTable" in data2["chat"][1] and data2["chat"][1]["isTable"]:
+                #     answer_returned_list.append(" ")
+                # else:
+                #     answer_returned_list.append(
+                #         data2["chat"][1]["text"]["props"]["children"][1]["props"]["dangerouslySetInnerHTML"]["__html"],
+                #     )
+
+                chat_data = data2["chat"][1]
+                is_graph = "isGraph" in chat_data and chat_data["isGraph"]
+                is_table = "isTable" in chat_data and chat_data["isTable"]
+
+                if is_graph or is_table:
                     answer_returned_list.append(" ")
                 else:
                     answer_returned_list.append(
-                        data2["chat"][1]["text"]["props"]["children"][1]["props"]["dangerouslySetInnerHTML"]["__html"],
+                        chat_data["text"]["props"]["children"][1]["props"]["dangerouslySetInnerHTML"]["__html"],
                     )
 
                 answer_list = answer_returned_list
@@ -195,7 +203,6 @@ class DZChatHistory:
             else:
                 return "username not found"
             data = request.get_json(force=True)
-            print("data..........",data,flush=True)
             result = self.save_chat_method(username,data)
             return jsonify(result)
 

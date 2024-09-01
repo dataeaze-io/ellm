@@ -1,4 +1,3 @@
-
 import fitz  # Import PyMuPDF
 import json
 from tqdm import tqdm
