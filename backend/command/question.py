@@ -1,11 +1,10 @@
 import contextlib
-import os
-import uuid
+import time
 
 import fitz
-from backend.core.command import DZCommand
 from flask import jsonify, request
 
+from backend.core.command import DZCommand
 
 class Question(DZCommand):
     """Represents a question command class.
@@ -44,17 +43,42 @@ class Question(DZCommand):
         with contextlib.suppress(Exception):
             kwargs["user_input"] = request.json["user_input"]
         try:
-            # question = kwargs["user_input"]
+            print(kwargs["user_input"], flush=True)
             if kwargs["user_input"][0] == "/":
                 question = "".join(kwargs["user_input"][1:])
             else:
                 question = "".join(kwargs["user_input"])
+
             session = kwargs["session"]
+            self.text_db = kwargs["text_db"]
+            session = kwargs["session"]
+            
+
+            if session is None:
+                regulator_list = ["rbi"]
+                regulators = "', '".join(regulator_list)
+            else:
+                if "topics" not in session:
+                    session["topics"] = None
+                    regulator_list = ["rbi"]
+                    regulators = "', '".join(regulator_list)
+                else:
+                    regulator_list = session["topics"]
+                    if regulator_list is None or len(regulator_list) == 0 :
+                        regulator_list = ["rbi"]
+                        regulators = "', '".join(regulator_list)
+                    else:
+                        if len(regulator_list) > 1:
+                            regulator_list = [ i.lower() for i in regulator_list]
+                            regulators = "', '".join(regulator_list)
+                        else:
+                            regulator_list = [ i.lower() for i in regulator_list]
+                            regulators = "', '".join(regulator_list)
+            print("regulator_in_question_mode",regulators,flush=True)
             rag = kwargs["rag"]
             cfg = kwargs["cfg"]
             meter = kwargs["meter"]
-            text_db = kwargs["text_db"]
-            # if kwargs["user_input"][0] == "search" and not question:
+            self.text_db = kwargs["text_db"]
             if kwargs["user_input"].lower() == "/question":
                 if "chunks" in session:
                     del session["chunks"]
@@ -63,9 +87,10 @@ class Question(DZCommand):
                 session["mode"] = "question"
                 return jsonify(
                     {
-                        "content_type": "DzTextUiComponent",
+                        "content_type": "DzSearchUiComponent",
                         "content": {
                             "asstresponse": "Now you are in question mode",
+                            "qa_context": f"{regulators.upper()} all documents",
                         },
                     },
                 )
@@ -78,16 +103,19 @@ class Question(DZCommand):
                 session["history"] = []
 
             retrieve_no_chunks = cfg["VECTOR"]["RETRIEVE_NO_CHUNKS"]
+            start = time.time()
             docs, response = rag.search_response(
                 question=question,
                 RETRIEVE_NO_CHUNKS=retrieve_no_chunks,
+                tool_selected="broad",
             )
+            end = time.time()
+            print(f"Time taken for entire process: {end - start}", flush=True)
             username = session.get("profile", {}).get("email")
             meter(question, response, username)
             session["history"] = [(question, response)]
 
-            citation = self.get_citation(docs, cfg=cfg, text_db=text_db)
-            # print(session["history"], flush=True)
+            citation = self.get_citation(docs, cfg=cfg, text_db=self.text_db)
             return self.response_jsonify(
                 [
                     response,
@@ -96,9 +124,11 @@ class Question(DZCommand):
                     citation[3],
                     citation[4],
                     citation[5],
+                    regulators.upper(),
                 ],
             )
-        except KeyError:
+        except KeyError as k:
+            print(k, flush=True)
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
@@ -107,7 +137,8 @@ class Question(DZCommand):
                     },
                 },
             )
-        except Exception:
+        except Exception as e:
+            print("EXception", e, flush=True)
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
@@ -134,6 +165,7 @@ class Question(DZCommand):
                 {
                     "content_type": "DzSearchUiComponent",
                     "content": {
+                        "qa_context": f"{assistant_response[6]} all documents",
                         "asstresponse": assistant_response[0],
                         "pdf_link": assistant_response[2],
                         "pdf_name": assistant_response[4],
@@ -166,59 +198,118 @@ class Question(DZCommand):
             tuple: A tuple containing context, distance, PDF URL, page numbers, and document names.
 
         """
-        pdf_folder_path = cfg["DATA"]["RBI_PDFS_PATH"]
+        domain = cfg["DOMAIN"]
         try:
-            chunk_ids = [i[0].metadata["id"] for i in docs]
-            page_ids = [text_db.get_parent(id=i)["parent_id"] for i in chunk_ids]
-            doc_ids = [text_db.get_parent(i)["parent_id"] for i in page_ids]
-            pdf_paths = [
-                os.path.join(pdf_folder_path, str(i) + ".pdf") for i in doc_ids
-            ]
-            chunk_meta = [text_db.get_metadata(i) for i in chunk_ids]
-            page_meta = [text_db.get_metadata(i) for i in page_ids]
-            try:
-                doc_meta = [text_db.get_metadata(i) for i in doc_ids]
-            except Exception:
-                doc_meta = []
-            page_nums = [i["meta"].get("page", "") for i in page_meta]
-            save_paths = [
-                os.path.join("/tmp", str(uuid.uuid4()) + ".pdf") for i in doc_ids
-            ]
-            try:
-                text_instances = [
-                    eval(str(i["meta"].get("chunk_cors", "[]"))) for i in chunk_meta
-                ]
-                for ind in range(len(pdf_paths)):
-                    self.highlight_chunk(
-                        pdf_path=pdf_paths[ind],
-                        save_path=save_paths[ind],
-                        page_number=page_nums[ind],
-                        text_instances=text_instances[ind],
-                    )
-            except Exception:
-                for ind in range(len(pdf_paths)):
-                    doc = fitz.open(pdf_paths[ind])
-                    doc.save(save_paths[ind], garbage=4, deflate=True, clean=True)
-            try:
-                doc_names = [i["meta"].get("subject", "") for i in doc_meta]
-            except Exception:
-                doc_names = []
-            try:
-                date = [i["meta"].get("date", "") for i in doc_meta]
-            except Exception:
-                date = []
-            file_names = [os.path.basename(i) for i in save_paths]
+            chunk_ids_with_hyphens = [i for i in docs if i.count("-") > 1]
+            chunk_ids_without_hyphens = [i for i in docs if i.count("-") < 1]
+            chunk_ids_with_one_hyphen = [ i for i in docs if i.count("-") == 1 ]
+            # Initialize combined results
+            combined_date = []
+            combined_show_path = []
+            combined_page_nums = []
+            combined_doc_names = []
+            combined_doc_ids = []
 
-            # Increment page_nums by 1 to show
-            page_nums = [str(int(i) + 1) for i in page_nums]
-            show_path = [
-                f"https://complieaze.ai:8000/tmp/{i}#page={j}"
-                for i, j in zip(file_names, page_nums)
-            ]
-            # show_path = [f"https://complieaze.ai/pdf/{id}" for id in doc_ids]
+            # Process chunk IDs with more than one hyphen
+            if chunk_ids_with_hyphens:
+                page_ids_with_hyphens = [self.text_db.get_parent(id=i)["parent_id"] for i in chunk_ids_with_hyphens]
+                doc_ids_with_hyphens = [self.text_db.get_parent(i)["parent_id"] for i in page_ids_with_hyphens]
+                page_meta_with_hyphens = [self.text_db.get_metadata(i) for i in page_ids_with_hyphens]
+
+                try:
+                    doc_meta_with_hyphens = [self.text_db.get_metadata(i) for i in doc_ids_with_hyphens]
+                except Exception:
+                    doc_meta_with_hyphens = []
+
+                page_nums_with_hyphens = [i["meta"].get("page", "") for i in page_meta_with_hyphens]
+
+                try:
+                    doc_names_with_hyphens = [i["meta"].get("subject", "") for i in doc_meta_with_hyphens]
+                except Exception:
+                    doc_names_with_hyphens = []
+
+                try:
+                    date_with_hyphens = [i["meta"].get("date", "") for i in doc_meta_with_hyphens]
+                except Exception:
+                    date_with_hyphens = []
+
+
+                # Increment page_nums by 1 to show
+                page_nums_with_hyphens = [str(int(i) + 1) for i in page_nums_with_hyphens]
+                show_path_with_hyphens = [
+                    f"{domain}/pdf/{i.split('.')[0]}#page={j}"
+                    for i, j in zip(doc_ids_with_hyphens, page_nums_with_hyphens)
+                ]
+
+                # Combine results from this section
+                combined_date.extend(date_with_hyphens)
+                combined_show_path.extend(show_path_with_hyphens)
+                combined_page_nums.extend(page_nums_with_hyphens)
+                combined_doc_names.extend(doc_names_with_hyphens)
+                combined_doc_ids.extend(doc_ids_with_hyphens)
+
+            # Process chunk IDs without more than one hyphen
+            if chunk_ids_without_hyphens:
+
+                try:
+                    doc_meta_without_hyphens = [self.text_db.get_metadata(i) for i in chunk_ids_without_hyphens]
+                except Exception:
+                    doc_meta_without_hyphens = []
+
+                # file_names_without_hyphens = [os.path.basename(i) for i in pdf_paths_without_hyphens]
+
+                # Use empty lists for unused variables
+                show_path_without_hyphens = [f"{domain}/pdf/{i.split('.')[0]}" for i in chunk_ids_without_hyphens]
+                date_without_hyphens = [i["meta"].get("date", "") for i in doc_meta_without_hyphens]
+                page_nums_without_hyphens = [""] * len(chunk_ids_without_hyphens)
+                doc_names_without_hyphens = [i["meta"].get("subject", "") for i in doc_meta_without_hyphens]
+                # save_paths_without_hyphens = pdf_paths_without_hyphens
+
+                # Combine results from this section
+                combined_date.extend(date_without_hyphens)
+                combined_show_path.extend(show_path_without_hyphens)
+                combined_page_nums.extend(page_nums_without_hyphens)
+                combined_doc_names.extend(doc_names_without_hyphens)
+                combined_doc_ids.extend(chunk_ids_without_hyphens)
+
+            if chunk_ids_with_one_hyphen:
+                doc_ids_with_one_hyphen = [self.text_db.get_parent(i)["parent_id"] for i in chunk_ids_with_one_hyphen]
+                chunk_meta_with_one_hyphen = [self.text_db.get_metadata(i) for i in chunk_ids_with_one_hyphen]
+
+                try:
+                    doc_meta_with_one_hyphen = [self.text_db.get_metadata(i) for i in doc_ids_with_one_hyphen]
+                except Exception:
+                    doc_meta_with_one_hyphen = []
+                page_nums_with_one_hyphen = [i["meta"].get("page", "") for i in chunk_meta_with_one_hyphen]
+
+                try:
+                    doc_names_with_one_hyphen = [i["meta"].get("subject", "") for i in doc_meta_with_one_hyphen]
+                except Exception:
+                    doc_names_with_one_hyphen = []
+
+                try:
+                    date_with_one_hyphen = [i["meta"].get("date", "") for i in doc_meta_with_one_hyphen]
+                except Exception:
+                    date_with_one_hyphen = []
+
+
+                page_nums_with_one_hyphen = [str(int(i) + 1) for i in page_nums_with_one_hyphen]
+                show_path_with_one_hyphen = [
+                    f"{domain}/pdf/{i.split('.')[0]}#page={j}"
+                    for i, j in zip(doc_ids_with_one_hyphen, page_nums_with_one_hyphen)
+                ]
+
+                # Combine results from this section
+                combined_date.extend(date_with_one_hyphen)
+                combined_show_path.extend(show_path_with_one_hyphen)
+                combined_page_nums.extend(page_nums_with_one_hyphen)
+                combined_doc_names.extend(doc_names_with_one_hyphen)
+                combined_doc_ids.extend(doc_ids_with_one_hyphen)
             context = ""
-            return (context, date, show_path, page_nums, doc_names, doc_ids)
-        except Exception:
+            return (context, combined_date, combined_show_path, combined_page_nums, combined_doc_names, combined_doc_ids)
+
+        except Exception as e:
+            print(f"An error occurred: {e}", flush=True)
             return ("", [], [], [], [], [])
 
     def highlight_chunk(self, pdf_path, save_path, page_number, text_instances):

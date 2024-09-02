@@ -210,7 +210,15 @@ class DZLLMMeteringManager:
             A list containing the total token counts for the user.
 
         """
-        username = self.session.get("profile", {}).get("email")
+        if self.session['login_type'] == "Google":
+                username = self.session.get("profile", {}).get("email", "")
+                pass
+        elif self.session['login_type'] == "Microsoft":
+            username = self.session.get('profile', {}).get('userPrincipalName', "")
+            print(f"recorded email: {username}", flush = True)
+            pass
+        else:
+            pass
         result = self.get_total_tokens_count_for_user_method(username)
         return jsonify(result)
 
@@ -226,7 +234,15 @@ class DZLLMMeteringManager:
             within the specified time range.
 
         """
-        username = self.session.get("profile", {}).get("email")
+        if self.session['login_type'] == "Google":
+            username = self.session.get("profile", {}).get("email", "")
+            pass
+        elif self.session['login_type'] == "Microsoft":
+            username = self.session.get('profile', {}).get('userPrincipalName', "")
+            print(f"recorded email: {username}", flush = True)
+            pass
+        else:
+            pass
         timerange = request.args.get("time_range")
         result = self.get_tokens_count_for_user_in_timerange_method(username,timerange)
         return jsonify(result)

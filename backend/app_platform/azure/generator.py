@@ -1,9 +1,17 @@
 """A class for interacting with the Azure Chat OpenAI model."""
 from __future__ import annotations
 
+from langchain_community.chat_models.azure_openai import AzureChatOpenAI
+
 from backend.core.generator import AbstractGenrator
 from backend.core.mixin_text_connection import MixinTestConnection
-from langchain_community.chat_models.azure_openai import AzureChatOpenAI
+from tenacity import (
+    retry,
+    stop_after_attempt,
+    wait_random_exponential,
+)
+
+
 
 
 class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
@@ -54,6 +62,7 @@ class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
                          temperature=temperature,
                          max_tokens=max_tokens)
 
+    @retry(wait=wait_random_exponential(min=1, max=60), stop=stop_after_attempt(10))
     def generate_response(self:DzAzureChatOpenAI, input_text:str) -> str:
         """Generate a response for the input text using the Azure Chat OpenAI model.
 
