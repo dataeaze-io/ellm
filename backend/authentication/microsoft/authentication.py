@@ -7,7 +7,6 @@ from typing import Callable, Mapping, Sequence
 
 import jwt
 import requests
-from authlib.integrations.flask_client import OAuth
 from backend.authentication.core.authentication import DZAbstractAuthentication
 from backend.non_functional_block.audit.llm_audit_manager import DZLLMAuditManager
 from backend.non_functional_block.user_management.user_management import (

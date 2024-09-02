@@ -73,7 +73,7 @@ class RbiDataScraper(AbstractDataScraper):
             close_button = driver.find_element(By.CSS_SELECTOR, "selector_for_close_button")
             close_button.click()
             time.sleep(1)
-        except:
+        except Exception:
             pass 
         
         previous_content = None
@@ -91,6 +91,7 @@ class RbiDataScraper(AbstractDataScraper):
                 break
             try:
                 pagination = WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.CLASS_NAME, "pagination")))
+                print(pagination)
             finally:
                 if regulator_doc_type == 'circulars':
                     subject, html_links, dates, pdf_links = self.scrape_circulars_rbi_table(source)
@@ -117,7 +118,7 @@ class RbiDataScraper(AbstractDataScraper):
                               
                 except ElementClickInterceptedException:
                     driver.execute_script("arguments[0].click();", next_button)  # JavaScript click as fallback
-                except:
+                except Exception:
                     break
                 
               

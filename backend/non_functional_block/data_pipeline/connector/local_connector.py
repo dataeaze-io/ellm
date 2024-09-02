@@ -219,7 +219,7 @@ class LocalConnector(AbstractConnector):
         """Create the checkpoint file if it doesn't exist."""
         checkpoint_file_path = self.destination_folder_path + "/" + checkpoint_file
         if not os.path.exists(checkpoint_file_path):
-            with open(checkpoint_file_path, 'w') as f:
+            with open(checkpoint_file_path, 'w'):
                 pass  # Create an empty file
 
     def is_doc_id_processed(self, doc_id, checkpoint_file):
