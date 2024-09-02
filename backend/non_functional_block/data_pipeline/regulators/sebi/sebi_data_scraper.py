@@ -48,6 +48,7 @@ class SebiDataScraper(AbstractDataScraper):
             source = driver.page_source
             try:
                 pagination = WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.CLASS_NAME, "pagination")))
+                print(pagination ,flush=True)
             finally:
                 subject, html_links, dates, pdf_links = self.scrape_table(source)
                 lis = list(zip(subject, html_links, dates, pdf_links))
@@ -59,7 +60,7 @@ class SebiDataScraper(AbstractDataScraper):
 
                 try: 
                     next_button = driver.find_element(by = By.CSS_SELECTOR, value = 'a[title = Next]')
-                except:
+                except Exception:
                     break
                 next_button.click()
                 time.sleep(1)
