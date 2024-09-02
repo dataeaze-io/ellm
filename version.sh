@@ -5,6 +5,6 @@ echo "Complieaze";
 git describe --tags; 
 date; 
 git rev-parse HEAD; 
-uname -a | fold
+uname -a | fold 
 echo "*******************************************************************************"
 echo  ""
