@@ -274,7 +274,7 @@ else {
     return apiResponse.map((item, index) => ({
       id: item.id,
       serialNumber: index + 1,
-      circularNumber: item.meta.circular_number || item.meta.subject || "NA",
+      circularNumber: item.meta.table_circular_number || item.meta.circular_number || item.meta.subject || "NA",
       date: item.meta.date,
       subject: item.meta.subject,
       document_type: item.meta.regulator_document_type,
