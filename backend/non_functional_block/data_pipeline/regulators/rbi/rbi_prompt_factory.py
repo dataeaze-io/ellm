@@ -217,7 +217,7 @@ class RbiPromptFactory(DzPromptFactory):
         
         self.string_match_prompt = PromptTemplate(input_variables=["all_text"],
                                                   template = """
-                                Extract the headers for all the MAIN sections that are present in the body of the provided text.
+                                Extract the headers for all the MAIN sections that are present in the body of the provided text. Do not extract the headers from the index of the document.
                                 For each of the headers get a short chunk of text that is unique from under the headers section, that is not the header itself, that can be used for string matching in the original text. 
                                 Return your response in the prescribed json format.
                                 Wrap the json in ```.
