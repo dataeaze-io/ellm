@@ -2,8 +2,6 @@
 
 from datetime import datetime
 
-import numpy as np
-from backend.core.handler import relationaldb_handler
 from backend.non_functional_block.user_management.user_management_handler import (
     DZUserManagementHandler,
 )

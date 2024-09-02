@@ -1,6 +1,7 @@
 """Module for authentication functionality."""
 
 import functools
+import os
 import secrets
 from typing import Callable, Mapping, Sequence
 
@@ -12,8 +13,12 @@ from backend.non_functional_block.audit.llm_audit_manager import DZLLMAuditManag
 from backend.non_functional_block.user_management.user_management import (
     DZUserManagement,
 )
+from dotenv import load_dotenv
 from dynaconf import Dynaconf
 from flask import Flask, jsonify, redirect, request, session, url_for
+
+# Load environment variables from .env file
+load_dotenv()
 
 
 class DzGoogleAuth(DZAbstractAuthentication):
@@ -134,16 +139,14 @@ class DzGoogleAuth(DZAbstractAuthentication):
             username = user_info.get("email")
             firstname = user_info.get("given_name")
             lastname = user_info.get("family_name")
-            self.session['login_type'] = "Google"
+            self.session["login_type"] = "Google"
             audit.handle_login(username, None, user_info)
             if user_info:
-                user_management.create_user(username, firstname, lastname, self.session['login_type'])
-                audit.record_user_login(self.session['login_type'], username)
+                user_management.create_user(username, firstname, lastname, self.session["login_type"])
+                audit.record_user_login(self.session["login_type"], username)
             return redirect(session.get("incoming_url",
                     self.cfg["AUTHENTICATION"]["AUTHORIZED_REDIRECT_URI"],
                 ))
-            # )
-            # return redirect(self.cfg["AUTHENTICATION"]["AUTHORIZED_REDIRECT_URI"])
         except KeyError as e:
             username = (
                 user_info.get("email", "Unknown")
@@ -186,7 +189,7 @@ class DzGoogleAuth(DZAbstractAuthentication):
                 a = f(*args, **kwargs)
             else:
                 self.session["incoming_url"] = request.url
-                a = redirect(url_for("login"))
+                a = redirect(url_for("/"))
             return a
 
         return decorated_function
@@ -214,48 +217,46 @@ class DzGoogleAuth(DZAbstractAuthentication):
             # Check if 'profile' key exists in session
             if "profile" in self.session:
                 return f(*args, **kwargs)
-            else:
-                # Check for token in Authorization header
-                auth_header = request.headers.get("Authorization")
-                # if not auth_header:
-                #     return jsonify({'error': 'Authorization header is missing'}), 401
-                if not auth_header:
-                    if request.headers.get(
-                        "Accept",
-                    ) and "text/html" in request.headers.get("Accept"):
-                        return redirect(
-                            url_for("index"),
-                        )  # Redirect to index if no profile in session and no token in headers
+            # Check for token in Authorization header
+            auth_header = request.headers.get("Authorization")
+            if not auth_header:
+                return jsonify({"error": "Authorization header is missing"}), 401
+            if not auth_header:
+                if request.headers.get(
+                    "Accept",
+                ) and "text/html" in request.headers.get("Accept"):
+                    return redirect(
+                        url_for("index"),
+                    )
 
-                    return (
-                        jsonify({"error": "Authorization header is missing"}),
-                        401,
-                    )  # Error response for API call
+                return (
+                    jsonify({"error": "Authorization header is missing"}),
+                    401,
+                )  # Error response for API call
 
-                token = (
-                    auth_header.split("Bearer ")[1]
-                    if auth_header.startswith("Bearer ")
-                    else None
+            token = (
+                auth_header.split("Bearer ")[1]
+                if auth_header.startswith("Bearer ")
+                else None
+            )
+
+            if not token:
+                return (
+                    jsonify({"error": "Token is missing in Authorization header"}),
+                    401,
                 )
 
-                if not token:
-                    return (
-                        jsonify({"error": "Token is missing in Authorization header"}),
-                        401,
-                    )
-
-                try:
-                    secret_key = "dummy_key"
-                    # decoded_token = jwt.decode(token, current_app.config['SECRET_KEY'], algorithms=['HS256'])
-                    decoded_token = jwt.decode(token, secret_key, algorithms=["HS256"])
-                    request.decoded_token = (
-                        decoded_token  # Store the decoded token in the request object
-                    )
-                    return f(*args, **kwargs)
-                except jwt.ExpiredSignatureError:
-                    return jsonify({"error": "Token has expired"}), 401
-                except jwt.InvalidTokenError:
-                    return jsonify({"error": "Invalid token"}), 401
+            try:
+                secret_key = os.getenv("JWT_SECRET_KEY")
+                decoded_token = jwt.decode(token, secret_key, algorithms=["HS256"])
+                request.decoded_token = (
+                    decoded_token  # Store the decoded token in the request object
+                )
+                return f(*args, **kwargs)
+            except jwt.ExpiredSignatureError:
+                return jsonify({"error": "Token has expired"}), 401
+            except jwt.InvalidTokenError:
+                return jsonify({"error": "Invalid token"}), 401
 
             # Return 200 OK if the session or token is valid
             return "", 200

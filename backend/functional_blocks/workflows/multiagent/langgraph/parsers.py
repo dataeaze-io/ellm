@@ -1,17 +1,18 @@
 from typing import List
+
 from langchain.output_parsers import PydanticOutputParser
 from pydantic import BaseModel, Field
 
 
 class QueryRoute(BaseModel):
     tool_selected: str = Field(
-        description="This is the tool to be selected for query execution"
+        description="This is the tool to be selected for query execution",
     )
 
 
 class DateRangeCategory(BaseModel):
     date_range_category: str = Field(
-        description="This is the category of the date range"
+        description="This is the category of the date range",
     )
 
 
@@ -21,7 +22,7 @@ class CircularNumber(BaseModel):
 
 class DateRange(BaseModel):
     date_range: List[str] = Field(
-        description="The start and end date of the date range"
+        description="The start and end date of the date range",
     )
 
 class QuestionType(BaseModel):

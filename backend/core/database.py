@@ -2,7 +2,10 @@ from abc import ABC, abstractmethod
 from typing import Dict, NoReturn, Optional
 
 from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text
-
+import psycopg2
+from psycopg2 import sql
+from psycopg2.extensions import ISOLATION_LEVEL_AUTOCOMMIT
+from urllib.parse import urlparse
 
 class DzTextDB(ABC):
     class DocText(SQLModel, table=True):
@@ -18,6 +21,7 @@ class DzTextDB(ABC):
     class DocMeta(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
         meta: Dict = Field(default={}, sa_column=Column("meta", JSON))
+        regulator: str
         __table_args__ = {"extend_existing": True}
 
     class DocData(SQLModel, table=True):
@@ -48,10 +52,11 @@ class CompliDataBase(DzTextDB):
     class DocMeta(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
         meta: Dict = Field(default={}, sa_column=Column("meta", JSON))
+        regulator: str
         __table_args__ = {"extend_existing": True}
 
     class DocData(SQLModel, table=True):
-        id: Optional[int] = Field(default=None, primary_key=True)
+        id: str = Field(default=None, primary_key=True)
         content: bytes  # Store PDF as binary data
         __table_args__ = {"extend_existing": True}
 
@@ -61,7 +66,11 @@ class CompliDataBase(DzTextDB):
     ) -> None:
 
         self.database_link = database_link
-
+        result = urlparse(self.database_link)
+        # Extract the database name
+        self.database_name = result.path.lstrip('/')
+        if not self.check_database(self.database_name):
+            self.create_new_database(new_database_name=self.database_name)
         # Create the engine to perform operations on database
         self.engine = create_engine(self.database_link)
 
@@ -129,6 +138,7 @@ class CompliDataBase(DzTextDB):
         self,
         id: str,
         updates: Dict[str, str],
+        regulator:str
     ) -> None:
         with Session(self.engine) as session:
             statement = text(f"SELECT * FROM docmeta d WHERE d.id = '{id}'")
@@ -147,7 +157,7 @@ class CompliDataBase(DzTextDB):
             meta_data.update(updates)
 
             # Create a modified doc
-            modified_doc = self.DocMeta(id=id, meta=meta_data)
+            modified_doc = self.DocMeta(id=id, meta=meta_data, regulator=regulator)
 
             # Delete the original doc
             session.exec(delete_statement)
@@ -174,3 +184,55 @@ class CompliDataBase(DzTextDB):
         res = self.execute_query(query=query)
         # print(res, "SQL query", flush=True)
         return res[0]
+
+    def check_database(self, database_name):
+
+        # Parse the connection string
+        result = urlparse(self.database_link)
+
+        # Extract the parameters
+        db_params = {
+            "dbname": "postgres",
+            "user": result.username,
+            "password": result.password,
+            "host": result.hostname
+        }
+
+        try:
+            conn = psycopg2.connect(**db_params)
+            conn.set_isolation_level(ISOLATION_LEVEL_AUTOCOMMIT)  # To execute CREATE DATABASE command
+            cur = conn.cursor()
+            cur.execute(f"SELECT 1 FROM pg_database WHERE datname = '{database_name}';")
+            exists = cur.fetchone()
+
+            if exists:
+                print(f"Database '{database_name}' exists.")
+                return True
+            else:
+                print(f"Database '{database_name}' does not exist.")
+                
+                return False
+        except Exception as e:
+            print(f"An error occurred: {e}")
+
+    def create_new_database(self, new_database_name):
+        result = urlparse(self.database_link)
+        # Extract the parameters
+        db_params = {
+            "user": result.username,
+            "password": result.password,
+            "host": result.hostname
+        }
+
+        # Connect to the default 'postgres' database to create a new database
+        conn = psycopg2.connect(dbname="postgres", **db_params)
+        conn.set_isolation_level(ISOLATION_LEVEL_AUTOCOMMIT)
+        cur = conn.cursor()
+
+        create_db_query = sql.SQL("CREATE DATABASE {}").format(sql.Identifier(new_database_name))
+        cur.execute(create_db_query)
+
+        print(f"Database '{new_database_name}' created successfully.")
+
+        cur.close()
+        conn.close()
