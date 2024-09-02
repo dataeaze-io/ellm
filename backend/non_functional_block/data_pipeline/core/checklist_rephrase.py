@@ -2,13 +2,13 @@ import json
 import os
 
 class ChecklistRephraseProcessor:
-    def __init__(self, generator, text_db=None, save_dir=None):
+    def __init__(self, generator, system_prompt = "You are an expert in Regulatory compliance", text_db=None, save_dir=None):
         self.generator = generator
         self.text_db = text_db
         self.save_dir = save_dir
         self.action_item_failures_file = 'action_item_failures.txt'
         self.action_steps_failures_file = 'action_steps_failures.txt'
-        self.system_prompt = "You are an expert in Regulatory compliance"
+        self.system_prompt = system_prompt
 
         
     def load_checklist(self, checklist_json_path):
@@ -32,7 +32,7 @@ class ChecklistRephraseProcessor:
         result_text = output
         return result_text
 
-    def process_checklist(self, checklist_json_path,action_rephrase_prompt, step_rephrase_prompt, meta=None, regulator=None):
+    def process_checklist(self, checklist_json_path, action_rephrase_prompt, step_rephrase_prompt, relevancy_prompt = "", meta=None, regulator=None):
         with open(self.action_item_failures_file, 'a') as item_fail_log, \
              open(self.action_steps_failures_file, 'a') as steps_fail_log:
             if isinstance(checklist_json_path, list):
@@ -51,7 +51,7 @@ class ChecklistRephraseProcessor:
                         item2['steps'] = self.process_action_steps(action_steps, steps_fail_log, step_rephrase_prompt)
 
                         # action_item = item2['action_item']
-                    #     relevancy = self.process_relevancy(action_item)
+                    #     relevancy = self.process_relevancy(action_item, relevancy_prompt)
 
                     #     if relevancy.lower() != 'no':
                     #         new_checklist.append(item2)
@@ -71,8 +71,8 @@ class ChecklistRephraseProcessor:
             
         return new_checklist
     
-    def process_relevancy(self, checklist_point):
-        relavancy = self.format_relevancy_prompt(checklist_point)
+    def process_relevancy(self, checklist_point, relevancy_prompt):
+        relavancy = relevancy_prompt.format(checklist_point = checklist_point)
         final0 = [
                     (
                         "system",
@@ -129,80 +129,6 @@ class ChecklistRephraseProcessor:
             log_file.write(f"Failed action_steps: {action_steps}\n")
             return action_steps
 
-    def format_action_item_prompt(self, checklist_point):
-        return f"""
-        Example 1:
-        From the checklist point generated for a specifc document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee. Wrap the json response in triple backticks (```).
-        Checklist point:
-        Ensure that finance is extended to borrowers who propose to let out the purchased house on a rental basis due to posting outside headquarters or employer-provided accommodation.
-        Rephrased point:
-        ```json
-        {{
-        "action_item":"Review loan records to verify that finance was extended only to borrowers who intended to let out the purchased house on a rental basis due to posting outside headquarters or employer-provided accommodation."
-        }}
-        ```
-
-        Example 2:
-        From the checklist point generated for a specifc document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee. Wrap the json response in triple backticks (```).
-        Checklist point:
-        Ensure that a copy of the sanctioned plan by a competent authority is obtained before sanctioning a home loan for construction on a plot owned by the applicant.
-        Rephrased point:
-        ```json
-        {{
-        "action_item":"Verify that a copy of the sanctioned plan from a competent authority is on file before the home loan for construction on a plot owned by the applicant is sanctioned."
-        }}
-        ```
-
-        From the checklist point generated for a specifc document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee.
-        Wrap the json response in triple backticks (```). 
-        Checklist point:
-        {checklist_point}
-        Rephrased point:
-        """
-
-    def format_action_steps_prompt(self, action_steps):
-        return f"""
-        Example 1:
-        From the action steps generated for a specific document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee.
-        Wrap the json response in triple backticks (```).
-        Action steps:
-        [Ensure that finance is extended to borrowers who propose to let out the purchased house on a rental basis due to posting outside headquarters or employer-provided accommodation.]
-        Rephrased action steps:
-        ```json
-        {{
-            "action_steps":["Review loan records and verify that finance is only extended to borrowers who propose to let out the purchased house on a rental basis due to posting outside headquarters or employer-provided accommodation."]
-        }}
-        ```
-
-        Example 2:
-        From the action steps generated for a specific document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee. Wrap the json response in triple backticks (```).
-        Action steps:
-        ["Ensure that the loan application clearly states the intended use of the property.", "Verify that the property is meant for residential use.", "Ensure no loans are given if the applicant intends to use the residential property for commercial purposes."]
-        Rephrased action steps:
-        ```json
-        {{
-            "action_steps":["Review loan applications to confirm that the intended use of the property is clearly stated.","Verify that the stated intended use of the property aligns with residential purposes.", "Confirm that no loans have been approved for applicants intending to use the residential property for commercial purposes."]
-        }}
-        ```
-
-        From the action steps generated for a specific document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee. Wrap the json response in triple backticks (```).
-        Action steps:
-        {action_steps}
-        Rephrased action steps:
-        """
-    
-    def format_relevancy_prompt(self, checklist_point):
-        return f"""
-        Can you go through the following checklist point and determine whether it is relevant to an auditor who is verifying complaince with regulations. Duties to be performed by Government organizations are not relevant to an auditor.
-
-        Please respond only in the prescribed JSON format. Wrap the JSON response in triple backticks (```).
-        {{
-            "relevant":"yes or no depending on your conlusion"
-            }}
-
-        Checklist point:
-        {checklist_point}
-        """
 
     def save_updated_checklist(self, checklist, doc_id):
         os.makedirs(self.save_dir, exist_ok=True)

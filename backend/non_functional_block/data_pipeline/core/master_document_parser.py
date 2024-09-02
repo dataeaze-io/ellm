@@ -7,57 +7,15 @@ import os
 
 
 class MasterDocumentParser():
-    def __init__(self, generator,connector, text_db=None, save_dir=None) -> None:
+    def __init__(self, generator,connector, string_match_prompt, recreation_prompt, text_db=None, save_dir=None) -> None:
 
         self.all_responses = []
         self.connector = connector
         self.client = generator
         self.text_db = text_db
         self.save_dir = save_dir
-        self.string_match_prompt = """
-        Extract the headers for all the MAIN sections that are present in the body of the provided text.
-        For each of the headers get a short chunk of text that is unique from under the headers section, that is not the header itself, that can be used for string matching in the original text. 
-        Return your response in the prescribed json format.
-        Wrap the json in ```.
-        JsonFormat:
-        {{
-        header : "actual header of the section (include the complete header)"
-        text : "short chunk of text to match the header by."
-        }}
-
-        Text:
-        {all_text}
-        """
-
-        # self.string_match_prompt = """
-        #     Exctract all the section headers from the document. For each of the headers get a very short chunk of text, that is not the header itself, that can be used for string matching in the original text. I intend to extract blocks of texts from the original text using this.
-        #     Return your response in the prescribed json format. Ignore the sections that are the Introduction, preliminary or is part of the annex.
-
-        #     JsonFormat:
-        #     {{
-        #     "actual header (include the complete header)": "short text chunk to match the header by."
-
-        #     }}
-
-        #     Document:
-        #     {all_text}
-
-        #     """
- 
-        self.recreation_prompt = """
-        Find the header that matches the actual header '{header}' in the provided text. 
-        I tried to perform string matching with '{header_string}' under the header in the original text, but it did not work. Try not using the full string or extract another short string to match the header by.
-        It does not have to be a complete sentence. 
-        Wrap the json in ```.
-        JsonFormat:
-        {{
-        header : "{header}"
-        text : "short chunk of text to match the header by."
-        }}
-
-        Text:
-        {text_result}
-        """        
+        self.string_match_prompt = string_match_prompt 
+        self.recreation_prompt = recreation_prompt
 
     def process_pdf_in_chunks(self, file_path, chunk_size=25, remainder_threshold=10):
         all_texts = []
@@ -321,6 +279,5 @@ class MasterDocumentParser():
                 json.dump(all_sections, json_file, indent=4)
 
         return section_dict
-
 
 
