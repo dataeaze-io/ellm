@@ -21,7 +21,7 @@ import { useMediaQuery } from "react-responsive";
 import MobileLandingPage from "./MobileLanding_Page";
 import axios from "axios";
 
-function App() {
+function LandingPage() {
   const [activeCard, setActiveCard] = useState(1);
   const isMobile = useMediaQuery({ maxWidth: 767 });
   const [formData, setFormData] = useState({
@@ -33,24 +33,24 @@ function App() {
     lookingFor: "",
     message: "",
   });
-  
+
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData((prevData) => ({ ...prevData, [name]: value }));
   };
-  
+
   const handleFormSubmit = async (e) => {
     e.preventDefault();
-  
+
     try {
       const response = await axios.post(
         "/submit-form",
         formData,
         { headers: { "Content-Type": "application/json" } }
       );
-      
+
       console.log(response.data);
-  
+
       setFormData({
         name: "",
         contactNumber: "",
@@ -60,7 +60,7 @@ function App() {
         lookingFor: "",
         message: "",
       });
-  
+
       alert("Form submitted successfully!");
     } catch (error) {
       console.error("Error submitting form:", error.message);
@@ -106,7 +106,7 @@ function App() {
   ];
   const videoRef = useRef(null);
   // const [isVideoPlaying, setIsVideoPlaying] = useState(false);
-  
+
   useEffect(() => {
     const handleVideoEnded = () => {
       if (videoRef.current) {
@@ -132,61 +132,61 @@ function App() {
       }
     };
   }, []);
-//   useEffect(() => {
-//     const options = {
-//       root: null,
-//       rootMargin: "0px",
-//       threshold: 0.5, 
-//     };
+  //   useEffect(() => {
+  //     const options = {
+  //       root: null,
+  //       rootMargin: "0px",
+  //       threshold: 0.5, 
+  //     };
 
-//     const observer = new IntersectionObserver((entries) => {
-//       entries.forEach((entry) => {
-//         if (entry.isIntersecting) {
-//           setIsVideoPlaying(true);
-//         } else {
-//           setIsVideoPlaying(false);
-//         }
-//       });
-//     }, options);
+  //     const observer = new IntersectionObserver((entries) => {
+  //       entries.forEach((entry) => {
+  //         if (entry.isIntersecting) {
+  //           setIsVideoPlaying(true);
+  //         } else {
+  //           setIsVideoPlaying(false);
+  //         }
+  //       });
+  //     }, options);
 
-//   //   if (videoRef.current) {
-//   //     observer.observe(videoRef.current);
-//   //   }
+  //   //   if (videoRef.current) {
+  //   //     observer.observe(videoRef.current);
+  //   //   }
 
-//   //   return () => {
-//   //     if (videoRef.current) {
-//   //       observer.unobserve(videoRef.current);
-//   //     }
-//   //   };
-//   // }, [videoRef]);
-//   const handleVideoEnded = () => {
-//     if (videoRef.current) {
-//       videoRef.current.play();
-//     }
-//   };
+  //   //   return () => {
+  //   //     if (videoRef.current) {
+  //   //       observer.unobserve(videoRef.current);
+  //   //     }
+  //   //   };
+  //   // }, [videoRef]);
+  //   const handleVideoEnded = () => {
+  //     if (videoRef.current) {
+  //       videoRef.current.play();
+  //     }
+  //   };
 
-//   if (videoRef.current) {
-//     observer.observe(videoRef.current);
-//     videoRef.current.addEventListener('ended', handleVideoEnded);
-//   }
+  //   if (videoRef.current) {
+  //     observer.observe(videoRef.current);
+  //     videoRef.current.addEventListener('ended', handleVideoEnded);
+  //   }
 
-//   return () => {
-//     if (videoRef.current) {
-//       observer.unobserve(videoRef.current);
-//       videoRef.current.removeEventListener('ended', handleVideoEnded);
-//     }
-//   };
-// }, [videoRef]);
+  //   return () => {
+  //     if (videoRef.current) {
+  //       observer.unobserve(videoRef.current);
+  //       videoRef.current.removeEventListener('ended', handleVideoEnded);
+  //     }
+  //   };
+  // }, [videoRef]);
 
   const handleCardClick = (cardId) => {
     setActiveCard(cardId === activeCard ? null : cardId);
   };
   const handleDemoButtonClick = () => {
-    window.location.href = "/login";
+    window.location.href = "/microsoft/login";
   };
 
   return (
-    <div className="app">
+    <div className="LandingPage">
       {isMobile ? (
         <MobileLandingPage />
       ) : (
@@ -435,92 +435,92 @@ function App() {
             </div>
           </div>
         </div> */}
-        <div className="col-12 backgroundCurve">
-          <div className="nextText">
-            <span>Ready to take the next step?</span>
-            <br />
-            <span>Explore complieaze now.</span>
-            <br />
-          </div>
-          <button
-            className="demo-buttonFeature"
-            onClick={() => handleDemoButtonClick()}
-          >
-            Get Started
-          </button>
-        </div>
-          <div
-          style={{
-            textAlign: "center",
-            fontSize: "40px",
-            fontWeight: "bold",
-            fontFamily: "Zoho Puvi",
-            marginTop: "4%",
-          }}
-        >
-          <span>Not just a documents aggregator</span>
-          <br />
-          <span style={{color:"#4FC2C9"}}>Not just a chatbot</span>
-          <br />
-        </div>
-        <div style={{ textAlign: "center", marginTop: "20px" }}
-        ref={videoRef}>
-        <video 
-        width="850" 
-        height="500" 
-        autoPlay
-        loop
-        muted>
-    <source
-      src={process.env.PUBLIC_URL + "/Demo (1).mp4"}
-      type="video/mp4"
-    />
-    Your browser does not support the video tag.
-  </video>
-</div>
-<div
-          style={{
-            textAlign: "center",
-            fontSize: "40px",
-            fontWeight: "600",
-            fontFamily: "Zoho Puvi",
-            marginTop: "6%",
-          }}
-        >
-          <span className="complexColor" style={{ display: "block" }}>
-          Brings back the human element in the dry and 
-          </span>
-          <span className="complexColor" style={{ display: "block",color:"black"}}>
-          mechanical process of regulatory compliance
-          </span>
-        </div>
-<div className="flip-cards-container">
+            <div className="col-12 backgroundCurve">
+              <div className="nextText">
+                <span>Ready to take the next step?</span>
+                <br />
+                <span>Explore complieaze now.</span>
+                <br />
+              </div>
+              <button
+                className="demo-buttonFeature"
+                onClick={() => handleDemoButtonClick()}
+              >
+                Get Started
+              </button>
+            </div>
+            <div
+              style={{
+                textAlign: "center",
+                fontSize: "40px",
+                fontWeight: "bold",
+                fontFamily: "Zoho Puvi",
+                marginTop: "4%",
+              }}
+            >
+              <span>Not just a documents aggregator</span>
+              <br />
+              <span style={{ color: "#4FC2C9" }}>Not just a chatbot</span>
+              <br />
+            </div>
+            <div style={{ textAlign: "center", marginTop: "20px" }}
+              ref={videoRef}>
+              <video
+                width="850"
+                height="500"
+                autoPlay
+                loop
+                muted>
+                <source
+                  src={process.env.PUBLIC_URL + "/Demo (1).mp4"}
+                  type="video/mp4"
+                />
+                Your browser does not support the video tag.
+              </video>
+            </div>
+            <div
+              style={{
+                textAlign: "center",
+                fontSize: "40px",
+                fontWeight: "600",
+                fontFamily: "Zoho Puvi",
+                marginTop: "6%",
+              }}
+            >
+              <span className="complexColor" style={{ display: "block" }}>
+                Brings back the human element in the dry and
+              </span>
+              <span className="complexColor" style={{ display: "block", color: "black" }}>
+                mechanical process of regulatory compliance
+              </span>
+            </div>
+            <div className="flip-cards-container">
 
-  <div className="flip-card">
-    <div className="flip-card-inner">
-      <div className="flip-card-front">
-        <img src={ecosystem}alt="Image 1" />
-        <h3>Integrates with your AWS Ecosystem</h3>
-      </div>
-      <div className="flip-card-back">
-        <p>Easy and effortless Integration to your AWS workflow.
-</p>
-      </div>
-    </div>
-  </div>
+              <div className="flip-card">
+                <div className="flip-card-inner">
+                  <div className="flip-card-front">
+                    <img src={ecosystem} alt="Image 1" />
+                    <h3>Integrates with your AWS Ecosystem</h3>
+                  </div>
+                  <div className="flip-card-back">
+                    <p>Easy and effortless Integration to your AWS workflow.
+                    </p>
+                  </div>
+                </div>
+              </div>
 
-  
-  <div className="flip-card">
-    <div className="flip-card-inner">
-      <div className="flip-card-front">
-        <img src={custom} alt="Image 2" />
-        <h3>Customizability</h3>
-      </div>
-      <div className="flip-card-back">
-        <p>Your Workflows, Business Domains & Use case specific customizable</p>
-      </div>
-    </div>
-  </div>
+
+              <div className="flip-card">
+                <div className="flip-card-inner">
+                  <div className="flip-card-front">
+                    <img src={custom} alt="Image 2" />
+                    <h3>Customizability</h3>
+                  </div>
+                  <div className="flip-card-back">
+                    <p>Your Workflows, Business Domains & Use case specific customizable</p>
+                  </div>
+                </div>
+              </div>
 
 
               <div className="flip-card">
@@ -618,9 +618,8 @@ function App() {
               {cardData.map((card) => (
                 <div
                   key={card.id}
-                  className={`feature-card ${
-                    card.id === activeCard ? "active" : ""
-                  }`}
+                  className={`feature-card ${card.id === activeCard ? "active" : ""
+                    }`}
                   onClick={() => handleCardClick(card.id)}
                 >
                   <div className="card-content ">
@@ -634,9 +633,8 @@ function App() {
               {cardData.map((card) => (
                 <div
                   key={card.id}
-                  className={`feature-card-image ${
-                    card.id === activeCard ? "active" : ""
-                  }`}
+                  className={`feature-card-image ${card.id === activeCard ? "active" : ""
+                    }`}
                 >
                   {card.id === activeCard && (
                     <img src={card.image} alt={card.title} loading="lazy" />
@@ -703,7 +701,7 @@ function App() {
                   <span>platform, with LLMs</span>
                   <br />
                   <span>from AWS Bedrock </span>
-                  <br/>
+                  <br />
                   <span>like Claude</span>
                   {/* <br />
                   <br />
@@ -730,7 +728,7 @@ function App() {
                   <span> with "RegLLM", an open LLM </span>
                   <br />
                   <span>adapted and fine tuned </span>
-                  <br/>
+                  <br />
                   <span>for regulatory compliance</span>
                   <div className="hrLine-below"></div>
                   {/* <span>0.96 USD per 1K tokens</span>
@@ -754,9 +752,9 @@ function App() {
                   <span>enterprise private data and</span>
                   <br />
                   <span> fine tuned as per your specific</span>
-                  <br/>
+                  <br />
                   <span> Customisation to use cases </span>
-                  <br/>
+                  <br />
                   <span>business use cases.</span>
                   <div className="hrLine-below"></div>
                   {/* <span>Contact sales</span> */}
@@ -795,7 +793,7 @@ function App() {
             </div>
 
             <div className="contact-form">
-            <form
+              <form
                 onSubmit={handleFormSubmit}
                 style={{ backgroundColor: "#f7faff" }}
               >
@@ -818,7 +816,7 @@ function App() {
                     placeholder="Contact Number*"
                     name="contactNumber"
                     value={formData.contactNumber}
-                    onChange={handleInputChange} 
+                    onChange={handleInputChange}
                   />
                 </div>
                 <div className="form-input">
@@ -896,4 +894,4 @@ function App() {
   );
 }
 
-export default App;
+export default LandingPage;

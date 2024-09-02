@@ -1,9 +1,10 @@
 """A class for interacting with the Google Generative AI chat model."""
 from __future__ import annotations
 
+from langchain_google_genai import ChatGoogleGenerativeAI
+
 from backend.core.generator import AbstractGenrator
 from backend.core.mixin_text_connection import MixinTestConnection
-from langchain_google_genai import ChatGoogleGenerativeAI
 
 
 class DzChatGoogleGenerativeAI(AbstractGenrator,MixinTestConnection,\

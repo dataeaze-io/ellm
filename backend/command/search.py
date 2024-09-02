@@ -162,6 +162,7 @@ class Search(DZCommand):
 
         """
         pdf_folder_path = cfg["DATA"]["RBI_PDFS_PATH"]
+        domain = cfg["DOMAIN"]
         try:
             chunk_ids = [i[0].metadata["id"] for i in docs]
             page_ids = [text_db.get_parent(id=i)["parent_id"] for i in chunk_ids]
@@ -206,7 +207,7 @@ class Search(DZCommand):
             # Increment page_nums by 1 to show
             page_nums = [str(int(i) + 1) for i in page_nums]
             show_path = [
-                f"https://complieaze.ai:8000/tmp/{i}#page={j}"
+                f"{domain}:8000/tmp/{i}#page={j}"
                 for i, j in zip(file_names, page_nums)
             ]
             context = ""

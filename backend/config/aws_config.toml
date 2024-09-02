@@ -2,67 +2,80 @@ COMPLIEAZE_FRONTEND_STATIC_FOLDER = "../frontend/build"
 
 PLATFORM = 'AWS'
 
-REGULATOR = 'RBI'
 GRAPH_DB = "NEO4J"
+REGULATOR = 'RBI'
 
 [AUTHENTICATION]
+AUTHENTICATION_TYPE = "google"
 AUTHORIZED_REDIRECT_URI = "https://complieaze.ai/chat"
 LOGIN_URI = "https://complieaze.ai:5000/login"
 LOGOUT_URI = "https://complieaze.ai:5000/logout"
 
 [AUTHENTICATION.GOOGLE]
-AUTHENTICATION_TYPE = "google"
-AUTHENTICATION_CLASS_NAME = "DzGoogleAuth"
-GOOGLE_CLIENT_ID = "257598232195-n003u8u8dks7e3qb7oimga3q7ud0vura.apps.googleusercontent.com"
-REDIRECT_URI = "https://complieaze.ai/authorize"
 ACCESS_TOKEN_URL = "https://accounts.google.com/o/oauth2/token"
+AUTHENTICATION_TYPE = "google"
+AUTHORIZED_REDIRECT_URI = "https://complieaze.ai/chat"
+GOOGLE_CLIENT_ID = "257598232195-n003u8u8dks7e3qb7oimga3q7ud0vura.apps.googleusercontent.com"
+REDIRECT_URI = "https://complieaze.ai/google/authorize"
 
 [AUTHENTICATION.MICROSOFT]
-MICROSOFT_CUNSUMER_KEY = "a3152aef-1a5c-468b-8173-4eaed394dcc3"
-MICROSOFT_CUNSUMER_SECRET = "IFf8Q~He_C5DlLWK_Jw~kynHRpO-jCjb~9Wowb6T"
+ACCESS_TOKEN_URL = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token"
+AUTHENTICATION_TYPE = "microsoft"
+AUTHORIZE_URL = "https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize"
+MICROSOFT_CONSUMER_KEY = "c08fa187-c298-4e0a-b013-9f5d4eddc224"
+MICROSOFT_CONSUMER_SECRET = "SU88Q~pEMN_vax_II-Qa05hDCQWGRgmJJ90lLb.n"
+REDIRECT_URI = "https://complieaze.ai/microsoft/authorize"
 
 [DATA]
-CIRCULARS_PATH = "../../bankereaze_data/circulars/sebi_rbi_circulars/Circular_Files"
 CIRCULARS_FILENAME_CSV_PATH = "../../bankereaze_data/circulars/circular_filename_csv/circular_filenames_rbi_sebi_v3.csv"
+CIRCULARS_PATH = "../../bankereaze_data/circulars/sebi_rbi_circulars/Circular_Files"
+DATASET_PATH = "../../bankereaze_data/rbi_sebi_text_embedding_complete_dataset_complete"
 DB_FAISS_PATH = "../../bankereaze_data/faiss_index_12000"
 DOC_LINKS = "../../bankereaze_data/doc_links.json"
-SEBI_GRAPH_METADATA_CSV_PATH = "../../bankereaze_data/metadata/sebi_metadata/sebi_metadata_v2.csv"
-RBI_GRAPH_METADATA_CSV_PATH = "../../bankereaze_data/metadata/rbi_metadata/rbi_metadata_v6.csv"
-SEBI_ALL_PDFS = "../../bankereaze_data/sebi_circulars/pdf"
-PDF_PATH = "../../bankereaze_data/pdf"
-TMP_SAVE_PATH = "../../bankereaze_data/tmp"
-RBI_PDFS_PATH = "../../bankereaze_data/rbi_pdfs"
 GRAPH_PDF_PATH = "../../bankereaze_data/rbi_pdf_knowledge_graph"
+PDFS_PATH = "../../bankereaze_data/rbi_pdfs"
+PDF_PATH = "../../bankereaze_data/pdf"
+RBI_GRAPH_METADATA_CSV_PATH = "../../bankereaze_data/metadata/rbi_metadata/rbi_metadata_v6.csv"
+RBI_PDFS_PATH = "../../bankereaze_data/rbi_pdfs"
+SEBI_ALL_PDFS = "../../bankereaze_data/sebi_circulars/pdf"
+TMP_SAVE_PATH = "../../bankereaze_data/tmp"
+#RBI_SEBI_DATASET_PATH = "../../bankereaze_data/rbi_text_embedding_complete_dataset"
+#RBI_DATASET_PATH = "../../bankereaze_data/rbi_text_embedding_complete_dataset"
+#SEBI_DATASET_PATH = "../../bankereaze_data/sebi_text_embedding_complete_dataset"
 
 [AGENT]
 ENABLED = "True"
+WORKFLOW = "singleagent"
+# WORKFLOW = "multiagent"
+WORKFLOW_IMPLEMENTATION = "react"
+# WORKFLOW_IMPLEMENTATION = "langgraph"
 
 [URL]
-DOCUMENTS_URL ="http://localhost:80/test"
+DOCUMENTS_URL = "http://localhost:80/test"
 
 [RDBMS.USER]
-RDBMS_NAME = 'postgresql'
-USERNAME = 'postgres'
+DATABASE_NAME = "bankereaze"
 HOST = '35.192.113.126'
 PORT = '5432'
-DATABASE_NAME = "bankereaze"
+RDBMS_NAME = 'postgresql'
+USERNAME = 'postgres'
 
 [RDBMS.TEXTDB]
 CLASS_NAME = "CompliDataBase"
+DATABASE_NAME = "combined_textdb"
+HOST = 'localhost'
+ISG_DATABASE_NAME = "rbi_text_db_complete_latest"
+PORT = '5432'
 RDBMS_NAME = 'postgresql'
 USERNAME = 'postgres'
-HOST = 'localhost'
-PORT = '5432'
-DATABASE_NAME = "rbi_text_db_complete"
-ISG_DATABASE_NAME = "payments_db"
 
 [GENERATOR]
 MODEL_API = "BedrockChat"
 # MODEL_ID = 'anthropic.claude-v2'
-MODEL_ID = 'anthropic.claude-3-sonnet-20240229-v1:0'
-REGION_NAME = 'us-west-2'
-TEMPERATURE = 0.01
 MAX_TOKENS = 4056
+MODEL_ID = 'anthropic.claude-3-5-sonnet-20240620-v1:0'
+REGION_NAME = 'us-east-1'
+TEMPERATURE = 0.01
 
 [EMBEDDING]
 MODEL_API = "BedrockEmbeddings"
@@ -70,36 +83,64 @@ MODEL_ID = 'amazon.titan-embed-text-v1'
 REGION_NAME = 'us-west-2'
 
 [VECTOR]
-VECTOR_STORE_API = "OpenSearchVectorSearch"
 REGION_NAME = 'us-west-2'
 RETRIEVE_NO_CHUNKS = 4
+#INDEX_NAME = 'payment_index'
+VECTOR_STORE_API = "OpenSearchVectorSearch"
 # INDEX_NAME = 'payment_index'
-INDEX_NAME = 'rbi_index'
-SERVERLESS = "False"
-OPENSEARCH_URL = 'https://search-dzcomplieaze3-wzjsi7knie6755xe56rqz2jsvy.aos.us-west-2.on.aws'
 BULK_SIZE = 2000
 ENGINE = 'faiss'
+INDEX_NAME = 'rbi_index'
+LOCALHOST = "True"
+OPENSEARCH_URL = "https://admin:Complieaze@123@localhost:9200"
+# OPENSEARCH_URL = 'https://search-dzcomplieaze4-zegq6lawxez4rb6v3wzb6akvra.aos.us-west-2.on.aws'
+SERVERLESS = "False"
 
 [NEPTUNE_GRAPH]
 GRAPH_DATABASE_API = "NeptuneDB"
-USERNAME = "username"
-SEBI_URL = "db-neptune-2-instance-1.ckhe5g8r9kbo.ap-south-1.neptune.amazonaws.com"
-RBI_URL = "db-neptune-5-rbi.cluster-ckhe5g8r9kbo.ap-south-1.neptune.amazonaws.com"
 PORT = ":8182"
+RBI_URL = "db-neptune-5-rbi.cluster-ckhe5g8r9kbo.ap-south-1.neptune.amazonaws.com"
+SEBI_URL = "db-neptune-2-instance-1.ckhe5g8r9kbo.ap-south-1.neptune.amazonaws.com"
+USERNAME = "username"
 
 [NEO4J_GRAPH]
 GRAPH_DATABASE_API = "NeptuneDB"
-USERNAME = "neo4j"
-SEBI_URL = "db-neptune-2-instance-1.ckhe5g8r9kbo.ap-south-1.neptune.amazonaws.com"
-RBI_URL = "caf75088.databases.neo4j.io"
 PORT = ""
+RBI_URL = "4ff77f61.databases.neo4j.io"
+SEBI_URL = "db-neptune-2-instance-1.ckhe5g8r9kbo.ap-south-1.neptune.amazonaws.com"
+USERNAME = "neo4j"
+
+[CONTACTUS]
+EMAIL_SEND = "krishna.sharma@dataeaze.io"
+EMAIL_SMTP_PORT = "587"
+EMAIL_SMTP_SERVER = "smtp.gmail.com"
+
+EMAIL_USER = "contactus@dataeaze.io"
 
 [TEMPLATES]
 CHAT_TEMPLATE = """Consider the context and chat history provided below to answer the question at the end.\n\nContext: {context}\n\nChat History: {chat_history}\n\nQuestion: {question}\nAnswer:"""
 
 CHECKLIST_TEMPLATE = """Please create a checklist based on the text below. Keep only the points that are in the checklist. The checklist should be a HTML form.\n\ntext: {text}\n\nChecklist:\n"""
 
-RAG_TEMPLATE = """Use the following pieces of context to answer the question at the end. Please use only the context to answer the question. Don't try to make up an answer. Please output the answer in HTML.\n\nContext: {context}\n\nQuestion: {question}\n\nYour Answer:\n"""
+RAG_TEMPLATE = """Use the following pieces of contexts to answer the question at the end. Please use only the context to answer the question. Each context has a Date associated with it, if multiple contexts have relevant information consider the latest information with respect to the date. At the end of your response add a 'Most relevant context' section with the titles and page numbers of all the contexts that contain relevant information. Don't try to make up an answer.
+
+Context: 
+{context}
+
+Question: 
+{question}
+
+Your Answer:
+"""
+
+RAG_TEMPLATE_LLAMA3 = """<|begin_of_text|><|start_header_id|>system<|end_header_id|>
+You are an expert at answering user query based on the context provided. Use only the context to answer the question. Don't try to make up an answer. Please output the answer in HTML.\n
+<|eot_id|><|start_header_id|>user<|end_header_id|>
+Context: 
+{context} \n
+Question:
+{question} \n
+<|eot_id|><|start_header_id|>assistant<|end_header_id|>"""
 
 HELP_MESSAGE = """<hr>
 <p>You can interact with me using commands as well as using natural language. Below is a brief overview with some interesting examples of how you can do the same</p>

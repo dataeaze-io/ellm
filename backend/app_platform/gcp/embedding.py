@@ -1,9 +1,10 @@
 """A class for obtaining embeddings using Google Generative AI."""
 from __future__ import annotations
 
+from langchain_google_genai import GoogleGenerativeAIEmbeddings
+
 from backend.core.embedding import AbstractEmbeddings
 from backend.core.mixin_text_connection import MixinTestConnection
-from langchain_google_genai import GoogleGenerativeAIEmbeddings
 
 
 class DzGoogleGenerativeAIEmbeddings(AbstractEmbeddings,MixinTestConnection,\
