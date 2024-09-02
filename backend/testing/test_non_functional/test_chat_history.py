@@ -14,7 +14,7 @@ import_name = __name__
 static_folder = "frontend/build"
 static_url_path = "/"
 
-session = {"profile":{"email":"bhushan.akolkar@dataeaze.io"}, "chatname": "What are the safeguards that", "chatid": 197}
+session = {"profile":{"email":""}, "chatname": "What are the safeguards that", "chatid": 197}
 
 app = Flask(import_name,
             static_folder=static_folder,
@@ -53,7 +53,7 @@ def test_save_chat():
         assert res[0]["message"] == "Chat saved successfully"
 
 def test_delete_chat():
-    username = "bhushan.akolkar@dataeaze.io"
+    username = ""
     chat_id = chat_manager.chat_handler.db_manager.execute_query("SELECT chat_id FROM chat_master WHERE username = 'bhushan.akolkar@dataeaze.io' ORDER BY chat_id DESC limit 1;")[0][0]
     chat_name = chat_manager.chat_handler.db_manager.execute_query("SELECT chatname FROM chat_master WHERE username = 'bhushan.akolkar@dataeaze.io' ORDER BY chat_id DESC limit 1;")[0][0]
     with app.app_context():

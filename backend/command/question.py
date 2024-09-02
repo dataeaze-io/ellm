@@ -1,13 +1,10 @@
 import contextlib
-import os
 import time
 
 import fitz
 from flask import jsonify, request
 
 from backend.core.command import DZCommand
-
-# from backend.functional_blocks.workflows.multiagent.langgraph.helper import question_type
 
 class Question(DZCommand):
     """Represents a question command class.
@@ -47,19 +44,15 @@ class Question(DZCommand):
             kwargs["user_input"] = request.json["user_input"]
         try:
             print(kwargs["user_input"], flush=True)
-            # question = kwargs["user_input"]
             if kwargs["user_input"][0] == "/":
                 question = "".join(kwargs["user_input"][1:])
             else:
                 question = "".join(kwargs["user_input"])
 
-            # out = question_type.invoke({"user_query": question})
-            # print("*" * 50, flush=True)
-            # print("SELECTION", out, flush=True )
-            # tool_selected = out.question_type
             session = kwargs["session"]
             self.text_db = kwargs["text_db"]
             session = kwargs["session"]
+            
 
             if session is None:
                 regulator_list = ["rbi"]
@@ -75,12 +68,10 @@ class Question(DZCommand):
                         regulator_list = ["rbi"]
                         regulators = "', '".join(regulator_list)
                     else:
-                        # regulator = regulator_list[0].upper()
                         if len(regulator_list) > 1:
                             regulator_list = [ i.lower() for i in regulator_list]
                             regulators = "', '".join(regulator_list)
                         else:
-                            # regulator_list = ['rbi']
                             regulator_list = [ i.lower() for i in regulator_list]
                             regulators = "', '".join(regulator_list)
             print("regulator_in_question_mode",regulators,flush=True)
@@ -88,7 +79,6 @@ class Question(DZCommand):
             cfg = kwargs["cfg"]
             meter = kwargs["meter"]
             self.text_db = kwargs["text_db"]
-            # if kwargs["user_input"][0] == "search" and not question:
             if kwargs["user_input"].lower() == "/question":
                 if "chunks" in session:
                     del session["chunks"]
@@ -126,7 +116,6 @@ class Question(DZCommand):
             session["history"] = [(question, response)]
 
             citation = self.get_citation(docs, cfg=cfg, text_db=self.text_db)
-            # print(session["history"], flush=True)
             return self.response_jsonify(
                 [
                     response,
@@ -209,7 +198,7 @@ class Question(DZCommand):
             tuple: A tuple containing context, distance, PDF URL, page numbers, and document names.
 
         """
-        pdf_folder_path = cfg["DATA"]["PDFS_PATH"]
+        domain = cfg["DOMAIN"]
         try:
             chunk_ids_with_hyphens = [i for i in docs if i.count("-") > 1]
             chunk_ids_without_hyphens = [i for i in docs if i.count("-") < 1]
@@ -225,10 +214,6 @@ class Question(DZCommand):
             if chunk_ids_with_hyphens:
                 page_ids_with_hyphens = [self.text_db.get_parent(id=i)["parent_id"] for i in chunk_ids_with_hyphens]
                 doc_ids_with_hyphens = [self.text_db.get_parent(i)["parent_id"] for i in page_ids_with_hyphens]
-                pdf_paths_with_hyphens = [
-                    os.path.join(pdf_folder_path, str(i) + ".pdf") for i in doc_ids_with_hyphens
-                ]
-                # chunk_meta_with_hyphens = [text_db.get_metadata(i) for i in chunk_ids_with_hyphens]
                 page_meta_with_hyphens = [self.text_db.get_metadata(i) for i in page_ids_with_hyphens]
 
                 try:
@@ -238,37 +223,6 @@ class Question(DZCommand):
 
                 page_nums_with_hyphens = [i["meta"].get("page", "") for i in page_meta_with_hyphens]
 
-                # save_paths_with_hyphens = [
-                #     os.path.join("/tmp", str(uuid.uuid4()) + ".pdf") for i in doc_ids_with_hyphens
-                # ]
-                # print('*'*50,flush=True)
-                # print("8", flush=True)
-
-                # try:
-                #     text_instances_with_hyphens = [
-                #         eval(str(i["meta"].get("chunk_cors", "[]"))) for i in chunk_meta_with_hyphens
-                #     ]
-                #     start2 = time.time()
-                #     for ind in range(len(pdf_paths_with_hyphens)):
-                #         ind_start = time.time()
-                #         self.highlight_chunk(
-                #             pdf_path=pdf_paths_with_hyphens[ind],
-                #             save_path=save_paths_with_hyphens[ind],
-                #             page_number=page_nums_with_hyphens[ind],
-                #             text_instances=text_instances_with_hyphens[ind],
-                #         )
-                #         ind_stop = time.time()
-                #         print("Time taken for one chunk highlight: ", ind_stop - ind_start, flush=True)
-                #     end_inside = time.time()
-                #     print("Time taken to highlight chunk: ", end_inside - start2, flush=True)
-
-                # except Exception:
-                #     start3 = time.time()
-                #     for ind in range(len(pdf_paths_with_hyphens)):
-                #         doc = fitz.open(pdf_paths_with_hyphens[ind])
-                #         doc.save(save_paths_with_hyphens[ind], garbage=4, deflate=True, clean=True)
-                #     ende_ = time.time()
-                #     print("Time taken to highlight chunk 2: ", ende_ - start3, flush=True)
                 try:
                     doc_names_with_hyphens = [i["meta"].get("subject", "") for i in doc_meta_with_hyphens]
                 except Exception:
@@ -279,14 +233,12 @@ class Question(DZCommand):
                 except Exception:
                     date_with_hyphens = []
 
-                file_names_with_hyphens = [os.path.basename(i) for i in pdf_paths_with_hyphens]
 
                 # Increment page_nums by 1 to show
                 page_nums_with_hyphens = [str(int(i) + 1) for i in page_nums_with_hyphens]
                 show_path_with_hyphens = [
-                    # f"http://localhost:5000/pdf/{i.split('.')[0]}#page={j}"
-                    f"https://complieaze.ai/pdf/{i.split('.')[0]}#page={j}"
-                    for i, j in zip(file_names_with_hyphens, page_nums_with_hyphens)
+                    f"{domain}/pdf/{i.split('.')[0]}#page={j}"
+                    for i, j in zip(doc_ids_with_hyphens, page_nums_with_hyphens)
                 ]
 
                 # Combine results from this section
@@ -298,23 +250,16 @@ class Question(DZCommand):
 
             # Process chunk IDs without more than one hyphen
             if chunk_ids_without_hyphens:
-                # Define your different processing logic here
-                # For example, just return basic metadata or perform a simpler operation
-                pdf_paths_without_hyphens = [
-                    os.path.join(pdf_folder_path, str(i) + ".pdf") for i in chunk_ids_without_hyphens
-                ]
-                # chunk_meta_without_hyphens = [text_db.get_metadata(i) for i in chunk_ids_without_hyphens]
 
                 try:
                     doc_meta_without_hyphens = [self.text_db.get_metadata(i) for i in chunk_ids_without_hyphens]
                 except Exception:
                     doc_meta_without_hyphens = []
 
-                file_names_without_hyphens = [os.path.basename(i) for i in pdf_paths_without_hyphens]
+                # file_names_without_hyphens = [os.path.basename(i) for i in pdf_paths_without_hyphens]
 
                 # Use empty lists for unused variables
-                show_path_without_hyphens = [f"https://complieaze.ai/pdf/{i.split('.')[0]}" for i in file_names_without_hyphens]
-                # show_path_without_hyphens = [f"http://localhost:5000/pdf/{i.split('.')[0]}" for i in file_names_without_hyphens]
+                show_path_without_hyphens = [f"{domain}/pdf/{i.split('.')[0]}" for i in chunk_ids_without_hyphens]
                 date_without_hyphens = [i["meta"].get("date", "") for i in doc_meta_without_hyphens]
                 page_nums_without_hyphens = [""] * len(chunk_ids_without_hyphens)
                 doc_names_without_hyphens = [i["meta"].get("subject", "") for i in doc_meta_without_hyphens]
@@ -329,9 +274,6 @@ class Question(DZCommand):
 
             if chunk_ids_with_one_hyphen:
                 doc_ids_with_one_hyphen = [self.text_db.get_parent(i)["parent_id"] for i in chunk_ids_with_one_hyphen]
-                pdf_paths_with_one_hyphen = [
-                    os.path.join(pdf_folder_path, str(i) + ".pdf") for i in doc_ids_with_one_hyphen
-                ]
                 chunk_meta_with_one_hyphen = [self.text_db.get_metadata(i) for i in chunk_ids_with_one_hyphen]
 
                 try:
@@ -339,13 +281,6 @@ class Question(DZCommand):
                 except Exception:
                     doc_meta_with_one_hyphen = []
                 page_nums_with_one_hyphen = [i["meta"].get("page", "") for i in chunk_meta_with_one_hyphen]
-                # save_paths_with_one_hyphen = [
-                #     os.path.join("/tmp", str(uuid.uuid4()) + ".pdf") for i in doc_ids_with_one_hyphen
-                # ]
-
-                # for ind in range(len(pdf_paths_with_one_hyphen)):
-                #     doc = fitz.open(pdf_paths_with_one_hyphen[ind])
-                #     doc.save(save_paths_with_one_hyphen[ind], garbage=4, deflate=True, clean=True)
 
                 try:
                     doc_names_with_one_hyphen = [i["meta"].get("subject", "") for i in doc_meta_with_one_hyphen]
@@ -357,13 +292,11 @@ class Question(DZCommand):
                 except Exception:
                     date_with_one_hyphen = []
 
-                file_names_with_one_hyphen = [os.path.basename(i) for i in pdf_paths_with_one_hyphen]
 
                 page_nums_with_one_hyphen = [str(int(i) + 1) for i in page_nums_with_one_hyphen]
                 show_path_with_one_hyphen = [
-                    f"https://complieaze.ai/pdf/{i.split('.')[0]}#page={j}"
-                    # f"http://localhost:5000/pdf/{i.split('.')[0]}#page={j}"
-                    for i, j in zip(file_names_with_one_hyphen, page_nums_with_one_hyphen)
+                    f"{domain}/pdf/{i.split('.')[0]}#page={j}"
+                    for i, j in zip(doc_ids_with_one_hyphen, page_nums_with_one_hyphen)
                 ]
 
                 # Combine results from this section

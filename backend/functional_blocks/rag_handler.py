@@ -1,10 +1,13 @@
 """Module for RAG Handle."""
-from typing import Mapping
-from backend.functional_blocks.advanced_retrieval import DZAdvancedRetrieval
-from langchain.retrievers.document_compressors import LLMChainFilter
-from dynaconf import Dynaconf
 import time
 from datetime import datetime
+from typing import Mapping
+
+from dynaconf import Dynaconf
+from langchain.retrievers.document_compressors import LLMChainFilter
+
+from backend.functional_blocks.advanced_retrieval import DZAdvancedRetrieval
+
 
 class DZRAGHandler:
     """Handles RAG (Retrieve and Generate) operations.
@@ -73,16 +76,16 @@ class DZRAGHandler:
             docs = (self.vector_db.query_similarity_search_with_score
                     (query=question, k=retrieve_no_chunks))
             ret_response = [dict(i[0]) for i in docs]
-            chunk_ids = [i['metadata']['id'] for i in ret_response]
+            chunk_ids = [i["metadata"]["id"] for i in ret_response]
             # texts = [i["page_content"] for i in ret_response]
             if tool_selected == "broad":
                 ret_response = self.adv_texts.get_parent_documents(ret_response)
-                chunk_ids = [i['metadata']['id'] for i in ret_response]
+                chunk_ids = [i["metadata"]["id"] for i in ret_response]
             texts = self.adv_texts.get_page_context(ret_response)
-            filtered_texts = [doc for doc in texts if 'num_tokens' in doc.metadata and doc.metadata['num_tokens'] is not None]
-            sorted_texts = sorted(filtered_texts, key=lambda doc: doc.metadata['num_tokens'])
+            filtered_texts = [doc for doc in texts if "num_tokens" in doc.metadata and doc.metadata["num_tokens"] is not None]
+            sorted_texts = sorted(filtered_texts, key=lambda doc: doc.metadata["num_tokens"])
 
-            total_tokens = sum([i.metadata['num_tokens'] for i in sorted_texts])
+            total_tokens = sum([i.metadata["num_tokens"] for i in sorted_texts])
             print("Total tokens:", total_tokens, flush=True)
             if total_tokens > 15000:
 
@@ -97,17 +100,17 @@ class DZRAGHandler:
             else:
                 final_context = texts
             try:
-                final_context.sort(key=lambda doc: self.parse_date(doc.metadata['date']))
+                final_context.sort(key=lambda doc: self.parse_date(doc.metadata["date"]))
             except Exception:
                 pass
-        
+
             context_list = [i.page_content for i in final_context]
             context = "\n".join(context_list)
             print("CHUNK IDS", chunk_ids, flush=True)
             user_input = (str(self.cfg["TEMPLATES"]["RAG_TEMPLATE"]).format
                           (context=context, question=question))
-            if self.cfg['GENERATOR']['MODEL_ID'].startswith("meta.llama3"):
-                user_input = (str(self.cfg["TEMPLATES"]["RAG_TEMPLATE_LLAMA3"]).format(context=context, question=question)) 
+            if self.cfg["GENERATOR"]["MODEL_ID"].startswith("meta.llama3"):
+                user_input = (str(self.cfg["TEMPLATES"]["RAG_TEMPLATE_LLAMA3"]).format(context=context, question=question))
                 print(user_input, flush = True)
             start = time.time()
             response = self.generator.generate_response(user_input)

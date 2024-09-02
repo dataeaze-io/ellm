@@ -2,6 +2,7 @@
 import ast
 from datetime import datetime
 from typing import Mapping, Optional, Sequence
+import re
 
 import pandas as pd
 from backend.core.command import DZCommand
@@ -25,7 +26,18 @@ class Action(DZCommand):
         response_jsonify: Formats the response data into a JSON format.
 
     """
+    base_query = "SELECT d.meta FROM docmeta d WHERE d.meta->>'{field}' = '{value}';"
 
+    def sanitize_input(self, value: str) -> str:
+        """Sanitize user input to prevent SQL injection."""
+        # Escape single quotes and other potentially dangerous characters
+        return re.sub(r"(['\"\\])", r"\\\1", value)
+
+    def build_query(self, field: str, value: str) -> str:
+        """Build SQL query with sanitized input."""
+        sanitized_value = self.sanitize_input(value)
+        return self.base_query.format(field=field, value=sanitized_value)
+    
     def convert_date_format(self, date_str):
     # Parse the date string into a datetime object
         if date_str is None:
@@ -62,6 +74,8 @@ class Action(DZCommand):
             session = kwargs["session"]
             # metadata_df = kwargs["metadata_df"]
             self.text_db = kwargs["text_db"]
+            cfg = kwargs["cfg"]
+            domain = cfg["DOMAIN"]
             # print("actions...",circular_number,context_date,flush=True)
 
 
@@ -87,21 +101,17 @@ class Action(DZCommand):
             except Exception:
                 pass
 
-
-                # print('rrrrrrrr', kwargs['user_input'], flush=True)
-                # print('tttttttt', circular_number, flush=True)
-
             if circular_number is None:
                 return jsonify({"asstresponse": "Error: No context provided."})
-
-            # print('yyyyyyyyyyy', kwargs['user_input'], flush=True)
-            # print('uuuuuuuuuuu', circular_number, flush=True)
-            # print(5, flush=True)
-            print("date:",context_date,flush=True)
+            
             circular_number = circular_number.replace(" ","").strip()
             metadatas = []
+
             if context_date is not None:
-                metadatas =  self.text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}' AND d.meta->>'date' = '{context_date}';""")
+                # query = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}' AND d.meta->>'date' = '{context_date}'; """
+                # query1 = query1.format(circular_number=circular_number,context_date=context_date)
+                query1 = self.build_query('norm_number', circular_number) + " AND d.meta->>'date' = '{0}';".format(self.sanitize_input(context_date))
+                metadatas =  self.text_db.execute_query(query1)
                 if len(metadatas) < 1:
                     try:
                         context_date = self.convert_date_format(context_date)
@@ -114,17 +124,21 @@ class Action(DZCommand):
                                 },
                             },
                         )
-                    metadatas =  self.text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}' AND d.meta->>'date' = '{context_date}';""")
+                    # query2 = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}' AND d.meta->>'date' = '{context_date}';"""
+                    # query2 = query2.format(circular_number=circular_number,context_date=context_date)
+                    query2 = self.build_query('norm_number', circular_number) + " AND d.meta->>'date' = '{0}';".format(self.sanitize_input(context_date))
+                    metadatas =  self.text_db.execute_query(query2)
             else:
-                metadatas =  self.text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}';""")
+                # query3 = query3.format(circular_number=circular_number)
+                query3 = self.build_query('norm_number', circular_number)
+                # query3 = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}';"""
+                metadatas =  self.text_db.execute_query(query3)
 
             if len(metadatas) < 1:
-                metadatas =  self.text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_subject' = '{circular_number}';""")
-            print(metadatas, flush= True)
-            print("circular_num:",circular_number,context_date,flush=True)
-            # filtered_data = metadata_df[metadata_df["norm_number"] == circular_number]
-            # print(6, flush=True)
-            # print(metadatas, flush= True)
+                # query4 = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_subject' = '{circular_number}';"""
+                # query4 = query4.format(circular_number=circular_number)
+                query4 = self.build_query('norm_subject', circular_number)
+                metadatas =  self.text_db.execute_query(query4)
 
             rbi_doc_type = metadatas[0]["meta"]["regulator_document_type"]
             if rbi_doc_type.lower() == "circulars":
@@ -148,15 +162,7 @@ class Action(DZCommand):
                         action_required = "\n".join(f"{i + 1}. {item}" for i, item in enumerate(action_required))
                 previous_deadline = metadatas[0]["meta"]["PreviousDeadline"]
                 new_deadline = metadatas[0]["meta"]["NewDeadline"]
-                pdf_path = f"https://complieaze.ai/pdf/{document_id!s}"
-                # pdf_path = f"http://localhost:5000/pdf/{document_id!s}"
-                print("pdf_path",pdf_path,flush=True)
-                # action_required = filtered_data["ActionRequired"].values[0]
-                # # print(7, flush=True)
-                # previous_deadline = filtered_data["PreviousDeadline"].values[0]
-                # # print(8, flush=True)
-                # new_deadline = filtered_data["NewDeadline"].values[0]
-                # print(9, flush=True)
+                pdf_path = f"{domain}/pdf/{document_id!s}"
                 try:
                     if not (pd.notnull(action_required).any() and action_required != ""):
                         action_required = "No action mentioned"
@@ -174,12 +180,14 @@ class Action(DZCommand):
             else:
                 latest_version = metadatas[0]["meta"].get("latest_version", None)
                 if latest_version:
-                    metadatas =  self.text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'id' = '{latest_version}';""")
+                    # query5 = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'id' = '{latest_version}';"""
+                    # query5 = query5.format(latest_version=latest_version)
+                    query5 = self.build_query('id', latest_version)
+                    metadatas =  self.text_db.execute_query(query5)
                 checklist = metadatas[0]["meta"]["auditor_checklist"]
                 document_id = metadatas[0]["meta"]["id"]
                 title = metadatas[0]["meta"]["subject"]
-                pdf_path = f"https://complieaze.ai/pdf/{document_id!s}"
-                # pdf_path = f"http://localhost:5000/pdf/{document_id!s}"
+                pdf_path = f"{domain}/pdf/{document_id!s}"
 
                 return self.response_jsonify((checklist, title, pdf_path))
             # else:
@@ -273,10 +281,8 @@ class Action(DZCommand):
             previous deadline, and new deadline information.
 
         """
-        # print(assistant_response, flush=True)
         html_content = self.convert_to_html(assistant_response[0])
-        # print("#" * 50, flush=True)
-        # print(html_content, flush=True)
+
 
         print(type(assistant_response[0]), flush=True)
         if isinstance(assistant_response[0], list):
@@ -303,39 +309,6 @@ class Action(DZCommand):
                         "content":{"asstresponse": "No action items found"},
                         },
                         )
-    # def response_jsonify(self,assistant_response):
-    #     """Formats the response data into a JSON format.
-
-    #     Args:
-    #     ----
-    #         assistant_response (tuple): A tuple containing action,
-    #         previous deadline, and new deadline information.
-
-    #     Returns:
-    #     -------
-    #         JSON response: A JSON formatted response containing action,
-    #         previous deadline, and new deadline information.
-
-    #     """
-    #     try:
-    #         return jsonify({
-    #             "content_type": "DzActionUiComponent",
-    #             "content":{
-    #                 "cir_num":assistant_response[4],
-    #                 "summary":assistant_response[3],
-    #                 "action": assistant_response[0],
-    #                 "prevdeadline": assistant_response[1],
-    #                 "newdeadline": assistant_response[2],
-    #                 "pdf_path": assistant_response[5],
-    #                 },
-    #             })
-    #     except Exception:
-    #         jsonify(
-    #                 {
-    #                     "content_type": "DzTextUiComponent",
-    #                     "content":{"asstresponse": "No action items found"},
-    #                     },
-    #                     )
 
     def __init__(self: "Action", rule: str,
                  methods: list,
@@ -357,3 +330,4 @@ class Action(DZCommand):
         """
         super().__init__( *args, **kwargs)
         self.add_endpoint(rule=rule, methods=methods, view_func=self.run, **kwargs)
+
