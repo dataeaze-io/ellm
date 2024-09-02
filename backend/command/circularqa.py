@@ -2,7 +2,6 @@
 
 import contextlib
 import gc
-import os
 from typing import Mapping, Sequence
 
 import fitz
@@ -32,7 +31,7 @@ class Circularqa(DZCommand):
 
     """
 
-    def run(self: "Circularqa", **kwargs: Mapping):
+    def run(self: "Circularqa", neighbors: int = 4, **kwargs: Mapping):
         """Execute the Circularqa command.
 
         Retrieves user input, session data, and configuration settings.
@@ -65,6 +64,7 @@ class Circularqa(DZCommand):
             embedding_model = kwargs["embedding_model"]
             generator = kwargs["generator"]
             texts_subset = session["texts_subset"]
+            print("text subset...",texts_subset,flush=True)
             text_embeddings_subset = session["text_embeddings_subset"]
             metadatas_subset = session["metadatas_subset"]
             text_embedding_pairs = zip(texts_subset, text_embeddings_subset)
@@ -73,7 +73,7 @@ class Circularqa(DZCommand):
                 gc.collect()
             self.vectordb = FAISS.from_embeddings(text_embedding_pairs, embedding_model, metadatas=metadatas_subset)
             docs = (self.vectordb.similarity_search_with_score
-                        (query=question, k=4))
+                        (query=question, k=neighbors))
 
             ret_response = [dict(i[0]) for i in docs]
             chunk_ids = [i["metadata"]["id"] for i in ret_response]
@@ -91,22 +91,6 @@ class Circularqa(DZCommand):
 
             # Convert the set to a list if needed
             unique_id_list = list(unique_ids)
-            # query_vec = embedding_model.get_embeddings(query=kwargs["user_input"])
-            # query_vec = np.array(query_vec)
-            # query_vec.resize((1, 1536))
-            # my_array = session["matrix"]
-            # chunks = session["chunks"]
-            # texts = [i["text"] for i in chunks][0:len(chunks)]
-            # chunk_ids = [i["id"] for i in chunks][0:len(chunks)]
-            # cos_array = cosine_similarity(my_array, query_vec)
-            # cos_array.resize(1, 10)
-            # asc_indices = np.argsort(-cos_array)
-            # context = ""
-            # for i in range(4):
-            #     context += texts[asc_indices[0][i]] + " "
-            # res_chunk_ids = []
-            # for i in range(4):
-            #     res_chunk_ids.append(chunk_ids[asc_indices[0][i]])
             context_list = [i.page_content for i in texts]
             context = "\n".join(context_list)
             user_input = (str(cfg["TEMPLATES"]["RAG_TEMPLATE"]).format
@@ -148,7 +132,7 @@ class Circularqa(DZCommand):
         for chunk_id in chunk_ids:
             print(chunk_id, flush=True)
             parts = chunk_id.split('-')
-            doc_id, page_num, chunk_size, chunk_no = parts[0], parts[1], parts[2], parts[3]
+            doc_id, page_num = parts[0], parts[1]
             page_num = int(page_num)
 
             # Original chunk_id
@@ -162,8 +146,7 @@ class Circularqa(DZCommand):
 
             # Incremented page_num
             incremented_page_num = page_num + 1
-            incremented_chunk_id = f"{doc_id}-{incremented_page_num}-{chunk_size}-{chunk_no}"
-            print(incremented_chunk_id, flush=True)
+            incremented_chunk_id = f"{doc_id}-{incremented_page_num}"
             incremented = self.text_db.execute_query(f"SELECT * FROM docmeta WHERE id = '{incremented_chunk_id}'")
             if len(incremented)>0:
                 entry2 = {
@@ -177,7 +160,7 @@ class Circularqa(DZCommand):
             # Decremented page_num
             if page_num > 0:
                 decremented_page_num = page_num - 1
-                decremented_chunk_id = f"{doc_id}-{decremented_page_num}-{chunk_size}-{chunk_no}"
+                decremented_chunk_id = f"{doc_id}-{decremented_page_num}"
                 print(decremented_chunk_id, flush=True)
                 decremented = self.text_db.execute_query(f"SELECT * FROM docmeta WHERE id = '{incremented_chunk_id}'")
                 if len(decremented)>0:
@@ -242,7 +225,8 @@ class Circularqa(DZCommand):
             tuple: A tuple containing context, distance, PDF URL, page numbers, and document names.
 
         """
-        pdf_folder_path = cfg["DATA"]["PDFS_PATH"]
+        # pdf_folder_path = cfg["DATA"]["PDFS_PATH"]
+        domain = cfg["DOMAIN"]
         try:
             chunk_ids_with_hyphens = [i for i in docs if i.count("-") > 1]
             chunk_ids_without_hyphens = [i for i in docs if i.count("-") < 1]
@@ -258,10 +242,6 @@ class Circularqa(DZCommand):
             if chunk_ids_with_hyphens:
                 page_ids_with_hyphens = [text_db.get_parent(id=i)["parent_id"] for i in chunk_ids_with_hyphens]
                 doc_ids_with_hyphens = [text_db.get_parent(i)["parent_id"] for i in page_ids_with_hyphens]
-                pdf_paths_with_hyphens = [
-                    os.path.join(pdf_folder_path, str(i) + ".pdf") for i in doc_ids_with_hyphens
-                ]
-                # chunk_meta_with_hyphens = [text_db.get_metadata(i) for i in chunk_ids_with_hyphens]
                 page_meta_with_hyphens = [text_db.get_metadata(i) for i in page_ids_with_hyphens]
 
                 try:
@@ -271,37 +251,6 @@ class Circularqa(DZCommand):
 
                 page_nums_with_hyphens = [i["meta"].get("page", "") for i in page_meta_with_hyphens]
 
-                # save_paths_with_hyphens = [
-                #     os.path.join("/tmp", str(uuid.uuid4()) + ".pdf") for i in doc_ids_with_hyphens
-                # ]
-                # print('*'*50,flush=True)
-                # print("8", flush=True)
-
-                # try:
-                #     text_instances_with_hyphens = [
-                #         eval(str(i["meta"].get("chunk_cors", "[]"))) for i in chunk_meta_with_hyphens
-                #     ]
-                #     start2 = time.time()
-                #     for ind in range(len(pdf_paths_with_hyphens)):
-                #         ind_start = time.time()
-                #         self.highlight_chunk(
-                #             pdf_path=pdf_paths_with_hyphens[ind],
-                #             save_path=save_paths_with_hyphens[ind],
-                #             page_number=page_nums_with_hyphens[ind],
-                #             text_instances=text_instances_with_hyphens[ind],
-                #         )
-                #         ind_stop = time.time()
-                #         print("Time taken for one chunk highlight: ", ind_stop - ind_start, flush=True)
-                #     end_inside = time.time()
-                #     print("Time taken to highlight chunk: ", end_inside - start2, flush=True)
-
-                # except Exception:
-                #     start3 = time.time()
-                #     for ind in range(len(pdf_paths_with_hyphens)):
-                #         doc = fitz.open(pdf_paths_with_hyphens[ind])
-                #         doc.save(save_paths_with_hyphens[ind], garbage=4, deflate=True, clean=True)
-                #     ende_ = time.time()
-                #     print("Time taken to highlight chunk 2: ", ende_ - start3, flush=True)
                 try:
                     doc_names_with_hyphens = [i["meta"].get("subject", "") for i in doc_meta_with_hyphens]
                 except Exception:
@@ -312,14 +261,13 @@ class Circularqa(DZCommand):
                 except Exception:
                     date_with_hyphens = []
 
-                file_names_with_hyphens = [os.path.basename(i) for i in pdf_paths_with_hyphens]
+                # file_names_with_hyphens = [os.path.basename(i) for i in pdf_paths_with_hyphens]
 
                 # Increment page_nums by 1 to show
                 page_nums_with_hyphens = [str(int(i) + 1) for i in page_nums_with_hyphens]
                 show_path_with_hyphens = [
-                    f"https://complieaze.ai/pdf/{i.split('.')[0]}#page={j}"
-                    # f"https://localhost:5000/pdf/{i.split('.')[0]}#page={j}"
-                    for i, j in zip(file_names_with_hyphens, page_nums_with_hyphens)
+                    f"{domain}/pdf/{i.split('.')[0]}#page={j}"
+                    for i, j in zip(doc_ids_with_hyphens, page_nums_with_hyphens)
                 ]
 
                 # Combine results from this section
@@ -331,23 +279,16 @@ class Circularqa(DZCommand):
 
             # Process chunk IDs without more than one hyphen
             if chunk_ids_without_hyphens:
-                # Define your different processing logic here
-                # For example, just return basic metadata or perform a simpler operation
-                pdf_paths_without_hyphens = [
-                    os.path.join(pdf_folder_path, str(i) + ".pdf") for i in chunk_ids_without_hyphens
-                ]
-                # chunk_meta_without_hyphens = [text_db.get_metadata(i) for i in chunk_ids_without_hyphens]
 
                 try:
                     doc_meta_without_hyphens = [text_db.get_metadata(i) for i in chunk_ids_without_hyphens]
                 except Exception:
                     doc_meta_without_hyphens = []
 
-                file_names_without_hyphens = [os.path.basename(i) for i in pdf_paths_without_hyphens]
+                # file_names_without_hyphens = [os.path.basename(i) for i in pdf_paths_without_hyphens]
 
                 # Use empty lists for unused variables
-                show_path_without_hyphens = [f"https://complieaze.ai/pdf/{i.split('.')[0]}" for i in file_names_without_hyphens]
-                # show_path_without_hyphens = [f"https://localhost:5000/pdf/{i.split('.')[0]}" for i in file_names_without_hyphens]
+                show_path_without_hyphens = [f"{domain}/pdf/{i.split('.')[0]}" for i in chunk_ids_without_hyphens]
                 date_without_hyphens = [i["meta"].get("date", "") for i in doc_meta_without_hyphens]
                 page_nums_without_hyphens = [""] * len(chunk_ids_without_hyphens)
                 doc_names_without_hyphens = [i["meta"].get("subject", "") for i in doc_meta_without_hyphens]
@@ -362,9 +303,7 @@ class Circularqa(DZCommand):
 
             if chunk_ids_with_one_hyphen:
                 doc_ids_with_one_hyphen = [text_db.get_parent(i)["parent_id"] for i in chunk_ids_with_one_hyphen]
-                pdf_paths_with_one_hyphen = [
-                    os.path.join(pdf_folder_path, str(i) + ".pdf") for i in doc_ids_with_one_hyphen
-                ]
+
                 chunk_meta_with_one_hyphen = [text_db.get_metadata(i) for i in chunk_ids_with_one_hyphen]
 
                 try:
@@ -372,14 +311,6 @@ class Circularqa(DZCommand):
                 except Exception:
                     doc_meta_with_one_hyphen = []
                 page_nums_with_one_hyphen = [i["meta"].get("page", "") for i in chunk_meta_with_one_hyphen]
-                # save_paths_with_one_hyphen = [
-                #     os.path.join("/tmp", str(uuid.uuid4()) + ".pdf") for i in doc_ids_with_one_hyphen
-                # ]
-
-                # for ind in range(len(pdf_paths_with_one_hyphen)):
-                #     doc = fitz.open(pdf_paths_with_one_hyphen[ind])
-                #     doc.save(save_paths_with_one_hyphen[ind], garbage=4, deflate=True, clean=True)
-
                 try:
                     doc_names_with_one_hyphen = [i["meta"].get("subject", "") for i in doc_meta_with_one_hyphen]
                 except Exception:
@@ -390,13 +321,12 @@ class Circularqa(DZCommand):
                 except Exception:
                     date_with_one_hyphen = []
 
-                file_names_with_one_hyphen = [os.path.basename(i) for i in pdf_paths_with_one_hyphen]
+                # file_names_with_one_hyphen = [os.path.basename(i) for i in pdf_paths_with_one_hyphen]
 
                 page_nums_with_one_hyphen = [str(int(i) + 1) for i in page_nums_with_one_hyphen]
                 show_path_with_one_hyphen = [
-                    f"https://complieaze.ai/pdf/{i.split('.')[0]}#page={j}"  # FIXME: remove hard coding
-                    # f"https://localhost:5000/pdf/{i.split('.')[0]}#page={j}"
-                    for i, j in zip(file_names_with_one_hyphen, page_nums_with_one_hyphen)
+                    f"{domain}/pdf/{i.split('.')[0]}#page={j}" 
+                    for i, j in zip(chunk_ids_with_one_hyphen, page_nums_with_one_hyphen)
                 ]
 
                 # Combine results from this section

@@ -1,17 +1,16 @@
 """Module for Chat Bot functionality."""
 
 import importlib
-
-import pandas as pd
 import io
-
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Mapping
 
 import numpy as np
 from dynaconf import Dynaconf
+from flask import Flask, Response, jsonify, request, send_file, session
 
-from flask import Flask, Response, jsonify, request, session, send_file
+from openpyxl import Workbook
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from pytz import timezone
 
 from backend.core.chatbot import DzChatBot
@@ -20,13 +19,13 @@ from backend.core.handler import (
     embedding_handler,
     generator_handler,
     graphdb_handler,
-    metadata_handler,
     relationaldb_handler,
     vectordb_handler,
     workflow_handler,
 )
 from backend.functional_blocks.rag_handler import DZRAGHandler
 from backend.non_functional_block.chat_history.llm_chat_history import DZChatHistory
+from backend.license_manager.license_manager import LicenseManager
 
 
 class DZCompliEazeChatBot(DzChatBot):
@@ -61,6 +60,7 @@ class DZCompliEazeChatBot(DzChatBot):
         self.meter = meter
         self.auth_handler = auth_handler
         self.chat_history = DZChatHistory(cfg=self.cfg, app=app, session=self.session)
+        self.license_manage = LicenseManager(config=config, session=self.session)
         self.generator = generator_handler(config=self.cfg)
         self.embedding_model = embedding_handler(config=self.cfg)
         self.vector_db = vectordb_handler(
@@ -70,41 +70,27 @@ class DZCompliEazeChatBot(DzChatBot):
 
 
         self.text_db = relationaldb_handler(config=self.cfg)
-        # self.text_db_isg = relationaldb_handler(
-        #     text_database_name=str(config["RDBMS"]["TEXTDB"]["CLASS_NAME"]),
-        #     rdbms_name=str(config["RDBMS"]["TEXTDB"]["RDBMS_NAME"]),
-        #     username=str(config["RDBMS"]["TEXTDB"]["USERNAME"]),
-        #     password=str(config["RDBMS_PASSWORD"]["TEXTDB_PASSWORD"]),
-        #     host=str(config["RDBMS"]["TEXTDB"]["HOST"]),
-        #     port=int(config["RDBMS"]["TEXTDB"]["PORT"]),
-        #     database_name=str(config["RDBMS"]["TEXTDB"]["ISG_DATABASE_NAME"]),
-        # )
         self.rag = DZRAGHandler(
-            cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db
+            cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db,
         )
 
-        # self.rag_isg = DZRAGHandler(
-        #     cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db_isg, graph_db=self.graph_db
-        # )
-
-        self.metadata_df = metadata_handler(config=self.cfg)
         self.register_routes()
 
         self.register_commands(
             auth_handler=self.auth_handler,
             generator=self.generator,
             graph_db=self.graph_db,
+            vector_db=self.vector_db,
             session=self.session,
             meter=self.meter,
             rag=self.rag,
             cfg=self.cfg,
             app=self.app,
-            metadata_df=self.metadata_df,
             text_db=self.text_db,
+            license_manage=self.license_manage
         )
         self.register_command_routes()
 
-        # Register all the tools to be used by the agent
         # Initialize an agent
         self.agent_worflow = workflow_handler(
             config=self.cfg,
@@ -113,7 +99,6 @@ class DZCompliEazeChatBot(DzChatBot):
             vector_db=self.vector_db,
             graph_db=self.graph_db,
             text_db=self.text_db,
-            metadata_df=self.metadata_df,
             session=self.session,
             rag=self.rag,
             cfg=self.cfg,
@@ -136,10 +121,10 @@ class DZCompliEazeChatBot(DzChatBot):
         """
         self.commands = {
             "action": command_handler(
-                "action", rule="/action", methods=["GET", "POST"], **kwargs
+                "action", rule="/action", methods=["GET", "POST"], **kwargs,
             ),
             "changes": command_handler(
-                "changes", rule="/changes", methods=["GET", "POST"], **kwargs
+                "changes", rule="/changes", methods=["GET", "POST"], **kwargs,
             ),
             "chat": command_handler("chat"),
             "checklist": command_handler("checklist"),
@@ -148,10 +133,10 @@ class DZCompliEazeChatBot(DzChatBot):
             "info": command_handler("info"),
             "new": command_handler("new"),
             "references": command_handler(
-                "references", rule="/references", methods=["GET", "POST"], **kwargs
+                "references", rule="/references", methods=["GET", "POST"], **kwargs,
             ),
             "question": command_handler(
-                "question", rule="/question", methods=["GET", "POST"], **kwargs
+                "question", rule="/question", methods=["GET", "POST"], **kwargs,
             ),
             "search": command_handler("search"),
             "circularqa": command_handler("circularqa"),
@@ -229,12 +214,11 @@ class DZCompliEazeChatBot(DzChatBot):
             None
 
         """
-        self.app.route("/get_response", methods=["GET", "POST"])(
+        self.app.route("/get_response", methods=["GET", "POST"])(self.license_manage.license_validator(
             self.auth_handler.login_required(self.get_response)
-            # self.get_response
-        )
+        ))
         self.app.route("/pdf/<id>", methods=["GET"])(
-            self.auth_handler.login_required(self.get_pdf)
+            self.auth_handler.login_required(self.get_pdf),
             # self.get_pdf
         )
         self.app.route("/get_topic", methods=["POST"])(self.topic_list)
@@ -242,35 +226,137 @@ class DZCompliEazeChatBot(DzChatBot):
 
 
         self.app.route("/download_excel", methods=["POST"])(self.download_excel)
+
     
+
     def download_excel(self: "DZCompliEazeChatBot"):
 
         data = request.json["json_output"]
+        subject=request.json["title"]
         all_data = []
         try:
+            # Process the data
             for result in data:
-                chapter_name = result['chapter_name']
-                for item in result['checklist']:
-                    if 'steps_required' in item:
-                        item['steps_required'] = '\n'.join([f"{i+1}. {step}" for i, step in enumerate(item['steps_required'])])
-                    item['chapter_name'] = chapter_name  # Add the chapter name to each item
-                    all_data.append(item)  # Append the item to the all_data list
+                chapter_name = result["chapter_name"]
+                if len(result["checklist"]) < 1:
+                    # Append "Not Applicable" row if checklist is empty
+                    all_data.append({
+                        "Section/Title": chapter_name,
+                        "Clause/Sub Clause of regulation": "Not Applicable",
+                        "Recommended CHECKLIST POINT": "Not Applicable",
+                        "Recommended AUDIT STEPS": "Not Applicable",
+                    })
+                else:
+                    for item in result["checklist"]:
+                        if "steps" in item:
+                            item["Recommended AUDIT STEPS"] = "\n".join([f"{i+1}. {step}" for i, step in enumerate(item["steps"])])
+                        else:
+                            item["Recommended AUDIT STEPS"] = "Not Applicable"
+                        item["Section/Title"] = chapter_name
+                        item["Recommended CHECKLIST POINT"] = f"{item['short_title']}: {item['action_item']}"
+                        if "text_span" not in item:
+                            item["text_span"] = "Not Applicable"
+                        else:
+                            item["Clause/Sub Clause of regulation"] = item["text_span"]
+                        all_data.append(item)
 
-            # Convert the combined data to a DataFrame
-            df = pd.DataFrame(all_data)
-            # Ensure the columns are in the desired order if present
-            desired_order = ['chapter_name', 'short_title', 'action_item', 'steps_required']  # Add other columns as needed
-            present_columns = [col for col in desired_order if col in df.columns]
-            df = df[present_columns]
+            wb = Workbook()
+            ws = wb.active
 
+            # Define styles
+            large_bold_font = Font(bold=True, size=14)  # Larger font for file details and headers
+            medium_bold_font = Font(bold=True, size=12)
+            medium_font = Font(size=12)
+            wrap_alignment = Alignment(wrap_text=True, vertical="center")
+            center_top_alignment = Alignment(horizontal="center", vertical="top", wrap_text=True)
+
+            # Define border styles
+            thin_border = Border(left=Side(style="thin"),
+                                right=Side(style="thin"),
+                                top=Side(style="thin"),
+                                bottom=Side(style="thin"))
+
+            thick_border = Border(left=Side(style="medium", color="000000"),
+                                right=Side(style="medium", color="000000"),
+                                top=Side(style="medium", color="000000"),
+                                bottom=Side(style="medium", color="000000"))
+
+            # Define fill color for header
+            header_fill = PatternFill(start_color="E6E6E6", end_color="E6E6E6", fill_type="solid")
+
+            file_name = subject
+            date = (datetime.now() - timedelta(days=2)).strftime("%Y-%m-%d")
+
+            # Add File Name and Date rows
+            file_details = [
+                ["Subject", file_name],
+                ["Date of checklist generation", date],
+                ["", ""],
+            ]
+
+            for row_index, row_data in enumerate(file_details, start=1):
+                for col_index, value in enumerate(row_data, start=1):
+                    cell = ws.cell(row=row_index, column=col_index, value=value)
+                    cell.font = large_bold_font
+                    if col_index == 1:  # Only apply border to the first column
+                        cell.border = Border(left=Side(style="thin"), right=Side(style="thin"),
+                                            top=Side(style="thin") if row_index == 1 else None,
+                                            bottom=Side(style="thin") if row_index == len(file_details) else None)
+
+            # Add header row
+            headers = ["Section/Title", "Clause/Sub Clause of regulation", "Recommended CHECKLIST POINT", "Recommended AUDIT STEPS"]
+            ws.append(headers)
+            for cell in ws[4]:
+                cell.font = large_bold_font
+                cell.border = thick_border
+                cell.fill = header_fill
+                cell.alignment = center_top_alignment
+
+            # Add data rows and apply formatting
+            for row in all_data:
+                ws.append([row.get(header, "") for header in headers])
+
+            # Set column widths
+            ws.column_dimensions["A"].width = 40
+            for col in ["B", "C", "D"]:
+                ws.column_dimensions[col].width = 60
+
+            # Apply formatting to all cells
+            for row in ws.iter_rows(min_row=5, max_row=ws.max_row, min_col=1, max_col=4):
+                for cell in row:
+                    cell.border = thin_border
+                    if cell.column == 1:  # If it's the first column
+                        cell.alignment = center_top_alignment  # Apply center alignment
+                        cell.font = medium_bold_font # Make the entire first column bold
+                    else:
+                        cell.alignment = wrap_alignment
+                        cell.font = medium_font
+
+            # Merge cells in "Section/Title" column
+            current_value = None
+            merge_start = 5
+            for row in range(5, ws.max_row + 1):
+                cell_value = ws.cell(row=row, column=1).value
+                if cell_value != current_value:
+                    if current_value is not None:
+                        ws.merge_cells(start_row=merge_start, start_column=1, end_row=row-1, end_column=1)
+                        merged_cell = ws.cell(row=merge_start, column=1)
+                        merged_cell.alignment = center_top_alignment
+                    current_value = cell_value
+                    merge_start = row
+
+            # Merge the last section if needed
+            if merge_start < ws.max_row:
+                ws.merge_cells(start_row=merge_start, start_column=1, end_row=ws.max_row, end_column=1)
+                merged_cell = ws.cell(row=merge_start, column=1)
+                merged_cell.alignment = center_top_alignment
             output = io.BytesIO()
-
-            # Write the DataFrame to the BytesIO object as an Excel file
-            with pd.ExcelWriter(output, engine='xlsxwriter') as writer:
-                df.to_excel(writer, index=False, sheet_name='Sheet1')
-            # Return the output as a downloadable file
+            wb.save(output)
             output.seek(0)
-            return send_file(output, download_name='checklist.xlsx', as_attachment=True)
+
+            # Return the output as a downloadable file
+            return send_file(output, download_name=f"{subject}.xlsx", as_attachment=True)
+
         except Exception as e:
             print(e, flush=True)
             return jsonify(
@@ -301,26 +387,18 @@ class DZCompliEazeChatBot(DzChatBot):
 
         try:
             if self.session is None:
-                regulator = "RBI"
+                regulator_list = ["rbi"]
+            elif "topics" not in self.session:
+                self.session["topics"] = None
+                regulator_list = ["rbi"]
             else:
-                if "topics" not in self.session:
-                    self.session["topics"] = None
-                    regulator = "RBI"
+                regulator_list = self.session["topics"]
+                if regulator_list is None or len(regulator_list) == 0 :
+                    regulator_list = ["rbi"]
                 else:
-                    regulator_list = self.session["topics"]
-                    # regulator_list = helper.generate_regulator_list(session_dict=session_dict)
-                    if regulator_list is None or len(regulator_list) == 0 :
-                        regulator = "RBI"
-                    else:
-                        # self.regulator = regulator_list[0].upper()
-                        if len(regulator_list) > 1:
-                            regulator_list.sort()
-                            regulator_list = [ i.lower() for i in regulator_list]
-                            regulator = "_".join(regulator_list)
-                        else:
-                            regulator = regulator_list[0].lower()
+                    regulator_list = [ i.lower() for i in regulator_list]
 
-            self.vector_db = vectordb_handler(self.cfg, self.embedding_model,regulator=regulator)
+            self.vector_db = vectordb_handler(self.cfg, self.embedding_model,regulator_list=regulator_list)
 
             self.rag = DZRAGHandler(
             cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db,
@@ -333,7 +411,6 @@ class DZCompliEazeChatBot(DzChatBot):
                 vector_db=self.vector_db,
                 graph_db=self.graph_db,
                 text_db=self.text_db,
-                metadata_df=self.metadata_df,
                 session=self.session,
                 rag=self.rag,
                 cfg=self.cfg,
@@ -342,21 +419,6 @@ class DZCompliEazeChatBot(DzChatBot):
             )
         except Exception as e:
             return f"error getting in new session: {e!s}"
-        # print(request.args.get("view"), "VIEW", flush=True)
-        # print(request.args.get("circular"), "CIRCULAR", flush=True)
-        # if request.args.get("circular"):
-        #     response = self.commands['circular'].run(context_document = request.args.get("circular"),context_date = request.args.get("date"),
-        #         generator=self.generator,
-        #         session=self.session,
-        #         vector_db=self.vector_db,
-        #         cfg = self.cfg,
-        #         rag = self.rag,
-        #         graph_db = self.graph_db,
-        #         metadata_df = self.metadata_df,
-        #         meter=self.meter,
-        #         text_db = self.text_db,)
-        #     print(response, flush=True)
-        #     return response
         try:
             user_input = request.json["user_input"]
         except Exception as e:
@@ -397,6 +459,7 @@ class DZCompliEazeChatBot(DzChatBot):
                         },
                     },
                 )
+
             command = self.commands.get(user_input[0].lower())
             response = command.run(
                 user_input=user_input,
@@ -406,7 +469,6 @@ class DZCompliEazeChatBot(DzChatBot):
                 cfg=self.cfg,
                 rag=self.rag,
                 graph_db=self.graph_db,
-                metadata_df=self.metadata_df,
                 meter=self.meter,
                 text_db=self.text_db,
                 # rag_isg=self.rag_isg,
@@ -478,31 +540,23 @@ class DZCompliEazeChatBot(DzChatBot):
                 regulator = "RBI"
                 regulator_list = ["rbi"]
                 regulators = "', '".join(regulator_list)
+            elif "topics" not in self.session:
+                self.session["topics"] = None
+                regulator = "RBI"
+                regulator_list = ["rbi"]
+                regulators = "', '".join(regulator_list)
             else:
-                if "topics" not in self.session:
-                    self.session["topics"] = None
+                regulator_list = self.session["topics"]
+                # regulator_list = helper.generate_regulator_list(session_dict=session_dict)
+                if regulator_list is None or len(regulator_list) == 0 :
                     regulator = "RBI"
                     regulator_list = ["rbi"]
                     regulators = "', '".join(regulator_list)
                 else:
-                    regulator_list = self.session["topics"]
-                    # regulator_list = helper.generate_regulator_list(session_dict=session_dict)
-                    if regulator_list is None or len(regulator_list) == 0 :
-                        regulator = "RBI"
-                        regulator_list = ["rbi"]
-                        regulators = "', '".join(regulator_list)
-                    else:
-                        # regulator = regulator_list[0].upper()
-                        if len(regulator_list) > 1:
-                            regulator_list.sort()
-                            regulator_list = [ i.lower() for i in regulator_list]
-                            regulator = ",".join(regulator_list)
-                            regulators = "', '".join(regulator_list)
-                        else:
-                            regulator = regulator_list[0]
-                            # regulator_list = ['rbi']
-                            regulator_list = [ i.lower() for i in regulator_list]
-                            regulators = "', '".join(regulator_list)
+                    regulator_list.sort()
+                    regulator_list = [ i.lower() for i in regulator_list]
+                    regulator = ",".join(regulator_list)
+                    regulators = "', '".join(regulator_list)
 
             results = self.text_db.execute_query(f"""SELECT DISTINCT d.meta->>'regulator_document_type' AS regulator_document_type
             FROM docmeta d
@@ -538,42 +592,6 @@ class DZCompliEazeChatBot(DzChatBot):
         except KeyError as e:
             return jsonify({"error": str(e)})
 
-        #     self.text_db = relationaldb_handler(config=self.cfg)
-        #     mas_circular_query = """SELECT count(*) from docmeta d WHERE
-        #     d.meta->>'regulator_document_type' = 'master_circular';"""
-        #     mas_direction_query = """SELECT count(*) from docmeta d
-        #     WHERE d.meta->>'regulator_document_type' = 'master_direction';"""
-        #     circular_query = """SELECT count(*) from docmeta d WHERE
-        #     d.meta->>'regulator_document_type' = 'circulars';"""
-        #     latest_circular_query = """
-        #         SELECT d.meta
-        #         FROM docmeta d
-        #         WHERE d.meta->>'table_circular_number' IS NOT NULL;
-        #     """
-        #     mas_circular = self.text_db.execute_query(mas_circular_query)
-        #     mas_direction = self.text_db.execute_query(mas_direction_query)
-        #     circular = self.text_db.execute_query(circular_query)
-        #     latest_circular = self.text_db.execute_query(latest_circular_query)
-        #     formatted_date = datetime.now(timezone("Asia/Kolkata")).date()
-        #     dates_list = [d["meta"]["date"] for d in latest_circular]
-        #     count_dates_list = ([datetime.strptime(i, "%d-%m-%Y").replace
-        #         (tzinfo=timezone("Asia/Kolkata")).date() for i in dates_list])
-        #     diff_dates = [int((formatted_date - i).days) for i in count_dates_list]
-        #     index_date = np.argmin(diff_dates)
-        #     db_metadata = {
-        #         "Master Circulars" : mas_circular[0],
-        #         "Master Directions" : mas_direction[0],
-        #         "Circulars": circular[0],
-        #         "Latest Circular": latest_circular[index_date]["meta"] \
-        #         ["table_circular_number"],
-        #         "Latest Circular Date": latest_circular[index_date]["meta"]["date"],
-        #     }
-        #     # Retrieve the value of REGULATOR key
-        #     regulator = self.cfg.get("REGULATOR",
-        #                              "REGULATOR value not found in the config file.")
-        #     return jsonify({"regulator": regulator, "metadata": db_metadata})
-        # except KeyError as e:
-        #     return jsonify({"error": str(e)})
 
     def get_topic_response(self: "DZCompliEazeChatBot", user_input: str) -> str:
         """Return responses based on the specified topic.
@@ -637,16 +655,11 @@ class DZCompliEazeChatBot(DzChatBot):
 
         if regulator_list is None or len(regulator_list) == 0:
             regulator_list = ["rbi"]
-            regulator = "rbi"
-            self.session["topics"] = ["rbi"]
-        elif len(regulator_list) > 1:
-            regulator_list.sort()
-            regulator_list = [ i.lower() for i in regulator_list]
-            regulator = "_".join(regulator_list)
+            self.session["topics"] = ["RBI"]
         else:
-            regulator = regulator_list[0].lower()
+            regulator_list = [ i.lower() for i in regulator_list]
 
-        self.vector_db = vectordb_handler(self.cfg, self.embedding_model,regulator=regulator)
+        self.vector_db = vectordb_handler(self.cfg, self.embedding_model,regulator_list=regulator_list)
 
         self.rag = DZRAGHandler(
             cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db,
@@ -659,7 +672,6 @@ class DZCompliEazeChatBot(DzChatBot):
             vector_db=self.vector_db,
             graph_db=self.graph_db,
             text_db=self.text_db,
-            metadata_df=self.metadata_df,
             session=self.session,
             rag=self.rag,
             cfg=self.cfg,
