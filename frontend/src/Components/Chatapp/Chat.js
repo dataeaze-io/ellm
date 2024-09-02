@@ -1021,7 +1021,7 @@ else {
               onClick={(e) => {
                 e.preventDefault();
                 handleCircularClick(e, params.value, params.row.Date);
-                handleSendMessage("/references");
+                setInputText("/references");
               }}
             >
               What are the documents referred?
@@ -1031,7 +1031,7 @@ else {
               onClick={(e) => {
                 e.preventDefault();
                 handleCircularClick(e, params.value, params.row.Date);
-                handleSendMessage("/changes");
+                setInputText("/changes");
               }}
             >
               What are the documents changed?
@@ -1041,7 +1041,7 @@ else {
               onClick={(e) => {
                 e.preventDefault();
                 handleCircularClick(e, params.value, params.row.Date);
-                handleSendMessage("/action");
+                setInputText("/action");
               }}
             >
               What are the main action item(s)?
@@ -1926,17 +1926,17 @@ else {
       });
 
       document.getElementById('menu-option1').addEventListener('click', function () {
-        handleSendMessage('/references')
+        setInputText('/references')
         menu.style.display = 'none';
       });
 
       document.getElementById('menu-option2').addEventListener('click', function () {
-        handleSendMessage('/changes')
+        setInputText('/changes')
         menu.style.display = 'none';
       });
 
       document.getElementById('menu-option4').addEventListener('click', function () {
-        handleSendMessage('/action')
+        setInputText('/action')
         menu.style.display = 'none';
       });
 
