@@ -40,6 +40,20 @@ if __name__ == '__main__':
                     secret_config_file=secret_config_file)
     flask_app = app.get_application()
     
+    header_b = pkgutil.get_data('version','version.txt' )
+    header_utf = header_b.decode('UTF-8', 'ignore')
+    print(header_utf,flush=True)
+    config_file = "config/azure_config.toml"
+
+    secret_config_file = "config/.secrets.toml"
+
+    app = DzComplieaze(__name__,
+                    static_folder="frontend/build",
+                    static_url_path="/",
+                    config_file=config_file,
+                    secret_config_file=secret_config_file)
+    flask_app = app.get_application()
+    
     parser = argparse.ArgumentParser(prog="complieaze-app", 
                                      description="complieaze Gen AI assistant for regulatory compliances by dataeaze systems")
     
