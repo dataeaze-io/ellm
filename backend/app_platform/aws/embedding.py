@@ -5,10 +5,11 @@ from __future__ import annotations
 import logging
 
 import boto3
-from backend.core.embedding import AbstractEmbeddings
-from backend.core.mixin_text_connection import MixinTestConnection
-from backend.core.handler import handle_gracefully
 from langchain_community.embeddings import BedrockEmbeddings
+
+from backend.core.embedding import AbstractEmbeddings
+from backend.core.handler import handle_gracefully
+from backend.core.mixin_text_connection import MixinTestConnection
 
 logging.basicConfig(level=logging.INFO)
 

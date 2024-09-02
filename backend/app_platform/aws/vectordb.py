@@ -4,15 +4,16 @@ from __future__ import annotations
 import logging
 
 import boto3
-from backend.core.mixin_text_connection import MixinTestConnection
-from backend.core.vectordb import AbstractVectorDB
-from backend.core.handler import handle_gracefully
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain_community.document_loaders import PyMuPDFLoader
 from langchain_community.vectorstores.opensearch_vector_search import (
     OpenSearchVectorSearch,
 )
 from opensearchpy import AWSV4SignerAuth, RequestsHttpConnection
+
+from backend.core.handler import handle_gracefully
+from backend.core.mixin_text_connection import MixinTestConnection
+from backend.core.vectordb import AbstractVectorDB
 
 logging.basicConfig(level=logging.INFO)
 
@@ -50,34 +51,46 @@ class DzOpenSearchVectorSearch(AbstractVectorDB, MixinTestConnection, \
     """
 
     def __init__(self:DzOpenSearchVectorSearch, \
-        config: dict, embeddings: callable) -> None:
+        config: dict, embeddings: callable, index_name:str | None=None) -> None:
 
         try:
+            if config["VECTOR"]["LOCALHOST"] == "False":
 
-            index_name:str = str(config["VECTOR"]["INDEX_NAME"])
-            url:str = str(config["VECTOR"]["OPENSEARCH_URL"])
-            bulk_size:int = int(config["VECTOR"]["BULK_SIZE"])
-            engine:str = str(config["VECTOR"]["ENGINE"])
-            region_name:str = str(config["GENERATOR"]["REGION_NAME"])
-            platform_name:str = str(config["PLATFORM"])
-            __aws_access_key_id:str = str(config[platform_name]["ACCESS_ID"])
-            __aws_secret_access_key:str = str(config[platform_name]["ACCESS_KEY"])
-            credentials = boto3.Session(aws_access_key_id=__aws_access_key_id,
-                                        aws_secret_access_key=__aws_secret_access_key).get_credentials()
-            if str(config["VECTOR"]["SERVERLESS"]) == "False":
-                service = "es"
+                index_name:str = str(config["VECTOR"]["INDEX_NAME"])
+                url:str = str(config["VECTOR"]["OPENSEARCH_URL"])
+                bulk_size:int = int(config["VECTOR"]["BULK_SIZE"])
+                engine:str = str(config["VECTOR"]["ENGINE"])
+                region_name:str = str(config["VECTOR"]["REGION_NAME"])
+                platform_name:str = str(config["PLATFORM"])
+                __aws_access_key_id:str = str(config[platform_name]["ACCESS_ID"])
+                __aws_secret_access_key:str = str(config[platform_name]["ACCESS_KEY"])
+                credentials = boto3.Session(aws_access_key_id=__aws_access_key_id,
+                                            aws_secret_access_key=__aws_secret_access_key).get_credentials()
+                if str(config["VECTOR"]["SERVERLESS"]) == "False":
+                    service = "es"
+                else:
+                    service = "aoss"
+                auth = AWSV4SignerAuth(credentials, region_name, service=service)
+                super().__init__(opensearch_url=url,
+                                index_name=index_name,
+                                embedding_function=embeddings,
+                                timeout=100,
+                                bulk_size=bulk_size,
+                                engine=engine,
+                                verify_certs=True,
+                                connection_class=RequestsHttpConnection,
+                                http_auth=auth)
             else:
-                service = "aoss"
-            auth = AWSV4SignerAuth(credentials, region_name, service=service)
-            super().__init__(opensearch_url=url,
-                            index_name=index_name,
-                            embedding_function=embeddings,
-                            timeout=100,
-                            bulk_size=bulk_size,
-                            engine=engine,
-                            verify_certs=True,
-                            connection_class=RequestsHttpConnection,
-                            http_auth=auth)
+                if index_name is None:
+                    index_name = config["VECTOR"]["INDEX_NAME"]
+                else:
+                    index_name = index_name
+                super().__init__(opensearch_url=config["VECTOR"]["OPENSEARCH_URL"],
+                                index_name=index_name,
+                                embedding_function=embeddings,
+                                connection_class = RequestsHttpConnection,
+                                verify_certs = False)
+
 
         except Exception as e:
             logging.exception("Exception in DzBedrockChat:")
@@ -170,8 +183,29 @@ class DzOpenSearchVectorSearch(AbstractVectorDB, MixinTestConnection, \
             logging.exception("Exception in update_vectordb of DzBedrockChat:")
             handle_gracefully(e)
             return False
-
-
+    
+    def get_sub_dataset(self:DzOpenSearchVectorSearch,doc_ids:list,regulator_name)->list:
+        
+        """Create the subset of dataset for given ids."""
+        
+        query = {
+            "query": {
+                "ids": {
+                    "values": doc_ids
+                }
+            },
+            "size": len(doc_ids)
+        }
+        index_name = regulator_name + "_index"
+        
+        vectordb_results = self.client.search(index=index_name,body=query)
+        
+        # print(vectordb_results['hits'],flush=True)
+        subset_embeddings = [vectordb_results['hits']['hits'][i]['_source']['vector_field'] for i in range(len(vectordb_results))]
+        subset_text = [vectordb_results['hits']['hits'][i]['_source']['text'] for i in range(len(vectordb_results))]
+        subset_metadata = [vectordb_results['hits']['hits'][i]['_source']['metadata'] for i in range(len(vectordb_results))]
+        
+        return subset_embeddings,subset_text,subset_metadata
 
 
 

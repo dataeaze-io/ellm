@@ -4,18 +4,17 @@ import shutil
 
 class DataLoaderUtilsMixin:
 
-    def scan_landing_destination(self):
+    def scan_landing_destination(self, connector):
         files_to_be_processed = []
-        for filename in os.listdir(self.landing_folder):
-            file_path = os.path.join(self.landing_folder, filename)
-            # Check only PDF files
-            if os.path.isfile(file_path) and filename.lower().endswith(".pdf"):
-                status = self.is_file_present(
-                    data_folder=self.destination_folder , landing_pdf=file_path
-                )
-                if not status:
-                    files_to_be_processed.append(file_path)
+        files = connector.list_files(self.landing_folder)
+        
+        for file_path in files:
+            filename = os.path.basename(file_path)
+            if not connector.is_file_present(self.destination_folder, filename):
+                files_to_be_processed.append(file_path)
+        
         return files_to_be_processed
+
 
     def move_to_data_folder(self, file_path: str, data_folder: str) -> None:
         file_name = os.path.basename(file_path)
@@ -51,20 +50,21 @@ class DataLoaderUtilsMixin:
                 if new_pdf_hash == existing_pdf_hash:
                     return True
         return False
+    
 
     def extract_json(self, output):
-        start_marker = "```json"
+        start_markers = ["```json", "```"]
         end_marker = "```"
-        start_index = output.lower().find(start_marker)
-        if start_index != -1:
-            start_index += len(start_marker)
-            content_after_start = output[start_index:]
-            end_index = content_after_start.find(end_marker)
-            if end_index != -1:
-                result_text = content_after_start[:end_index].strip()
-            else:
-                result_text = "The end of the JSON object was not found in the text."
-        else:
-            result_text = "The term '```json' was not found in the text."
 
+        for start_marker in start_markers:
+            start_index = output.lower().find(start_marker)
+            if start_index != -1:
+                start_index += len(start_marker)
+                content_after_start = output[start_index:]
+                end_index = content_after_start.find(end_marker)
+                if end_index != -1:
+                    result_text = content_after_start[:end_index].strip()
+                    return result_text
+
+        result_text = output
         return result_text
