@@ -1,12 +1,8 @@
 from tqdm import tqdm
-from datasets import Dataset,concatenate_datasets
+from datasets import Dataset
 import concurrent.futures
 import os
-import concurrent.futures
 
-from langchain_community.vectorstores.opensearch_vector_search import (
-    OpenSearchVectorSearch,
-)
 from backend.non_functional_block.data_pipeline.core.dataloader import \
     DzDataLoader
 

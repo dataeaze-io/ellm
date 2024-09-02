@@ -2,14 +2,15 @@ import importlib
 from tqdm import tqdm
 import pandas as pd
 import asyncio
+import os
 
 import logging
-logging.basicConfig(level=logging.INFO)
 
 from backend.non_functional_block.data_pipeline.core.datascraper_utils import handle_gracefully, generate_pdf_id_from_url,\
     generate_id_from_name_date_html_link, download_pdf_from_url, download_pdf_from_html_text
-import os
 
+
+logging.basicConfig(level=logging.INFO)
 
 
 
