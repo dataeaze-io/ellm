@@ -122,15 +122,17 @@ class MasterDocumentParser():
         #         temperature=0.01
         #     )                                                              #gpt
         # response_content = response.choices[0].message.content
-        response_content = self.client.invoke(final_prompt).content #claude
+        response_content = self.client.generate_response(final_prompt) #claude
         
         print(response_content)
 
         result = self.extract_json(response_content)
         try:
             result = json.loads(result)
+            if isinstance(result, dict):
+                result = [result]
         except Exception:
-            result = {}
+            result = [{"header": " ", "text": " "}]
 
         return result
     
@@ -146,7 +148,7 @@ class MasterDocumentParser():
             while index == -1:
                 end_prompt = self.recreation_prompt.format(header=header, header_string=index_string, text_result=text_result[latest_index:])
                 
-                test_response_content = self.client.invoke(end_prompt).content
+                test_response_content = self.client.generate_response(end_prompt)
 
                 print(test_response_content)
 
@@ -199,7 +201,7 @@ class MasterDocumentParser():
             #     )
             
             # response_content = response.choices[0].message.content
-            response_content = self.client.invoke(final_prompt).content
+            response_content = self.client.generate_response(final_prompt)
 
 
             # print(response_content)
