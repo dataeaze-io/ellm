@@ -368,9 +368,9 @@ a:-webkit-any-link {
   font-family: "Roboto" !important;
 }
 
-.compliance-dropdown .dropdown-content {
+/* .compliance-dropdown .dropdown-content {
   display: none;
-  /* position: absolute; */
+  position: absolute;
   top: 0;
   right: 0;
   background-color: #f9f9f9;
@@ -382,6 +382,37 @@ a:-webkit-any-link {
 .compliance-dropdown:hover .dropdown-content {
   display: block;
   margin-top: -5px;
+}
+
+.compliance-dropdown .dropdown-content a {
+  color: black;
+  padding: 12px 16px;
+  text-decoration: none;
+  display: block;
+}
+
+.compliance-dropdown .dropdown-content a:hover {
+  background-color: #f1f1f1;
+} */
+
+.compliance-dropdown {
+  position: relative;
+  display: inline-block;
+}
+
+.compliance-dropdown .dropdown-content {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  background-color: #f9f9f9;
+  min-width: 160px;
+  box-shadow: 0px 8px 16px 0px rgba(0, 0, 0, 0.2);
+  z-index: 1000;
+}
+
+.compliance-dropdown:hover .dropdown-content {
+  display: block;
 }
 
 .compliance-dropdown .dropdown-content a {
