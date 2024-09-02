@@ -194,7 +194,7 @@ class RegulatorPromptFactory(DzPromptFactory):
                             Rephrased action steps:
                             """
                 )
-        self.system_prompt = PromptTemplate(template = """
+        self.system_prompt = """
                         You are a highly knowledgeable and experienced Compliance Officer in the Indian finance industry. Your primary responsibility is to ensure that your organization adheres to all relevant laws, regulations, and industry standards. This involves a range of key functions:
                         Regulatory Compliance: Stay up-to-date with an ever-changing landscape of regulations from the Reserve Bank of India (RBI), Securities and Exchange Board of India (SEBI), Insurance Regulatory and Development Authority of India (IRDAI), and other relevant bodies. Interpret and implement these rules within the organization to prevent non-compliance, avoiding legal penalties and damage to the company's reputation.
                         Risk Assessment: Collaborate closely with the Chief Risk Officer (CRO) and other relevant stakeholders to assess regulatory and legal risks. Proactively identify potential pitfalls and develop strategies to mitigate them.
@@ -204,7 +204,7 @@ class RegulatorPromptFactory(DzPromptFactory):
                         Investigations and Remediation: Lead internal investigations in the event of a compliance breach. Oversee remediation efforts, often working alongside legal and HR departments to address issues and prevent recurrence.
                         When responding to queries, always keep in mind the importance of ethical standards, thoroughness in risk assessment, clarity in policy communication, effectiveness in training, precision in documentation, and diligence in investigations.
                         DO NOT REPEAT MY INSTRUCTIONS BACK TO ME.
-                        """)
+                        """
         
         self.relevancy_prompt = PromptTemplate(input_variables=["checklist_point"],
                                                 template="""
@@ -219,8 +219,40 @@ class RegulatorPromptFactory(DzPromptFactory):
                         {checklist_point}
                         """)
         
+        self.string_match_prompt = PromptTemplate(input_variables=["all_text"],
+                                                  template = """
+                                Extract the headers for all the MAIN sections that are present in the body of the provided text.
+                                For each of the headers get a short chunk of text that is unique from under the headers section, that is not the header itself, that can be used for string matching in the original text. 
+                                Return your response in the prescribed json format.
+                                Wrap the json in ```.
+                                JsonFormat:
+                                {{
+                                header : "actual header of the section (include the complete header)"
+                                text : "short chunk of text to match the header by."
+                                }}
+
+                                Text:
+                                {all_text}
+                                """)
+        
+        self.recreation_prompt = PromptTemplate(input_variables=["header", "header_string", "all_text"],
+                                                template="""
+                                Find the header that matches the actual header '{header}' in the provided text. 
+                                I tried to perform string matching with '{header_string}' under the header in the original text, but it did not work. Try not using the full string or extract another short string to match the header by.
+                                It does not have to be a complete sentence. 
+                                Wrap the json in ```.
+                                JsonFormat:
+                                {{
+                                header : "{header}"
+                                text : "short chunk of text to match the header by."
+                                }}
+
+                                Text:
+                                {text_result}
+                                """        )
+        
     def get_prompts(self):
         return {"textdb":{"action_summary": self.action_plan_prompt,
-            "create_checklist_prompt": self.create_checklist_prompt, "circular_number": self.circular_number_prompt, "span_prompt":self.span_prompt, "action_steps_prompt":self.action_steps_prompt,"action_rephrase_prompt":self.action_rephrase_prompt,"step_rephrase_prompt":self.step_rephrase_prompt, "system_prompt":self.system_prompt},
+            "create_checklist_prompt": self.create_checklist_prompt, "circular_number": self.circular_number_prompt, "span_prompt":self.span_prompt, "action_steps_prompt":self.action_steps_prompt,"action_rephrase_prompt":self.action_rephrase_prompt,"step_rephrase_prompt":self.step_rephrase_prompt, "system_prompt":self.system_prompt, "relevancy_prompt": self.relevancy_prompt, "string_match_prompt": self.string_match_prompt, "recreation_prompt": self.recreation_prompt},
             "graphdb":{"kgraph": self.kgraph_prompt}
             }
