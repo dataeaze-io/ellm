@@ -165,7 +165,7 @@ class References(DZCommand):
                     r.explanation as Explanation,
                     labels(n) AS NodeLabels;"""
                 data = self.graph_db.run_query(cypher_query)
-
+            print(data, flush=True)
             if len(data) >= 1:
                 print("111111111", flush=True)
                 for record in data:
