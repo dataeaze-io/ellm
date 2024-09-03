@@ -26,7 +26,7 @@ class Action(DZCommand):
         response_jsonify: Formats the response data into a JSON format.
 
     """
-    base_query = "SELECT d.meta FROM docmeta d WHERE d.meta->>'{field}' = '{value}';"
+    base_query = "SELECT d.meta FROM docmeta d WHERE d.meta->>'{field}' = '{value}'"
 
     def sanitize_input(self, value: str) -> str:
         """Sanitize user input to prevent SQL injection."""
@@ -130,16 +130,18 @@ class Action(DZCommand):
                     metadatas =  self.text_db.execute_query(query2)
             else:
                 # query3 = query3.format(circular_number=circular_number)
-                query3 = self.build_query('norm_number', circular_number)
+                query3 = self.build_query('norm_number', circular_number) + ";"
                 # query3 = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}';"""
                 metadatas =  self.text_db.execute_query(query3)
 
             if len(metadatas) < 1:
                 # query4 = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_subject' = '{circular_number}';"""
                 # query4 = query4.format(circular_number=circular_number)
-                query4 = self.build_query('norm_subject', circular_number)
+                query4 = self.build_query('norm_subject', circular_number) + ";"
                 metadatas =  self.text_db.execute_query(query4)
-
+            print("^"*100, flush=True)
+            print(len(metadatas), flush=True)
+            # print(metadatas, flush=True)
             rbi_doc_type = metadatas[0]["meta"]["regulator_document_type"]
             if rbi_doc_type.lower() == "circulars":
                 print("yes_circular",flush=True)
