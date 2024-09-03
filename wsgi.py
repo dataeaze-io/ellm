@@ -1,5 +1,7 @@
 from backend.domain.complieaze import DzComplieaze
-
+from dotenv import load_dotenv
+load_dotenv()
+import os
 
 ## Select an appropriate config
 
@@ -7,7 +9,7 @@ from backend.domain.complieaze import DzComplieaze
 # config_file = "backend/config/on_premise_config.toml"
 config_file = "config/azure_config.toml"
 
-secret_config_file = "config/.secrets.toml"
+secret_config_file = os.getenv('SECRET_CONFIG_FILE')
 
 # print(__name__)
 
