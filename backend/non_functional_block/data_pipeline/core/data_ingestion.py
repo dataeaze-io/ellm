@@ -42,9 +42,9 @@ class DataIngestion:
                                           node_resolver=self.node_resolver,
                                           prompt_processor=self.prompt_processor,connector=self.connector,vector_db=self.vector_db)
     
-    def pull_data(self):
+    def pull_data(self, doc_type, link):
         try:
-            data_pull_manager = DataPullManager(config=self.config_data_ingestion)
+            data_pull_manager = DataPullManager(config=self.config_data_ingestion, textdb=self.text_db, doc_type=doc_type, link=link)
             c=self.connector
             data_pull_manager.run(connector=c)
             logging.info("Data pulling completed successfully.")
