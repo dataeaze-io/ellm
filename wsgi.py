@@ -1,7 +1,8 @@
-from backend.domain.complieaze import DzComplieaze
-from dotenv import load_dotenv
-load_dotenv()
 import os
+from dotenv import load_dotenv
+from backend.domain.complieaze import DzComplieaze
+
+load_dotenv()
 
 ## Select an appropriate config
 
