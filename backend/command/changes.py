@@ -2,6 +2,7 @@ import contextlib
 import json
 from datetime import datetime
 from typing import Mapping, Optional, Sequence
+import re
 
 import pdfplumber
 from flask import jsonify, request
@@ -524,9 +525,9 @@ class Changes(DZCommand):
                     return jsonify("We encountered an error, please try again.")
 
                 # Escaping the user inputs to avoid injection
-                safe_start_node = escape_string(start_node)
-                safe_end_node = escape_string(end_node)
-                safe_explanation_result = escape_string(explanation_result)
+                safe_start_node = self.escape_string(start_node)
+                safe_end_node = self.escape_string(end_node)
+                safe_explanation_result = self.escape_string(explanation_result)
 
                 # Construct the query string with escaped values
                 update_query = """
