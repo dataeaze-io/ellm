@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import Dict, NoReturn, Optional
+from typing import Dict, NoReturn, Optional, List, Any
 
 from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text
 import psycopg2
@@ -109,12 +109,35 @@ class CompliDataBase(DzTextDB):
             session.add(pdf_document)
             session.commit()
 
+    # def execute_query(
+    #     self,
+    #     query: Optional[str] = None,
+    # ):
+    #     with Session(self.engine) as session:
+    #         result = session.exec(text(query))
+    #         responses = result.fetchall()
+    #         lis = []
+    #         for i in responses:
+    #             dic = dict(zip(result.keys(), i))
+    #             lis.append(dic)
+    #         try:
+    #             session.commit()
+    #         except Exception:
+    #             session.rollback()
+    #         return lis
+    
     def execute_query(
         self,
         query: Optional[str] = None,
-    ):
+        params: Optional[Dict[str, Any]] = None
+    ) -> List[Dict[str, Any]]:
+        
         with Session(self.engine) as session:
-            result = session.exec(text(query))
+            if params is not None:
+                result = session.execute(text(query),params)
+            else:
+                result = session.execute(text(query))
+                
             responses = result.fetchall()
             lis = []
             for i in responses:
