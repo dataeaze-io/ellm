@@ -3,7 +3,7 @@
 import functools
 import json
 from typing import Callable, Mapping, Sequence
-
+import os
 import jwt
 import requests
 from jwt.algorithms import RSAAlgorithm
@@ -45,6 +45,9 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
 
         """
         self.cfg = cfg
+        self.redirect_uri = self.cfg["AUTHENTICATION"]["AUTHORIZED_REDIRECT_URI"]
+        self.revoke_endpoint = self.cfg["AUTHENTICATION"]["MICROSOFT"]["REVOKE_ENDPOINT"]
+        self.discovery_url = self.cfg["LICENSE"]["DISCOVERY_URL"]
         self.app = app
         self.audit = audit
         self.user_management = user_management
@@ -103,15 +106,10 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
         """
         try:
             session = self.session
-            # audit = self.audit
-            # username = session.get("profile", {}).get("email")
             access_token = session.get("token", {}).get("access_token")
-
             if access_token:
-                # revoke_endpoint = "https://login.microsoftonline.com/consumers/oauth2/v2.0/logout"
-                revoke_endpoint = self.cfg["AUTHENTICATION"]["MICROSOFT"]["REVOKE_ENDPOINT"]
                 params = {"token": access_token}
-                requests.get(revoke_endpoint, params=params)
+                requests.get(self.revoke_endpoint, params=params)
             # audit.handle_logout(username, None, access_token)
             session.clear()
             return redirect(url_for("index"))
@@ -149,8 +147,8 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
             self.user_management.create_user(username, firstname, lastname, login_type)
             self.audit.record_user_login(login_type, username)
 
-            redirect_uri = self.cfg["AUTHENTICATION"]["AUTHORIZED_REDIRECT_URI"]
-            return redirect(redirect_uri)
+            # redirect_uri = #self.cfg["AUTHENTICATION"]["AUTHORIZED_REDIRECT_URI"]
+            return redirect(self.redirect_uri)
         
         except Exception as e:
             return f"Error: {str(e)}"
@@ -177,6 +175,7 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
         self.app.route("/microsoft/login", methods=["GET", "POST"])(self.login_microsoft)
         self.app.route("/microsoft/authorize", methods=["GET", "POST"])(self.authorize_microsoft)
         self.app.route("/microsoft/logout", methods=["GET", "POST"])(self.logout_microsoft)
+
 
 
     def login_required(self: "DzMicrosoftAuth", f: Callable) -> Callable:
@@ -262,7 +261,7 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
 
                 try:
                     if self.cfg["TOKEN"].lower() == "microsoft":
-                        discovery_url = self.cfg["LICENSE"]["DISCOVERY_URL"]
+                        discovery_url = os.getenv('DISCOVERY_URL')
                         jwks_url = requests.get(discovery_url).json()["jwks_uri"]
                         jwks = requests.get(jwks_url).json()
 
@@ -277,7 +276,7 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
                         request.decoded_token = decoded_token 
                         request.id_token = token
                     else:
-                        secret_key = "dummy_key"
+                        secret_key = os.getenv("JWT_SECRET_KEY")
                         decoded_token = jwt.decode(token, secret_key, algorithms=["HS256"])
                         request.decoded_token = (
                             decoded_token  # Store the decoded token in the request object
