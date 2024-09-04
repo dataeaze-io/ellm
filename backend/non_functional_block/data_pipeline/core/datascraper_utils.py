@@ -50,7 +50,7 @@ def convert_date_format(date_str):
             return str(date_str)
 
         # Attempt to parse the date string
-        date_obj = parser.parse(date_str)
+        date_obj = parser.parse(date_str,dayfirst=True)
         
         # Convert to DD-MM-YYYY format
         return str(date_obj.strftime('%d-%m-%Y'))
@@ -89,6 +89,32 @@ def generate_id_from_name_date_html_link(date_str,circular_name,html_link):
     # Step 3: Hash the combined string to get a unique number
     unique_num = hashlib.sha256(combined_string.encode()).hexdigest()
     return unique_num
+
+async def generate_id_from_html_text(url):
+    nest_asyncio.apply()
+    
+    """If pdf link is not present, functions converts the text to pdf and downloads the pdf"""
+    browser = await launch()
+    page = await browser.newPage()
+    await page.goto(url, {'waitUntil': 'networkidle2'})
+
+    # Select the specific section by class name and extract its HTML
+    section_html = await page.evaluate('''() => {
+        const section = document.querySelector('.main_section');
+        return section.innerHTML;
+    }''')
+    
+    # # Generate the SHA-256 hash of the section HTML content
+    hash_object = hashlib.sha256()
+    hash_object.update(section_html.encode('utf-8'))
+    pdf_hash = hash_object.hexdigest()
+    
+    # pdf_save = output_path + "/" + pdf_hash + ".pdf"
+
+    # Load the extracted HTML into the page
+    await page.setContent(section_html)
+    await browser.close()
+    return pdf_hash
 
 def generate_pdf_id_from_url(pdf_url):
     # Download PDF content
