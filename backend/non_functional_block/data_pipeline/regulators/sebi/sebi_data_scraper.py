@@ -1,7 +1,6 @@
 from bs4 import BeautifulSoup 
 import time
 import pandas as pd
-from tqdm.auto import tqdm 
 from urllib.request import urlopen
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
@@ -13,8 +12,10 @@ from backend.non_functional_block.data_pipeline.core.abstract_datascraper import
 from backend.non_functional_block.data_pipeline.core.datascraper_utils import convert_date_format, get_driver
 
 class SebiDataScraper(AbstractDataScraper):
-    def __init__(self,config):
+    def __init__(self,config,doc_tpe, link):
         self.config = config
+        self.doc_type = doc_tpe
+        self.link = link
         self.incremental = bool(self.config["INCREMENTAL"])
         self.pages = int(self.config["PAGES"])
         self.circular_dict = self.config['REGULATOR_DOC_TYPE']
@@ -81,12 +82,12 @@ class SebiDataScraper(AbstractDataScraper):
         df['regulator_document_type'] = regulator_doc_type
         return df
         
-    def get_new_df(self) -> pd.DataFrame:
-        dataframes = []
-        for doc_type, link in tqdm(self.circular_dict.items(),desc="Scraping data", unit=self.regulator):
+    def get_new_df(self):
+        # dataframes = []
+        # for doc_type, link in tqdm(self.circular_dict.items(),desc="Scraping data", unit=self.regulator):
             # print(doc_type,link)
-            dataframes.append(self.scrape_all_pages(link=link, regulator_doc_type=doc_type,regulator=self.regulator))
-        combined_df = pd.concat(dataframes, ignore_index=True)
+        combined_df = self.scrape_all_pages(link=self.link, regulator_doc_type=self.doc_type,regulator=self.regulator)
+        # combined_df = pd.concat(dataframes, ignore_index=True)
         return combined_df
 
     def get_pdf_link(self,html_link):

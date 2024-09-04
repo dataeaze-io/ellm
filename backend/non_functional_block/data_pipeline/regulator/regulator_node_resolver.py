@@ -1,5 +1,6 @@
 import json
 from backend.non_functional_block.data_pipeline.core.node_resolver import DzNodeResolver
+from dateutil import parser
 
 class DocumentIdentifierNodeResolver(DzNodeResolver):
     """
@@ -30,6 +31,21 @@ class DocumentIdentifierNodeResolver(DzNodeResolver):
         """
         self.text_db = text_db
 
+    def convert_date_format(self, date_str):
+        try:
+            # Check if the date_str is just a year
+            if len(date_str) == 4 and date_str.isdigit():
+                return str(date_str)
+
+            # Attempt to parse the date string
+            date_obj = parser.parse(date_str,dayfirst=True)
+            
+            # Convert to DD-MM-YYYY format
+            return str(date_obj.strftime('%d-%m-%Y'))
+        except ValueError:
+            # If it doesn't match any expected format, raise an error
+            raise ValueError("Date format not recognized")
+
     def resolve_nodes(self, **kwargs):
         """
         Processes the provided JSON data to resolve document identifiers and update the corresponding metadata.
@@ -53,8 +69,13 @@ class DocumentIdentifierNodeResolver(DzNodeResolver):
             if "document_identifier" in refer_doc:
                 ref_circ = refer_doc["document_identifier"]
                 norm_ref_cir = ref_circ.replace(" ", "")
-                norm_ref_cir = norm_ref_cir.replace("'", "")
-                result = self.text_db.execute_query(f"""select id,meta from docmeta where meta ->> 'circular_number'='{norm_ref_cir}'""")
+                date = refer_doc["date"]
+                date = self.convert_date_format(date_str=date)
+                refer_doc["date"] = date
+                # norm_ref_cir = norm_ref_cir.replace("'", "")
+                result = self.text_db.execute_query(query="""select id,meta from docmeta where meta ->> 'norm_number'=:norm_ref_cir and meta->>'date'=:date""",params={"norm_ref_cir":norm_ref_cir,"date":date})
+                if len(result)<1:
+                    result = self.text_db.execute_query(query="""select id,meta from docmeta where meta ->> 'norm_number'=:norm_ref_cir order by to_date(meta->>'date', 'DD-MM-YYYY') desc;""", params={"norm_ref_cir":norm_ref_cir})
                 if len(result)!=0:
                     result=result[0]["meta"]
                     refer_doc.update(result)
@@ -66,9 +87,14 @@ class DocumentIdentifierNodeResolver(DzNodeResolver):
         for change_doc in json_data["changedDocuments"]:
             if "document_identifier" in change_doc:
                 change_cir = change_doc["document_identifier"]
+                date = change_doc["date"]
+                date = self.convert_date_format(date_str=date)
+                change_doc["date"] = date
                 norm_change_cir = change_cir.replace(" ", "")
-                norm_change_cir = norm_change_cir.replace("'", "")
-                result = self.text_db.execute_query(f"""select id,meta from docmeta where meta ->> 'circular_number'='{norm_change_cir}'""")
+                # norm_change_cir = norm_change_cir.replace("'", "")
+                result = self.text_db.execute_query(query="""select id,meta from docmeta where meta ->> 'norm_number'=:norm_change_cir and meta->>'date'=:date""",params={"norm_change_cir":norm_change_cir,"date":date})
+                if len(result)<1:
+                    result = self.text_db.execute_query(query = """select id,meta from docmeta where meta ->> 'norm_number'=:norm_change_cir order by to_date(meta->>'date', 'DD-MM-YYYY') desc;""", params ={"norm_change_cir":norm_change_cir})
                 if len(result)!=0:
                     result=result[0]["meta"]
                     change_doc.update(result)
