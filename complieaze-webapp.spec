@@ -61,6 +61,7 @@ hiddenimports = (
         'gunicorn.workers.async',
         'gunicorn.http', 
         'gunicorn.http.wsgi',
+        'sqlmodel'
     ]
 )
 
@@ -71,6 +72,7 @@ a = Analysis(
     datas=[
     ('backend', 'backend'),
     ('frontend/build', 'frontend/build'),
+    ('version/version.txt', 'version')
     ],
     hiddenimports=hiddenimports,
     hookspath=[],

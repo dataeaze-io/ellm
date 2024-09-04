@@ -32,6 +32,8 @@ class ContactUs(ExposeAPIMixin):
                           methods=["POST"],
                           view_func=self.submit_contactus_form,
                           app=self.app.app,
+                          cfg=self.cfg,
+                          license_manage=self.app.chat_bot.license_manage,
                           auth_handler=self.app.authorize_google)
 
     def send_email(self: "ContactUs", body: str):

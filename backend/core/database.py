@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import Dict, NoReturn, Optional
+from typing import Dict, NoReturn, Optional, List, Any
 
 from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text
 import psycopg2
@@ -109,12 +109,35 @@ class CompliDataBase(DzTextDB):
             session.add(pdf_document)
             session.commit()
 
+    # def execute_query(
+    #     self,
+    #     query: Optional[str] = None,
+    # ):
+    #     with Session(self.engine) as session:
+    #         result = session.exec(text(query))
+    #         responses = result.fetchall()
+    #         lis = []
+    #         for i in responses:
+    #             dic = dict(zip(result.keys(), i))
+    #             lis.append(dic)
+    #         try:
+    #             session.commit()
+    #         except Exception:
+    #             session.rollback()
+    #         return lis
+    
     def execute_query(
         self,
         query: Optional[str] = None,
-    ):
+        params: Optional[Dict[str, Any]] = None
+    ) -> List[Dict[str, Any]]:
+        
         with Session(self.engine) as session:
-            result = session.exec(text(query))
+            if params is not None:
+                result = session.execute(text(query),params)
+            else:
+                result = session.execute(text(query))
+                
             responses = result.fetchall()
             lis = []
             for i in responses:
@@ -236,3 +259,46 @@ class CompliDataBase(DzTextDB):
 
         cur.close()
         conn.close()
+
+    def delete_document(
+        self,
+        doc_id: str,
+    ) -> None:
+        all_ids = []
+        id_query = f"select * from doctext where id='{doc_id}';"
+        page_query = f"select * from doctext where id like '{doc_id}-%' and id not like '{doc_id}-%-%';"
+        chunk_query = f"select * from doctext where id like '{doc_id}-%-%-%';"
+        get_id = [i['id'] for i in self.execute_query(id_query)]
+        get_page = [i['id'] for i in self.execute_query(page_query)]
+        get_chunks = [i['id'] for i in self.execute_query(chunk_query)]
+
+        all_ids.extend(get_id)
+        all_ids.extend(get_page)
+        all_ids.extend(get_chunks)
+
+        if len(all_ids) > 0:
+            with Session(self.engine) as session:
+                for id in all_ids:
+                    delete_statement_docdata = text(f"DELETE FROM docdata d WHERE d.id = '{id}'")
+                    delete_statement_docmeta = text(f"DELETE FROM docmeta d WHERE d.id = '{id}'")
+                    delete_statement_doctext = text(f"DELETE FROM doctext d WHERE d.id = '{id}'")
+                    delete_statement_docdata = text(f"DELETE FROM docdata d WHERE d.id = '{id}'")
+                    delete_statement_docrelation = text(f"DELETE FROM docrelation d WHERE d.id = '{id}'")
+
+                    # Get the doc that is to be modified
+                    # results1 = session.exec(delete_statement_docdata)
+                    # results2 = session.exec(delete_statement_docmeta)
+                    # results3 = session.exec(delete_statement_doctext)
+                    # results4 = session.exec(delete_statement_docdata)
+                    # results5 = session.exec(delete_statement_docrelation)
+
+                    # Delete the original doc
+                    session.exec(delete_statement_docdata)
+                    session.exec(delete_statement_docmeta)
+                    session.exec(delete_statement_doctext)
+                    session.exec(delete_statement_docdata)
+                    session.exec(delete_statement_docrelation)
+                    # Commit the changes
+                    session.commit()
+        else:
+            print("no document, pages, chunks found")
