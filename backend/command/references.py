@@ -197,7 +197,7 @@ class References(DZCommand):
                     referred_document = {
                         "name": record["Name"],
                         "date": record["Date"] if record["Date"] else record.get("Year"),
-                        "norm_name": record["ChangeNormName"],
+                        "norm_name": ref_norm_number,
                         "explanation": Explanation,
                         "ReferredSubject": referred_subject,
                         "Nodelabel": record["NodeLabels"],
