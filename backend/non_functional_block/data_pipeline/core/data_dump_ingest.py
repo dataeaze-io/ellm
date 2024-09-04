@@ -44,9 +44,6 @@ class DataDumpIngest():
         container_name = self.config[self.config["DESTINATION_TYPE"]]['DESTINATION_FOLDER_PATH']
         blob_name = self.config[self.config["DESTINATION_TYPE"]]['TEXTDB_BLOB_NAME']
 
-        # Set the environment variable for the password
-        os.environ["PGPASSWORD"] = db_password
-
         # Initialize the BlobServiceClient
         blob_service_client = BlobServiceClient.from_connection_string(blob_connection_string)
         blob_client = blob_service_client.get_blob_client(container=container_name, blob=blob_name)
@@ -67,7 +64,7 @@ class DataDumpIngest():
         # Define the psql command to restore the database from the .sql file
         # Run the psql command
         try:
-            subprocess.run(f"psql -U {db_user} -h {db_host} -p {db_port} {db_name} < {temp_file_path}", shell=True, check=True)
+            subprocess.run(f"PGPASSWORD='{db_password}' psql -U {db_user} -h {db_host} -p {db_port} {db_name} < {temp_file_path}", shell=True, check=True)
             print(f"PostgreSQL database restored from: {blob_name}")
         except subprocess.CalledProcessError as e:
             print(f"Error during PostgreSQL restore: {e}")
