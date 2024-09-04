@@ -120,8 +120,8 @@ class Changes(DZCommand):
                     MATCH (c {{norm_number: '{context}'}})
                     MATCH (c)-[d:makes_changes_to]->(n)
                     RETURN c.circular_number AS CircularName, c.date AS CurrDate, c.subject AS CircularSubject, 
-                        c.circular_number as NormName, c.id as document_id,
-                        n.circular_number AS Name, n.date AS Date, n.circular_number as ChangeNormName, n.id as ChangedDocumentId,
+                        c.norm_number as NormName, c.id as document_id,
+                        n.circular_number AS Name, n.date AS Date, n.norm_number as ChangeNormName, n.id as ChangedDocumentId,
                         d.explanation as Explanation,
                         n.subject AS ReferredSubject, labels(n) AS NodeLabels;
                 """
@@ -131,8 +131,8 @@ class Changes(DZCommand):
                     MATCH (c {{norm_number: '{context}', date: '{context_date}'}})
                     MATCH (c)-[d:makes_changes_to]->(n)
                     RETURN c.circular_number AS CircularName, c.date AS CurrDate, c.subject AS CircularSubject, 
-                        c.circular_number as NormName, c.id as document_id,
-                        n.circular_number AS Name, n.date AS Date, n.circular_number as ChangeNormName, n.id as ChangedDocumentId,
+                        c.norm_number as NormName, c.id as document_id,
+                        n.circular_number AS Name, n.date AS Date, n.norm_number as ChangeNormName, n.id as ChangedDocumentId,
                         d.explanation as Explanation,
                         n.subject AS ReferredSubject, labels(n) AS NodeLabels;
                 """
@@ -158,8 +158,8 @@ class Changes(DZCommand):
                     MATCH (c {{norm_number: '{context}', date: '{context_date}'}})
                     MATCH (c)-[d:makes_changes_to]->(n)
                     RETURN c.circular_number AS CircularName, c.date AS CurrDate, c.subject AS CircularSubject, 
-                        c.circular_number as NormName, c.id as document_id,
-                        n.circular_number AS Name, n.date AS Date, n.circular_number as ChangeNormName, n.id as ChangedDocumentId,
+                        c.norm_number as NormName, c.id as document_id,
+                        n.circular_number AS Name, n.date AS Date, n.norm_number as ChangeNormName, n.id as ChangedDocumentId,
                         d.explanation as Explanation,
                         n.subject AS ReferredSubject, labels(n) AS NodeLabels;
                 """
@@ -186,12 +186,15 @@ class Changes(DZCommand):
                     
                     change_doc_id = record.get("ChangedDocumentId", "")
                     change_path = f"{domain}/pdf/{change_doc_id!s}" if change_doc_id else None
-                    
+                    if record["ChangeNormName"] is not None:
+                        change_norm_number = record["ChangeNormName"]
+                    else:
+                        change_norm_number = record["Name"]
                     change_documents = {
                         "name": record["Name"],
                         "date": record["Date"],
                         "explanation": Explanation,
-                        "norm_name": record["ChangeNormName"],
+                        "norm_name": change_norm_number,
                         "ReferredSubject": referred_subject,
                         "Nodelabel": record["NodeLabels"],
                         "path": change_path,

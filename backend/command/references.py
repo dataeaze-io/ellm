@@ -137,8 +137,8 @@ class References(DZCommand):
                     
                     MATCH (c)-[r:refers_to]->(n)
                     
-                    RETURN c.circular_number AS CircularName, c.date AS CurrDate, c.subject AS CircularSubject, c.circular_number as NormName, c.id as document_id,
-                    n.circular_number AS Name, n.date AS Date, n.circular_number as ChangeNormName, n.id as ReferredDocumentId,n.subject as ReferredSubject,
+                    RETURN c.circular_number AS CircularName, c.date AS CurrDate, c.subject AS CircularSubject, c.norm_number as NormName, c.id as document_id,
+                    n.circular_number AS Name, n.date AS Date, n.norm_number as ChangeNormName, n.id as ReferredDocumentId,n.subject as ReferredSubject,
                     r.explanation as Explanation,
                     labels(n) AS NodeLabels; """
 
@@ -147,8 +147,8 @@ class References(DZCommand):
                     MATCH (c {{norm_number: '{context}', date: '{context_date}'}})
                     MATCH (c)-[r:refers_to]->(n)
                     
-                    RETURN c.circular_number AS CircularName, c.date AS CurrDate, c.subject AS CircularSubject, c.circular_number as NormName, c.id as document_id,
-                    n.circular_number AS Name, n.date AS Date, n.circular_number as ChangeNormName, n.id as ReferredDocumentId,n.subject as ReferredSubject,
+                    RETURN c.circular_number AS CircularName, c.date AS CurrDate, c.subject AS CircularSubject, c.norm_number as NormName, c.id as document_id,
+                    n.circular_number AS Name, n.date AS Date, n.norm_number as ChangeNormName, n.id as ReferredDocumentId,n.subject as ReferredSubject,
                     r.explanation as Explanation,
                     labels(n) AS NodeLabels;"""
             print(cypher_query, flush=True)
@@ -160,8 +160,8 @@ class References(DZCommand):
                     MATCH (c {{norm_number: '{context}', date: '{context_date}'}})
                     MATCH (c)-[r:refers_to]->(n)
                     
-                    RETURN c.circular_number AS CircularName, c.date AS CurrDate, c.subject AS CircularSubject, c.circular_number as NormName, c.id as document_id,
-                    n.circular_number AS Name, n.date AS Date, n.circular_number as ChangeNormName, n.id as ReferredDocumentId,n.subject as ReferredSubject,
+                    RETURN c.circular_number AS CircularName, c.date AS CurrDate, c.subject AS CircularSubject, c.norm_number as NormName, c.id as document_id,
+                    n.circular_number AS Name, n.date AS Date, n.norm_number as ChangeNormName, n.id as ReferredDocumentId,n.subject as ReferredSubject,
                     r.explanation as Explanation,
                     labels(n) AS NodeLabels;"""
                 data = self.graph_db.run_query(cypher_query)
@@ -184,11 +184,16 @@ class References(DZCommand):
                         "norm_name": record["NormName"],
                         "CurrSubject": record["CircularSubject"],
                         "path": cur_path,
+                        "pdf_id":document_id
                     }
 
                     ref_doc_id = record.get('ReferredDocumentId', '')
                     ref_path = f"{domain}/pdf/{ref_doc_id!s}" if ref_doc_id else None
 
+                    if record["ChangeNormName"] is not None:
+                        ref_norm_number = record["ChangeNormName"]
+                    else:
+                        ref_norm_number = record["Name"]
                     referred_document = {
                         "name": record["Name"],
                         "date": record["Date"] if record["Date"] else record.get("Year"),
@@ -197,6 +202,7 @@ class References(DZCommand):
                         "ReferredSubject": referred_subject,
                         "Nodelabel": record["NodeLabels"],
                         "path": ref_path,
+                        "pdf_id":ref_doc_id
                     }
 
                     result_json["referredDocuments"].append(referred_document)
