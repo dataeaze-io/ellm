@@ -48,7 +48,7 @@ class DzNeo4jGraph(AbstractGraphDB,MixinTestConnection):
 
         # super().__init__(url=url,username=username,password=password)
     
-    def run_query(self: DzNeo4jGraph, query: str) -> list:
+    def run_query(self: DzNeo4jGraph, query: str, params: dict = None) -> list:
         """Execute a Cypher query on the Neo4j Graph Database.
 
         Args:
@@ -61,8 +61,12 @@ class DzNeo4jGraph(AbstractGraphDB,MixinTestConnection):
 
         """
         with self.driver.session() as session:
-            result = session.run(query)
-            data = result.data()  # This consumes the result
+            if params:
+                result = session.run(query, params)
+                data = result.data()  # This consumes the result
+            else:
+                result = session.run(query)
+                data = result.data()
 
         return data
 
