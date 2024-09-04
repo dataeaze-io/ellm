@@ -539,45 +539,51 @@ class DZCompliEazeChatBot(DzChatBot):
             if self.session is None:
                 regulator = "RBI"
                 regulator_list = ["rbi"]
-                regulators = "', '".join(regulator_list)
+                # regulators = "', '".join(regulator_list)
             elif "topics" not in self.session:
                 self.session["topics"] = None
                 regulator = "RBI"
                 regulator_list = ["rbi"]
-                regulators = "', '".join(regulator_list)
+                # regulators = "', '".join(regulator_list)
             else:
                 regulator_list = self.session["topics"]
                 # regulator_list = helper.generate_regulator_list(session_dict=session_dict)
                 if regulator_list is None or len(regulator_list) == 0 :
                     regulator = "RBI"
                     regulator_list = ["rbi"]
-                    regulators = "', '".join(regulator_list)
+                    # regulators = "', '".join(regulator_list)
                 else:
                     regulator_list.sort()
                     regulator_list = [ i.lower() for i in regulator_list]
                     regulator = ",".join(regulator_list)
-                    regulators = "', '".join(regulator_list)
-
-            results = self.text_db.execute_query(f"""SELECT DISTINCT d.meta->>'regulator_document_type' AS regulator_document_type
+                    # regulators = "', '".join(regulator_list)
+            regulators = tuple(regulator_list)
+            reg_query = """SELECT DISTINCT d.meta->>'regulator_document_type' AS regulator_document_type
             FROM docmeta d
-            WHERE d.meta->>'doc_type' = 'document' and regulator IN ('{regulators}');""")
+            WHERE d.meta->>'doc_type' = 'document' and regulator IN :regulators;"""
+            reg_params = {'regulators':regulators}
+            results = self.text_db.execute_query(query=reg_query, params=reg_params)
             result_dict = {}
             list_of_doc_type=[]
             for i in results:
                 list_of_doc_type.append(i["regulator_document_type"])
 
             for entry in list_of_doc_type:
-                entry_query = f"""SELECT count(*) from docmeta d
-            WHERE d.meta->>'regulator_document_type' = '{entry}' and regulator IN ('{regulators}');"""
-                temp_results = self.text_db.execute_query(entry_query)
+                entry_query = """SELECT count(*) from docmeta d
+                    WHERE d.meta->>'regulator_document_type' = :entry and regulator IN :regulators ;"""
+                parameters = {'entry':entry,'regulators':regulators}
+                temp_results = self.text_db.execute_query(query = entry_query, params=parameters)
                 count = temp_results[0]
                 result_dict[entry] = count
-            latest_circular_query = f"""
+
+            latest_circular_query = """
                 SELECT d.meta
                 FROM docmeta d
-                WHERE d.meta->>'table_circular_number' IS NOT NULL and regulator IN ('{regulators}');
+                WHERE d.meta->>'table_circular_number' IS NOT NULL and regulator IN :regulators;
             """
-            latest_circular = self.text_db.execute_query(latest_circular_query)
+            latest_params = {'regulators':regulators}
+            latest_circular = self.text_db.execute_query(query = latest_circular_query, params=latest_params)
+
             formatted_date = datetime.now(timezone("Asia/Kolkata")).date()
             dates_list = [d["meta"]["date"] for d in latest_circular]
             count_dates_list = ([datetime.strptime(i, "%d-%m-%Y").replace
