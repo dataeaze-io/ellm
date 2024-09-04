@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import json
 from tqdm import tqdm
-
 from backend.core.mixin_text_connection import MixinTestConnection
 from backend.core.vectordb import AbstractVectorDB
 

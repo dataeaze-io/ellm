@@ -291,8 +291,11 @@ class DzComplieaze(DZApplication):
             "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=1),
         }
         secret_key = "dummy_key"
-        token = jwt.encode(payload, secret_key, algorithm="HS256")
-
+        if session["login_type"] == "Microsoft":
+            token = session['id_token']
+        else:
+            token = jwt.encode(payload, secret_key, algorithm="HS256")
+        print("in generate token", token, flush=True)
         return jsonify({"token": token})
     def get_application(self):
         return self.app
