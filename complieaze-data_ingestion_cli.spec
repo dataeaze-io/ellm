@@ -47,30 +47,17 @@ hiddenimports = (
         'domain.support_functional_blocks.support_dashboard', 'AzureChatOpenAI', 'AzureOpenAIEmbeddings', 'AbstractEmbeddings','ssl',
         'OpenSSL','neo4j', 'neo4j.exceptions', 'neo4j._sync.driver', 'neo4j._sync.work','langchain.graphs.graph_document','langchain.graphs.graph_store','langchain.graphs.hugegraph',
         'langchain.graphs.kuzu_graph','langchain.graphs.memgraph_graph','langchain.graphs.nebula_graph','langchain.graphs.neo4j_graph','langchain.graphs.neptune_graph','langchain.graphs.networkx_graph',
-         'gunicorn',  
-        'gunicorn.glogging', 
-        'gunicorn.app.base',
-        'gunicorn.config',
-        'gunicorn.workers',
-        'gunicorn.workers.base',
-        'gunicorn.workers.sync',
-        'gunicorn.workers.ggevent',
-        'gunicorn.workers.eventlet',
-        'gunicorn.workers.tornado',
-        'gunicorn.workers.threads',
-        'gunicorn.workers.async',
-        'gunicorn.http', 
-        'gunicorn.http.wsgi',
         'selenium.webdriver.support.expected_conditions', 'selenium.webdriver.support.ui'
     ]
 )
 
 a = Analysis(
-    ['data_ingestion_cli.py'],
+    ['complieaze-data_ingestion_cli.py'],
     pathex=['backend'],
     binaries=[],
     datas=[
-    ('backend', 'backend')
+    ('backend', 'backend'),
+    ('version/version.txt', 'version')
     ],
     hiddenimports=hiddenimports,
     hookspath=[],
@@ -94,7 +81,7 @@ exe = EXE(
     a.zipfiles,
     a.datas,
     [],
-    name='data-ingestion',
+    name='complieaze-data-ingestion',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
