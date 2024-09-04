@@ -509,6 +509,7 @@ class Changes(DZCommand):
                 return jsonify("The changed document is not accessible")
 
 
+
     def _read_pdf_file(self: "Changes", file_name):
             """Read the text content from a PDF file.
 

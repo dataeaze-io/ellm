@@ -39,7 +39,7 @@ class RegulatorDataLoader(DocumentDataLoader):
                                     print(f"Document ID {str(metadata['id'])} has already been processed for prompt. Skipping.")
                                     break
                                 else:
-                                    if str(metadata["regulator_document_type"]) not in ["master_directions", "circulars", "master_circulars"]:
+                                    if str(metadata["regulator_document_type"]) not in ["master_directions", "circulars", "master_circulars","notifications"]:
                                         break
                                     elif str(metadata["regulator_document_type"]) in ["master_directions",  "master_circulars"] and prompt_name in ["create_checklist_prompt", "circular_number"]:
                                         meta = self.prompt_processor.process_text_prompt(file_path=file, metadata=metadata, prompt_name=prompt_name)

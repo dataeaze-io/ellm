@@ -1,16 +1,12 @@
 import os
 from dotenv import load_dotenv
 from backend.domain.complieaze import DzComplieaze
+import re
 
-load_dotenv()
-
-## Select an appropriate config
-
-# config_file = "backend/config/settings.toml"
-# config_file = "backend/config/on_premise_config.toml"
 config_file = "config/azure_config.toml"
 
-secret_config_file = os.getenv('SECRET_CONFIG_FILE')
+secret_config_file = "config/.secrets.toml"
+secret_config_file = re.sub(r'[^a-zA-Z0-9\-_.\/]', '', secret_config_file)
 
 # print(__name__)
 

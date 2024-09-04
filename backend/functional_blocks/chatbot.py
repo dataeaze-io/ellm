@@ -25,6 +25,7 @@ from backend.core.handler import (
 )
 from backend.functional_blocks.rag_handler import DZRAGHandler
 from backend.non_functional_block.chat_history.llm_chat_history import DZChatHistory
+from backend.license_manager.license_manager import LicenseManager
 
 
 class DZCompliEazeChatBot(DzChatBot):
@@ -59,6 +60,7 @@ class DZCompliEazeChatBot(DzChatBot):
         self.meter = meter
         self.auth_handler = auth_handler
         self.chat_history = DZChatHistory(cfg=self.cfg, app=app, session=self.session)
+        self.license_manage = LicenseManager(config=config, session=self.session)
         self.generator = generator_handler(config=self.cfg)
         self.embedding_model = embedding_handler(config=self.cfg)
         self.vector_db = vectordb_handler(
@@ -85,6 +87,7 @@ class DZCompliEazeChatBot(DzChatBot):
             cfg=self.cfg,
             app=self.app,
             text_db=self.text_db,
+            license_manage=self.license_manage
         )
         self.register_command_routes()
 
@@ -211,10 +214,9 @@ class DZCompliEazeChatBot(DzChatBot):
             None
 
         """
-        self.app.route("/get_response", methods=["GET", "POST"])(
-            self.auth_handler.login_required(self.get_response),
-            # self.get_response
-        )
+        self.app.route("/get_response", methods=["GET", "POST"])(self.license_manage.license_validator(
+            self.auth_handler.login_required(self.get_response)
+        ))
         self.app.route("/pdf/<id>", methods=["GET"])(
             self.auth_handler.login_required(self.get_pdf),
             # self.get_pdf
