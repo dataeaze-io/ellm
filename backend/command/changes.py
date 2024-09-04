@@ -186,6 +186,7 @@ class Changes(DZCommand):
                         "norm_name": record["NormName"],
                         "CurrSubject": record["CircularSubject"],
                         "path": cur_path,
+                        "pdf_id":document_id
                     }
                     
                     change_doc_id = record.get("ChangedDocumentId", "")
@@ -202,6 +203,7 @@ class Changes(DZCommand):
                         "ReferredSubject": referred_subject,
                         "Nodelabel": record["NodeLabels"],
                         "path": change_path,
+                        "pdf_id":change_doc_id
                     }
                     
                     result_json["referredDocuments"].append(change_documents)
@@ -440,120 +442,71 @@ class Changes(DZCommand):
         data = request.json
         start_node = data.get("startNode")
         end_node = data.get("endNode")
-        start_node_date = data.get("startNodeDate")
-        end_node_date = data.get("endNodeDate")
         
-        explain_query = """
-        MATCH (c:CIRCULAR {normalized_name: $start_node})
-        -[r:makes_changes_to]->
-        (c2:CIRCULAR {normalized_name: $end_node})
-        RETURN r.explanation_final AS Explanation
-        """
-        try:
-            data = self.graph_db.run_query(explain_query, {"start_node": start_node, "end_node": end_node})
-            try:
-                return_data = data[0]["Explanation"]  # graph database lookup
-                if return_data is None:
-                    msg = "return_data is None"
-                    raise Exception(msg)
-                else:
-                    return jsonify(return_data)
-            except Exception:
-                start_date = self.convert_date_format(start_node_date)
-                start_query = """
-                SELECT d.id FROM docmeta d
-                WHERE d.meta->>'norm_number' = %s
-                """
-                if start_date:
-                    start_query += " AND d.meta->>'date' = %s"
-                    start_result = self.text_db.execute_query(start_query, [start_node, start_date])
-                else:
-                    start_result = self.text_db.execute_query(start_query, [start_node])
-                
-                if len(start_result) < 1:
-                    if start_date:
-                        start_query = """
-                        SELECT d.id FROM docmeta d
-                        WHERE d.meta->>'subject' = %s AND d.meta->>'date' = %s
-                        """
-                        start_result = self.text_db.execute_query(start_query, [start_node, start_date])
-                    else:
-                        start_query = """
-                        SELECT d.id FROM docmeta d
-                        WHERE d.meta->>'subject' = %s
-                        """
-                        start_result = self.text_db.execute_query(start_query, [start_node])
-                    
-                end_date = self.convert_date_format(end_node_date)
-                end_query = """
-                SELECT d.id FROM docmeta d
-                WHERE d.meta->>'norm_number' = %s
-                """
-                if end_date:
-                    end_query += " AND d.meta->>'date' = %s"
-                    end_result = self.text_db.execute_query(end_query, [end_node, end_date])
-                else:
-                    end_result = self.text_db.execute_query(end_query, [end_node])
-                
-                if len(end_result) < 1:
-                    if end_date:
-                        end_query = """
-                        SELECT d.id FROM docmeta d
-                        WHERE d.meta->>'norm_subject' = %s AND d.meta->>'date' = %s
-                        """
-                        end_result = self.text_db.execute_query(end_query, [end_node, end_date])
-                    else:
-                        end_query = """
-                        SELECT d.id FROM docmeta d
-                        WHERE d.meta->>'subject' = %s
-                        """
-                        end_result = self.text_db.execute_query(end_query, [end_node])
-                
-                formatted_circ1_text_query = "SELECT text FROM doctext WHERE id = %s"
-                formatted_circ2_text_query = "SELECT text FROM doctext WHERE id = %s"
-                formatted_circ2_num_tokens_query = "SELECT meta FROM docmeta WHERE id = %s"
-                circ1_text = self.text_db.execute_query(formatted_circ1_text_query, [start_node])[0]['text']
-                circ2_text = self.text_db.execute_query(formatted_circ2_text_query, [end_node])[0]['text']
-                circ2_num_tokens = self.text_db.execute_query(formatted_circ2_num_tokens_query, [end_node])[0]['meta'].get('num_tokens', '')
-
-                if circ2_num_tokens > 5000:
-                    return jsonify("Context length exceeded")
-                
-                prompt = (PromptTemplate(template=self.cfg["TEMPLATES"]["EXPLANATION_PROMPT"],
-                                        input_variables=["circular1", "circular2"]))
-
-                prompt_str = prompt.format(circular1=circ1_text, circular2=circ2_text)
-                try:
-                    explanation_result = self.generator.generate_response(prompt_str)
-                except Exception:
-                    return jsonify("Context length exceeded")
-
-                if explanation_result == "The was an error extracting the text":
-                    return jsonify("We encountered an error, please try again.")
-
-                # Escaping the user inputs to avoid injection
-                safe_start_node = self.escape_string(start_node)
-                safe_end_node = self.escape_string(end_node)
-                safe_explanation_result = self.escape_string(explanation_result)
-
-                # Construct the query string with escaped values
-                update_query = """
-                    MATCH (c:CIRCULAR {normalized_name: $start_node})
-                    -[r:makes_changes_to]->
-                    (c2:CIRCULAR {normalized_name: $end_node})
-                    SET r.explanation_final = $explanation_result
-                """
-                self.graph_db.run_query(update_query, {
-                    "start_node": safe_start_node,
-                    "end_node": safe_end_node,
-                    "explanation_result": safe_explanation_result
-                })
-
-                return jsonify(explanation_result)
-
-        except Exception as e:
-            print(e, "Exception", flush=True)
+        if not end_node:
             return jsonify("The changed document is not accessible")
+        else:
+            explain_query = """
+            MATCH (c:CIRCULAR {id: $start_node})
+            -[r:makes_changes_to]->
+            (c2:CIRCULAR {id: $end_node})
+            RETURN r.explanation_final AS Explanation
+            """
+            try:
+                data = self.graph_db.run_query(explain_query, {"start_node": start_node, "end_node": end_node})
+                try:
+                    return_data = data[0]["Explanation"]  # graph database lookup
+                    if return_data is None:
+                        msg = "return_data is None"
+                        raise Exception(msg)
+                    else:
+                        return jsonify(return_data)
+                except Exception:
+                    formatted_circ1_text_query = "SELECT text FROM doctext WHERE id = :start_id"
+                    formatted_circ2_text_query = "SELECT text FROM doctext WHERE id = :end_id"
+                    formatted_circ2_num_tokens_query = "SELECT meta FROM docmeta WHERE id = :end_id"
+                    circ1_text = self.text_db.execute_query(formatted_circ1_text_query, {'start_id':start_node})[0]['text']
+                    circ2_text = self.text_db.execute_query(formatted_circ2_text_query, {'end_id':end_node})[0]['text']
+                    circ2_num_tokens = self.text_db.execute_query(formatted_circ2_num_tokens_query, {'end_id':end_node})[0]['meta'].get('num_tokens', 0)
+
+                    if circ2_num_tokens > 5000:
+                        return jsonify("Context length exceeded")
+                    
+                    prompt = (PromptTemplate(template=self.cfg["TEMPLATES"]["EXPLANATION_PROMPT"],
+                                            input_variables=["circular1", "circular2"]))
+
+                    prompt_str = prompt.format(circular1=circ1_text, circular2=circ2_text)
+                    try:
+                        explanation_result = self.generator.generate_response(prompt_str)
+                    except Exception:
+                        return jsonify("Context length exceeded")
+
+                    if explanation_result == "The was an error extracting the text":
+                        return jsonify("We encountered an error, please try again.")
+
+                    # Escaping the user inputs to avoid injection
+                    safe_start_node = self.escape_string(start_node)
+                    safe_end_node = self.escape_string(end_node)
+                    safe_explanation_result = self.escape_string(explanation_result)
+
+                    # Construct the query string with escaped values
+                    update_query = """
+                        MATCH (c:CIRCULAR {id: $start_node})
+                        -[r:makes_changes_to]->
+                        (c2:CIRCULAR {id: $end_node})
+                        SET r.explanation_final = $explanation_result
+                    """
+                    self.graph_db.run_query(update_query, {
+                        "start_node": safe_start_node,
+                        "end_node": safe_end_node,
+                        "explanation_result": safe_explanation_result
+                    })
+
+                    return jsonify(explanation_result)
+
+            except Exception as e:
+                print(e, "Exception", flush=True)
+                return jsonify("The changed document is not accessible")
 
 
     def _read_pdf_file(self: "Changes", file_name):
