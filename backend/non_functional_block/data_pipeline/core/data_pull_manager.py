@@ -3,10 +3,14 @@ from tqdm import tqdm
 import pandas as pd
 import asyncio
 import os
+
 import logging
 
 from backend.non_functional_block.data_pipeline.core.datascraper_utils import handle_gracefully, generate_pdf_id_from_url,\
       download_pdf_from_url, download_pdf_from_html_text, generate_id_from_html_text
+
+
+logging.basicConfig(level=logging.INFO)
 
 logging.basicConfig(level=logging.INFO)
 
