@@ -4,6 +4,7 @@ import functools
 import json
 from typing import Callable, Mapping, Sequence
 import os
+import re
 import jwt
 import requests
 from jwt.algorithms import RSAAlgorithm
@@ -12,13 +13,9 @@ from backend.non_functional_block.audit.llm_audit_manager import DZLLMAuditManag
 from backend.non_functional_block.user_management.user_management import (
     DZUserManagement,
 )
-from dotenv import load_dotenv
 from dynaconf import Dynaconf
 from flask import Flask, jsonify, redirect, request, session, url_for
 from flask_oauthlib.client import OAuth
-
-# Load environment variables from .env file
-load_dotenv()
 
 
 
@@ -176,6 +173,10 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
         self.app.route("/microsoft/authorize", methods=["GET", "POST"])(self.authorize_microsoft)
         self.app.route("/microsoft/logout", methods=["GET", "POST"])(self.logout_microsoft)
 
+    def sanitize_input(self,url):
+        # Allow only alphanumeric characters, hyphens, underscores, periods, colons, and slashes
+        return re.sub(r'[^a-zA-Z0-9\-_.:/]', '', url)
+
 
 
     def login_required(self: "DzMicrosoftAuth", f: Callable) -> Callable:
@@ -261,7 +262,8 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
 
                 try:
                     if self.cfg["TOKEN"].lower() == "microsoft":
-                        discovery_url = os.getenv('DISCOVERY_URL')
+                        discovery_url = self.cfg["LICENSE"]["DISCOVERY_URL"]#os.getenv('DISCOVERY_URL')
+                        discovery_url=self.sanitize_input(url=discovery_url)
                         jwks_url = requests.get(discovery_url).json()["jwks_uri"]
                         jwks = requests.get(jwks_url).json()
 
