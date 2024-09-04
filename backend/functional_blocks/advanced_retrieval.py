@@ -61,7 +61,7 @@ class DZAdvancedRetrieval:
             print(doc_id, flush=True)
             sql_query = f"""select d.meta from docmeta d where d.id = '{doc_id}'"""
             met = self.text_db.execute_query(sql_query)
-            if met[0]["meta"]["regulator_document_type"] == "master_circular" or met[0]["meta"]["regulator_document_type"] == "master_direction":
+            if met[0]["meta"]["regulator_document_type"] == "master_circulars" or met[0]["meta"]["regulator_document_type"] == "master_directions":
                 latest_version = met[0]["meta"].get("latest_version", None)
                 print("Latest version: ",latest_version, flush=True)
                 if latest_version:
@@ -86,9 +86,9 @@ class DZAdvancedRetrieval:
                             print(f"ID {new_id} does not exist in the database.")
             else:
                 cypher_query = f"""
-                MATCH path = (n {{document_id: '{doc_id}'}})<-[:makes_changes_to|refers_to*]-(parent)
+                MATCH path = (n {{id: '{doc_id}'}})<-[:makes_changes_to|refers_to*]-(parent)
                 WHERE NOT parent:MASTER
-                RETURN DISTINCT n.document_id AS doc_id, nodes(path) AS path_nodes, parent.document_id AS parent_id
+                RETURN DISTINCT n.id AS doc_id, nodes(path) AS path_nodes, parent.id AS parent_id
                 """
                 result = self.graph_db.run_query(cypher_query)
 
