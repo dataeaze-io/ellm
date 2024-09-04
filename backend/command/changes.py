@@ -170,8 +170,12 @@ class Changes(DZCommand):
             if len(result) >= 1:
                 print("Results found", flush=True)
                 for record in result:
-                    Explanation = record.get("Explanation", "Explanation not provided")
-                    referred_subject = record.get("ReferredSubject", "No alternative title")
+                    Explanation = (
+                        record["Explanation"] if record["Explanation"] else "Explanation not provided"
+                    )
+                    referred_subject = (
+                        record["ReferredSubject"] if record["ReferredSubject"] else "No alternative title"
+                    )
                     
                     document_id = record.get("document_id", "")
                     cur_path = f"{domain}/pdf/{document_id!s}" if document_id else None
