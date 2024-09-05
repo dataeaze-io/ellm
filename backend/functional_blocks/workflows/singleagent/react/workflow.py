@@ -74,6 +74,7 @@ class DzReact(DzWorkflow):
                 commands=self.commands,
                 tsession=self.session,
                 text_db=self.text_db,
+                cfg=self.cfg
             ),
             SystemDateTool(),
         ]
