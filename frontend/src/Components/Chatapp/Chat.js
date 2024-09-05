@@ -2778,7 +2778,7 @@ else {
                                       :
                                       message.text.type === 'span' ? (
                                         <div
-                                          dangerouslySetInnerHTML={{ __html: message.text.props.children[1].props.dangerouslySetInnerHTML.__html }}
+                                          dangerouslySetInnerHTML={{ __html: message.text.props.children[1].props.children }}
                                         />
                                       ) : (
                                         message.text
