@@ -137,7 +137,7 @@ Question:
 AGENT_PROMPT_TEMPLATE = """
 From the given tools make use of the correct tool to answer the user query.
 When using the search_insights tool, do not switch to another tool during iterations no matter what.
-changes_insight tool is to be used only when the query is about changes made by a specific circular.
+changes_insight tool, reference_insight tool and action_insight tool should only be chosen if the query contains a valid document identifier.
 
 user_input:
 {user_query}
