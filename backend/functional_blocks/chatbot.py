@@ -503,7 +503,8 @@ class DZCompliEazeChatBot(DzChatBot):
             )
 
         elif self.cfg["AGENT"]["ENABLED"].lower() == "true":
-            response = self.agent_worflow.execute(user_query=user_input)
+            prompt = self.cfg["TEMPLATES"]["AGENT_PROMPT_TEMPLATE"]
+            response = self.agent_worflow.execute(user_query=user_input, prompt=prompt)
 
         elif self.session["mode"] == "search":
             command = command_handler(self.session["mode"].capitalize())
