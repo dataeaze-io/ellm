@@ -89,7 +89,7 @@ class Circular(DZCommand):
             try:
                 summary = metadatas[0]["meta"]["summary"]
             except Exception:
-                summary = ""
+                summary = None
             metadta_dic = {
                     "name":circular_number,
                     "date":date,
