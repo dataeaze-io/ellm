@@ -87,14 +87,8 @@ class DzReact(DzWorkflow):
             verbose=True,
         )
 
-    def execute(self, user_query):
-        prompt = f"""
-        From the given tools make use of the correct tool to answer the user query.
-        When using the search_insights tool, do not switch to another tool during iterations no matter what.
-
-        user_input:
-        {user_query}
-        """
+    def execute(self, user_query, prompt):
+        prompt = prompt.format(user_query=user_query)
         response = self.agent_chain(prompt)
         print("agent response:", response, flush=True)
         if response["intermediate_steps"]:

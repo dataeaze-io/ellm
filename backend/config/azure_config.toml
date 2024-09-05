@@ -134,6 +134,15 @@ Question:
 {question} \n
 <|eot_id|><|start_header_id|>assistant<|end_header_id|>"""
 
+AGENT_PROMPT_TEMPLATE = """
+From the given tools make use of the correct tool to answer the user query.
+When using the search_insights tool, do not switch to another tool during iterations no matter what.
+changes_insight tool is to be used only when the query is about changes made by a specific circular.
+
+user_input:
+{user_query}
+"""
+
 HELP_MESSAGE = """<hr>
 <p>You can interact with me using commands as well as using natural language. Below is a brief overview with some interesting examples of how you can do the same</p>
 <ol>
