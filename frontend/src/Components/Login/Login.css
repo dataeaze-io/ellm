@@ -346,6 +346,7 @@ text-decoration: none;
   opacity: 0.6;
 }
 
+
 .disabled-input:disabled {
   pointer-events: none; 
   opacity: 0.6; 

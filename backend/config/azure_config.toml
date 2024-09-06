@@ -5,6 +5,7 @@ DOMAIN = 'https://complieaze-ai.privatelink.search.windows.net'
 #DOMAIN = 'http://98.70.120.114:5000'
 #REGULATOR = 'RBI'
 GRAPH_DB = "NEO4J"
+TOKEN = "Microsoft"
 
 [AUTHENTICATION]
 AUTHORIZED_REDIRECT_URI = "https://complieaze-ai.privatelink.search.windows.net/chat"
@@ -27,12 +28,23 @@ AUTHORIZE_URL = "https://login.microsoftonline.com/e4ca7ce8-c04d-4047-b712-020b9
 MICROSOFT_CONSUMER_KEY = "89bb8465-4857-4d90-a79c-61c7130e69dc"
 REVOKE_ENDPOINT = "https://login.microsoftonline.com/e4ca7ce8-c04d-4047-b712-020b9ab3fb1c/oauth2/v2.0/logout"
 BASE_URL = "https://graph.microsoft.com/v1.0/"
+USER_INFO = "https://graph.microsoft.com/v1.0/"
 REDIRECT_URI = "https://complieaze-ai.privatelink.search.windows.net/microsoft/authorize"
 
 [AGENT]
 ENABLED = "True"
 WORKFLOW = "singleagent" 
 WORKFLOW_IMPLEMENTATION = "react" 
+
+[LICENSE]
+REGION = ""
+AUDIENCE = ""
+DISCOVERY_URL = ""
+ROLEARN = ''
+LICENSEARN = ''
+BENEFICIERY = ""
+PRODUCT = ''
+ISSUERKEY = ""
 
 [URL]
 DOCUMENTS_URL ="http://localhost:80/test"
@@ -50,37 +62,35 @@ RDBMS_NAME = 'postgresql'
 USERNAME = 'tony'
 HOST = 'abc-db-test.postgres.database.azure.com'
 PORT = '5432'
-DATABASE_NAME = 'combined_textdb'
+DATABASE_NAME = 'final_db_combined_latest'
 #DATABASE_NAME = 'new_combined_textdb'
 
 [GENERATOR]
 MODEL_API = "AzureChatOpenAI"
 MODEL_ID = ""
-
 #AZURE_DEPLOYMENT = 'generator_model' #dataeaze_private_deployment
 #AZURE_ENDPOINT = 'https://abc-test-openai.openai.azure.com/' #dataeaze_private_endpoint
-
 AZURE_DEPLOYMENT = 'gpt4o-chat' #dataeaze_public_deployment_name
 AZURE_ENDPOINT = 'https://abc-checklist-creation.openai.azure.com/' #dataeaze_public_endpoint
-
 OPENAI_API_VERSION = "2023-05-15"
 TEMPERATURE = 0.01
 MAX_TOKENS = 4056
 
 [EMBEDDING]
 MODEL_API = 'AzureOpenAIEmbeddings'
-
 #AZURE_DEPLOYMENT = 'embedding_model-small' #dataeaze_private_deployment name
 #AZURE_ENDPOINT = 'https://abc-test-openai.openai.azure.com/' #dataeaze_private_endpoint
-
 AZURE_DEPLOYMENT ='embedding-model-small'  #dataeaze_public_deployment_name
 AZURE_ENDPOINT = 'https://abc-checklist-creation.openai.azure.com/' #dataeaze_public_endpoint
-
 OPENAI_API_VERSION = "2023-05-15"
 
 [VECTOR]
 VECTOR_STORE_API = 'AzureSearch'
-AZURE_SEARCH_ENDPOINT = "https://abc-ai-search-test.search.windows.net"
+#AZURE_SEARCH_ENDPOINT = "https://abc-ai-search-test.search.windows.net"
+#AZURE_SEARCH_ENDPOINT = "https://abc-uat-complieaze-cin-01.search.windows.net"
+#AZURE_SEARCH_ENDPOINT = "https://test-ai-search-1.search.windows.net"
+#AZURE_SEARCH_ENDPOINT = "https://dataeaze-ai-search.search.windows.net" #latest one on azure sponsorship
+AZURE_SEARCH_ENDPOINT="https://dataeaze-ai-search.search.windows.net" #new azure sponsorship
 INDEX_NAME = ["rbi_index"]
 RETRIEVE_NO_CHUNKS = 4
 SERVERLESS = "False"
@@ -99,7 +109,9 @@ ENGINE = 'faiss'
 GRAPH_DATABASE_API = "Neo4jGraph"
 USERNAME = "neo4j"
 #URL = "neo4j+s://4ff77f61.databases.neo4j.io"
-URL = "bolt://localhost:7687"
+#URL = "bolt://localhost:7687"
+#URL = "neo4j+s://1a69299d.databases.neo4j.io"
+URL = "neo4j+s://3bd99afb.databases.neo4j.io" #final rbi sebi new
 
 
 [CONTACTUS]
@@ -141,49 +153,54 @@ changes_insight tool, reference_insight tool and action_insight tool should only
 
 user_input:
 {user_query}
+
+HELP_MESSAGE = """You can interact with me using commands as well as using natural language. Below is a brief overview with some interesting examples of how you can do the same
+
+1.  **/question**
+    
+    > Description: Get an answer to your query resolved along with appropriate references  
+    > Syntax: /question <user_query>  
+    > Example: /question How often should IRRBB guidelines be reviewed?  
+    > Natural Language example: How often should IRBB guidelines be reviewed?
+    
+2.  **/references**
+    
+    > Description: Get an interactive graph showing the references made by a particular circular  
+    > Syntax: /references <circular_number>  
+    > Example: /references DoR.RET.REC.59/12.01.001/2023-24  
+    > Natural Language example: What are the circulars referred by circular DoR.RET.REC.59/12.01.001/2023-24
+    
+3.  **/changes**
+    
+    > Description: Get an interactive graph showing the changes made by a particular circular  
+    > Syntax: /changes <circular_number>  
+    > Example: /changes DoR.RET.REC.59/12.01.001/2023-24  
+    > Natural Language example: What are the changes made by circular DoR.RET.REC.59/12.01.001/2023-24
+    
+4.  **/action**
+    
+    > Description: Get a table showing the action items present in particular circular  
+    > Syntax: /action <circular_number>  
+    > Example: /action DoR.RET.REC.59/12.01.001/2023-24  
+    > Natural Language example: What are action items mentioned in the circular DoR.RET.REC.59/12.01.001/2023-24
+    
+5.  **/compliance**
+    
+    > Description: Get an interactive table showing all the RBI circulars  
+    > Syntax: /compliance  
+    > Example: /compliance  
+    > Natural Language examples:  
+    > 1. List all the RBI circulars from last month  
+    > 2. List all the RBI circulars from first quarter of 2023
+    
+6.  **/circular**
+    
+    > Description: Get the important information about a circular, an AI generated summary along with three buttons to access the references, changes and actions related to that circular.  
+    > Syntax: /circular <circular_number>  
+    > Example: /circular DoR.REG/LIC.No.72/16.05.000/2023-24  
+    > Natural language example: Natural language support for this command is still under development
 """
 
-HELP_MESSAGE = """<hr>
-<p>You can interact with me using commands as well as using natural language. Below is a brief overview with some interesting examples of how you can do the same</p>
-<ol>
-<li>
-<p><strong>/question</strong></p>
-<blockquote>
-<p>Description: Get an answer to your query resolved along with appropriate references <br> Syntax: <code>/question &lt;user_query&gt;</code> <br> Example: <code>/question How often should IRRBB guidelines be reviewed?</code> <br> Natural Language example: How often should IRBB guidelines be reviewed?</p>
-</blockquote>
-</li>
-<li>
-<p><strong>/references</strong></p>
-<blockquote>
-<p>Description: Get an interactive graph showing the references made by a particular circular <br> Syntax: <code>/references &lt;circular_number&gt;</code> <br> Example: <code>/references DoR.RET.REC.59/12.01.001/2023-24</code> <br> Natural Language example: What are the circulars referred by circular DoR.RET.REC.59/12.01.001/2023-24</p>
-</blockquote>
-</li>
-<li>
-<p><strong>/changes</strong></p>
-<blockquote>
-<p>Description: Get an interactive graph showing the changes made by a particular circular <br> Syntax: <code>/changes &lt;circular_number&gt;</code> <br> Example: <code>/changes DoR.RET.REC.59/12.01.001/2023-24</code> <br> Natural Language example: What are the changes made by circular DoR.RET.REC.59/12.01.001/2023-24</p>
-</blockquote>
-</li>
-<li>
-<p><strong>/action</strong></p>
-<blockquote>
-<p>Description: Get a table showing the action items present in particular circular <br> Syntax: <code>/action &lt;circular_number&gt;</code> <br> Example: <code>/action DoR.RET.REC.59/12.01.001/2023-24</code> <br> Natural Language example: What are action items mentioned in the circular DoR.RET.REC.59/12.01.001/2023-24</p>
-</blockquote>
-</li>
-<li>
-<p><strong>/compliance</strong></p>
-<blockquote>
-<p>Description: Get an interactive table showing all the RBI circulars <br> Syntax: <code>/compliance</code> <br> Example: <code>/compliance</code> <br> Natural Language examples: <br> 1. List all the RBI circulars from last month <br> 2. List all the RBI circulars from first quarter of 2023</p>
-</blockquote>
-</li>
-<li>
-<p><strong>/circular</strong></p>
-<blockquote>
-<p>Description: Get the important information about a circular, an AI generated summary along with three buttons to access the references, changes and actions related to that circular. <br> Syntax: <code>/circular &lt;circular_number&gt;</code> <br> Example: <code>/circular DoR.REG/LIC.No.72/16.05.000/2023-24</code> <br> Natural language example: Natural language support for this command is still under development</p>
-</blockquote>
-</li>
-</ol>
-"""
 # HELP_MESSAGE = """
 #     <div>
 #       Hi, I am Complieaze ��. These are some commands that you can use to control how I should respond to you.<br /><br />
