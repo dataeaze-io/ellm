@@ -146,7 +146,7 @@ class DZChatHistory:
                     answer_returned_list.append(" ")
                 else:
                     answer_returned_list.append(
-                        chat_data["text"]["props"]["children"][1]["props"]["dangerouslySetInnerHTML"]["__html"],
+                        chat_data["text"]["props"]["children"][1]["props"]["children"],
                     )
 
                 answer_list = answer_returned_list

@@ -1315,6 +1315,7 @@ else {
       actionUiComponent.transform(actionContent);
     }
   }
+  
   class DzAuditorUiComponent extends DzUiComponent {
     constructor() {
       super();
