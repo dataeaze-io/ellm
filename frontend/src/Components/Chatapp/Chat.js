@@ -1143,7 +1143,12 @@ else {
               </div><br />
               <div className="metadata-part">Date: {circularMetadata['date']}</div><br />
               <div className="metadata-part">Subject: {circularMetadata['subject']}</div><br />
-              <div className="metadata-part">Summary: {circularMetadata['summary']}</div><br />
+              {circularMetadata['summary'] && (
+                <>
+                  <div className="metadata-part">Summary: {circularMetadata['summary']}</div>
+                  <br />
+                </>
+              )}
             </div>
           </div>
         );
@@ -1185,6 +1190,7 @@ else {
       actionUiComponent.transform(actionContent);
     }
   }
+  
   class DzAuditorUiComponent extends DzUiComponent {
     constructor() {
       super();
@@ -2772,7 +2778,7 @@ else {
                                       :
                                       message.text.type === 'span' ? (
                                         <div
-                                          dangerouslySetInnerHTML={{ __html: message.text.props.children[1].props.dangerouslySetInnerHTML.__html }}
+                                          dangerouslySetInnerHTML={{ __html: message.text.props.children[1].props.children }}
                                         />
                                       ) : (
                                         message.text
