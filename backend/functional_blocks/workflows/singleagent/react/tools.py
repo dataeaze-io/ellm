@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 
 class GetCircularnumber(BaseModel):
-    circular_number: str = Field(description="Should be a circular number")
+    circular_number: str = Field(description="Should be a circular number or the subject of a circular, master direction or master circular")
 
 
 class Getqueryschema(BaseModel):
@@ -83,12 +83,14 @@ class ActionsTool(BaseTool):
     commands: Dict[str, DZCommand] = []
     text_db: Any = Field(None)
     tsession: Any = Field(None)
+    cfg: Any = Field(None)
 
-    def __init__(self, commands,  text_db, tsession, **kwargs) -> None:
+    def __init__(self, commands,  text_db, tsession, cfg, **kwargs) -> None:
         super().__init__(
             commands=commands,
             text_db=text_db,
             tsession=tsession,
+            cfg=cfg,
             **kwargs,
         )
 
@@ -104,6 +106,7 @@ class ActionsTool(BaseTool):
             context_document=object_name,
             session=self.tsession,
             text_db=self.text_db,
+            cfg = self.cfg,
         )
 
 
