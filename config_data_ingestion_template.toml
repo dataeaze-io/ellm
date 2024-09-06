@@ -8,10 +8,9 @@ DESTINATION_TYPE = 'AZURE'
 MERGE_COLUMNS = ['subject','date']
 
 [REGULATOR_DOC_TYPE] 
-#master_directions = 'https://website.rbi.org.in/web/rbi/notifications/master-directions'
-#master_circulars = 'https://website.rbi.org.in/web/rbi/notifications/master-circulars?delta=10&start=1'
-#notifications = 'https://website.rbi.org.in/en/web/rbi/notifications?delta=10&start=2'
-#circulars = 'https://website.rbi.org.in/web/rbi/notifications/rbi-circulars?delta=10&start=2'
+master_directions = 'https://website.rbi.org.in/web/rbi/notifications/master-directions'
+master_circulars = 'https://website.rbi.org.in/web/rbi/notifications/master-circulars?delta=10&start=1'
+circulars = 'https://website.rbi.org.in/web/rbi/notifications/rbi-circulars'
 
 [LOCAL]
 DESTINATION_FOLDER_PATH = ''
@@ -29,10 +28,9 @@ PDF_FOLDER_NAME= ''
 PROCESSED_PDF_FOLDER= ''
 MASTER_PDF_SECTION_NAME = ''
 EMBEDDING_FOLDER = ""
+TEXTDB_BLOB_NAME = ""
+GRAPHDB_BLOB_NAME = ""
 
-
-[S3]
-CONNECTION_STRING = ''
 
 [PROMPTS]
 TEXTDB = ["circular_number","action_summary", "create_checklist_prompt"]
