@@ -107,10 +107,10 @@ class References(DZCommand):
             if user_input and len(user_input) > 1:
                 context = " ".join(kwargs["user_input"][1:])
                 # print(user_input, flush=True)
-                context = user_input[1]
-                if len(user_input) > 2:
-                    context_date = user_input[2].replace(".","-").replace("/","-")
-                print('qqqqqqqqq', kwargs['user_input'],context,context_date, flush=True)
+                # context = user_input[1]
+                # if len(user_input) > 2:
+                #     context_date = user_input[2].replace(".","-").replace("/","-")
+                # print('qqqqqqqqq', kwargs['user_input'],context,context_date, flush=True)
                 # context= context.split(" ")[0]
                 # print('wwwwwwwww', context, flush=True)
             elif context_document:
@@ -221,7 +221,7 @@ class References(DZCommand):
             else:
                 return jsonify(
                     {
-                        "content_type": "DzTextUiComponent",
+                        "content_type": "DzReferencesUiComponent",
                         "content": {
                             "asstresponse": "No relationships for this document [1]",
                         },
@@ -230,7 +230,7 @@ class References(DZCommand):
         except KeyError:
             return jsonify(
                 {
-                    "content_type": "DzTextUiComponent",
+                    "content_type": "DzReferencesUiComponent",
                     "content": {
                         "asstresponse": "No relationships for this document [2]",
                     },
@@ -239,7 +239,7 @@ class References(DZCommand):
         except Exception:
             return jsonify(
                 {
-                    "content_type": "DzTextUiComponent",
+                    "content_type": "DzReferencesUiComponent",
                     "content": {
                         "asstresponse": "No relationships for this document [3]",
                     },
