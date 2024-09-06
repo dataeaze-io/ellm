@@ -455,7 +455,7 @@ class DZCompliEazeChatBot(DzChatBot):
                     {
                         "content_type": "DzTextUiComponent",
                         "content": {
-                            "asstresponse": f"The {user_input[0]} command is invalid. Please enter a valid command from the provided list: [ /compliance,  /help,  /info,  /new,  /question,  /search ].",
+                            "asstresponse": f"The {user_input[0]} command is invalid. Please enter a valid command from the provided list: [ /compliance,  /info,  /question, /changes, /references, /action ].",
                         },
                     },
                 )
