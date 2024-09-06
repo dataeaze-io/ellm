@@ -1,7 +1,7 @@
 """Module for authentication functionality."""
 
 import functools
-import json
+
 from typing import Callable, Mapping, Sequence
 import os
 import re
@@ -45,6 +45,7 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
         self.redirect_uri = self.cfg["AUTHENTICATION"]["AUTHORIZED_REDIRECT_URI"]
         self.revoke_endpoint = self.cfg["AUTHENTICATION"]["MICROSOFT"]["REVOKE_ENDPOINT"]
         self.discovery_url = self.cfg["LICENSE"]["DISCOVERY_URL"]
+        self.userinfo_endpoint=self.cfg["AUTHENTICATION"]["MICROSOFT"]["USER_INFO"]
         self.app = app
         self.audit = audit
         self.user_management = user_management
@@ -54,7 +55,7 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
             "microsoft",
             consumer_key=self.cfg["AUTHENTICATION"]["MICROSOFT"]["MICROSOFT_CONSUMER_KEY"],
             consumer_secret=self.cfg["MICROSOFT"]["MICROSOFT_CONSUMER_SECRET"],
-            request_token_params={"scope": "User.Read User.ReadBasic.All"},
+            request_token_params={"scope": "openid profile email"},
             base_url = self.cfg["AUTHENTICATION"]["MICROSOFT"]["BASE_URL"],
             request_token_url=None,
             access_token_method="POST",
@@ -88,7 +89,8 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
         try:
                 self.app.config["SESSION_COOKIE_NAME"] = "microsoft-login-session"
                 self.app.config["SESSION_PERMANENT"] = True
-                redirect_uri = url_for("authorize_microsoft", _external=True, _scheme="https")
+                #redirect_uri = url_for("authorize_microsoft", _external=True, _scheme="https")
+                redirect_uri = self.cfg["AUTHENTICATION"]["MICROSOFT"]["REDIRECT_URI"]
                 return self.microsoft.authorize(callback=redirect_uri)
         except KeyError as e:
             return f"Error in login: {e}"
@@ -118,6 +120,7 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
     def authorize_microsoft(self):
         """Handle the response after successful authorization from Microsoft."""
         try:
+            audit = self.audit
             response = self.microsoft.authorized_response()
             
             if response is None or 'error' in response:
@@ -130,21 +133,25 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
             self.session["id_token"] = id_token
             self.session["authenticated"] = True
 
-            user_info = self.microsoft.get('me')
-            user_info = user_info.raw_data.decode("utf-8")
-            user_info = json.loads(user_info)
-            username = user_info.get('userPrincipalName')
-            firstname = user_info.get('givenName')
-            lastname = user_info.get('surname')
+            self.session.permanent=True
+
+            # user_info = self.microsoft.get("me")
+
+            # user_info = user_info.raw_data.decode("utf-8")
+            # user_info = json.loads(user_info)
+            user_info = self.get_user_info(response['access_token']) 
+            print("user_info:",user_info,flush=True)
+            username = user_info.get("preferred_username")
+            firstname=user_info.get("given_name")
+            lastname=user_info.get("family_name")
             login_type = "Microsoft"
             self.session["profile"] = user_info
             self.session["login_type"] = "Microsoft"
+            if user_info:
+                self.user_management.create_user(username,firstname,lastname,login_type)
+                audit.record_user_login(login_type, username)
 
-            # Store user information and record login
-            self.user_management.create_user(username, firstname, lastname, login_type)
-            self.audit.record_user_login(login_type, username)
-
-            # redirect_uri = #self.cfg["AUTHENTICATION"]["AUTHORIZED_REDIRECT_URI"]
+            #redirect_uri = self.cfg["AUTHENTICATION"]["AUTHORIZED_REDIRECT_URI"]
             return redirect(self.redirect_uri)
         
         except Exception as e:
@@ -228,7 +235,7 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
         """
 
         @functools.wraps(f)
-        def decorated_function(*args, **kwargs):
+        def decorated_function(*args: Sequence, **kwargs: Mapping) -> str:
             # Check if 'profile' key exists in session
             if "profile" in self.session:
                 return f(*args, **kwargs)
@@ -294,3 +301,16 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
             return "", 200
 
         return decorated_function
+
+    def get_user_info(self,access_token):
+            print("access token:",access_token,flush=True)
+            # userinfo_endpoint=self.cfg["AUTHENTICATION"]["MICROSOFT"]["USER_INFO"]
+            # print("userinfo_endpoint:",userinfo_endpoint,flush=True)
+            headers={"Authorization": f"Bearer {access_token}"}
+            response = requests.get(self.userinfo_endpoint,headers=headers,verify="/etc/nginx/ssl/assist_adityabirlacapital_com.pem")
+            print("response:",response,flush=True)
+            print(" response.status_code:", response.status_code,flush=True)
+            if response.status_code==200:
+                return response.json()
+            else:
+                print("userinfo no found")
