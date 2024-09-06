@@ -274,7 +274,7 @@ else {
     return apiResponse.map((item, index) => ({
       id: item.id,
       serialNumber: index + 1,
-      circularNumber: item.meta.circular_number || item.meta.subject || "NA",
+      circularNumber: item.meta.table_circular_number || item.meta.circular_number || item.meta.subject || "NA",
       date: item.meta.date,
       subject: item.meta.subject,
       document_type: item.meta.regulator_document_type,
@@ -1143,7 +1143,12 @@ else {
               </div><br />
               <div className="metadata-part">Date: {circularMetadata['date']}</div><br />
               <div className="metadata-part">Subject: {circularMetadata['subject']}</div><br />
-              <div className="metadata-part">Summary: {circularMetadata['summary']}</div><br />
+              {circularMetadata['summary'] && (
+                <>
+                  <div className="metadata-part">Summary: {circularMetadata['summary']}</div>
+                  <br />
+                </>
+              )}
             </div>
           </div>
         );
@@ -1185,6 +1190,7 @@ else {
       actionUiComponent.transform(actionContent);
     }
   }
+  
   class DzAuditorUiComponent extends DzUiComponent {
     constructor() {
       super();
@@ -1742,6 +1748,7 @@ else {
             norm: data.circular[0].norm_name,
             date: data.circular[0].date,
             pdf_url: data.circular[0].path,
+            pdf_id: data.circular[0].pdf_id,
             group: 'group3',
             shape: 'dot',
             font: {
@@ -1760,6 +1767,7 @@ else {
               norm: doc.norm_name,
               date: doc.date,
               pdf_url: doc.path,
+              pdf_id: doc.pdf_id,
               title: `${doc.ReferredSubject} - Date: ${doc.date}`,
               shape: 'box',
               group: groupId,
@@ -1872,8 +1880,6 @@ else {
       network.on("click", function (params) {
         if (params.nodes.length > 0) {
           const nodeId = params.nodes[0];
-          const nodeLabel = nodes.get(nodeId).norm;
-          const nodeDate = nodes.get(nodeId).date;
           const pdf_open = nodes.get(nodeId).pdf_url
           handleNodeClick(pdf_open);
         } else if (params.edges.length > 0) {
@@ -1885,12 +1891,16 @@ else {
             var endNodeId = edge.to;
             var startNode = network.body.data.nodes.get(startNodeId.id);
             var endNode = network.body.data.nodes.get(endNodeId.id);
+            // var data = {
+            //   startNode: startNode.norm,
+            //   startNodeDate: startNode.date,
+            //   endNode: endNode.norm,
+            //   endNodeDate: endNode.date
+            // };
             var data = {
-              startNode: startNode.norm,
-              startNodeDate: startNode.date,
-              endNode: endNode.norm,
-              endNodeDate: endNode.date
-            };
+              startNode: startNode.pdf_id,
+              endNode: endNode.pdf_id
+            }
             fetch('/explanation', {
               method: 'POST',
               headers: {
@@ -2768,7 +2778,7 @@ else {
                                       :
                                       message.text.type === 'span' ? (
                                         <div
-                                          dangerouslySetInnerHTML={{ __html: message.text.props.children[1].props.dangerouslySetInnerHTML.__html }}
+                                          dangerouslySetInnerHTML={{ __html: message.text.props.children[1].props.children }}
                                         />
                                       ) : (
                                         message.text

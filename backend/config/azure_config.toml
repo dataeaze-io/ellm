@@ -153,7 +153,6 @@ changes_insight tool, reference_insight tool and action_insight tool should only
 
 user_input:
 {user_query}
-"""
 
 HELP_MESSAGE = """You can interact with me using commands as well as using natural language. Below is a brief overview with some interesting examples of how you can do the same
 

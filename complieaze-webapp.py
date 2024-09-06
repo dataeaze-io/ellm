@@ -5,6 +5,7 @@ import argparse
 import pkgutil
 import re
 
+
 def number_of_workers():
     return (multiprocessing.cpu_count() * 2) + 1
 
