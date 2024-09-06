@@ -1368,14 +1368,11 @@ else {
     };
     handleDownload = async (jsonResponse, title) => {
       try {
-        // Basic sanitization function to escape potentially harmful characters
+
         const sanitizeFilename = (filename) => {
           return filename.replace(/[<>:"/\\|?*]+/g, '_').trim();
-        };
-    
+        };    
         const sanitizedTitle = sanitizeFilename(title);
-    
-        // Make a POST request to the server
         const response = await fetch('/download_excel', {
           method: 'POST',
           headers: {
@@ -1388,70 +1385,20 @@ else {
           throw new Error('Failed to download');
         }
     
-        // Create a Blob from the response
         const blob = await response.blob();
         const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${sanitizedTitle}.xlsx`;
-    
-        // Trigger the download
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-    
-        // Revoke the object URL
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${sanitizedTitle}.xlsx`;
+        link.click();
         window.URL.revokeObjectURL(url);
+    
         window.alert("Download successful!");
       } catch (error) {
-        console.error('Error:', error);
+        console.error('Error in handleDownload:', error);
         window.alert("Download failed!");
       }
     };
-    
-
-    // handleDownload = async (jsonResponse, title) => {
-    //   try {
-       
-    //     const sanitizedTitle = title
-
-    
-    //     // Make a POST request to the server
-    //     const response = await fetch('/download_excel', {
-    //       method: 'POST',
-    //       headers: {
-    //         'Content-Type': 'application/json',
-    //       },
-    //       body: JSON.stringify({ json_output: jsonResponse, title: sanitizedTitle }),
-    //     });
-    
-    //     if (!response.ok) {
-    //       throw new Error('Failed to download');
-    //     }
-    
-    //     // Create a Blob from the response
-    //     const blob = await response.blob();
-    //     const url = window.URL.createObjectURL(blob);
-    //     const a = document.createElement('a');
-    //     a.href = url;
-    //     a.download = `${sanitizedTitle}.xlsx`;
-    //     // a.download = `file_name.xlsx`;
-
-    
-    //     // Trigger the download
-    //     document.body.appendChild(a);
-    //     a.click();
-    //     document.body.removeChild(a);
-    
-    //     // Revoke the object URL
-    //     window.URL.revokeObjectURL(url);
-    //     window.alert("Download successful!");
-    //   } catch (error) {
-    //     console.error('Error:', error);
-    //     window.alert("Download failed!");
-    //   }
-    // };
-    
 
     async transform(res) {
       try {
@@ -2260,12 +2207,20 @@ else {
         let saveChatResponse = null;
   
         if (activeChatIndex !== null) {
+          // Validate activeChatIndex
           if (Number.isInteger(activeChatIndex) && activeChatIndex >= 0 && activeChatIndex < chatHistory.length) {
             const updatedHistory = [...chatHistory];
-            const updatedChat = updatedHistory[activeChatIndex];
+            const chatAtIndex = updatedHistory[activeChatIndex];
   
-            if (updatedChat && typeof updatedChat === 'object' && updatedChat.id && updatedChat.name) {
-              updatedChat.messages = [...messages];
+            // Ensure chatAtIndex is a valid object and has expected properties
+            if (chatAtIndex && typeof chatAtIndex === 'object' && chatAtIndex !== null && 
+                typeof chatAtIndex.id === 'string' && typeof chatAtIndex.name === 'string') {
+              const updatedChat = {
+                id: chatAtIndex.id,
+                name: chatAtIndex.name,
+                messages: [...messages]
+              };
+  
               const sanitizedMessages = updatedChat.messages.map(message => ({
                 ...message,
               }));
@@ -2282,7 +2237,7 @@ else {
                 }),
               });
             } else {
-              console.error('Invalid updatedChat:', updatedChat);
+              console.error('Invalid chatAtIndex:', chatAtIndex);
               throw new Error('Invalid chat object');
             }
           } else {
@@ -2291,9 +2246,12 @@ else {
           }
         } else {
           const firstUserMessage = messages.find((message) => message.isUser);
-          const chatName = firstUserMessage ? firstUserMessage.text : "New Chat";
+          const chatName = firstUserMessage ? String(firstUserMessage.text) : "New Chat";
           const newChat = { name: chatName, messages: [...messages] };
-          if (typeof newChat === 'object' && Array.isArray(newChat.messages)) {
+  
+          // Validate newChat object
+          if (typeof newChat === 'object' && newChat !== null && 
+              typeof newChat.name === 'string' && Array.isArray(newChat.messages)) {
             const sanitizedMessages = newChat.messages.map(message => ({
               ...message,
             }));
@@ -2315,7 +2273,7 @@ else {
         if (saveChatResponse && saveChatResponse.ok) {
           const savedChatData = await saveChatResponse.json();
   
-          if (savedChatData && savedChatData.chatId) {
+          if (savedChatData && typeof savedChatData.chatId === 'string') {
             await fetch(`/get_chatnames?chatId=${savedChatData.chatId}`, {
               method: 'GET',
               headers: {
@@ -2329,6 +2287,7 @@ else {
           const errorText = saveChatResponse ? await saveChatResponse.text() : 'Unknown error';
           console.error('Error in save_chat:', errorText);
         }
+  
         setIsSavingChat(false);
         setResponseData(null);
         setMessages([]);
@@ -2345,7 +2304,6 @@ else {
       console.error('Error in handleNewChat:', error);
     }
   };
-
 
   useEffect(() => {
     const apiUrl = '/get_chatnames';
