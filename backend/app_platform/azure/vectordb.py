@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import json
 from tqdm import tqdm
-
 from backend.core.mixin_text_connection import MixinTestConnection
 from backend.core.vectordb import AbstractVectorDB
 
@@ -65,6 +64,11 @@ class DzAzureSearch(AbstractVectorDB,MixinTestConnection,AzureSearch):
         self.embedding_model = embedding
         credential = AzureKeyCredential(azure_search_key)
         self.client = SearchIndexClient(azure_search_endpoint, credential)
+        for index in index_list:
+            if not self.check_index_exists(index):
+                self.create_index(index_name=index)
+            else:
+                pass
         
         self.vectordb_list = []
         # index_list = ['sebi_test1_index']

@@ -3,9 +3,8 @@ import multiprocessing
 import gunicorn.app.base
 import argparse
 import pkgutil
-import os
-from dotenv import load_dotenv
-load_dotenv()
+import re
+
 
 def number_of_workers():
     return (multiprocessing.cpu_count() * 2) + 1
@@ -34,7 +33,9 @@ if __name__ == '__main__':
     print(header_utf,flush=True)
     config_file = "config/azure_config.toml"
 
-    secret_config_file = os.getenv('SECRET_CONFIG_FILE')
+    secret_config_file = "config/.secrets.toml"
+    secret_config_file = re.sub(r'[^a-zA-Z0-9\-_.\/]', '', secret_config_file)
+
 
     app = DzComplieaze(__name__,
                     static_folder="frontend/build",

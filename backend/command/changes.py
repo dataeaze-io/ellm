@@ -96,9 +96,9 @@ class Changes(DZCommand):
             user_input = kwargs.get("user_input", None)
             if user_input and len(user_input) > 1:
                 context = " ".join(kwargs["user_input"][1:])
-                context = user_input[1]
-                if len(user_input) > 2:
-                    context_date = user_input[2].replace(".","-").replace("/","-")
+                # context = user_input[1]
+                # if len(user_input) > 2:
+                #     context_date = user_input[2].replace(".","-").replace("/","-")
 
             elif context_document:
                 context = context_document
@@ -221,20 +221,20 @@ class Changes(DZCommand):
             else:
                 return jsonify(
                     {
-                        "content_type": "DzTextUiComponent",
+                        "content_type": "DzChangesUiComponent",
                         "content":{"asstresponse": "No changes found [1]"},
                         },
                         )
         except KeyError:
             return jsonify(
                     {
-                        "content_type": "DzTextUiComponent",
+                        "content_type": "DzChangesUiComponent",
                         "content":{"asstresponse": "No changes found [2]"},
                                                 })
         except Exception:
             return jsonify(
                     {
-                        "content_type": "DzTextUiComponent",
+                        "content_type": "DzChangesUiComponent",
                         "content":{"asstresponse": "No changes found [3]"},
                         },
                         )
@@ -507,6 +507,7 @@ class Changes(DZCommand):
             except Exception as e:
                 print(e, "Exception", flush=True)
                 return jsonify("The changed document is not accessible")
+
 
 
     def _read_pdf_file(self: "Changes", file_name):
