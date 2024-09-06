@@ -62,40 +62,6 @@ const ChatUI = () => {
   const [suggestions, setSuggestions] = useState([]);
   const [responseData, setResponseData] = useState(null);
   const [suggestionsVisible, setSuggestionsVisible] = useState(false);
-  const [allSuggestions] = useState([
-    // '/search',
-    '/question How often should IRRBB policies be reviewed?',
-    '/question What is the limit for offline payment transactions as of 2024?',
-    '/question What is KYC?',
-    '/question What is AML?',
-    '/question What are the safeguards that banks should take for preventing misuse of lost/stolen cards?',
-    '/question List the steps that banks with foreign branches should do to translate their financial statements',
-    '/question What should banks do to obtain consent for sharing customer information?',
-    '/question What should banks do to ensure that the consumer knows about the calculation of finance charges?',
-    '/question What should banks do before reporting the default status of a credit card holder to CIBIL?',
-    '/question What should banks do so that the identity of the person withdrawing cash from the ATM can be established?',
-    '/question How should the request for closure of credit card be treated by the bank ?',
-    '/circular DoR.REG/LIC.No.72/16.05.000/2023-24',
-    '/changes DoR.RET.REC.59/12.01.001/2023-24',
-    '/action Master Direction on Information Technology Governance, Risk, Controls and Assurance Practices',
-    '/action Master Circular – Housing Finance',
-    '/references DoR.RET.REC.59/12.01.001/2023-24',
-    '/compliance',
-    '/question',
-    'How often should IRRBB policies be reviewed?',
-    'What is the limit for offline payment transactions as of 2024?',
-    'What is KYC?',
-    'What is AML?',
-    'What are the safeguards that banks should take for preventing misuse of lost/stolen cards?',
-    'List the steps that banks with foreign branches should do to translate their financial statements',
-    'What should banks do to obtain consent for sharing customer information?',
-    'What should banks do to ensure that the consumer knows about the calculation of finance charges?',
-    'What should banks do before reporting the default status of a credit card holder to CIBIL?',
-    'What should banks do so that the identity of the person withdrawing cash from the ATM can be established?',
-    'How should the request for closure of credit card be treated by the bank ?',
-    '/help',
-    '/info',
-  ]);
   const [selectedTopic, setSelectedTopic] = useState('');
   const [selectedOption, setSelectedOption] = useState('Context');
   const [apiResponse, setApiResponse] = useState([]);
@@ -175,9 +141,49 @@ else {
     setTotalDataCount(apiResponse.length);
   }, [apiResponse]);
 
+  // const handleBrowseSubmit = async () => {
+  //   const payload = {};
+
+  //   if (selectedTopic) payload.topic = selectedTopic;
+  //   if (startDate) payload.startDate = format(startDate, 'dd-MM-yyyy');
+  //   if (endDate) payload.endDate = format(endDate, 'dd-MM-yyyy');
+  //   if (selectedOption && browseInputText) {
+  //     let inputText = browseInputText;
+  //     if (selectedOption.toLowerCase().replace(/ /g, '_') === 'circular_number') {
+  //       inputText = inputText.replace(/\\n/g, '\n');
+  //     }
+
+  //     payload[selectedOption.toLowerCase().replace(/ /g, '_')] = inputText;
+  //   }
+
+  //   setBrowseLoading(true);
+  //   setApiResponse([]);
+  //   setNoDataMessage('');
+
+  //   try {
+  //     const response = await axios.post('/browse_document', payload);
+
+  //     if (Array.isArray(response.data) && response.data.length === 1 && typeof response.data[0] === 'string' && response.data[0].includes('An error occurred')) {
+  //       setNoDataMessage('No documents found matching the search criteria.');
+  //       setApiResponse([]);
+  //     } else if (typeof response.data === 'string' && response.data.includes('No documents found matching the search criteria.')) {
+  //       setNoDataMessage('No documents found matching the search criteria.');
+  //       setApiResponse([]);
+  //     } else if (response.data.length === 0) {
+  //       setNoDataMessage('No documents found matching the search criteria.');
+  //     } else {
+  //       setApiResponse(response.data);
+  //     }
+  //   } catch (error) {
+  //     console.error('Error submitting browse data:', error);
+  //     setNoDataMessage('An error occurred while searching for documents.');
+  //   } finally {
+  //     setBrowseLoading(false);
+  //   }
+  // };
   const handleBrowseSubmit = async () => {
     const payload = {};
-
+  
     if (selectedTopic) payload.topic = selectedTopic;
     if (startDate) payload.startDate = format(startDate, 'dd-MM-yyyy');
     if (endDate) payload.endDate = format(endDate, 'dd-MM-yyyy');
@@ -186,27 +192,33 @@ else {
       if (selectedOption.toLowerCase().replace(/ /g, '_') === 'circular_number') {
         inputText = inputText.replace(/\\n/g, '\n');
       }
-
+  
       payload[selectedOption.toLowerCase().replace(/ /g, '_')] = inputText;
     }
-
+  
     setBrowseLoading(true);
     setApiResponse([]);
     setNoDataMessage('');
-
+  
     try {
       const response = await axios.post('/browse_document', payload);
-
-      if (Array.isArray(response.data) && response.data.length === 1 && typeof response.data[0] === 'string' && response.data[0].includes('An error occurred')) {
+      const responseData = response.data;
+  
+      // Check if responseData is an array and contains a single string message
+      if (Array.isArray(responseData) && responseData.length === 1 && typeof responseData[0] === 'string') {
+        if (responseData[0].includes('No documents found matching the search criteria.')) {
+          setNoDataMessage('No documents found matching the search criteria.');
+          setApiResponse([]);
+        } else {
+          setApiResponse(responseData);
+        }
+      } else if (typeof responseData === 'string' && responseData.includes('No documents found matching the search criteria.')) {
         setNoDataMessage('No documents found matching the search criteria.');
         setApiResponse([]);
-      } else if (typeof response.data === 'string' && response.data.includes('No documents found matching the search criteria.')) {
-        setNoDataMessage('No documents found matching the search criteria.');
-        setApiResponse([]);
-      } else if (response.data.length === 0) {
+      } else if (Array.isArray(responseData) && responseData.length === 0) {
         setNoDataMessage('No documents found matching the search criteria.');
       } else {
-        setApiResponse(response.data);
+        setApiResponse(responseData);
       }
     } catch (error) {
       console.error('Error submitting browse data:', error);
@@ -215,7 +227,7 @@ else {
       setBrowseLoading(false);
     }
   };
-
+  
   const apiResponseColumns = [
 
     {
@@ -383,8 +395,8 @@ else {
             <li><strong>Syntax:</strong> /changes &lt;circular_number&gt;</li>
             <li><strong>Example:</strong> 
             <span
-            className="clickable-link" onClick={() => handleSendMessage("/changes DoR.RET.REC.59/12.01.001/2023-24")}>/changes DoR.RET.REC.59/12.01.001/2023-24</span></li>
-            <li><strong>Natural Language example:</strong> What are the changes made by circular DoR.RET.REC.59/12.01.001/2023-24</li>
+            className="clickable-link" onClick={() => handleSendMessage("/changes A.P. (DIR Series) Circular No. 13")}>/changes A.P. (DIR Series) Circular No. 13</span></li>
+            <li><strong>Natural Language example:</strong> What are the changes made by circular A.P. (DIR Series) Circular No. 13</li>
           </ul>
             </span>
           </button>
@@ -574,21 +586,134 @@ else {
     setMobileMenuOpen(!isMobileMenuOpen);
   };
 
-  const handleInputChange = (event) => {
-    const newText = event.target.value;
-    setInputText(newText);
-    const filteredSuggestions = allSuggestions.filter((suggestion) =>
-      suggestion.toLowerCase().startsWith(newText.toLowerCase())
-    );
-    setSuggestions(filteredSuggestions);
-    setSuggestionsVisible(newText.trim() !== '' && filteredSuggestions.length > 0);
-    // setChatPlaceholder(newText.trim() === '' ? placeholderText : '');
-    if (newText.trim() === '' && messages.length === 0) {
-      setChatPlaceholder(placeholderText);
-    } else {
-      setChatPlaceholder(placeholderText);
-    }
-  };
+  const allSuggestions = [
+    '/question How often should IRRBB policies be reviewed?',
+    '/question What is the limit for offline payment transactions as of 2024?',
+    '/question What is KYC?',
+    '/question What is AML?',
+    '/question What are the safeguards that banks should take for preventing misuse of lost/stolen cards?',
+    '/question List the steps that banks with foreign branches should do to translate their financial statements',
+    '/question What should banks do to obtain consent for sharing customer information?',
+    '/question What should banks do to ensure that the consumer knows about the calculation of finance charges?',
+    '/question What should banks do before reporting the default status of a credit card holder to CIBIL?',
+    '/question What should banks do so that the identity of the person withdrawing cash from the ATM can be established?',
+    '/question How should the request for closure of credit card be treated by the bank ?',
+    '/circular DoR.REG/LIC.No.72/16.05.000/2023-24',
+    '/changes A.P. (DIR Series) Circular No. 13',
+    '/action Master Direction on Information Technology Governance, Risk, Controls and Assurance Practices',
+    '/action Master Circular – Housing Finance',
+    '/references DoR.RET.REC.59/12.01.001/2023-24',
+    '/compliance',
+    '/question',
+    'How often should IRRBB policies be reviewed?',
+    'What is the limit for offline payment transactions as of 2024?',
+    'What is KYC?',
+    'What is AML?',
+    'What are the safeguards that banks should take for preventing misuse of lost/stolen cards?',
+    'List the steps that banks with foreign branches should do to translate their financial statements',
+    'What should banks do to obtain consent for sharing customer information?',
+    'What should banks do to ensure that the consumer knows about the calculation of finance charges?',
+    'What should banks do before reporting the default status of a credit card holder to CIBIL?',
+    'What should banks do so that the identity of the person withdrawing cash from the ATM can be established?',
+    'How should the request for closure of credit card be treated by the bank ?',
+    'List all the circulars from last year.',
+    '/help',
+    '/info',
+  ];
+  
+  const rbiSuggestions = [
+    '/question How often should IRRBB policies be reviewed?',
+    '/question What is the limit for offline payment transactions as of 2024?',
+    '/question What is KYC?',
+    '/question What is AML?',
+    '/question What are the safeguards that banks should take for preventing misuse of lost/stolen cards?',
+    '/question List the steps that banks with foreign branches should do to translate their financial statements',
+    '/question What should banks do to obtain consent for sharing customer information?',
+    '/question What should banks do to ensure that the consumer knows about the calculation of finance charges?',
+    '/question What should banks do before reporting the default status of a credit card holder to CIBIL?',
+    '/question What should banks do so that the identity of the person withdrawing cash from the ATM can be established?',
+    '/question How should the request for closure of credit card be treated by the bank ?',
+    '/circular DoR.REG/LIC.No.72/16.05.000/2023-24',
+    '/changes A.P. (DIR Series) Circular No. 13',
+    '/action Master Direction on Information Technology Governance, Risk, Controls and Assurance Practices',
+    '/action Master Circular – Housing Finance',
+    '/references DoR.RET.REC.59/12.01.001/2023-24',
+    '/compliance',
+    '/question',
+    'How often should IRRBB policies be reviewed?',
+    'What is the limit for offline payment transactions as of 2024?',
+    'What is KYC?',
+    'What is AML?',
+    'What are the safeguards that banks should take for preventing misuse of lost/stolen cards?',
+    'List the steps that banks with foreign branches should do to translate their financial statements',
+    'What should banks do to obtain consent for sharing customer information?',
+    'What should banks do to ensure that the consumer knows about the calculation of finance charges?',
+    'What should banks do before reporting the default status of a credit card holder to CIBIL?',
+    'What should banks do so that the identity of the person withdrawing cash from the ATM can be established?',
+    'How should the request for closure of credit card be treated by the bank ?',
+    'List all the circulars from last year.',
+    '/help',
+    '/info',
+    'List all the circulars from last year.'
+  ];
+  
+  const sebiSuggestions = [
+    '/question What is the new requirement for fund managers of commodity-based funds like Gold ETFs and Silver ETFs?',
+    '/question What principle must stock exchanges follow when monitoring clients funds with stock brokers?',
+    '/question What change has SEBI made regarding the fit and proper text on contract notes?',
+    '/question When is the new effective date for top 100 listed entities to verify market rumours?',
+    '/question What is a Zero Coupon Zero Principal Instrument?',
+    '/question How long is the validity of the accreditation certificate if an applicant meets the eligibility criteria for each of the preceding two financial years?',
+    '/question What is the purpose of the "Aggregate Escrow Demat Account"?',
+    '/circular SEBI/HO/DDHS/DDHS-PoD-2/P/CIR/2024/108',
+    '/references SEBI/HO/DDHS/DDHS-PoD-2/P/CIR/2024/115',
+    '/changes SEBI/HO/DDHS/DDHS-PoD-2/P/CIR/2024/108',
+    '/action Master Circular for Alternative Investment Funds (AIFs)',
+    '/action Master Circular for Mutual Funds',
+    '/compliance',
+    '/question',
+    'What is the new requirement for fund managers of commodity-based funds like Gold ETFs and Silver ETFs?',
+    'What principle must stock exchanges follow when monitoring clients funds with stock brokers?',
+    'What change has SEBI made regarding the fit and proper text on contract notes?',
+    'When is the new effective date for top 100 listed entities to verify market rumours?',
+    'What is a Zero Coupon Zero Principal Instrument?',
+    'How long is the validity of the accreditation certificate if an applicant meets the eligibility criteria for each of the preceding two financial years?',
+    'What is the purpose of the "Aggregate Escrow Demat Account"?',
+    'List all the circulars from last year.',
+    '/help',
+    '/info',
+  ];
+  const [regulator, setRegulator] = useState('');
+  const [filteredSuggestions, setFilteredSuggestions] = useState(allSuggestions);
+    useEffect(() => {
+      if (regulator === 'RBI') {
+        setFilteredSuggestions(rbiSuggestions);
+      } else if (regulator === 'SEBI') {
+        setFilteredSuggestions(sebiSuggestions);
+      } else if (regulator === 'RBI,SEBI' || regulator === 'SEBI,RBI') {
+        setFilteredSuggestions([...rbiSuggestions, ...sebiSuggestions]);
+      } else {
+        setFilteredSuggestions(allSuggestions);
+      }
+    }, [regulator]);
+    const handleInputChange = (event) => {
+      const newText = event.target.value;
+      setInputText(newText);
+  
+      // Filter suggestions based on the regulator-filtered list and the input text
+      const filtered = filteredSuggestions.filter((suggestion) =>
+        suggestion.toLowerCase().includes(newText.toLowerCase())
+      );
+  
+      setSuggestions(filtered);
+      setSuggestionsVisible(newText.trim() !== '' && filtered.length > 0);
+  
+      if (newText.trim() === '' && messages.length === 0) {
+        setChatPlaceholder(placeholderText);
+      } else {
+        setChatPlaceholder(placeholderText);
+      }
+    };
 
   class DzUiComponent {
 
@@ -1143,7 +1268,12 @@ else {
               </div><br />
               <div className="metadata-part">Date: {circularMetadata['date']}</div><br />
               <div className="metadata-part">Subject: {circularMetadata['subject']}</div><br />
-              <div className="metadata-part">Summary: {circularMetadata['summary']}</div><br />
+              {circularMetadata['summary'] && (
+                <>
+                  <div className="metadata-part">Summary: {circularMetadata['summary']}</div>
+                  <br />
+                </>
+              )}
             </div>
           </div>
         );
@@ -1235,13 +1365,14 @@ else {
         console.error('Error:', error);
       }
     };
-
-
     handleDownload = async (jsonResponse, title) => {
       try {
-       
-        const sanitizedTitle = title
-
+        // Basic sanitization function to escape potentially harmful characters
+        const sanitizeFilename = (filename) => {
+          return filename.replace(/[<>:"/\\|?*]+/g, '_').trim();
+        };
+    
+        const sanitizedTitle = sanitizeFilename(title);
     
         // Make a POST request to the server
         const response = await fetch('/download_excel', {
@@ -1262,8 +1393,6 @@ else {
         const a = document.createElement('a');
         a.href = url;
         a.download = `${sanitizedTitle}.xlsx`;
-        // a.download = `file_name.xlsx`;
-
     
         // Trigger the download
         document.body.appendChild(a);
@@ -1280,6 +1409,49 @@ else {
     };
     
 
+    // handleDownload = async (jsonResponse, title) => {
+    //   try {
+       
+    //     const sanitizedTitle = title
+
+    
+    //     // Make a POST request to the server
+    //     const response = await fetch('/download_excel', {
+    //       method: 'POST',
+    //       headers: {
+    //         'Content-Type': 'application/json',
+    //       },
+    //       body: JSON.stringify({ json_output: jsonResponse, title: sanitizedTitle }),
+    //     });
+    
+    //     if (!response.ok) {
+    //       throw new Error('Failed to download');
+    //     }
+    
+    //     // Create a Blob from the response
+    //     const blob = await response.blob();
+    //     const url = window.URL.createObjectURL(blob);
+    //     const a = document.createElement('a');
+    //     a.href = url;
+    //     a.download = `${sanitizedTitle}.xlsx`;
+    //     // a.download = `file_name.xlsx`;
+
+    
+    //     // Trigger the download
+    //     document.body.appendChild(a);
+    //     a.click();
+    //     document.body.removeChild(a);
+    
+    //     // Revoke the object URL
+    //     window.URL.revokeObjectURL(url);
+    //     window.alert("Download successful!");
+    //   } catch (error) {
+    //     console.error('Error:', error);
+    //     window.alert("Download failed!");
+    //   }
+    // };
+    
+
     async transform(res) {
       try {
         const content = res['content'];
@@ -1287,6 +1459,7 @@ else {
         const title = content['title'];
         const pdf_path = content['pdf_path'];
         const json_response = content['json_output'];
+        const content_type = res['content_type']; 
         
         let botResponse = {};
         if (asstResponse.includes('<script')) {
@@ -1300,7 +1473,7 @@ else {
             const sanitizedScriptContent = DOMPurify.sanitize(scriptContent);
             botResponse = {
               text: (
-                <div>
+                <div className="question-container" style={{ position: 'relative'}}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <a
                       href={pdf_path}
@@ -1310,7 +1483,8 @@ else {
                     >
                       <h2 style={{ color: '#333' }}>{title}</h2>
                     </a>
-                    {json_response !== null && (
+                    {content_type === 'DzAuditorUiComponent' && json_response !== null && (
+                       <div className="floating-download-btn">
                       <button
                         style={{
                           marginLeft: '10px',
@@ -1327,6 +1501,7 @@ else {
                       <img src="/download_checklist.png" alt="download" />
 
                       </button>
+                      </div>
                     )}
                   </div>
                   <span>
@@ -1340,7 +1515,7 @@ else {
           } else {
             botResponse = {
               text: (
-                <div>
+                <div className="question-container" style={{ position: 'relative'}}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <a
                       href={pdf_path}
@@ -1350,7 +1525,8 @@ else {
                     >
                       <h2 style={{ color: '#333' }}>{title}</h2>
                     </a>
-                    {json_response !== null && (
+                    {content_type === 'DzAuditorUiComponent' && json_response !== null && (
+                       <div className="floating-download-btn">
                       <button
                         style={{
                           marginLeft: '10px',
@@ -1366,6 +1542,7 @@ else {
                       >
                         <img src="/download_checklist.png" alt="download" />
                       </button>
+                      </div>
                     )}
                   </div>
                   <span>
@@ -1379,7 +1556,7 @@ else {
         } else {
           botResponse = {
             text: (
-              <div>
+              <div className="question-container" style={{ position: 'relative'}}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <a
                     href={pdf_path}
@@ -1389,7 +1566,8 @@ else {
                   >
                     <h2 style={{ color: '#333' }}>{title}</h2>
                   </a>
-                  {json_response !== null && (
+                  {content_type === 'DzAuditorUiComponent' && json_response !== null && (
+                     <div className="floating-download-btn">
                     <button
                       style={{
                         marginLeft: '10px',
@@ -1405,6 +1583,7 @@ else {
                     >
                       <img src="/download_checklist.png" alt="download" />
                     </button>
+                    </div>
                   )}
                 </div>
                 <span>
@@ -2462,12 +2641,25 @@ else {
     setSuggestionsVisible(true);
   };
 
+  // const scrollToBottom = () => {
+  //   if (chatContainerRef.current) {
+  //     chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+  //   }
+  // };
+  useEffect(() => {
+    if (!showRegulatorForm && !isDropdownOpen) {
+      scrollToBottom();
+    }
+  }, [showRegulatorForm, isDropdownOpen]);
+  
   const scrollToBottom = () => {
+    // Check state before attempting to scroll
+    if (showRegulatorForm || isDropdownOpen) return;
+  
     if (chatContainerRef.current) {
       chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
     }
   };
-
   const handleLogout = () => {
     window.location.href = '/logout';
   };
@@ -2483,8 +2675,6 @@ else {
 
   };
 
-
-  const [regulator, setRegulator] = useState('');
   const [circularCount, setCircularCount] = useState(0);
   const [masterCircularCount, setMasterCircularCount] = useState(0);
   const [masterDirectionCount, setMasterDirectionCount] = useState(0);
@@ -2507,7 +2697,6 @@ else {
     fetchRegulator();
   }, []);
   const [showModal, setShowModal] = useState(false);
-
   const renderMetadataRows = () => {
     const keys = Object.keys(metadata);
     const rows = [];
@@ -2525,18 +2714,17 @@ else {
       );
     };
 
+    // Construct the first row with Regulator and QA context
     const firstRowItems = [
       <div key="regulator" className="metadata-pair">
         <span className="key">Regulator:</span>
         <span className="value">{regulator}</span>
       </div>,
-      <div key="qa-context-row" className="metadata-pair">
-        <div className="metadata-pair">
-          <span className="key">QA context:</span>
-          {renderValue(qaContext)}
-        </div>
+      <div key="qa-context" className="metadata-pair">
+        <span className="key">QA Context:</span>
+        {renderValue(qaContext)}
       </div>,
-      ...keys.slice(0, 2).map((key) => (
+      ...keys.map((key) => (
         <div key={key} className="metadata-pair">
           <span className="key">{key.replace(/_/g, ' ')}:</span>
           {renderValue(metadata[key])}
@@ -2544,25 +2732,25 @@ else {
       )),
     ];
 
+    // Display the first row with toggle option for more metadata
     rows.push(
       <div key="first-row" className="row">
-        {firstRowItems}
-        {keys.length > 3 && (
-          <button key="toggle-link" className="toggle-link" onClick={() => setShowMore(!showMore)}>
+        {firstRowItems.slice(0, 4)}
+        {keys.length > 4 && (
+          <button
+            key="toggle-link"
+            className="toggle-link"
+            onClick={() => setShowMore(!showMore)}
+          >
             {showMore ? 'Less...' : 'More...'}
           </button>
         )}
       </div>
     );
 
+    // Display additional rows when 'More...' is clicked
     if (showMore) {
-      const remainingKeys = keys.slice(3).filter(key => key !== 'qaContext');
-      const remainingItems = remainingKeys.map((key) => (
-        <div key={key} className="metadata-pair">
-          <span className="key">{key.replace(/_/g, ' ')}:</span>
-          {renderValue(metadata[key])}
-        </div>
-      ));
+      const remainingItems = firstRowItems.slice(4);
 
       // Add remaining items in rows of 4
       for (let i = 0; i < remainingItems.length; i += 4) {
@@ -2572,20 +2760,78 @@ else {
           </div>
         );
       }
-      // if (qaContext) {
-      //   rows.push(
-      //     <div key="qa-context-row" className="row">
-      //       <div className="metadata-pair">
-      //         <span className="key">QA context:</span>
-      //         {renderValue(qaContext)}
-      //       </div>
-      //     </div>
-      //   );
-      // }
     }
 
     return rows;
   };
+  // const renderMetadataRows = () => {
+  //   const keys = Object.keys(metadata);
+  //   const rows = [];
+
+  //   const renderValue = (value) => {
+  //     const text = typeof value === 'object' ? value.count : value;
+  //     const displayText = text.length > 20 ? text.slice(0, 20) + '...' : text;
+  //     const tooltipText = text.length > 20 ? text : '';
+
+  //     return (
+  //       <div className="metadata-pair">
+  //         <span className="value">{displayText}</span>
+  //         {tooltipText && <span className="tooltip">{tooltipText}</span>}
+  //       </div>
+  //     );
+  //   };
+
+  //   const firstRowItems = [
+  //     <div key="regulator" className="metadata-pair">
+  //       <span className="key">Regulator:</span>
+  //       <span className="value">{regulator}</span>
+  //     </div>,
+  //     <div key="qa-context-row" className="metadata-pair">
+  //       <div className="metadata-pair">
+  //         <span className="key">QA context:</span>
+  //         {renderValue(qaContext)}
+  //       </div>
+  //     </div>,
+  //     ...keys.slice(0, 2).map((key) => (
+  //       <div key={key} className="metadata-pair">
+  //         <span className="key">{key.replace(/_/g, ' ')}:</span>
+  //         {renderValue(metadata[key])}
+  //       </div>
+  //     )),
+  //   ];
+
+  //   rows.push(
+  //     <div key="first-row" className="row">
+  //       {firstRowItems}
+  //       {keys.length > 3 && (
+  //         <button key="toggle-link" className="toggle-link" onClick={() => setShowMore(!showMore)}>
+  //           {showMore ? 'Less...' : 'More...'}
+  //         </button>
+  //       )}
+  //     </div>
+  //   );
+
+  //   if (showMore) {
+  //     const remainingKeys = keys.slice(3).filter(key => key !== 'qaContext');
+  //     const remainingItems = remainingKeys.map((key) => (
+  //       <div key={key} className="metadata-pair">
+  //         <span className="key">{key.replace(/_/g, ' ')}:</span>
+  //         {renderValue(metadata[key])}
+  //       </div>
+  //     ));
+
+  //     // Add remaining items in rows of 4
+  //     for (let i = 0; i < remainingItems.length; i += 4) {
+  //       rows.push(
+  //         <div key={`row-${i / 4 + 2}`} className="row">
+  //           {remainingItems.slice(i, i + 4)}
+  //         </div>
+  //       );
+  //     }
+  //   }
+
+  //   return rows;
+  // };
 
 
   return (
@@ -2772,7 +3018,7 @@ else {
                                       :
                                       message.text.type === 'span' ? (
                                         <div
-                                          dangerouslySetInnerHTML={{ __html: message.text.props.children[1].props.dangerouslySetInnerHTML.__html }}
+                                          dangerouslySetInnerHTML={{ __html: message.text.props.children[1].props.children }}
                                         />
                                       ) : (
                                         message.text
@@ -2837,6 +3083,7 @@ else {
                         onKeyDown={handleInputKeyDown}
                         placeholder="Enter your query"
                         className="input-box"
+                        disabled={isLoading} 
                       />
                       <div className={`suggestions-container ${suggestionsVisible ? 'visible' : ''}`}>
                         {suggestionsVisible && (
@@ -2872,6 +3119,65 @@ else {
                 <div className="browse-header-text">
                   {renderMetadataRows()}
                 </div>
+                <button className="browse-regulator-button" variant="outlined" onClick={handleToggleForm}>
+                    Select Regulator
+                  </button>
+                  {showRegulatorForm && (
+                    <div className="form-containerrr">
+                      <IconButton className="close-button" onClick={handleCloseForm}>
+                        <CloseIcon />
+                      </IconButton>
+                      <div className="form-group">
+                        <FormControl
+                          variant="outlined"
+                          size="small"
+                          className={`dropdown-control ${isDropdownOpen ? 'dropdown-open' : ''}`}
+                          style={{ minWidth: 160, marginTop: 10 }}
+                        >
+                          <InputLabel>Regulator</InputLabel>
+                          <Select
+                            multiple
+                            value={selectedRegulator}
+                            onChange={(e) => {
+                              handleRegulatorChange(e);
+                              setIsDropdownOpen(e.target.open);
+                            }}
+                            onClose={() => setIsDropdownOpen(false)}
+                            onOpen={() => setIsDropdownOpen(true)}
+                            input={
+                              <OutlinedInput
+                                label="Regulator"
+                                style={{ fontFamily: 'Manrope, sans-serif !important' }}
+                              />
+                            }
+                            renderValue={(selected) => selected.join(', ')}
+                          >
+                            {regulators.map((regulator) => (
+                              <MenuItem
+                                key={regulator}
+                                value={regulator}
+                                style={{ fontFamily: 'Manrope, sans-serif !important' }}
+                              >
+                                <Checkbox checked={selectedRegulator.indexOf(regulator) > -1} />
+                                <ListItemText
+                                  primary={regulator}
+                                  style={{ fontFamily: 'Manrope, sans-serif !important' }}
+                                />
+                              </MenuItem>
+                            ))}
+                          </Select>
+                        </FormControl>
+                      </div>
+                      <button className="regulator-submit-button" variant="contained" color="primary" onClick={handleSubmit}>
+                        Submit
+                      </button>
+                      {isFormLoading && (
+                        <div className="form-loader-container">
+                          <div className="formloader"></div>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 <div className="user-profile-container">
                     <button id="profile-btn" className="user-profile-button" type="button" onClick={toggleUserProfileDropdown}>
                       <div className="user-profile-image">
@@ -2892,12 +3198,12 @@ else {
                 <div className="browse-mode-content">
                   <div className="dropdown-container">
                     <div className='content-dropdown'>
-                      <select className="browse-dropdown" onChange={handleFirstDropdownChange} value={selectedTopic}>
+                      {/* <select className="browse-dropdown" onChange={handleFirstDropdownChange} value={selectedTopic}>
                         <option value="">Select Topic</option>
                         <option value="master_circular">Tax</option>
                         <option value="circulars">Banking</option>
                         <option value="master_direction"> Payment</option>
-                      </select>
+                      </select> */}
                       <img src="/arrow-icon.png" alt="arrow Icon" className="arrow-icon" />
                     </div>
                     <div className="date-picker-container">
