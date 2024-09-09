@@ -39,38 +39,45 @@ class DataDumpIngest():
         db_port = db_config['PORT']
         db_password = cfg['RDBMS_PASSWORD']["TEXTDB_PASSWORD"]
 
-        
-        blob_connection_string = self.config[self.config["DESTINATION_TYPE"]]['CONNECTION_STRING']
-        container_name = self.config[self.config["DESTINATION_TYPE"]]['DESTINATION_FOLDER_PATH']
-        blob_name = self.config[self.config["DESTINATION_TYPE"]]['TEXTDB_BLOB_NAME']
+        if self.config['DESTINATION_TYPE'] == 'AZURE':
+            blob_connection_string = self.config[self.config["DESTINATION_TYPE"]]['CONNECTION_STRING']
+            container_name = self.config[self.config["DESTINATION_TYPE"]]['DESTINATION_FOLDER_PATH']
+            blob_name = self.config[self.config["DESTINATION_TYPE"]]['TEXTDB_BLOB_NAME']
 
-        # Initialize the BlobServiceClient
-        blob_service_client = BlobServiceClient.from_connection_string(blob_connection_string)
-        blob_client = blob_service_client.get_blob_client(container=container_name, blob=blob_name)
-        blob_properties = blob_client.get_blob_properties()
-        blob_size = blob_properties.size
+            # Initialize the BlobServiceClient
+            blob_service_client = BlobServiceClient.from_connection_string(blob_connection_string)
+            blob_client = blob_service_client.get_blob_client(container=container_name, blob=blob_name)
+            blob_properties = blob_client.get_blob_properties()
+            blob_size = blob_properties.size
 
 
-        # Download the blob with a progress bar
-        with tempfile.NamedTemporaryFile(delete=False, suffix=".sql") as tmp_file:
-            stream = blob_client.download_blob()
-            with tqdm(total=blob_size, unit="B", unit_scale=True, desc=blob_name) as progress_bar:
-                for chunk in stream.chunks():
-                    tmp_file.write(chunk)
-                    tmp_file.flush()
-                    temp_file_path = tmp_file.name
-                    progress_bar.update(len(chunk))
+            # Download the blob with a progress bar
+            with tempfile.NamedTemporaryFile(suffix=".sql") as tmp_file:
+                stream = blob_client.download_blob()
+                with tqdm(total=blob_size, unit="B", unit_scale=True, desc=blob_name) as progress_bar:
+                    for chunk in stream.chunks():
+                        tmp_file.write(chunk)
+                        tmp_file.flush()
+                        temp_file_path = tmp_file.name
+                        progress_bar.update(len(chunk))
+                
+                try:
+                    subprocess.run(f"PGPASSWORD='{db_password}' psql -U {db_user} -h {db_host} -p {db_port} {db_name} < {temp_file_path}", shell=True, check=True)
+                    print(f"PostgreSQL database restored from: {blob_name}")
+                except subprocess.CalledProcessError as e:
+                    print(f"Error during PostgreSQL restore: {e}")
+            
+        else:
+            container_name = self.config[self.config["DESTINATION_TYPE"]]['DESTINATION_FOLDER_PATH']
+            blob_name = self.config[self.config["DESTINATION_TYPE"]]['TEXTDB_BLOB_NAME']
 
-        # Define the psql command to restore the database from the .sql file
-        # Run the psql command
-        try:
-            subprocess.run(f"PGPASSWORD='{db_password}' psql -U {db_user} -h {db_host} -p {db_port} {db_name} < {temp_file_path}", shell=True, check=True)
-            print(f"PostgreSQL database restored from: {blob_name}")
-        except subprocess.CalledProcessError as e:
-            print(f"Error during PostgreSQL restore: {e}")
-        finally:
-            # Clean up the temporary file
-            os.remove(temp_file_path)
+            temp_file_path = os.path.join(container_name,blob_name)
+
+            try:
+                subprocess.run(f"PGPASSWORD='{db_password}' psql -U {db_user} -h {db_host} -p {db_port} {db_name} < {temp_file_path}", shell=True, check=True)
+                print(f"PostgreSQL database restored from: {blob_name}")
+            except subprocess.CalledProcessError as e:
+                print(f"Error during PostgreSQL restore: {e}")
 
 
     def update_neo4j_from_csv(self):
@@ -80,22 +87,30 @@ class DataDumpIngest():
 
 
         # Azure Blob Storage configuration
-        blob_connection_string = self.config[self.config["DESTINATION_TYPE"]]['CONNECTION_STRING']
-        container_name = self.config[self.config["DESTINATION_TYPE"]]['DESTINATION_FOLDER_PATH']
-        blob_name = self.config[self.config["DESTINATION_TYPE"]]['GRAPHDB_BLOB_NAME']
+        if self.config['DESTINATION_TYPE'] == 'AZURE':
+            blob_connection_string = self.config[self.config["DESTINATION_TYPE"]]['CONNECTION_STRING']
+            container_name = self.config[self.config["DESTINATION_TYPE"]]['DESTINATION_FOLDER_PATH']
+            blob_name = self.config[self.config["DESTINATION_TYPE"]]['GRAPHDB_BLOB_NAME']
 
-        # Connect to Neo4j
-        # driver = GraphDatabase.driver(neo4j_uri, auth=(neo4j_username, neo4j_pass))
+            # Connect to Neo4j
+            # driver = GraphDatabase.driver(neo4j_uri, auth=(neo4j_username, neo4j_pass))
 
-        # Initialize the BlobServiceClient
-        blob_service_client = BlobServiceClient.from_connection_string(blob_connection_string)
+            # Initialize the BlobServiceClient
+            blob_service_client = BlobServiceClient.from_connection_string(blob_connection_string)
 
-        # Download the CSV file from Azure Blob Storage to an in-memory buffer
-        blob_client = blob_service_client.get_blob_client(container=container_name, blob=blob_name)
-        csv_data = blob_client.download_blob().readall()
+            # Download the CSV file from Azure Blob Storage to an in-memory buffer
+            blob_client = blob_service_client.get_blob_client(container=container_name, blob=blob_name)
+            csv_data = blob_client.download_blob().readall()
 
-        # Read data from CSV
-        df = pd.read_csv(io.BytesIO(csv_data))
+            # Read data from CSV
+            df = pd.read_csv(io.BytesIO(csv_data))
+        else:
+            destination_path = self.config[self.config["DESTINATION_TYPE"]]['DESTINATION_FOLDER_PATH']
+            df_name = self.config[self.config["DESTINATION_TYPE"]]['GRAPHDB_BLOB_NAME']
+
+            final_path = os.path.join(destination_path,df_name)
+
+            df = pd.read_csv(final_path)
 
         # Process data and update Neo4j
         try:
@@ -181,6 +196,7 @@ class DataDumpIngest():
                         graphdb.run_query(query, parameters)
 
                 time.sleep(2)
+                graphdb.run_query('match (n) remove n.old_id')
                 print(f"Neo4j data updated from CSV: {blob_name}")
 
         except Exception as e:
