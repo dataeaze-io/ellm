@@ -79,7 +79,8 @@ class DataIngestion:
             
             ids_from_metadata = [i['id'] for i in metadatas]
             text_ingestion_logs = self.text_db.check_ingestion_health(ids_checkpoint_path=ids_from_metadata)
-            graph_ingestion_logs = self.graph_db.check_graphdb_health(id_list=ids_from_metadata)
+            ids_for_graph = [i['id'] for i in metadatas if i['regulator_document_type'] == 'circulars']
+            graph_ingestion_logs = self.graph_db.check_graphdb_health(id_list=ids_for_graph)
             all_chunks = []
                 
             for doc_id in ids_from_metadata:
