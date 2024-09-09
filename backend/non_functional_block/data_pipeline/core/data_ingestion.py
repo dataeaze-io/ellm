@@ -10,6 +10,7 @@ from backend.core.handler import (
 from dynaconf import Dynaconf
 from tqdm import tqdm
 import logging
+from datetime import datetime
 from backend.non_functional_block.data_pipeline.regulator.regulator_node_creator import RegulatorNodeCreator
 from backend.non_functional_block.data_pipeline.regulator.regulator_edge_creator import RegulatorEdgeCreator
 from backend.non_functional_block.data_pipeline.document.document_statedb_manager import DocumentStatedbManager
@@ -59,11 +60,12 @@ class DataIngestion:
 
     def ingest_pull_data(self):
         try:    
-            files, metadata = self.__get_files_metadata_to_process()
-            self.data_loader.run(files_to_be_processed=files, metas_to_be_processed=metadata)
+            ingestion_script_id = str(datetime.now())
+            files, metadatas = self.__get_files_metadata_to_process()
+            self.data_loader.run(files_to_be_processed=files, metas_to_be_processed=metadatas)
 
             for file, metadata in tqdm(
-                        zip(files, metadata),
+                        zip(files, metadatas),
                         total=len(files),
                         desc="Moving Processed Data landing_folder to destination_folder",
                         ):
@@ -74,6 +76,27 @@ class DataIngestion:
                 if is_processed_in_all:
                     self.connector.move_file_to_destination_folder(file)
                     # self.data_loader.move_to_data_folder(file_path=file, data_folder=self.data_loader.destination_folder)
+            
+            ids_from_metadata = [i['id'] for i in metadatas]
+            text_ingestion_logs = self.text_db.check_ingestion_health(ids_checkpoint_path=ids_from_metadata)
+            graph_ingestion_logs = self.graph_db.check_graphdb_health(id_list=ids_from_metadata)
+            all_chunks = []
+                
+            for doc_id in ids_from_metadata:
+                chunk_query = f"select * from doctext where id like '{doc_id}-%-%-%';"
+                get_chunks = [i['id'] for i in self.text_db.execute_query(chunk_query)]
+                all_chunks.extend(get_chunks)
+            vector_ingestion_logs = self.vector_db.check_id_exists(ids_list=all_chunks,regulator_name=self.config_data_ingestion["REGULATOR"])   
+
+            self.text_db.ingest_logs(
+                ingest_id = ingestion_script_id, 
+                metadatas = metadatas, 
+                text_db_logs = text_ingestion_logs, 
+                graph_db_logs = graph_ingestion_logs, 
+                vector_db_logs = vector_ingestion_logs,
+                regulator = self.config_data_ingestion["REGULATOR"]
+                )
+
             logging.info("Data ingestion completed successfully.")
         except Exception as data_ingestion_error:
             logging.error(f"Error during data ingestion: {data_ingestion_error}")
