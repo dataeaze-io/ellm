@@ -94,12 +94,13 @@ class RegulatorEdgeCreator(DzEdgeCreator):
                 .replace(".", "")
                 .replace('"', "")
                 .replace("'", "")
+                .replace("-","")
             )
             if "document_type" in refer_doc:
                 del refer_doc["document_type"]
             
             if "explanation" in refer_doc:
-                ref_explanation = refer_doc["explanation"].replace('"', "")
+                ref_explanation = refer_doc["explanation"].replace('"', '\\"').replace("'", "\\'")
                 del refer_doc["explanation"]
             metadata_str = ""
             for i, (k, v) in enumerate(refer_doc.items()):
@@ -147,6 +148,7 @@ class RegulatorEdgeCreator(DzEdgeCreator):
                 .replace(".", "")
                 .replace('"', "")
                 .replace("'", "")
+                .replace("-","")
             )
             if "document_type" in change_doc:
                 del change_doc["document_type"]
@@ -187,10 +189,8 @@ class RegulatorEdgeCreator(DzEdgeCreator):
         failed_count = 0
 
         split_queries = self.separate_merge_queries(all_queries_string)
-        for i in range(1, len(split_queries), 2):
-            execute = (
-                split_queries[0] + "\n" + split_queries[i] + "\n" + split_queries[i + 1]
-            )
+        if len(split_queries) == 1:
+            execute = split_queries[0]
             try:
                 result = graph_db.run_query(execute)
                 print(result)
@@ -199,6 +199,19 @@ class RegulatorEdgeCreator(DzEdgeCreator):
                 print(e)
                 failed_count += 1
                 self.failed_queries.append(execute)
+        else:
+            for i in range(1, len(split_queries), 2):
+                execute = (
+                    split_queries[0] + "\n" + split_queries[i] + "\n" + split_queries[i + 1]
+                )
+                try:
+                    result = graph_db.run_query(execute)
+                    print(result)
+                    count += 1
+                except Exception as e:
+                    print(e)
+                    failed_count += 1
+                    self.failed_queries.append(execute)
         with open("failed_queries.json", "w") as json_file:
             json.dump({"failed_queries": self.failed_queries}, json_file)
 
