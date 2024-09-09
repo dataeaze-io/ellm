@@ -44,7 +44,7 @@ class DocumentIdentifierNodeResolver(DzNodeResolver):
             # Convert to DD-MM-YYYY format
             return str(date_obj.strftime('%d-%m-%Y'))
         except ValueError:
-            # If it doesn't match any expected format, raise an error
+            # If it doesn't match any expected format, return date
             return date_str
 
     def resolve_nodes(self, **kwargs):
