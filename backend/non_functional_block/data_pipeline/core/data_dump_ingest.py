@@ -115,7 +115,8 @@ class DataDumpIngest():
                             if not pd.isnull(row['pdf_link']):
                                 properties.append(f'pdf_link: "{row["pdf_link"]}"')
                             if not pd.isnull(row['subject']):
-                                properties.append(f'subject: "{row["subject"]}"')
+                                subject = row["subject"].replace('"','\\"')
+                                properties.append(f'subject: "{subject}"')
                             if not pd.isnull(row['regulator']):
                                 properties.append(f'regulator: "{row["regulator"]}"')
                             if not pd.isnull(row['norm_number']):
