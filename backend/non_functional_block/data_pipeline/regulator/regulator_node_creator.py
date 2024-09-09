@@ -19,7 +19,7 @@ class RegulatorNodeCreator(DzNodeCreator):
         Generates the query strings for creating nodes and relationships in the graph database
         based on the provided document metadata.
     """
-    def __init__(self, textdb) -> None:
+    def __init__(self, textdb, keys_to_update = ['subject','pdf_link', 'regulator_document_type', 'circular_number', 'norm_number', 'regulator','id', 'date']) -> None:
         """
         Initializes the RegulatorNodeCreator with the provided text database object.
 
@@ -28,7 +28,8 @@ class RegulatorNodeCreator(DzNodeCreator):
         textdb : object
             The text database object used to retrieve document metadata.
         """
-        self.textdb=textdb
+        self.textdb = textdb
+        self.keys_to_update = keys_to_update
 
     def create_node(self, **kwargs):
         """
@@ -51,9 +52,10 @@ class RegulatorNodeCreator(DzNodeCreator):
         metadata = self.textdb.get_metadata(id=kwargs["document_id"])
         metadata_json = metadata['meta']
         metadata_str = ""
-        for i, (k, v) in enumerate(metadata_json.items()):
+        filtered_meta = {key: metadata_json[key].replace('"', '\\"').replace("'", "\\'") for key in self.keys_to_update if key in metadata_json}
+        for i, (k, v) in enumerate(filtered_meta.items()):
             metadata_str += f'{k}: "{v}"'
-            if i < len(metadata_json) - 1:
+            if i < len(filtered_meta) - 1:
                 metadata_str += ", "
         orignial_circular_query = f'MERGE (c1:CIRCULAR {{{metadata_str}}})'
         all_queries=[]
