@@ -9,6 +9,8 @@ import json
 import fitz
 from tqdm import tqdm
 from langchain_core.documents import Document
+import tempfile
+from datasets import load_from_disk
 
 
 # from backend.non_functional_block.data_pipeline.core.abstract_connector import AbstractConnector
@@ -341,12 +343,25 @@ class AzureConnector():
         buffer.seek(0)
         blob_client.upload_blob(buffer, overwrite=True)
 
-    def get_embedding(self, blob_name):
-        blob_client = self.container_client.get_blob_client(blob_name)
-        # Download the blob and deserialize it using pickle
-        download_stream = blob_client.download_blob()
-        buffer = io.BytesIO(download_stream.readall())
-        dataset = pickle.load(buffer)
+    def get_embedding(self, folder_name):
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            blobs = self.container_client.list_blobs(name_starts_with=folder_name)
+            
+            for blob in blobs:
+                if not (blob.name.endswith('.zip') or blob.name.endswith('.pkl')):
+                    print(f"Name: {blob.name}")
+                    relative_path = os.path.relpath(blob.name, folder_name)
+                    file_path = os.path.join(temp_dir, relative_path)
+                    
+                    os.makedirs(os.path.dirname(file_path), exist_ok=True)
+                    
+                    blob_client = self.container_client.get_blob_client(blob.name)
+                    with open(file_path, "wb") as file:
+                        file.write(blob_client.download_blob().readall())
+
+            dataset = load_from_disk(temp_dir)
+    
         return dataset
     
     def process_long_pdf_in_chunks(self, file_path, chunk_size=25, remainder_threshold=10):
