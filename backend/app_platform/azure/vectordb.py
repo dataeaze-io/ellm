@@ -21,7 +21,8 @@ from azure.search.documents.indexes.models import (
     SearchField,  
     VectorSearch,
     VectorSearchProfile,
-    HnswAlgorithmConfiguration
+    # HnswAlgorithmConfiguration
+    ExhaustiveKnnAlgorithmConfiguration
 ) 
 from pathlib import Path
 
@@ -133,35 +134,34 @@ class DzAzureSearch(AbstractVectorDB,MixinTestConnection,AzureSearch):
     def update_vectordb(self: AbstractVectorDB) -> None:
         pass
 
-    def update_vectordb_using_embedidngs(self:DzAzureSearch,regulator_name:str,dataset) -> None:
+    def update_vectordb_using_embedidngs(self:DzAzureSearch,regulator_name:str, dataset, batch_size:int=2000) -> None:
             
-            index_name = f"{regulator_name.lower()}_index"
-            temp_vectordb = AzureSearch(azure_search_endpoint=self.azure_search_endpoint,
-                                    azure_search_key=self.azure_search_key,
-                                    index_name=index_name,
-                                    embedding_function=self.embedding_model,
-                                    semantic_configuration_name="default")
-            data = range(len(dataset))
-            batch_size = 2000
-            num_batches = len(data) // batch_size + (1 if len(data) % batch_size > 0 else 0)
-            for i in tqdm(range(num_batches), desc= 'ingesting in index'):
-                batch_start = i * batch_size
-                batch_end = min((i + 1) * batch_size, len(data))
-                temp_emb = list(dataset[batch_start:batch_end]['embedding'])
-                temp_metadata = [{"id": i} for i in dataset[batch_start:batch_end]['id']]
-                temp_text = list(dataset[batch_start:batch_end]['text'])
-                temp_id = list(dataset[batch_start:batch_end]['id'])
+        index_name = f"{regulator_name.lower()}_index"
+        temp_vectordb = AzureSearch(azure_search_endpoint=self.azure_search_endpoint,
+                                azure_search_key=self.azure_search_key,
+                                index_name=index_name,
+                                embedding_function=self.embedding_model,
+                                semantic_configuration_name="default")
+        data = range(len(dataset))
+        num_batches = len(data) // batch_size + (1 if len(data) % batch_size > 0 else 0)
+        for i in tqdm(range(num_batches), desc= 'ingesting in index'):
+            batch_start = i * batch_size
+            batch_end = min((i + 1) * batch_size, len(data))
+            temp_emb = list(dataset[batch_start:batch_end]['embedding'])
+            temp_metadata = [{"id": i} for i in dataset[batch_start:batch_end]['id']]
+            temp_text = list(dataset[batch_start:batch_end]['text'])
+            temp_id = list(dataset[batch_start:batch_end]['id'])
 
-                temp_vectordb.add_embeddings(keys= temp_id,
-                                text_embeddings=list(zip(temp_text, temp_emb)),
-                           metadatas=temp_metadata,
-                               )
-            
-            # temp_vectordb.add_embeddings(keys= ids,
-            #                     text_embeddings=list(zip(text, embeddings)),
-            #             metadatas=metadata,
-            #                 )
-            print(f'Data updated in {index_name} in vectordb.')
+            temp_vectordb.add_embeddings(keys= temp_id,
+                            text_embeddings=list(zip(temp_text, temp_emb)),
+                        metadatas=temp_metadata,
+                            )
+        
+        # temp_vectordb.add_embeddings(keys= ids,
+        #                     text_embeddings=list(zip(text, embeddings)),
+        #             metadatas=metadata,
+        #                 )
+        print(f'Data updated in {index_name} in vectordb.')
     
     def create_index(self,index_name):
         
@@ -174,7 +174,8 @@ class DzAzureSearch(AbstractVectorDB,MixinTestConnection,AzureSearch):
         ]
         vector_search = VectorSearch(
             profiles=[VectorSearchProfile(name="my-vector-config", algorithm_configuration_name="my-algorithms-config")],
-            algorithms=[HnswAlgorithmConfiguration(name="my-algorithms-config")],
+        #     algorithms=[HnswAlgorithmConfiguration(name="my-algorithms-config")],
+            algorithms=[ExhaustiveKnnAlgorithmConfiguration(name="my-algorithms-config")],
         )
 
         index = SearchIndex(name=index_name, fields=fields, vector_search=vector_search)
