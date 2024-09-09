@@ -9,6 +9,7 @@ from dateutil import parser
 
 import nest_asyncio
 from pyppeteer import launch
+from selenium.webdriver.chrome.service import Service
 
 import hashlib
 import logging
@@ -132,16 +133,20 @@ def generate_pdf_id_from_url(pdf_url):
 
 
 def get_driver(
+        config,
         headless:bool = True
         ) -> webdriver.chrome.webdriver.WebDriver:
     options = Options(
 
     )
+    chrome_driver_path = config['CHROME_DRIVER_PATH']
     options.add_argument("--headless")  # Ensure GUI is off
-    options.add_argument("--no-sandbox")
+    # options.add_argument("--no-sandbox")
     options.add_argument("--disable-dev-shm-usage")
+    options.add_argument("user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36")
     # driver = webdriver.Safari(path, options = options)
-    driver = webdriver.Chrome(options = options)
+    service = Service(executable_path=chrome_driver_path)
+    driver = webdriver.Chrome(service=service, options=options)
     return driver
 
 
