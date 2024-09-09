@@ -238,7 +238,7 @@ class DzAzureSearch(AbstractVectorDB,MixinTestConnection,AzureSearch):
 
     def check_id_exists(self, ids_list, regulator_name):
         # ids_list should be the chunk IDs not the docIds.
-
+        print("Checking Vector ingestion health....", flush=True)
         failed_list = []
         if isinstance(ids_list, list):
             all_doc_ids_ingested = ids_list

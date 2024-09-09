@@ -63,6 +63,16 @@ class CompliDataBase(DzTextDB):
         id: str = Field(default=None, primary_key=True)
         content: bytes  # Store PDF as binary data
         __table_args__ = {"extend_existing": True}
+    
+    
+    class DocLogs(SQLModel, table=True):
+        id: str = Field(default=None, primary_key=True)
+        text_db_logs: Dict = Field(default={}, sa_column=Column("text_db_logs", JSON))
+        graph_db_logs: Dict = Field(default={}, sa_column=Column("graph_db_logs", JSON))
+        vector_db_logs: Dict = Field(default={}, sa_column=Column("vector_db_logs", JSON))
+        meta: List[Dict] = Field(default={}, sa_column=Column("meta", JSON))
+        regulator: str
+        __table_args__ = {"extend_existing": True}
 
     def __init__(
         self,
@@ -263,6 +273,25 @@ class CompliDataBase(DzTextDB):
 
         cur.close()
         conn.close()
+    
+    def ingest_logs(
+        self,
+        ingest_id: str,
+        metadatas: List[Dict],
+        text_db_logs: Dict,
+        graph_db_logs: Dict,
+        vector_db_logs: Dict,
+        regulator:str
+    ):
+        with Session(self.engine) as session:
+            logs_entry = self.DocLogs(id=ingest_id, meta = metadatas,text_db_logs = text_db_logs, graph_db_logs = graph_db_logs, vector_db_logs = vector_db_logs, regulator = regulator)
+
+            # Add the logs entry 
+            session.add(logs_entry)
+
+            # Commit the changes
+            session.commit()
+
 
     def delete_document(
         self,
@@ -307,8 +336,20 @@ class CompliDataBase(DzTextDB):
         else:
             print("no document, pages, chunks found")
 
+    def check_id(self, doc_id:str):
+        id_query = f"select * from doctext where id='{doc_id}';"
+        page_query = f"select * from doctext where id like '{doc_id}-%' and id not like '{doc_id}-%-%';"
+        chunk_query = f"select * from doctext where id like '{doc_id}-%-%-%';"
+        get_id = [i['id'] for i in self.execute_query(id_query)]
+        get_page = [i['id'] for i in self.execute_query(page_query)]
+        get_chunks = [i['id'] for i in self.execute_query(chunk_query)]
+        if len(get_id) == 0:
+            return doc_id, 0, len(get_page), len(get_chunks)
+        return get_id[0], len(get_id), len(get_page), len(get_chunks)
+
     def check_ingestion_health(self, ids_checkpoint_path: str):
 
+        print("Checking TextDB ingestion health....", flush=True)
         documents_no_chunks_no_pages = []
         documents_with_chunks_no_pages = []
         documents_with_pages_no_chunks = []
