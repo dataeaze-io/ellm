@@ -240,6 +240,7 @@ class DzAzureSearch(AbstractVectorDB,MixinTestConnection,AzureSearch):
         # ids_list should be the chunk IDs not the docIds.
         print("Checking Vector ingestion health....", flush=True)
         failed_list = []
+        succeeded_list = []
         if isinstance(ids_list, list):
             all_doc_ids_ingested = ids_list
         else:
@@ -255,10 +256,11 @@ class DzAzureSearch(AbstractVectorDB,MixinTestConnection,AzureSearch):
         for doc_id in tqdm(all_doc_ids_ingested, total=len(all_doc_ids_ingested)):
             try:
                 temp_vectordb.client.get_document(key=doc_id)
+                succeeded_list.append(doc_id)
             except Exception:
                 failed_list.append(doc_id)
 
-        failed_dict = {'failed_ids':failed_list, 'failed_count':len(failed_list)}
+        final_dict = {'failed_ids':failed_list, 'failed_count':len(failed_list), 'successful_documents':succeeded_list,'success_count':len(succeeded_list)}
 
-        return failed_dict
+        return final_dict
     
