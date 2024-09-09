@@ -43,7 +43,7 @@ class SebiDataScraper(AbstractDataScraper):
 
         count = 0
         dic = {}
-        driver = get_driver()
+        driver = get_driver(config=self.config)
         driver.get(link)
         while next_page:
             source = driver.page_source
