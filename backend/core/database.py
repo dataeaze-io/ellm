@@ -7,6 +7,10 @@ from psycopg2 import sql
 from psycopg2.extensions import ISOLATION_LEVEL_AUTOCOMMIT
 from urllib.parse import urlparse
 
+from pathlib import Path
+
+from tqdm import tqdm
+
 class DzTextDB(ABC):
     class DocText(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
@@ -58,6 +62,16 @@ class CompliDataBase(DzTextDB):
     class DocData(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
         content: bytes  # Store PDF as binary data
+        __table_args__ = {"extend_existing": True}
+    
+    
+    class DocLogs(SQLModel, table=True):
+        id: str = Field(default=None, primary_key=True)
+        text_db_logs: Dict = Field(default={}, sa_column=Column("text_db_logs", JSON))
+        graph_db_logs: Dict = Field(default={}, sa_column=Column("graph_db_logs", JSON))
+        vector_db_logs: Dict = Field(default={}, sa_column=Column("vector_db_logs", JSON))
+        meta: List[Dict] = Field(default={}, sa_column=Column("meta", JSON))
+        regulator: str
         __table_args__ = {"extend_existing": True}
 
     def __init__(
@@ -259,6 +273,25 @@ class CompliDataBase(DzTextDB):
 
         cur.close()
         conn.close()
+    
+    def ingest_logs(
+        self,
+        ingest_id: str,
+        metadatas: List[Dict],
+        text_db_logs: Dict,
+        graph_db_logs: Dict,
+        vector_db_logs: Dict,
+        regulator:str
+    ):
+        with Session(self.engine) as session:
+            logs_entry = self.DocLogs(id=ingest_id, meta = metadatas,text_db_logs = text_db_logs, graph_db_logs = graph_db_logs, vector_db_logs = vector_db_logs, regulator = regulator)
+
+            # Add the logs entry 
+            session.add(logs_entry)
+
+            # Commit the changes
+            session.commit()
+
 
     def delete_document(
         self,
@@ -302,3 +335,75 @@ class CompliDataBase(DzTextDB):
                     session.commit()
         else:
             print("no document, pages, chunks found")
+
+    def check_id(self, doc_id:str):
+        id_query = f"select * from doctext where id='{doc_id}';"
+        page_query = f"select * from doctext where id like '{doc_id}-%' and id not like '{doc_id}-%-%';"
+        chunk_query = f"select * from doctext where id like '{doc_id}-%-%-%';"
+        get_id = [i['id'] for i in self.execute_query(id_query)]
+        get_page = [i['id'] for i in self.execute_query(page_query)]
+        get_chunks = [i['id'] for i in self.execute_query(chunk_query)]
+        if len(get_id) == 0:
+            return doc_id, 0, len(get_page), len(get_chunks)
+        return get_id[0], len(get_id), len(get_page), len(get_chunks)
+
+    def check_ingestion_health(self, ids_checkpoint_path: str):
+
+        print("Checking TextDB ingestion health....", flush=True)
+        documents_no_chunks_no_pages = []
+        documents_with_chunks_no_pages = []
+        documents_with_pages_no_chunks = []
+        documents = []
+        no_documents = []
+        no_documents_with_chunks_no_pages = []
+        no_documents_with_pages_no_chunks = []
+        no_document_with_chunks_with_pages = []
+
+        if isinstance(ids_checkpoint_path, list):
+            all_doc_ids_ingested = ids_checkpoint_path
+        else:
+            ingested_ids_path = Path(ids_checkpoint_path)
+            all_doc_ids_ingested = ingested_ids_path.read_text().strip().split("\n")
+        # all_doc_ids = [i.stem for i in landing_folder_path.iterdir()]
+
+        # all_doc_ids_database = [i['id'] for i in self.execute_query("select id from docmeta where meta->> 'doc_type' = 'document'")]
+
+        for doc_id in tqdm(all_doc_ids_ingested, total = len(all_doc_ids_ingested)):
+            id, len_id, num_pages, num_chunks = self.check_id(doc_id) 
+
+            if len_id > 0:
+                if num_chunks == 0 and num_pages == 0:
+                    documents_no_chunks_no_pages.append(doc_id)
+
+                elif num_chunks > 0 and num_pages == 0:
+                    documents_with_chunks_no_pages.append(doc_id)
+
+                elif num_pages > 0 and num_chunks == 0:
+                    documents_with_pages_no_chunks.append(doc_id)
+                
+                else:
+                    documents.append(doc_id)
+                
+            else:
+                if num_chunks == 0 and num_pages == 0:
+                    no_documents.append(doc_id)
+
+                elif num_chunks > 0 and num_pages == 0:
+                    no_documents_with_chunks_no_pages.append(doc_id)
+
+                elif num_pages > 0 and num_chunks == 0:
+                    no_documents_with_pages_no_chunks.append(doc_id)
+
+                else:
+                    no_document_with_chunks_with_pages.append(doc_id)
+        dic ={}
+        dic['no_documents'] = no_documents
+        dic['no_documents_with_pages_no_chunks'] = no_documents_with_pages_no_chunks
+        dic['no_documents_with_chunks_no_pages'] = no_documents_with_chunks_no_pages
+        dic['no_documents_with_chunks_and_pages'] = no_document_with_chunks_with_pages
+        dic['documents'] = documents
+        dic['documents_no_chunks_no_pages'] = documents_no_chunks_no_pages
+        dic['documents_with_chunks_no_pages'] = documents_with_chunks_no_pages
+        dic['documents_with_pages_no_chunks'] = documents_with_pages_no_chunks
+
+        return dic

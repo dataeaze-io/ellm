@@ -4,7 +4,8 @@ from __future__ import annotations
 
 # from langchain_community.graphs.neo4j_graph import Neo4jGraph
 from neo4j import GraphDatabase
-
+from pathlib import Path
+from tqdm import tqdm
 from backend.core.graphdb import AbstractGraphDB
 from backend.core.mixin_text_connection import MixinTestConnection
 
@@ -85,6 +86,26 @@ class DzNeo4jGraph(AbstractGraphDB,MixinTestConnection):
             print(f"Connection test failed: {e}")
             return False
 
+    def check_graphdb_health(self, id_list):
+
+        print("Checking Graph ingestion health....", flush=True)
+        failed_list = []
+        if isinstance(id_list,list):
+            all_doc_ids_ingested = id_list
+        else:
+            ingested_ids_path = Path(id_list)
+            all_doc_ids_ingested = ingested_ids_path.read_text().strip().split("\n")
+
+        with self.driver.session() as session:
+            for i in tqdm(all_doc_ids_ingested, total=len(all_doc_ids_ingested)):
+                result = session.run(f"match (n) where n.id='{i}' return n")
+                data = result.data()
+                if len(data) < 1:
+                    failed_list.append(i)
+        
+        failed_dict = {'failed_ids':failed_list, 'failed_count':len(failed_list)}
+
+        return failed_dict
 
     # def run_query(self: DzNeo4jGraph,query: str) -> list:
     #     """Execute a Cypher query on the Neo4j Graph Database.
