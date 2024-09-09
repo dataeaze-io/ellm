@@ -66,7 +66,7 @@ class RbiDataScraper(AbstractDataScraper):
         next_page = True
         count = 0
         dic = {}
-        driver = get_driver()
+        driver = get_driver(config=self.config)
         driver.get(link)
         cur_url = None
         

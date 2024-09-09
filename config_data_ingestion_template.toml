@@ -2,7 +2,7 @@ REGULATOR = 'RBI'
 
 INCREMENTAL = "True"
 PAGES = "1"
-
+CHROME_DRIVER_PATH = ''
 DESTINATION_TYPE = 'AZURE'
 
 MERGE_COLUMNS = ['subject','date']

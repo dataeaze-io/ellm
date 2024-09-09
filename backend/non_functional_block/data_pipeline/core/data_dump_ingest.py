@@ -115,7 +115,8 @@ class DataDumpIngest():
                             if not pd.isnull(row['pdf_link']):
                                 properties.append(f'pdf_link: "{row["pdf_link"]}"')
                             if not pd.isnull(row['subject']):
-                                properties.append(f'subject: "{row["subject"]}"')
+                                subject = row["subject"].replace('"','\\"')
+                                properties.append(f'subject: "{subject}"')
                             if not pd.isnull(row['regulator']):
                                 properties.append(f'regulator: "{row["regulator"]}"')
                             if not pd.isnull(row['norm_number']):
@@ -124,13 +125,13 @@ class DataDumpIngest():
                                 properties.append(f'Sender: "{row["Sender"]}"')
                             if not pd.isnull(row['regulator_document_type']):
                                 properties.append(f'regulator_document_type: "{str(row["regulator_document_type"])}"')
-                            if not pd.isnull(row['summary']):
-                                properties.append(f'summary: "{row["summary"]}"')
+                            # if not pd.isnull(row['summary']):
+                            #     properties.append(f'summary: "{row["summary"]}"')
                             if not pd.isnull(row['id']):
                                 properties.append(f'id: "{str(row["id"])}"')
-                            if not pd.isnull(row['ActionRequired']):
-                                action_required_str = f'ActionRequired: "{row["ActionRequired"]}"'
-                                properties.append(action_required_str)
+                            # if not pd.isnull(row['ActionRequired']):
+                            #     action_required_str = f'ActionRequired: "{row["ActionRequired"]}"'
+                            #     properties.append(action_required_str)
                             query = f"MERGE (n{row['_labels']} {{{', '.join(properties)}}})"
                             graphdb.run_query(query)
 
