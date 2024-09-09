@@ -62,7 +62,7 @@ class DataIngestion:
         try:    
             ingestion_script_id = str(datetime.now())
             files, metadatas = self.__get_files_metadata_to_process()
-            # self.data_loader.run(files_to_be_processed=files, metas_to_be_processed=metadata)
+            self.data_loader.run(files_to_be_processed=files, metas_to_be_processed=metadata)
 
             for file, metadata in tqdm(
                         zip(files, metadatas),
