@@ -20,7 +20,7 @@ class DocumentIdentifierNodeResolver(DzNodeResolver):
         Processes the provided JSON data to resolve document identifiers and update 
         the corresponding metadata from the text database.
     """
-    def __init__(self, text_db) -> None:
+    def __init__(self, text_db, keys_to_update = ['subject', 'pdf_link', 'regulator_document_type', 'Sender', 'circular_number', 'norm_number', 'regulator','id','date']) -> None:
         """
         Initializes the DocumentIdentifierNodeResolver with the provided text database object.
 
@@ -30,6 +30,7 @@ class DocumentIdentifierNodeResolver(DzNodeResolver):
             The text database object used to execute queries and retrieve document metadata.
         """
         self.text_db = text_db
+        self.keys_to_update = keys_to_update 
 
     def convert_date_format(self, date_str):
         try:
@@ -44,7 +45,7 @@ class DocumentIdentifierNodeResolver(DzNodeResolver):
             return str(date_obj.strftime('%d-%m-%Y'))
         except ValueError:
             # If it doesn't match any expected format, raise an error
-            raise ValueError("Date format not recognized")
+            return date_str
 
     def resolve_nodes(self, **kwargs):
         """
@@ -78,7 +79,8 @@ class DocumentIdentifierNodeResolver(DzNodeResolver):
                     result = self.text_db.execute_query(query="""select id,meta from docmeta where meta ->> 'norm_number'=:norm_ref_cir order by to_date(meta->>'date', 'DD-MM-YYYY') desc;""", params={"norm_ref_cir":norm_ref_cir})
                 if len(result)!=0:
                     result=result[0]["meta"]
-                    refer_doc.update(result)
+                    filtered_meta = {key: result[key].replace('"', '\\"').replace("'", "\\'") for key in self.keys_to_update if key in result}
+                    refer_doc.update(filtered_meta)
                 if "circular_number" not in refer_doc:
                     refer_doc["circular_number"] = refer_doc.pop("document_identifier")
                 else:
@@ -96,8 +98,9 @@ class DocumentIdentifierNodeResolver(DzNodeResolver):
                 if len(result)<1:
                     result = self.text_db.execute_query(query = """select id,meta from docmeta where meta ->> 'norm_number'=:norm_change_cir order by to_date(meta->>'date', 'DD-MM-YYYY') desc;""", params ={"norm_change_cir":norm_change_cir})
                 if len(result)!=0:
-                    result=result[0]["meta"]
-                    change_doc.update(result)
+                    result=result[0]["meta"] 
+                    filtered_meta = {key: result[key].replace('"', '\\"').replace("'", "\\'") for key in self.keys_to_update if key in result}
+                    change_doc.update(filtered_meta)
                 if "circular_number" not in change_doc:
                     change_doc["circular_number"] = change_doc.pop("document_identifier")
                 else:
