@@ -1,6 +1,6 @@
 from pathlib import Path
 import pandas as pd
-from datasets import Dataset,load_from_disk
+from datasets import load_from_disk
 from tqdm import tqdm
 import json
 import os
@@ -173,7 +173,6 @@ class LocalConnector(AbstractConnector):
 
     def get_embedding(self, file):
         dataset = load_from_disk(self.embedding_file_path)
-        dataset = Dataset.from_dict(dataset.to_dict())
         return dataset
     
     def process_long_pdf_in_chunks(self, file_path, chunk_size=25, remainder_threshold=10):
