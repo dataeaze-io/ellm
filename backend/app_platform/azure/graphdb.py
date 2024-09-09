@@ -90,6 +90,7 @@ class DzNeo4jGraph(AbstractGraphDB,MixinTestConnection):
 
         print("Checking Graph ingestion health....", flush=True)
         failed_list = []
+        succeeded_list = []
         if isinstance(id_list,list):
             all_doc_ids_ingested = id_list
         else:
@@ -102,10 +103,12 @@ class DzNeo4jGraph(AbstractGraphDB,MixinTestConnection):
                 data = result.data()
                 if len(data) < 1:
                     failed_list.append(i)
+                else:
+                    succeeded_list.append(i)
         
-        failed_dict = {'failed_ids':failed_list, 'failed_count':len(failed_list)}
+        final_dict = {'failed_ids':failed_list, 'failed_count':len(failed_list), 'successful_documents':succeeded_list,'success_count':len(succeeded_list)}
 
-        return failed_dict
+        return final_dict
 
     # def run_query(self: DzNeo4jGraph,query: str) -> list:
     #     """Execute a Cypher query on the Neo4j Graph Database.
