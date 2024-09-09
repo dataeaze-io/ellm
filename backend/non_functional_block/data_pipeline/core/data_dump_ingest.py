@@ -52,7 +52,7 @@ class DataDumpIngest():
 
 
             # Download the blob with a progress bar
-            with tempfile.NamedTemporaryFile(delete=False, suffix=".sql") as tmp_file:
+            with tempfile.NamedTemporaryFile(suffix=".sql") as tmp_file:
                 stream = blob_client.download_blob()
                 with tqdm(total=blob_size, unit="B", unit_scale=True, desc=blob_name) as progress_bar:
                     for chunk in stream.chunks():
@@ -60,24 +60,24 @@ class DataDumpIngest():
                         tmp_file.flush()
                         temp_file_path = tmp_file.name
                         progress_bar.update(len(chunk))
+                
+                try:
+                    subprocess.run(f"PGPASSWORD='{db_password}' psql -U {db_user} -h {db_host} -p {db_port} {db_name} < {temp_file_path}", shell=True, check=True)
+                    print(f"PostgreSQL database restored from: {blob_name}")
+                except subprocess.CalledProcessError as e:
+                    print(f"Error during PostgreSQL restore: {e}")
             
         else:
             container_name = self.config[self.config["DESTINATION_TYPE"]]['DESTINATION_FOLDER_PATH']
             blob_name = self.config[self.config["DESTINATION_TYPE"]]['TEXTDB_BLOB_NAME']
 
             temp_file_path = os.path.join(container_name,blob_name)
-            
 
-        # Define the psql command to restore the database from the .sql file
-        # Run the psql command
-        try:
-            subprocess.run(f"PGPASSWORD='{db_password}' psql -U {db_user} -h {db_host} -p {db_port} {db_name} < {temp_file_path}", shell=True, check=True)
-            print(f"PostgreSQL database restored from: {blob_name}")
-        except subprocess.CalledProcessError as e:
-            print(f"Error during PostgreSQL restore: {e}")
-        # finally:
-        #     # Clean up the temporary file
-        #     os.remove(temp_file_path)
+            try:
+                subprocess.run(f"PGPASSWORD='{db_password}' psql -U {db_user} -h {db_host} -p {db_port} {db_name} < {temp_file_path}", shell=True, check=True)
+                print(f"PostgreSQL database restored from: {blob_name}")
+            except subprocess.CalledProcessError as e:
+                print(f"Error during PostgreSQL restore: {e}")
 
 
     def update_neo4j_from_csv(self):
