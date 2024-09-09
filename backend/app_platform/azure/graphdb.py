@@ -88,6 +88,7 @@ class DzNeo4jGraph(AbstractGraphDB,MixinTestConnection):
 
     def check_graphdb_health(self, id_list):
 
+        print("Checking Graph ingestion health....", flush=True)
         failed_list = []
         if isinstance(id_list,list):
             all_doc_ids_ingested = id_list
