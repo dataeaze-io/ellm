@@ -21,7 +21,7 @@ import { useMediaQuery } from "react-responsive";
 import MobileLandingPage from "./MobileLanding_Page";
 import axios from "axios";
 
-function App() {
+function LandingPage() {
   const [activeCard, setActiveCard] = useState(1);
   const isMobile = useMediaQuery({ maxWidth: 767 });
   const [formData, setFormData] = useState({
@@ -43,9 +43,11 @@ function App() {
     e.preventDefault();
 
     try {
-      const response = await axios.post("/submit-form", formData, {
-        headers: { "Content-Type": "application/json" },
-      });
+      const response = await axios.post(
+        "/submit-form",
+        formData,
+        { headers: { "Content-Type": "application/json" } }
+      );
 
       console.log(response.data);
 
@@ -119,17 +121,14 @@ function App() {
     };
 
     if (videoRef.current) {
-      videoRef.current.addEventListener("ended", handleVideoEnded);
-      videoRef.current.addEventListener("canplaythrough", handleCanPlayThrough);
+      videoRef.current.addEventListener('ended', handleVideoEnded);
+      videoRef.current.addEventListener('canplaythrough', handleCanPlayThrough);
     }
 
     return () => {
       if (videoRef.current) {
-        videoRef.current.removeEventListener("ended", handleVideoEnded);
-        videoRef.current.removeEventListener(
-          "canplaythrough",
-          handleCanPlayThrough
-        );
+        videoRef.current.removeEventListener('ended', handleVideoEnded);
+        videoRef.current.removeEventListener('canplaythrough', handleCanPlayThrough);
       }
     };
   }, []);
@@ -137,7 +136,7 @@ function App() {
   //     const options = {
   //       root: null,
   //       rootMargin: "0px",
-  //       threshold: 0.5,
+  //       threshold: 0.5, 
   //     };
 
   //     const observer = new IntersectionObserver((entries) => {
@@ -183,11 +182,11 @@ function App() {
     setActiveCard(cardId === activeCard ? null : cardId);
   };
   const handleDemoButtonClick = () => {
-    window.location.href = "/login";
+    window.location.href = "/microsoft/login";
   };
 
   return (
-    <div className="app">
+    <div className="LandingPage">
       {isMobile ? (
         <MobileLandingPage />
       ) : (
@@ -195,41 +194,42 @@ function App() {
           <NavbarComponent />
           <section id="home" className="home-section">
             <h1 className="homeText">
-              Welcome to SQL-eaze
-              {/* <button
+              A GenAI assistant to make regulatory compliance easy.
+              <button
                 className="demo-buttonApp"
                 onClick={() => handleDemoButtonClick()}
               >
                 Get a Demo
-              </button> */}
+              </button>
             </h1>
             <div className="col-12 cardProperty">
               <div className="col-4 cardView">
-                <p className="lightText col-1">With SQLeaze</p>
+                <p className="lightText col-1">With complieaze</p>
                 <div className="cardDarktext col-3">
                   Save time in search of regulatory compliance documents by 80%
                 </div>
               </div>
               <div className="col-4 cardView">
-                <p className="lightText col-1">With SQLeaze</p>
+                <p className="lightText col-1">With complieaze</p>
                 <div className="cardDarktext col-3">
-                  Get a AI generated SQL queries
+                  Get 360 degree summary of a given compliance document
                 </div>
               </div>
               <div className="col-4 cardView">
-                <p className="lightText col-1">With SQLeaze</p>
+                <p className="lightText col-1">With complieaze</p>
                 <div className="cardDarktext col-3">
-                  Access and analyze thousands of SQL queries and results
+                  Access and analyse thousands of compliance circulars and
+                  documents
                 </div>
               </div>
             </div>
           </section>
           <section id="feature" className="feature-section">
             <h1 className="featureHead col-12">
-              <span className="col-6">Working with SQL Queries</span>
+              <span className="col-6">Working with Compliance</span>
               <span className="col-6 docflex">
-                <span>Has Never Been</span>
-                <span className="complexColor">Easier</span>
+                <span>Documents is</span>
+                <span className="complexColor">Complex</span>
               </span>
             </h1>
             <div className="col-12 featureCard">
@@ -249,9 +249,9 @@ function App() {
                   }}
                 >
                   <span className="complexColor" style={{ fontSize: "30px" }}>
-                    SQL Query Overload
+                    Work overloaded
                   </span>
-                  <h1 style={{ fontSize: "30px" }}>Data Analysts</h1>
+                  <h1 style={{ fontSize: "30px" }}>compliance officers</h1>
                   <span
                     style={{
                       inlineSize: "289px",
@@ -259,8 +259,8 @@ function App() {
                       lineHeight: "1",
                     }}
                   >
-                    The vast and ever-changing nature of data regulations has
-                    always been a challenge for businesses.
+                    Vast and ever-changing nature regulations have always been a
+                    risk for businesses.
                   </span>
                   <br />
                   <span
@@ -270,8 +270,8 @@ function App() {
                       lineHeight: "1",
                     }}
                   >
-                    Data analysts, consultants, and experts are overloaded with
-                    information.
+                    Compliance departments, consultants and experts are
+                    overloaded with information.
                   </span>
                 </div>
                 <div className="col-3">
@@ -314,10 +314,10 @@ function App() {
                 >
                   <div style={{ inlineSize: "310px" }}>
                     <span style={{ fontSize: "30px" }}>
-                      Huge piles of data.
+                      Huge piles of documents.
                     </span>
                     <span className="complexColor" style={{ fontSize: "30px" }}>
-                      Data is not easily queryable
+                      Unstructured text data is not easily queryable
                     </span>
                   </div>
                   <span
@@ -328,8 +328,8 @@ function App() {
                       marginTop: "3%",
                     }}
                   >
-                    Making sense of the data and its implications requires
-                    natural language understanding.
+                    Making sense of the rules and regulations and their
+                    implications requires natural language understanding.
                   </span>
                 </div>
               </div>
@@ -344,10 +344,10 @@ function App() {
               }}
             >
               <span className="complexColor" style={{ display: "block" }}>
-                We built SQLeaze to simplify
+                We built Complieaze to simplify
               </span>
               <span className="complexColor" style={{ display: "block" }}>
-                data query management
+                regulatory compliance management
               </span>
             </div>
             <div
@@ -361,7 +361,7 @@ function App() {
               }}
             >
               <span style={{ display: "block" }}>
-                DataTech re-engineered with “Software 3.0”
+                RegTech re-engineered with “Software 3.0”
               </span>
               <span style={{ display: "block" }}>
                 Built with Foundation Models, Gen AI, Machine Learning, NLP
@@ -373,30 +373,32 @@ function App() {
                   <img src={assistant} alt="Logo" loading="lazy" />
                   <h1>Assistant</h1>
                   <span className="cardText">
-                    As a knowledge-assistant, it helps find information needed
-                    from a database of SQL queries and results. The interface is
-                    chat-based, and the answers are supported by references.
+                    As a knowledge-assistant helps find information needed from
+                    a database of regulatory documents like acts, rules,
+                    regulations, master circulars, circular and notifications.
+                    The interface is chat based and the answers are supported by
+                    references.
                   </span>
                 </div>
                 <div className="col-4">
                   <img src={consultant} alt="Logo" loading="lazy" />
                   <h1>Consultant</h1>
                   <span className="cardText">
-                    The AI assists with alerts on impactful data changes,
-                    enlists the actions to be taken along with deadlines,
-                    explains the data changes, and builds a knowledge graph of
-                    the ever-changing data to enable querying for applicability,
-                    impact, and timelines.
+                    The AI assists with, Alerts on impactful regulatory changes,
+                    Enlist the actions to be taken along with deadlines, Explain
+                    the regulatory change in the notification, Build a knowledge
+                    graph of the ever-changing rules to enable querying for
+                    applicability, impact, timelines of the rules
                   </span>
                 </div>
                 <div className="col-4">
                   <img src={analyst} alt="Logo" loading="lazy" />
                   <h1>Analyst</h1>
                   <span className="cardText">
-                    Helps analyze the numbers periodically published by data
-                    sources like indexes, etc., in a natural language interface.
-                    The system can generate plots and human-readable summaries
-                    in addition to tabular output.
+                    Help analyze the numbers periodically published by
+                    regulatory bodies like NAVs, indexes etc in a natural
+                    language interface. The system can generate plots and human
+                    readable summaries in addition to tabular output.
                   </span>
                 </div>
               </div>
@@ -437,7 +439,7 @@ function App() {
               <div className="nextText">
                 <span>Ready to take the next step?</span>
                 <br />
-                <span>Explore SQLeaze now.</span>
+                <span>Explore complieaze now.</span>
                 <br />
               </div>
               <button
@@ -456,16 +458,19 @@ function App() {
                 marginTop: "4%",
               }}
             >
-              <span>Not just a SQL query generator</span>
+              <span>Not just a documents aggregator</span>
               <br />
-              <span style={{ color: "#ff4a01" }}>Not just a chatbot</span>
+              <span style={{ color: "#4FC2C9" }}>Not just a chatbot</span>
               <br />
             </div>
-            <div
-              style={{ textAlign: "center", marginTop: "20px" }}
-              ref={videoRef}
-            >
-              <video width="850" height="500" autoPlay loop muted>
+            <div style={{ textAlign: "center", marginTop: "20px" }}
+              ref={videoRef}>
+              <video
+                width="850"
+                height="500"
+                autoPlay
+                loop
+                muted>
                 <source
                   src={process.env.PUBLIC_URL + "/Demo (1).mp4"}
                   type="video/mp4"
@@ -483,16 +488,14 @@ function App() {
               }}
             >
               <span className="complexColor" style={{ display: "block" }}>
-                Brings back the human element in the complex and
+                Brings back the human element in the dry and
               </span>
-              <span
-                className="complexColor"
-                style={{ display: "block", color: "black" }}
-              >
-                technical process of SQL query generation
+              <span className="complexColor" style={{ display: "block", color: "black" }}>
+                mechanical process of regulatory compliance
               </span>
             </div>
             <div className="flip-cards-container">
+
               <div className="flip-card">
                 <div className="flip-card-inner">
                   <div className="flip-card-front">
@@ -500,10 +503,12 @@ function App() {
                     <h3>Integrates with your AWS Ecosystem</h3>
                   </div>
                   <div className="flip-card-back">
-                    <p>Easy and effortless Integration to your AWS workflow.</p>
+                    <p>Easy and effortless Integration to your AWS workflow.
+                    </p>
                   </div>
                 </div>
               </div>
+
 
               <div className="flip-card">
                 <div className="flip-card-inner">
@@ -512,13 +517,11 @@ function App() {
                     <h3>Customizability</h3>
                   </div>
                   <div className="flip-card-back">
-                    <p>
-                      Your Workflows, Business Domains & Use case specific
-                      customizable
-                    </p>
+                    <p>Your Workflows, Business Domains & Use case specific customizable</p>
                   </div>
                 </div>
               </div>
+
 
               <div className="flip-card">
                 <div className="flip-card-inner">
@@ -557,7 +560,7 @@ function App() {
             marginTop: "4%",
           }}
         >
-          <span>SQLeaze is built by data experts</span>
+          <span>complieaze is built by data experts</span>
           <br />
           <span>at dataeaze systems</span>
           <br />
@@ -606,7 +609,8 @@ function App() {
             }}
           >
             <span>
-              SQLeaze is built by AI/ML experts empowering industry since 2015
+              Complieaze is built by AI/ML experts empowering industry since
+              2015
             </span>
           </div>
           <div className=" contentWrapper">
@@ -614,9 +618,8 @@ function App() {
               {cardData.map((card) => (
                 <div
                   key={card.id}
-                  className={`feature-card ${
-                    card.id === activeCard ? "active" : ""
-                  }`}
+                  className={`feature-card ${card.id === activeCard ? "active" : ""
+                    }`}
                   onClick={() => handleCardClick(card.id)}
                 >
                   <div className="card-content ">
@@ -630,9 +633,8 @@ function App() {
               {cardData.map((card) => (
                 <div
                   key={card.id}
-                  className={`feature-card-image ${
-                    card.id === activeCard ? "active" : ""
-                  }`}
+                  className={`feature-card-image ${card.id === activeCard ? "active" : ""
+                    }`}
                 >
                   {card.id === activeCard && (
                     <img src={card.image} alt={card.title} loading="lazy" />
@@ -723,7 +725,7 @@ function App() {
                   <br />
                   <span> AWS public or private cloud,</span>
                   <br />
-                  <span> with "DZText2SQL-LLM", an open LLM </span>
+                  <span> with "RegLLM", an open LLM </span>
                   <br />
                   <span>adapted and fine tuned </span>
                   <br />
@@ -743,7 +745,7 @@ function App() {
                 <h2>Enterprise</h2>
                 <hr className="header-line"></hr>
                 <div>
-                  <span>"DZText2SQL-LLM" model can be </span>
+                  <span>"RegLLM" model can be </span>
                   <br />
                   <span>adapted to work on </span>
                   <br />
@@ -771,7 +773,7 @@ function App() {
                 marginBottom: "-25px",
               }}
             >
-              <span style={{ marginBottom: "10px" }}>Get SQLeaze demo</span>
+              <span style={{ marginBottom: "10px" }}>Get complieaze demo</span>
               <br />
               <div
                 style={{
@@ -876,7 +878,7 @@ function App() {
                   <label htmlFor="agree">
                     <input type="checkbox" id="agree" name="agree" required />
                     By clicking submit you agree to our
-                    <span style={{ color: "#ff4a01" }}> Privacy Policy.</span>
+                    <span style={{ color: "#4FC2C9" }}> Privacy Policy.</span>
                   </label>
                 </div>
                 <button type="submit" className="submit-button">
@@ -892,4 +894,4 @@ function App() {
   );
 }
 
-export default App;
+export default LandingPage;

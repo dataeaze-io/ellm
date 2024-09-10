@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import logging
 
-from backend.core.graphdb import AbstractGraphDB
-from backend.core.mixin_text_connection import MixinTestConnection
-from backend.core.handler import handle_gracefully
 from neo4j import GraphDatabase
+
+from backend.core.graphdb import AbstractGraphDB
+from backend.core.handler import handle_gracefully
+from backend.core.mixin_text_connection import MixinTestConnection
 
 logging.basicConfig(level=logging.INFO)
 

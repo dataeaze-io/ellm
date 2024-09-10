@@ -6,8 +6,9 @@ from datetime import datetime
 from typing import Mapping, Sequence
 
 import pandas as pd
-from backend.core.command import DZCommand
 from flask import jsonify
+
+from backend.core.command import DZCommand
 
 
 class Compliance(DZCommand):
@@ -54,17 +55,39 @@ class Compliance(DZCommand):
 
         """
         try:
-            # metadata_df = kwargs["metadata_df"]
-            text_db = kwargs["text_db"]
-            metadatas =  text_db.execute_query("""SELECT d.meta FROM docmeta d WHERE d.meta->>'table_circular_number' IS NOT NULL;""")
-            dates = [i["meta"]["date"].replace(".","-") for i in metadatas]
+            self.text_db = kwargs["text_db"]
+            session = kwargs["session"]
+
+            if session is None:
+                regulator_list = ["rbi"]
+                regulators = "', '".join(regulator_list)
+            else:
+                if "topics" not in session:
+                    session["topics"] = None
+                    regulator_list = ["rbi"]
+                    regulators = "', '".join(regulator_list)
+                else:
+                    regulator_list = session["topics"]
+                    if regulator_list is None or len(regulator_list) == 0 :
+                        regulator_list = ["rbi"]
+                        regulators = "', '".join(regulator_list)
+                    else:
+                        if len(regulator_list) > 1:
+                            regulator_list.sort()
+                            regulator_list = [ i.lower() for i in regulator_list]
+                            regulators = "', '".join(regulator_list)
+                        else:
+                            regulator_list = [ i.lower() for i in regulator_list]
+                            regulators = "', '".join(regulator_list)
+            cfg = kwargs["cfg"]
+            metadatas =  self.text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'table_circular_number' IS NOT NULL and regulator IN ('{regulators}');""")
+            dates = [i["meta"]["date"] for i in metadatas]
             circular_nums = [i["meta"]["table_circular_number"] for i in metadatas]
             circular_titles = [i["meta"]["subject"] for i in metadatas]
-            status = [i["meta"]["Status"] for i in metadatas]
-            deadline = [i["meta"]["NewDeadline"] for i in metadatas]
-            recipient = [i["meta"]["meant_for"] for i in metadatas]
+            status = [i["meta"].get("status"," ") for i in metadatas]
+            deadline = [i["meta"].get("NewDeadline"," ") for i in metadatas]
+            recipient = [i["meta"].get("meant_for"," ") for i in metadatas]
             ids = [i["meta"]["id"] for i in metadatas]
-            # sender = [i['meta']['sender'] for i in metadatas]
             senders = []
             for meta in metadatas:
                 if meta["meta"].get("sender", None):
@@ -118,18 +141,20 @@ class Compliance(DZCommand):
                 status_list.append(latest_rows["Status"][i])
                 recipient_list.append(latest_rows["recipients"][i])
                 sender_list.append(latest_rows["sender"][i])
-                pdf_url_list.append(f"https://complieaze.ai/pdf/{latest_rows['ids'][i]}")
-            # print("PDF URLS", pdf_url_list, flush=True)
+                domain = cfg.get('DOMAIN')
+                pdf_url_list.append(f"{domain}/pdf/{latest_rows['ids'][i]}")
             return self.response_jsonify((circular_list, date_list, title_list,
                                             deadline_list, status_list,
                                             recipient_list, sender_list, pdf_url_list))
-        except KeyError:
+        except KeyError as k:
+            print(k, flush=True)
             return jsonify({
                 "content_type":"DzTextUiComponent",
                 "content":{
                         "asstresponse": "No compliance circulars found",
                         }})
-        except Exception:
+        except Exception as e:
+            print("Exception", e, flush=True)
             return jsonify({
                 "content_type":"DzTextUiComponent",
                 "content":{

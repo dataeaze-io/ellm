@@ -5,10 +5,8 @@ import importlib
 import logging
 
 import pandas as pd
-
+import urllib.parse
 logging.basicConfig(level=logging.INFO)
-
-
 
 
 def generator_handler(config: dict) -> object:
@@ -60,7 +58,7 @@ def embedding_handler(config: dict) -> object:
 
         return False
 
-def vectordb_handler(config: dict, embedding: object) -> object:
+def vectordb_handler(config: dict, embedding: object,regulator_list:list=["rbi"]) -> object:
     """Initialize and return a vector database handler.
 
     Args:
@@ -68,6 +66,7 @@ def vectordb_handler(config: dict, embedding: object) -> object:
         config (dict): \
             Configuration parameters for initializing the vector database handler.
         embedding (obj): An instance of the embedding model class.
+        regulator (str): Name of regulator selected through session.
 
     Returns:
     -------
@@ -81,7 +80,17 @@ def vectordb_handler(config: dict, embedding: object) -> object:
 
         vectordb_class = getattr\
             (importlib.import_module(full_import_path), vectordb_model_name)
-        return vectordb_class(config, embedding)
+
+        # if config["VECTOR"]["LOCALHOST"] == "True":
+        #     # index_name = regulator.lower() + "_index"
+        #     index_name = [f"{i.lower()}_index" for i in regulator]
+
+        #     return vectordb_class(config, embedding,index_name)
+        
+        index_list = [f"{i.lower()}_index" for i in regulator_list]
+        return vectordb_class(config, embedding,index_list)
+
+
     except Exception as e:
         logging.exception("Exception in vectordb_handler:")
         handle_gracefully(e)
@@ -101,8 +110,9 @@ def graphdb_handler(config: dict) -> object:
 
     """
     try:
+        graphdb=config['GRAPH_DB'].upper() + "_GRAPH"
         graphdb_model_name = \
-            "Dz" + str(config["NEPTUNE_GRAPH"]["GRAPH_DATABASE_API"])
+            "Dz" + str(config[graphdb]["GRAPH_DATABASE_API"])
         full_import_path = \
             f"backend.app_platform.{config['PLATFORM'].lower()}.graphdb"
 
@@ -114,22 +124,12 @@ def graphdb_handler(config: dict) -> object:
         handle_gracefully(e)
         return False
 
-def relationaldb_handler(text_database_name: str,rdbms_name: str,username: str,
-                         password: str,
-                         host: str,
-                         port: int,
-                         database_name: str) -> object:
+def relationaldb_handler(config:dict) -> object:
     """Initialize and return a relational database handler.
 
     Args:
     ----
-        text_database_name (str): The name of the database handler class.
-        rdbms_name (str): The RDBMS name (e.g., 'mysql', 'postgresql').
-        username (str): Username for connecting to the database.
-        password (str): Password for connecting to the database.
-        host (str): Hostname or IP address of the database server.
-        port (int): Port number of the database server.
-        database_name (str): Name of the database.
+        config (dict): Config file for inputs.
 
     Returns:
     -------
@@ -141,8 +141,16 @@ def relationaldb_handler(text_database_name: str,rdbms_name: str,username: str,
 
     """
     try:
+        text_database_name=str(config["RDBMS"]["TEXTDB"]["CLASS_NAME"])
+        rdbms_name=str(config["RDBMS"]["TEXTDB"]["RDBMS_NAME"])
+        username=str(config["RDBMS"]["TEXTDB"]["USERNAME"])
+        password=str(config["RDBMS_PASSWORD"]["TEXTDB_PASSWORD"])
+        host=str(config["RDBMS"]["TEXTDB"]["HOST"])
+        port=int(config["RDBMS"]["TEXTDB"]["PORT"])
+        database_name=str(config["RDBMS"]["TEXTDB"]["DATABASE_NAME"])
+        encoded_password = urllib.parse.quote_plus(password)
         text_database_link  = \
-            f"{rdbms_name}://{username}:{password}@{host}:{port}/{database_name}"
+            f"{rdbms_name}://{username}:{encoded_password}@{host}:{port}/{database_name}"
 
         full_import_path = "backend.core.database"
         textdb_class = \
@@ -196,7 +204,15 @@ def metadata_handler(config: dict) -> pd.DataFrame:
 
 def handle_gracefully(e: Exception) -> None:
     """Handle exceptions gracefully by logging them."""
-    logging.exception("Exception in rbmbs_validator:%s",e)
+    logging.exception("Exception in: %s",e)
 
 
-
+def workflow_handler(**kwargs):
+    config = kwargs.get("config")
+    workflow = config["AGENT"]["WORKFLOW"]
+    workflow_implemetation = config["AGENT"]["WORKFLOW_IMPLEMENTATION"]
+    full_import_path = f"backend.functional_blocks.workflows.{workflow}.{workflow_implemetation}.workflow"
+    workflow_class_name = "Dz" + workflow_implemetation.capitalize()
+    workflow_class =  getattr\
+        (importlib.import_module(full_import_path),workflow_class_name)
+    return workflow_class(**kwargs)

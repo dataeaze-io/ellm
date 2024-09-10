@@ -1,0 +1,91 @@
+from tqdm import tqdm
+from datasets import Dataset
+import concurrent.futures
+import os
+
+from backend.non_functional_block.data_pipeline.core.dataloader import \
+    DzDataLoader
+
+
+class DocumentDataLoader(DzDataLoader):
+    def __init__(
+        self,
+        embedding_model,
+        data_ingestion_config,
+        app_platform_config,
+        statedb_manager,
+        connector,
+        vector_db
+    ) -> None:
+        self.landing_folder = str(data_ingestion_config[data_ingestion_config['DESTINATION_TYPE']]['DESTINATION_FOLDER_PATH']+'/'+data_ingestion_config[data_ingestion_config['DESTINATION_TYPE']]['PDF_FOLDER_NAME'])
+        self.destination_folder = str(data_ingestion_config[data_ingestion_config['DESTINATION_TYPE']]['DESTINATION_FOLDER_PATH']+'/'+data_ingestion_config[data_ingestion_config['DESTINATION_TYPE']]['PROCESSED_PDF_FOLDER'])
+        self.data_ingestion_config = data_ingestion_config
+        self.app_platform_config = app_platform_config
+        self.embedding_model = embedding_model
+        self.statedb_manager = statedb_manager
+        self.connector = connector
+        self.vector_db = vector_db
+        connector.initialize_checkpoint_file("textdb_checkpoint_file.txt")
+        connector.initialize_checkpoint_file("embedding_checkpoint.txt")
+
+    
+    def run(self, files_to_be_processed, metas_to_be_processed):
+        for file, metadata in tqdm(
+                    zip(files_to_be_processed, metas_to_be_processed),
+                    total=len(files_to_be_processed),
+                    desc="Ingesting Data in textDB and embedding",
+                ):
+            if os.path.splitext(os.path.basename(file))[0] == metadata["id"]:
+                self.__update_textdb(file ,metadata, self.data_ingestion_config["REGULATOR"])
+                self.__update_vectordb(doc_id = metadata["id"])
+
+
+    def __update_textdb(self, file ,metadata, regulator):
+        if self.connector.is_doc_id_processed(str(metadata['id']), "textdb_checkpoint_file.txt"):
+            print(f"Document ID {str(metadata['id'])} has already been processed. Skipping.")
+            return
+        self.statedb_manager.insert_data(file ,metadata, regulator)
+
+    def __update_vectordb(self, doc_id):
+        if self.connector.is_doc_id_processed(str(doc_id), "embedding_checkpoint.txt"):
+            print(f"Document ID {str(doc_id)} has already been processed for prompt. Skipping.")
+        else:
+            regulator = self.data_ingestion_config["REGULATOR"].lower()
+            query_template ="""
+                                SELECT d.id, d.text FROM doctext d
+                                JOIN docmeta m 
+                                ON d.id = m.id 
+                                WHERE m.meta->>'doc_type' = 'chunk' and m.id LIKE '{doc_id}%' 
+                            """
+            query = query_template.format(doc_id=doc_id)
+            chunk_data=self.statedb_manager.text_db.execute_query(query)
+            if len(chunk_data) > 0:
+                try:
+                    def process_item(item):
+                        """Process a single item to get the embedding."""
+                        try:
+                            emb = self.embedding_model.get_embeddings(item["text"])
+                            return item["id"], item["text"], emb
+                        except Exception as e:
+                            raise Exception(f"Failed to process item with id {item['id']}: {e}")
+
+                    results = {"id": [], "text": [], "embedding": []}
+
+                    try:
+                        with concurrent.futures.ThreadPoolExecutor() as executor:
+                            future_to_item = {executor.submit(process_item, item): item for item in chunk_data}
+                            for future in concurrent.futures.as_completed(future_to_item):
+                                item_id, item_text, item_emb = future.result()
+                                results["id"].append(item_id)
+                                results["text"].append(item_text)
+                                results["embedding"].append(item_emb)
+                    except Exception as e:
+                        raise Exception(f"Failed during concurrent processing: {e}")
+
+                    chunk_dataset = Dataset.from_dict(results)
+                    if not self.vector_db.check_index_exists(index_name=f"{regulator}_index"):
+                        self.vector_db.create_index(index_name=f"{regulator}_index")
+                    self.vector_db.update_vectordb_using_embedidngs(regulator_name=regulator,dataset=chunk_dataset)
+                    self.connector.mark_doc_id_as_processed(str(doc_id), "embedding_checkpoint.txt")
+                except Exception as e:
+                    print(f"Error While ingesting data in vectordb {e}")

@@ -1,0 +1,41 @@
+REGULATOR = 'RBI'
+
+INCREMENTAL = "True"
+PAGES = "1"
+CHROME_DRIVER_PATH = ''
+DESTINATION_TYPE = 'AZURE'
+
+MERGE_COLUMNS = ['subject','date']
+
+[REGULATOR_DOC_TYPE] 
+master_directions = 'https://website.rbi.org.in/web/rbi/notifications/master-directions'
+master_circulars = 'https://website.rbi.org.in/web/rbi/notifications/master-circulars?delta=10&start=1'
+circulars = 'https://website.rbi.org.in/web/rbi/notifications/rbi-circulars'
+
+[LOCAL]
+DESTINATION_FOLDER_PATH = ''
+CSV_FILE_NAME = ''
+PDF_FOLDER_NAME = ''
+PROCESSED_PDF_FOLDER = ''
+MASTER_PDF_SECTION_NAME = ''
+EMBEDDING_FOLDER = ""
+
+[AZURE]
+CONNECTION_STRING= ''
+DESTINATION_FOLDER_PATH= ''
+CSV_FILE_NAME= ''
+PDF_FOLDER_NAME= ''
+PROCESSED_PDF_FOLDER= ''
+MASTER_PDF_SECTION_NAME = ''
+EMBEDDING_FOLDER = ""
+TEXTDB_BLOB_NAME = ""
+GRAPHDB_BLOB_NAME = ""
+
+
+[PROMPTS]
+TEXTDB = ["circular_number","action_summary", "create_checklist_prompt"]
+GRAPHDB = ["kgraph"]
+
+[DATA_INGESTION]
+CONFIG_FILE = ""
+SECRET_CONFIG_FILE = ""

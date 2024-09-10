@@ -2,7 +2,6 @@ import contextlib
 import datetime
 import logging
 import sys
-
 import jwt
 from pathlib import Path
 
@@ -18,13 +17,18 @@ from backend.non_functional_block.usage_limit_controller.usage_limit_controller 
 from backend.non_functional_block.user_management.user_management import (
     DZUserManagement,
 )
+from backend.non_functional_block.browse.browse_wrapper import (
+    DZDocumentBrowse,
+)
+# from backend.non_functional_block.rbac.rbac_handler import (
+#     RBACHandler,
+# )
+
 from dynaconf import Dynaconf
 from flask import Flask, jsonify, request, send_file, session
-from flask_session import Session
+from flask_session import Session 
 from werkzeug.middleware.proxy_fix import ProxyFix
-
-logging.basicConfig(level=logging.INFO)
-
+from backend.core.contactus import ContactUs
 
 class DzComplieaze(DZApplication):
     """Custom Flask application class for DZComplieaze."""
@@ -87,22 +91,32 @@ class DzComplieaze(DZApplication):
         self.user_management = DZUserManagement(cfg=self.cfg,
                                                  app=self.app,
                                                  session=session)
-        self.authorize = authentication_handler(cfg=self.cfg,
+        self.authorize_google = authentication_handler(cfg=self.cfg,
                                                  app=self.app, audit = self.audit,
                                                  user_management=self.user_management,
-                                                 session=session)
+                                                 session=session,
+                                                 auth_provider = "GOOGLE")
+        self.authorize_microsoft = authentication_handler(cfg=self.cfg,
+                                                 app=self.app, audit = self.audit,
+                                                 user_management=self.user_management,
+                                                 session=session,
+                                                 auth_provider = "MICROSOFT")
         self.chat_bot = DZCompliEazeChatBot(config=self.cfg,
                                             session=session,
                                             app=self.app,
                                             meter=meter,
-                                            auth_handler = self.authorize)
+                                            auth_handler = self.authorize_microsoft)
         self.usage_limit_control = (DZUsageLimitController
                                     (session=session,
                                      app=self.app,
                                      cfg=self.cfg))
+        self.browse = DZDocumentBrowse(cfg=self.cfg,
+                                       app=self.app,
+                                        session=session)
         self.app_configuration()
 
         self.register_routes()
+        self.contactus = ContactUs(app=self)
 
     def app_configuration(self: "DzComplieaze") -> None:
         """Configure the Flask application."""
@@ -116,7 +130,7 @@ class DzComplieaze(DZApplication):
                                      x_for=1, x_proto=1,
                                      x_host=1, x_prefix=1)
         Session(self.app)
-
+    
     def allow_cors(self: "DzComplieaze", response: str) -> None:
         """Allow Cross-Origin Resource Sharing (CORS) for requests.
 
@@ -129,21 +143,40 @@ class DzComplieaze(DZApplication):
             Response: The modified response object with CORS headers.
 
         """
-        response.headers["Access-Control-Allow-Origin"] = "*"
-        response.headers[
-            "Access-Control-Allow-Headers"
-        ] = "Content-Type"
+        trusted_origin = self.cfg["DOMAIN"]
+        origin = request.headers.get("Origin")
+        if origin == trusted_origin:
+            response.headers["Access-Control-Allow-Origin"] = origin
+        else:
+            response.headers["Access-Control-Allow-Origin"] = "null"  
+
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+        csp_policy = (
+            "default-src 'self'; "
+            "script-src 'self' 'unsafe-eval';"
+            "style-src 'self' 'unsafe-inline'; "
+            "font-src 'self'; "
+            "object-src 'none'; "
+            "frame-ancestors 'none'; "
+            "img-src 'self' data:; "
+            "connect-src 'self'; "
+        )
+        response.headers["Content-Security-Policy-Report-Only"] = csp_policy
+
         return response
-
-
+    
     def register_routes(self: "DzComplieaze") -> None:
         """Register routes for handling API endpoints."""
-        # self.app.route("/chat")(self.authorize.login_required(self.chat_display))
-        self.app.route("/chat")(self.chat_display)
-        self.app.route("/")(self.index)
         # self.app.route("/chat")(self.chat_display)
+        self.app.route("/chat")(self.authorize_microsoft.login_required(self.chat_display))
+        self.app.route("/")(self.index)
         self.app.route("/update-session", methods=["POST"])(self.update_session)
         self.app.route("/generate_token", methods = ["POST"])(self.generate_token)
+        self.app.route("/logout_type", methods = ["POST"])(self.authentication_type)
+
+    def authentication_type(self: "DzComplieaze"):
+        authentication_type = session.get("login_type", "")
+        return jsonify({"authentication_type": authentication_type})
 
     def register_validation(self: "DzComplieaze") -> None:
         self.app.route("/validation", methods = ["GET","POST"])(self.validation)
@@ -193,6 +226,10 @@ class DzComplieaze(DZApplication):
         data = request.json
         session["context_document"] = data.get("circularName")
         session["context_date"] = data.get("circularDate")
+        print("*" * 100, flush = True)
+        print(f"CircularName: {session['context_document']}", flush = True)
+        print(f"ContextDate: {session['context_date']}", flush = True)
+        print("*" * 100, flush = True)
         return jsonify(message="Session variable set")
 
     def run_app(self: "DzComplieaze") -> None:
@@ -241,41 +278,24 @@ class DzComplieaze(DZApplication):
         else:
             msg = "Config file not found."
             raise FileNotFoundError(msg)
-
-
-
-    # def generate_token(self):
-    #     # session = request.json  # Example session data
-    #     with contextlib.suppress(Exception):
-    #         email = session["profile"].get("email")
-
-    #     payload = {
-    #         "username": email,
-    #         "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=1),
-    #     }
-    #     secret_key = "dummy_key"
-    #     # secret_key = self.app.config['SECRET_KEY']
-    #     token = jwt.encode(payload, secret_key, algorithm="HS256")
-
-    #     return jsonify({"token": token})
     
     def generate_token(self):
-        # session = request.json  # Example session data
         with contextlib.suppress(Exception):
             try:
                 email = session["profile"].get("email")
             except KeyError:
                 return jsonify({"token": "Unable to generate token. Please try again."})           
-            # email = session["profile"].get("email")
 
         payload = {
             "username": email,
             "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=1),
         }
         secret_key = "dummy_key"
-        # secret_key = self.app.config['SECRET_KEY']
-        token = jwt.encode(payload, secret_key, algorithm="HS256")
-
+        if session["login_type"] == "Microsoft":
+            token = session['id_token']
+        else:
+            token = jwt.encode(payload, secret_key, algorithm="HS256")
+        print("in generate token", token, flush=True)
         return jsonify({"token": token})
     def get_application(self):
         return self.app

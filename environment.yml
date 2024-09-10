@@ -8,6 +8,7 @@ dependencies:
   - nodejs
   - postgresql
   - python=3.11.5
+  - pip
   - numpy      
   - accelerate
   - faiss-cpu
@@ -37,6 +38,7 @@ dependencies:
   - dynaconf
   - ruff
   - pip:
+    - openpyxl
     - bitsandbytes
     - huggingface-hub
     - neo4j
@@ -52,7 +54,7 @@ dependencies:
     - psycopg2-binary 
     - opensearch-py
     - azure-identity==1.12.0
-    - azure-search-documents
+    - azure-search-documents==11.4.0
     - langchain-google-genai
     - tabulate
     - sqlmodel
@@ -61,6 +63,9 @@ dependencies:
     - google-cloud-aiplatform 
     - pypdf
     - beautifulsoup4
+    - langgraph 
+    - langchain_groq
+    - flask_oauthlib
 
 
 prefix: /home/atharvainamdar/mambaforge/envs/bot

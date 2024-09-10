@@ -1,12 +1,13 @@
 """A class for interacting with the Google Cloud Matching Engine."""
 from __future__ import annotations
 
-from backend.core.mixin_text_connection import MixinTestConnection
-from backend.core.vectordb import AbstractVectorDB
 from google.cloud import storage
 from google.cloud.aiplatform import MatchingEngineIndex, MatchingEngineIndexEndpoint
 from google.oauth2 import service_account
 from langchain_community.vectorstores import MatchingEngine
+
+from backend.core.mixin_text_connection import MixinTestConnection
+from backend.core.vectordb import AbstractVectorDB
 
 
 class DzMatchingEngine(AbstractVectorDB,MixinTestConnection,MatchingEngine):

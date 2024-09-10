@@ -1,5 +1,7 @@
 """Module description: LLMAuditManagerHandler."""
 
+import urllib.parse
+
 from backend.functional_blocks.state_db_manager import DZStateDBManager
 from dynaconf import Dynaconf
 
@@ -37,8 +39,8 @@ class DZLLMAuditManagerHandler:
         password = cfg["RDBMS_PASSWORD"]["USER_PASSWORD"]
         host = cfg["RDBMS.USER"]["HOST"]
         database_name = cfg["RDBMS.USER"]["DATABASE_NAME"]
-
-        self.RDBMS_USER_MANAGEMENT_URL = f"{rdbms_name}://{username}:{password}@{host}"
+        encoded_password = urllib.parse.quote_plus(password)
+        self.RDBMS_USER_MANAGEMENT_URL = f"{rdbms_name}://{username}:{encoded_password}@{host}"
         self.RDBMS_USER_MANAGEMENT_DB = database_name
 
         self.db_manager = DZStateDBManager(self.RDBMS_USER_MANAGEMENT_URL,

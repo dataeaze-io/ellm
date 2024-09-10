@@ -29,8 +29,9 @@ class References(DZCommand):
         curr_name = response_json["name"]
         curr_norm_name = response_json["norm_name"]
         curr_date = response_json["date"]
+        domain = cfg["DOMAIN"]
         try:
-            curr_date = self.convert_date_format(curr_date).replace("-",".")
+            curr_date = self.convert_date_format(curr_date)
         except Exception:
             curr_date = None
         if curr_date is None:
@@ -56,16 +57,20 @@ class References(DZCommand):
         #     doc.save(save_paths[ind], garbage=4, deflate=True, clean=True)
         # file_names = [os.path.basename(i) for i in save_paths]
         return [
-                f"https://complieaze.ai/pdf/{i['id']!s}"
+                f"{domain}/pdf/{i['id']!s}"
+                # f"http://localhost:5000/pdf/{i['id']!s}"
                 for i in result
             ]
     def convert_date_format(self, date_str):
     # Parse the date string into a datetime object
         if date_str is None:
             return None
-        date_obj = datetime.strptime(date_str, "%d-%m-%Y")
-        # Format the datetime object into the desired format
-        return date_obj.strftime("%d-%-m-%Y")
+        try:
+            date_obj = datetime.strptime(date_str, "%d-%m-%Y")
+            # Format the datetime object into the desired format
+            return date_obj.strftime("%d-%-m-%Y")
+        except Exception:
+            return date_str
 
     def run(self: "References", context_document: Optional[str] = None, context_date: Optional[str] = None,
             **kwargs: Mapping) -> jsonify:
@@ -89,23 +94,24 @@ class References(DZCommand):
 
         """
         try:
-            graph_db = kwargs["graph_db"]
+            self.graph_db = kwargs["graph_db"]
             session = kwargs["session"]
-            text_db = kwargs["text_db"]
-            cfg = kwargs["cfg"]
+            self.text_db = kwargs["text_db"]
+            # cfg = kwargs["cfg"]
+            domain = self.cfg["DOMAIN"]
             with contextlib.suppress(Exception):
                 context_document = request.json["context_document"]
 
             user_input = kwargs.get("user_input", None)
             # print(user_input, flush=True)
             if user_input and len(user_input) > 1:
-                # if len(user_input) > 1:
-                # context = " ".join(kwargs["user_input"][1:])
+                context = " ".join(kwargs["user_input"][1:])
                 # print(user_input, flush=True)
-                context = user_input[1]
-                if len(user_input) > 2:
-                    context_date = user_input[2].replace(".","-").replace("/","-")
-                # print('qqqqqqqqq', kwargs['user_input'], flush=True)
+                # context = user_input[1]
+                # if len(user_input) > 2:
+                #     context_date = user_input[2].replace(".","-").replace("/","-")
+                # print('qqqqqqqqq', kwargs['user_input'],context,context_date, flush=True)
+                # context= context.split(" ")[0]
                 # print('wwwwwwwww', context, flush=True)
             elif context_document:
                 context = context_document
@@ -119,113 +125,91 @@ class References(DZCommand):
                 "referredDocuments": [],
                 "relationship": "refers to",
             }
+            print("references", context, flush=True)
 
             if context is None:
                 return jsonify({"asstresponse": "Error: No context provided."})
             if context_date is None:
+                
 
                 cypher_query = f"""
-                    MATCH (c:CIRCULAR {{normalized_name: '{context}'}})
-                    MATCH (c)-[:has_title]->(c_title)
+                    MATCH (c {{norm_number: '{context}'}})
+                    
                     MATCH (c)-[r:refers_to]->(n)
-                    OPTIONAL MATCH (n)-[:has_title]->(n_title)
-                    RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName,
-                    n.name AS Name, n.date AS Date, n.year AS Year, n.normalized_name as ChangeNormName,
+                    
+                    RETURN c.circular_number AS CircularName, c.date AS CurrDate, c.subject AS CircularSubject, c.norm_number as NormName, c.id as document_id,
+                    n.circular_number AS Name, n.date AS Date, n.norm_number as ChangeNormName, n.id as ReferredDocumentId,n.subject as ReferredSubject,
                     r.explanation as Explanation,
-                    n_title.subject AS ReferredSubject, labels(n) AS NodeLabels; """
+                    labels(n) AS NodeLabels; """
+
             else:
                 cypher_query = f"""
-                    MATCH (c:CIRCULAR {{normalized_name: '{context}', date: '{context_date}'}})
-                    MATCH (c)-[:has_title]->(c_title)
+                    MATCH (c {{norm_number: '{context}', date: '{context_date}'}})
                     MATCH (c)-[r:refers_to]->(n)
-                    OPTIONAL MATCH (n)-[:has_title]->(n_title)
-                    RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName,
-                    n.name AS Name, n.date AS Date, n.year AS Year, n.normalized_name as ChangeNormName,
+                    
+                    RETURN c.circular_number AS CircularName, c.date AS CurrDate, c.subject AS CircularSubject, c.norm_number as NormName, c.id as document_id,
+                    n.circular_number AS Name, n.date AS Date, n.norm_number as ChangeNormName, n.id as ReferredDocumentId,n.subject as ReferredSubject,
                     r.explanation as Explanation,
-                    n_title.subject AS ReferredSubject, labels(n) AS NodeLabels; """
-
-            data = graph_db.run_query(cypher_query)
+                    labels(n) AS NodeLabels;"""
+            print(cypher_query, flush=True)
+            data = self.graph_db.run_query(cypher_query)
             if len(data) < 1:
-                try:
-                    context_date = self.convert_date_format(context_date)
-                except Exception:
-                    return jsonify(
-                    {
-                        "content_type": "DzTextUiComponent",
-                        "content": {
-                            "asstresponse": "Only pass a date with the circular number, do not pass anything else.",
-                        },
-                    },
-                )
-                cypher_query = f"""
-                    MATCH (c:CIRCULAR {{normalized_name: '{context}', date: '{context_date}'}})
-                    MATCH (c)-[:has_title]->(c_title)
-                    MATCH (c)-[r:refers_to]->(n)
-                    OPTIONAL MATCH (n)-[:has_title]->(n_title)
-                    RETURN c.name AS CircularName, c.date AS CurrDate, c_title.subject AS CircularSubject, c.normalized_name as NormName,
-                    n.name AS Name, n.date AS Date, n.year AS Year, n.normalized_name as ChangeNormName,
-                    r.explanation as Explanation,
-                    n_title.subject AS ReferredSubject, labels(n) AS NodeLabels; """
-                data = graph_db.run_query(cypher_query)
 
+                context_date = self.convert_date_format(context_date)
+                cypher_query = f"""
+                    MATCH (c {{norm_number: '{context}', date: '{context_date}'}})
+                    MATCH (c)-[r:refers_to]->(n)
+                    
+                    RETURN c.circular_number AS CircularName, c.date AS CurrDate, c.subject AS CircularSubject, c.norm_number as NormName, c.id as document_id,
+                    n.circular_number AS Name, n.date AS Date, n.norm_number as ChangeNormName, n.id as ReferredDocumentId,n.subject as ReferredSubject,
+                    r.explanation as Explanation,
+                    labels(n) AS NodeLabels;"""
+                data = self.graph_db.run_query(cypher_query)
+            print(data, flush=True)
             if len(data) >= 1:
+                print("111111111", flush=True)
                 for record in data:
                     Explanation = (
-                        record["Explanation"]
-                        if record["Explanation"]
-                        else "Explanation not provided"
+                        record["Explanation"] if record["Explanation"] else "Explanation not provided"
                     )
                     referred_subject = (
-                        record["ReferredSubject"]
-                        if record["ReferredSubject"]
-                        else "No alternative title"
+                        record["ReferredSubject"] if record["ReferredSubject"] else "No alternative title"
                     )
+                    document_id = record.get("document_id", "")
+                    cur_path = f"{domain}/pdf/{document_id!s}" if document_id else None
+
                     current_document = {
                         "name": record["CircularName"],
                         "date": record["CurrDate"],
                         "norm_name": record["NormName"],
                         "CurrSubject": record["CircularSubject"],
-                        "path":"",
+                        "path": cur_path,
+                        "pdf_id":document_id
                     }
-                    try:
-                        current_path = self.get_citations(cfg = cfg, response_json=current_document, text_db=text_db)
-                        current_document["path"] = current_path[0]
-                    except Exception:
-                        pass
-                    if record["Date"] is None:
-                        referred_document = {
-                            "name": record["Name"],
-                            "date": record["Year"],
-                            "norm_name": record["ChangeNormName"],
-                            "explanation": Explanation,
-                            "ReferredSubject": referred_subject,
-                            "Nodelabel": record["NodeLabels"],
-                            "path": "",
-                        }
-                        try:
-                            ref_path = self.get_citations(cfg = cfg, response_json=referred_document, text_db=text_db)
-                            referred_document["path"] = ref_path[0]
-                        except Exception:
-                            # print("Error here2", e, flush=True)
-                            pass
-                        result_json["referredDocuments"].append(referred_document)
-                    elif record["Year"] is None:
-                        referred_document = {
-                            "name": record["Name"],
-                            "date": record["Date"],
-                            "norm_name": record["ChangeNormName"],
-                            "explanation": Explanation,
-                            "ReferredSubject": referred_subject,
-                            "Nodelabel": record["NodeLabels"],
-                            "path": "",
-                        }
-                        try:
-                            ref_path = self.get_citations(cfg = cfg, response_json=referred_document, text_db=text_db)
-                            referred_document["path"] = ref_path[0]
-                        except Exception:
-                            pass
-                        result_json["referredDocuments"].append(referred_document)
+
+                    ref_doc_id = record.get('ReferredDocumentId', '')
+                    ref_path = f"{domain}/pdf/{ref_doc_id!s}" if ref_doc_id else None
+
+                    if record["ChangeNormName"] is not None:
+                        ref_norm_number = record["ChangeNormName"]
+                    else:
+                        ref_norm_number = record["Name"]
+                    referred_document = {
+                        "name": record["Name"],
+                        "date": record["Date"] if record["Date"] else record.get("Year"),
+                        "norm_name": ref_norm_number,
+                        "explanation": Explanation,
+                        "ReferredSubject": referred_subject,
+                        "Nodelabel": record["NodeLabels"],
+                        "path": ref_path,
+                        "pdf_id":ref_doc_id
+                    }
+
+                    result_json["referredDocuments"].append(referred_document)
+                    print("QQQQQQQ", flush=True)
+
                 result_json["circular"].append(current_document)
+
                 return jsonify(
                     {
                         "content_type": "DzReferencesUiComponent",
@@ -237,7 +221,7 @@ class References(DZCommand):
             else:
                 return jsonify(
                     {
-                        "content_type": "DzTextUiComponent",
+                        "content_type": "DzReferencesUiComponent",
                         "content": {
                             "asstresponse": "No relationships for this document [1]",
                         },
@@ -246,7 +230,7 @@ class References(DZCommand):
         except KeyError:
             return jsonify(
                 {
-                    "content_type": "DzTextUiComponent",
+                    "content_type": "DzReferencesUiComponent",
                     "content": {
                         "asstresponse": "No relationships for this document [2]",
                     },
@@ -255,7 +239,7 @@ class References(DZCommand):
         except Exception:
             return jsonify(
                 {
-                    "content_type": "DzTextUiComponent",
+                    "content_type": "DzReferencesUiComponent",
                     "content": {
                         "asstresponse": "No relationships for this document [3]",
                     },
