@@ -12,9 +12,9 @@ from backend.non_functional_block.data_pipeline.core.abstract_datascraper import
 from backend.non_functional_block.data_pipeline.core.datascraper_utils import convert_date_format, get_driver
 
 class SebiDataScraper(AbstractDataScraper):
-    def __init__(self,config,doc_tpe, link):
+    def __init__(self,config,doc_type, link):
         self.config = config
-        self.doc_type = doc_tpe
+        self.doc_type = doc_type
         self.link = link
         self.incremental = bool(self.config["INCREMENTAL"])
         self.pages = int(self.config["PAGES"])
