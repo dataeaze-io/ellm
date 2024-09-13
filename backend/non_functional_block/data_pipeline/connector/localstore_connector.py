@@ -10,11 +10,11 @@ from langchain.document_loaders import PyPDFLoader
 
 from backend.non_functional_block.data_pipeline.core.abstract_connector import AbstractConnector
 
-class LocalConnector(AbstractConnector):
+class LocalstoreConnector(AbstractConnector):
     def __init__(self,config):
         self.config = config
         
-        self.destination_folder_path = self.config['LOCAL']['DESTINATION_FOLDER_PATH']
+        self.destination_folder_path = self.config['LOCALSTORE']['DESTINATION_FOLDER_PATH']
         csv_file_name = self.config[self.config["DESTINATION_TYPE"]]["CSV_FILE_NAME"]
         self.csv_file_name = self.ensure_csv_extension(csv_file_name)
         self.csv_file_path = self.destination_folder_path +"/"+ self.csv_file_name
@@ -87,7 +87,7 @@ class LocalConnector(AbstractConnector):
     
     def save_pdf(self, response, pdf_save_location):
         with open(pdf_save_location, "wb") as pdf_file:
-             pdf_file.write(response.content)
+             pdf_file.write(response)
 
     def save_json(self, all_sections, file_location):
         with open(file_location, 'w') as json_file:
