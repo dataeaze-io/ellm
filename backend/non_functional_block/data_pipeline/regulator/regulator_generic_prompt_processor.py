@@ -53,7 +53,8 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
 
     def process_text_prompt(self, file_path, metadata, prompt_name):
         try:
-            if str(metadata["regulator_document_type"]) == "master_circulars" or str(metadata["regulator_document_type"]) == "master_directions":
+            if str(metadata["regulator_document_type"]) in ["master_circulars", "master_directions", "upload_doc"]:
+                print("~~~~~~~~~~in", flush=True)
                 if prompt_name == "create_checklist_prompt":
                     print("in create_checklist_prompt", file_path,flush=True)
                     all_sections = self.master_parser.extract_section(file_path)

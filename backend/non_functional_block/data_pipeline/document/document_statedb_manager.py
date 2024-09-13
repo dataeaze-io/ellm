@@ -72,6 +72,54 @@ class DocumentStatedbManager():
             print(f"An error occurred during data insertion: {e}")
             raise
 
+    def insert_upload_data(self, file_path: str, metadata: Dict[str, str], regulator: str):
+        try:
+            regulator = regulator.lower()
+            # Validate that metadata contains a valid "id"
+            try:
+                document_id = str(metadata["id"])
+            except KeyError:
+                raise KeyError("Document should have a valid 'id' in metadata.")
+            except Exception as e:
+                raise Exception(f"Unexpected error while retrieving 'id' from metadata: {e}")
+
+            # Read the pages of the PDF file
+            try:
+                pages = self.processor.read_file_pages(file_path=file_path)
+            except FileNotFoundError:
+                raise FileNotFoundError(f"The file at {file_path} was not found.")
+            except Exception as e:
+                raise Exception(f"Failed to read file pages from {file_path}: {e}")
+
+            # Parse the pages into chunks
+            try:
+                chunks = self.processor.parse_file_pages(pages)
+            except Exception as e:
+                raise Exception(f"Failed to parse file pages into chunks: {e}")
+
+            # Insert the document metadata
+            try:
+                self.__insert_document(metadata=metadata, file_path=file_path, regulator=regulator)
+            except Exception as e:
+                raise Exception(f"Failed to insert document metadata: {e}")
+
+            # Insert the pages into the database
+            try:
+                self.__insert_pages(pages=pages, document_id=document_id, regulator=regulator)
+            except Exception as e:
+                raise Exception(f"Failed to insert pages for document_id '{document_id}': {e}")
+
+            # Insert the parsed chunks into the database
+            try:
+                self.__insert_chunks(chunks=chunks, document_id=document_id, regulator=regulator)
+            except Exception as e:
+                raise Exception(f"Failed to insert chunks for document_id '{document_id}': {e}")
+            
+        except Exception as e:
+            # General exception handler for any unexpected errors
+            print(f"An error occurred during data insertion: {e}")
+            raise
+
 
     # def update_docmeta(self,doc_id, meta, regulator):
     #     self.text_db.update_metadata(id=doc_id, updates=meta, regulator=regulator)
