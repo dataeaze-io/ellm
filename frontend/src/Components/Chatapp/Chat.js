@@ -29,7 +29,8 @@ import '@react-pdf-viewer/core/lib/styles/index.css';
 import '@react-pdf-viewer/default-layout/lib/styles/index.css';
 import { FaQuestionCircle, FaChartBar, FaExchangeAlt, FaListAlt, FaClipboardCheck, FaFileAlt, FaInfoCircle } from 'react-icons/fa';
 import DOMPurify from 'dompurify';
-
+import { faPaperclip } from '@fortawesome/free-solid-svg-icons';
+import PopupForm from './PopupForm'; 
 const ChatUI = () => {
 
   const urlParams = new URLSearchParams(window.location.href);
@@ -95,6 +96,8 @@ const ChatUI = () => {
   const [availableTopics, setAvailableTopics] = useState([]);
   const [selectedTopics, setSelectedTopics] = useState([]);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [isPopupOpen, setIsPopupOpen] = useState(false);
+
   const openPdfInModal = (pdfUrl) => {
     setSelectedPdfUrl(pdfUrl);
     setpdfModalOpen(true);
@@ -312,8 +315,7 @@ else {
   const toggleDimension = () => {
     setDimension(dimension === "2D" ? "3D" : "2D");
   };
-
-
+ 
   const graphLayout2D = {
     title: "Document Similarity Graph",
     autosize: true,
@@ -618,7 +620,7 @@ else {
     'How should the request for closure of credit card be treated by the bank ?',
     'List all the circulars from last year.',
     '/help',
-    '/info',
+    // '/info',
   ];
   
   const rbiSuggestions = [
@@ -653,7 +655,7 @@ else {
     'How should the request for closure of credit card be treated by the bank ?',
     'List all the circulars from last year.',
     '/help',
-    '/info',
+    // '/info',
     'List all the circulars from last year.'
   ];
   
@@ -681,7 +683,7 @@ else {
     'What is the purpose of the "Aggregate Escrow Demat Account"?',
     'List all the circulars from last year.',
     '/help',
-    '/info',
+    // '/info',
   ];
   const [regulator, setRegulator] = useState('');
   const [filteredSuggestions, setFilteredSuggestions] = useState(allSuggestions);
@@ -1538,12 +1540,12 @@ else {
                   <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
                   {/* <ReactMarkdown>{asstResponse}</ReactMarkdown> */}
                 </span>
-                <img
+                {/* <img
                   src={process.env.PUBLIC_URL + '/chatbot.png'}
                   alt="Comment"
                   className='comment-btn'
                   onClick={this.toggleFormVisibility}
-                />
+                /> */}
                 <form onSubmit={(event) => this.handleSubmit(event)} className="form-container" style={{ display: 'none' }}>
                   <div className="form-action">
                     <label htmlFor="actionStatus">Action Status:</label>
@@ -1571,6 +1573,88 @@ else {
       }
     }
   }
+
+  const [selectedFiles, setSelectedFiles] = useState([]);
+  const handleIconClick = () => {
+    setIsPopupOpen(true);
+  };
+
+  const handleClosePopup = () => {
+    setIsPopupOpen(false);
+  };
+  
+  // const handleFormSubmit = async (formData) => {
+  //   setLoading(true);
+  //   try {
+  //     const response = await fetch('/upload_doc', { 
+  //       method: 'POST',
+  //       body: formData,
+  //     });
+
+  //     if (response.ok) {
+  //       setLoading(false);
+  //       alert('Data submitted successfully');
+  //     } else {
+  //       setLoading(false);
+  //       alert('Error submitting data');
+  //     }
+  //   } catch (error) {
+  //     setLoading(false);
+  //     console.error('Error:', error);
+  //     alert('Error submitting data');
+  //   }
+  // };
+  const dzAuditorComponent = new DzAuditorUiComponent();
+  const handleFormSubmit = async (formData) => {
+    setLoading(true);
+    try {
+      const response = await fetch('/upload_doc', {
+        method: 'POST',
+        body: formData,
+      });
+  
+      if (response.ok) {
+        const responseData = await response.json();
+        // Assuming responseData contains the content needed by the DzAuditorUiComponent
+        dzAuditorComponent.transform(responseData); // Call transform method to render the response
+        alert('Data submitted successfully');
+      } else {
+        alert('Error submitting data');
+      }
+    } catch (error) {
+      console.error('Error:', error);
+      alert('Error submitting data');
+    } finally {
+      setLoading(false);
+    }
+  };
+  const handleFileChange = async (e) => {
+    const files = e.target.files;
+    setSelectedFiles([...files]);
+    console.log(files); 
+
+    // Prepare the form data to send to the API
+    const formData = new FormData();
+    for (let i = 0; i < files.length; i++) {
+      formData.append('files', files[i]);
+    }
+
+    try {
+      const response = await fetch('https://your-api-endpoint.com/upload', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to upload files');
+      }
+
+      const result = await response.json();
+      console.log('File upload successful:', result);
+    } catch (error) {
+      console.error('Error uploading files:', error);
+    }
+  };
 
   const [circularNumberr, setCirNumber] = useState("");
   const [qaContext, setQAContext] = useState("");
@@ -2955,45 +3039,43 @@ else {
                     {chatPlaceholder}
                   </div>
                   <div className="chat-messages" ref={chatContainerRef}>
-                    <div className="chat-history-response">
-                      {responseData && responseData.messages && responseData.messages.length > 0 ? (
-                        responseData.messages.map((messageGroup, groupIndex) => (
-                          <div key={groupIndex}>
-                            {messageGroup.chat.map((message, index) => (
-                              <div key={index} className={`message ${message.isUser ? 'user-message' : 'bot-message'}`}>
-                                <div className={`message-content ${message.isUser ? 'user-content' : 'bot-content'}`}>
-                                  {message.isUser ? (
-                                    <div className="user-icon">
-                                      <img src="/account_circle.png" alt="User" />
-                                    </div>
-                                  ) : (
-                                    <div className="bot-icon">
-                                      <img src="bot-removebg-preview.png" alt="Bot" />
-                                    </div>
-                                  )}
-                                  <div className={`message-text ${message.isUser ? 'user-text' : 'bot-text'}`}>
-                                    {message.isUser ?
-                                      message.text
-                                      :
-                                      message.text.type === 'span' ? (
-                                        <div
-                                          dangerouslySetInnerHTML={{ __html: message.text.props.children[1].props.children }}
-                                        />
-                                      ) : (
-                                        message.text
-                                      )
-                                    }
-                                  </div>
-                                </div>
-                                {message.isUser ? null : <hr className={`message-divider ${message.isUser ? 'user-divider' : 'bot-divider'}`} />}
-                              </div>
-                            ))}
-                          </div>
-                        ))
-                      ) : (
-                        <div></div>
-                      )}
-                    </div>
+                  <div className="chat-history-response">
+  {responseData && responseData.messages && responseData.messages.length > 0 ? (
+    responseData.messages.map((messageGroup, groupIndex) => (
+      <div key={groupIndex}>
+        {messageGroup.chat.map((message, index) => (
+          <div key={index} className={`message ${message.isUser ? 'user-message' : 'bot-message'}`}>
+            <div className={`message-content ${message.isUser ? 'user-content' : 'bot-content'}`}>
+              {message.isUser ? (
+                <div className="user-icon">
+                  <img src="/account_circle.png" alt="User" />
+                </div>
+              ) : (
+                <div className="bot-icon">
+                  <img src="bot-removebg-preview.png" alt="Bot" />
+                </div>
+              )}
+              <div className={`message-text ${message.isUser ? 'user-text' : 'bot-text'}`}>
+                {typeof message.text === 'string' ? (
+                  message.text
+                ) : message.text?.type === 'span' ? (
+                  <div dangerouslySetInnerHTML={{ __html: message.text.props.children[1].props.children }} />
+                ) : (
+                  // Safely extract and render text if it is a nested object
+                  JSON.stringify(message.text)
+                )}
+              </div>
+            </div>
+            {!message.isUser && <hr className={`message-divider ${message.isUser ? 'user-divider' : 'bot-divider'}`} />}
+          </div>
+        ))}
+      </div>
+    ))
+  ) : (
+    <div></div>
+  )}
+</div>
+
 
                     {messages.map((message, index) => (
                       <div
@@ -3034,6 +3116,17 @@ else {
                   )}
                   <div className="input-box-container">
                     <div className='input-content'>
+                    <input
+                        type="file"
+                        id="file-input"
+                        style={{ display: 'none' }}
+                        multiple
+                    />
+                      <FontAwesomeIcon 
+                        icon={faPaperclip} 
+                        className="attachment-icon" 
+                        onClick={handleIconClick} 
+                   />
                       <input
                         ref={inputRef}
                         type="text"
@@ -3043,6 +3136,11 @@ else {
                         placeholder="Enter your query"
                         className="input-box"
                         disabled={isLoading} 
+                      />
+                      <PopupForm 
+                        isOpen={isPopupOpen} 
+                        onClose={handleClosePopup} 
+                        onSubmit={handleFormSubmit} 
                       />
                       <div className={`suggestions-container ${suggestionsVisible ? 'visible' : ''}`}>
                         {suggestionsVisible && (
