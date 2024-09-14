@@ -14,6 +14,15 @@
     border-style: solid;
     border-color: var(--gray, #E6EBF0);
 }
+.attachment-icon {
+  position: absolute;
+  left: 5%;
+  margin-left: 7%;
+  margin-top: 5px;
+  color: #000;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
 a:-webkit-any-link {
   color: -webkit-link;
   cursor: pointer;
@@ -1918,7 +1927,7 @@ a:-webkit-any-link {
 .input-box {
   height: 25px;
   /* flex-grow: 1; */
-  padding: 12px;
+  padding: 12px 12px 12px 35px;
   border: 1px solid #ccc;
   border-radius: 16px;
   color: #0b0b0b;
