@@ -13,12 +13,10 @@ from backend.non_functional_block.audit.llm_audit_manager import DZLLMAuditManag
 from backend.non_functional_block.user_management.user_management import (
     DZUserManagement,
 )
-from dotenv import load_dotenv
 from dynaconf import Dynaconf
 from flask import Flask, jsonify, redirect, request, session, url_for
 
 # Load environment variables from .env file
-load_dotenv()
 
 
 class DzGoogleAuth(DZAbstractAuthentication):

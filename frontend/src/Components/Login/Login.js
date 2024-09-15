@@ -10,7 +10,9 @@ const SignInPage = () => {
   };
   
   const handleMicrosoftLogin = () => {
-    window.location.href = "/microsoft/login";
+    // window.location.href = "/microsoft/login";
+    window.location.href = "/google/login";
+
   };
 
   return (

@@ -5,6 +5,8 @@ bedrock_openai_compatible_link = "http://Bedroc-Proxy-OKNNqqvJ2BSc-1797771846.us
 
 # Name of the Bedrock model to be used
 bedrock_model_name = "meta.llama3-70b-instruct-v1:0"
+TOKEN = "Microsoft"
+
 
 [RDBMS.DATA]
 # Configuration for the RDBMS data connection
@@ -36,7 +38,27 @@ GOOGLE_CLIENT_ID = "1083999365368-jbdulc23kn8m1dntue9hmt547408np22.apps.googleus
 REDIRECT_URI = "http://localhost:5000/authorize"
 ACCESS_TOKEN_URL = "https://accounts.google.com/o/oauth2/token"
 
+[AUTHENTICATION.MICROSOFT]
+ACCESS_TOKEN_URL = "https://login.microsoftonline.com/e4ca7ce8-c04d-4047-b712-020b9ab3fb1c/oauth2/v2.0/token"
+AUTHENTICATION_TYPE = "microsoft"
+#AUTHORIZE_URL = "https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize"
+AUTHORIZE_URL = "https://login.microsoftonline.com/e4ca7ce8-c04d-4047-b712-020b9ab3fb1c/oauth2/v2.0/authorize"
+MICROSOFT_CONSUMER_KEY = "89bb8465-4857-4d90-a79c-61c7130e69dc"
+REVOKE_ENDPOINT = "https://login.microsoftonline.com/e4ca7ce8-c04d-4047-b712-020b9ab3fb1c/oauth2/v2.0/logout"
+BASE_URL = "https://graph.microsoft.com/v1.0/"
+USER_INFO = "https://graph.microsoft.com/v1.0/"
+REDIRECT_URI = "https://complieaze-ai.privatelink.search.windows.net/microsoft/authorize"
 
+
+[LICENSE]
+REGION = ""
+AUDIENCE = ""
+DISCOVERY_URL = ""
+ROLEARN = ''
+LICENSEARN = ''
+BENEFICIERY = ""
+PRODUCT = ''
+ISSUERKEY = ""
 
 #COMPLIEAZE_FRONTEND_STATIC_FOLDER = "../../frontend/build"
 #

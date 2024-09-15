@@ -4,6 +4,7 @@ import { faTrash } from '@fortawesome/free-solid-svg-icons';
 import MobileMenu from './MobileMenu';
 import ReactMarkdown from 'react-markdown';
 import './Chat.css';
+import GraphComponent_sql_query from "./GraphComponent.js";
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 import { DataSet } from 'vis-data/peer/umd/vis-data.min.js';
@@ -48,6 +49,8 @@ const ChatUI = () => {
 
   const [browseInputText, setBrowseInputText] = useState("");
   const [messages, setMessages] = useState([]);
+  const [graphData_sql_query, setGraphData_sql_query] = useState(null);
+
   const [chatHistory, setChatHistory] = useState([]);
   const [inputText, setInputText] = useState([]);
   const [isLoading, setLoading] = useState(false);
@@ -928,6 +931,61 @@ else {
 
 
   }
+
+  class DzGraphUiComponent extends DzUiComponent {
+    constructor() {
+      super();
+    }
+
+    // error handling for the DzGraphUiComponent
+    transform(response) {
+      try {
+        const graphData_sql_query_unparsed = response.content;
+        console.log(graphData_sql_query_unparsed);
+        let botResponse;
+        let graphData_sql_query = null;
+        if (
+          graphData_sql_query_unparsed.asstresponse ===
+          "Error: No context provided."
+        ) {
+          botResponse = setBotResponse(
+            graphData_sql_query_unparsed.asstresponse
+          );
+        } else {
+          try {
+            graphData_sql_query = JSON.parse(
+              graphData_sql_query_unparsed.asstresponse
+            );
+            console.log("graphdata", graphData_sql_query);
+            const sql_query = graphData_sql_query_unparsed.sql_query;
+            console.log("sql_query", sql_query);
+            botResponse = {
+              text: (
+                <span>
+                  <div dangerouslySetInnerHTML={{ __html: sql_query }} />
+                  <GraphComponent_sql_query data={graphData_sql_query} />
+                </span>
+              ),
+            };
+            console.log("botresponse", botResponse);
+          } catch (parseError) {
+            console.error("Error parsing JSON:", parseError);
+            botResponse = setBotResponse("Error parsing graph data.");
+          }
+        }
+        setMessages((prevMessages) => [
+          ...prevMessages,
+          { text: botResponse.text },
+        ]);
+      } catch (error) {
+        console.error("Error in transform:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+  }
+
+
   class DzReferencesUiComponent extends DzUiComponent {
     constructor() {
       super();
@@ -1634,6 +1692,9 @@ else {
         break;
       case "DzAuditorUiComponent":
         return new DzAuditorUiComponent();
+        break;
+      case "DzGraphUiComponent":
+        return new DzGraphUiComponent();
         break;
       default:
         return new DzSearchUiComponent();
