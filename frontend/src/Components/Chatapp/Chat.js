@@ -1410,7 +1410,8 @@ else {
         const pdf_path = content['pdf_path'];
         const json_response = content['json_output'];
         const content_type = res['content_type']; 
-        
+        const sanitizedPdfPath = DOMPurify.sanitize(pdf_path);
+        const sanitizedasstResponse = DOMPurify.sanitize(asstResponse);
         let botResponse = {};
         if (asstResponse.includes('<script')) {
           const scriptUrlRegex = /<script.*?src=["'](.*?)["']/;
@@ -1426,8 +1427,8 @@ else {
                 <div className="question-container" style={{ position: 'relative'}}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <a
-                      href={pdf_path}
-                      onClick={(e) => openPdfInMinimizedWindow(e, pdf_path)}
+                      href={sanitizedPdfPath}
+                      onClick={(e) => openPdfInMinimizedWindow(e, sanitizedPdfPath)}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
@@ -1468,8 +1469,8 @@ else {
                 <div className="question-container" style={{ position: 'relative'}}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <a
-                      href={pdf_path}
-                      onClick={(e) => openPdfInMinimizedWindow(e, pdf_path)}
+                      href={sanitizedPdfPath}
+                      onClick={(e) => openPdfInMinimizedWindow(e, sanitizedPdfPath)}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
@@ -1509,8 +1510,8 @@ else {
               <div className="question-container" style={{ position: 'relative'}}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <a
-                    href={pdf_path}
-                    onClick={(e) => openPdfInMinimizedWindow(e, pdf_path)}
+                    href={sanitizedPdfPath}
+                    onClick={(e) => openPdfInMinimizedWindow(e, sanitizedPdfPath)}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
@@ -1537,7 +1538,7 @@ else {
                   )}
                 </div>
                 <span>
-                  <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
+                  <div dangerouslySetInnerHTML={{ __html: sanitizedasstResponse }} />
                   {/* <ReactMarkdown>{asstResponse}</ReactMarkdown> */}
                 </span>
                 {/* <img
