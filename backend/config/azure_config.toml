@@ -7,10 +7,31 @@ DOMAIN = 'https://complieaze-ai.privatelink.search.windows.net'
 GRAPH_DB = "NEO4J"
 TOKEN = "Microsoft"
 
+CHUNK_SIZE = 500
+CHUNK_OVERLAP = 50
+
 [AUTHENTICATION]
 AUTHORIZED_REDIRECT_URI = "https://complieaze-ai.privatelink.search.windows.net/chat"
 #LOGIN_URI = "https://complieaze-ai-domain-page.centralindia.cloudapp.azure.com/google/login"
 #LOGOUT_URI = "https://complieaze-ai-domain-page.centralindia.cloudapp.azure.com//google/logout"
+
+
+[LOCALSTORE]
+DESTINATION_FOLDER_PATH = ''
+CSV_FILE_NAME = ''
+PDF_FOLDER_NAME = ''
+PROCESSED_PDF_FOLDER = ''
+MASTER_PDF_SECTION_NAME = ''
+EMBEDDING_FOLDER = ""
+
+[AZURESTORE]
+CONNECTION_STRING= ''
+DESTINATION_FOLDER_PATH= ''
+CSV_FILE_NAME= ''
+PDF_FOLDER_NAME= ''
+PROCESSED_PDF_FOLDER= ''
+MASTER_PDF_SECTION_NAME = ''
+EMBEDDING_FOLDER = ""
 
 [AUTHENTICATION.GOOGLE]
 AUTHENTICATION_TYPE = "google"
