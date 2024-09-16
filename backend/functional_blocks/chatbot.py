@@ -245,7 +245,7 @@ class DZCompliEazeChatBot(DzChatBot):
     def upload_docs(self):
         subject = request.form.get("subject")
         date = request.form.get("date")
-        
+
         if 'files' not in request.files:
             return jsonify({"error": "No file part in the request"}), 400
 
@@ -262,31 +262,37 @@ class DZCompliEazeChatBot(DzChatBot):
         hash_object.update(file_content)
         pdf_id = hash_object.hexdigest()
         file.seek(0)  # Reset the file pointer to the beginning
-        print("~~~~~~~~~~~~~~~~~123",self.cfg[self.cfg["DESTINATION_TYPE"]], flush=True)
-        destination_folder = self.cfg[self.cfg["DESTINATION_TYPE"]]["DESTINATION_FOLDER_PATH"]+"/"+self.cfg[self.cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"]#'/home/azureuser/ellm/testing_landing/test_3/landing_folder'
-        file_path = os.path.join(destination_folder, f"{pdf_id}.pdf")
-        self.connector.save_pdf(file_content,file_path)
-        time.sleep(5)
-        # file.save(file_path)
-        
-        metadata = {"id": pdf_id, "subject": subject, "date": date, "regulator_document_type": "upload_doc"}
-        print(metadata, flush=True)  # Debugging line
-        if self.cfg["DESTINATION_TYPE"]=="AZURESTORE":
-            file_path = self.cfg[self.cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"]+"/"+ pdf_id+".pdf"
+        existing_query = """SELECT * from docmeta where id=:pdfid"""
+        params = {'pdfid':pdf_id}
+        results = self.text_db.execute_query(query=existing_query, params=params)
+        if len(results) < 1:
+            destination_folder = self.cfg[self.cfg["DESTINATION_TYPE"]]["DESTINATION_FOLDER_PATH"]+"/"+self.cfg[self.cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"]#'/home/azureuser/ellm/testing_landing/test_3/landing_folder'
+            file_path = os.path.join(destination_folder, f"{pdf_id}.pdf")
+            self.connector.save_pdf(file_content,file_path)
+            # file.save(file_path)
+            
+            metadata = {"id": pdf_id, "subject": subject, "date": date, "regulator_document_type": "upload_doc"}
 
-        regulator = "upload"
-        self.statedb_manager.insert_upload_data(file_path ,metadata, regulator)
-        meta = self.prompt_processor.process_text_prompt(file_path=file_path, metadata=metadata, prompt_name="create_checklist_prompt")
-        print("meta:",meta, flush=True)
-        if meta is not None:
-            for entry in meta:
-                self.statedb_manager.update_docmeta(doc_id=str(metadata["id"]), meta=entry, regulator=regulator)
+            if self.cfg["DESTINATION_TYPE"]=="AZURESTORE":
+                file_path = self.cfg[self.cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"]+"/"+ pdf_id+".pdf"
+
+            regulator = "upload"
+            self.statedb_manager.insert_upload_data(file_path ,metadata, regulator)
+            meta = self.prompt_processor.process_text_prompt(file_path=file_path, metadata=metadata, prompt_name="create_checklist_prompt")
+
+            auditors_checklist = meta[0]["auditor_checklist"]
+            if meta is not None:
+                for entry in meta:
+                    self.statedb_manager.update_docmeta(doc_id=str(metadata["id"]), meta=entry, regulator=regulator)
+            else:
+                raise ValueError("Meta is None after processing text prompt.")
         else:
-            raise ValueError("Meta is None after processing text prompt.")
+            subject = results[0]['meta']['subject']
+            auditors_checklist = results[0]['meta']['auditor_checklist']
 
-        pdf_path= f"{self.cfg['DOMAIN']}pdf/{pdf_id}"
+        pdf_path = f"{self.cfg['DOMAIN']}pdf/{pdf_id}"
         command = self.commands.get("action")
-        res=command.response_jsonify((meta[0]["auditor_checklist"], subject, pdf_path))
+        res=command.response_jsonify((auditors_checklist, subject, pdf_path))
 
         return res, 200
 
