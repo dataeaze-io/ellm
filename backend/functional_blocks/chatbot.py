@@ -277,15 +277,28 @@ class DZCompliEazeChatBot(DzChatBot):
                 file_path = self.cfg[self.cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"]+"/"+ pdf_id+".pdf"
 
             regulator = "upload"
-            self.statedb_manager.insert_upload_data(file_path ,metadata, regulator)
-            meta = self.prompt_processor.process_text_prompt(file_path=file_path, metadata=metadata, prompt_name="create_checklist_prompt")
+            try:
+                self.statedb_manager.insert_upload_data(file_path ,metadata, regulator)
+                meta = self.prompt_processor.process_text_prompt(file_path=file_path, metadata=metadata, prompt_name="create_checklist_prompt")
 
-            auditors_checklist = meta[0]["auditor_checklist"]
-            if meta is not None:
-                for entry in meta:
-                    self.statedb_manager.update_docmeta(doc_id=str(metadata["id"]), meta=entry, regulator=regulator)
-            else:
-                raise ValueError("Meta is None after processing text prompt.")
+                auditors_checklist = meta[0]["auditor_checklist"]
+                if meta is not None:
+                    for entry in meta:
+                        self.statedb_manager.update_docmeta(doc_id=str(metadata["id"]), meta=entry, regulator=regulator)
+                else:
+                    return jsonify(
+                    {
+                        "content_type": "DzTextUiComponent",
+                        "content":{"asstresponse": "Error processing document, metadata is empty, please try again later"},
+                        },
+                        )
+            except Exception:
+                return jsonify(
+                    {
+                        "content_type": "DzTextUiComponent",
+                        "content":{"asstresponse": "Error processing document, please try again later"},
+                        },
+                        )
         else:
             subject = results[0]['meta']['subject']
             auditors_checklist = results[0]['meta']['auditor_checklist']
