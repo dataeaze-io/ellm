@@ -70,7 +70,7 @@ class DZCompliEazeChatBot(DzChatBot):
         self.chat_history = DZChatHistory(cfg=self.cfg, app=app, session=self.session)
         self.license_manage = LicenseManager(config=config, session=self.session)
         self.connector = get_connector_handler(config=self.cfg)#LocalConnector(config=self.cfg)
-        self.processor = DocumentDataProcessor(chunk_size=500, chunk_overlap=50, connector=self.connector)
+        self.processor = DocumentDataProcessor(chunk_size=self.cfg['CHUNK_SIZE'], chunk_overlap=self.cfg['CHUNK_OVERLAP'], connector=self.connector)
         self.prompt_factory = RegulatorPromptFactory()
         self.generator = generator_handler(config=self.cfg)
         self.prompt_processor = RegulatorGenericPromptProcessor(generator=self.generator, prompts=self.prompt_factory.get_prompts(), connector=self.connector)
