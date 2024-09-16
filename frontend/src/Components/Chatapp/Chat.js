@@ -1605,7 +1605,6 @@ else {
   //     alert('Error submitting data');
   //   }
   // };
-  const dzAuditorComponent = new DzAuditorUiComponent();
   const handleFormSubmit = async (formData) => {
     setLoading(true);
     try {
@@ -1616,6 +1615,8 @@ else {
   
       if (response.ok) {
         const responseData = await response.json();
+        const content_type = responseData['content_type']
+        const dzAuditorComponent = UIComponentFactory(content_type);
         // Assuming responseData contains the content needed by the DzAuditorUiComponent
         dzAuditorComponent.transform(responseData); // Call transform method to render the response
         alert('Data submitted successfully');
