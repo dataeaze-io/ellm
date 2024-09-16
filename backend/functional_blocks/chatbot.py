@@ -265,7 +265,10 @@ class DZCompliEazeChatBot(DzChatBot):
         existing_query = """SELECT * from docmeta where id=:pdfid"""
         params = {'pdfid':pdf_id}
         results = self.text_db.execute_query(query=existing_query, params=params)
-        if len(results) < 1:
+        if len(results) > 0 and results[0]['meta'].get('auditor_checklist', None) is not None:
+            subject = results[0]['meta']['subject']
+            auditors_checklist = results[0]['meta']['auditor_checklist']
+        else:
             destination_folder = self.cfg[self.cfg["DESTINATION_TYPE"]]["DESTINATION_FOLDER_PATH"]+"/"+self.cfg[self.cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"]#'/home/azureuser/ellm/testing_landing/test_3/landing_folder'
             file_path = os.path.join(destination_folder, f"{pdf_id}.pdf")
             self.connector.save_pdf(file_content,file_path)
@@ -299,9 +302,6 @@ class DZCompliEazeChatBot(DzChatBot):
                         "content":{"asstresponse": "Error processing document, please try again later"},
                         },
                         )
-        else:
-            subject = results[0]['meta']['subject']
-            auditors_checklist = results[0]['meta']['auditor_checklist']
 
         pdf_path = f"{self.cfg['DOMAIN']}pdf/{pdf_id}"
         command = self.commands.get("action")
