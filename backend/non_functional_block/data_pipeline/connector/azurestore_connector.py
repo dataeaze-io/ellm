@@ -38,7 +38,7 @@ class AzurestoreConnector():
 
         self.master_pdf_section_name = self.config[self.config["DESTINATION_TYPE"]]["MASTER_PDF_SECTION_NAME"]
         self.master_pdf_section_path = self.container_name + "/" +  self.master_pdf_section_name
-        print("!!!!!123",self.landing_folder_path, flush=True)
+
         self.create_folder_if_not_exists(self.landing_folder_path)
         self.create_folder_if_not_exists(self.processed_pdf_folder_path) 
         self.create_folder_if_not_exists(self.master_pdf_section_path)
@@ -277,7 +277,6 @@ class AzurestoreConnector():
 ###########
 
     def read_pdf_pages(self, pdf_path):
-        print("pdfpages", pdf_path, flush=True)
         blob_client = self.container_client.get_blob_client(pdf_path)
         blob_data = blob_client.download_blob()
         pdf_content = blob_data.readall()
