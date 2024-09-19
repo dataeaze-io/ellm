@@ -124,3 +124,30 @@ result files/files_to_share/grounded_context_posh.xlsx
 result files/files_to_share/grounded_context_rbi_governance.xlsx
 result files/files_to_share/grounded_context_rbi_housing.xlsx
 result files/files_to_share/grounded_context_sebi.xlsx
+testing_landing/
+test_graph.py
+send_email.py
+graph_ingestion.py
+exporting_data.ipynb
+error_log2.jsonl
+error_log.jsonl
+audit_checklist_dataset.py
+audit_checklist_dataset.json
+audit_checklist_dataset.xlsx
+audit_checklist_dataset.ipynb
+build/complieaze-webapp/Analysis-00.toc
+build/complieaze-webapp/base_library.zip
+build/complieaze-webapp/complieaze-webapp.pkg
+build/complieaze-webapp/EXE-00.toc
+build/complieaze-webapp/PKG-00.toc
+build/complieaze-webapp/PYZ-00.pyz
+build/complieaze-webapp/PYZ-00.toc
+build/complieaze-webapp/warn-complieaze-webapp.txt
+build/complieaze-webapp/xref-complieaze-webapp.html
+testing_landing/
+audit_checklist_dataset_1.jsonl
+audit_checklist_dataset_2.jsonl
+.gitignore
+audit_checklist_dataset_3.jsonl
+audit_checklist_dataset_4.jsonl
+audit_checklist_dataset.jsonl
