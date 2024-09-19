@@ -11,7 +11,7 @@ from dynaconf import Dynaconf
 from flask import Flask, Response, jsonify, request, send_file, session
 
 import toml
-from threading import Thread, Lock
+from threading import Thread
 import uuid
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
