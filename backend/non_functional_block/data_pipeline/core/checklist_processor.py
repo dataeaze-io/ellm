@@ -62,7 +62,7 @@ class ChecklistProcessor:
 
             try:
                 span_response = self.llm.generate_response(final_span_prompt)
-                print("RESPONSE:", span_response)
+                # print("RESPONSE:", span_response)
                 span_results_chunk = json.loads(self.extract_json(span_response))
             except RetryError as retry_exc:
                  # Check if the RetryError was caused by a ValueError related to the content filter
@@ -99,7 +99,7 @@ class ChecklistProcessor:
 
             try:
                 steps_response = self.llm.generate_response(system_final_steps_prompt)
-                print("RESPONSE:", steps_response)
+                # print("RESPONSE:", steps_response)
                 steps_results_chunk = json.loads(self.extract_json(steps_response))
             except RetryError as retry_exc:
                  # Check if the RetryError was caused by a ValueError related to the content filter
