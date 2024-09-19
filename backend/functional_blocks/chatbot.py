@@ -10,12 +10,13 @@ import numpy as np
 from dynaconf import Dynaconf
 from flask import Flask, Response, jsonify, request, send_file, session
 
-import time
+import toml
+from threading import Thread, Lock
+import uuid
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from pytz import timezone
 
-from backend.non_functional_block.data_pipeline.core.handler import get_connector_handler
 
 from backend.core.chatbot import DzChatBot
 from backend.core.handler import (
@@ -30,11 +31,16 @@ from backend.core.handler import (
 from backend.functional_blocks.rag_handler import DZRAGHandler
 from backend.non_functional_block.chat_history.llm_chat_history import DZChatHistory
 from backend.license_manager.license_manager import LicenseManager
-# from backend.non_functional_block.data_pipeline.connector.local_connector import LocalConnector
 from backend.non_functional_block.data_pipeline.document.document_statedb_manager import DocumentStatedbManager
 from backend.non_functional_block.data_pipeline.document.document_dataprocessor import DocumentDataProcessor
-from backend.non_functional_block.data_pipeline.regulator.regulator_generic_prompt_factory import RegulatorPromptFactory
-from backend.non_functional_block.data_pipeline.regulator.regulator_generic_prompt_processor import RegulatorGenericPromptProcessor
+from backend.non_functional_block.data_pipeline.regulator.regulator_node_creator import RegulatorNodeCreator
+from backend.non_functional_block.data_pipeline.regulator.regulator_edge_creator import RegulatorEdgeCreator
+from backend.non_functional_block.data_pipeline.core.handler import (
+    data_loader_handler, prompt_processor_handler,
+    node_resolver_handler,
+    prompt_factory_handler,
+    get_connector_handler
+)
 
 class DZCompliEazeChatBot(DzChatBot):
     """Class representing the chatbot functionality."""
@@ -65,15 +71,14 @@ class DZCompliEazeChatBot(DzChatBot):
         self.app = app
         self.session = session
         self.cfg = config
+        self.upload_cfg = toml.load(self.cfg['UPLOAD_PIPELINE_CONFIG'])
         self.meter = meter
         self.auth_handler = auth_handler
         self.chat_history = DZChatHistory(cfg=self.cfg, app=app, session=self.session)
         self.license_manage = LicenseManager(config=config, session=self.session)
-        self.connector = get_connector_handler(config=self.cfg)#LocalConnector(config=self.cfg)
-        self.processor = DocumentDataProcessor(chunk_size=self.cfg['CHUNK_SIZE'], chunk_overlap=self.cfg['CHUNK_OVERLAP'], connector=self.connector)
-        self.prompt_factory = RegulatorPromptFactory()
+        self.connector = get_connector_handler(config=self.upload_cfg)
+        self.processor = DocumentDataProcessor(chunk_size=self.upload_cfg['CHUNK_SIZE'], chunk_overlap=self.upload_cfg['CHUNK_OVERLAP'], connector=self.connector)
         self.generator = generator_handler(config=self.cfg)
-        self.prompt_processor = RegulatorGenericPromptProcessor(generator=self.generator, prompts=self.prompt_factory.get_prompts(), connector=self.connector)
         self.embedding_model = embedding_handler(config=self.cfg)
         self.vector_db = vectordb_handler(
             config=self.cfg, embedding=self.embedding_model,
@@ -82,10 +87,25 @@ class DZCompliEazeChatBot(DzChatBot):
 
 
         self.text_db = relationaldb_handler(config=self.cfg)
-        self.statedb_manager = DocumentStatedbManager(text_db=self.text_db, processor=self.processor, config_data_ingestion=self.cfg, connector=self.connector)
+        
+        self.statedb_manager = DocumentStatedbManager(text_db=self.text_db, processor=self.processor, config_data_ingestion=self.upload_cfg, connector=self.connector)
         self.rag = DZRAGHandler(
             cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db,
         )
+        self.node_creator = RegulatorNodeCreator(textdb=self.text_db)
+        self.edge_creator = RegulatorEdgeCreator(graph_db=self.graph_db)
+        self.node_resolver = node_resolver_handler(config=self.upload_cfg, text_db=self.text_db)
+        self.prompt_factory = prompt_factory_handler(config=self.upload_cfg)
+        self.prompt_processor = prompt_processor_handler(config=self.upload_cfg, generator=self.generator, prompts=self.prompt_factory.get_prompts(), connector=self.connector)
+        self.data_loader = data_loader_handler(config=self.upload_cfg,
+                                          statedb_manager=self.statedb_manager,
+                                          embedding_model=self.embedding_model,
+                                          data_ingestion_config=self.upload_cfg,
+                                          app_platform_config=self.cfg,
+                                          node_creator=self.node_creator,
+                                          edge_creator=self.edge_creator,
+                                          node_resolver=self.node_resolver,
+                                          prompt_processor=self.prompt_processor,connector=self.connector,vector_db=self.vector_db)
 
         self.register_routes()
 
@@ -238,114 +258,142 @@ class DZCompliEazeChatBot(DzChatBot):
         self.app.route("/get_topic", methods=["POST"])(self.topic_list)
         self.app.route("/get_regulator")(self.get_regulator)
 
-
+        self.app.route("/check_status")(self.check_status)
         self.app.route("/download_excel", methods=["POST"])(self.download_excel)
         
 
-    def upload_docs(self):
-        subject = request.form.get("subject")
-        date = request.form.get("date")
 
-        if 'files' not in request.files:
-            return jsonify({"error": "No file part in the request"}), 400
 
-        file = request.files['files']
-        
-        if file.filename == '':
-            return jsonify({"error": "No file selected for uploading"}), 400
-
-        if not file.filename.lower().endswith('.pdf'):
-            return jsonify({"error": "Only PDF files are allowed"}), 400
-
-        file_content = file.read()
-        hash_object = hashlib.sha256()
-        hash_object.update(file_content)
-        pdf_id = hash_object.hexdigest()
-        file.seek(0)  # Reset the file pointer to the beginning
-        existing_query = """SELECT * from docmeta where id=:pdfid"""
-        params = {'pdfid':pdf_id}
-        results = self.text_db.execute_query(query=existing_query, params=params)
-        if len(results) > 0 and results[0]['meta'].get('auditor_checklist', None) is not None:
-            subject = results[0]['meta']['subject']
-            auditors_checklist = results[0]['meta']['auditor_checklist']
-        else:
-            destination_folder = self.cfg[self.cfg["DESTINATION_TYPE"]]["DESTINATION_FOLDER_PATH"]+"/"+self.cfg[self.cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"]#'/home/azureuser/ellm/testing_landing/test_3/landing_folder'
-            file_path = os.path.join(destination_folder, f"{pdf_id}.pdf")
-            self.connector.save_pdf(file_content,file_path)
-            # file.save(file_path)
+    def process_document(self, file_content, pdf_id, subject, date, command, task_id):
+        try:
+            self.text_db.update_upload_status(task_id,"processing",{'pdf_id':pdf_id})
+            existing_query = """SELECT * from docmeta where id=:pdfid"""
+            params = {'pdfid': pdf_id}
+            results = self.text_db.execute_query(query=existing_query, params=params)
             
-            metadata = {"id": pdf_id, "subject": subject, "date": date, "regulator_document_type": "upload_doc"}
+            if len(results) > 0 and results[0]['meta'].get('auditor_checklist', None) is not None:
+                # subject = results[0]['meta']['subject']
+                # auditors_checklist = results[0]['meta']['auditor_checklist']
+                self.text_db.update_upload_status(task_id,"completed",results[0]['meta'])
+            else:
+                destination_folder = self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["DESTINATION_FOLDER_PATH"] + "/" + self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"]
+                file_path = [os.path.join(destination_folder, f"{pdf_id}.pdf")]
+                self.connector.save_pdf(file_content, file_path[0])
+                
+                metadata = [{"id": pdf_id, "subject": subject, "date": date, "regulator_document_type": "upload_doc"}]
+                self.text_db.update_upload_status(task_id,"processing",metadata[0])
+                if self.upload_cfg["DESTINATION_TYPE"] == "AZURESTORE":
+                    file_path = [self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"] + "/" + pdf_id + ".pdf"]
+                self.data_loader.run(file_path, metadata)
+                results = self.text_db.execute_query(query=existing_query, params=params)
+                self.text_db.update_upload_status(task_id,"completed",results[0]['meta'])
 
-            if self.cfg["DESTINATION_TYPE"]=="AZURESTORE":
-                file_path = self.cfg[self.cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"]+"/"+ pdf_id+".pdf"
+        except Exception as e:
+            self.text_db.update_upload_status(task_id,"failed",{'pdf_id':pdf_id,'error':str(e)})
 
-            regulator = "upload"
-            try:
-                self.statedb_manager.insert_upload_data(file_path ,metadata, regulator)
-                meta = self.prompt_processor.process_text_prompt(file_path=file_path, metadata=metadata, prompt_name="create_checklist_prompt")
+    def check_status(self):
 
-                auditors_checklist = meta[0]["auditor_checklist"]
-                if meta is not None:
-                    for entry in meta:
-                        self.statedb_manager.update_docmeta(doc_id=str(metadata["id"]), meta=entry, regulator=regulator)
-                else:
-                    return jsonify(
-                    {
-                        "content_type": "DzTextUiComponent",
-                        "content":{"asstresponse": "Error processing document, metadata is empty, please try again later"},
-                        },
-                        )
-            except Exception:
+        # pdf_id = request.args.get('pdf_id')
+        # print(pdf_id, flush=True)
+        # existing_query = """SELECT * from docmeta where id=:pdfid"""
+        # params = {'pdfid': pdf_id}
+        # results = self.text_db.execute_query(query=existing_query, params=params)
+        # # print(results, flush=True)
+        # if len(results) > 0 and results[0]['meta'].get('auditor_checklist', None) is not None:
+        #     subject = results[0]['meta']['subject']
+        #     auditors_checklist = results[0]['meta']['auditor_checklist']
+        #     pdf_path = f"{self.cfg['DOMAIN']}pdf/{pdf_id}"
+        #     command = self.commands.get("action")
+        #     res = command.response_jsonify((auditors_checklist, subject, pdf_path))
+        #     return res, 200
+        # else:
+        #     return jsonify({"status": "processing"}), 202
+
+        task_id = request.args.get('task_id')
+        status_info = self.text_db.check_upload_status(task_id)
+        if len(status_info) > 0:
+            if status_info[0]['status'] == 'completed':
+                pdf_id = status_info[0]['meta']['id']
+                auditors_checklist = status_info[0]['meta'].get('auditor_checklist')
+                subject = status_info[0]['meta'].get('subject')
+                pdf_path = f"{self.cfg['DOMAIN']}pdf/{pdf_id}"
+                command = self.commands.get("action")
+                res = command.response_jsonify((auditors_checklist, subject, pdf_path))
+                return res, 200
+
+            elif status_info[0]['status'] == 'failed':
                 return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
                         "content":{"asstresponse": "Error processing document, please try again later"},
                         },
-                        )
+                        ), 500
 
-        pdf_path = f"{self.cfg['DOMAIN']}pdf/{pdf_id}"
-        command = self.commands.get("action")
-        res=command.response_jsonify((auditors_checklist, subject, pdf_path))
+            else:
+                return jsonify({"status": "processing"}), 202
+        else:
+            return jsonify(
+                    {
+                        "content_type": "DzTextUiComponent",
+                        "content":{"asstresponse": "Error processing document, please try again later"},
+                        },
+                        ), 404
 
-        return res, 200
+    def upload_docs(self):
 
+        try:
+            subject = request.form.get("subject")
+            date = request.form.get("date")
+            
+            if 'files' not in request.files:
+                return jsonify(
+                        {
+                            "content_type": "DzTextUiComponent",
+                            "content":{"asstresponse": "No file part in the request"},
+                            },
+                            ), 400
+            
+            file = request.files['files']
+            
+            if file.filename == '':
+                return jsonify(
+                        {
+                            "content_type": "DzTextUiComponent",
+                            "content":{"asstresponse": "No file selected for uploading"},
+                            },
+                            ), 400
+            
+            if not file.filename.lower().endswith('.pdf'):
+                return jsonify(
+                        {
+                            "content_type": "DzTextUiComponent",
+                            "content":{"asstresponse": "Only PDF files are allowed"},
+                            },
+                            ), 400
+            
+            file_content = file.read()
+            hash_object = hashlib.sha256()
+            hash_object.update(file_content)
+            pdf_id = hash_object.hexdigest()
+            file.seek(0)  # Reset the file pointer to the beginning
+            task_id = str(uuid.uuid4())
 
-    # def upload_docs(self):
-    #      subject = request.form.get("subject")
-    #     date = request.form.get("date")
+            response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","taskID":task_id})
+            # response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","pdf_id":pdf_id})
+            self.text_db.create_upload_entry(task_id,"accepted",{'pdf_id':pdf_id})
+            command = self.commands.get("action")
+            process_thread = Thread(target=self.process_document, args=(file_content, pdf_id, subject, date, command, task_id))
+            process_thread.start()
+            
+            return response, 202
+        except Exception:
+            return jsonify(
+                        {
+                            "content_type": "DzTextUiComponent",
+                            "content":{"asstresponse": "Unknown Exception, please try again later."},
+                            },
+                            ), 400
     
-    #     if 'files' not in request.files:
-    #         return jsonify({"error": "No file part in the request"}), 400
-
-    #     file = request.files['files']
-    #     if file.filename == '':
-    #         return jsonify({"error": "No file selected for uploading"}), 400
-
-    #     if not file.filename.lower().endswith('.pdf'):
-    #         return jsonify({"error": "Only PDF files are allowed"}), 400
-    #     print("i ma here *********************",file,flush=True)
-    #     if file:
-    #         file_content = file.read()
-    #         hash_object = hashlib.sha256()
-    #         hash_object.update(file_content)
-    #         pdf_id = hash_object.hexdigest()
-    #         file.seek(0)  # Reset the file pointer to the beginning
-
-    #         destination_folder = '/home/azureuser/upload_folder'
-    #         file_path = os.path.join(destination_folder, f"{pdf_id}.pdf")
-    #         file.save(file_path)
-        
-    #     metadata = {"id":pdf_id, "subject": subject, "date":date,"regulator_document_type":"upload_doc"}
-    #     regulator = "upload"
-    #     self.statedb_manager.insert_upload_data(file_path ,metadata, regulator)
-    #     meta = self.prompt_processor.process_text_prompt(file_path=file, metadata=metadata, prompt_name="create_checklist_prompt")
-    #     if meta is not None:
-    #         for entry in meta:
-    #             self.statedb_manager.update_docmeta(doc_id=str(metadata["id"]), meta=entry, regulator=regulator)
-    #     else:
-    #         raise ValueError("Meta is None after processing text prompt.")
-
-        
 
 
     def download_excel(self: "DZCompliEazeChatBot"):
