@@ -7,9 +7,6 @@ DOMAIN = 'https://complieaze-ai.privatelink.search.windows.net'
 GRAPH_DB = "NEO4J"
 TOKEN = "Microsoft"
 
-CHUNK_SIZE = 500
-CHUNK_OVERLAP = 50
-
 [AUTHENTICATION]
 AUTHORIZED_REDIRECT_URI = "https://complieaze-ai.privatelink.search.windows.net/chat"
 #LOGIN_URI = "https://complieaze-ai-domain-page.centralindia.cloudapp.azure.com/google/login"
