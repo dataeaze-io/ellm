@@ -11,7 +11,7 @@ def api_url():
 
 @pytest.fixture()
 def token():
-    return "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6ImJodXNoYW4uYWtvbGthckBkYXRhZWF6ZS5pbyIsImV4cCI6MTcxMjE0MzU1M30.dCOTB_jaD-Iz9V1w7eXzvhU3wk3m3XZfVmqbwaaAHDk"
+    return ""
 
 def test_search(api_url, token):
     headers = {
