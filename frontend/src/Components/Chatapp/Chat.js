@@ -286,6 +286,17 @@ else {
         </div>
       ),
     },
+    {
+      field: "upload_status",
+      headerName: "Upload Status",
+      flex: 1,
+      width: 90,
+      renderCell: (params) => (
+        <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {params.value}
+        </div>
+      ),
+    },
   ];
   const transformApiResponse = (apiResponse) => {
     return apiResponse.map((item, index) => ({
@@ -295,7 +306,8 @@ else {
       date: item.meta.date,
       subject: item.meta.subject,
       document_type: item.meta.regulator_document_type,
-      regulator: item.regulator
+      regulator: item.regulator,
+      upload_status: item.status || "completed"
     }));
   };
   const currentData = transformApiResponse(apiResponse);
