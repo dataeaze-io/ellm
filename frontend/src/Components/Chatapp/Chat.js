@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, Component } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import CircularProgress from '@mui/material/CircularProgress';
 import { faTrash } from '@fortawesome/free-solid-svg-icons';
 import MobileMenu from './MobileMenu';
 import ReactMarkdown from 'react-markdown';
@@ -97,6 +98,7 @@ const ChatUI = () => {
   const [selectedTopics, setSelectedTopics] = useState([]);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isPopupOpen, setIsPopupOpen] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
 
   const openPdfInModal = (pdfUrl) => {
     setSelectedPdfUrl(pdfUrl);
@@ -483,7 +485,7 @@ else {
   }, []);
 
 
-  const regulators = ['RBI', 'SEBI'];
+  const regulators = ['RBI', 'SEBI', 'CUSTOM'];
 
   const handleRegulatorChange = (event) => {
     const { value } = event.target;
@@ -1605,31 +1607,96 @@ else {
   //     alert('Error submitting data');
   //   }
   // };
+  // const handleFormSubmit = async (formData) => {
+  //   setLoading(true);
+  //   try {
+  //     const response = await fetch('/upload_doc', {
+  //       method: 'POST',
+  //       body: formData,
+  //     });
+  
+  //     if (response.ok) {
+  //       const responseData = await response.json();
+  //       const content_type = responseData['content_type']
+  //       const dzAuditorComponent = UIComponentFactory(content_type);
+  //       // Assuming responseData contains the content needed by the DzAuditorUiComponent
+  //       dzAuditorComponent.transform(responseData); // Call transform method to render the response
+  //       alert('Data submitted successfully');
+  //     } else {
+  //       alert('Error submitting data');
+  //     }
+  //   } catch (error) {
+  //     console.error('Error:', error);
+  //     alert('Error submitting data');
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
+  const pollStatus = async (taskID) => {
+      try {
+          setIsProcessing(true)
+          let isProcessing = true;
+          while (isProcessing) {
+              // const response = await fetch(`/check_status?task_id=${taskID}`);
+              const response = await fetch(`/check_status?task_id=${taskID}`);
+              const responseData = await response.json();
+              console.log(responseData)
+              console.log(response)
+              console.log(response.status)
+              if (response.status === 200) {
+                  const content_type = responseData['content_type'];
+                  const dzAuditorComponent = UIComponentFactory(content_type);
+                  dzAuditorComponent.transform(responseData); // Render the processed document result
+                  alert('Document processed successfully');
+                  setIsProcessing(false)
+                  isProcessing = false
+              } else if (response.status === 202){
+                  console.log('Still processing...');
+                  await new Promise(resolve => setTimeout(resolve, 5000));  // Poll every 5 seconds
+              } else {
+                console.log('Failed!');
+                const content_type = responseData['content_type'];
+                const dzAuditorComponent = UIComponentFactory(content_type);
+                dzAuditorComponent.transform(responseData);
+                setIsProcessing(false)
+                isProcessing = false
+              }
+          }
+      } catch (error) {
+          console.error('Error checking status:', error);
+          setIsProcessing(false)
+          isProcessing = false
+      }
+  };
   const handleFormSubmit = async (formData) => {
     setLoading(true);
     try {
-      const response = await fetch('/upload_doc', {
-        method: 'POST',
-        body: formData,
-      });
-  
-      if (response.ok) {
-        const responseData = await response.json();
-        const content_type = responseData['content_type']
-        const dzAuditorComponent = UIComponentFactory(content_type);
-        // Assuming responseData contains the content needed by the DzAuditorUiComponent
-        dzAuditorComponent.transform(responseData); // Call transform method to render the response
-        alert('Data submitted successfully');
-      } else {
-        alert('Error submitting data');
-      }
+        const response = await fetch('/upload_doc', {
+            method: 'POST',
+            body: formData,
+        });
+
+        if (response.status === 202) {
+            alert('Upload accepted, processing will complete soon.');
+            const responseData = await response.json();
+            const taskID = responseData.taskID;
+            // const pdfID = responseData.pdf_id;
+            // Start polling to check for completion
+            pollStatus(taskID);
+        } else {
+            const responseData = await response.json();
+            const content_type = responseData['content_type'];
+            const dzAuditorComponent = UIComponentFactory(content_type);
+            dzAuditorComponent.transform(responseData); // Render the processed document result
+            alert('Data submitted successfully');
+        }
     } catch (error) {
-      console.error('Error:', error);
-      alert('Error submitting data');
+        console.error('Error:', error);
+        alert('Error submitting data');
     } finally {
-      setLoading(false);
+        setLoading(false);
     }
-  };
+};
   const handleFileChange = async (e) => {
     const files = e.target.files;
     setSelectedFiles([...files]);
@@ -3124,11 +3191,34 @@ else {
                         style={{ display: 'none' }}
                         multiple
                     />
-                      <FontAwesomeIcon 
-                        icon={faPaperclip} 
-                        className="attachment-icon" 
-                        onClick={handleIconClick} 
-                   />
+                    {
+                      isProcessing?(
+                        <CircularProgress 
+                        style = {{
+                          width: '25px',
+                          height: '35px',
+                          position: 'absolute',
+                          left: '3.7%',
+                          marginLeft: '8.4%',
+                          color: 'rgb(0, 0, 0)',
+                          animation: 'none'
+                          // position: 'absolute',
+                          // left: '5%',
+                          // marginLeft: '7%',
+                          // // marginRight: '10%',
+                          // paddingRight: '10px',
+                          // // marginTop: '5px',
+                          // color: '#000',
+                          // transform: 'translateY(-50%)',
+                          // cursor: 'pointer'
+                        }}/>
+                      ):<FontAwesomeIcon 
+                      icon={faPaperclip} 
+                      className="attachment-icon" 
+                      onClick={handleIconClick} 
+                      />
+                    }
+                      
                       <input
                         ref={inputRef}
                         type="text"
