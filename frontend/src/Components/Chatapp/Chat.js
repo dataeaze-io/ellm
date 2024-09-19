@@ -1932,8 +1932,8 @@ else {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer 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',
-            "OpenAI-Organization": "org-EF2WIoQvY7Pt3k0ejIZzUQCS"
+            'Authorization': '',
+            "OpenAI-Organization": ""
           },
           body: JSON.stringify({
             input: text,
@@ -1990,7 +1990,7 @@ else {
               method: 'POST',
               body: formData,
               headers: {
-                'Authorization': 'Bearer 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',
+                'Authorization': '',
               },
             });
 
