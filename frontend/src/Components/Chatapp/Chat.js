@@ -311,19 +311,40 @@ else {
     }));
   };
   const currentData = transformApiResponse(apiResponse);
+  // const generateDummyEmbeddings = (numPoints) => {
+  //   const embeddings2D = Array.from({ length: numPoints }, () => [
+  //     Math.random(),
+  //     Math.random(),
+  //   ]);
+  //   const embeddings3D = Array.from({ length: numPoints }, () => [
+  //     Math.random(),
+  //     Math.random(),
+  //     Math.random(),
+  //   ]);
+  //   return { embeddings2D, embeddings3D };
+  // };
+  const generateSecureRandom = () => {
+    // Use Web Crypto API's getRandomValues method to generate secure random numbers
+    const array = new Uint32Array(1);
+    window.crypto.getRandomValues(array);
+    return array[0] / (0xFFFFFFFF + 1); // Normalize the result to get a number between 0 and 1
+  };
+  
   const generateDummyEmbeddings = (numPoints) => {
     const embeddings2D = Array.from({ length: numPoints }, () => [
-      Math.random(),
-      Math.random(),
+      generateSecureRandom(),
+      generateSecureRandom(),
     ]);
+  
     const embeddings3D = Array.from({ length: numPoints }, () => [
-      Math.random(),
-      Math.random(),
-      Math.random(),
+      generateSecureRandom(),
+      generateSecureRandom(),
+      generateSecureRandom(),
     ]);
+  
     return { embeddings2D, embeddings3D };
   };
-
+  
   const graphData = generateDummyEmbeddings(apiResponse.length);
 
   const toggleDimension = () => {
@@ -1384,7 +1405,6 @@ else {
     };
     handleDownload = async (jsonResponse, title) => {
       try {
-
         const sanitizeFilename = (filename) => {
           return filename.replace(/[<>:"/\\|?*]+/g, '_').trim();
         };    
@@ -1511,7 +1531,7 @@ else {
                     )}
                   </div>
                   <span>
-                    <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
+                    <div dangerouslySetInnerHTML={{ __html: sanitizedasstResponse }} />
                     {/* <ReactMarkdown>{asstResponse}</ReactMarkdown> */}
                   </span>
                 </div>
@@ -1681,7 +1701,7 @@ else {
       }
   };
   const handleFormSubmit = async (formData) => {
-    setLoading(true);
+    setBrowseLoading(true);
     try {
         const response = await fetch('/upload_doc', {
             method: 'POST',
@@ -1699,14 +1719,15 @@ else {
             const responseData = await response.json();
             const content_type = responseData['content_type'];
             const dzAuditorComponent = UIComponentFactory(content_type);
-            dzAuditorComponent.transform(responseData); // Render the processed document result
+            dzAuditorComponent.transform(responseData); 
             alert('Data submitted successfully');
+            await handleBrowseSubmit();
         }
     } catch (error) {
         console.error('Error:', error);
         alert('Error submitting data');
     } finally {
-        setLoading(false);
+      setBrowseLoading(false);
     }
 };
   const handleFileChange = async (e) => {
@@ -1920,101 +1941,6 @@ else {
       return 'group1';
     } else {
       return 'group0'
-    }
-  };
-
-  const handleTextToSpeech = async (text) => {
-    if (!isPlaying) {
-      setIsPlaying(true);
-
-      try {
-        const response = await fetch('https://api.openai.com/v1/audio/speech', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': '',
-            "OpenAI-Organization": ""
-          },
-          body: JSON.stringify({
-            input: text,
-            model: 'tts-1',
-            voice: 'alloy',
-          }),
-        });
-
-        if (!response.ok) {
-          throw new Error(`HTTP error! Status: ${response.status}`);
-        }
-
-        const contentType = response.headers.get('content-type');
-        if (contentType && contentType.startsWith('audio')) {
-          const audioBlob = await response.blob();
-          const audioUrl = URL.createObjectURL(audioBlob);
-          const audio = new Audio(audioUrl);
-          audio.play();
-          audio.onended = () => setIsPlaying(false);
-        } else {
-          const data = await response.json();
-          setIsPlaying(false);
-        }
-      } catch (error) {
-        console.error('Error occurred while converting text to speech:', error);
-        setIsPlaying(false);
-      }
-    }
-  };
-
-  const handleRecordAndTranscribe = async () => {
-    if (!isRecording) {
-      setIsRecording(true);
-
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const mediaRecorder = new MediaRecorder(stream);
-        const chunks = [];
-
-        mediaRecorder.addEventListener("dataavailable", event => {
-          chunks.push(event.data);
-        });
-
-        mediaRecorder.addEventListener("stop", async () => {
-          const blob = new Blob(chunks, { type: 'audio/wav' });
-
-
-          const formData = new FormData();
-          formData.append('file', blob);
-          formData.append('model', 'whisper-1');
-
-          try {
-            const response = await fetch('https://api.openai.com/v1/audio/transcriptions', {
-              method: 'POST',
-              body: formData,
-              headers: {
-                'Authorization': '',
-              },
-            });
-
-            const data = await response.json();
-
-            if (data && data.text) {
-              setInputText(data.text)
-              setChatPlaceholder(placeholderText);
-            } else {
-            }
-          } catch (error) {
-            console.error('Error transcribing speech:', error);
-          }
-        });
-
-        mediaRecorder.start();
-        setTimeout(() => {
-          mediaRecorder.stop();
-          setIsRecording(false);
-        }, 5000);
-      } catch (error) {
-        console.error('Error starting recording:', error);
-        setIsRecording(false);
-      }
     }
   };
 
@@ -2553,7 +2479,6 @@ else {
     }
 
     try {
-
       const deleteChatResponse = await fetch('/delete_chat', {
         method: 'POST',
         headers: {
@@ -3196,41 +3121,7 @@ else {
                     </div>
                   )}
                   <div className="input-box-container">
-                    <div className='input-content'>
-                    <input
-                        type="file"
-                        id="file-input"
-                        style={{ display: 'none' }}
-                        multiple
-                    />
-                    {
-                      isProcessing?(
-                        <CircularProgress 
-                        style = {{
-                          width: '25px',
-                          height: '35px',
-                          position: 'absolute',
-                          left: '3.7%',
-                          marginLeft: '8.4%',
-                          color: 'rgb(0, 0, 0)',
-                          animation: 'none'
-                          // position: 'absolute',
-                          // left: '5%',
-                          // marginLeft: '7%',
-                          // // marginRight: '10%',
-                          // paddingRight: '10px',
-                          // // marginTop: '5px',
-                          // color: '#000',
-                          // transform: 'translateY(-50%)',
-                          // cursor: 'pointer'
-                        }}/>
-                      ):<FontAwesomeIcon 
-                      icon={faPaperclip} 
-                      className="attachment-icon" 
-                      onClick={handleIconClick} 
-                      />
-                    }
-                      
+                    <div className='input-content'>   
                       <input
                         ref={inputRef}
                         type="text"
@@ -3240,11 +3131,6 @@ else {
                         placeholder="Enter your query"
                         className="input-box"
                         disabled={isLoading} 
-                      />
-                      <PopupForm 
-                        isOpen={isPopupOpen} 
-                        onClose={handleClosePopup} 
-                        onSubmit={handleFormSubmit} 
                       />
                       <div className={`suggestions-container ${suggestionsVisible ? 'visible' : ''}`}>
                         {suggestionsVisible && (
@@ -3415,9 +3301,26 @@ else {
                       <button onClick={handleClearSearch} className="clear-search-button">
                         Clear Search
                       </button>
+                      {regulator === "CUSTOM" && (
+                        <button onClick={handleIconClick} className="upload-button">
+                          Upload
+                        </button>
+                      )}
                       <button onClick={handleBrowseSubmit} className="submitt-button">
                         Submit
                       </button>
+                      <input
+                        type="file"
+                        id="file-input"
+                        style={{ display: 'none' }}
+                        multiple
+                      />
+
+                      <PopupForm
+                        isOpen={isPopupOpen}
+                        onClose={handleClosePopup}
+                        onSubmit={handleFormSubmit}
+                      />
                     </div>
                   </div>
 
