@@ -294,19 +294,40 @@ else {
     }));
   };
   const currentData = transformApiResponse(apiResponse);
+  // const generateDummyEmbeddings = (numPoints) => {
+  //   const embeddings2D = Array.from({ length: numPoints }, () => [
+  //     Math.random(),
+  //     Math.random(),
+  //   ]);
+  //   const embeddings3D = Array.from({ length: numPoints }, () => [
+  //     Math.random(),
+  //     Math.random(),
+  //     Math.random(),
+  //   ]);
+  //   return { embeddings2D, embeddings3D };
+  // };
+  const generateSecureRandom = () => {
+    // Use Web Crypto API's getRandomValues method to generate secure random numbers
+    const array = new Uint32Array(1);
+    window.crypto.getRandomValues(array);
+    return array[0] / (0xFFFFFFFF + 1); // Normalize the result to get a number between 0 and 1
+  };
+  
   const generateDummyEmbeddings = (numPoints) => {
     const embeddings2D = Array.from({ length: numPoints }, () => [
-      Math.random(),
-      Math.random(),
+      generateSecureRandom(),
+      generateSecureRandom(),
     ]);
+  
     const embeddings3D = Array.from({ length: numPoints }, () => [
-      Math.random(),
-      Math.random(),
-      Math.random(),
+      generateSecureRandom(),
+      generateSecureRandom(),
+      generateSecureRandom(),
     ]);
+  
     return { embeddings2D, embeddings3D };
   };
-
+  
   const graphData = generateDummyEmbeddings(apiResponse.length);
 
   const toggleDimension = () => {
@@ -1368,7 +1389,6 @@ else {
     };
     handleDownload = async (jsonResponse, title) => {
       try {
-
         const sanitizeFilename = (filename) => {
           return filename.replace(/[<>:"/\\|?*]+/g, '_').trim();
         };    
@@ -1408,7 +1428,8 @@ else {
         const pdf_path = content['pdf_path'];
         const json_response = content['json_output'];
         const content_type = res['content_type']; 
-        
+        const sanitizedPdfPath = DOMPurify.sanitize(pdf_path);
+        const sanitizedasstResponse = DOMPurify.sanitize(asstResponse);
         let botResponse = {};
         if (asstResponse.includes('<script')) {
           const scriptUrlRegex = /<script.*?src=["'](.*?)["']/;
@@ -1424,8 +1445,8 @@ else {
                 <div className="question-container" style={{ position: 'relative'}}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <a
-                      href={pdf_path}
-                      onClick={(e) => openPdfInMinimizedWindow(e, pdf_path)}
+                      href={sanitizedPdfPath}
+                      onClick={(e) => openPdfInMinimizedWindow(e, sanitizedPdfPath)}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
@@ -1466,8 +1487,8 @@ else {
                 <div className="question-container" style={{ position: 'relative'}}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <a
-                      href={pdf_path}
-                      onClick={(e) => openPdfInMinimizedWindow(e, pdf_path)}
+                      href={sanitizedPdfPath}
+                      onClick={(e) => openPdfInMinimizedWindow(e, sanitizedPdfPath)}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
@@ -1494,7 +1515,7 @@ else {
                     )}
                   </div>
                   <span>
-                    <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
+                    <div dangerouslySetInnerHTML={{ __html: sanitizedasstResponse }} />
                     {/* <ReactMarkdown>{asstResponse}</ReactMarkdown> */}
                   </span>
                 </div>
@@ -1507,8 +1528,8 @@ else {
               <div className="question-container" style={{ position: 'relative'}}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <a
-                    href={pdf_path}
-                    onClick={(e) => openPdfInMinimizedWindow(e, pdf_path)}
+                    href={sanitizedPdfPath}
+                    onClick={(e) => openPdfInMinimizedWindow(e, sanitizedPdfPath)}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
@@ -1535,15 +1556,15 @@ else {
                   )}
                 </div>
                 <span>
-                  <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
+                  <div dangerouslySetInnerHTML={{ __html: sanitizedasstResponse }} />
                   {/* <ReactMarkdown>{asstResponse}</ReactMarkdown> */}
                 </span>
-                <img
+                {/* <img
                   src={process.env.PUBLIC_URL + '/chatbot.png'}
                   alt="Comment"
                   className='comment-btn'
                   onClick={this.toggleFormVisibility}
-                />
+                /> */}
                 <form onSubmit={(event) => this.handleSubmit(event)} className="form-container" style={{ display: 'none' }}>
                   <div className="form-action">
                     <label htmlFor="actionStatus">Action Status:</label>
@@ -1755,101 +1776,6 @@ else {
       return 'group1';
     } else {
       return 'group0'
-    }
-  };
-
-  const handleTextToSpeech = async (text) => {
-    if (!isPlaying) {
-      setIsPlaying(true);
-
-      try {
-        const response = await fetch('https://api.openai.com/v1/audio/speech', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer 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',
-            "OpenAI-Organization": "org-EF2WIoQvY7Pt3k0ejIZzUQCS"
-          },
-          body: JSON.stringify({
-            input: text,
-            model: 'tts-1',
-            voice: 'alloy',
-          }),
-        });
-
-        if (!response.ok) {
-          throw new Error(`HTTP error! Status: ${response.status}`);
-        }
-
-        const contentType = response.headers.get('content-type');
-        if (contentType && contentType.startsWith('audio')) {
-          const audioBlob = await response.blob();
-          const audioUrl = URL.createObjectURL(audioBlob);
-          const audio = new Audio(audioUrl);
-          audio.play();
-          audio.onended = () => setIsPlaying(false);
-        } else {
-          const data = await response.json();
-          setIsPlaying(false);
-        }
-      } catch (error) {
-        console.error('Error occurred while converting text to speech:', error);
-        setIsPlaying(false);
-      }
-    }
-  };
-
-  const handleRecordAndTranscribe = async () => {
-    if (!isRecording) {
-      setIsRecording(true);
-
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const mediaRecorder = new MediaRecorder(stream);
-        const chunks = [];
-
-        mediaRecorder.addEventListener("dataavailable", event => {
-          chunks.push(event.data);
-        });
-
-        mediaRecorder.addEventListener("stop", async () => {
-          const blob = new Blob(chunks, { type: 'audio/wav' });
-
-
-          const formData = new FormData();
-          formData.append('file', blob);
-          formData.append('model', 'whisper-1');
-
-          try {
-            const response = await fetch('https://api.openai.com/v1/audio/transcriptions', {
-              method: 'POST',
-              body: formData,
-              headers: {
-                'Authorization': 'Bearer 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',
-              },
-            });
-
-            const data = await response.json();
-
-            if (data && data.text) {
-              setInputText(data.text)
-              setChatPlaceholder(placeholderText);
-            } else {
-            }
-          } catch (error) {
-            console.error('Error transcribing speech:', error);
-          }
-        });
-
-        mediaRecorder.start();
-        setTimeout(() => {
-          mediaRecorder.stop();
-          setIsRecording(false);
-        }, 5000);
-      } catch (error) {
-        console.error('Error starting recording:', error);
-        setIsRecording(false);
-      }
     }
   };
 
