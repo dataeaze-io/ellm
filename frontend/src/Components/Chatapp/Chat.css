@@ -290,7 +290,21 @@ a:-webkit-any-link {
     opacity: 1;
     width: 15%;
 }
-
+.upload-button{
+  border: 1px solid gray;
+    cursor: pointer;
+    height: 41px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #3F9BA1;
+    font-family: 'Manrope';
+    /* margin-left: 30px; */
+    margin-bottom: 7px;
+    justify-content: space-around;
+    border-radius: 16pc;
+    opacity: 1;
+    width: 15%;
+}
 .form-containerrr {
   position: absolute;
   top: 70px; 
