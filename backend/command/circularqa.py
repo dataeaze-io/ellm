@@ -326,7 +326,7 @@ class Circularqa(DZCommand):
                 page_nums_with_one_hyphen = [str(int(i) + 1) for i in page_nums_with_one_hyphen]
                 show_path_with_one_hyphen = [
                     f"{domain}/pdf/{i.split('.')[0]}#page={j}" 
-                    for i, j in zip(chunk_ids_with_one_hyphen, page_nums_with_one_hyphen)
+                    for i, j in zip(doc_ids_with_one_hyphen, page_nums_with_one_hyphen)
                 ]
 
                 # Combine results from this section
