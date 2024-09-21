@@ -266,30 +266,24 @@ class DZCompliEazeChatBot(DzChatBot):
 
     def process_document(self, file_content, pdf_id, subject, date, command, task_id):
         try:
-            self.text_db.update_upload_status(task_id,"processing",{'pdf_id':pdf_id})
+            destination_folder = self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["DESTINATION_FOLDER_PATH"] + "/" + self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"]
+            file_path = [os.path.join(destination_folder, f"{pdf_id}.pdf")]
+            self.connector.save_pdf(file_content, file_path[0])
+            
+            metadata = [{"id": pdf_id, "subject": subject, "date": date, "regulator_document_type": "upload_doc"}]
+            self.text_db.update_upload_status(task_id,"processing",metadata[0])
+            if self.upload_cfg["DESTINATION_TYPE"] == "AZURESTORE":
+                file_path = [self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"] + "/" + pdf_id + ".pdf"]
+            self.data_loader.run(file_path, metadata)
             existing_query = """SELECT * from docmeta where id=:pdfid"""
             params = {'pdfid': pdf_id}
+            status = {"status":"completed"}
+            self.text_db.update_metadata(id=pdf_id,updates=status, regulator=self.upload_cfg["REGULATOR"].lower())
             results = self.text_db.execute_query(query=existing_query, params=params)
-            
-            if len(results) > 0 and results[0]['meta'].get('auditor_checklist', None) is not None:
-                # subject = results[0]['meta']['subject']
-                # auditors_checklist = results[0]['meta']['auditor_checklist']
-                self.text_db.update_upload_status(task_id,"completed",results[0]['meta'])
-            else:
-                destination_folder = self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["DESTINATION_FOLDER_PATH"] + "/" + self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"]
-                file_path = [os.path.join(destination_folder, f"{pdf_id}.pdf")]
-                self.connector.save_pdf(file_content, file_path[0])
-                
-                metadata = [{"id": pdf_id, "subject": subject, "date": date, "regulator_document_type": "upload_doc"}]
-                self.text_db.update_upload_status(task_id,"processing",metadata[0])
-                if self.upload_cfg["DESTINATION_TYPE"] == "AZURESTORE":
-                    file_path = [self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"] + "/" + pdf_id + ".pdf"]
-                self.data_loader.run(file_path, metadata)
-                results = self.text_db.execute_query(query=existing_query, params=params)
-                self.text_db.update_upload_status(task_id,"completed",results[0]['meta'])
+            self.text_db.update_upload_status(task_id,"completed",results[0]['meta'])
 
         except Exception as e:
-            self.text_db.update_upload_status(task_id,"failed",{'pdf_id':pdf_id,'error':str(e)})
+            self.text_db.update_upload_status(task_id,"failed",{'id':pdf_id,'error':str(e)})
 
     def check_status(self):
 
@@ -377,15 +371,24 @@ class DZCompliEazeChatBot(DzChatBot):
             pdf_id = hash_object.hexdigest()
             file.seek(0)  # Reset the file pointer to the beginning
             task_id = str(uuid.uuid4())
-
-            response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","taskID":task_id})
-            # response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","pdf_id":pdf_id})
-            self.text_db.create_upload_entry(task_id,"accepted",{'pdf_id':pdf_id})
+            existing_query = """SELECT * from docmeta where id=:pdfid"""
+            params = {'pdfid': pdf_id}
+            results = self.text_db.execute_query(query=existing_query, params=params)
             command = self.commands.get("action")
-            process_thread = Thread(target=self.process_document, args=(file_content, pdf_id, subject, date, command, task_id))
-            process_thread.start()
-            
-            return response, 202
+            if len(results) > 0 and results[0]['meta'].get('auditor_checklist', None) is not None:
+                subject = results[0]['meta']['subject']
+                auditors_checklist = results[0]['meta']['auditor_checklist']
+                pdf_path = f"{self.cfg['DOMAIN']}pdf/{pdf_id}"
+                res = command.response_jsonify((auditors_checklist, subject, pdf_path))
+                return res, 200
+            else:
+                response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","taskID":task_id})
+                # response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","pdf_id":pdf_id})
+                self.text_db.create_upload_entry(task_id,"accepted",{'id':pdf_id})
+                process_thread = Thread(target=self.process_document, args=(file_content, pdf_id, subject, date, command, task_id))
+                process_thread.start()
+                
+                return response, 202
         except Exception:
             return jsonify(
                         {
@@ -612,7 +615,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 "checklist",
                 "compliance",
                 "help",
-                "info",
+                # "info",
                 "new",
                 "references",
                 "question",
@@ -624,7 +627,7 @@ class DZCompliEazeChatBot(DzChatBot):
                     {
                         "content_type": "DzTextUiComponent",
                         "content": {
-                            "asstresponse": f"The {user_input[0]} command is invalid. Please enter a valid command from the provided list: [ /compliance,  /info,  /question, /changes, /references, /action ].",
+                            "asstresponse": f"The {user_input[0]} command is invalid. Please enter a valid command from the provided list: [ /compliance, /question, /changes, /references, /action, /circular ].", # /info, 
                         },
                     },
                 )
