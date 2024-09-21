@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect, Component } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import CircularProgress from '@mui/material/CircularProgress';
 import { faTrash } from '@fortawesome/free-solid-svg-icons';
 import MobileMenu from './MobileMenu';
 import ReactMarkdown from 'react-markdown';
@@ -30,7 +29,6 @@ import '@react-pdf-viewer/core/lib/styles/index.css';
 import '@react-pdf-viewer/default-layout/lib/styles/index.css';
 import { FaQuestionCircle, FaChartBar, FaExchangeAlt, FaListAlt, FaClipboardCheck, FaFileAlt, FaInfoCircle } from 'react-icons/fa';
 import DOMPurify from 'dompurify';
-import { faPaperclip } from '@fortawesome/free-solid-svg-icons';
 import PopupForm from './PopupForm'; 
 const ChatUI = () => {
 
@@ -233,84 +231,72 @@ else {
     }
   };
   
-  const apiResponseColumns = [
+  // const apiResponseColumns = [
 
-    {
-      field: "serialNumber",
-      headerName: "Sr. No.",
-      // width: 120,
-      renderCell: (params) => params.row.serialNumber,
-    },
+  //   {
+  //     field: "serialNumber",
+  //     headerName: "Sr. No.",
+  //     // width: 120,
+  //     renderCell: (params) => params.row.serialNumber,
+  //   },
 
-    {
-      field: "circularNumber",
-      headerName: "Circular Number",
-      flex: 2,
-      renderCell: (params) => (
-        <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-          {params.value}
-        </div>
-      ),
-    },
-    {
-      field: "date",
-      headerName: "Date",
-      width: 100,
-      type: "date",
-      valueGetter: (params) => {
-        const dateStr = params.value;
-        const [day, month, year] = dateStr.split("-");
-        return new Date(year, month - 1, day);
-      },
-    },
-    {
-      field: "subject",
-      headerName: "Subject",
-      flex: 1,
-      width: 90,
-      renderCell: (params) => (
-        <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-          {params.value}
-        </div>
-      ),
-    },
-    { field: "document_type", headerName: "Document Type", flex: 1 },
-    {
-      field: "regulator",
-      headerName: "Regulator",
-      flex: 1,
-      width: 90,
-      renderCell: (params) => (
-        <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-          {params.value}
-        </div>
-      ),
-    },
-    {
-      field: "upload_status",
-      headerName: "Upload Status",
-      flex: 1,
-      width: 90,
-      renderCell: (params) => (
-        <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-          {params.value}
-        </div>
-      ),
-    },
-  ];
-  const transformApiResponse = (apiResponse) => {
-    return apiResponse.map((item, index) => ({
-      id: item.id,
-      serialNumber: index + 1,
-      circularNumber: item.meta.table_circular_number || item.meta.circular_number || item.meta.subject || "NA",
-      date: item.meta.date,
-      subject: item.meta.subject,
-      document_type: item.meta.regulator_document_type,
-      regulator: item.regulator,
-      upload_status: item.status || "completed"
-    }));
-  };
-  const currentData = transformApiResponse(apiResponse);
+  //   {
+  //     field: "circularNumber",
+  //     headerName: "Circular Number",
+  //     flex: 2,
+  //     renderCell: (params) => (
+  //       <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+  //         {params.value}
+  //       </div>
+  //     ),
+  //   },
+  //   {
+  //     field: "date",
+  //     headerName: "Date",
+  //     width: 100,
+  //     type: "date",
+  //     valueGetter: (params) => {
+  //       const dateStr = params.value;
+  //       const [day, month, year] = dateStr.split("-");
+  //       return new Date(year, month - 1, day);
+  //     },
+  //   },
+  //   {
+  //     field: "subject",
+  //     headerName: "Subject",
+  //     flex: 1,
+  //     width: 90,
+  //     renderCell: (params) => (
+  //       <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+  //         {params.value}
+  //       </div>
+  //     ),
+  //   },
+  //   { field: "document_type", headerName: "Document Type", flex: 1 },
+  //   {
+  //     field: "regulator",
+  //     headerName: "Regulator",
+  //     flex: 1,
+  //     width: 90,
+  //     renderCell: (params) => (
+  //       <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+  //         {params.value}
+  //       </div>
+  //     ),
+  //   },
+  //   {
+  //     field: "upload_status",
+  //     headerName: "Upload Status",
+  //     flex: 1,
+  //     width: 90,
+  //     renderCell: (params) => (
+  //       <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+  //         {params.value}
+  //       </div>
+  //     ),
+  //   },
+  // ];
+ 
   // const generateDummyEmbeddings = (numPoints) => {
   //   const embeddings2D = Array.from({ length: numPoints }, () => [
   //     Math.random(),
@@ -751,7 +737,88 @@ else {
         setChatPlaceholder(placeholderText);
       }
     };
+    const apiResponseColumns = [
 
+      {
+        field: "serialNumber",
+        headerName: "Sr. No.",
+        renderCell: (params) => params.row.serialNumber,
+      },
+    
+      {
+        field: "circularNumber",
+        headerName: "Circular Number",
+        flex: 2,
+        renderCell: (params) => (
+          <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {params.value}
+          </div>
+        ),
+      },
+      {
+        field: "date",
+        headerName: "Date",
+        width: 100,
+        type: "date",
+        valueGetter: (params) => {
+          const dateStr = params.value;
+          const [day, month, year] = dateStr.split("-");
+          return new Date(year, month - 1, day);
+        },
+      },
+      {
+        field: "subject",
+        headerName: "Subject",
+        flex: 1,
+        width: 90,
+        renderCell: (params) => (
+          <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {params.value}
+          </div>
+        ),
+      },
+      { field: "document_type", headerName: "Document Type", flex: 1 },
+      {
+        field: "regulator",
+        headerName: "Regulator",
+        flex: 1,
+        width: 90,
+        renderCell: (params) => (
+          <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {params.value}
+          </div>
+        ),
+      },
+    
+      ...(regulator === "CUSTOM" ? [
+        console.log(regulator),
+        {
+          field: "upload_status",
+          headerName: "Upload Status",
+          flex: 1,
+          width: 90,
+          renderCell: (params) => (
+            <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {params.value}
+            </div>
+          ),
+        }
+      ] : []),  // If not "CUSTOM", the column won't be added
+    ];
+    
+    const transformApiResponse = (apiResponse) => {
+      return apiResponse.map((item, index) => ({
+        id: item.id,
+        serialNumber: index + 1,
+        circularNumber: item.meta.table_circular_number || item.meta.circular_number || item.meta.subject || "NA",
+        date: item.meta.date,
+        subject: item.meta.subject,
+        document_type: item.meta.regulator_document_type,
+        regulator: item.regulator,
+        upload_status: item.status || "-"
+      }));
+    };
+    const currentData = transformApiResponse(apiResponse);
   class DzUiComponent {
 
     constructor() {
@@ -1676,10 +1743,13 @@ else {
               console.log(response)
               console.log(response.status)
               if (response.status === 200) {
-                  const content_type = responseData['content_type'];
-                  const dzAuditorComponent = UIComponentFactory(content_type);
-                  dzAuditorComponent.transform(responseData); // Render the processed document result
-                  alert('Document processed successfully');
+                  const content = responseData['content'];
+                  const title = content['title'];
+                  // const content_type = responseData['content_type'];
+                  // const dzAuditorComponent = UIComponentFactory(content_type);
+                  // dzAuditorComponent.transform(responseData); // Render the processed document result
+                  alert(`Document ${title} processed successfully.`);
+                  await handleBrowseSubmit();
                   setIsProcessing(false)
                   isProcessing = false
               } else if (response.status === 202){
@@ -1690,6 +1760,7 @@ else {
                 const content_type = responseData['content_type'];
                 const dzAuditorComponent = UIComponentFactory(content_type);
                 dzAuditorComponent.transform(responseData);
+                alert('Document Processing Failed');
                 setIsProcessing(false)
                 isProcessing = false
               }
@@ -1714,13 +1785,23 @@ else {
             const taskID = responseData.taskID;
             // const pdfID = responseData.pdf_id;
             // Start polling to check for completion
+            await handleBrowseSubmit();
             pollStatus(taskID);
+        } else if (response.status === 200){
+            alert('Upload accepted, processing will complete soon.');
+            const responseData = await response.json();
+            const content_type = responseData['content_type'];
+            const content = responseData['content'];
+            const title = content['title'];
+            const dzAuditorComponent = UIComponentFactory(content_type);
+            dzAuditorComponent.transform(responseData); 
+            alert(`Document ${title} already exists in the database. Switch to prompt window to see the results.`);
         } else {
             const responseData = await response.json();
             const content_type = responseData['content_type'];
             const dzAuditorComponent = UIComponentFactory(content_type);
             dzAuditorComponent.transform(responseData); 
-            alert('Data submitted successfully');
+            alert('Error processing data');
             await handleBrowseSubmit();
         }
     } catch (error) {
@@ -3340,7 +3421,9 @@ else {
                       <div style={{ height: 485, width: "1086px" }}>
                         <DataGrid
                           rows={currentData}
-                          columns={apiResponseColumns.map((column) => {
+                          columns={apiResponseColumns
+                            .filter(column => column) // Ensure no undefined or null columns are present
+                            .map((column) =>  {
                             if (column.field === 'circularNumber') {
                               return {
                                 ...column,
