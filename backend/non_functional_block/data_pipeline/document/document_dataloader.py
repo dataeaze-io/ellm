@@ -37,7 +37,7 @@ class DocumentDataLoader(DzDataLoader):
                 ):
             if os.path.splitext(os.path.basename(file))[0] == metadata["id"]:
                 self.__update_textdb(file ,metadata, self.data_ingestion_config["REGULATOR"])
-                self.__update_vectordb(doc_id = metadata["id"])
+                self.__update_vectordb(doc_id = metadata["id"], regulator=self.data_ingestion_config["REGULATOR"])
 
 
     def __update_textdb(self, file ,metadata, regulator):
@@ -46,11 +46,11 @@ class DocumentDataLoader(DzDataLoader):
             return
         self.statedb_manager.insert_data(file ,metadata, regulator)
 
-    def __update_vectordb(self, doc_id):
+    def __update_vectordb(self, doc_id, regulator):
         if self.connector.is_doc_id_processed(str(doc_id), "embedding_checkpoint.txt"):
-            print(f"Document ID {str(doc_id)} has already been processed for prompt. Skipping.")
+            print(f"Document ID {str(doc_id)} has already been processed for vectordb. Skipping.")
         else:
-            regulator = self.data_ingestion_config["REGULATOR"].lower()
+            regulator = regulator.lower()
             query_template ="""
                                 SELECT d.id, d.text FROM doctext d
                                 JOIN docmeta m 

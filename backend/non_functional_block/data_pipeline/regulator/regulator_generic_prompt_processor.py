@@ -53,7 +53,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
 
     def process_text_prompt(self, file_path, metadata, prompt_name):
         try:
-            if str(metadata["regulator_document_type"]) == "master_circulars" or str(metadata["regulator_document_type"]) == "master_directions":
+            if str(metadata["regulator_document_type"]) in ["master_circulars", "master_directions", "upload_doc"]:
                 if prompt_name == "create_checklist_prompt":
                     print("in create_checklist_prompt", file_path,flush=True)
                     all_sections = self.master_parser.extract_section(file_path)
@@ -68,12 +68,10 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                     json_obj = self.extract_action_from_section(all_sections=all_sections["sections"], prompt=prompt_template, metadata=metadata)
                     output_file_path2 = self.connector.master_pdf_section_path +"/"+ f"checklist_{file_name}"
                     self.connector.save_json(all_sections=json_obj, file_location=output_file_path2)
-                    new_checklist = self.checklist_processor.main(section_json_path=all_sections["sections"], checklist_path= json_obj["auditor_checklist"], span_prompt= self.prompts["textdb"]["span_prompt"], action_steps_prompt=self.prompts["textdb"]["action_steps_prompt"])
-                    print("@@@@@@", new_checklist)
+                    new_checklist = self.checklist_processor.main(section_json_path=all_sections["sections"], checklist_path=json_obj, span_prompt= self.prompts["textdb"]["span_prompt"], action_steps_prompt=self.prompts["textdb"]["action_steps_prompt"])
                     output_file_path3 = self.connector.master_pdf_section_path +"/"+ f"updated_checklist_{file_name}"
                     self.connector.save_json(all_sections=new_checklist, file_location=output_file_path3)
-                    rephrase_checklist = self.checklist_rephrase_processor.process_checklist(checklist_json_path=new_checklist["auditor_checklist"], action_rephrase_prompt=self.prompts["textdb"]["action_rephrase_prompt"], step_rephrase_prompt=self.prompts["textdb"]["step_rephrase_prompt"])
-
+                    rephrase_checklist = self.checklist_rephrase_processor.process_checklist(checklist_json_path=new_checklist, action_rephrase_prompt=self.prompts["textdb"]["action_rephrase_prompt"], step_rephrase_prompt=self.prompts["textdb"]["step_rephrase_prompt"])
                     return (rephrase_checklist, all_sections)
                 elif prompt_name == "circular_number":
                     prompt_template = self.__get_text_prompt(prompt_name)
