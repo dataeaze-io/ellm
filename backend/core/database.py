@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from typing import Dict, NoReturn, Optional, List, Any
 
-from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text
+from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text, Integer
 import psycopg2
 from psycopg2 import sql
 from psycopg2.extensions import ISOLATION_LEVEL_AUTOCOMMIT
@@ -62,6 +62,13 @@ class CompliDataBase(DzTextDB):
     class DocData(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
         content: bytes  # Store PDF as binary data
+        __table_args__ = {"extend_existing": True}
+    
+    class DocUpload(SQLModel, table=True):
+        sr_no: int = Field(default=None, sa_column=Column(Integer, autoincrement=True, primary_key=True))
+        id: str = Field(default=None, unique=True, index=True)
+        meta: Dict = Field(default={}, sa_column=Column("meta", JSON))
+        status: str
         __table_args__ = {"extend_existing": True}
     
     
@@ -407,3 +414,39 @@ class CompliDataBase(DzTextDB):
         dic['documents_with_pages_no_chunks'] = documents_with_pages_no_chunks
 
         return dic
+
+    def create_upload_entry(self, task_id, status, meta):
+        with Session(self.engine) as session:
+            upload_entry = self.DocUpload(id=task_id, meta = meta, status = status)
+
+            session.add(upload_entry)
+
+            session.commit()
+
+
+    def check_upload_status(self, task_id):
+    
+        query = f"select * from docupload where id='{task_id}';"
+        result = self.execute_query(query)
+
+        return result
+
+    def update_upload_status(self, task_id, status, meta):
+        with Session(self.engine) as session:
+            statement = text(f"SELECT * FROM docupload d WHERE d.id = '{task_id}'")
+            delete_statement = text(f"DELETE FROM docupload d WHERE d.id = '{task_id}'")
+
+            results = session.exec(statement)
+            try:
+                doc = results.one()
+            except Exception:
+                return
+            sr_no = str(doc[0])
+
+            modified_doc = self.DocUpload(sr_no=sr_no, id=task_id, meta = meta, status = status)
+
+            session.exec(delete_statement)
+
+            session.add(modified_doc)
+
+            session.commit()
