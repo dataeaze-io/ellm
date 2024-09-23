@@ -790,7 +790,7 @@ else {
         ),
       },
     
-      ...(regulator === "CUSTOM" ? [
+      ...(regulator.includes("CUSTOM") ? [
         console.log(regulator),
         {
           field: "upload_status",
