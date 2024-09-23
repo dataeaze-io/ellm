@@ -106,12 +106,19 @@ class DZDocumentBrowse:
                 else:
                     return ["No documents found matching the search criteria."]
 
-
+            status_dict = self.handler.get_upload_status()
             if provided_params == 1:
+                for entry in search_results[0]:
+                    if entry['id'] in status_dict:
+                        entry['status'] = status_dict[entry['id']]
                 return search_results[0]
 
             if provided_params > 1:
-                return self.get_intersection(search_results)
+                intersection = self.get_intersection(search_results)
+                for entry in intersection:
+                    if entry['id'] in status_dict:
+                        entry['status'] = status_dict[entry['id']]
+                return intersection
         except Exception as e:
             return [f"An error occurred while searching for documents: {e}"]
 

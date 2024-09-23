@@ -62,7 +62,7 @@ class ChecklistProcessor:
 
             try:
                 span_response = self.llm.generate_response(final_span_prompt)
-                print("RESPONSE:", span_response)
+                # print("RESPONSE:", span_response)
                 span_results_chunk = json.loads(self.extract_json(span_response))
             except RetryError as retry_exc:
                  # Check if the RetryError was caused by a ValueError related to the content filter
@@ -99,7 +99,7 @@ class ChecklistProcessor:
 
             try:
                 steps_response = self.llm.generate_response(system_final_steps_prompt)
-                print("RESPONSE:", steps_response)
+                # print("RESPONSE:", steps_response)
                 steps_results_chunk = json.loads(self.extract_json(steps_response))
             except RetryError as retry_exc:
                  # Check if the RetryError was caused by a ValueError related to the content filter
@@ -162,9 +162,7 @@ class ChecklistProcessor:
                         entry['action_item'] = []
                         entry['steps'] = []
         
-        combined_dict = {
-            'auditor_checklist': results_copy
-        }
+        combined_dict = results_copy
 
         if self.text_db is not None and document_id is not None:
             self.text_db.update_metadata(id = document_id, updates = combined_dict, regulator = regulator)
@@ -191,8 +189,8 @@ class ChecklistProcessor:
             with open(section_json_path, 'r') as file:
                 section = json.load(file)
 
-        if isinstance(checklist_path, list):
-            checklist = checklist_path
+        if isinstance(checklist_path, dict):
+            checklist = checklist_path["auditor_checklist"]
         else:
             with open(checklist_path, 'r') as file:
                 checklist = json.load(file)
@@ -239,6 +237,6 @@ class ChecklistProcessor:
             save_results(steps_results, f'step_results/{document_id}_results_steps.json')
 
         final_checklist = self.combine_results(span_results, steps_results, mapping_list, metadata, regulator)
-
-        return final_checklist
+        checklist_path["auditor_checklist"] = final_checklist
+        return checklist_path
     

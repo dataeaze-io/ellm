@@ -29,7 +29,7 @@ import '@react-pdf-viewer/core/lib/styles/index.css';
 import '@react-pdf-viewer/default-layout/lib/styles/index.css';
 import { FaQuestionCircle, FaChartBar, FaExchangeAlt, FaListAlt, FaClipboardCheck, FaFileAlt, FaInfoCircle } from 'react-icons/fa';
 import DOMPurify from 'dompurify';
-
+import PopupForm from './PopupForm'; 
 const ChatUI = () => {
 
   const urlParams = new URLSearchParams(window.location.href);
@@ -95,6 +95,9 @@ const ChatUI = () => {
   const [availableTopics, setAvailableTopics] = useState([]);
   const [selectedTopics, setSelectedTopics] = useState([]);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [isPopupOpen, setIsPopupOpen] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+
   const openPdfInModal = (pdfUrl) => {
     setSelectedPdfUrl(pdfUrl);
     setpdfModalOpen(true);
@@ -228,92 +231,112 @@ else {
     }
   };
   
-  const apiResponseColumns = [
+  // const apiResponseColumns = [
 
-    {
-      field: "serialNumber",
-      headerName: "Sr. No.",
-      // width: 120,
-      renderCell: (params) => params.row.serialNumber,
-    },
+  //   {
+  //     field: "serialNumber",
+  //     headerName: "Sr. No.",
+  //     // width: 120,
+  //     renderCell: (params) => params.row.serialNumber,
+  //   },
 
-    {
-      field: "circularNumber",
-      headerName: "Circular Number",
-      flex: 2,
-      renderCell: (params) => (
-        <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-          {params.value}
-        </div>
-      ),
-    },
-    {
-      field: "date",
-      headerName: "Date",
-      width: 100,
-      type: "date",
-      valueGetter: (params) => {
-        const dateStr = params.value;
-        const [day, month, year] = dateStr.split("-");
-        return new Date(year, month - 1, day);
-      },
-    },
-    {
-      field: "subject",
-      headerName: "Subject",
-      flex: 1,
-      width: 90,
-      renderCell: (params) => (
-        <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-          {params.value}
-        </div>
-      ),
-    },
-    { field: "document_type", headerName: "Document Type", flex: 1 },
-    {
-      field: "regulator",
-      headerName: "Regulator",
-      flex: 1,
-      width: 90,
-      renderCell: (params) => (
-        <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-          {params.value}
-        </div>
-      ),
-    },
-  ];
-  const transformApiResponse = (apiResponse) => {
-    return apiResponse.map((item, index) => ({
-      id: item.id,
-      serialNumber: index + 1,
-      circularNumber: item.meta.table_circular_number || item.meta.circular_number || item.meta.subject || "NA",
-      date: item.meta.date,
-      subject: item.meta.subject,
-      document_type: item.meta.regulator_document_type,
-      regulator: item.regulator
-    }));
+  //   {
+  //     field: "circularNumber",
+  //     headerName: "Circular Number",
+  //     flex: 2,
+  //     renderCell: (params) => (
+  //       <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+  //         {params.value}
+  //       </div>
+  //     ),
+  //   },
+  //   {
+  //     field: "date",
+  //     headerName: "Date",
+  //     width: 100,
+  //     type: "date",
+  //     valueGetter: (params) => {
+  //       const dateStr = params.value;
+  //       const [day, month, year] = dateStr.split("-");
+  //       return new Date(year, month - 1, day);
+  //     },
+  //   },
+  //   {
+  //     field: "subject",
+  //     headerName: "Subject",
+  //     flex: 1,
+  //     width: 90,
+  //     renderCell: (params) => (
+  //       <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+  //         {params.value}
+  //       </div>
+  //     ),
+  //   },
+  //   { field: "document_type", headerName: "Document Type", flex: 1 },
+  //   {
+  //     field: "regulator",
+  //     headerName: "Regulator",
+  //     flex: 1,
+  //     width: 90,
+  //     renderCell: (params) => (
+  //       <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+  //         {params.value}
+  //       </div>
+  //     ),
+  //   },
+  //   {
+  //     field: "upload_status",
+  //     headerName: "Upload Status",
+  //     flex: 1,
+  //     width: 90,
+  //     renderCell: (params) => (
+  //       <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+  //         {params.value}
+  //       </div>
+  //     ),
+  //   },
+  // ];
+ 
+  // const generateDummyEmbeddings = (numPoints) => {
+  //   const embeddings2D = Array.from({ length: numPoints }, () => [
+  //     Math.random(),
+  //     Math.random(),
+  //   ]);
+  //   const embeddings3D = Array.from({ length: numPoints }, () => [
+  //     Math.random(),
+  //     Math.random(),
+  //     Math.random(),
+  //   ]);
+  //   return { embeddings2D, embeddings3D };
+  // };
+  const generateSecureRandom = () => {
+    // Use Web Crypto API's getRandomValues method to generate secure random numbers
+    const array = new Uint32Array(1);
+    window.crypto.getRandomValues(array);
+    return array[0] / (0xFFFFFFFF + 1); // Normalize the result to get a number between 0 and 1
   };
-  const currentData = transformApiResponse(apiResponse);
+  
   const generateDummyEmbeddings = (numPoints) => {
     const embeddings2D = Array.from({ length: numPoints }, () => [
-      Math.random(),
-      Math.random(),
+      generateSecureRandom(),
+      generateSecureRandom(),
     ]);
+  
     const embeddings3D = Array.from({ length: numPoints }, () => [
-      Math.random(),
-      Math.random(),
-      Math.random(),
+      generateSecureRandom(),
+      generateSecureRandom(),
+      generateSecureRandom(),
     ]);
+  
     return { embeddings2D, embeddings3D };
   };
-
+  
   const graphData = generateDummyEmbeddings(apiResponse.length);
 
   const toggleDimension = () => {
     setDimension(dimension === "2D" ? "3D" : "2D");
   };
-
-
+ 
   const graphLayout2D = {
     title: "Document Similarity Graph",
     autosize: true,
@@ -481,7 +504,7 @@ else {
   }, []);
 
 
-  const regulators = ['RBI', 'SEBI'];
+  const regulators = ['RBI', 'SEBI', 'CUSTOM'];
 
   const handleRegulatorChange = (event) => {
     const { value } = event.target;
@@ -618,7 +641,7 @@ else {
     'How should the request for closure of credit card be treated by the bank ?',
     'List all the circulars from last year.',
     '/help',
-    '/info',
+    // '/info',
   ];
   
   const rbiSuggestions = [
@@ -653,7 +676,7 @@ else {
     'How should the request for closure of credit card be treated by the bank ?',
     'List all the circulars from last year.',
     '/help',
-    '/info',
+    // '/info',
     'List all the circulars from last year.'
   ];
   
@@ -681,7 +704,7 @@ else {
     'What is the purpose of the "Aggregate Escrow Demat Account"?',
     'List all the circulars from last year.',
     '/help',
-    '/info',
+    // '/info',
   ];
   const [regulator, setRegulator] = useState('');
   const [filteredSuggestions, setFilteredSuggestions] = useState(allSuggestions);
@@ -714,7 +737,88 @@ else {
         setChatPlaceholder(placeholderText);
       }
     };
+    const apiResponseColumns = [
 
+      {
+        field: "serialNumber",
+        headerName: "Sr. No.",
+        renderCell: (params) => params.row.serialNumber,
+      },
+    
+      {
+        field: "circularNumber",
+        headerName: "Circular Number",
+        flex: 2,
+        renderCell: (params) => (
+          <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {params.value}
+          </div>
+        ),
+      },
+      {
+        field: "date",
+        headerName: "Date",
+        width: 100,
+        type: "date",
+        valueGetter: (params) => {
+          const dateStr = params.value;
+          const [day, month, year] = dateStr.split("-");
+          return new Date(year, month - 1, day);
+        },
+      },
+      {
+        field: "subject",
+        headerName: "Subject",
+        flex: 1,
+        width: 90,
+        renderCell: (params) => (
+          <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {params.value}
+          </div>
+        ),
+      },
+      { field: "document_type", headerName: "Document Type", flex: 1 },
+      {
+        field: "regulator",
+        headerName: "Regulator",
+        flex: 1,
+        width: 90,
+        renderCell: (params) => (
+          <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {params.value}
+          </div>
+        ),
+      },
+    
+      ...(regulator.includes("CUSTOM") ? [
+        console.log(regulator),
+        {
+          field: "upload_status",
+          headerName: "Upload Status",
+          flex: 1,
+          width: 90,
+          renderCell: (params) => (
+            <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {params.value}
+            </div>
+          ),
+        }
+      ] : []),  // If not "CUSTOM", the column won't be added
+    ];
+    
+    const transformApiResponse = (apiResponse) => {
+      return apiResponse.map((item, index) => ({
+        id: item.id,
+        serialNumber: index + 1,
+        circularNumber: item.meta.table_circular_number || item.meta.circular_number || item.meta.subject || "NA",
+        date: item.meta.date,
+        subject: item.meta.subject,
+        document_type: item.meta.regulator_document_type,
+        regulator: item.regulator,
+        upload_status: item.status || "-"
+      }));
+    };
+    const currentData = transformApiResponse(apiResponse);
   class DzUiComponent {
 
     constructor() {
@@ -1368,7 +1472,6 @@ else {
     };
     handleDownload = async (jsonResponse, title) => {
       try {
-
         const sanitizeFilename = (filename) => {
           return filename.replace(/[<>:"/\\|?*]+/g, '_').trim();
         };    
@@ -1408,7 +1511,8 @@ else {
         const pdf_path = content['pdf_path'];
         const json_response = content['json_output'];
         const content_type = res['content_type']; 
-        
+        const sanitizedPdfPath = DOMPurify.sanitize(pdf_path);
+        const sanitizedasstResponse = DOMPurify.sanitize(asstResponse);
         let botResponse = {};
         if (asstResponse.includes('<script')) {
           const scriptUrlRegex = /<script.*?src=["'](.*?)["']/;
@@ -1424,8 +1528,8 @@ else {
                 <div className="question-container" style={{ position: 'relative'}}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <a
-                      href={pdf_path}
-                      onClick={(e) => openPdfInMinimizedWindow(e, pdf_path)}
+                      href={sanitizedPdfPath}
+                      onClick={(e) => openPdfInMinimizedWindow(e, sanitizedPdfPath)}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
@@ -1466,8 +1570,8 @@ else {
                 <div className="question-container" style={{ position: 'relative'}}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <a
-                      href={pdf_path}
-                      onClick={(e) => openPdfInMinimizedWindow(e, pdf_path)}
+                      href={sanitizedPdfPath}
+                      onClick={(e) => openPdfInMinimizedWindow(e, sanitizedPdfPath)}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
@@ -1494,7 +1598,7 @@ else {
                     )}
                   </div>
                   <span>
-                    <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
+                    <div dangerouslySetInnerHTML={{ __html: sanitizedasstResponse }} />
                     {/* <ReactMarkdown>{asstResponse}</ReactMarkdown> */}
                   </span>
                 </div>
@@ -1507,8 +1611,8 @@ else {
               <div className="question-container" style={{ position: 'relative'}}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <a
-                    href={pdf_path}
-                    onClick={(e) => openPdfInMinimizedWindow(e, pdf_path)}
+                    href={sanitizedPdfPath}
+                    onClick={(e) => openPdfInMinimizedWindow(e, sanitizedPdfPath)}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
@@ -1535,15 +1639,15 @@ else {
                   )}
                 </div>
                 <span>
-                  <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
+                  <div dangerouslySetInnerHTML={{ __html: sanitizedasstResponse }} />
                   {/* <ReactMarkdown>{asstResponse}</ReactMarkdown> */}
                 </span>
-                <img
+                {/* <img
                   src={process.env.PUBLIC_URL + '/chatbot.png'}
                   alt="Comment"
                   className='comment-btn'
                   onClick={this.toggleFormVisibility}
-                />
+                /> */}
                 <form onSubmit={(event) => this.handleSubmit(event)} className="form-container" style={{ display: 'none' }}>
                   <div className="form-action">
                     <label htmlFor="actionStatus">Action Status:</label>
@@ -1571,6 +1675,169 @@ else {
       }
     }
   }
+
+  const [selectedFiles, setSelectedFiles] = useState([]);
+  const handleIconClick = () => {
+    setIsPopupOpen(true);
+  };
+
+  const handleClosePopup = () => {
+    setIsPopupOpen(false);
+  };
+  
+  // const handleFormSubmit = async (formData) => {
+  //   setLoading(true);
+  //   try {
+  //     const response = await fetch('/upload_doc', { 
+  //       method: 'POST',
+  //       body: formData,
+  //     });
+
+  //     if (response.ok) {
+  //       setLoading(false);
+  //       alert('Data submitted successfully');
+  //     } else {
+  //       setLoading(false);
+  //       alert('Error submitting data');
+  //     }
+  //   } catch (error) {
+  //     setLoading(false);
+  //     console.error('Error:', error);
+  //     alert('Error submitting data');
+  //   }
+  // };
+  // const handleFormSubmit = async (formData) => {
+  //   setLoading(true);
+  //   try {
+  //     const response = await fetch('/upload_doc', {
+  //       method: 'POST',
+  //       body: formData,
+  //     });
+  
+  //     if (response.ok) {
+  //       const responseData = await response.json();
+  //       const content_type = responseData['content_type']
+  //       const dzAuditorComponent = UIComponentFactory(content_type);
+  //       // Assuming responseData contains the content needed by the DzAuditorUiComponent
+  //       dzAuditorComponent.transform(responseData); // Call transform method to render the response
+  //       alert('Data submitted successfully');
+  //     } else {
+  //       alert('Error submitting data');
+  //     }
+  //   } catch (error) {
+  //     console.error('Error:', error);
+  //     alert('Error submitting data');
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
+  const pollStatus = async (taskID) => {
+      try {
+          setIsProcessing(true)
+          let isProcessing = true;
+          while (isProcessing) {
+              // const response = await fetch(`/check_status?task_id=${taskID}`);
+              const response = await fetch(`/check_status?task_id=${taskID}`);
+              const responseData = await response.json();
+              console.log(responseData)
+              console.log(response)
+              console.log(response.status)
+              if (response.status === 200) {
+                  const content = responseData['content'];
+                  const title = content['title'];
+                  // const content_type = responseData['content_type'];
+                  // const dzAuditorComponent = UIComponentFactory(content_type);
+                  // dzAuditorComponent.transform(responseData); // Render the processed document result
+                  alert(`Document ${title} processed successfully.`);
+                  await handleBrowseSubmit();
+                  setIsProcessing(false)
+                  isProcessing = false
+              } else if (response.status === 202){
+                  console.log('Still processing...');
+                  await new Promise(resolve => setTimeout(resolve, 5000));  // Poll every 5 seconds
+              } else {
+                console.log('Failed!');
+                const content_type = responseData['content_type'];
+                const dzAuditorComponent = UIComponentFactory(content_type);
+                dzAuditorComponent.transform(responseData);
+                alert('Document Processing Failed');
+                setIsProcessing(false)
+                isProcessing = false
+              }
+          }
+      } catch (error) {
+          console.error('Error checking status:', error);
+          setIsProcessing(false)
+          isProcessing = false
+      }
+  };
+  const handleFormSubmit = async (formData) => {
+    setBrowseLoading(true);
+    try {
+        const response = await fetch('/upload_doc', {
+            method: 'POST',
+            body: formData,
+        });
+
+        if (response.status === 202) {
+            alert('Upload accepted, processing will complete soon.');
+            const responseData = await response.json();
+            const taskID = responseData.taskID;
+            // const pdfID = responseData.pdf_id;
+            // Start polling to check for completion
+            await handleBrowseSubmit();
+            pollStatus(taskID);
+        } else if (response.status === 200){
+            alert('Upload accepted, processing will complete soon.');
+            const responseData = await response.json();
+            const content_type = responseData['content_type'];
+            const content = responseData['content'];
+            const title = content['title'];
+            const dzAuditorComponent = UIComponentFactory(content_type);
+            dzAuditorComponent.transform(responseData); 
+            alert(`Document ${title} already exists in the database. Switch to prompt window to see the results.`);
+        } else {
+            const responseData = await response.json();
+            const content_type = responseData['content_type'];
+            const dzAuditorComponent = UIComponentFactory(content_type);
+            dzAuditorComponent.transform(responseData); 
+            alert('Error processing data');
+            await handleBrowseSubmit();
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Error submitting data');
+    } finally {
+      setBrowseLoading(false);
+    }
+};
+  const handleFileChange = async (e) => {
+    const files = e.target.files;
+    setSelectedFiles([...files]);
+    console.log(files); 
+
+    // Prepare the form data to send to the API
+    const formData = new FormData();
+    for (let i = 0; i < files.length; i++) {
+      formData.append('files', files[i]);
+    }
+
+    try {
+      const response = await fetch('https://your-api-endpoint.com/upload', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to upload files');
+      }
+
+      const result = await response.json();
+      console.log('File upload successful:', result);
+    } catch (error) {
+      console.error('Error uploading files:', error);
+    }
+  };
 
   const [circularNumberr, setCirNumber] = useState("");
   const [qaContext, setQAContext] = useState("");
@@ -1755,101 +2022,6 @@ else {
       return 'group1';
     } else {
       return 'group0'
-    }
-  };
-
-  const handleTextToSpeech = async (text) => {
-    if (!isPlaying) {
-      setIsPlaying(true);
-
-      try {
-        const response = await fetch('https://api.openai.com/v1/audio/speech', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer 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',
-            "OpenAI-Organization": "org-EF2WIoQvY7Pt3k0ejIZzUQCS"
-          },
-          body: JSON.stringify({
-            input: text,
-            model: 'tts-1',
-            voice: 'alloy',
-          }),
-        });
-
-        if (!response.ok) {
-          throw new Error(`HTTP error! Status: ${response.status}`);
-        }
-
-        const contentType = response.headers.get('content-type');
-        if (contentType && contentType.startsWith('audio')) {
-          const audioBlob = await response.blob();
-          const audioUrl = URL.createObjectURL(audioBlob);
-          const audio = new Audio(audioUrl);
-          audio.play();
-          audio.onended = () => setIsPlaying(false);
-        } else {
-          const data = await response.json();
-          setIsPlaying(false);
-        }
-      } catch (error) {
-        console.error('Error occurred while converting text to speech:', error);
-        setIsPlaying(false);
-      }
-    }
-  };
-
-  const handleRecordAndTranscribe = async () => {
-    if (!isRecording) {
-      setIsRecording(true);
-
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const mediaRecorder = new MediaRecorder(stream);
-        const chunks = [];
-
-        mediaRecorder.addEventListener("dataavailable", event => {
-          chunks.push(event.data);
-        });
-
-        mediaRecorder.addEventListener("stop", async () => {
-          const blob = new Blob(chunks, { type: 'audio/wav' });
-
-
-          const formData = new FormData();
-          formData.append('file', blob);
-          formData.append('model', 'whisper-1');
-
-          try {
-            const response = await fetch('https://api.openai.com/v1/audio/transcriptions', {
-              method: 'POST',
-              body: formData,
-              headers: {
-                'Authorization': 'Bearer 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',
-              },
-            });
-
-            const data = await response.json();
-
-            if (data && data.text) {
-              setInputText(data.text)
-              setChatPlaceholder(placeholderText);
-            } else {
-            }
-          } catch (error) {
-            console.error('Error transcribing speech:', error);
-          }
-        });
-
-        mediaRecorder.start();
-        setTimeout(() => {
-          mediaRecorder.stop();
-          setIsRecording(false);
-        }, 5000);
-      } catch (error) {
-        console.error('Error starting recording:', error);
-        setIsRecording(false);
-      }
     }
   };
 
@@ -2388,7 +2560,6 @@ else {
     }
 
     try {
-
       const deleteChatResponse = await fetch('/delete_chat', {
         method: 'POST',
         headers: {
@@ -2955,45 +3126,43 @@ else {
                     {chatPlaceholder}
                   </div>
                   <div className="chat-messages" ref={chatContainerRef}>
-                    <div className="chat-history-response">
-                      {responseData && responseData.messages && responseData.messages.length > 0 ? (
-                        responseData.messages.map((messageGroup, groupIndex) => (
-                          <div key={groupIndex}>
-                            {messageGroup.chat.map((message, index) => (
-                              <div key={index} className={`message ${message.isUser ? 'user-message' : 'bot-message'}`}>
-                                <div className={`message-content ${message.isUser ? 'user-content' : 'bot-content'}`}>
-                                  {message.isUser ? (
-                                    <div className="user-icon">
-                                      <img src="/account_circle.png" alt="User" />
-                                    </div>
-                                  ) : (
-                                    <div className="bot-icon">
-                                      <img src="bot-removebg-preview.png" alt="Bot" />
-                                    </div>
-                                  )}
-                                  <div className={`message-text ${message.isUser ? 'user-text' : 'bot-text'}`}>
-                                    {message.isUser ?
-                                      message.text
-                                      :
-                                      message.text.type === 'span' ? (
-                                        <div
-                                          dangerouslySetInnerHTML={{ __html: message.text.props.children[1].props.children }}
-                                        />
-                                      ) : (
-                                        message.text
-                                      )
-                                    }
-                                  </div>
-                                </div>
-                                {message.isUser ? null : <hr className={`message-divider ${message.isUser ? 'user-divider' : 'bot-divider'}`} />}
-                              </div>
-                            ))}
-                          </div>
-                        ))
-                      ) : (
-                        <div></div>
-                      )}
-                    </div>
+                  <div className="chat-history-response">
+  {responseData && responseData.messages && responseData.messages.length > 0 ? (
+    responseData.messages.map((messageGroup, groupIndex) => (
+      <div key={groupIndex}>
+        {messageGroup.chat.map((message, index) => (
+          <div key={index} className={`message ${message.isUser ? 'user-message' : 'bot-message'}`}>
+            <div className={`message-content ${message.isUser ? 'user-content' : 'bot-content'}`}>
+              {message.isUser ? (
+                <div className="user-icon">
+                  <img src="/account_circle.png" alt="User" />
+                </div>
+              ) : (
+                <div className="bot-icon">
+                  <img src="bot-removebg-preview.png" alt="Bot" />
+                </div>
+              )}
+              <div className={`message-text ${message.isUser ? 'user-text' : 'bot-text'}`}>
+                {typeof message.text === 'string' ? (
+                  message.text
+                ) : message.text?.type === 'span' ? (
+                  <div dangerouslySetInnerHTML={{ __html: message.text.props.children[1].props.children }} />
+                ) : (
+                  // Safely extract and render text if it is a nested object
+                  JSON.stringify(message.text)
+                )}
+              </div>
+            </div>
+            {!message.isUser && <hr className={`message-divider ${message.isUser ? 'user-divider' : 'bot-divider'}`} />}
+          </div>
+        ))}
+      </div>
+    ))
+  ) : (
+    <div></div>
+  )}
+</div>
+
 
                     {messages.map((message, index) => (
                       <div
@@ -3033,7 +3202,7 @@ else {
                     </div>
                   )}
                   <div className="input-box-container">
-                    <div className='input-content'>
+                    <div className='input-content'>   
                       <input
                         ref={inputRef}
                         type="text"
@@ -3213,9 +3382,26 @@ else {
                       <button onClick={handleClearSearch} className="clear-search-button">
                         Clear Search
                       </button>
+                      {regulator === "CUSTOM" && (
+                        <button onClick={handleIconClick} className="upload-button">
+                          Upload
+                        </button>
+                      )}
                       <button onClick={handleBrowseSubmit} className="submitt-button">
                         Submit
                       </button>
+                      <input
+                        type="file"
+                        id="file-input"
+                        style={{ display: 'none' }}
+                        multiple
+                      />
+
+                      <PopupForm
+                        isOpen={isPopupOpen}
+                        onClose={handleClosePopup}
+                        onSubmit={handleFormSubmit}
+                      />
                     </div>
                   </div>
 
@@ -3235,7 +3421,9 @@ else {
                       <div style={{ height: 485, width: "1086px" }}>
                         <DataGrid
                           rows={currentData}
-                          columns={apiResponseColumns.map((column) => {
+                          columns={apiResponseColumns
+                            .filter(column => column) // Ensure no undefined or null columns are present
+                            .map((column) =>  {
                             if (column.field === 'circularNumber') {
                               return {
                                 ...column,

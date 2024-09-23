@@ -52,7 +52,9 @@ search_by_context_query = """
     WHERE meta->>'id' IN ({ids}) 
     AND regulator IN ({regulator});
     """
-
+upload_status_query = """
+    SELECT * FROM docupload ORDER BY sr_no DESC limit 10;
+    """
 
 class LLMDocumentBrowseHandler:
     """Class for handling Browse Documents."""
@@ -261,4 +263,21 @@ class LLMDocumentBrowseHandler:
         """
         query = all_documents.format(regulator=regulator)
         result = self.text_db.execute_query(query)
-        return [dict(row) for row in result]
+        status_dict = self.get_upload_status()
+        print(status_dict, flush=True)
+        # return [dict(row) for row in result]
+        
+        return_dict = [dict(row) for row in result]
+        for entry in return_dict:
+            if entry['id'] in status_dict:
+                entry['status'] = status_dict[entry['id']]
+        return return_dict
+    
+    def get_upload_status(self: "LLMDocumentBrowseHandler") -> dict:
+        result = self.text_db.execute_query(upload_status_query)
+        status_dict = {}
+        for entry in result:
+            pdf_id = entry['meta'].get('id')
+            status = entry['status']
+            status_dict[pdf_id] = status
+        return status_dict

@@ -72,7 +72,6 @@ class DocumentStatedbManager():
             print(f"An error occurred during data insertion: {e}")
             raise
 
-
     # def update_docmeta(self,doc_id, meta, regulator):
     #     self.text_db.update_metadata(id=doc_id, updates=meta, regulator=regulator)
     def update_docmeta(self, doc_id, meta, regulator):

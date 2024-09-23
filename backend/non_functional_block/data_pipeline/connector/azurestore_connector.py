@@ -15,7 +15,7 @@ from datasets import load_from_disk
 
 # from backend.non_functional_block.data_pipeline.core.abstract_connector import AbstractConnector
 
-class AzureConnector():
+class AzurestoreConnector():
     def __init__(self, config):
         self.config = config
         
@@ -38,6 +38,7 @@ class AzureConnector():
 
         self.master_pdf_section_name = self.config[self.config["DESTINATION_TYPE"]]["MASTER_PDF_SECTION_NAME"]
         self.master_pdf_section_path = self.container_name + "/" +  self.master_pdf_section_name
+
         self.create_folder_if_not_exists(self.landing_folder_path)
         self.create_folder_if_not_exists(self.processed_pdf_folder_path) 
         self.create_folder_if_not_exists(self.master_pdf_section_path)
@@ -193,7 +194,7 @@ class AzureConnector():
         container_name, blob_path = pdf_save_location.split('/', 1)  # Split only on the first '/'
         
         # Save the PDF in the specified folder within the container
-        self.upload_pdf_from_bytes(response.content, blob_path, container_name)
+        self.upload_pdf_from_bytes(response, blob_path, container_name)
 
     def save_json(self, all_sections, file_location):
         # Extract container name and blob path from the given save location
