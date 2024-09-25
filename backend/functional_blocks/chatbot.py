@@ -476,16 +476,6 @@ class DZCompliEazeChatBot(DzChatBot):
                 # rag_isg=self.rag_isg,
                 embedding_model=self.embedding_model,
             )
-        elif user_input[0] == "@":
-            text = self.get_topic_response(user_input=user_input)
-            response = jsonify(
-                {
-                    "content_type": "DzTextUiComponent",
-                    "content": {
-                        "asstresponse": f"{text}",
-                    },
-                },
-            )
 
         elif self.session["mode"] == "circularqa":
             command = command_handler(self.session["mode"].capitalize())
