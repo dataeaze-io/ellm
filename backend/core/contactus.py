@@ -63,10 +63,10 @@ class ContactUs(ExposeAPIMixin):
             server.login(cfg["EMAIL_USER"], cfg["EMAIL_PASSWORD"])
             server.sendmail(cfg["EMAIL_USER"], cfg["EMAIL_SEND"], text)
         except smtplib.SMTPException as e:
-            print("Failed to send email due to SMTP error:", e, flush=True)
+            print("Failed to send email due to SMTP error:", flush=True)
             raise e
         except Exception as e:
-            print("An error occurred:", e, flush=True)
+            print("An error occurred:", flush=True)
             raise e
         finally:
             server.quit()
@@ -88,5 +88,5 @@ class ContactUs(ExposeAPIMixin):
             return jsonify({'message': 'Form submitted successfully! Thanks! We will get back ASAP !!'},
                             status=200)
         except Exception as e:
-            print("An error occurred:", e, flush=True)
+            print("An error occurred:",  flush=True)
             return jsonify({'message': 'Error sending email.'}, status=500)

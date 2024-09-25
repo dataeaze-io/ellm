@@ -75,7 +75,7 @@ class AzureConnector():
             full_text += text
 
         except Exception as e:
-            print("An error occurred:", e)
+            print("An error occurred:")
             full_text = ""
         finally:
             doc.close()
@@ -96,7 +96,7 @@ class AzureConnector():
                     full_text += text
 
         except Exception as e:
-            print("An error occurred:", e)
+            print("An error occurred:")
             full_text = ""
         finally:
             doc.close()
@@ -133,7 +133,7 @@ class AzureConnector():
         except ResourceExistsError:
             print(f"Container '{container_name}' already exists.")
         except Exception as e:
-            print(f"Failed to create container '{container_name}': {e}")
+            print(f"Failed to create container '{container_name}'")
             return
         
         # Create a dummy blob to simulate the folder if the path is for a folder
@@ -160,7 +160,7 @@ class AzureConnector():
         except ResourceExistsError:
             print(f"Folder '{folder_path}' already exists in container '{container_name}'.")
         except Exception as e:
-            print(f"Failed to create folder '{folder_path}' in container '{container_name}': {e}")
+            print(f"Failed to create folder '{folder_path}' in container '{container_name}'")
 
     def _create_empty_file(self, container_name, file_path):
         # Create an empty blob to simulate an empty file
@@ -171,7 +171,7 @@ class AzureConnector():
         except ResourceExistsError:
             print(f"File '{file_path}' already exists in container '{container_name}'.")
         except Exception as e:
-            print(f"Failed to create file '{file_path}' in container '{container_name}': {e}")
+            print(f"Failed to create file '{file_path}' in container '{container_name}'")
 
     def _is_file(self, path):
         # Determine if the path is a file or folder
@@ -209,7 +209,7 @@ class AzureConnector():
 
             print(f"Uploaded JSON to blob '{blob_path}' in container '{container_name}'.")
         except Exception as e:
-            print(f"Failed to upload JSON to blob '{blob_path}' in container '{container_name}': {e}")
+            print(f"Failed to upload JSON to blob '{blob_path}' in container '{container_name}'")
 
 
     def upload_pdf_from_bytes(self, pdf_bytes: bytes, blob_name: str, container_name: str):
@@ -220,7 +220,7 @@ class AzureConnector():
             blob_client.upload_blob(pdf_bytes, overwrite=True)
             print(f"Uploaded PDF to blob '{blob_name}' in container '{container_name}'.")
         except Exception as e:
-            print(f"Failed to upload PDF to blob '{blob_name}' in container '{container_name}': {e}")
+            print(f"Failed to upload PDF to blob '{blob_name}' in container '{container_name}'")
 
 
     # def save_pdf(self, response, pdf_save_location):
@@ -320,7 +320,7 @@ class AzureConnector():
             print(f"Blob moved from {source_blob_name} to {destination_blob_name}")
             
         except Exception as e:
-            print(f"An error occurred during the move operation: {e}")
+            print(f"An error occurred during the move operation")
 
     def list_files(self, folder_path):
             blob_list = self.container_client.list_blobs(name_starts_with=folder_path)
@@ -422,7 +422,7 @@ class AzureConnector():
             else:
                 print(f"Checkpoint blob '{checkpoint_file}' already exists in container '{self.container_name}'.")
         except Exception as e:
-            print(f"Failed to create checkpoint blob '{checkpoint_file}' in container '{self.container_name}': {e}")
+            print(f"Failed to create checkpoint blob '{checkpoint_file}' in container '{self.container_name}'.")
 
 
     def is_doc_id_processed(self, doc_id, checkpoint_file):
@@ -443,7 +443,7 @@ class AzureConnector():
             return doc_id in processed_ids
         
         except Exception as e:
-            print(f"Failed to check doc_id in blob '{checkpoint_file}' in container '{self.container_name}': {e}")
+            print(f"Failed to check doc_id in blob '{checkpoint_file}' in container '{self.container_name}'")
             return False
         
     def mark_doc_id_as_processed(self, doc_id, checkpoint_file):
@@ -475,4 +475,4 @@ class AzureConnector():
             print(f"Marked doc_id '{doc_id}' as processed in blob '{checkpoint_file}' within container '{self.container_name}'.")
         
         except Exception as e:
-            print(f"Failed to mark doc_id '{doc_id}' as processed in blob '{checkpoint_file}' within container '{self.container_name}': {e}")
+            print(f"Failed to mark doc_id '{doc_id}' as processed in blob '{checkpoint_file}' within container '{self.container_name}'")

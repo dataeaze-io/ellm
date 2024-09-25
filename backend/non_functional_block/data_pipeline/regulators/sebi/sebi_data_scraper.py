@@ -34,7 +34,7 @@ class SebiDataScraper(AbstractDataScraper):
             pdf_links = [self.get_pdf_link(i) for i in html_links]
             return subject, html_links, dates, pdf_links
         except Exception as e:
-            print(f"scrape table error {e}")
+            print(f"scrape table error")
             return [], [], [], []
 
     
@@ -140,4 +140,3 @@ class SebiDataScraper(AbstractDataScraper):
     #         asyncio.get_event_loop().run_until_complete(download_pdf_from_html_text(url,pdf_save_location))
             
     #     return df_to_process
-            
