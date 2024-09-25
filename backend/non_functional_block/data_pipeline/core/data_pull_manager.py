@@ -157,7 +157,7 @@ class DataPullManager():
                 # Ensure the CSV file is written with headers only if it’s being created for the first time
                 connector.save_csv(df_existing, mode='w', header=True)
         except Exception as e:
-            print(f"Error while generate_id_and_download_pdf {e}")
+            print(f"Error while generate_id_and_download_pdf ")
             
         # pdf_folder_path  = connector.get_destination_pdf_folder_path()
         # print("df_to_process!!", df_to_process , flush=True)
@@ -224,4 +224,3 @@ class DataPullManager():
 # if __name__ == "__main__":
 #     main()
 
-     

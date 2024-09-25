@@ -69,7 +69,7 @@ class DocumentStatedbManager():
 
         except Exception as e:
             # General exception handler for any unexpected errors
-            print(f"An error occurred during data insertion: {e}")
+            print(f"An error occurred during data insertion ")
             raise
 
 
@@ -194,7 +194,7 @@ class DocumentStatedbManager():
         except Exception as e:
             print(log_message)
             with open("ingest_logs.txt", mode="a") as f:
-                f.write(log_message + f" due to exception {e}\n")
+                f.write(log_message + f" due to exception \n")
             session.rollback()
 
 

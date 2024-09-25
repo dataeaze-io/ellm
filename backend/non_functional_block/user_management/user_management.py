@@ -210,7 +210,7 @@ class DZUserManagement:
             return jsonify({"message": "Data inserted successfully"}), 200
 
         except KeyError as e:
-            return jsonify({"error": str(e)}), 500
+            return jsonify({"error"}), 500
 
 
     def register_routes(self: "DZUserManagement") -> None:

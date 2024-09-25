@@ -88,4 +88,4 @@ class DocumentDataLoader(DzDataLoader):
                     self.vector_db.update_vectordb_using_embedidngs(regulator_name=regulator,dataset=chunk_dataset)
                     self.connector.mark_doc_id_as_processed(str(doc_id), "embedding_checkpoint.txt")
                 except Exception as e:
-                    print(f"Error While ingesting data in vectordb {e}")
+                    print(f"Error While ingesting data in vectordb ")
