@@ -119,7 +119,7 @@ class Circular(DZCommand):
             return jsonify(circular_response)
 
         except KeyError as k:
-            print(k, flush=True)
+            print("Error", flush=True)
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
@@ -128,7 +128,7 @@ class Circular(DZCommand):
                         )
 
         except Exception as e:
-            print(e, flush=True)
+            print("Error", flush=True)
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
@@ -151,7 +151,7 @@ class Circular(DZCommand):
             self.session["text_embeddings_subset"] = subset_embeddings
             
         except Exception as e:
-            print(e, flush=True)
+            print("Error", flush=True)
 
 
 

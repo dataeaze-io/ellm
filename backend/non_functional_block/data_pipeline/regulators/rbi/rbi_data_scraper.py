@@ -38,7 +38,7 @@ class RbiDataScraper(AbstractDataScraper):
 
             return subject, html_links, dates, pdf_links
         except Exception as e:
-            print(f"scrape table error {e}")
+            print(f"scrape table error")
             return [], [], [], []
     
     def scrape_circulars_rbi_table(self,html):
@@ -53,7 +53,7 @@ class RbiDataScraper(AbstractDataScraper):
             
             return subject, html_links, dates, pdf_links
         except Exception as e:
-            print(f"scrape table error {e}")
+            print(f"scrape table error")
             return [], [], [], []
     
     def get_pdf_circular_link(self,html_link):
@@ -168,4 +168,3 @@ class RbiDataScraper(AbstractDataScraper):
     #     download_pdf_from_url(pdf_link, pdf_save_location)
  
     #     return df_to_process
-            
