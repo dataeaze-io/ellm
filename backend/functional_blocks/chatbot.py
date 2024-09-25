@@ -9,7 +9,8 @@ import os
 import numpy as np
 from dynaconf import Dynaconf
 from flask import Flask, Response, jsonify, request, send_file, session
-
+from flask_swagger_ui import get_swaggerui_blueprint
+import json
 import toml
 from threading import Thread
 import uuid
@@ -234,6 +235,16 @@ class DZCompliEazeChatBot(DzChatBot):
                         route,
                         methods=["GET", "POST"],
                     )
+        self.SWAGGER_URL = '/swagger'
+        self.API_URL = f'{self.cfg["DOMAIN"]}swagger.json'
+        self.swaggerui_blueprint = get_swaggerui_blueprint(
+            self.SWAGGER_URL,
+            self.API_URL,
+            config={
+                'app_name': "complieaze"
+            }
+        )
+        self.app.register_blueprint(self.swaggerui_blueprint, url_prefix=self.SWAGGER_URL)
 
     def register_routes(self: "DZCompliEazeChatBot") -> None:
         """Register routes for the Flask application.
@@ -260,6 +271,11 @@ class DZCompliEazeChatBot(DzChatBot):
 
         self.app.route("/check_status")(self.check_status)
         self.app.route("/download_excel", methods=["POST"])(self.download_excel)
+        self.app.route("/swagger.json", methods=["GET"])(self.swagger)
+
+    def swagger(self):
+        with open(self.cfg["SWAGGER_FILE"], 'r') as f:
+            return jsonify(json.load(f)) 
         
 
 
