@@ -97,12 +97,12 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                         json_obj = self.__process_circular_number_response(response=response)
                         return json_obj
                 except Exception as e:
-                    print("An error occurred:", e)
+                    print("An error occurred:")
             else:
                 return
 
         except Exception as e:
-            print("An error occurred:", e)
+            print("An error occurred:")
         return json_obj
     
     def process_graph_prompt(self, file_path, metadata, prompt_name):
