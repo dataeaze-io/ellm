@@ -294,19 +294,40 @@ else {
     }));
   };
   const currentData = transformApiResponse(apiResponse);
+  // const generateDummyEmbeddings = (numPoints) => {
+  //   const embeddings2D = Array.from({ length: numPoints }, () => [
+  //     Math.random(),
+  //     Math.random(),
+  //   ]);
+  //   const embeddings3D = Array.from({ length: numPoints }, () => [
+  //     Math.random(),
+  //     Math.random(),
+  //     Math.random(),
+  //   ]);
+  //   return { embeddings2D, embeddings3D };
+  // };
+  const generateSecureRandom = () => {
+    // Use Web Crypto API's getRandomValues method to generate secure random numbers
+    const array = new Uint32Array(1);
+    window.crypto.getRandomValues(array);
+    return array[0] / (0xFFFFFFFF + 1); // Normalize the result to get a number between 0 and 1
+  };
+  
   const generateDummyEmbeddings = (numPoints) => {
     const embeddings2D = Array.from({ length: numPoints }, () => [
-      Math.random(),
-      Math.random(),
+      generateSecureRandom(),
+      generateSecureRandom(),
     ]);
+  
     const embeddings3D = Array.from({ length: numPoints }, () => [
-      Math.random(),
-      Math.random(),
-      Math.random(),
+      generateSecureRandom(),
+      generateSecureRandom(),
+      generateSecureRandom(),
     ]);
+  
     return { embeddings2D, embeddings3D };
   };
-
+  
   const graphData = generateDummyEmbeddings(apiResponse.length);
 
   const toggleDimension = () => {
@@ -782,10 +803,15 @@ else {
         return;
       }
       try {
+        const sessionToken = document.cookie.replace(
+          /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
+          '$1'
+        ); 
         const response = await fetch('/add/circular_action_status', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            'X-CSRF-Token': sessionToken, 
           },
           body: JSON.stringify({
             circular_number: this.actionCirculars.cir_num,
@@ -1342,10 +1368,15 @@ else {
         return;
       }
       try {
+        const sessionToken = document.cookie.replace(
+          /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
+          '$1'
+        ); 
         const response = await fetch('/add/circular_action_status', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            'X-CSRF-Token': sessionToken, 
           },
           body: JSON.stringify({
             circular_number: this.actionCirculars.cir_num,
@@ -1368,7 +1399,10 @@ else {
     };
     handleDownload = async (jsonResponse, title) => {
       try {
-
+        const sessionToken = document.cookie.replace(
+          /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
+          '$1'
+        ); 
         const sanitizeFilename = (filename) => {
           return filename.replace(/[<>:"/\\|?*]+/g, '_').trim();
         };    
@@ -1377,6 +1411,7 @@ else {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            'X-CSRF-Token': sessionToken, 
           },
           body: JSON.stringify({ json_output: jsonResponse, title: sanitizedTitle }),
         });
@@ -1408,7 +1443,8 @@ else {
         const pdf_path = content['pdf_path'];
         const json_response = content['json_output'];
         const content_type = res['content_type']; 
-        
+        const sanitizedPdfPath = DOMPurify.sanitize(pdf_path);
+        const sanitizedasstResponse = DOMPurify.sanitize(asstResponse);
         let botResponse = {};
         if (asstResponse.includes('<script')) {
           const scriptUrlRegex = /<script.*?src=["'](.*?)["']/;
@@ -1424,8 +1460,8 @@ else {
                 <div className="question-container" style={{ position: 'relative'}}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <a
-                      href={pdf_path}
-                      onClick={(e) => openPdfInMinimizedWindow(e, pdf_path)}
+                      href={sanitizedPdfPath}
+                      onClick={(e) => openPdfInMinimizedWindow(e, sanitizedPdfPath)}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
@@ -1466,8 +1502,8 @@ else {
                 <div className="question-container" style={{ position: 'relative'}}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <a
-                      href={pdf_path}
-                      onClick={(e) => openPdfInMinimizedWindow(e, pdf_path)}
+                      href={sanitizedPdfPath}
+                      onClick={(e) => openPdfInMinimizedWindow(e, sanitizedPdfPath)}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
@@ -1494,7 +1530,7 @@ else {
                     )}
                   </div>
                   <span>
-                    <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
+                    <div dangerouslySetInnerHTML={{ __html: sanitizedasstResponse }} />
                     {/* <ReactMarkdown>{asstResponse}</ReactMarkdown> */}
                   </span>
                 </div>
@@ -1507,8 +1543,8 @@ else {
               <div className="question-container" style={{ position: 'relative'}}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <a
-                    href={pdf_path}
-                    onClick={(e) => openPdfInMinimizedWindow(e, pdf_path)}
+                    href={sanitizedPdfPath}
+                    onClick={(e) => openPdfInMinimizedWindow(e, sanitizedPdfPath)}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
@@ -1535,15 +1571,15 @@ else {
                   )}
                 </div>
                 <span>
-                  <div dangerouslySetInnerHTML={{ __html: asstResponse }} />
+                  <div dangerouslySetInnerHTML={{ __html: sanitizedasstResponse }} />
                   {/* <ReactMarkdown>{asstResponse}</ReactMarkdown> */}
                 </span>
-                <img
+                {/* <img
                   src={process.env.PUBLIC_URL + '/chatbot.png'}
                   alt="Comment"
                   className='comment-btn'
                   onClick={this.toggleFormVisibility}
-                />
+                /> */}
                 <form onSubmit={(event) => this.handleSubmit(event)} className="form-container" style={{ display: 'none' }}>
                   <div className="form-action">
                     <label htmlFor="actionStatus">Action Status:</label>
@@ -1578,6 +1614,10 @@ else {
   const handleSendMessage = async (message = null) => {
     const textToSend = typeof message === 'string' ? message.trim() : String(inputText || '').trim();
     try {
+      const sessionToken = document.cookie.replace(
+        /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
+        '$1'
+      ); 
       if (textToSend !== '') {
         const userMessage = { text: textToSend, isUser: true };
         setMessages((prevMessages) => [...prevMessages, userMessage]);
@@ -1589,6 +1629,7 @@ else {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            'X-CSRF-Token': sessionToken, 
           },
           body: JSON.stringify({ user_input: textToSend }),
         });
