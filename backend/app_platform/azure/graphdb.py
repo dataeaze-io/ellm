@@ -83,7 +83,7 @@ class DzNeo4jGraph(AbstractGraphDB,MixinTestConnection):
             results = self.run_query("MATCH (n) RETURN COUNT(n) AS count")
             return bool(results)
         except Exception as e:
-            print(f"Connection test failed: {e}")
+            print(f"Connection test failed")
             return False
 
     def check_graphdb_health(self, id_list):

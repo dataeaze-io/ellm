@@ -886,10 +886,15 @@ else {
         return;
       }
       try {
+        const sessionToken = document.cookie.replace(
+          /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
+          '$1'
+        ); 
         const response = await fetch('/add/circular_action_status', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            'X-CSRF-Token': sessionToken, 
           },
           body: JSON.stringify({
             circular_number: this.actionCirculars.cir_num,
@@ -1446,10 +1451,15 @@ else {
         return;
       }
       try {
+        const sessionToken = document.cookie.replace(
+          /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
+          '$1'
+        ); 
         const response = await fetch('/add/circular_action_status', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            'X-CSRF-Token': sessionToken, 
           },
           body: JSON.stringify({
             circular_number: this.actionCirculars.cir_num,
@@ -1472,6 +1482,10 @@ else {
     };
     handleDownload = async (jsonResponse, title) => {
       try {
+        const sessionToken = document.cookie.replace(
+          /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
+          '$1'
+        ); 
         const sanitizeFilename = (filename) => {
           return filename.replace(/[<>:"/\\|?*]+/g, '_').trim();
         };    
@@ -1480,6 +1494,7 @@ else {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            'X-CSRF-Token': sessionToken, 
           },
           body: JSON.stringify({ json_output: jsonResponse, title: sanitizedTitle }),
         });
@@ -1845,6 +1860,10 @@ else {
   const handleSendMessage = async (message = null) => {
     const textToSend = typeof message === 'string' ? message.trim() : String(inputText || '').trim();
     try {
+      const sessionToken = document.cookie.replace(
+        /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
+        '$1'
+      ); 
       if (textToSend !== '') {
         const userMessage = { text: textToSend, isUser: true };
         setMessages((prevMessages) => [...prevMessages, userMessage]);
@@ -1856,6 +1875,7 @@ else {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            'X-CSRF-Token': sessionToken, 
           },
           body: JSON.stringify({ user_input: textToSend }),
         });
