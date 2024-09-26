@@ -196,7 +196,7 @@ class RegulatorEdgeCreator(DzEdgeCreator):
                 print(result)
                 count += 1
             except Exception as e:
-                print(e)
+                print("Error")
                 failed_count += 1
                 self.failed_queries.append(execute)
         else:
@@ -209,7 +209,7 @@ class RegulatorEdgeCreator(DzEdgeCreator):
                     print(result)
                     count += 1
                 except Exception as e:
-                    print(e)
+                    print("Error")
                     failed_count += 1
                     self.failed_queries.append(execute)
         with open("failed_queries.json", "w") as json_file:
