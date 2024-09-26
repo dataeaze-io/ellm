@@ -546,7 +546,7 @@ class DZCompliEazeChatBot(DzChatBot):
             return send_file(output, download_name=f"{subject}.xlsx", as_attachment=True)
 
         except Exception as e:
-            print(e, flush=True)
+            print("Error", flush=True)
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
@@ -662,16 +662,6 @@ class DZCompliEazeChatBot(DzChatBot):
                 # rag_isg=self.rag_isg,
                 embedding_model=self.embedding_model,
             )
-        elif user_input[0] == "@":
-            text = self.get_topic_response(user_input=user_input)
-            response = jsonify(
-                {
-                    "content_type": "DzTextUiComponent",
-                    "content": {
-                        "asstresponse": f"{text}",
-                    },
-                },
-            )
 
         elif self.session["mode"] == "circularqa":
             command = command_handler(self.session["mode"].capitalize())
@@ -785,7 +775,7 @@ class DZCompliEazeChatBot(DzChatBot):
 
             return jsonify({"regulator": regulator.upper(), "metadata": result_upper_dict})
         except KeyError as e:
-            return jsonify({"error": str(e)})
+            return jsonify({"error"})
 
 
     def get_topic_response(self: "DZCompliEazeChatBot", user_input: str) -> str:

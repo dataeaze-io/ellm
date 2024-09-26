@@ -65,7 +65,7 @@ class DataDumpIngest():
                     subprocess.run(f"PGPASSWORD='{db_password}' psql -U {db_user} -h {db_host} -p {db_port} {db_name} < {temp_file_path}", shell=True, check=True)
                     print(f"PostgreSQL database restored from: {blob_name}")
                 except subprocess.CalledProcessError as e:
-                    print(f"Error during PostgreSQL restore: {e}")
+                    print(f"Error during PostgreSQL restore")
             
         else:
             container_name = self.config[self.config["DESTINATION_TYPE"]]['DESTINATION_FOLDER_PATH']
@@ -77,7 +77,7 @@ class DataDumpIngest():
                 subprocess.run(f"PGPASSWORD='{db_password}' psql -U {db_user} -h {db_host} -p {db_port} {db_name} < {temp_file_path}", shell=True, check=True)
                 print(f"PostgreSQL database restored from: {blob_name}")
             except subprocess.CalledProcessError as e:
-                print(f"Error during PostgreSQL restore: {e}")
+                print(f"Error during PostgreSQL restore")
 
 
     def update_neo4j_from_csv(self):
@@ -200,5 +200,5 @@ class DataDumpIngest():
                 print(f"Neo4j data updated from CSV: {blob_name}")
 
         except Exception as e:
-            print(f"Error during Neo4j update: {e}")
+            print(f"Error during Neo4j update")
 

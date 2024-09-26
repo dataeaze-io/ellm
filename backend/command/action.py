@@ -208,7 +208,7 @@ class Action(DZCommand):
                         },
                         )
         except Exception as e:
-            print(e, flush=True)
+            print("Error", flush=True)
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
@@ -304,7 +304,7 @@ class Action(DZCommand):
                     },
                 })
         except Exception as e:
-            print(e, flush=True)
+            print("Error", flush=True)
             jsonify(
                     {
                         "content_type": "DzTextUiComponent",

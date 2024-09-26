@@ -195,7 +195,7 @@ class DZDocumentBrowse:
                 documents = self.search_document(data,regulator_list)
             return jsonify(documents)
         except Exception as e:
-            raise Exception(f"An error occurred during document search API: {e}")
+            raise Exception(f"An error occurred during document search API")
 
     def register_routes(self: "DZDocumentBrowse") -> None:
         """Register routes for handling API endpoints."""

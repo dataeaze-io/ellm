@@ -118,7 +118,7 @@ class LicenseManager:
                 return jsonify(
                         {
                             "content_type": "DzTextUiComponent",
-                            "content":{"asstresponse": f"Cannot connect to the endpoint: {e}."},
+                            "content":{"asstresponse": f"Cannot connect to the endpoint"},
                             },
                             )
         
@@ -148,7 +148,7 @@ class LicenseManager:
                 KeyFingerprint=self.config['LICENSE']["ISSUERKEY"]
             )
         except Exception as e:
-            print(f"Error while checkout: {e}")
+            print(f"Error while checkout")
 
     def __is_count_exceeded(self, name):
         """
