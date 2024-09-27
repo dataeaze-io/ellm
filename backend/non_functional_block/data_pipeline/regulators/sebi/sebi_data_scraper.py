@@ -33,8 +33,8 @@ class SebiDataScraper(AbstractDataScraper):
             dates = [convert_date_format(i.find("td").text) for i in rows]
             pdf_links = [self.get_pdf_link(i) for i in html_links]
             return subject, html_links, dates, pdf_links
-        except Exception as e:
-            print(f"scrape table error")
+        except Exception:
+            print("scrape table error")
             return [], [], [], []
 
     

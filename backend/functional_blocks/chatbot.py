@@ -545,7 +545,7 @@ class DZCompliEazeChatBot(DzChatBot):
             # Return the output as a downloadable file
             return send_file(output, download_name=f"{subject}.xlsx", as_attachment=True)
 
-        except Exception as e:
+        except Exception:
             print("Error", flush=True)
             return jsonify(
                     {
@@ -774,7 +774,7 @@ class DZCompliEazeChatBot(DzChatBot):
             result_upper_dict = {k.title(): v for k, v in result_dict.items()}
 
             return jsonify({"regulator": regulator.upper(), "metadata": result_upper_dict})
-        except KeyError as e:
+        except KeyError:
             return jsonify({"error"})
 
 

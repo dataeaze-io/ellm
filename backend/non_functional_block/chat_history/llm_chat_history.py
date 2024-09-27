@@ -53,8 +53,8 @@ class DZChatHistory:
             self.app.route("/delete_chat", methods=["POST"])(self.delete_chat )
             self.app.route("/save_chat", methods=["POST"])(self.save_chat)
             self.app.route("/get_chatnames_api", methods=["POST"])(self.set_chatnames)
-        except KeyError as e:
-            return jsonify(f"Error occurred while registering routes")
+        except KeyError:
+            return jsonify("Error occurred while registering routes")
 
 
     def save_chat_method(self: "DZChatHistory", username: str, data: dict) -> dict:
