@@ -37,7 +37,7 @@ def download_pdf_from_url(url: str, pdf_save_location: str, connector) -> bool:
         # Writing the content to a PDF file in the specified save location
         # with open(pdf_save_location, "wb") as pdf_file:
         #     pdf_file.write(response.content)
-        connector.save_pdf(response, pdf_save_location)
+        connector.save_pdf(response.content, pdf_save_location)
         return True
     except requests.RequestException:
         return False

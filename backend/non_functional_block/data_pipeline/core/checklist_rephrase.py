@@ -35,14 +35,14 @@ class ChecklistRephraseProcessor:
     def process_checklist(self, checklist_json_path, action_rephrase_prompt, step_rephrase_prompt, relevancy_prompt = "", meta=None, regulator=None):
         with open(self.action_item_failures_file, 'a') as item_fail_log, \
              open(self.action_steps_failures_file, 'a') as steps_fail_log:
-            if isinstance(checklist_json_path, list):
-                checklist = checklist_json_path
+            if isinstance(checklist_json_path, dict):
+                checklist = checklist_json_path["auditor_checklist"]
             else:
                 checklist = self.load_checklist(checklist_json_path)
             for item in checklist:
                 print(item['chapter_name'])
                 if len(item['checklist']) > 0:
-                    new_checklist = []
+                    # new_checklist = []
                     for item2 in item['checklist']:
                         action_item = item2['action_item']
                         action_steps = str(item2['steps'])
@@ -59,17 +59,15 @@ class ChecklistRephraseProcessor:
                     # # Replace the original checklist with the new one
                     # item['checklist'] = new_checklist
 
-            new_checklist = {
-                "auditor_checklist": checklist
-            }
+            checklist_json_path["auditor_checklist"] = checklist
 
             if self.text_db is not None:
-                self.text_db.update_metadata(id=str(meta['id']), updates=new_checklist, regulator=regulator)
+                self.text_db.update_metadata(id=str(meta['id']), updates=checklist_json_path, regulator=regulator)
 
             if self.save_dir is not None:
                 self.save_updated_checklist(checklist, meta['id'])
             
-        return new_checklist
+        return checklist_json_path
     
     def process_relevancy(self, checklist_point, relevancy_prompt):
         relavancy = relevancy_prompt.format(checklist_point = checklist_point)

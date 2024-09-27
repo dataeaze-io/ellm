@@ -10,11 +10,11 @@ from langchain.document_loaders import PyPDFLoader
 
 from backend.non_functional_block.data_pipeline.core.abstract_connector import AbstractConnector
 
-class LocalConnector(AbstractConnector):
+class LocalstoreConnector(AbstractConnector):
     def __init__(self,config):
         self.config = config
         
-        self.destination_folder_path = self.config['LOCAL']['DESTINATION_FOLDER_PATH']
+        self.destination_folder_path = self.config['LOCALSTORE']['DESTINATION_FOLDER_PATH']
         csv_file_name = self.config[self.config["DESTINATION_TYPE"]]["CSV_FILE_NAME"]
         self.csv_file_name = self.ensure_csv_extension(csv_file_name)
         self.csv_file_path = self.destination_folder_path +"/"+ self.csv_file_name
@@ -53,7 +53,7 @@ class LocalConnector(AbstractConnector):
             page = doc.load_page(0)
             text = page.get_text()
             full_text += text
-        except Exception as e:
+        except Exception:
             print("An error occurred:")
         finally:
             doc.close()
@@ -67,7 +67,7 @@ class LocalConnector(AbstractConnector):
                 page = doc.load_page(page_num)
                 text = page.get_text()
                 full_text += text
-        except Exception as e:
+        except Exception:
             print("An error occurred:")
         finally:
             doc.close()
@@ -87,7 +87,7 @@ class LocalConnector(AbstractConnector):
     
     def save_pdf(self, response, pdf_save_location):
         with open(pdf_save_location, "wb") as pdf_file:
-             pdf_file.write(response.content)
+             pdf_file.write(response)
 
     def save_json(self, all_sections, file_location):
         with open(file_location, 'w') as json_file:
@@ -135,8 +135,8 @@ class LocalConnector(AbstractConnector):
                 os.remove(file_path)
                 print(f"File moved successfully from {file_path} to {new_path}")
 
-            except Exception as e:
-                print(f"An error occurred during the move operation: ")
+            except Exception:
+                print("An error occurred during the move operation: ")
 
     def get_files_to_be_processed(self):
         print("**1",self.landing_folder_path, flush=True)

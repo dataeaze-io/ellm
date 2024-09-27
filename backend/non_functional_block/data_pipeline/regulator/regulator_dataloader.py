@@ -39,9 +39,9 @@ class RegulatorDataLoader(DocumentDataLoader):
                                     print(f"Document ID {str(metadata['id'])} has already been processed for prompt. Skipping.")
                                     break
                                 else:
-                                    if str(metadata["regulator_document_type"]) not in ["master_directions", "circulars", "master_circulars","notifications"]:
+                                    if str(metadata["regulator_document_type"]) not in ["master_directions", "circulars", "master_circulars","notifications","upload_doc"]:
                                         break
-                                    elif str(metadata["regulator_document_type"]) in ["master_directions",  "master_circulars"] and prompt_name in ["create_checklist_prompt", "circular_number"]:
+                                    elif str(metadata["regulator_document_type"]) in ["master_directions",  "master_circulars","upload_doc"] and prompt_name in ["create_checklist_prompt", "circular_number"]:
                                         meta = self.prompt_processor.process_text_prompt(file_path=file, metadata=metadata, prompt_name=prompt_name)
                                         if meta is not None:
                                             for entry in meta:
@@ -59,7 +59,7 @@ class RegulatorDataLoader(DocumentDataLoader):
                             pass
                         else:
                             self.connector.mark_doc_id_as_processed(str(metadata["id"]), "prompt_textdb_checkpoint_file.txt")
-                    except Exception as e:
+                    except Exception:
                         print(f"Error processing TEXTDB prompt '{prompt_name}' for document ID {str(metadata['id'])}:")
 
                     # Processing for GRAPHDB prompts
@@ -83,11 +83,11 @@ class RegulatorDataLoader(DocumentDataLoader):
                                                 pass
                                             else:
                                                 self.connector.mark_doc_id_as_processed(str(metadata["id"]), "graph_checkpoint_file.txt")
-                                        except Exception as e:
+                                        except Exception:
                                             print(f"Error proessing GraphDB for document ID {str(metadata['id'])}")
-                        except Exception as e:
+                        except Exception:
                             print(f"Error processing GRAPHDB prompt '{prompt_name}' for document ID {str(metadata['id'])}")
 
-        except Exception as e:
-            print(f"An error occurred in the run method:")
+        except Exception:
+            print("An error occurred in the run method:")
 

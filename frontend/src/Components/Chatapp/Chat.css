@@ -14,6 +14,16 @@
     border-style: solid;
     border-color: var(--gray, #E6EBF0);
 }
+.attachment-icon {
+  position: absolute;
+  left: 3.7%;
+  margin-left: 8.4%;
+  margin-top: 5px;
+  padding-right: 10px;
+  color: #000;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
 a:-webkit-any-link {
   color: -webkit-link;
   cursor: pointer;
@@ -280,7 +290,21 @@ a:-webkit-any-link {
     opacity: 1;
     width: 15%;
 }
-
+.upload-button{
+  border: 1px solid gray;
+    cursor: pointer;
+    height: 41px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #3F9BA1;
+    font-family: 'Manrope';
+    /* margin-left: 30px; */
+    margin-bottom: 7px;
+    justify-content: space-around;
+    border-radius: 16pc;
+    opacity: 1;
+    width: 15%;
+}
 .form-containerrr {
   position: absolute;
   top: 70px; 
@@ -1918,7 +1942,7 @@ a:-webkit-any-link {
 .input-box {
   height: 25px;
   /* flex-grow: 1; */
-  padding: 12px;
+  padding: 12px 12px 12px 35px;
   border: 1px solid #ccc;
   border-radius: 16px;
   color: #0b0b0b;
