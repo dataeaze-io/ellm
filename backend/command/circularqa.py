@@ -100,7 +100,7 @@ class Circularqa(DZCommand):
             return self.response_jsonify(
                 [result, citation[1], citation[2], citation[3], citation[4], citation[5], qa_context_regulator],
             )
-        except KeyError as k:
+        except KeyError:
             print("Error", flush=True)
             return jsonify(
                 {
@@ -110,7 +110,7 @@ class Circularqa(DZCommand):
                     },
                 },
             )
-        except Exception as e:
+        except Exception:
             print("Error", flush=True)
             return jsonify(
                 {
@@ -338,8 +338,8 @@ class Circularqa(DZCommand):
             context = ""
             return (context, combined_date, combined_show_path, combined_page_nums, combined_doc_names, combined_doc_ids)
 
-        except Exception as e:
-            print(f"An error occurred:", flush=True)
+        except Exception:
+            print("An error occurred:", flush=True)
             return ("", [], [], [], [], [])
 
     def highlight_chunk(self: "Circularqa", pdf_path: str, save_path: str,

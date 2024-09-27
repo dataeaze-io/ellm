@@ -59,7 +59,7 @@ class RegulatorDataLoader(DocumentDataLoader):
                             pass
                         else:
                             self.connector.mark_doc_id_as_processed(str(metadata["id"]), "prompt_textdb_checkpoint_file.txt")
-                    except Exception as e:
+                    except Exception:
                         print(f"Error processing TEXTDB prompt '{prompt_name}' for document ID {str(metadata['id'])}:")
 
                     # Processing for GRAPHDB prompts
@@ -83,11 +83,11 @@ class RegulatorDataLoader(DocumentDataLoader):
                                                 pass
                                             else:
                                                 self.connector.mark_doc_id_as_processed(str(metadata["id"]), "graph_checkpoint_file.txt")
-                                        except Exception as e:
+                                        except Exception:
                                             print(f"Error proessing GraphDB for document ID {str(metadata['id'])}")
-                        except Exception as e:
+                        except Exception:
                             print(f"Error processing GRAPHDB prompt '{prompt_name}' for document ID {str(metadata['id'])}")
 
-        except Exception as e:
-            print(f"An error occurred in the run method:")
+        except Exception:
+            print("An error occurred in the run method:")
 

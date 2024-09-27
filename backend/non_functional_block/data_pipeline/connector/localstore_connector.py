@@ -53,7 +53,7 @@ class LocalstoreConnector(AbstractConnector):
             page = doc.load_page(0)
             text = page.get_text()
             full_text += text
-        except Exception as e:
+        except Exception:
             print("An error occurred:")
         finally:
             doc.close()
@@ -67,7 +67,7 @@ class LocalstoreConnector(AbstractConnector):
                 page = doc.load_page(page_num)
                 text = page.get_text()
                 full_text += text
-        except Exception as e:
+        except Exception:
             print("An error occurred:")
         finally:
             doc.close()
@@ -135,8 +135,8 @@ class LocalstoreConnector(AbstractConnector):
                 os.remove(file_path)
                 print(f"File moved successfully from {file_path} to {new_path}")
 
-            except Exception as e:
-                print(f"An error occurred during the move operation: ")
+            except Exception:
+                print("An error occurred during the move operation: ")
 
     def get_files_to_be_processed(self):
         print("**1",self.landing_folder_path, flush=True)
