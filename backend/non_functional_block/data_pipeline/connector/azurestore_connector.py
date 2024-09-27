@@ -15,7 +15,7 @@ from datasets import load_from_disk
 
 # from backend.non_functional_block.data_pipeline.core.abstract_connector import AbstractConnector
 
-class AzureConnector():
+class AzurestoreConnector():
     def __init__(self, config):
         self.config = config
         
@@ -38,6 +38,7 @@ class AzureConnector():
 
         self.master_pdf_section_name = self.config[self.config["DESTINATION_TYPE"]]["MASTER_PDF_SECTION_NAME"]
         self.master_pdf_section_path = self.container_name + "/" +  self.master_pdf_section_name
+
         self.create_folder_if_not_exists(self.landing_folder_path)
         self.create_folder_if_not_exists(self.processed_pdf_folder_path) 
         self.create_folder_if_not_exists(self.master_pdf_section_path)
@@ -74,7 +75,7 @@ class AzureConnector():
             text = page.get_text()
             full_text += text
 
-        except Exception as e:
+        except Exception:
             print("An error occurred:")
             full_text = ""
         finally:
@@ -95,7 +96,7 @@ class AzureConnector():
                     text = page.get_text()
                     full_text += text
 
-        except Exception as e:
+        except Exception:
             print("An error occurred:")
             full_text = ""
         finally:
@@ -132,7 +133,7 @@ class AzureConnector():
             print(f"Container '{container_name}' created successfully.")
         except ResourceExistsError:
             print(f"Container '{container_name}' already exists.")
-        except Exception as e:
+        except Exception:
             print(f"Failed to create container '{container_name}'")
             return
         
@@ -159,7 +160,7 @@ class AzureConnector():
             print(f"Folder '{folder_path}' created in container '{container_name}' successfully.")
         except ResourceExistsError:
             print(f"Folder '{folder_path}' already exists in container '{container_name}'.")
-        except Exception as e:
+        except Exception:
             print(f"Failed to create folder '{folder_path}' in container '{container_name}'")
 
     def _create_empty_file(self, container_name, file_path):
@@ -170,7 +171,7 @@ class AzureConnector():
             print(f"File '{file_path}' created in container '{container_name}' successfully.")
         except ResourceExistsError:
             print(f"File '{file_path}' already exists in container '{container_name}'.")
-        except Exception as e:
+        except Exception:
             print(f"Failed to create file '{file_path}' in container '{container_name}'")
 
     def _is_file(self, path):
@@ -193,7 +194,7 @@ class AzureConnector():
         container_name, blob_path = pdf_save_location.split('/', 1)  # Split only on the first '/'
         
         # Save the PDF in the specified folder within the container
-        self.upload_pdf_from_bytes(response.content, blob_path, container_name)
+        self.upload_pdf_from_bytes(response, blob_path, container_name)
 
     def save_json(self, all_sections, file_location):
         # Extract container name and blob path from the given save location
@@ -208,7 +209,7 @@ class AzureConnector():
             blob_client.upload_blob(json_bytes, overwrite=True)
 
             print(f"Uploaded JSON to blob '{blob_path}' in container '{container_name}'.")
-        except Exception as e:
+        except Exception:
             print(f"Failed to upload JSON to blob '{blob_path}' in container '{container_name}'")
 
 
@@ -219,7 +220,7 @@ class AzureConnector():
             blob_client = self.blob_service_client.get_blob_client(container=container_name, blob=blob_name)
             blob_client.upload_blob(pdf_bytes, overwrite=True)
             print(f"Uploaded PDF to blob '{blob_name}' in container '{container_name}'.")
-        except Exception as e:
+        except Exception:
             print(f"Failed to upload PDF to blob '{blob_name}' in container '{container_name}'")
 
 
@@ -319,8 +320,8 @@ class AzureConnector():
             source_blob_client.delete_blob()
             print(f"Blob moved from {source_blob_name} to {destination_blob_name}")
             
-        except Exception as e:
-            print(f"An error occurred during the move operation")
+        except Exception:
+            print("An error occurred during the move operation")
 
     def list_files(self, folder_path):
             blob_list = self.container_client.list_blobs(name_starts_with=folder_path)
@@ -421,7 +422,7 @@ class AzureConnector():
                 print(f"Created an empty checkpoint blob at '{checkpoint_file}' in container '{self.container_name}'.")
             else:
                 print(f"Checkpoint blob '{checkpoint_file}' already exists in container '{self.container_name}'.")
-        except Exception as e:
+        except Exception:
             print(f"Failed to create checkpoint blob '{checkpoint_file}' in container '{self.container_name}'.")
 
 
@@ -442,7 +443,7 @@ class AzureConnector():
             # Check if the doc_id is in the list of processed IDs
             return doc_id in processed_ids
         
-        except Exception as e:
+        except Exception:
             print(f"Failed to check doc_id in blob '{checkpoint_file}' in container '{self.container_name}'")
             return False
         
@@ -474,5 +475,5 @@ class AzureConnector():
             
             print(f"Marked doc_id '{doc_id}' as processed in blob '{checkpoint_file}' within container '{self.container_name}'.")
         
-        except Exception as e:
+        except Exception:
             print(f"Failed to mark doc_id '{doc_id}' as processed in blob '{checkpoint_file}' within container '{self.container_name}'")
