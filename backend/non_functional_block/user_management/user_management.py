@@ -209,7 +209,7 @@ class DZUserManagement:
             self.handler.circular_actions_insert_data(user_id,circular_number,action_status,comment,date)
             return jsonify({"message": "Data inserted successfully"}), 200
 
-        except KeyError as e:
+        except KeyError:
             return jsonify({"error"}), 500
 
 
