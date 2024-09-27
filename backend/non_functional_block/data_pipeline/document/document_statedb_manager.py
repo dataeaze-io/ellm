@@ -67,11 +67,10 @@ class DocumentStatedbManager():
             
             self.connector.mark_doc_id_as_processed(document_id, "textdb_checkpoint_file.txt")
 
-        except Exception as e:
+        except Exception:
             # General exception handler for any unexpected errors
-            print(f"An error occurred during data insertion ")
+            print("An error occurred during data insertion ")
             raise
-
 
     # def update_docmeta(self,doc_id, meta, regulator):
     #     self.text_db.update_metadata(id=doc_id, updates=meta, regulator=regulator)
@@ -191,10 +190,10 @@ class DocumentStatedbManager():
             for instance in instances:
                 session.add(instance)
             session.commit()
-        except Exception as e:
+        except Exception:
             print(log_message)
             with open("ingest_logs.txt", mode="a") as f:
-                f.write(log_message + f" due to exception \n")
+                f.write(log_message + " due to exception \n")
             session.rollback()
 
 

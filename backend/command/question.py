@@ -127,7 +127,7 @@ class Question(DZCommand):
                     regulators.upper(),
                 ],
             )
-        except KeyError as k:
+        except KeyError:
             print("key Error", flush=True)
             return jsonify(
                 {
@@ -137,7 +137,7 @@ class Question(DZCommand):
                     },
                 },
             )
-        except Exception as e:
+        except Exception:
             print("EXception", flush=True)
             return jsonify(
                 {
@@ -308,8 +308,8 @@ class Question(DZCommand):
             context = ""
             return (context, combined_date, combined_show_path, combined_page_nums, combined_doc_names, combined_doc_ids)
 
-        except Exception as e:
-            print(f"An error occurred", flush=True)
+        except Exception:
+            print("An error occurred", flush=True)
             return ("", [], [], [], [], [])
 
     def highlight_chunk(self, pdf_path, save_path, page_number, text_instances):
