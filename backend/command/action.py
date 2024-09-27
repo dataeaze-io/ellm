@@ -207,7 +207,7 @@ class Action(DZCommand):
                         "content":{"asstresponse": "No action items found"},
                         },
                         )
-        except Exception as e:
+        except Exception:
             print("Error", flush=True)
             return jsonify(
                     {
@@ -303,7 +303,7 @@ class Action(DZCommand):
 
                     },
                 })
-        except Exception as e:
+        except Exception:
             print("Error", flush=True)
             jsonify(
                     {
