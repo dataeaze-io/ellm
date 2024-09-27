@@ -504,7 +504,7 @@ class Changes(DZCommand):
 
                     return jsonify(explanation_result)
 
-            except Exception as e:
+            except Exception:
                 print("Exception ERROR", flush=True)
                 return jsonify("The changed document is not accessible")
 

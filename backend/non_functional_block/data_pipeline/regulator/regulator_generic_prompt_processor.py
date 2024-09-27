@@ -96,12 +96,12 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                         response = self.generator.generate_response(input_text)
                         json_obj = self.__process_circular_number_response(response=response)
                         return json_obj
-                except Exception as e:
+                except Exception:
                     print("An error occurred:")
             else:
                 return
 
-        except Exception as e:
+        except Exception:
             print("An error occurred:")
         return json_obj
     
