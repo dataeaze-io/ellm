@@ -119,8 +119,8 @@ class DZDocumentBrowse:
                     if entry['id'] in status_dict:
                         entry['status'] = status_dict[entry['id']]
                 return intersection
-        except Exception as e:
-            return [f"An error occurred while searching for documents: {e}"]
+        except Exception:
+            return ["An error occurred while searching for documents"]
 
         return ["No documents found matching the search criteria."]
 
@@ -194,8 +194,8 @@ class DZDocumentBrowse:
             else:
                 documents = self.search_document(data,regulator_list)
             return jsonify(documents)
-        except Exception as e:
-            raise Exception(f"An error occurred during document search API")
+        except Exception:
+            return ["An error occurred during document search API"]
 
     def register_routes(self: "DZDocumentBrowse") -> None:
         """Register routes for handling API endpoints."""

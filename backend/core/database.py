@@ -256,8 +256,8 @@ class CompliDataBase(DzTextDB):
                 print(f"Database '{database_name}' does not exist.")
                 
                 return False
-        except Exception as e:
-            print(f"An error occurred")
+        except Exception:
+            print("An error occurred")
 
     def create_new_database(self, new_database_name):
         result = urlparse(self.database_link)

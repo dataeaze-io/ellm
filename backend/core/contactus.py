@@ -87,6 +87,6 @@ class ContactUs(ExposeAPIMixin):
             self.send_email(form_data)
             return jsonify({'message': 'Form submitted successfully! Thanks! We will get back ASAP !!'},
                             status=200)
-        except Exception as e:
+        except Exception:
             print("An error occurred:",  flush=True)
             return jsonify({'message': 'Error sending email.'}, status=500)
