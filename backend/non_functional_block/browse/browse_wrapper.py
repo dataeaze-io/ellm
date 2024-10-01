@@ -110,14 +110,14 @@ class DZDocumentBrowse:
             if provided_params == 1:
                 for entry in search_results[0]:
                     if entry['id'] in status_dict:
-                        entry['status'] = status_dict[entry['id']]
+                        entry['meta']['status'] = status_dict[entry['id']]
                 return search_results[0]
 
             if provided_params > 1:
                 intersection = self.get_intersection(search_results)
                 for entry in intersection:
                     if entry['id'] in status_dict:
-                        entry['status'] = status_dict[entry['id']]
+                        entry['meta']['status'] = status_dict[entry['id']]
                 return intersection
         except Exception:
             return ["An error occurred while searching for documents"]
