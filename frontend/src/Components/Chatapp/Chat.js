@@ -815,7 +815,7 @@ else {
         subject: item.meta.subject,
         document_type: item.meta.regulator_document_type,
         regulator: item.regulator,
-        upload_status: item.status || "-"
+        upload_status: item.meta.status || "-"
       }));
     };
     const currentData = transformApiResponse(apiResponse);
