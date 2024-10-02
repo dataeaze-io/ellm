@@ -573,6 +573,7 @@ The main class is `SQLQueryGenerator_langgraph`. It takes a schema and descripti
 The `_create_graph` method sets up the structure for generating and refining SQL queries. This is where the magic happens! 
 
 Let's visualize this graph:
+```
 
 
 
