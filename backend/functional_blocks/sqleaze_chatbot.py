@@ -221,6 +221,7 @@ class DZSQLEazeChatBot(DzChatBot):
             user_input = f"/sql {user_input}"
 
         user_input = user_input[1:].strip().split(" ")
+        print("this is user input", user_input)
         valid_commands = {
             "chat",
             "help",

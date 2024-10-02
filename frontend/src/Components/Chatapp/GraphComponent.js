@@ -368,7 +368,7 @@ const GraphComponent = ({ data }) => {
           <h3>Data Frame Table</h3>
           <div
             className="table-responsive"
-            style={{ maxHeight: "100%", maxWidth: "100%" }}
+            style={{ maxHeight: "100%", maxWidth: "70%" }}
           >
             {/* <table className="table table-bordered table-striped">
             <thead className="thead-dark">

@@ -1,11 +1,17 @@
 """Module for Chat Bot functionality."""
 
 import importlib
+import io
+from datetime import datetime, timedelta
 from typing import Mapping
 
+import numpy as np
 from dynaconf import Dynaconf
-from flask import Flask, Response, jsonify, request, session
-from langchain.agents import AgentType, initialize_agent
+from flask import Flask, Response, jsonify, request, send_file, session
+
+from openpyxl import Workbook
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from pytz import timezone
 
 from backend.core.chatbot import DzChatBot
 from backend.core.handler import (
@@ -13,20 +19,13 @@ from backend.core.handler import (
     embedding_handler,
     generator_handler,
     graphdb_handler,
-    metadata_handler,
     relationaldb_handler,
     vectordb_handler,
-)
-from backend.functional_blocks.agents import (
-    ActionsTool,
-    ChangesInsightTool,
-    ListCircularsTool,
-    ReferenceInsightTool,
-    SearchInsightTool,
-    SystemDateTool,
+    workflow_handler,
 )
 from backend.functional_blocks.rag_handler import DZRAGHandler
 from backend.non_functional_block.chat_history.llm_chat_history import DZChatHistory
+from backend.license_manager.license_manager import LicenseManager
 
 
 class DZCompliEazeChatBot(DzChatBot):
@@ -61,109 +60,51 @@ class DZCompliEazeChatBot(DzChatBot):
         self.meter = meter
         self.auth_handler = auth_handler
         self.chat_history = DZChatHistory(cfg=self.cfg, app=app, session=self.session)
+        self.license_manage = LicenseManager(config=config, session=self.session)
         self.generator = generator_handler(config=self.cfg)
         self.embedding_model = embedding_handler(config=self.cfg)
         self.vector_db = vectordb_handler(
-            config=self.cfg, embedding=self.embedding_model
+            config=self.cfg, embedding=self.embedding_model,
         )
         self.graph_db = graphdb_handler(config=self.cfg)
+
+
+        self.text_db = relationaldb_handler(config=self.cfg)
         self.rag = DZRAGHandler(
-            cfg=self.cfg, vector_db=self.vector_db, generator=self.generator
-        )
-        self.rag_isg = DZRAGHandler(
-            cfg=self.cfg, vector_db=self.vector_db, generator=self.generator
+            cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db,
         )
 
-        self.text_db = relationaldb_handler(
-            text_database_name=str(config["RDBMS"]["TEXTDB"]["CLASS_NAME"]),
-            rdbms_name=str(config["RDBMS"]["TEXTDB"]["RDBMS_NAME"]),
-            username=str(config["RDBMS"]["TEXTDB"]["USERNAME"]),
-            password=str(config["RDBMS_PASSWORD"]["TEXTDB_PASSWORD"]),
-            host=str(config["RDBMS"]["TEXTDB"]["HOST"]),
-            port=int(config["RDBMS"]["TEXTDB"]["PORT"]),
-            database_name=str(config["RDBMS"]["TEXTDB"]["DATABASE_NAME"]),
-        )
-        self.text_db_isg = relationaldb_handler(
-            text_database_name=str(config["RDBMS"]["TEXTDB"]["CLASS_NAME"]),
-            rdbms_name=str(config["RDBMS"]["TEXTDB"]["RDBMS_NAME"]),
-            username=str(config["RDBMS"]["TEXTDB"]["USERNAME"]),
-            password=str(config["RDBMS_PASSWORD"]["TEXTDB_PASSWORD"]),
-            host=str(config["RDBMS"]["TEXTDB"]["HOST"]),
-            port=int(config["RDBMS"]["TEXTDB"]["PORT"]),
-            database_name=str(config["RDBMS"]["TEXTDB"]["ISG_DATABASE_NAME"]),
-        )
-
-        self.metadata_df = metadata_handler(config=self.cfg)
         self.register_routes()
 
         self.register_commands(
             auth_handler=self.auth_handler,
             generator=self.generator,
             graph_db=self.graph_db,
+            vector_db=self.vector_db,
             session=self.session,
             meter=self.meter,
             rag=self.rag,
             cfg=self.cfg,
             app=self.app,
-            metadata_df=self.metadata_df,
             text_db=self.text_db,
+            license_manage=self.license_manage
         )
         self.register_command_routes()
 
-        # Register all the tools to be used by the agent
-        self.tools = [
-            ChangesInsightTool(
-                commands=self.commands,
-                tsession=self.session,
-                graph_db=self.graph_db,
-                generator=self.generator,
-                text_db=self.text_db,
-                cfg=self.cfg,
-            ),
-            ReferenceInsightTool(
-                commands=self.commands,
-                tsession=self.session,
-                graph_db=self.graph_db,
-                text_db=self.text_db,
-                cfg=self.cfg,
-            ),
-            SearchInsightTool(
-                commands=self.commands,
-                generator=self.generator,
-                tsession=self.session,
-                vector_db=self.vector_db,
-                rag=self.rag,
-                cfg=self.cfg,
-                embedding_model=self.embedding_model,
-                meter=self.meter,
-                text_db=self.text_db,
-            ),
-            ListCircularsTool(
-                metadata_df=self.metadata_df,
-                text_db=self.text_db,
-                commands=self.commands,
-            ),
-            ActionsTool(
-                commands=self.commands,
-                tsession=self.session,
-                text_db=self.text_db,
-                metadata_df=self.metadata_df,
-            ),
-            SystemDateTool(),
-        ]
-
         # Initialize an agent
-        self.agent_chain = None
-        if self.cfg["AGENT"]["ENABLED"].lower() == "true":
-            self.agent_chain = initialize_agent(
-                self.tools,
-                self.generator,
-                handle_parsing_errors=True,
-                agent=AgentType.ZERO_SHOT_REACT_DESCRIPTION,
-                return_intermediate_steps=True,
-                max_iterations=2,
-                verbose=True,
-            )
+        self.agent_worflow = workflow_handler(
+            config=self.cfg,
+            commands=self.commands,
+            generator=self.generator,
+            vector_db=self.vector_db,
+            graph_db=self.graph_db,
+            text_db=self.text_db,
+            session=self.session,
+            rag=self.rag,
+            cfg=self.cfg,
+            embedding_model=self.embedding_model,
+            meter=self.meter,
+        )
 
     def register_commands(self: "DZCompliEazeChatBot", **kwargs: Mapping) -> None:
         """Register commands in the chatbot application.
@@ -180,10 +121,10 @@ class DZCompliEazeChatBot(DzChatBot):
         """
         self.commands = {
             "action": command_handler(
-                "action", rule="/action", methods=["GET", "POST"], **kwargs
+                "action", rule="/action", methods=["GET", "POST"], **kwargs,
             ),
             "changes": command_handler(
-                "changes", rule="/changes", methods=["GET", "POST"], **kwargs
+                "changes", rule="/changes", methods=["GET", "POST"], **kwargs,
             ),
             "chat": command_handler("chat"),
             "checklist": command_handler("checklist"),
@@ -192,10 +133,10 @@ class DZCompliEazeChatBot(DzChatBot):
             "info": command_handler("info"),
             "new": command_handler("new"),
             "references": command_handler(
-                "references", rule="/references", methods=["GET", "POST"], **kwargs
+                "references", rule="/references", methods=["GET", "POST"], **kwargs,
             ),
             "question": command_handler(
-                "question", rule="/question", methods=["GET", "POST"], **kwargs
+                "question", rule="/question", methods=["GET", "POST"], **kwargs,
             ),
             "search": command_handler("search"),
             "circularqa": command_handler("circularqa"),
@@ -242,7 +183,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 for route_name in routes:
                     full_import_path = f"backend.command.{command}"
                     command_class = getattr(
-                        importlib.import_module(full_import_path), command.capitalize()
+                        importlib.import_module(full_import_path), command.capitalize(),
                     )
                     route = getattr(
                         command_class(
@@ -273,14 +214,159 @@ class DZCompliEazeChatBot(DzChatBot):
             None
 
         """
-        self.app.route("/get_response", methods=["GET", "POST"])(
-            # self.auth_handler.login_required(self.get_response)
-            self.get_response
+        self.app.route("/get_response", methods=["GET", "POST"])(self.license_manage.license_validator(
+            self.auth_handler.login_required(self.get_response)
+        ))
+        self.app.route("/pdf/<id>", methods=["GET"])(
+            self.auth_handler.login_required(self.get_pdf),
+            # self.get_pdf
         )
-        self.app.route("/pdf/<int:id>", methods=["GET"])(
-            # self.auth_handler.login_required(self.get_pdf)
-            self.get_pdf
-        )
+        self.app.route("/get_topic", methods=["POST"])(self.topic_list)
+        self.app.route("/get_regulator")(self.get_regulator)
+
+
+        self.app.route("/download_excel", methods=["POST"])(self.download_excel)
+
+    
+
+    def download_excel(self: "DZCompliEazeChatBot"):
+
+        data = request.json["json_output"]
+        subject=request.json["title"]
+        all_data = []
+        try:
+            # Process the data
+            for result in data:
+                chapter_name = result["chapter_name"]
+                if len(result["checklist"]) < 1:
+                    # Append "Not Applicable" row if checklist is empty
+                    all_data.append({
+                        "Section/Title": chapter_name,
+                        "Clause/Sub Clause of regulation": "Not Applicable",
+                        "Recommended CHECKLIST POINT": "Not Applicable",
+                        "Recommended AUDIT STEPS": "Not Applicable",
+                    })
+                else:
+                    for item in result["checklist"]:
+                        if "steps" in item:
+                            item["Recommended AUDIT STEPS"] = "\n".join([f"{i+1}. {step}" for i, step in enumerate(item["steps"])])
+                        else:
+                            item["Recommended AUDIT STEPS"] = "Not Applicable"
+                        item["Section/Title"] = chapter_name
+                        item["Recommended CHECKLIST POINT"] = f"{item['short_title']}: {item['action_item']}"
+                        if "text_span" not in item:
+                            item["text_span"] = "Not Applicable"
+                        else:
+                            item["Clause/Sub Clause of regulation"] = item["text_span"]
+                        all_data.append(item)
+
+            wb = Workbook()
+            ws = wb.active
+
+            # Define styles
+            large_bold_font = Font(bold=True, size=14)  # Larger font for file details and headers
+            medium_bold_font = Font(bold=True, size=12)
+            medium_font = Font(size=12)
+            wrap_alignment = Alignment(wrap_text=True, vertical="center")
+            center_top_alignment = Alignment(horizontal="center", vertical="top", wrap_text=True)
+
+            # Define border styles
+            thin_border = Border(left=Side(style="thin"),
+                                right=Side(style="thin"),
+                                top=Side(style="thin"),
+                                bottom=Side(style="thin"))
+
+            thick_border = Border(left=Side(style="medium", color="000000"),
+                                right=Side(style="medium", color="000000"),
+                                top=Side(style="medium", color="000000"),
+                                bottom=Side(style="medium", color="000000"))
+
+            # Define fill color for header
+            header_fill = PatternFill(start_color="E6E6E6", end_color="E6E6E6", fill_type="solid")
+
+            file_name = subject
+            date = (datetime.now() - timedelta(days=2)).strftime("%Y-%m-%d")
+
+            # Add File Name and Date rows
+            file_details = [
+                ["Disclaimer:", "This report was generated by AI"], 
+                ["", ""],
+                ["Subject", file_name],
+                ["Date of checklist generation", date],
+                ["", ""],
+            ]
+
+            for row_index, row_data in enumerate(file_details, start=1):
+                for col_index, value in enumerate(row_data, start=1):
+                    cell = ws.cell(row=row_index, column=col_index, value=value)
+                    cell.font = large_bold_font
+                    if col_index == 1:  # Only apply border to the first column
+                        cell.border = Border(left=Side(style="thin"), right=Side(style="thin"),
+                                            top=Side(style="thin") if row_index == 1 else None,
+                                            bottom=Side(style="thin") if row_index == len(file_details) else None)
+
+            # Add header row
+            headers = ["Section/Title", "Clause/Sub Clause of regulation", "Recommended CHECKLIST POINT", "Recommended AUDIT STEPS"]
+            ws.append(headers)
+            for cell in ws[6]:
+                cell.font = large_bold_font
+                cell.border = thick_border
+                cell.fill = header_fill
+                cell.alignment = center_top_alignment
+
+            # Add data rows and apply formatting
+            for row in all_data:
+                ws.append([row.get(header, "") for header in headers])
+
+            # Set column widths
+            ws.column_dimensions["A"].width = 40
+            for col in ["B", "C", "D"]:
+                ws.column_dimensions[col].width = 60
+
+            # Apply formatting to all cells
+            for row in ws.iter_rows(min_row=7, max_row=ws.max_row, min_col=1, max_col=4):
+                for cell in row:
+                    cell.border = thin_border
+                    if cell.column == 1:  # If it's the first column
+                        cell.alignment = center_top_alignment  # Apply center alignment
+                        cell.font = medium_bold_font # Make the entire first column bold
+                    else:
+                        cell.alignment = wrap_alignment
+                        cell.font = medium_font
+
+            # Merge cells in "Section/Title" column
+            current_value = None
+            merge_start = 7
+            for row in range(7, ws.max_row + 1):
+                cell_value = ws.cell(row=row, column=1).value
+                if cell_value != current_value:
+                    if current_value is not None:
+                        ws.merge_cells(start_row=merge_start, start_column=1, end_row=row-1, end_column=1)
+                        merged_cell = ws.cell(row=merge_start, column=1)
+                        merged_cell.alignment = center_top_alignment
+                    current_value = cell_value
+                    merge_start = row
+
+            # Merge the last section if needed
+            if merge_start < ws.max_row:
+                ws.merge_cells(start_row=merge_start, start_column=1, end_row=ws.max_row, end_column=1)
+                merged_cell = ws.cell(row=merge_start, column=1)
+                merged_cell.alignment = center_top_alignment
+            output = io.BytesIO()
+            wb.save(output)
+            output.seek(0)
+
+            # Return the output as a downloadable file
+            return send_file(output, download_name=f"{subject}.xlsx", as_attachment=True)
+
+        except Exception as e:
+            print(e, flush=True)
+            return jsonify(
+                    {
+                        "content_type": "DzTextUiComponent",
+                        "content":{"asstresponse": "Something went wrong. Cant download the Excel."},
+                        },
+                        )
 
     def get_response(self: "DZCompliEazeChatBot") -> jsonify:
         """Handle user input and returns appropriate responses.
@@ -296,41 +382,62 @@ class DZCompliEazeChatBot(DzChatBot):
             self.session["mode"] = "question"
         if "topic" not in self.session:
             self.session["topic"] = "global"
+        if "topics" not in self.session:
+            self.session["topics"] = None
 
         response = None
-        # print(request.args.get("view"), "VIEW", flush=True)
-        # print(request.args.get("circular"), "CIRCULAR", flush=True)
-        # if request.args.get("circular"):
-        #     response = self.commands['circular'].run(context_document = request.args.get("circular"),context_date = request.args.get("date"),
-        #         generator=self.generator,
-        #         session=self.session,
-        #         vector_db=self.vector_db,
-        #         cfg = self.cfg,
-        #         rag = self.rag,
-        #         graph_db = self.graph_db,
-        #         metadata_df = self.metadata_df,
-        #         meter=self.meter,
-        #         text_db = self.text_db,)
-        #     print(response, flush=True)
-        #     return response
+
+        try:
+            if self.session is None:
+                regulator_list = ["rbi"]
+            elif "topics" not in self.session:
+                self.session["topics"] = None
+                regulator_list = ["rbi"]
+            else:
+                regulator_list = self.session["topics"]
+                if regulator_list is None or len(regulator_list) == 0 :
+                    regulator_list = ["rbi"]
+                else:
+                    regulator_list = [ i.lower() for i in regulator_list]
+
+            self.vector_db = vectordb_handler(self.cfg, self.embedding_model,regulator_list=regulator_list)
+
+            self.rag = DZRAGHandler(
+            cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db,
+        )
+
+            self.agent_worflow = workflow_handler(
+                config=self.cfg,
+                commands=self.commands,
+                generator=self.generator,
+                vector_db=self.vector_db,
+                graph_db=self.graph_db,
+                text_db=self.text_db,
+                session=self.session,
+                rag=self.rag,
+                cfg=self.cfg,
+                embedding_model=self.embedding_model,
+                meter=self.meter,
+            )
+        except Exception as e:
+            return f"error getting in new session: {e!s}"
         try:
             user_input = request.json["user_input"]
         except Exception as e:
-            return f"error getting user input: {str(e)}"
+            return f"error getting user input: {e!s}"
 
         if user_input[0] == "/":
             # user_input = user_input[1:].lower().split(" ")
             user_input = user_input[1:].strip().split(" ")
             if user_input[0].lower() == "circular" and len(user_input) == 1:
-                response = jsonify(
+                return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
                         "content": {
                             "asstresponse": f"The {user_input[0]} command is invalid.Please also provide the circular name after the command, such as: /circular DoR.REG/LIC.No.72/16.05.000/2023-24.",
                         },
-                    }
+                    },
                 )
-                return response
             valid_commands = {
                 "action",
                 "changes",
@@ -346,15 +453,15 @@ class DZCompliEazeChatBot(DzChatBot):
                 "circular",
             }
             if user_input[0].lower() not in valid_commands:
-                response = jsonify(
+                return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
                         "content": {
-                            "asstresponse": f"The {user_input[0]} command is invalid. Please enter a valid command from the provided list: [ /compliance,  /help,  /info,  /new,  /question,  /search ].",
+                            "asstresponse": f"The {user_input[0]} command is invalid. Please enter a valid command from the provided list: [ /compliance,  /info,  /question, /changes, /references, /action ].",
                         },
-                    }
+                    },
                 )
-                return response
+
             command = self.commands.get(user_input[0].lower())
             response = command.run(
                 user_input=user_input,
@@ -364,10 +471,9 @@ class DZCompliEazeChatBot(DzChatBot):
                 cfg=self.cfg,
                 rag=self.rag,
                 graph_db=self.graph_db,
-                metadata_df=self.metadata_df,
                 meter=self.meter,
                 text_db=self.text_db,
-                rag_isg=self.rag_isg,
+                # rag_isg=self.rag_isg,
                 embedding_model=self.embedding_model,
             )
         elif user_input[0] == "@":
@@ -378,7 +484,7 @@ class DZCompliEazeChatBot(DzChatBot):
                     "content": {
                         "asstresponse": f"{text}",
                     },
-                }
+                },
             )
 
         elif self.session["mode"] == "circularqa":
@@ -393,23 +499,12 @@ class DZCompliEazeChatBot(DzChatBot):
                 embedding_model=self.embedding_model,
                 meter=self.meter,
                 text_db=self.text_db,
+                graph_db=self.graph_db,
             )
 
         elif self.cfg["AGENT"]["ENABLED"].lower() == "true":
-            prompt = f"""
-            From the given tools make use of the correct tool to answer the user query.
-            When using the search_insights tool, do not switch to another tool during iterations no matter what.
-
-            user_input:
-            {user_input}
-            """
-            response = self.agent_chain(prompt)
-            print("agent response:", response, flush=True)
-            if response["intermediate_steps"]:
-                for i in response["intermediate_steps"]:
-                    if isinstance(i[1], Response):
-                        print(type(i[1]), flush=True)
-                        response = i[1]
+            prompt = self.cfg["TEMPLATES"]["AGENT_PROMPT_TEMPLATE"]
+            response = self.agent_worflow.execute(user_query=user_input, prompt=prompt)
 
         elif self.session["mode"] == "search":
             command = command_handler(self.session["mode"].capitalize())
@@ -440,6 +535,72 @@ class DZCompliEazeChatBot(DzChatBot):
             )
 
         return response
+
+    def get_regulator(self:"DZCompliEazeChatBot") -> dict:
+        """Get database statistics and the used regulator."""
+        try:
+            if self.session is None:
+                regulator = "RBI"
+                regulator_list = ["rbi"]
+                # regulators = "', '".join(regulator_list)
+            elif "topics" not in self.session:
+                self.session["topics"] = None
+                regulator = "RBI"
+                regulator_list = ["rbi"]
+                # regulators = "', '".join(regulator_list)
+            else:
+                regulator_list = self.session["topics"]
+                # regulator_list = helper.generate_regulator_list(session_dict=session_dict)
+                if regulator_list is None or len(regulator_list) == 0 :
+                    regulator = "RBI"
+                    regulator_list = ["rbi"]
+                    # regulators = "', '".join(regulator_list)
+                else:
+                    regulator_list.sort()
+                    regulator_list = [ i.lower() for i in regulator_list]
+                    regulator = ",".join(regulator_list)
+                    # regulators = "', '".join(regulator_list)
+            regulators = tuple(regulator_list)
+            reg_query = """SELECT DISTINCT d.meta->>'regulator_document_type' AS regulator_document_type
+            FROM docmeta d
+            WHERE d.meta->>'doc_type' = 'document' and regulator IN :regulators;"""
+            reg_params = {'regulators':regulators}
+            results = self.text_db.execute_query(query=reg_query, params=reg_params)
+            result_dict = {}
+            list_of_doc_type=[]
+            for i in results:
+                list_of_doc_type.append(i["regulator_document_type"])
+
+            for entry in list_of_doc_type:
+                entry_query = """SELECT count(*) from docmeta d
+                    WHERE d.meta->>'regulator_document_type' = :entry and regulator IN :regulators ;"""
+                parameters = {'entry':entry,'regulators':regulators}
+                temp_results = self.text_db.execute_query(query = entry_query, params=parameters)
+                count = temp_results[0]
+                result_dict[entry] = count
+
+            latest_circular_query = """
+                SELECT d.meta
+                FROM docmeta d
+                WHERE d.meta->>'table_circular_number' IS NOT NULL and regulator IN :regulators;
+            """
+            latest_params = {'regulators':regulators}
+            latest_circular = self.text_db.execute_query(query = latest_circular_query, params=latest_params)
+
+            formatted_date = datetime.now(timezone("Asia/Kolkata")).date()
+            dates_list = [d["meta"]["date"] for d in latest_circular]
+            count_dates_list = ([datetime.strptime(i, "%d-%m-%Y").replace
+                (tzinfo=timezone("Asia/Kolkata")).date() for i in dates_list])
+            diff_dates = [int((formatted_date - i).days) for i in count_dates_list]
+            index_date = np.argmin(diff_dates)
+            result_dict["Latest Circular"] = latest_circular[index_date]["meta"]["table_circular_number"]
+            result_dict["Latest Circular Date"] = latest_circular[index_date]["meta"]["date"]
+            result_upper_dict = {k.title(): v for k, v in result_dict.items()}
+
+            return jsonify({"regulator": regulator.upper(), "metadata": result_upper_dict})
+        except KeyError as e:
+            return jsonify({"error": str(e)})
+
 
     def get_topic_response(self: "DZCompliEazeChatBot", user_input: str) -> str:
         """Return responses based on the specified topic.
@@ -482,18 +643,50 @@ class DZCompliEazeChatBot(DzChatBot):
         return tex
 
     def get_pdf(self, id):
-        print(f"Requested pdf with id --> {id}")
         try:
             pdf_query = f"SELECT id,content FROM docdata where id = '{id}';"
             res = self.text_db.execute_query(pdf_query)
             pdf_content = res[0]["content"]
         except Exception:
-            print(f"{id} not found")
             return (
                 jsonify({"Sorry we do not have the requested pdf in our database"}),
                 500,
             )
         pdf_bytes = bytes(pdf_content)
-        pdf_response = Response(pdf_bytes, mimetype="application/pdf")
-        print(pdf_response)
-        return pdf_response
+        return Response(pdf_bytes, mimetype="application/pdf")
+
+    def topic_list(self) -> None:
+        """Session regulator list from user input."""
+        data = request.json
+        self.session["topics"] = data["regulators"]
+        regulator_list = self.session["topics"]
+        self.session["mode"] = "question"
+
+        if regulator_list is None or len(regulator_list) == 0:
+            regulator_list = ["rbi"]
+            self.session["topics"] = ["RBI"]
+        else:
+            regulator_list = [ i.lower() for i in regulator_list]
+
+        self.vector_db = vectordb_handler(self.cfg, self.embedding_model,regulator_list=regulator_list)
+
+        self.rag = DZRAGHandler(
+            cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db,
+        )
+
+        self.agent_worflow = workflow_handler(
+            config=self.cfg,
+            commands=self.commands,
+            generator=self.generator,
+            vector_db=self.vector_db,
+            graph_db=self.graph_db,
+            text_db=self.text_db,
+            session=self.session,
+            rag=self.rag,
+            cfg=self.cfg,
+            embedding_model=self.embedding_model,
+            meter=self.meter,
+        )
+
+        return jsonify(message="session variable set")
+

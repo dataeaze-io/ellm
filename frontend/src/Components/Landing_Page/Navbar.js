@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import "./Navbar.css";
 import logoImage from "../../assets/banereazeIcon.jpg";
@@ -32,8 +33,7 @@ function NavigationLinks({
           fontWeight: "bold",
         }}
       >
-        <span style={{ color: "#ff4a01" }}>SQL</span>e
-        <span style={{ color: "#000" }}>aze</span>
+        <span style={{ color: "#4FC2C9" }}>Compli</span>e<span style={{ color: "#000" }}>aze</span>
       </div>
       <div className="nav-name">
         <div className="nav-link" onClick={() => handleLinkClick("home")}>
@@ -98,7 +98,7 @@ function NavbarComponent() {
   };
 
   const handleDemoButtonClick = () => {
-    window.location.href = "/login";
+    window.location.href = "/google/login";
   };
 
   return (
@@ -113,8 +113,7 @@ function NavbarComponent() {
               fontWeight: "bold",
             }}
           >
-            <span style={{ color: "#ff4a01" }}>SQL</span>e
-            <span style={{ color: "#000" }}>eaze</span>
+            <span style={{ color: "#4FC2C9" }}>Compli</span>e<span style={{ color: "#000" }}>aze</span>
           </div>
           <button className="demo-button" onClick={handleDemoButtonClick}>
             Get a Demo
@@ -137,7 +136,7 @@ function NavbarComponent() {
       ) : (
         <NavigationLinks
           scrollToSection={scrollToSection}
-          closeSidebar={() => {}}
+          closeSidebar={() => { }}
           handleDemoButtonClick={handleDemoButtonClick}
         />
       )}

@@ -31,6 +31,8 @@ class Sql(DZCommand):
             A JSON response containing the generated SQL query and the query result.
         """
         try:
+
+            print("we are in try block")
             # Handle user input from JSON request
             with contextlib.suppress(Exception):
                 kwargs["user_input"] = request.json["user_input"]
