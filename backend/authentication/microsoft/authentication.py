@@ -144,6 +144,7 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
             username = user_info.get("preferred_username")
             firstname=user_info.get("given_name")
             lastname=user_info.get("family_name")
+            self.session["user_name"]=user_info.get("displayName", "")
             login_type = "Microsoft"
             self.session["profile"] = user_info
             self.session["login_type"] = "Microsoft"

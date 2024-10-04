@@ -17,7 +17,7 @@ import uuid
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from pytz import timezone
-
+import pytz
 
 from backend.core.chatbot import DzChatBot
 from backend.core.handler import (
@@ -285,8 +285,11 @@ class DZCompliEazeChatBot(DzChatBot):
             destination_folder = self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["DESTINATION_FOLDER_PATH"] + "/" + self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"]
             file_path = [os.path.join(destination_folder, f"{pdf_id}.pdf")]
             self.connector.save_pdf(file_content, file_path[0])
-            
-            metadata = [{"id": pdf_id, "subject": subject, "date": date, "regulator_document_type": "upload_doc"}]
+            user_name = self.session["user_name"]
+            ist_timezone = pytz.timezone('Asia/Kolkata')
+            current_time_ist = datetime.now(ist_timezone)
+            checklist_timestamp = current_time_ist.strftime('%d-%m-%Y %H:%M:%S')
+            metadata = [{"id": pdf_id, "subject": subject, "date": date, "regulator_document_type": "upload_doc", "document_uploader": user_name, "checklist_timestamp": checklist_timestamp}]
             self.text_db.update_upload_status(task_id,"processing",metadata[0])
             if self.upload_cfg["DESTINATION_TYPE"] == "AZURESTORE":
                 file_path = [self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"] + "/" + pdf_id + ".pdf"]
