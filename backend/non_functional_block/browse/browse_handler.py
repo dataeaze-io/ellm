@@ -270,7 +270,7 @@ class LLMDocumentBrowseHandler:
         return_dict = [dict(row) for row in result]
         for entry in return_dict:
             if entry['id'] in status_dict:
-                entry['status'] = status_dict[entry['id']]
+                entry['meta']['status'] = status_dict[entry['id']]
         return return_dict
     
     def get_upload_status(self: "LLMDocumentBrowseHandler") -> dict:
