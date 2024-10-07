@@ -45,6 +45,20 @@ class RegulatorPromptFactory(DzPromptFactory):
 
                 Here is the notification:
                 {context}""")
+        
+        self.summary_prompt = PromptTemplate(
+                input_variables=["context"],
+                template="""
+                Please generate a short consise summary of the given text in one paragraph and respond in the following json format. Wrap the JSON response in ```
+                
+                JSON FORMAT
+                {{
+                "summary": A concise summary of the text in one paragraph.
+                }}
+
+                Text:
+                {context}
+                """)
 
         self.create_checklist_prompt = PromptTemplate(
                     input_variables=["context"],
@@ -252,7 +266,7 @@ class RegulatorPromptFactory(DzPromptFactory):
                                 """        )
         
     def get_prompts(self):
-        return {"textdb":{"action_summary": self.action_plan_prompt,
+        return {"textdb":{"action_summary": self.action_plan_prompt, "summary_prompt":self.summary_prompt,
             "create_checklist_prompt": self.create_checklist_prompt, "circular_number": self.circular_number_prompt, "span_prompt":self.span_prompt, "action_steps_prompt":self.action_steps_prompt,"action_rephrase_prompt":self.action_rephrase_prompt,"step_rephrase_prompt":self.step_rephrase_prompt, "system_prompt":self.system_prompt, "relevancy_prompt": self.relevancy_prompt, "string_match_prompt": self.string_match_prompt, "recreation_prompt": self.recreation_prompt},
             "graphdb":{"kgraph": self.kgraph_prompt}
             }
