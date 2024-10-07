@@ -280,12 +280,11 @@ class DZCompliEazeChatBot(DzChatBot):
 
 
 
-    def process_document(self, file_content, pdf_id, subject, date, command, task_id):
+    def process_document(self, file_content, pdf_id, subject, date, command, task_id, user_name):
         try:
             destination_folder = self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["DESTINATION_FOLDER_PATH"] + "/" + self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"]
             file_path = [os.path.join(destination_folder, f"{pdf_id}.pdf")]
             self.connector.save_pdf(file_content, file_path[0])
-            user_name = self.session["user_name"]
             ist_timezone = pytz.timezone('Asia/Kolkata')
             current_time_ist = datetime.now(ist_timezone)
             checklist_timestamp = current_time_ist.strftime('%d-%m-%Y %H:%M:%S')
@@ -394,6 +393,7 @@ class DZCompliEazeChatBot(DzChatBot):
             params = {'pdfid': pdf_id}
             results = self.text_db.execute_query(query=existing_query, params=params)
             command = self.commands.get("action")
+            user_name = self.session["user_name"]
             if len(results) > 0 and results[0]['meta'].get('auditor_checklist', None) is not None:
                 subject = results[0]['meta']['subject']
                 auditors_checklist = results[0]['meta']['auditor_checklist']
@@ -404,7 +404,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","taskID":task_id})
                 # response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","pdf_id":pdf_id})
                 self.text_db.create_upload_entry(task_id,"accepted",{'id':pdf_id})
-                process_thread = Thread(target=self.process_document, args=(file_content, pdf_id, subject, date, command, task_id))
+                process_thread = Thread(target=self.process_document, args=(file_content, pdf_id, subject, date, command, task_id, user_name))
                 process_thread.start()
                 
                 return response, 202
