@@ -80,6 +80,12 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                     response = self.generator.generate_response(input_text)
                     json_obj = self.__process_circular_number_response(response=response)
                     return (json_obj,)
+                elif prompt_name == "summary_prompt":
+                    prompt_template = self.__get_text_prompt(prompt_name)
+                    pdf_text = self.connector.get_pdf_text(file_path=file_path)
+                    response = self.__generate_json(pdf_text, prompt_template)
+                    json_obj = self.__load_summary_response(response, metadata)
+                    return (json_obj,)
 
             elif str(metadata["regulator_document_type"]) in ["circulars","notifications"]:
                 full_text = self.connector.get_pdf_text(file_path=file_path)
@@ -137,7 +143,15 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         json_obj["table_circular_number"] = correct_circ_num
         return json_obj
 
-
+    def __load_summary_response(self, response, metadata):
+        json_obj = json.loads(response)
+        correct_circ_num = metadata.get("subject", " ")
+        json_obj["table_circular_number"] = correct_circ_num
+        norm_number = correct_circ_num.replace(" ", "")
+        
+        json_obj["Status"] = "Unread"
+        json_obj["norm_number"] = norm_number
+        return json_obj
     
     def __process_meta_response(self, meta, metadata):
         json_obj = json.loads(meta)
