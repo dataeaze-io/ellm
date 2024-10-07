@@ -291,12 +291,13 @@ class DZCompliEazeChatBot(DzChatBot):
             if self.upload_cfg["DESTINATION_TYPE"] == "AZURESTORE":
                 file_path = [self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"] + "/" + pdf_id + ".pdf"]
             self.data_loader.run(file_path, metadata)
-            existing_query = """SELECT * from docmeta where id=:pdfid"""
-            params = {'pdfid': pdf_id}
+            # existing_query = """SELECT * from docmeta where id=:pdfid"""
+            # params = {'pdfid': pdf_id}
             status = {"status":"completed"}
             self.text_db.update_metadata(id=pdf_id,updates=status, regulator=self.upload_cfg["REGULATOR"].lower())
-            results = self.text_db.execute_query(query=existing_query, params=params)
-            self.text_db.update_upload_status(task_id,"completed",results[0]['meta'])
+            # results = self.text_db.execute_query(query=existing_query, params=params)
+            # self.text_db.update_upload_status(task_id,"completed",results[0]['meta'])
+            self.text_db.update_upload_status(task_id,"completed",metadata[0])
 
         except Exception as e:
             self.text_db.update_upload_status(task_id,"failed",{'id':pdf_id,'error':str(e)})
@@ -323,12 +324,18 @@ class DZCompliEazeChatBot(DzChatBot):
         status_info = self.text_db.check_upload_status(task_id)
         if len(status_info) > 0:
             if status_info[0]['status'] == 'completed':
-                pdf_id = status_info[0]['meta']['id']
-                auditors_checklist = status_info[0]['meta'].get('auditor_checklist')
+                # pdf_id = status_info[0]['meta']['id']
+                # auditors_checklist = status_info[0]['meta'].get('auditor_checklist')
                 subject = status_info[0]['meta'].get('subject')
-                pdf_path = f"{self.cfg['DOMAIN']}pdf/{pdf_id}"
-                command = self.commands.get("action")
-                res = command.response_jsonify((auditors_checklist, subject, pdf_path))
+                # pdf_path = f"{self.cfg['DOMAIN']}pdf/{pdf_id}"
+                # command = self.commands.get("action")
+                # res = command.response_jsonify((auditors_checklist, subject, pdf_path))
+                res = jsonify(
+                    {
+                        "content_type": "DzTextUiComponent",
+                        "content":{"title": subject},
+                        },
+                        )
                 return res, 200
 
             elif status_info[0]['status'] == 'failed':
