@@ -66,6 +66,8 @@ dependencies:
     - langgraph 
     - langchain_groq
     - flask_oauthlib
+    - Werkzeug==2.2.2
+    - toml
 
 
 prefix: /home/atharvainamdar/mambaforge/envs/bot
