@@ -41,7 +41,7 @@ class RegulatorDataLoader(DocumentDataLoader):
                                 else:
                                     if str(metadata["regulator_document_type"]) not in ["master_directions", "circulars", "master_circulars","notifications","upload_doc"]:
                                         break
-                                    elif str(metadata["regulator_document_type"]) in ["master_directions",  "master_circulars","upload_doc"] and prompt_name in ["create_checklist_prompt", "circular_number"]:
+                                    elif str(metadata["regulator_document_type"]) in ["master_directions",  "master_circulars","upload_doc"] and prompt_name in ["create_checklist_prompt", "circular_number", "summary_prompt"]:
                                         meta = self.prompt_processor.process_text_prompt(file_path=file, metadata=metadata, prompt_name=prompt_name)
                                         if meta is not None:
                                             for entry in meta:
