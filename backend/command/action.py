@@ -139,12 +139,9 @@ class Action(DZCommand):
                 # query4 = query4.format(circular_number=circular_number)
                 query4 = self.build_query('norm_subject', circular_number) + ";"
                 metadatas =  self.text_db.execute_query(query4)
-            print("^"*100, flush=True)
-            print(len(metadatas), flush=True)
             # print(metadatas, flush=True)
             rbi_doc_type = metadatas[0]["meta"]["regulator_document_type"]
             if rbi_doc_type.lower() == "circulars":
-                print("yes_circular",flush=True)
                 document_id = metadatas[0]["meta"]["id"]
                 table_cir_number = metadatas[0]["meta"]["table_circular_number"]
                 summary = metadatas[0]["meta"]["summary"]
@@ -189,9 +186,10 @@ class Action(DZCommand):
                 checklist = metadatas[0]["meta"]["auditor_checklist"]
                 document_id = metadatas[0]["meta"]["id"]
                 title = metadatas[0]["meta"]["subject"]
+                checklist_creation_date = metadatas[0]["meta"].get("checklist_timestamp","No Date")
                 pdf_path = f"{domain}/pdf/{document_id!s}"
 
-                return self.response_jsonify((checklist, title, pdf_path))
+                return self.response_jsonify((checklist, title, pdf_path, checklist_creation_date))
             # else:
             #     return jsonify(
             #         {
@@ -288,7 +286,8 @@ class Action(DZCommand):
 
         print(type(assistant_response[0]), flush=True)
         if isinstance(assistant_response[0], list):
-            json_output = assistant_response[0]
+            json_output = {"checklist":assistant_response[0],
+                        "checklist_date":assistant_response[3]}
         else:
             json_output = None
 

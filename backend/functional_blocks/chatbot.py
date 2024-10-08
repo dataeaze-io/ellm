@@ -2,7 +2,7 @@
 
 import importlib
 import io
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Mapping
 import hashlib
 import os
@@ -427,7 +427,9 @@ class DZCompliEazeChatBot(DzChatBot):
 
     def download_excel(self: "DZCompliEazeChatBot"):
 
-        data = request.json["json_output"]
+        json_output = request.json["json_output"]
+        data = json_output['checklist']
+        checklist_date = json_output['checklist_date']
         subject=request.json["title"]
         all_data = []
         try:
@@ -481,7 +483,8 @@ class DZCompliEazeChatBot(DzChatBot):
             header_fill = PatternFill(start_color="E6E6E6", end_color="E6E6E6", fill_type="solid")
 
             file_name = subject
-            date = (datetime.now() - timedelta(days=2)).strftime("%Y-%m-%d")
+            # date = (datetime.now() - timedelta(days=2)).strftime("%Y-%m-%d")
+            date = checklist_date
 
             # Add File Name and Date rows
             file_details = [
