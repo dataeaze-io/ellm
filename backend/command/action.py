@@ -236,7 +236,7 @@ class Action(DZCommand):
 
             for chapter_name, chapter in chapter_dict.items():
                 html_content += '<div class="chapter">'
-                html_content += f"<h2>{chapter_name}</h2><ul>"
+                html_content += f"<h2>{chapter_name.upper()}</h2><ul>"
 
                 for item in chapter["checklist"]:
                     short_title = item["short_title"]

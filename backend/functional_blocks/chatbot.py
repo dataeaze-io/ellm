@@ -439,7 +439,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 if len(result["checklist"]) < 1:
                     # Append "Not Applicable" row if checklist is empty
                     all_data.append({
-                        "Section/Title": chapter_name,
+                        "Section/Title": chapter_name.upper(),
                         "Clause/Sub Clause of regulation": "Not Applicable",
                         "Recommended CHECKLIST POINT": "Not Applicable",
                         "Recommended AUDIT STEPS": "Not Applicable",
@@ -450,7 +450,7 @@ class DZCompliEazeChatBot(DzChatBot):
                             item["Recommended AUDIT STEPS"] = "\n".join([f"{i+1}. {step}" for i, step in enumerate(item["steps"])])
                         else:
                             item["Recommended AUDIT STEPS"] = "Not Applicable"
-                        item["Section/Title"] = chapter_name
+                        item["Section/Title"] = chapter_name.upper()
                         item["Recommended CHECKLIST POINT"] = f"{item['short_title']}: {item['action_item']}"
                         if "text_span" not in item:
                             item["text_span"] = "Not Applicable"
