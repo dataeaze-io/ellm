@@ -2,7 +2,7 @@
 
 import importlib
 import io
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Mapping
 import hashlib
 import os
@@ -427,7 +427,9 @@ class DZCompliEazeChatBot(DzChatBot):
 
     def download_excel(self: "DZCompliEazeChatBot"):
 
-        data = request.json["json_output"]
+        json_output = request.json["json_output"]
+        data = json_output['checklist']
+        checklist_date = json_output['checklist_date']
         subject=request.json["title"]
         all_data = []
         try:
@@ -437,7 +439,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 if len(result["checklist"]) < 1:
                     # Append "Not Applicable" row if checklist is empty
                     all_data.append({
-                        "Section/Title": chapter_name,
+                        "Section/Title": chapter_name.upper(),
                         "Clause/Sub Clause of regulation": "Not Applicable",
                         "Recommended CHECKLIST POINT": "Not Applicable",
                         "Recommended AUDIT STEPS": "Not Applicable",
@@ -448,7 +450,7 @@ class DZCompliEazeChatBot(DzChatBot):
                             item["Recommended AUDIT STEPS"] = "\n".join([f"{i+1}. {step}" for i, step in enumerate(item["steps"])])
                         else:
                             item["Recommended AUDIT STEPS"] = "Not Applicable"
-                        item["Section/Title"] = chapter_name
+                        item["Section/Title"] = chapter_name.upper()
                         item["Recommended CHECKLIST POINT"] = f"{item['short_title']}: {item['action_item']}"
                         if "text_span" not in item:
                             item["text_span"] = "Not Applicable"
@@ -481,7 +483,8 @@ class DZCompliEazeChatBot(DzChatBot):
             header_fill = PatternFill(start_color="E6E6E6", end_color="E6E6E6", fill_type="solid")
 
             file_name = subject
-            date = (datetime.now() - timedelta(days=2)).strftime("%Y-%m-%d")
+            # date = (datetime.now() - timedelta(days=2)).strftime("%Y-%m-%d")
+            date = checklist_date
 
             # Add File Name and Date rows
             file_details = [
