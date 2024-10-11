@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTimes, faInfoCircle } from '@fortawesome/free-solid-svg-icons'; 
+import DatePicker from 'react-datepicker';
+import 'react-datepicker/dist/react-datepicker.css';
 import './PopupForm.css';
 import axios from 'axios';  
 
@@ -92,7 +94,7 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
   return (
     <div className="modal-overlay">
       <div className="popup-modal-content">
-        <h2>Upload File</h2>
+        <h2>Upload Document</h2>
         <form onSubmit={handleSubmit}>
           <div className="form-group">
             <label className="subject-label">
@@ -168,6 +170,8 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
               className={`input-field`}
             />
           </div>
+
+          {/* File Upload Field */}
           <div className="form-group">
             <label className="upload-file-label">
               Select Document <span className="required-asterisk">*</span>
@@ -193,14 +197,15 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
             {errors.fileType && <span className="error-text">Only PDF files are allowed.</span>}
 
           </div>
+
           <button type="submit" className="popup-submit-button">
-            Submit
+            Upload
           </button>
         </form>
-        <FontAwesomeIcon 
-          icon={faTimes} 
-          className="close-icon" 
-          onClick={onClose} 
+        <FontAwesomeIcon
+          icon={faTimes}
+          className="close-icon"
+          onClick={onClose}
         />
       </div>
     </div>
