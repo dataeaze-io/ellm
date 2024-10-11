@@ -76,10 +76,10 @@ class Compliance(DZCommand):
                     else:
                         if len(regulator_list) > 1:
                             regulator_list.sort()
-                            regulator_list = [ i.lower() for i in regulator_list]
+                            regulator_list = [ i.replace(" ","_").lower() for i in regulator_list]
                             regulators = "', '".join(regulator_list)
                         else:
-                            regulator_list = [ i.lower() for i in regulator_list]
+                            regulator_list = [ i.replace(" ","_").lower() for i in regulator_list]
                             regulators = "', '".join(regulator_list)
             cfg = kwargs["cfg"]
             metadatas =  self.text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'table_circular_number' IS NOT NULL and regulator IN ('{regulators}');""")
