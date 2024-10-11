@@ -102,7 +102,8 @@ const ChatUI = () => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isPopupOpen, setIsPopupOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
-
+  const [selectedMode, setSelectedMode] = useState('prompt'); 
+  
   const openPdfInModal = (pdfUrl) => {
     setSelectedPdfUrl(pdfUrl);
     setpdfModalOpen(true);
@@ -126,13 +127,14 @@ const ChatUI = () => {
     const circularNumberMatch = circularString.match(/RBI\/\d{4}-\d{4}\/\d+\n(.*)/);
     if (circularNumberMatch) {
       const extractedCircularNumber = circularNumberMatch[1];
-      setInputText(`/circular ${extractedCircularNumber}`);
+      handleSendMessage(`/circular ${extractedCircularNumber}`);
       setIsDarkMode(false); 
     }
 else {
-      setInputText(`/circular ${circularString}`);
+  handleSendMessage(`/circular ${circularString}`);
       setIsDarkMode(false);
     };
+    scrollToBottom();
   }
   
   const handleBrowseInputChange = event => {
@@ -149,46 +151,6 @@ else {
     setTotalDataCount(apiResponse.length);
   }, [apiResponse]);
 
-  // const handleBrowseSubmit = async () => {
-  //   const payload = {};
-
-  //   if (selectedTopic) payload.topic = selectedTopic;
-  //   if (startDate) payload.startDate = format(startDate, 'dd-MM-yyyy');
-  //   if (endDate) payload.endDate = format(endDate, 'dd-MM-yyyy');
-  //   if (selectedOption && browseInputText) {
-  //     let inputText = browseInputText;
-  //     if (selectedOption.toLowerCase().replace(/ /g, '_') === 'circular_number') {
-  //       inputText = inputText.replace(/\\n/g, '\n');
-  //     }
-
-  //     payload[selectedOption.toLowerCase().replace(/ /g, '_')] = inputText;
-  //   }
-
-  //   setBrowseLoading(true);
-  //   setApiResponse([]);
-  //   setNoDataMessage('');
-
-  //   try {
-  //     const response = await axios.post('/browse_document', payload);
-
-  //     if (Array.isArray(response.data) && response.data.length === 1 && typeof response.data[0] === 'string' && response.data[0].includes('An error occurred')) {
-  //       setNoDataMessage('No documents found matching the search criteria.');
-  //       setApiResponse([]);
-  //     } else if (typeof response.data === 'string' && response.data.includes('No documents found matching the search criteria.')) {
-  //       setNoDataMessage('No documents found matching the search criteria.');
-  //       setApiResponse([]);
-  //     } else if (response.data.length === 0) {
-  //       setNoDataMessage('No documents found matching the search criteria.');
-  //     } else {
-  //       setApiResponse(response.data);
-  //     }
-  //   } catch (error) {
-  //     console.error('Error submitting browse data:', error);
-  //     setNoDataMessage('An error occurred while searching for documents.');
-  //   } finally {
-  //     setBrowseLoading(false);
-  //   }
-  // };
   const handleBrowseSubmit = async () => {
     const payload = {};
   
@@ -238,90 +200,11 @@ else {
       setBrowseLoading(false);
     }
   };
-  
-  // const apiResponseColumns = [
 
-  //   {
-  //     field: "serialNumber",
-  //     headerName: "Sr. No.",
-  //     // width: 120,
-  //     renderCell: (params) => params.row.serialNumber,
-  //   },
-
-  //   {
-  //     field: "circularNumber",
-  //     headerName: "Circular Number",
-  //     flex: 2,
-  //     renderCell: (params) => (
-  //       <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-  //         {params.value}
-  //       </div>
-  //     ),
-  //   },
-  //   {
-  //     field: "date",
-  //     headerName: "Date",
-  //     width: 100,
-  //     type: "date",
-  //     valueGetter: (params) => {
-  //       const dateStr = params.value;
-  //       const [day, month, year] = dateStr.split("-");
-  //       return new Date(year, month - 1, day);
-  //     },
-  //   },
-  //   {
-  //     field: "subject",
-  //     headerName: "Subject",
-  //     flex: 1,
-  //     width: 90,
-  //     renderCell: (params) => (
-  //       <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-  //         {params.value}
-  //       </div>
-  //     ),
-  //   },
-  //   { field: "document_type", headerName: "Document Type", flex: 1 },
-  //   {
-  //     field: "regulator",
-  //     headerName: "Regulator",
-  //     flex: 1,
-  //     width: 90,
-  //     renderCell: (params) => (
-  //       <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-  //         {params.value}
-  //       </div>
-  //     ),
-  //   },
-  //   {
-  //     field: "upload_status",
-  //     headerName: "Upload Status",
-  //     flex: 1,
-  //     width: 90,
-  //     renderCell: (params) => (
-  //       <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-  //         {params.value}
-  //       </div>
-  //     ),
-  //   },
-  // ];
- 
-  // const generateDummyEmbeddings = (numPoints) => {
-  //   const embeddings2D = Array.from({ length: numPoints }, () => [
-  //     Math.random(),
-  //     Math.random(),
-  //   ]);
-  //   const embeddings3D = Array.from({ length: numPoints }, () => [
-  //     Math.random(),
-  //     Math.random(),
-  //     Math.random(),
-  //   ]);
-  //   return { embeddings2D, embeddings3D };
-  // };
   const generateSecureRandom = () => {
-    // Use Web Crypto API's getRandomValues method to generate secure random numbers
     const array = new Uint32Array(1);
     window.crypto.getRandomValues(array);
-    return array[0] / (0xFFFFFFFF + 1); // Normalize the result to get a number between 0 and 1
+    return array[0] / (0xFFFFFFFF + 1); 
   };
   
   const generateDummyEmbeddings = (numPoints) => {
@@ -754,8 +637,6 @@ else {
     const handleInputChange = (event) => {
       const newText = event.target.value;
       setInputText(newText);
-  
-      // Filter suggestions based on the regulator-filtered list and the input text
       const filtered = filteredSuggestions.filter((suggestion) =>
         suggestion.toLowerCase().includes(newText.toLowerCase())
       );
@@ -850,7 +731,9 @@ else {
         upload_status: item.meta.status || "-"
       }));
     };
-    const currentData = transformApiResponse(apiResponse);
+
+  const currentData = transformApiResponse(apiResponse);
+
   class DzUiComponent {
 
     constructor() {
@@ -1423,12 +1306,8 @@ else {
             <div className="bot-response">
               {circularTable}
               <div className="button-containerr">
-              {regulator === 'RBI' || regulator === 'SEBI' ? (
-              <>
                 <button className="action-button" onClick={() => this.handleReferencesClick(referencesContent)}>References</button>
-                <button className="action-button" onClick={() => this.handleActionClick(actionContent)}>Action</button>
-              </>
-            ) : null}
+                <button className="action-button" onClick={() => this.handleChangesClick(changesContent)}>Changes</button>
                 <button className="action-button" onClick={() => this.handleActionClick(actionContent)}>Action</button>
               </div>
             </div>
@@ -1735,52 +1614,6 @@ else {
     setIsPopupOpen(false);
   };
   
-  // const handleFormSubmit = async (formData) => {
-  //   setLoading(true);
-  //   try {
-  //     const response = await fetch('/upload_doc', { 
-  //       method: 'POST',
-  //       body: formData,
-  //     });
-
-  //     if (response.ok) {
-  //       setLoading(false);
-  //       alert('Data submitted successfully');
-  //     } else {
-  //       setLoading(false);
-  //       alert('Error submitting data');
-  //     }
-  //   } catch (error) {
-  //     setLoading(false);
-  //     console.error('Error:', error);
-  //     alert('Error submitting data');
-  //   }
-  // };
-  // const handleFormSubmit = async (formData) => {
-  //   setLoading(true);
-  //   try {
-  //     const response = await fetch('/upload_doc', {
-  //       method: 'POST',
-  //       body: formData,
-  //     });
-  
-  //     if (response.ok) {
-  //       const responseData = await response.json();
-  //       const content_type = responseData['content_type']
-  //       const dzAuditorComponent = UIComponentFactory(content_type);
-  //       // Assuming responseData contains the content needed by the DzAuditorUiComponent
-  //       dzAuditorComponent.transform(responseData); // Call transform method to render the response
-  //       alert('Data submitted successfully');
-  //     } else {
-  //       alert('Error submitting data');
-  //     }
-  //   } catch (error) {
-  //     console.error('Error:', error);
-  //     alert('Error submitting data');
-  //   } finally {
-  //     setLoading(false);
-  //   }
-  // };
   const pollStatus = async (taskID) => {
       try {
           setIsProcessing(true)
@@ -1869,8 +1702,6 @@ else {
     const files = e.target.files;
     setSelectedFiles([...files]);
     console.log(files); 
-
-    // Prepare the form data to send to the API
     const formData = new FormData();
     for (let i = 0; i < files.length; i++) {
       formData.append('files', files[i]);
@@ -2549,8 +2380,6 @@ else {
           const firstUserMessage = messages.find((message) => message.isUser);
           const chatName = firstUserMessage ? String(firstUserMessage.text) : "New Chat";
           const newChat = { name: chatName, messages: [...messages] };
-  
-          // Validate newChat object
           if (typeof newChat === 'object' && newChat !== null && 
               typeof newChat.name === 'string' && Array.isArray(newChat.messages)) {
             const sanitizedMessages = newChat.messages.map(message => ({
@@ -2651,7 +2480,6 @@ else {
             const responseData = await secondApiResponse.json();
 
             if (responseData === null || responseData.length === 0) {
-              // If the chat history is not present, show a message in the chat content area
               setResponseData([{ isSystemMessage: true, text: 'Chat history is not present for the selected chat.' }]);
               setLoading(false);
             } else {
@@ -2754,8 +2582,6 @@ else {
 
           const authTypeData = await authTypeResponse.json();
           const authType = authTypeData.authentication_type;
-
-          // Determine the logout URL based on the authentication type
           let logoutUrl;
           if (authType === 'Microsoft') {
             logoutUrl = '/microsoft/logout';
@@ -2764,7 +2590,7 @@ else {
           } else {
             throw new Error('Unknown authentication type');
           }
-          // Perform the logout
+
           const response = await fetch(logoutUrl, {
             method: 'GET',
             credentials: 'include',
@@ -2814,7 +2640,6 @@ else {
                       <p>${token}</p>
               `;
 
-            // Check if the token is a success message or an error
             if (token !== "Unable to generate token. Please try again.") {
               htmlContent += `
                       <p>Please copy this token as it won't be visible afterwards.</p>
@@ -2836,6 +2661,10 @@ else {
       case 'Prompt':
         setIsDarkMode(true)
         break;
+      
+      case 'Admin':
+        window.location.href = '/admin';
+        break;
 
       case 'Browse':
         setIsDarkMode(false);
@@ -2850,16 +2679,17 @@ else {
         break;
     }
   };
-
-  const toggleDarkMode = (mode) => {
-    if (mode === 'browse') {
-      setIsDarkMode(true);
-    } else if (mode === 'prompt') {
-      setIsDarkMode(false);
-    }
+  const toggleDarkMode = () => {
+    setIsDarkMode((prevMode) => {
+      if (!prevMode) {
+        handleBrowseSubmit(); 
+      }
+      return !prevMode; 
+    });
+  
+    console.log(isDarkMode ? 'Switched to Prompt' : 'Switched to Browse');
   };
-
-
+  
   const handleDocumentClick = (event) => {
     if (event.target.closest('.user-profile-container') === null) {
       setIsUserProfileDropdownOpen(false);
@@ -2900,11 +2730,6 @@ else {
     setSuggestionsVisible(true);
   };
 
-  // const scrollToBottom = () => {
-  //   if (chatContainerRef.current) {
-  //     chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
-  //   }
-  // };
   useEffect(() => {
     if (!showRegulatorForm && !isDropdownOpen) {
       scrollToBottom();
@@ -2912,7 +2737,6 @@ else {
   }, [showRegulatorForm, isDropdownOpen]);
   
   const scrollToBottom = () => {
-    // Check state before attempting to scroll
     if (showRegulatorForm || isDropdownOpen) return;
   
     if (chatContainerRef.current) {
@@ -2948,7 +2772,8 @@ else {
         const data = response.data;
         setRegulator(data.regulator);
         setMetadata(data.metadata);
-        setQAContext(`${data.regulator} all documents`)
+        setQAContext(data.regulator === 'CUSTOM' ? 'internal guidelines' : `${data.regulator} all documents`);
+        // setQAContext(`${data.regulator} all documents`)
       } catch (error) {
         console.error('Error fetching regulator:', error);
       }
@@ -2980,7 +2805,7 @@ else {
     let qaContextValue = regulator;
     if (typeof userMessage === 'string' && userMessage.startsWith('/circular')) {
       const documentName = userMessage.split('/circular')[1]?.trim();
-      qaContextValue = documentName ? `${documentName}` : qaContextValue;
+      qaContextValue = documentName ? `QA Context: ${documentName}` : qaContextValue;
     } else {
       qaContextValue = `${regulator}: All documents`; // Default if not /circular
     }
@@ -2998,104 +2823,73 @@ else {
   
     rows.push(
       <div key="first-row" className="row">
-        {firstRowItems.slice(0, 4)}
-        {keys.length > 4 && (
-          <button
-            key="toggle-link"
-            className="toggle-link"
-            onClick={() => setShowMore(!showMore)}
-          >
-            {showMore ? 'Less...' : 'More...'}
-          </button>
-        )}
+        {firstRow}
+        <button
+          className="toggle-link"
+          onClick={() => setShowMore(!showMore)}
+        >
+          {showMore ? 'Less...' : 'More...'}
+        </button>
       </div>
     );
 
-    // Display additional rows when 'More...' is clicked
     if (showMore) {
-      const remainingItems = firstRowItems.slice(4);
-
-      // Add remaining items in rows of 4
-      for (let i = 0; i < remainingItems.length; i += 4) {
-        rows.push(
-          <div key={`row-${i / 4 + 2}`} className="row">
-            {remainingItems.slice(i, i + 4)}
+      rows.push(
+        <div key="summary-section" className="row-summary">
+           <h3>Summary of Documents</h3>
+          <div className='summary-section'>
+          <div className="section">
+            <h4>Count of Documents</h4>
+            <div className='table-row1'>
+            <div className="metadata-pair-count">
+              <span className="key">Circulars:</span>
+              <span className="value">{renderCountValue('Circulars')}</span>
+            </div>
+            <div className="metadata-pair-count">
+              <span className="key">Master Circulars:</span>
+              <span className="value">{renderCountValue('Master_Circulars')}</span>
+            </div>
+            <div className="metadata-pair-count">
+              <span className="key">Master Directions:</span>
+              <span className="value">{renderCountValue('Master_Circulars')}</span>
+            </div>
+            </div>
+            <div className='table-row2'>
+            <div className="metadata-pair-count">
+              <span className="key">Acts:</span>
+              <span className="value">{renderCountValue('Acts')}</span>
+            </div>
+            <div className="metadata-pair-count">
+              <span className="key">Regulations:</span>
+              <span className="value">{renderCountValue('Regulations')}</span>
+            </div>
+            <div className="metadata-pair-count">
+              <span className="key">Rules:</span>
+              <span className="value">{renderCountValue('Rules')}</span>
+            </div>
+            </div>
           </div>
-        );
-      }
+
+          <div className="section">
+            <h4>Latest Circular</h4>
+            <div className="metadata-pair">
+              <span className="key">Latest Circular Name:</span>
+              <span className="value">{renderLatestValue('Latest Circular')}</span> 
+            </div>
+            <div className="metadata-pair">
+              <span className="key">Latest Circular Date:</span>
+              <span className="value">{formatDate(renderLatestValue('Latest Circular Date'))}</span> 
+            </div>
+          </div>
+        </div>
+        </div>
+      );
     }
 
     return rows;
   };
-  // const renderMetadataRows = () => {
-  //   const keys = Object.keys(metadata);
-  //   const rows = [];
 
-  //   const renderValue = (value) => {
-  //     const text = typeof value === 'object' ? value.count : value;
-  //     const displayText = text.length > 20 ? text.slice(0, 20) + '...' : text;
-  //     const tooltipText = text.length > 20 ? text : '';
-
-  //     return (
-  //       <div className="metadata-pair">
-  //         <span className="value">{displayText}</span>
-  //         {tooltipText && <span className="tooltip">{tooltipText}</span>}
-  //       </div>
-  //     );
-  //   };
-
-  //   const firstRowItems = [
-  //     <div key="regulator" className="metadata-pair">
-  //       <span className="key">Regulator:</span>
-  //       <span className="value">{regulator}</span>
-  //     </div>,
-  //     <div key="qa-context-row" className="metadata-pair">
-  //       <div className="metadata-pair">
-  //         <span className="key">QA context:</span>
-  //         {renderValue(qaContext)}
-  //       </div>
-  //     </div>,
-  //     ...keys.slice(0, 2).map((key) => (
-  //       <div key={key} className="metadata-pair">
-  //         <span className="key">{key.replace(/_/g, ' ')}:</span>
-  //         {renderValue(metadata[key])}
-  //       </div>
-  //     )),
-  //   ];
-
-  //   rows.push(
-  //     <div key="first-row" className="row">
-  //       {firstRowItems}
-  //       {keys.length > 3 && (
-  //         <button key="toggle-link" className="toggle-link" onClick={() => setShowMore(!showMore)}>
-  //           {showMore ? 'Less...' : 'More...'}
-  //         </button>
-  //       )}
-  //     </div>
-  //   );
-
-  //   if (showMore) {
-  //     const remainingKeys = keys.slice(3).filter(key => key !== 'qaContext');
-  //     const remainingItems = remainingKeys.map((key) => (
-  //       <div key={key} className="metadata-pair">
-  //         <span className="key">{key.replace(/_/g, ' ')}:</span>
-  //         {renderValue(metadata[key])}
-  //       </div>
-  //     ));
-
-  //     // Add remaining items in rows of 4
-  //     for (let i = 0; i < remainingItems.length; i += 4) {
-  //       rows.push(
-  //         <div key={`row-${i / 4 + 2}`} className="row">
-  //           {remainingItems.slice(i, i + 4)}
-  //         </div>
-  //       );
-  //     }
-  //   }
-
-  //   return rows;
-  // };
-
+  
 
   return (
 
@@ -3153,22 +2947,49 @@ else {
                   <button id="newchat" className="new-chat-button" onClick={handleNewChat}>
                     + New Chat
                   </button>
+                  <div className="toggle-switch-container">
+        <span className={isDarkMode ? '' : 'selected'}>Prompt</span>
+        <div className="toggle-switch" onClick={toggleDarkMode}>
+          <div className={`toggle-button ${isDarkMode ? 'browse' : 'prompt'}`}></div>
+        </div>
+        <span className={isDarkMode ? 'selected' : ''}>Browse</span>
+      </div>
 
                 </>
               ) : (
                 <>
-                  <div className="sidebar-header">
-                    <div className="browse-chat-label">Browse documents</div>
-                    <div className="divider-container">
-                      <hr className="divider-below-recent-chat" />
-                    </div>
-                  </div>
-                </>
+                  <div className="chat-history">
+          {chatHistory.map((chat, index) => (
+            <div
+              key={index}
+              className={`chat-history-entry ${index === activeChatIndex ? 'active' : ''}`}
+              onClick={() => handleChatHistoryClick(index)}>
+              {chat.name}
+              {index === activeChatIndex && (
+                <button className="delete-button" onClick={(event) => handleDeleteChat(index, event)}>
+                  <FontAwesomeIcon icon={faTrash} />
+                </button>
               )}
             </div>
-            <div className='dataeaze-logo'>
-              product by <img src="/dataease-logo.png" className="footer-image-dataeaze" alt="User" />
-            </div>
+          ))}
+        </div>
+        <button id="newchat" className="new-chat-button" onClick={handleNewChat}>
+          + New Chat
+        </button>
+        <div className="toggle-switch-container">
+          <span className={isDarkMode ? '' : 'selected'}>Prompt</span>
+          <div className="toggle-switch" onClick={toggleDarkMode}>
+            <div className={`toggle-button ${isDarkMode ? 'browse' : 'prompt'}`}></div>
+          </div>
+          <span className={isDarkMode ? 'selected' : ''}>Browse</span>
+        </div>
+      </>
+    )}
+  </div>
+
+  <div className='dataeaze-logo'>
+    product by <img src="/dataease-logo.png" className="footer-image-dataeaze" alt="User" />
+  </div>
           </div>
           <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} data={modalData} />
           <div className={`chat-content ${isDarkMode ? 'dark-mode' : 'light-mode'} ${isSavingChat ? 'saving' : ''} ${isDarkMode ? 'chat-content-browse' : 'chat-content'}`}>
@@ -3193,7 +3014,7 @@ else {
                           className={`dropdown-control ${isDropdownOpen ? 'dropdown-open' : ''}`}
                           style={{ minWidth: 160, marginTop: 10 }}
                         >
-                          <InputLabel>Regulator</InputLabel>
+                          <InputLabel className="custom-regulator-label">Regulator</InputLabel>
                           <Select
                 multiple
                 value={selectedRegulator}
@@ -3245,8 +3066,10 @@ else {
                       <div className="user-profile-dropdown">
                         <div onClick={() => handleUserOptionClick('Logout')}>Logout</div>
                         <div onClick={() => handleUserOptionClick('Generate Token')}>Generate Token</div>
-                        <div onClick={() => toggleDarkMode('prompt')}>Prompt</div>
-                        <div onClick={() => toggleDarkMode('browse')}>Browse</div>
+                        <div onClick={() => handleUserOptionClick('Admin')}>Admin</div>
+
+                        {/* <div onClick={() => toggleDarkMode('prompt')}>Prompt</div>
+                        <div onClick={() => toggleDarkMode('browse')}>Browse</div> */}
                       </div>
                     )}
                   </div>
@@ -3334,6 +3157,21 @@ else {
                   )}
                   <div className="input-box-container">
                     <div className='input-content'>   
+                    {!(regulator === "RBI" || regulator === "SEBI") && (
+                              <>
+                                <input
+                                  type="file"
+                                  id="file-input"
+                                  style={{ display: 'none' }}
+                                  multiple
+                                />
+                                <FontAwesomeIcon 
+                                  icon={faPaperclip} 
+                                  className="attachment-icon" 
+                                  onClick={handleIconClick} 
+                                />
+                              </>
+                            )}
                       <input
                         ref={inputRef}
                         type="text"
@@ -3343,6 +3181,11 @@ else {
                         placeholder="Enter your query"
                         className="input-box"
                         disabled={isLoading} 
+                      />
+                      <PopupForm 
+                        isOpen={isPopupOpen} 
+                        onClose={handleClosePopup} 
+                        onSubmit={handleFormSubmit} 
                       />
                       <div className={`suggestions-container ${suggestionsVisible ? 'visible' : ''}`}>
                         {suggestionsVisible && (
@@ -3445,8 +3288,8 @@ else {
                       <div className="user-profile-dropdown">
                         <div onClick={() => handleUserOptionClick('Logout')}>Logout</div>
                         <div onClick={() => handleUserOptionClick('Generate Token')}>Generate Token</div>
-                        <div onClick={() => toggleDarkMode('prompt')}>Prompt</div>
-                        <div onClick={() => toggleDarkMode('browse')}>Browse</div>
+                        {/* <div onClick={() => toggleDarkMode('prompt')}>Prompt</div>
+                        <div onClick={() => toggleDarkMode('browse')}>Browse</div> */}
                       </div>
                     )}
                   </div>
@@ -3463,6 +3306,7 @@ else {
                       </select> */}
                       <img src="/arrow-icon.png" alt="arrow Icon" className="arrow-icon" />
                     </div>
+                    <label className="filter-label">Select timeframe for circulars to search</label>
                     <div className="date-picker-container">
                       <div className="date-picker-wrapper">
                         <DatePicker
@@ -3492,6 +3336,7 @@ else {
                         <img src="/calendar-icon.png" alt="Calendar Icon" className="calendar-icon" />
                       </div>
                     </div>
+                    <label className="filter-label">Type of search</label>
                     <div className="dropdown-container1">
                       <select className="browsee-dropdown" onChange={handleSecondDropdownChange} value={selectedOption}>
                         <option value="Context">Content Based Search</option>
@@ -3551,7 +3396,7 @@ else {
                         <DataGrid
                           rows={currentData}
                           columns={apiResponseColumns
-                            .filter(column => column) // Ensure no undefined or null columns are present
+                            .filter(column => column) 
                             .map((column) =>  {
                             if (column.field === 'circularNumber') {
                               return {
