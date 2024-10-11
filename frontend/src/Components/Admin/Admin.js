@@ -3,10 +3,6 @@ import './Admin.css';
 import { FaEdit, FaTrash } from 'react-icons/fa';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import { MultiSelect } from 'primereact/multiselect'; // Import PrimeReact MultiSelect
-import 'primereact/resources/themes/saga-blue/theme.css'; // Theme
-import 'primereact/resources/primereact.min.css';         // Core CSS
-import 'primeicons/primeicons.css';                      // PrimeIcons
 
 const RBACPage = () => {
   const [roles, setRoles] = useState([]);
@@ -37,7 +33,7 @@ const [selectedACL, setSelectedACL] = useState(null);
   const [role, setRole] = useState('');
   const [regulator, setRegulator] = useState('');
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
-const [userType, setUserType] = useState('add'); 
+const [userType, setUserType] = useState('add'); // 'add' for Add User, 'invite' for Invite User
 const [firstName, setFirstName] = useState('');
 const [lastName, setLastName] = useState('');
 const [email, setEmail] = useState('');
@@ -47,7 +43,7 @@ const [isDarkMode, setIsDarkMode] = useState(false);
 const [token, setToken] = useState(null);
 const [operationsList, setOperationsList] = useState([]);
 const [selectedRegulators, setSelectedRegulators] = useState([]);
-const [searchTerm, setSearchTerm] = useState(''); 
+
 
 // useEffect(() => {
 
@@ -113,17 +109,11 @@ const [searchTerm, setSearchTerm] = useState('');
     try {
       const response = await fetch('/rbac/get_operations');
       const data = await response.json();
-      // Map to { label: 'Operation Name', value: 'operation_code' }
-      setOperationsList(data.map(op => ({ label: op, value: op })));
+      setOperationsList(data);
     } catch (err) {
       console.error("Error fetching operations:", err);
     }
   };
-
-  const handleSearch = (value) => {
-    setSearchTerm(value.toLowerCase());
-  };
-
   useEffect(() => {
     const fetchInitialData = async () => {
       await Promise.all([
@@ -133,9 +123,9 @@ const [searchTerm, setSearchTerm] = useState('');
       ]);
     };
   
-    fetchInitialData(); 
+    fetchInitialData(); // Fetch users, roles, and regulators on component mount
   
-    fetchData(); 
+    fetchData(); // Fetch data based on currentView
   }, [currentView]);
   
   const fetchData = async () => {
@@ -143,8 +133,9 @@ const [searchTerm, setSearchTerm] = useState('');
     try {
         const endpoint = getEndpoint(currentView);
         
+        // Fetch roles operations if the current view is "Roles"
         if (currentView === 'Roles') {
-            await fetchOperations(); 
+            await fetchOperations(); // Fetch operations specifically for the Roles view
         }
 
         const response = await fetch(endpoint);
@@ -155,6 +146,7 @@ const [searchTerm, setSearchTerm] = useState('');
             return;
         }
 
+        // Set data based on currentView
         switch (currentView) {
             case 'Roles':
                 setRoles(data);
@@ -284,9 +276,10 @@ const [searchTerm, setSearchTerm] = useState('');
   };
   
   const handleAddUser = () => {
-    handleCloseAddUser(); 
+    // Add your logic for adding the user here
+    // For example: createUser({ username, email, userType });
+    handleCloseAddUser(); // Close modal after adding
   };
-
   const handleAddUserClick = () => {
     setFirstName('');
     setLastName('');
@@ -313,6 +306,7 @@ const handleEditUser = (user) => {
 };
 
 const handleCloseAddUser = () => {
+    // Close logic for the add user modal/form
     setIsAddUserOpen(false);
     setFirstName('');
     setLastName('');
@@ -323,30 +317,30 @@ const handleCloseAddUser = () => {
 
 
 const handleAddOrEditUser = async () => {
-
-  if (!email || !role || selectedRegulators.length === 0) {
+  // Ensure email field is filled
+  if (!email) {
     toast.error("Please provide the email for the invite.");
     return;
   }
 
   setIsAddUserOpen(false);
   setAdminFormLoading(true);
-  const formattedRegulators = selectedRegulators.join(',');
+
   try {
+    // Set the endpoint for editing or inviting users
     const url = isEditMode ? '/edit_user' : '/invite_user';
+
+    // Set payload for editing or inviting user (only email is needed for invite)
     const payload = isEditMode
       ? {
           email_id: email,
-          user_id: selectedUserId ,
-          role: role,
-          regulators: formattedRegulators,  
+          user_id: selectedUserId // Use the selected user's ID for editing
         }
       : {
-          email_id: email,
-          role: role,
-          regulators: formattedRegulators,  
-
+          email_id: email // Only send the email for inviting a user
         };
+
+    // POST method for both edit and invite
     const method = 'POST';
 
     const response = await fetch(url, {
@@ -355,14 +349,16 @@ const handleAddOrEditUser = async () => {
       body: JSON.stringify(payload),
     });
 
-    const responseData = await response.json(); 
+    const responseData = await response.json(); // Parse the response
 
     if (response.ok) {
       if (responseData.status === "existing_user") {
+        // Handle case where user already exists
         toast.error("User already exists.");
       } else {
+        // Reset the form and show success message
         handleCloseAddUser();
-        fetchData(); 
+        fetchData(); // Refresh the list
         toast.success(isEditMode ? 'User edited successfully!' : 'User invited successfully!');
       }
     } else {
@@ -390,14 +386,14 @@ const handleOperationChange = (e) => {
     setAdminFormLoading(true)
     try {
         const response = await fetch(`/rbac/delete_role`, {
-            method: 'POST', 
+            method: 'POST', // Assuming POST is used, confirm with your API
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ role_id: roleId }),
         });
 
         if (response.ok) {
             toast.success('Role deleted successfully!');
-            fetchData(); 
+            fetchData(); // Refresh the roles list after deletion
         } else {
             toast.error('Role not deleted. Please try again.');
         }
@@ -411,14 +407,14 @@ const handleDeleteRegulator = async (regulatorId) => {
   setAdminFormLoading(true)
   try {
       const response = await fetch(`/rbac/delete_regulator`, {
-          method: 'POST', 
+          method: 'POST', // Assuming POST is used, confirm with your API
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ regulator_id: regulatorId }),
       });
 
       if (response.ok) {
           toast.success('Regulator deleted successfully!');
-          fetchData(); 
+          fetchData(); // Refresh the roles list after deletion
       } else {
           toast.error('Regulator not deleted. Please try again.');
       }
@@ -431,14 +427,14 @@ const handleDeleteAcl = async (aclId) => {
   setAdminFormLoading(true)
   try {
       const response = await fetch(`/rbac/delete_acl_rule`, {
-          method: 'POST', 
+          method: 'POST', // Assuming POST is used, confirm with your API
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ acl_id: aclId }),
       });
 
       if (response.ok) {
           toast.success('ACL deleted successfully!');
-          fetchData(); 
+          fetchData(); // Refresh the roles list after deletion
       } else {
           toast.error('ACL not deleted. Please try again.');
       }
@@ -452,14 +448,14 @@ const handleDeleteUser = async (userId) => {
   setAdminFormLoading(true)
   try {
       const response = await fetch(`/delete_user`, {
-          method: 'POST', 
+          method: 'POST', // Assuming POST is used, confirm with your API
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ user_id: userId }),
       });
 
       if (response.ok) {
           toast.success('User deleted successfully!');
-          fetchData(); 
+          fetchData(); // Refresh the roles list after deletion
       } else {
           toast.error('User not deleted. Please try again.');
       }
@@ -474,12 +470,13 @@ const handleAddOrEditRole = async () => {
     return;
   }
 
+  // Update: Formatting selected operations with quotes and commas
   const formattedOperations = selectedOperations.join(',');
 
   const payload = {
     role: roleTitle,                    
     description: roleDescription,        
-    operations: formattedOperations  
+    operations: formattedOperations  // Comma-separated and quoted operations
   };
 
   setIsAddRoleOpen(false);
@@ -502,6 +499,7 @@ const handleAddOrEditRole = async () => {
     });
 
     if (response.ok) {
+      // Reset form fields
       setRoleTitle('');
       setRoleDescription('');
       setSelectedOperations([]);
@@ -514,7 +512,7 @@ const handleAddOrEditRole = async () => {
   } catch (error) {
     toast.error(isEditMode ? 'Role not edited. Please try again.' : 'Role not added. Please try again.');
   } finally {
-    setAdminFormLoading(false);  
+    setAdminFormLoading(false);  // Hide loading indicator
   }
 };
 
@@ -524,11 +522,12 @@ const handleAddOrEditRole = async () => {
       return;
     }
   
+    // Convert the selectedLOBs array to a comma-separated string
     const lobString = selectedLOBs.join(',');
   
     const payload = {
       regulator: regulatorTitle,                    
-      LOB: lobString,   
+      LOB: lobString,   // Sending LOB as a comma-separated string
       description: regulatorDescription,
     };
   
@@ -620,10 +619,10 @@ const handleAddOrEditRole = async () => {
       if (response.ok) {
         setUsername('');
         setRole('');
-        setSelectedRegulators([]); 
+        setSelectedRegulators([]); // Reset regulators selection
         setIsAddACLOpen(false);
         setIsEditMode(false);
-        fetchData(); 
+        fetchData(); // Fetch updated ACLs after addition/edit
         toast.success(isEditMode ? 'ACL edited successfully!' : 'ACL added successfully!');
       } else {
         toast.error(isEditMode ? 'ACL not edited. Please try again.' : 'ACL not added. Please try again.');
@@ -643,7 +642,7 @@ const handleAddOrEditRole = async () => {
     setIsAddACLOpen(true);
   };
   const handleGenerateToken = () => {
-    setAdminFormLoading(true);
+    setAdminFormLoading(true); // Set loading state
     fetch('/generate_token', {
       method: 'POST',
       credentials: 'include',
@@ -655,22 +654,22 @@ const handleAddOrEditRole = async () => {
       .then(response => response.json())
       .then(data => {
         const token = data.token;
-        setToken(token); 
-        setError(null); 
+        setToken(token); // Update the token state
+        setError(null); // Clear any previous errors
       })
       .catch(error => {
         console.error('Failed to generate token:', error);
-        setError('Failed to generate token. Please try again.'); 
+        setError('Failed to generate token. Please try again.'); // Update error state
       })
       .finally(() => {
-        setAdminFormLoading(false); 
+        setAdminFormLoading(false); // Reset loading state
       });
   };
   const handleEditAcl = (acl) => {
     setSelectedACL(acl);
   setUsername(acl.username); 
   setRole(acl.role[0] || ""); 
-  setSelectedRegulators(acl.regulator || []); 
+  setSelectedRegulators(acl.regulator || []); // Ensure all regulators are set correctly
   setIsEditMode(true);
   setIsAddACLOpen(true);
 };
@@ -681,6 +680,7 @@ const handleUserOptionClick = async (option) => {
   switch (option) {
     case 'Logout':
       try {
+        // Fetch the authentication type
         const authTypeResponse = await fetch('/logout_type', {
           method: 'POST',
           credentials: 'include',
@@ -757,7 +757,7 @@ const handleRegenerateToken = () => {
     .then(response => response.json())
     .then(data => {
       const newToken = data.token;
-      setToken(newToken); 
+      setToken(newToken); // Assuming you have a state variable for the token
     })
     .catch(error => {
       console.error('Failed to regenerate token:', error);
@@ -766,9 +766,7 @@ const handleRegenerateToken = () => {
 
   const renderTableContent = () => {
     if (currentView === 'Roles') {
-      return roles.filter((role) =>
-        role.role.toLowerCase().includes(searchTerm) || role.description.toLowerCase().includes(searchTerm)
-      ).map((role, index) => (
+      return roles.map((role, index) => (
         <tr key={index}>
           <td>{role.role}</td>
           <td>
@@ -814,9 +812,7 @@ const handleRegenerateToken = () => {
       ));
     }
     if (currentView === 'Regulators') {
-      return regulators.filter((regulator) =>
-        regulator.regulator.toLowerCase().includes(searchTerm) || regulator.description.toLowerCase().includes(searchTerm)
-      ).map((regulator, index) => (
+      return regulators.map((regulator, index) => (
         <tr key={index}>
           <td>{regulator.regulator}</td>
           <td>
@@ -831,7 +827,6 @@ const handleRegenerateToken = () => {
             <div className="action-buttons">
               <button
                 className="edit-button"
-                // disabled={true}
                 onClick={() => {
                   setSelectedRegulator(regulator);
                   setRegulatorTitle(regulator.regulator);
@@ -892,10 +887,9 @@ const handleRegenerateToken = () => {
     //     </tr>
     //   ));
     // }
+
     if (currentView === 'ACL') {
-      return acls.filter((acl) =>
-        (acl.username?.toLowerCase() || '').includes(searchTerm) || (acl.regulator?.toLowerCase() || '').includes(searchTerm)
-      ).map((acl, index) => (
+      return acls.map((acl, index) => (
         <tr key={index}>
           <td>{acl.username}</td>
           <td>
@@ -923,31 +917,41 @@ const handleRegenerateToken = () => {
     }
     
     if (currentView === 'User Management') {
-      return users.filter((user) =>
-        (user.user_name?.toLowerCase() || '').includes(searchTerm) || (user.firstname?.toLowerCase() || '').includes(searchTerm)
-      ).map((user, index) => {
-        const fullName = `${user.firstname || ''} ${user.lastname || ''}`.trim() || 'Unknown Name';
-        return (
-          <tr key={index}>
-            <td>{fullName}</td>
-            <td>{user.user_name}</td>
-            <td>{user.invitation_status}</td>
-            <td>{user.creation_ts}</td>
-            <td>
+        return users.map((user, index) => {
+          const fullName = `${user.firstname || ''} ${user.lastname || ''}`.trim() || 'Unknown Name';
+          return (
+            <tr key={index}>
+              <td>{fullName}</td>
+              <td>{user.user_name}</td>
+              <td>{user.invitation_status}</td>
+              <td>{user.creation_ts}</td>
+              <td>
               <div className="action-buttons">
-                <button className="edit-button" onClick={() => handleEditUser(user)} disabled={true}>
-                  <img src="/edit.png" alt="Edit" className="action-icon" />
+                <button className="edit-button"
+                 onClick={() => handleEditUser(user)}
+                 disabled={true}>
+                <img
+                    src="/edit.png" 
+                    alt="Edit"
+                    className="action-icon"
+                    />
                 </button>
-                <button className="delete-button" onClick={() => handleDeleteUser(user.user_id)}>
-                  <img src="/delete.png" alt="delete" className="action-icon" />
+                <button className="delete-button"
+                onClick={() => handleDeleteUser(user.user_id)}>
+                <img
+                    src="/delete.png" 
+                    alt="delete"
+                    className="action-icon"
+                    />
                 </button>
-              </div>
-            </td>
-          </tr>
-        );
-      });
-    }
-    
+                </div>
+              </td>
+            </tr>
+          );
+        });
+      }
+      
+
     return null; 
   };
 
@@ -1027,21 +1031,12 @@ const handleRegenerateToken = () => {
         <div className='admin-container'>
             <div className='table-header'>
             <h3>{currentView === 'ACL' ? 'Access Control (ACL)' : currentView}</h3>
-            <div className='search-container'>
-    <input
-      type='text'
-      className='search-input'
-      placeholder={`Search ${currentView}...`}
-      onChange={(e) => handleSearch(e.target.value)}
-    />
-
               {currentView === 'Roles' && <button className='add-role-button'onClick={handleAddRoleClick}>Add Role</button>}
               {currentView === 'Regulators' && <button className='add-role-button' onClick={handleAddRegulatorClick}>Add Regulator</button>}
               {currentView === 'ACL' && <button className='add-role-button' onClick={handleAddACLClick}>Add Access(ACL)</button>}
               {currentView === 'User Management' && <button className='add-role-button' onClick={handleAddUserClick}>Add User</button>}
               {currentView === 'Super Admin' && <button className='add-role-button' onClick={handleAddACLClick}>Add Super Admin</button>}
               {currentView === 'Generate Token' && <button className='add-role-button' onClick={handleGenerateToken}>Generate Token</button>}
-            </div>
             </div>
             <hr/>
         <div className='admin-table-container'>
@@ -1103,44 +1098,58 @@ const handleRegenerateToken = () => {
         <h3>{isEditMode ? 'Edit Role' : 'Add Role'}</h3>
         <button className="close-modal" onClick={handleCloseAddRole}>×</button>
       </div>
+      
+      {/* Role Title with floating label */}
+      <div className={`floating-label-container ${roleTitle ? 'has-value' : ''}`}>
+        <label className="floating-label">
+          <span className="floating-label-text">Role Title</span>
           <textarea
             className="admin-role"
-        placeholder="Role Title"
             value={roleTitle}
             onChange={(e) => setRoleTitle(e.target.value)}
           />
+        </label>
+      </div>
+
+      {/* Description with floating label */}
+      <div className={`floating-label-container ${roleDescription ? 'has-value' : ''}`}>
+        <label className="floating-label">
+          <span className="floating-label-text">Description</span>
           <textarea
             className="admin-description"
-        placeholder="Description"
             value={roleDescription}
             onChange={(e) => setRoleDescription(e.target.value)}
           />
+        </label>
+      </div>
 
-<div className="card flex justify-content-center">
-      {/* Multi-select dropdown with chip display */}
-      <MultiSelect
-        value={selectedOperations} // Array of selected options
-        onChange={(e) => handleOperationsSelect(e.value)} 
-        options={operationsList} // Options to display in the dropdown
-        optionLabel="label" // Display label of options
-        display="chip" // Show selected items as chips
-        placeholder="-- Select Operations --"
-        maxSelectedLabels={5} // Max number of labels to display in the chip
-        className="w-full md:w-20rem"
-      />
+      {/* Operations Dropdown */}
+      <div className={`floating-label-container ${selectedOperations.length > 0 ? 'has-value' : ''}`}>
+        <label className="floating-label">
+          <span className="floating-label-text">Select Operation</span>
+          <select
+            id="operations-select"
+            onChange={(e) => handleOperationsSelect(e.target.value)}
+          >
+            <option value="">-- Select Operation --</option>
+            {operationsList.map((operation, index) => (
+              <option key={index} value={operation}>{operation}</option>
+            ))}
+          </select>
+        </label>
+      </div>
 
-      {/* Display selected operations manually */}
       <div className="selected-operations">
+        <label>Selected Operation:</label>
         {selectedOperations.map((operation, index) => (
-          <div className="chip" key={index}>
-            {operation.label} {/* Display the label of the selected operation */}
-            <span className="close-icon" onClick={() => handleOperationsSelect(selectedOperations.filter(op => op.value !== operation.value))}>
-              &times;
-            </span>
-          </div>
+          <Chip
+            key={index}
+            label={operation}
+            onRemove={() => handleRemoveOperation(operation)}
+          />
         ))}
       </div>
-    </div>
+
       <div className="modal-footer">
         <button className="cancel-button" onClick={handleCloseAddRole}>
           Cancel
@@ -1201,7 +1210,7 @@ const handleRegenerateToken = () => {
       <div className="modal-footer">
         <button className="cancel-button" onClick={handleCloseAddRegulator}>Cancel</button>
         <button className="admin-submit-button" onClick={handleAddOrEditRegulator}>
-          {isEditMode ? 'Save Regulator' : 'Add Regulator'}
+          {isEditMode ? 'Edit Regulator' : 'Add Regulator'}
         </button>
       </div>
     </div>
@@ -1247,7 +1256,7 @@ const handleRegenerateToken = () => {
         >
           <option value="">Select Regulator</option>
           {regulatorsList
-    .filter(item => item.regulator !== 'Super Admin' && item.regulator !== 'Admin')  
+    .filter(item => item.regulator !== 'Super Admin' && item.regulator !== 'Admin')  // Exclude 'Super Admin' and 'Admin'
     .map(regulatorItem => (
       <option key={regulatorItem.regulator_id} value={regulatorItem.regulator}>
         {regulatorItem.regulator}
@@ -1284,49 +1293,12 @@ const handleRegenerateToken = () => {
         <button className="close-modal" onClick={handleCloseAddUser}>×</button>
       </div>
 
+      {/* Always show the email field for inviting a user */}
       <textarea 
         placeholder="Email" 
         value={email} 
         onChange={(e) => setEmail(e.target.value)} 
       />
-  <select
-        className="acl-dropdown"
-        value={role}
-        onChange={(e) => setRole(e.target.value)}
-      >
-        <option value="">Select Role</option>
-        {rolesList.map(roleItem => (
-          <option key={roleItem.role_id} value={roleItem.role}>{roleItem.role}</option>
-        ))}
-      </select>
-
-      <div>
-        <select
-          className="acl-dropdown"
-          value={regulator} 
-          onChange={(e) => handleRegulatorSelect(e.target.value)}
-        >
-          <option value="">Select Regulator</option>
-          {regulatorsList
-    .filter(item => item.regulator !== 'Super Admin' && item.regulator !== 'Admin')  
-    .map(regulatorItem => (
-      <option key={regulatorItem.regulator_id} value={regulatorItem.regulator}>
-        {regulatorItem.regulator}
-      </option>
-    ))}
-        </select>
-
-        <div className="selected-regulators">
-          <label>Selected Regulators:</label>
-          {selectedRegulators.map((regulator, index) => (
-            <Chip
-              key={index}
-              label={regulator}
-              onRemove={() => handleRemoveRegulator(regulator)}
-            />
-          ))}
-        </div>
-      </div>
 
       <div className="modal-footer">
         <button className="cancel-button" onClick={handleCloseAddUser}>Cancel</button>
