@@ -8,6 +8,7 @@ import json
 from flask import jsonify
 
 from backend.core.command import DZCommand
+from backend.non_functional_block.rbac.access_required import access_required
 
 
 class Circular(DZCommand):
@@ -37,6 +38,7 @@ class Circular(DZCommand):
         except Exception:
             return date_str
 
+    @access_required()
     def run(self: "Circular", context_document: Optional[str] = None, context_date: Optional[str] = None,
             **kwargs: Mapping) -> jsonify:
         try:
