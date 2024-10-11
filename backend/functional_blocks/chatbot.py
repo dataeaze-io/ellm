@@ -6,7 +6,6 @@ from datetime import datetime
 from typing import Mapping
 import hashlib
 import os
-import numpy as np
 from dynaconf import Dynaconf
 from flask import Flask, Response, jsonify, request, send_file, session
 from flask_swagger_ui import get_swaggerui_blueprint
@@ -41,6 +40,8 @@ from backend.non_functional_block.data_pipeline.core.handler import (
     prompt_factory_handler,
     get_connector_handler
 )
+from backend.non_functional_block.rbac.rbac_wrapper import RbacManagerWrapper
+
 
 class DZCompliEazeChatBot(DzChatBot):
     """Class representing the chatbot functionality."""
@@ -108,6 +109,11 @@ class DZCompliEazeChatBot(DzChatBot):
                                           prompt_processor=self.prompt_processor,connector=self.connector,vector_db=self.vector_db)
 
         self.register_routes()
+        self.rbac_manager = RbacManagerWrapper(
+            app = self.app,
+            session=self.session,
+            cfg=self.cfg
+        )
 
         self.register_commands(
             auth_handler=self.auth_handler,
@@ -790,23 +796,33 @@ class DZCompliEazeChatBot(DzChatBot):
 
             latest_circular_query = """
                 SELECT d.meta
-                FROM docmeta d
-                WHERE d.meta->>'table_circular_number' IS NOT NULL and regulator IN :regulators;
+                    FROM docmeta d
+                    WHERE d.meta->>'table_circular_number' IS NOT NULL 
+                    AND regulator IN :regulators
+                    ORDER BY TO_DATE(d.meta->>'date', 'DD-MM-YYYY') DESC
+                    LIMIT 1;
             """
             latest_params = {'regulators':regulators}
             latest_circular = self.text_db.execute_query(query = latest_circular_query, params=latest_params)
 
-            formatted_date = datetime.now(timezone("Asia/Kolkata")).date()
-            dates_list = [d["meta"]["date"] for d in latest_circular]
-            count_dates_list = ([datetime.strptime(i, "%d-%m-%Y").replace
-                (tzinfo=timezone("Asia/Kolkata")).date() for i in dates_list])
-            diff_dates = [int((formatted_date - i).days) for i in count_dates_list]
-            index_date = np.argmin(diff_dates)
-            result_dict["Latest Circular"] = latest_circular[index_date]["meta"]["table_circular_number"]
-            result_dict["Latest Circular Date"] = latest_circular[index_date]["meta"]["date"]
-            result_upper_dict = {k.title(): v for k, v in result_dict.items()}
+            # formatted_date = datetime.now(timezone("Asia/Kolkata")).date()
+            # dates_list = [d["meta"]["date"] for d in latest_circular]
+            # count_dates_list = ([datetime.strptime(i, "%d-%m-%Y").replace
+            #     (tzinfo=timezone("Asia/Kolkata")).date() for i in dates_list])
+            # diff_dates = [int((formatted_date - i).days) for i in count_dates_list]
+            # index_date = np.argmin(diff_dates)
+            if len(latest_circular) > 0:
+                table_circular_number = latest_circular[0]["meta"].get("table_circular_number",'')
+                date = latest_circular[0]["meta"].get("date",'')
+                result_dict["Latest Circular"] = table_circular_number
+                result_dict["Latest Circular Date"] = date
+                result_upper_dict = {k.title(): v for k, v in result_dict.items()}
+            else:
+                result_dict["Latest Circular"] = ""
+                result_dict["Latest Circular Date"] = ""
+                result_upper_dict = {k.title(): v for k, v in result_dict.items()}
 
-            return jsonify({"regulator": regulator.upper(), "metadata": result_upper_dict})
+            return jsonify({"regulator": regulator.replace("_"," ").upper(), "metadata": result_upper_dict})
         except KeyError:
             return jsonify({"error"})
 
