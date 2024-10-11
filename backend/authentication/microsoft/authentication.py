@@ -6,6 +6,7 @@ from typing import Callable, Mapping, Sequence
 import os
 import re
 import jwt
+import json
 import requests
 from jwt.algorithms import RSAAlgorithm
 from backend.authentication.core.authentication import DZAbstractAuthentication
@@ -55,7 +56,7 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
             "microsoft",
             consumer_key=self.cfg["AUTHENTICATION"]["MICROSOFT"]["MICROSOFT_CONSUMER_KEY"],
             consumer_secret=self.cfg["MICROSOFT"]["MICROSOFT_CONSUMER_SECRET"],
-            request_token_params={"scope": "openid profile email"},
+            request_token_params={"scope": "openid User.Read User.ReadBasic.All"},
             base_url = self.cfg["AUTHENTICATION"]["MICROSOFT"]["BASE_URL"],
             request_token_url=None,
             access_token_method="POST",
@@ -135,29 +136,61 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
 
             self.session.permanent=True
 
-            # user_info = self.microsoft.get("me")
+            user_info = self.microsoft.get("me")
 
-            # user_info = user_info.raw_data.decode("utf-8")
-            # user_info = json.loads(user_info)
-            user_info = self.get_user_info(response['access_token']) 
-            print("user_info:",user_info,flush=True)
-            username = user_info.get("preferred_username")
-            firstname=user_info.get("given_name")
-            lastname=user_info.get("family_name")
-            self.session["user_name"]=user_info.get("displayName", "")
+            user_info = user_info.raw_data.decode("utf-8")
+            user_info = json.loads(user_info)
+            # user_info = self.get_user_info(response['access_token']) 
+            username = user_info.get("userPrincipalName")
+            firstname, lastname = user_info.get("displayName", "").split(' ')
             login_type = "Microsoft"
+            self.session["email"]=user_info.get("userPrincipalName", "")
+            self.session["user_name"]=user_info.get("displayName", "")
             self.session["profile"] = user_info
             self.session["login_type"] = "Microsoft"
-            if user_info:
-                self.user_management.create_user(username,firstname,lastname,login_type)
+            if username:
+                result = self.check_invitation_and_redirect()
+                # is_invited_user_response = self.user_management.is_invited_user(username)
                 audit.record_user_login(login_type, username)
+                return result
+            else:
+                return redirect(url_for("login_microsoft"))
+                
+                
 
             #redirect_uri = self.cfg["AUTHENTICATION"]["AUTHORIZED_REDIRECT_URI"]
             return redirect(self.redirect_uri)
         
         except Exception as e:
             return f"Error: {str(e)}"
+    
+    def check_invitation_and_redirect(self) -> str:
+        """Check if the user is invited and redirect accordingly.
 
+        Returns
+        -------
+            Redirect or JSON: If the user is invited, redirect them to the redirect URI.
+            If not invited, return an error message as a JSON response.
+        """
+        try:
+            username = self.session.get("email")
+            # Check if the user is invited
+            is_invited_user_response = self.user_management.is_invited_user(username)
+
+            # If user is invited, redirect to the authorized URI
+            if is_invited_user_response.get("invited"):
+                return redirect(self.redirect_uri)
+            else:
+                # Return an error message if the user is not invited
+                return jsonify({
+                    'message': is_invited_user_response.get("message", "You have not been invited to join Complieaze. Please contact your administrator for access."),
+                    'is_invited_user': False
+                }), 403
+
+        except KeyError as e:
+            return jsonify({"error": f"Missing information: {e}"}), 400
+        except Exception as e:
+            return jsonify({"error": f"An error occurred: {str(e)}"}), 500
 
 
     def get_microsoft_oauth_token(self) -> str:
@@ -180,7 +213,8 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
         self.app.route("/microsoft/login", methods=["GET", "POST"])(self.login_microsoft)
         self.app.route("/microsoft/authorize", methods=["GET", "POST"])(self.authorize_microsoft)
         self.app.route("/microsoft/logout", methods=["GET", "POST"])(self.logout_microsoft)
-
+        self.app.route("/microsoft/check_invitation", methods=["GET"])(self.check_invitation_and_redirect)
+        
     def sanitize_input(self,url):
         # Allow only alphanumeric characters, hyphens, underscores, periods, colons, and slashes
         return re.sub(r'[^a-zA-Z0-9\-_.:/]', '', url)
@@ -304,13 +338,10 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
         return decorated_function
 
     def get_user_info(self,access_token):
-            print("access token:",access_token,flush=True)
             # userinfo_endpoint=self.cfg["AUTHENTICATION"]["MICROSOFT"]["USER_INFO"]
             # print("userinfo_endpoint:",userinfo_endpoint,flush=True)
             headers={"Authorization": f"Bearer {access_token}"}
-            response = requests.get(self.userinfo_endpoint,headers=headers,verify="/etc/nginx/ssl/assist_adityabirlacapital_com.pem")
-            print("response:",response,flush=True)
-            print(" response.status_code:", response.status_code,flush=True)
+            response = requests.get(self.userinfo_endpoint,headers=headers)
             if response.status_code==200:
                 return response.json()
             else:
