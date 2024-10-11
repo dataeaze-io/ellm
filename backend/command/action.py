@@ -7,6 +7,7 @@ import re
 import pandas as pd
 from backend.core.command import DZCommand
 from flask import jsonify, request
+from backend.non_functional_block.rbac.access_required import access_required
 
 
 class Action(DZCommand):
@@ -49,6 +50,7 @@ class Action(DZCommand):
         except Exception:
             return date_str
 
+    @access_required()
     def run(self: "Action", context_document: Optional[str] = None, context_date: Optional[str] = None, **kwargs:Mapping) -> jsonify:
         """Execute the action command.
 
@@ -284,7 +286,6 @@ class Action(DZCommand):
         html_content = self.convert_to_html(assistant_response[0])
 
 
-        print(type(assistant_response[0]), flush=True)
         if isinstance(assistant_response[0], list):
             json_output = {"checklist":assistant_response[0],
                         "checklist_date":assistant_response[3]}
