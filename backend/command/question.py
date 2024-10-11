@@ -5,6 +5,7 @@ import fitz
 from flask import jsonify, request
 
 from backend.core.command import DZCommand
+from backend.non_functional_block.rbac.access_required import access_required
 
 class Question(DZCommand):
     """Represents a question command class.
@@ -24,6 +25,7 @@ class Question(DZCommand):
 
     """
 
+    @access_required()
     def run(self, **kwargs):
         """Executes the search command.
 

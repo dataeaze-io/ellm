@@ -9,6 +9,7 @@ import pandas as pd
 from flask import jsonify
 
 from backend.core.command import DZCommand
+from backend.non_functional_block.rbac.access_required import access_required
 
 
 class Compliance(DZCommand):
@@ -28,6 +29,7 @@ class Compliance(DZCommand):
 
     """
 
+    @access_required()
     def run(self: Compliance, start_date: str | None = None,
             end_date: str | None = None, **kwargs: Mapping) -> jsonify:
         """Execute the compliance command.
