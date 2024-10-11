@@ -29,7 +29,11 @@ import '@react-pdf-viewer/core/lib/styles/index.css';
 import '@react-pdf-viewer/default-layout/lib/styles/index.css';
 import { FaQuestionCircle, FaChartBar, FaExchangeAlt, FaListAlt, FaClipboardCheck, FaFileAlt, FaInfoCircle } from 'react-icons/fa';
 import DOMPurify from 'dompurify';
-import PopupForm from './PopupForm'; 
+import { faPaperclip } from '@fortawesome/free-solid-svg-icons';
+import PopupForm from './PopupForm';
+import { ToastContainer, toast } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
+
 const ChatUI = () => {
 
   const urlParams = new URLSearchParams(window.location.href);
@@ -50,6 +54,7 @@ const ChatUI = () => {
   const [messages, setMessages] = useState([]);
   const [chatHistory, setChatHistory] = useState([]);
   const [inputText, setInputText] = useState([]);
+  const [userMessage, setUserMessage] = useState([]);
   const [isLoading, setLoading] = useState(false);
   const [isBrowseLoading, setBrowseLoading] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -75,7 +80,7 @@ const ChatUI = () => {
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [totalDataCount, setTotalDataCount] = useState(0);
   const [noDataMessage, setNoDataMessage] = useState('');
-
+  const [regulators, setRegulators] = useState([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalData, setModalData] = useState(null);
   const [isRecording, setIsRecording] = useState(false);
@@ -220,7 +225,10 @@ else {
         setApiResponse([]);
       } else if (Array.isArray(responseData) && responseData.length === 0) {
         setNoDataMessage('No documents found matching the search criteria.');
-      } else {
+      } else if (responseData.status === 403) {
+        // Show toast notification if access is forbidden
+        toast.error('You don’t have access to this regulator.');
+      }else {
         setApiResponse(responseData);
       }
     } catch (error) {
@@ -425,30 +433,30 @@ else {
           </button>
           <button className="box">
             <img src="/action-icon.png" alt="Question Icon" className="icon" />
-            <h4>Action</h4>
+            <h4>Checklist</h4>
             <img src="/info.png" alt="Info Icon" className="info-icon" />
             <span className="header-tooltip">
             <ul>
             <li><strong>Description:</strong> Get a table showing the action items present in particular circular</li>
-            <li><strong>Syntax:</strong> /action &lt;circular_number&gt;</li>
+            <li><strong>Syntax:</strong> /checklist &lt;circular_number&gt;</li>
             <li><strong>Example:</strong> 
             <span
-            className="clickable-link" onClick={() => handleSendMessage("/action DoR.RET.REC.59/12.01.001/2023-24")}>/action DoR.RET.REC.59/12.01.001/2023-24</span></li>
+            className="clickable-link" onClick={() => handleSendMessage("/checklist DoR.RET.REC.59/12.01.001/2023-24")}>/checklist DoR.RET.REC.59/12.01.001/2023-24</span></li>
             <li><strong>Natural Language example:</strong> What are action items mentioned in the circular DoR.RET.REC.59/12.01.001/2023-24</li>
           </ul>
             </span>
           </button>
           <button className="box">
             <img src="/compliance-icon.png" alt="Question Icon" className="icon" />
-            <h4>Compliance</h4>
+            <h4>Browse</h4>
             <img src="/info.png" alt="Info Icon" className="info-icon" />
             <span className="header-tooltip">
             <ul>
             <li><strong>Description:</strong> Get an interactive table showing all the RBI circulars</li>
-            <li><strong>Syntax:</strong> /compliance</li>
+            <li><strong>Syntax:</strong> /browse</li>
             <li><strong>Example:</strong> 
             <span
-            className="clickable-link" onClick={() => handleSendMessage("/compliance")}>/compliance</span></li>
+            className="clickable-link" onClick={() => handleSendMessage("/browse")}>/browse</span></li>
             <li><strong>Natural Language example:</strong> 1. List all the RBI circulars from last month <br /> 2. List all the RBI circulars from first quarter of 2023</li>
           </ul>
             </span>
@@ -504,16 +512,24 @@ else {
   }, []);
 
 
-  const regulators = ['RBI', 'SEBI', 'CUSTOM'];
+  // const regulators = ['RBI', 'SEBI', 'INTERNAL GUIDELINES'];
 
-  const handleRegulatorChange = (event) => {
-    const { value } = event.target;
-    setSelectedRegulator(typeof value === 'string' ? value.split(',') : value);
+  // const handleRegulatorChange = (event) => {
+  //   const { value } = event.target;
+  //   setSelectedRegulator(typeof value === 'string' ? value.split(',') : value);
+  // };
+ const handleRegulatorChange = (event) => {
+    const {
+      target: { value },
+    } = event;
+    setSelectedRegulator(value); // Update the selected regulator state
   };
 
   const fetchTopics = async () => {
     try {
-      const response = await axios.post('/get_topic', { regulators: selectedRegulator });
+      // Prepare the regulators array for the payload
+      const payloadRegulators = selectedRegulator.map(regulator => regulator); 
+      const response = await axios.post('/get_topic', { regulators: payloadRegulators });
       console.log('Topics Response:', response.data);
     } catch (error) {
       console.error('Error fetching topics data:', error);
@@ -550,9 +566,25 @@ else {
   const handleCloseForm = () => {
     setShowRegulatorForm(false);
   };
-
+  const fetchRegulators = async () => {
+    try {
+      const response = await fetch('/rbac/select_regulator_access'); 
+      const data = await response.json();
+      const regulatorList = data.regulators.map((regulator) => ({
+        name: regulator,
+      }));
+      
+      setRegulators(regulatorList); 
+    } catch (error) {
+      console.error('Error fetching regulators:', error);
+    }
+  };
+  
   const handleToggleForm = () => {
-    setShowRegulatorForm(!showRegulatorForm);
+    setShowRegulatorForm((prev) => !prev); 
+    if (!showRegulatorForm) {
+      fetchRegulators(); 
+    }
   };
 
   const handleTopicChange = (event) => {
@@ -623,10 +655,10 @@ else {
     '/question How should the request for closure of credit card be treated by the bank ?',
     '/circular DoR.REG/LIC.No.72/16.05.000/2023-24',
     '/changes A.P. (DIR Series) Circular No. 13',
-    '/action Master Direction on Information Technology Governance, Risk, Controls and Assurance Practices',
-    '/action Master Circular – Housing Finance',
+    '/checklist Master Direction on Information Technology Governance, Risk, Controls and Assurance Practices',
+    '/checklist Master Circular – Housing Finance',
     '/references DoR.RET.REC.59/12.01.001/2023-24',
-    '/compliance',
+    '/browse',
     '/question',
     'How often should IRRBB policies be reviewed?',
     'What is the limit for offline payment transactions as of 2024?',
@@ -658,10 +690,10 @@ else {
     '/question How should the request for closure of credit card be treated by the bank ?',
     '/circular DoR.REG/LIC.No.72/16.05.000/2023-24',
     '/changes A.P. (DIR Series) Circular No. 13',
-    '/action Master Direction on Information Technology Governance, Risk, Controls and Assurance Practices',
-    '/action Master Circular – Housing Finance',
+    '/checklist Master Direction on Information Technology Governance, Risk, Controls and Assurance Practices',
+    '/checklist Master Circular – Housing Finance',
     '/references DoR.RET.REC.59/12.01.001/2023-24',
-    '/compliance',
+    '/browse',
     '/question',
     'How often should IRRBB policies be reviewed?',
     'What is the limit for offline payment transactions as of 2024?',
@@ -691,9 +723,9 @@ else {
     '/circular SEBI/HO/DDHS/DDHS-PoD-2/P/CIR/2024/108',
     '/references SEBI/HO/DDHS/DDHS-PoD-2/P/CIR/2024/115',
     '/changes SEBI/HO/DDHS/DDHS-PoD-2/P/CIR/2024/108',
-    '/action Master Circular for Alternative Investment Funds (AIFs)',
-    '/action Master Circular for Mutual Funds',
-    '/compliance',
+    '/checklist Master Circular for Alternative Investment Funds (AIFs)',
+    '/checklist Master Circular for Mutual Funds',
+    '/browse',
     '/question',
     'What is the new requirement for fund managers of commodity-based funds like Gold ETFs and Silver ETFs?',
     'What principle must stock exchanges follow when monitoring clients funds with stock brokers?',
@@ -790,7 +822,7 @@ else {
         ),
       },
     
-      ...(regulator.includes("CUSTOM") ? [
+      ...(regulator !== "RBI" && regulator !== "SEBI" ?  [
         console.log(regulator),
         {
           field: "upload_status",
@@ -803,7 +835,7 @@ else {
             </div>
           ),
         }
-      ] : []),  // If not "CUSTOM", the column won't be added
+      ] : []),  
     ];
     
     const transformApiResponse = (apiResponse) => {
@@ -875,8 +907,7 @@ else {
         formContainer.style.display = this.isFormVisible ? 'block' : 'none';
       }
     };
-
-
+    
     handleSubmit = async (event) => {
       event.preventDefault();
       const actionStatus = event.target.elements.actionStatus.value;
@@ -1275,10 +1306,10 @@ else {
               onClick={(e) => {
                 e.preventDefault();
                 handleCircularClick(e, params.value, params.row.Date);
-                setInputText("/action");
+                setInputText("/checklist");
               }}
             >
-              What are the main action item(s)?
+              What are the main checklist item(s)?
             </a>
           </div>
         </div>
@@ -1392,8 +1423,12 @@ else {
             <div className="bot-response">
               {circularTable}
               <div className="button-containerr">
+              {regulator === 'RBI' || regulator === 'SEBI' ? (
+              <>
                 <button className="action-button" onClick={() => this.handleReferencesClick(referencesContent)}>References</button>
-                <button className="action-button" onClick={() => this.handleChangesClick(changesContent)}>Changes</button>
+                <button className="action-button" onClick={() => this.handleActionClick(actionContent)}>Action</button>
+              </>
+            ) : null}
                 <button className="action-button" onClick={() => this.handleActionClick(actionContent)}>Action</button>
               </div>
             </div>
@@ -1769,7 +1804,7 @@ else {
                   isProcessing = false
               } else if (response.status === 202){
                   console.log('Still processing...');
-                  await new Promise(resolve => setTimeout(resolve, 5000));  // Poll every 5 seconds
+                  await new Promise(resolve => setTimeout(resolve, 5000));  
               } else {
                 console.log('Failed!');
                 const content_type = responseData['content_type'];
@@ -1787,6 +1822,7 @@ else {
       }
   };
   const handleFormSubmit = async (formData) => {
+    setLoading(true);
     setBrowseLoading(true);
     try {
         const response = await fetch('/upload_doc', {
@@ -1811,7 +1847,9 @@ else {
             const dzAuditorComponent = UIComponentFactory(content_type);
             dzAuditorComponent.transform(responseData); 
             alert(`Document ${title} already exists in the database. Switch to prompt window to see the results.`);
-        } else {
+        } else if (response.status === 403) {
+          toast.error('You don’t have access to this regulator.');
+        }else {
             const responseData = await response.json();
             const content_type = responseData['content_type'];
             const dzAuditorComponent = UIComponentFactory(content_type);
@@ -1823,6 +1861,7 @@ else {
         console.error('Error:', error);
         alert('Error submitting data');
     } finally {
+      setLoading(false);
       setBrowseLoading(false);
     }
 };
@@ -1857,15 +1896,85 @@ else {
   const [circularNumberr, setCirNumber] = useState("");
   const [qaContext, setQAContext] = useState("");
 
+  // const handleSendMessage = async (message = null) => {
+  // const originalMessage = typeof message === 'string' ? message.trim() : String(inputText || '').trim();
+  // let textToSend = originalMessage; // Display original message to user
+  
+  //   try {
+  //     const sessionToken = document.cookie.replace(
+  //       /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
+  //       '$1'
+  //     );
+  
+  //   // Modify message for the API payload only
+  //     if (textToSend.includes('/browse')) {
+  //       textToSend = '/compliance';
+  //     } else if (textToSend.toLowerCase().includes('/checklist')) {
+  //       textToSend = textToSend.replace(/\/checklist/gi, '/action');
+  //     }
+  
+  //   if (originalMessage !== '') {
+  //     console.log(originalMessage)
+  //     const userMessage = { text: originalMessage, isUser: true };
+  //     console.log(userMessage)
+  //       setMessages((prevMessages) => [...prevMessages, userMessage]);
+  //       setLoading(true);
+  //       setInputText('');
+  //       setSuggestionsVisible(false);
+  
+  //       const response = await fetch('/get_response', {
+  //         method: 'POST',
+  //         headers: {
+  //           'Content-Type': 'application/json',
+  //           'X-CSRF-Token': sessionToken,
+  //         },
+  //       body: JSON.stringify({ user_input: textToSend }), 
+  //       });
+  
+  //       if (response.ok) {
+  //         const Response_body = await response.json();
+  //         const content = Response_body['content'];
+  //         const content_type = Response_body['content_type'];
+  //         const Component = UIComponentFactory(content_type);
+  //         Component.transform(Response_body);
+  //       } else if (response.status === 302) {
+  //         const redirectedUrl = response.headers.get('Location');
+  //       } else if (response.status === 403) {
+  //         // Show toast notification if access is forbidden
+  //         toast.error('You don’t have access to this regulator.');
+  //       } else {
+  //         console.error('Error:', response.statusText);
+  //       }
+  //     }
+  //   } catch (error) {
+  //     console.error('Error:', error);
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
   const handleSendMessage = async (message = null) => {
-    const textToSend = typeof message === 'string' ? message.trim() : String(inputText || '').trim();
+    const originalMessage = typeof message === 'string' ? message.trim() : String(inputText || '').trim();
+    let textToSend = originalMessage; // Display original message to user
+    
     try {
       const sessionToken = document.cookie.replace(
-        /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
-        '$1'
-      ); 
-      if (textToSend !== '') {
-        const userMessage = { text: textToSend, isUser: true };
+        /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,'$1'
+      );
+  
+      // Modify message for the API payload only
+      if (textToSend.includes('/browse')) {
+        textToSend = '/compliance';
+      } else if (textToSend.toLowerCase().includes('/checklist')) {
+        textToSend = textToSend.replace(/\/checklist/gi, '/action');
+      }
+  
+      // Update the userMessage state to use in rendering QA Context
+      setUserMessage(originalMessage);
+  
+      if (originalMessage !== '') {
+        console.log(originalMessage)
+        const userMessage = { text: originalMessage, isUser: true };
+        console.log(userMessage)
         setMessages((prevMessages) => [...prevMessages, userMessage]);
         setLoading(true);
         setInputText('');
@@ -1875,9 +1984,9 @@ else {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'X-CSRF-Token': sessionToken, 
+            'X-CSRF-Token': sessionToken,
           },
-          body: JSON.stringify({ user_input: textToSend }),
+          body: JSON.stringify({ user_input: textToSend }), 
         });
   
         if (response.ok) {
@@ -1888,6 +1997,9 @@ else {
           Component.transform(Response_body);
         } else if (response.status === 302) {
           const redirectedUrl = response.headers.get('Location');
+        } else if (response.status === 403) {
+          // Show toast notification if access is forbidden
+          toast.error('You don’t have access to this regulator.');
         } else {
           console.error('Error:', response.statusText);
         }
@@ -1898,7 +2010,7 @@ else {
       setLoading(false);
     }
   };
-
+  
   function UIComponentFactory(content_type) {
     switch (content_type) {
       case "DzTableUiComponent":
@@ -2399,12 +2511,9 @@ else {
         let saveChatResponse = null;
   
         if (activeChatIndex !== null) {
-          // Validate activeChatIndex
           if (Number.isInteger(activeChatIndex) && activeChatIndex >= 0 && activeChatIndex < chatHistory.length) {
             const updatedHistory = [...chatHistory];
             const chatAtIndex = updatedHistory[activeChatIndex];
-  
-            // Ensure chatAtIndex is a valid object and has expected properties
             if (chatAtIndex && typeof chatAtIndex === 'object' && chatAtIndex !== null && 
                 typeof chatAtIndex.id === 'string' && typeof chatAtIndex.name === 'string') {
               const updatedChat = {
@@ -2847,42 +2956,46 @@ else {
     fetchRegulator();
   }, []);
   const [showModal, setShowModal] = useState(false);
+
+  const renderCountValue = (key) => {
+    return metadata[key]?.count || 0;
+  };
+
+  const renderLatestValue = (key) => {
+    return metadata[key] || 'N/A';
+  };
+
+  const formatDate = (dateString) => {
+    const [day, month, year] = dateString.split('-');
+    const formattedDate = new Date(`${year}-${month}-${day}`);
+    const options = { day: 'numeric', month: 'long', year: 'numeric' };
+    return formattedDate.toLocaleDateString('en-GB', options);
+  };
+
   const renderMetadataRows = () => {
-    const keys = Object.keys(metadata);
     const rows = [];
-
-    const renderValue = (value) => {
-      const text = typeof value === 'object' ? value.count : value;
-      const displayText = text.length > 20 ? text.slice(0, 20) + '...' : text;
-      const tooltipText = text.length > 20 ? text : '';
-
-      return (
-        <div className="metadata-pair">
-          <span className="value">{displayText}</span>
-          {tooltipText && <span className="tooltip">{tooltipText}</span>}
-        </div>
-      );
-    };
-
-    // Construct the first row with Regulator and QA context
-    const firstRowItems = [
-      <div key="regulator" className="metadata-pair">
-        <span className="key">Regulator:</span>
+    const displayRegulator = regulator === 'CUSTOM' ? 'INTERNAL GUIDELINES' : regulator;
+  
+    // Extract document name if message starts with /circular
+    let qaContextValue = regulator;
+    if (typeof userMessage === 'string' && userMessage.startsWith('/circular')) {
+      const documentName = userMessage.split('/circular')[1]?.trim();
+      qaContextValue = documentName ? `${documentName}` : qaContextValue;
+    } else {
+      qaContextValue = `${regulator}: All documents`; // Default if not /circular
+    }
+    
+  
+    // Add top row with Prompt and QA Context
+    const firstRow = (
+      <div key="top-row" className="metadata-pair">
+        <span className="key1">Prompt is for selected context of: </span>
         <span className="value">{regulator}</span>
-      </div>,
-      <div key="qa-context" className="metadata-pair">
-        <span className="key">QA Context:</span>
-        {renderValue(qaContext)}
-      </div>,
-      ...keys.map((key) => (
-        <div key={key} className="metadata-pair">
-          <span className="key">{key.replace(/_/g, ' ')}:</span>
-          {renderValue(metadata[key])}
-        </div>
-      )),
-    ];
-
-    // Display the first row with toggle option for more metadata
+        <span className="key1">QA Context: </span>
+        <span className="value">{qaContextValue}</span>
+      </div>
+    );
+  
     rows.push(
       <div key="first-row" className="row">
         {firstRowItems.slice(0, 4)}
@@ -3082,36 +3195,34 @@ else {
                         >
                           <InputLabel>Regulator</InputLabel>
                           <Select
-                            multiple
-                            value={selectedRegulator}
-                            onChange={(e) => {
-                              handleRegulatorChange(e);
-                              setIsDropdownOpen(e.target.open);
-                            }}
-                            onClose={() => setIsDropdownOpen(false)}
-                            onOpen={() => setIsDropdownOpen(true)}
-                            input={
-                              <OutlinedInput
-                                label="Regulator"
-                                style={{ fontFamily: 'Manrope, sans-serif !important' }}
-                              />
-                            }
-                            renderValue={(selected) => selected.join(', ')}
-                          >
-                            {regulators.map((regulator) => (
-                              <MenuItem
-                                key={regulator}
-                                value={regulator}
-                                style={{ fontFamily: 'Manrope, sans-serif !important' }}
-                              >
-                                <Checkbox checked={selectedRegulator.indexOf(regulator) > -1} />
-                                <ListItemText
-                                  primary={regulator}
-                                  style={{ fontFamily: 'Manrope, sans-serif !important' }}
-                                />
-                              </MenuItem>
-                            ))}
-                          </Select>
+                multiple
+                value={selectedRegulator}
+                onChange={handleRegulatorChange}
+                onClose={() => setIsDropdownOpen(false)}
+                onOpen={() => setIsDropdownOpen(true)}
+                input={
+                  <OutlinedInput
+                    label="Regulator"
+                    className="custom-regulator-input"
+                    style={{ fontFamily: 'Manrope, sans-serif !important' }}
+                  />
+                }
+                renderValue={(selected) => selected.join(', ')}
+              >
+                {regulators.map((regulator, index) => (
+                      <MenuItem
+                        key={index} 
+                        value={regulator.name} 
+                        style={{ fontFamily: 'Manrope, sans-serif !important' }}
+                      >
+                        <Checkbox checked={selectedRegulator.indexOf(regulator.name) > -1} />
+                        <ListItemText
+                          primary={regulator.name} 
+                          style={{ fontFamily: 'Manrope, sans-serif !important' }}
+                        />
+                      </MenuItem>
+                    ))}
+              </Select>
                         </FormControl>
                       </div>
                       <button className="regulator-submit-button" variant="contained" color="primary" onClick={handleSubmit}>
@@ -3282,38 +3393,36 @@ else {
                           className={`dropdown-control ${isDropdownOpen ? 'dropdown-open' : ''}`}
                           style={{ minWidth: 160, marginTop: 10 }}
                         >
-                          <InputLabel>Regulator</InputLabel>
+                          <InputLabel className="custom-regulator-label">Regulator</InputLabel>
                           <Select
-                            multiple
-                            value={selectedRegulator}
-                            onChange={(e) => {
-                              handleRegulatorChange(e);
-                              setIsDropdownOpen(e.target.open);
-                            }}
-                            onClose={() => setIsDropdownOpen(false)}
-                            onOpen={() => setIsDropdownOpen(true)}
-                            input={
-                              <OutlinedInput
-                                label="Regulator"
-                                style={{ fontFamily: 'Manrope, sans-serif !important' }}
-                              />
-                            }
-                            renderValue={(selected) => selected.join(', ')}
-                          >
-                            {regulators.map((regulator) => (
-                              <MenuItem
-                                key={regulator}
-                                value={regulator}
-                                style={{ fontFamily: 'Manrope, sans-serif !important' }}
-                              >
-                                <Checkbox checked={selectedRegulator.indexOf(regulator) > -1} />
-                                <ListItemText
-                                  primary={regulator}
-                                  style={{ fontFamily: 'Manrope, sans-serif !important' }}
-                                />
-                              </MenuItem>
-                            ))}
-                          </Select>
+                multiple
+                value={selectedRegulator}
+                onChange={handleRegulatorChange}
+                onClose={() => setIsDropdownOpen(false)}
+                onOpen={() => setIsDropdownOpen(true)}
+                input={
+                  <OutlinedInput
+                    label="Regulator"
+                    className="custom-regulator-input"
+                    style={{ fontFamily: 'Manrope, sans-serif !important' }}
+                  />
+                }
+                renderValue={(selected) => selected.join(', ')}
+              >
+                {regulators.map((regulator, index) => (
+                      <MenuItem
+                        key={index} 
+                        value={regulator.name} 
+                        style={{ fontFamily: 'Manrope, sans-serif !important' }}
+                      >
+                        <Checkbox checked={selectedRegulator.indexOf(regulator.name) > -1} />
+                        <ListItemText
+                          primary={regulator.name} 
+                          style={{ fontFamily: 'Manrope, sans-serif !important' }}
+                        />
+                      </MenuItem>
+                    ))}
+              </Select>
                         </FormControl>
                       </div>
                       <button className="regulator-submit-button" variant="contained" color="primary" onClick={handleSubmit}>
@@ -3385,8 +3494,8 @@ else {
                     </div>
                     <div className="dropdown-container1">
                       <select className="browsee-dropdown" onChange={handleSecondDropdownChange} value={selectedOption}>
-                        <option value="Context">Context</option>
-                        <option value="Title">Title</option>
+                        <option value="Context">Content Based Search</option>
+                        <option value="Title">Title of Circular</option>
                         <option value="Circular Number">Circular Number</option>
                       </select>
                       <img src="/arrow-icon.png" alt="arrow Icon" className="arrow-iconn" />
@@ -3402,7 +3511,7 @@ else {
                       <button onClick={handleClearSearch} className="clear-search-button">
                         Clear Search
                       </button>
-                      {regulator === "CUSTOM" && (
+                      {regulator !== 'RBI' && regulator !== 'SEBI' &&(
                         <button onClick={handleIconClick} className="upload-button">
                           Upload
                         </button>
@@ -3541,7 +3650,7 @@ else {
           <div className="loaderr"></div>
         </div>
       )}
-
+ <ToastContainer position="top-center" autoClose={5000} hideProgressBar={false} newestOnTop={true} closeOnClick pauseOnHover draggable />
     </div>
 
   );
