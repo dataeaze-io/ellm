@@ -5,7 +5,7 @@ from backend.non_functional_block.browse.browse_handler import (
 )
 from dynaconf import Dynaconf
 from flask import Flask, jsonify, request, session
-
+from backend.non_functional_block.rbac.access_required import api_access_required
 
 class DZDocumentBrowse:
     """Class for handling document browsing."""
@@ -149,7 +149,7 @@ class DZDocumentBrowse:
             return ["No documents found matching the search criteria."]
         return intersection_documents
 
-    def search_documents_api(self:"DZDocumentBrowse") -> tuple:
+    def browse_document(self:"DZDocumentBrowse") -> tuple:
         """This endpoint searches documents based on provided parameters.
         ---
 
@@ -199,4 +199,4 @@ class DZDocumentBrowse:
 
     def register_routes(self: "DZDocumentBrowse") -> None:
         """Register routes for handling API endpoints."""
-        self.app.route("/browse_document", methods=["POST"])(self.search_documents_api)
+        self.app.route("/browse_document", methods=["POST"])(api_access_required()(self.browse_document))
