@@ -5,8 +5,9 @@ from datetime import datetime
 from backend.non_functional_block.user_management.user_management_handler import (
     DZUserManagementHandler,
 )
+from backend.non_functional_block.rbac.rbac_handler import  RBACManager
 from dynaconf import Dynaconf
-from flask import Flask, jsonify, request, session
+from flask import Flask, jsonify, request,session
 from pytz import timezone
 
 
@@ -14,9 +15,10 @@ class DZUserManagement:
     """Class for handling user management routes."""
 
     def __init__(self: "DZUserManagement",
-                 session: session,
+                 cfg: Dynaconf,
                  app: Flask,
-                 cfg: Dynaconf) -> None:
+                 session: session       
+                 ) -> None:
         """Initialize the UserManagementWrapper with a UserManagementHandler instance.
 
         Parameters
@@ -32,8 +34,33 @@ class DZUserManagement:
         self.app = app
         self.session=session
         self.cfg = cfg
-        self.handler = DZUserManagementHandler(cfg=cfg)
+        self.handler = DZUserManagementHandler(cfg=cfg,session=session)
         self.register_routes()
+        self.rbac_handler = RBACManager(session=session,cfg=cfg)
+        
+    def register_routes(self: "DZUserManagement") -> None:
+        """Register routes for handling API endpoints."""
+        self.app.route("/users_list")(self.get_users_list)
+        self.app.route("/users_details")(self.get_user_details)
+        self.app.route("/add_user",methods=["POST"])(self.add_user)
+        self.app.route("/invite_user",methods=["POST"])(self.invite_user)
+        self.app.route("/edit_user",methods=["POST"])(self.edit_user)
+        self.app.route("/delete_user",methods=["POST"])(self.delete_user)
+
+        # self.app.route("/get_regulator")(self.get_regulator)
+        self.app.route("/add/circular_action_status",
+                       methods=["POST"])(self.circular_actions_insert_data)
+
+    
+    def is_invited_user(self, username):
+        # Example database call to check if the user exists
+        user_data = self.handler.is_invited_user(username)
+        firstname, lastname = self.session.get("user_name", "").split(' ')
+        if user_data:
+            self.update_user_status(username,firstname,lastname)
+            return {'invited': True}  # or return user_data if you need more info
+        else:
+            return {'invited': False}
 
     def create_user(self: "DZUserManagement",
                 username: str,
@@ -66,6 +93,62 @@ class DZUserManagement:
                                         login_type)
         except KeyError:
             return jsonify({"error": "Error creating user"}), 500
+    
+    def invite_user(self):
+        data = request.get_json()
+        invitee_email = data.get("email_id")
+        firstname = "-"
+        lastname = "-"
+        invitation_status  = "Pending"
+        role = data.get("role")
+        regulator = data.get("regulators")
+        self.rbac_handler.add_acl_rule(invitee_email, role, regulator)
+        result = self.handler.invite_user(invitee_email,firstname,lastname,invitation_status)
+        return jsonify(result)
+    
+    def update_user_status(self: "DZUserManagement",
+                       username: str,
+                       firstname: str,
+                       lastname: str,
+                       ) -> dict:
+        try:
+            invitation_status = "Accepted"
+            return self.handler.update_user_status(username,
+                                        firstname,
+                                        lastname,
+                                        invitation_status)
+        except KeyError:
+            return jsonify({"error": "Error updating user"}), 500
+        
+    def add_user(self: "DZUserManagement") -> None:
+        try:
+            # Extract data from the request body
+            data = request.get_json()
+            username = data.get("email_id")
+            firstname = data.get("firstname")
+            lastname = data.get("lastname")
+            login_type = "Microsoft"
+
+            # Call the handler to perform the database operations
+            result = self.handler.create_user(username, firstname, lastname, login_type)
+            
+            if result.get("status") == "existing":
+                # User already exists, return a 200 OK response
+                return jsonify({"message": "User already exists"}), 200
+            elif result.get("status") == "created":
+                # New user created, return a 201 Created response
+                return jsonify({"message": "User created successfully"}), 201
+            else:
+                # Return an error if the result is unexpected
+                return jsonify({"error": "Unexpected result"}), 500
+
+        except KeyError as e:
+            # Handle missing required fields in the request body
+            return jsonify({"error": f"Missing required data: {str(e)}"}), 400
+        except Exception as e:
+            # Handle any other errors during the request
+            return jsonify({"error": f"Error processing request: {str(e)}"}), 500
+
 
     def get_users_list(self: "DZUserManagement") -> list:
         """Retrieve details of a user by their username.
@@ -94,8 +177,8 @@ class DZUserManagement:
 
         """
         try:
-            username = self.session.get("profile", {}).get("email")
-            user_details = self.handler.get_user_details(username)
+            # username = self.session.get("profile", {}).get("email")
+            user_details = self.handler.get_user_details()
             if user_details is not None:
                 return jsonify(user_details)
             return jsonify({"error": "User details not found"}), 404
@@ -103,39 +186,73 @@ class DZUserManagement:
             return jsonify({"error": "Error getting user details"}), 500
 
 
-    def upsert_user(self: "DZUserManagement",
-                    user_name: str,
-                    firstname: str,
-                    lastname: str,
-                    login_type: str) -> None:
-        """Update or inserts a user into the system.
-
-        Parameters
-        ----------
-        user_name : str
-            The username of the user.
-        firstname : str
-            The first name of the user.
-        lastname : str
-            The last name of the user.
-        login_type : str
-            The type of login (e.g., Google).
+    def edit_user(self: "DZUserManagement") -> None:
+        """Update or notify about non-existent users.
 
         Returns
         -------
-        None
-
+        Flask Response
+            A JSON response indicating success, failure, or the need to create a new user.
         """
         try:
-            self.handler.upsert_user(user_name,
-                                     firstname,
-                                     lastname,
-                                     login_type)
-        except KeyError:
-            return jsonify({"error": "Error upserting user"}), 500
-        else:
-            return None
+            # Extract data from the request
+            data = request.get_json()
+            
+            # Debug: Print incoming data
+            print("Received data:", data, flush=True)
 
+            # Ensure that all required fields are in the data
+            if not all(key in data for key in ["user_id", "email_id", "firstname", "lastname"]):
+                return jsonify({"error": "Missing required fields in the request"}), 400
+
+            user_id = data.get("user_id")
+            user_name = data.get("email_id")
+            firstname = data.get("firstname")
+            lastname = data.get("lastname")
+            login_type = "Microsoft"
+
+            # Call the handler to check or update user
+            result = self.handler.upsert_user(user_id, user_name, firstname, lastname, login_type)
+
+            # Handle the result
+            if result.get("status") == "updated":
+                return jsonify({"message": "User updated successfully"}), 200
+            elif result.get("status") == "not_exist":
+                return jsonify({"message": "User does not exist. Please add the user first."}), 404
+            else:
+                return jsonify({"error": "Unexpected result"}), 500
+
+        except KeyError as e:
+            # Debug: Print the missing key
+            print(f"KeyError - Missing key: {str(e)}", flush=True)
+            return jsonify({"error": "Missing required fields in the request"}), 400
+        except Exception as e:
+            # Debug: Log the error for troubleshooting
+            print(f"Exception occurred: {str(e)}", flush=True)
+            return jsonify({"error": f"Error upserting user: {str(e)}"}), 500
+
+
+    
+    def delete_user(self):
+        try:
+            data = request.get_json()
+            user_id = data.get("user_id")
+            if not user_id:
+                return jsonify({"error": "user_id  is required"}), 400
+
+            result = self.handler.delete_user(user_id)
+            if isinstance(result, int):
+                return jsonify({"message": "User not exists"}), 200
+            else:
+                return jsonify({"message": "User deleted successfully"}), 201
+
+        except KeyError as e:
+            return jsonify({"error": f"Missing required data: {str(e)}"}), 400
+        except Exception as e:
+            return jsonify({"error": f"Error creating user: {str(e)}"}), 500
+        
+    
+        
     # def get_regulator(self:"DZUserManagement") -> dict:
     #     """Get database statistics and the used regulator."""
     #     try:
@@ -213,12 +330,5 @@ class DZUserManagement:
             return jsonify({"error"}), 500
 
 
-    def register_routes(self: "DZUserManagement") -> None:
-        """Register routes for handling API endpoints."""
-        self.app.route("/dz/assistant/users/list")(self.get_users_list)
-        self.app.route("/dz/assistant/users/details")(self.get_user_details)
-        # self.app.route("/get_regulator")(self.get_regulator)
-        self.app.route("/add/circular_action_status",
-                       methods=["POST"])(self.circular_actions_insert_data)
-
+    
 
