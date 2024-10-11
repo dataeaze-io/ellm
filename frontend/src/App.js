@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter as Router, Route, Switch } from 'react-router-dom';
 import Login from './Components/Login/Login';
 import ChatUI from './Components/Chatapp/Chat';
+import Admin from './Components/Admin/Admin';
 import LandingPage from './Components/Landing_Page/Landing_Page';
 // import SignInPage from './Components/Register/Register';
 
@@ -13,6 +14,7 @@ function App() {
           {/* <Route path="/register" exact component={SignInPage} /> */}
           <Route path="/chat" exact component={ChatUI} />
           <Route path="/landingpage" exact component={LandingPage} />
+          <Route path="/admin" exact component={Admin} />
            <Route path="/" component={Login} /> 
         </Switch>
       </Router>
