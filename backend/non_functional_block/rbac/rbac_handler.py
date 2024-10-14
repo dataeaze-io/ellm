@@ -380,21 +380,32 @@ class RBACManager:
         
         return super_admins
     
-    def add_super_admin(self:"RBACManager",username: str) -> dict:
+    def add_super_admin(self: "RBACManager", username: str) -> dict:
         """
-        Add a new super admin.
+        Add a new super admin, if they are not already one.
 
         Args:
             self (RBACManager): Instance of the RBACManager class.
             username (str): The username of the new super admin.
 
         Returns:
-            dict: The result of the database operation.
+            dict: A message indicating whether the user was added or already existed.
         """
+        # Check if the user is already a Super Admin
+        query = super_admin_check_query.format(username=username)
+        result = self.db_manager.execute_query(query)
+        print("result...",result)
+        
+        if result and result[0][0] > 0:  # Assuming result contains the count
+            print("11111111111111111")
+            return {"message": f"User '{username}' is already a Super Admin."}
+        
+        # Add the user as a Super Admin
         role = "Super Admin"
-        regulator =  "Full Access"
-        result= self.add_acl_rule(username,role,regulator)
-        return result
+        regulator = "Full Access"
+        add_result = self.add_acl_rule(username, role, regulator)
+        
+        return {"message": f"User '{username}' has been successfully added as a Super Admin.", "result": add_result}
     
     def edit_super_admin(self: "RBACManager", user_id: int, username: str) -> dict:
         """
