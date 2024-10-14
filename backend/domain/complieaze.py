@@ -170,6 +170,7 @@ class DzComplieaze(DZApplication):
         # self.app.route("/chat")(self.chat_display)
         self.app.route("/chat")(self.authorize_microsoft.login_required(self.chat_display))
         self.app.route("/")(self.index)
+        self.app.route("/access_denied")(self.error)
         self.app.route("/admin")(self.authorize_microsoft.login_required(self.admin_page))
         self.app.route("/update-session", methods=["POST"])(self.update_session)
         self.app.route("/generate_token", methods = ["POST"])(self.generate_token)
@@ -214,6 +215,21 @@ class DzComplieaze(DZApplication):
 
         """
         return send_file("frontend/build/index.html")
+    
+    def error(self: "DzComplieaze") -> None:
+        """Render the index page.
+
+        Args:
+        ----
+            None
+
+        Returns:
+        -------
+            flask.Response: The rendered index page.
+
+        """
+        return send_file("frontend/build/index.html")
+
 
 
     def update_session(self: "DzComplieaze") -> None:
