@@ -6,6 +6,7 @@ from typing import Mapping, Optional, Sequence
 
 from backend.core.command import DZCommand
 from flask import jsonify, request
+from backend.non_functional_block.rbac.access_required import access_required
 
 
 class References(DZCommand):
@@ -72,6 +73,7 @@ class References(DZCommand):
         except Exception:
             return date_str
 
+    @access_required()
     def run(self: "References", context_document: Optional[str] = None, context_date: Optional[str] = None,
             **kwargs: Mapping) -> jsonify:
         """Execute the references command.
