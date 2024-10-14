@@ -407,23 +407,37 @@ color: #333;
 .floating-label select {
 width: 100%;
 }
+.search-container {
+  margin-right: 20px;
+  display: flex;
+  justify-content: end;
+  gap: 20px;
+  width: 50%;
+}
+.search-input {
+  border: 1px solid #ccc;
+  border-radius: 20px;
+  font-size: 14px;
+  width: 25%;
+  padding: 5px 10px;
+}
 
 .chip {
 background-color: #E6EBF0; 
-border-radius: 16px; /* Rounded corners */
-padding: 4px 12px; /* Padding inside chips */
-font-size: 0.9em; /* Font size for chips */
-color: #333; /* Text color */
-display: inline-block; /* Align chips inline */
-margin: 0; /* Remove default margin */
+  border-radius: 16px; 
+  padding: 4px 12px; 
+  font-size: 0.9em; 
+  color: #333;
+  display: inline-block; 
+  margin: 0; 
 }
 
 .read-chip {
-background-color: #D7EDFF; /* Light blue for Read */
+  background-color: #D7EDFF; 
 }
 
 .write-chip {
-background-color: #D7EEEF; /* Light green for Write */
+  background-color: #D7EEEF; 
 }
 
 .remove-chip {
@@ -499,6 +513,35 @@ height: 20px;
 background-color: transparent;
 border-bottom: 1px solid #7B818A;
 }
+.custom-header th {
+  position: relative;
+  cursor: pointer;
+}
+
+.sort-icons {
+  margin-left: 5px;
+  display: none;
+  font-size: 0.8em;
+}
+
+.custom-header th:hover .sort-icons {
+  display: inline;
+}
+
+.sort-icons.asc .fa-arrow-up {
+  color: black; /* Highlight up arrow for ascending */
+}
+
+.sort-icons.desc .fa-arrow-down {
+  color: black; /* Highlight down arrow for descending */
+}
+
+.sort-icons i {
+  color: lightgray; /* Default icon color */
+  margin-left: 3px;
+  transition: color 0.2s;
+}
+
 .lob-container {
 margin: 10px 0;
 }
@@ -536,8 +579,9 @@ margin: 20px 0;
 
 .token-buttons {
 display: flex;
-gap: 10px; /* Space between buttons */
+  gap: 10px; 
 }
+
 .copy-token-button{
 background-color: #3F9BA1;
 color: white;
@@ -554,3 +598,4 @@ border: none;
 cursor: pointer;
 border-radius: 20px;
 }
+
