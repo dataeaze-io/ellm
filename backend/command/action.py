@@ -161,6 +161,7 @@ class Action(DZCommand):
                 # query4 = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_subject' = '{circular_number}';"""
                 # query4 = query4.format(circular_number=circular_number)
                 query4 = self.build_query('norm_subject', circular_number) + f"AND regulator IN ('{regulators}');"
+                print(query4, flush=True)
                 metadatas =  self.text_db.execute_query(query4)
             # print(metadatas, flush=True)
             rbi_doc_type = metadatas[0]["meta"]["regulator_document_type"]
