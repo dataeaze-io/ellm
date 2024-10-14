@@ -6,7 +6,6 @@ from datetime import datetime
 from typing import Mapping
 import hashlib
 import os
-import numpy as np
 from dynaconf import Dynaconf
 from flask import Flask, Response, jsonify, request, send_file, session
 from flask_swagger_ui import get_swaggerui_blueprint
@@ -16,7 +15,6 @@ from threading import Thread
 import uuid
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
-from pytz import timezone
 import pytz
 
 from backend.core.chatbot import DzChatBot
@@ -42,6 +40,8 @@ from backend.non_functional_block.data_pipeline.core.handler import (
     prompt_factory_handler,
     get_connector_handler
 )
+from backend.non_functional_block.rbac.rbac_wrapper import RbacManagerWrapper
+
 
 class DZCompliEazeChatBot(DzChatBot):
     """Class representing the chatbot functionality."""
@@ -109,6 +109,11 @@ class DZCompliEazeChatBot(DzChatBot):
                                           prompt_processor=self.prompt_processor,connector=self.connector,vector_db=self.vector_db)
 
         self.register_routes()
+        self.rbac_manager = RbacManagerWrapper(
+            app = self.app,
+            session=self.session,
+            cfg=self.cfg
+        )
 
         self.register_commands(
             auth_handler=self.auth_handler,
@@ -280,7 +285,7 @@ class DZCompliEazeChatBot(DzChatBot):
 
 
 
-    def process_document(self, file_content, pdf_id, subject, date, command, task_id, user_name):
+    def process_document(self, file_content, pdf_id, subject, date, command, task_id, user_name, custom_regulator_name):
         try:
             destination_folder = self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["DESTINATION_FOLDER_PATH"] + "/" + self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"]
             file_path = [os.path.join(destination_folder, f"{pdf_id}.pdf")]
@@ -292,13 +297,14 @@ class DZCompliEazeChatBot(DzChatBot):
             self.text_db.update_upload_status(task_id,"processing",metadata[0])
             if self.upload_cfg["DESTINATION_TYPE"] == "AZURESTORE":
                 file_path = [self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"] + "/" + pdf_id + ".pdf"]
-            self.data_loader.run(file_path, metadata)
+
+            self.data_loader.run(file_path, metadata, custom_regulator_name)
             # existing_query = """SELECT * from docmeta where id=:pdfid"""
             # params = {'pdfid': pdf_id}
             status = {"status":"completed"}
-            self.text_db.update_metadata(id=pdf_id,updates=status, regulator=self.upload_cfg["REGULATOR"].lower())
+            self.text_db.update_metadata(id=pdf_id,updates=status, regulator=custom_regulator_name)
             # results = self.text_db.execute_query(query=existing_query, params=params)
-            # self.text_db.update_upload_status(task_id,"completed",results[0]['meta'])
+            # print("doc result", results,
             self.text_db.update_upload_status(task_id,"completed",metadata[0])
 
         except Exception as e:
@@ -362,7 +368,27 @@ class DZCompliEazeChatBot(DzChatBot):
 
         try:
             subject = request.form.get("subject")
-            date = request.form.get("date")
+            date = request.form.get("date", "")
+            custom_regulator_name = request.form.get("regulator", "")
+            custom_regulator_name = custom_regulator_name.replace(" ", "_").lower()
+            print("presetdate:-", date,type(date),len(date),"custom_regulator_name",custom_regulator_name, flush=True)
+            if len(date)==0:
+                date = pytz.timezone('Asia/Kolkata')
+                current_time_ist = datetime.now(date)
+                date = current_time_ist.strftime('%d-%m-%Y')
+            elif "/" in date:
+                date = date.replace("/","-")
+            # else:
+            #     # Trim the part within parentheses
+            #     date_string = date.split(' (')[0]
+            #     # Define the time zone
+            #     timezone = pytz.timezone('Asia/Kolkata')
+            #     # Parse the date string to a datetime object
+            #     date_format = '%a %b %d %Y %H:%M:%S GMT%z'
+            #     date_obj = datetime.strptime(date_string, date_format)
+            #     # Convert to desired format
+            #     date = date_obj.strftime('%d-%m-%Y')
+            print("setdate:-", date,type(date),len(date), flush=True)
             
             if 'files' not in request.files:
                 return jsonify(
@@ -405,13 +431,14 @@ class DZCompliEazeChatBot(DzChatBot):
                 subject = results[0]['meta']['subject']
                 auditors_checklist = results[0]['meta']['auditor_checklist']
                 pdf_path = f"{self.cfg['DOMAIN']}pdf/{pdf_id}"
-                res = command.response_jsonify((auditors_checklist, subject, pdf_path))
+                checklist_creation_date = results[0]["meta"].get("checklist_timestamp","No Date")
+                res = command.response_jsonify((auditors_checklist, subject, pdf_path, checklist_creation_date))
                 return res, 200
             else:
                 response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","taskID":task_id})
                 # response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","pdf_id":pdf_id})
                 self.text_db.create_upload_entry(task_id,"accepted",{'id':pdf_id})
-                process_thread = Thread(target=self.process_document, args=(file_content, pdf_id, subject, date, command, task_id, user_name))
+                process_thread = Thread(target=self.process_document, args=(file_content, pdf_id, subject, date, command, task_id, user_name, custom_regulator_name))
                 process_thread.start()
                 
                 return response, 202
@@ -746,7 +773,7 @@ class DZCompliEazeChatBot(DzChatBot):
                     # regulators = "', '".join(regulator_list)
                 else:
                     regulator_list.sort()
-                    regulator_list = [ i.lower() for i in regulator_list]
+                    regulator_list = [ i.replace(" ","_").lower() for i in regulator_list]
                     regulator = ",".join(regulator_list)
                     # regulators = "', '".join(regulator_list)
             regulators = tuple(regulator_list)
@@ -770,23 +797,33 @@ class DZCompliEazeChatBot(DzChatBot):
 
             latest_circular_query = """
                 SELECT d.meta
-                FROM docmeta d
-                WHERE d.meta->>'table_circular_number' IS NOT NULL and regulator IN :regulators;
+                    FROM docmeta d
+                    WHERE d.meta->>'table_circular_number' IS NOT NULL 
+                    AND regulator IN :regulators
+                    ORDER BY TO_DATE(d.meta->>'date', 'DD-MM-YYYY') DESC
+                    LIMIT 1;
             """
             latest_params = {'regulators':regulators}
             latest_circular = self.text_db.execute_query(query = latest_circular_query, params=latest_params)
 
-            formatted_date = datetime.now(timezone("Asia/Kolkata")).date()
-            dates_list = [d["meta"]["date"] for d in latest_circular]
-            count_dates_list = ([datetime.strptime(i, "%d-%m-%Y").replace
-                (tzinfo=timezone("Asia/Kolkata")).date() for i in dates_list])
-            diff_dates = [int((formatted_date - i).days) for i in count_dates_list]
-            index_date = np.argmin(diff_dates)
-            result_dict["Latest Circular"] = latest_circular[index_date]["meta"]["table_circular_number"]
-            result_dict["Latest Circular Date"] = latest_circular[index_date]["meta"]["date"]
-            result_upper_dict = {k.title(): v for k, v in result_dict.items()}
+            # formatted_date = datetime.now(timezone("Asia/Kolkata")).date()
+            # dates_list = [d["meta"]["date"] for d in latest_circular]
+            # count_dates_list = ([datetime.strptime(i, "%d-%m-%Y").replace
+            #     (tzinfo=timezone("Asia/Kolkata")).date() for i in dates_list])
+            # diff_dates = [int((formatted_date - i).days) for i in count_dates_list]
+            # index_date = np.argmin(diff_dates)
+            if len(latest_circular) > 0:
+                table_circular_number = latest_circular[0]["meta"].get("table_circular_number",'')
+                date = latest_circular[0]["meta"].get("date",'')
+                result_dict["Latest Circular"] = table_circular_number
+                result_dict["Latest Circular Date"] = date
+                result_upper_dict = {k.title(): v for k, v in result_dict.items()}
+            else:
+                result_dict["Latest Circular"] = ""
+                result_dict["Latest Circular Date"] = ""
+                result_upper_dict = {k.title(): v for k, v in result_dict.items()}
 
-            return jsonify({"regulator": regulator.upper(), "metadata": result_upper_dict})
+            return jsonify({"regulator": regulator.replace("_"," ").upper(), "metadata": result_upper_dict})
         except KeyError:
             return jsonify({"error"})
 
@@ -855,7 +892,7 @@ class DZCompliEazeChatBot(DzChatBot):
             regulator_list = ["rbi"]
             self.session["topics"] = ["RBI"]
         else:
-            regulator_list = [ i.lower() for i in regulator_list]
+            regulator_list = [ i.replace(" ", "_").lower() for i in regulator_list]
 
         self.vector_db = vectordb_handler(self.cfg, self.embedding_model,regulator_list=regulator_list)
 

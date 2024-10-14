@@ -67,6 +67,8 @@ class DzAzureSearch(AbstractVectorDB,MixinTestConnection,AzureSearch):
         self.embedding_model = embedding
         credential = AzureKeyCredential(azure_search_key)
         self.client = SearchIndexClient(azure_search_endpoint, credential)
+        index_list = [i.replace(" ","_") for i in index_list]
+        print("index_list", index_list, flush=True)
         for index in index_list:
             if not self.check_index_exists(index):
                 self.create_index(index_name=index)
