@@ -137,7 +137,7 @@ class DZUserManagementHandler:
                 raise ValueError("Failed to retrieve the newly created user's ID")
 
         except Exception:
-            print(f"Error in create_user", flush=True)
+            print("Error in create_user", flush=True)
             raise
     
     def update_user_status(self: "DZUserManagementHandler",
@@ -293,7 +293,7 @@ class DZUserManagementHandler:
                     return {"error": "Failed to delete user"}
 
             except Exception:
-                return {"error": f"An error occurred while deleting user"}
+                return {"error": "An error occurred while deleting user"}
         else:
             return {"error": "User does not exist"}
 
@@ -374,7 +374,7 @@ class DZUserManagementHandler:
             return {"status": "invited"}
 
         except Exception:
-            print(f"Error in invite_user", flush=True)
+            print("Error in invite_user", flush=True)
             return {"status": "error", "message": "Error in invite user"}
 
 
@@ -443,10 +443,10 @@ class DZUserManagementHandler:
             server.send_message(msg)
         
         except smtplib.SMTPException:
-            print(f"SMTP error occurred", flush=True)
+            print("SMTP error occurred", flush=True)
             raise
         except Exception:
-            print(f"An error occurred while sending the invitation email", flush=True)
+            print("An error occurred while sending the invitation email", flush=True)
             raise
         finally:
             if server:

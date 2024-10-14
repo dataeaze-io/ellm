@@ -144,10 +144,10 @@ class DZUserManagement:
 
         except KeyError:
             # Handle missing required fields in the request body
-            return jsonify({"error": f"Missing required data"}), 400
+            return jsonify({"error": "Missing required data"}), 400
         except Exception:
             # Handle any other errors during the request
-            return jsonify({"error": f"Error processing request"}), 500
+            return jsonify({"error": "Error processing request"}), 500
 
 
     def get_users_list(self: "DZUserManagement") -> list:
@@ -219,12 +219,12 @@ class DZUserManagement:
                 return jsonify({"error": "Unexpected result"}), 500
 
         except KeyError:
-            print(f"KeyError - Missing key", flush=True)
+            print("KeyError - Missing key", flush=True)
             return jsonify({"error": "Missing required fields in the request"}), 400
         except Exception:
             # Debug: Log the error for troubleshooting
-            print(f"Exception occurred", flush=True)
-            return jsonify({"error": f"Error upserting user: {str(e)}"}), 500
+            print("Exception occurred", flush=True)
+            return jsonify({"error": "Error upserting user"}), 500
 
 
     
@@ -242,9 +242,9 @@ class DZUserManagement:
                 return jsonify({"message": "User deleted successfully"}), 201
 
         except KeyError:
-            return jsonify({"error": f"Missing required data"}), 400
+            return jsonify({"error": "Missing required data"}), 400
         except Exception :
-            return jsonify({"error": f"Error creating user"}), 500
+            return jsonify({"error": "Error creating user"}), 500
         
     
         
