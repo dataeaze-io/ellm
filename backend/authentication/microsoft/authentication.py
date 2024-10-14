@@ -47,6 +47,7 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
         self.revoke_endpoint = self.cfg["AUTHENTICATION"]["MICROSOFT"]["REVOKE_ENDPOINT"]
         self.discovery_url = self.cfg["LICENSE"]["DISCOVERY_URL"]
         self.userinfo_endpoint=self.cfg["AUTHENTICATION"]["MICROSOFT"]["USER_INFO"]
+        self.error_redirect_uri = self.cfg["AUTHENTICATION"]["MICROSOFT"]["ERROR_REDIRECT_URI"]
         self.app = app
         self.audit = audit
         self.user_management = user_management
@@ -181,16 +182,12 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
             if is_invited_user_response.get("invited"):
                 return redirect(self.redirect_uri)
             else:
-                # Return an error message if the user is not invited
-                return jsonify({
-                    'message': is_invited_user_response.get("message", "You have not been invited to join Complieaze. Please contact your administrator for access."),
-                    'is_invited_user': False
-                }), 403
+                return redirect(self.error_redirect_uri)
 
-        except KeyError as e:
-            return jsonify({"error": f"Missing information: {e}"}), 400
-        except Exception as e:
-            return jsonify({"error": f"An error occurred: {str(e)}"}), 500
+        except KeyError:
+            return jsonify({"error": f"Missing information"}), 400
+        except Exception:
+            return jsonify({"error": f"An error occurred"}), 500
 
 
     def get_microsoft_oauth_token(self) -> str:
