@@ -11,6 +11,7 @@ from langchain_community.vectorstores import FAISS
 
 from backend.core.command import DZCommand
 from backend.functional_blocks.advanced_retrieval import DZAdvancedRetrieval
+from backend.non_functional_block.rbac.access_required import access_required
 
 
 class Circularqa(DZCommand):
@@ -31,6 +32,7 @@ class Circularqa(DZCommand):
 
     """
 
+    @access_required()
     def run(self: "Circularqa", neighbors: int = 4, **kwargs: Mapping):
         """Execute the Circularqa command.
 

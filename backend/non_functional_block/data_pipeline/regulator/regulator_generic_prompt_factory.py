@@ -45,6 +45,20 @@ class RegulatorPromptFactory(DzPromptFactory):
 
                 Here is the notification:
                 {context}""")
+        
+        self.summary_prompt = PromptTemplate(
+                input_variables=["context"],
+                template="""
+                Please generate a short consise summary of the given text in one paragraph and respond in the following json format. Wrap the JSON response in ```
+                
+                JSON FORMAT
+                {{
+                "summary": A concise summary of the text in one paragraph.
+                }}
+
+                Text:
+                {context}
+                """)
 
         self.create_checklist_prompt = PromptTemplate(
                     input_variables=["context"],
@@ -53,14 +67,14 @@ class RegulatorPromptFactory(DzPromptFactory):
     A process audit checklist is a list of questions that you can use to evaluate performance across departments to determine whether processes are functioning effectively.
     Generate a comprehensive process audit checklist from the given text. Ensure each action item is clear and concise, capturing critical details necessary for auditing processes. If the given chapters/sections do not contain ANY audit-relevant information or actionable items, return an empty list.
 
-    Extract only actions relevant to an auditor. Extract each action item as a seperate entry in the list. You can return an empty list if you do not find any actions as specified.
+    Extract only actions relevant to an auditor. Duties to be performed by Governments or their agencies are not relevant to an auditor. Extract each action item as a seperate entry in the list. You can return an empty list if you do not find any actions as specified. Make sure the action items are phrased from the perspective of an auditor, avoid usage of terms like "ensure" and use "review, verify, check" instead.
     Wrap the JSON response in triple backticks (```)
     Return it in the following json format:
     {{
         "checklist":[
             {{
-                short_title: This will be a short title for the action item
-                action_item: A detailed description of the action item, what the auditor is supposed to do. Include all the relevant information.
+                "short_title": "This will be a short title for the action item"
+                "action_item": "A detailed description of the action item, what the auditor is supposed to do. Include all the relevant information."
             }}
         ]
     }}
@@ -110,30 +124,30 @@ class RegulatorPromptFactory(DzPromptFactory):
 
         self.action_steps_prompt= PromptTemplate(
                     input_variables=["checklist", "section_text"],
-                    template="""From the audit checklist items mentioned below, generate a list of steps for each of the checklist item that a compliance officer should take to make sure the checklist points are being complied with.
-                                Audit checklist:
-                                {checklist}
+                    template="""From the audit checklist items mentioned below, generate a list of steps for each of the checklist item that a compliance officer should take to make sure the checklist points are being complied with. Make sure the action steps are phrased from the perspective of an auditor, avoid usage of terms like "ensure" and use "review, verify, check" instead.
+                    Audit checklist:
+                    {checklist}
 
-                                Here is the relevant section from the circular, keep the steps grounded to this:
-                                {section_text}
+                    Here is the relevant section from the circular, keep the steps grounded to this:
+                    {section_text}
 
-                                Respond in the following JSON format, wrap the json response in ```json:
-                                {{
-                                "checklist": [
-                                        {{
-                                        "short_title":"title of the action item",
-                                        "steps_required": ['step1','step2',etc]
-                                        }}
-                                    ]
-                                }}
-                                """
+                    Respond in the following JSON format, wrap the json response in ```json:
+                    {{
+                    "checklist": [
+                            {{
+                            "short_title":"title of the action item",
+                            "steps_required": ['step1','step2',etc]
+                            }}
+                        ]
+                    }}
+                    """
                 )
         
         self.action_rephrase_prompt= PromptTemplate(
                     input_variables=["checklist_point"],
                     template="""
                         Example 1:
-                        From the checklist point generated for a specifc document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee. Wrap the json response in triple backticks (```).
+                        From the checklist point generated for a specifc document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee, avoid usage of terms like "ensure" and use "review, verify, check" instead. Wrap the json response in triple backticks (```).
                         Checklist point:
                         Ensure that finance is extended to borrowers who propose to let out the purchased house on a rental basis due to posting outside headquarters or employer-provided accommodation.
                         Rephrased point:
@@ -144,7 +158,7 @@ class RegulatorPromptFactory(DzPromptFactory):
                         ```
 
                         Example 2:
-                        From the checklist point generated for a specifc document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee. Wrap the json response in triple backticks (```).
+                        From the checklist point generated for a specifc document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee, avoid usage of terms like "ensure" and use "review, verify, check" instead. Wrap the json response in triple backticks (```).
                         Checklist point:
                         Ensure that a copy of the sanctioned plan by a competent authority is obtained before sanctioning a home loan for construction on a plot owned by the applicant.
                         Rephrased point:
@@ -154,7 +168,7 @@ class RegulatorPromptFactory(DzPromptFactory):
                         }}
                         ```
 
-                        From the checklist point generated for a specifc document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee.
+                        From the checklist point generated for a specifc document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee, avoid usage of terms like "ensure" and use "review, verify, check" instead.
                         Wrap the json response in triple backticks (```). 
                         Checklist point:
                         {checklist_point}
@@ -166,7 +180,7 @@ class RegulatorPromptFactory(DzPromptFactory):
                     input_variables=["action_steps"],
                     template="""
                             Example 1:
-                            From the action steps generated for a specific document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee.
+                            From the action steps generated for a specific document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee, avoid usage of terms like "ensure" and use "review, verify, check" instead.
                             Wrap the json response in triple backticks (```).
                             Action steps:
                             [Ensure that finance is extended to borrowers who propose to let out the purchased house on a rental basis due to posting outside headquarters or employer-provided accommodation.]
@@ -178,7 +192,7 @@ class RegulatorPromptFactory(DzPromptFactory):
                             ```
 
                             Example 2:
-                            From the action steps generated for a specific document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee. Wrap the json response in triple backticks (```).
+                            From the action steps generated for a specific document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee, avoid usage of terms like "ensure" and use "review, verify, check" instead. Wrap the json response in triple backticks (```).
                             Action steps:
                             ["Ensure that the loan application clearly states the intended use of the property.", "Verify that the property is meant for residential use.", "Ensure no loans are given if the applicant intends to use the residential property for commercial purposes."]
                             Rephrased action steps:
@@ -188,7 +202,7 @@ class RegulatorPromptFactory(DzPromptFactory):
                             }}
                             ```
 
-                            From the action steps generated for a specific document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee. Wrap the json response in triple backticks (```).
+                            From the action steps generated for a specific document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee, avoid usage of terms like "ensure" and use "review, verify, check" instead. Wrap the json response in triple backticks (```).
                             Action steps:
                             {action_steps}
                             Rephrased action steps:
@@ -252,7 +266,7 @@ class RegulatorPromptFactory(DzPromptFactory):
                                 """        )
         
     def get_prompts(self):
-        return {"textdb":{"action_summary": self.action_plan_prompt,
+        return {"textdb":{"action_summary": self.action_plan_prompt, "summary_prompt":self.summary_prompt,
             "create_checklist_prompt": self.create_checklist_prompt, "circular_number": self.circular_number_prompt, "span_prompt":self.span_prompt, "action_steps_prompt":self.action_steps_prompt,"action_rephrase_prompt":self.action_rephrase_prompt,"step_rephrase_prompt":self.step_rephrase_prompt, "system_prompt":self.system_prompt, "relevancy_prompt": self.relevancy_prompt, "string_match_prompt": self.string_match_prompt, "recreation_prompt": self.recreation_prompt},
             "graphdb":{"kgraph": self.kgraph_prompt}
             }

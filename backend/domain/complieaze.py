@@ -170,6 +170,8 @@ class DzComplieaze(DZApplication):
         # self.app.route("/chat")(self.chat_display)
         self.app.route("/chat")(self.authorize_microsoft.login_required(self.chat_display))
         self.app.route("/")(self.index)
+        self.app.route("/access_denied")(self.error)
+        self.app.route("/admin")(self.authorize_microsoft.login_required(self.admin_page))
         self.app.route("/update-session", methods=["POST"])(self.update_session)
         self.app.route("/generate_token", methods = ["POST"])(self.generate_token)
         self.app.route("/logout_type", methods = ["POST"])(self.authentication_type)
@@ -213,6 +215,21 @@ class DzComplieaze(DZApplication):
 
         """
         return send_file("frontend/build/index.html")
+    
+    def error(self: "DzComplieaze") -> None:
+        """Render the index page.
+
+        Args:
+        ----
+            None
+
+        Returns:
+        -------
+            flask.Response: The rendered index page.
+
+        """
+        return send_file("frontend/build/index.html")
+
 
 
     def update_session(self: "DzComplieaze") -> None:
@@ -226,11 +243,21 @@ class DzComplieaze(DZApplication):
         data = request.json
         session["context_document"] = data.get("circularName")
         session["context_date"] = data.get("circularDate")
-        print("*" * 100, flush = True)
-        print(f"CircularName: {session['context_document']}", flush = True)
-        print(f"ContextDate: {session['context_date']}", flush = True)
-        print("*" * 100, flush = True)
+
         return jsonify(message="Session variable set")
+    def admin_page(self: "DzComplieaze") -> None:
+        """Render the index page.
+
+        Args:
+        ----
+            None
+
+        Returns:
+        -------
+            flask.Response: The rendered admin page.
+
+        """
+        return send_file("frontend/build/index.html")
 
     def run_app(self: "DzComplieaze") -> None:
         """Run the application.
@@ -295,7 +322,6 @@ class DzComplieaze(DZApplication):
             token = session['id_token']
         else:
             token = jwt.encode(payload, secret_key, algorithm="HS256")
-        print("in generate token", token, flush=True)
         return jsonify({"token": token})
     def get_application(self):
         return self.app

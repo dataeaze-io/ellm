@@ -7,6 +7,7 @@ import re
 import pandas as pd
 from backend.core.command import DZCommand
 from flask import jsonify, request
+from backend.non_functional_block.rbac.access_required import access_required
 
 
 class Action(DZCommand):
@@ -49,6 +50,7 @@ class Action(DZCommand):
         except Exception:
             return date_str
 
+    @access_required()
     def run(self: "Action", context_document: Optional[str] = None, context_date: Optional[str] = None, **kwargs:Mapping) -> jsonify:
         """Execute the action command.
 
@@ -72,6 +74,27 @@ class Action(DZCommand):
         """
         try:
             session = kwargs["session"]
+            if session is None:
+                regulator_list = ["rbi"]
+                regulators = "', '".join(regulator_list)
+            else:
+                if "topics" not in session:
+                    session["topics"] = None
+                    regulator_list = ["rbi"]
+                    regulators = "', '".join(regulator_list)
+                else:
+                    regulator_list = session["topics"]
+                    if regulator_list is None or len(regulator_list) == 0 :
+                        regulator_list = ["rbi"]
+                        regulators = "', '".join(regulator_list)
+                    else:
+                        if len(regulator_list) > 1:
+                            regulator_list.sort()
+                            regulator_list = [ i.replace(" ","_").lower() for i in regulator_list]
+                            regulators = "', '".join(regulator_list)
+                        else:
+                            regulator_list = [ i.replace(" ","_").lower() for i in regulator_list]
+                            regulators = "', '".join(regulator_list)
             # metadata_df = kwargs["metadata_df"]
             self.text_db = kwargs["text_db"]
             cfg = kwargs["cfg"]
@@ -110,7 +133,7 @@ class Action(DZCommand):
             if context_date is not None:
                 # query = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}' AND d.meta->>'date' = '{context_date}'; """
                 # query1 = query1.format(circular_number=circular_number,context_date=context_date)
-                query1 = self.build_query('norm_number', circular_number) + " AND d.meta->>'date' = '{0}';".format(self.sanitize_input(context_date))
+                query1 = self.build_query('norm_number', circular_number) + " AND d.meta->>'date' = '{0}'".format(self.sanitize_input(context_date)) + f"AND regulator IN ('{regulators}');"
                 metadatas =  self.text_db.execute_query(query1)
                 if len(metadatas) < 1:
                     try:
@@ -126,25 +149,23 @@ class Action(DZCommand):
                         )
                     # query2 = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}' AND d.meta->>'date' = '{context_date}';"""
                     # query2 = query2.format(circular_number=circular_number,context_date=context_date)
-                    query2 = self.build_query('norm_number', circular_number) + " AND d.meta->>'date' = '{0}';".format(self.sanitize_input(context_date))
+                    query2 = self.build_query('norm_number', circular_number) + " AND d.meta->>'date' = '{0}'".format(self.sanitize_input(context_date)) + f"AND regulator IN ('{regulators}');"
                     metadatas =  self.text_db.execute_query(query2)
             else:
                 # query3 = query3.format(circular_number=circular_number)
-                query3 = self.build_query('norm_number', circular_number) + ";"
+                query3 = self.build_query('norm_number', circular_number) + f"AND regulator IN ('{regulators}');"
                 # query3 = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}';"""
                 metadatas =  self.text_db.execute_query(query3)
 
             if len(metadatas) < 1:
                 # query4 = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_subject' = '{circular_number}';"""
                 # query4 = query4.format(circular_number=circular_number)
-                query4 = self.build_query('norm_subject', circular_number) + ";"
+                query4 = self.build_query('norm_subject', circular_number) + f"AND regulator IN ('{regulators}');"
+                print(query4, flush=True)
                 metadatas =  self.text_db.execute_query(query4)
-            print("^"*100, flush=True)
-            print(len(metadatas), flush=True)
             # print(metadatas, flush=True)
             rbi_doc_type = metadatas[0]["meta"]["regulator_document_type"]
             if rbi_doc_type.lower() == "circulars":
-                print("yes_circular",flush=True)
                 document_id = metadatas[0]["meta"]["id"]
                 table_cir_number = metadatas[0]["meta"]["table_circular_number"]
                 summary = metadatas[0]["meta"]["summary"]
@@ -189,9 +210,10 @@ class Action(DZCommand):
                 checklist = metadatas[0]["meta"]["auditor_checklist"]
                 document_id = metadatas[0]["meta"]["id"]
                 title = metadatas[0]["meta"]["subject"]
+                checklist_creation_date = metadatas[0]["meta"].get("checklist_timestamp","No Date")
                 pdf_path = f"{domain}/pdf/{document_id!s}"
 
-                return self.response_jsonify((checklist, title, pdf_path))
+                return self.response_jsonify((checklist, title, pdf_path, checklist_creation_date))
             # else:
             #     return jsonify(
             #         {
@@ -238,7 +260,7 @@ class Action(DZCommand):
 
             for chapter_name, chapter in chapter_dict.items():
                 html_content += '<div class="chapter">'
-                html_content += f"<h2>{chapter_name}</h2><ul>"
+                html_content += f"<h2>{chapter_name.upper()}</h2><ul>"
 
                 for item in chapter["checklist"]:
                     short_title = item["short_title"]
@@ -286,9 +308,9 @@ class Action(DZCommand):
         html_content = self.convert_to_html(assistant_response[0])
 
 
-        print(type(assistant_response[0]), flush=True)
         if isinstance(assistant_response[0], list):
-            json_output = assistant_response[0]
+            json_output = {"checklist":assistant_response[0],
+                        "checklist_date":assistant_response[3]}
         else:
             json_output = None
 
