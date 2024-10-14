@@ -238,14 +238,40 @@ class RbacManagerWrapper:
 
         return jsonify(unique_super_admins), 200
     
-    def add_super_admin(self:"RbacManagerWrapper"):
-        data = request.get_json()
-        username = data.get("email_id")
-        result = self.rbac_handler.add_super_admin(username)
-        if result:
-            return jsonify({"message": "super admin added successfully"}), 200
-        else:
-            return jsonify({"message": "Failed to add super admin"}), 500
+    def add_super_admin(self: "RbacManagerWrapper"):
+        """
+        Endpoint to add a new Super Admin.
+
+        This function reads the request data to get the email ID and
+        calls the underlying RBAC handler's add_super_admin method.
+
+        Returns:
+            A success message if the Super Admin is added, or an appropriate
+            error message if the operation fails.
+        """
+        try:
+            # Get data from the request
+            data = request.get_json()
+            print("data...", data, flush=True)
+            
+            username = data.get("email_id")
+            if not username:
+                return jsonify({"message": "Email ID is required"}), 400
+            
+            # Call the RBAC handler to add the Super Admin
+            result = self.rbac_handler.add_super_admin(username)
+
+            # Check result and provide a response based on the outcome
+            if result and result.get("message"):
+                return jsonify({"message": result["message"]}), 200
+            else:
+                return jsonify({"message": "Failed to add Super Admin"}), 500
+        
+        except Exception as e:
+            print(f"Error while adding Super Admin: {e}", flush=True)
+            traceback.print_exc()
+            return jsonify({"message": "Internal Server Error"}), 500
+
             
 
     def edit_super_admin(self:"RbacManagerWrapper"):
