@@ -6,7 +6,6 @@ from typing import Callable, Mapping, Sequence
 import os
 import re
 import jwt
-import json
 import requests
 from jwt.algorithms import RSAAlgorithm
 from backend.authentication.core.authentication import DZAbstractAuthentication
@@ -130,7 +129,13 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
                 return f'Error during login: {error_description}'
 
             # Access token handling
-            self.session['microsoft_token'] = (response['access_token'], '')
+            # self.session['microsoft_token'] = (response['access_token'], '')
+            access_token = response.get('access_token')
+            if access_token:
+                self.session['microsoft_token'] = access_token
+            else:
+                return 'Error: Access token not found in response'
+
             id_token = response.get('id_token')
             self.session["id_token"] = id_token
             self.session["authenticated"] = True
@@ -139,11 +144,15 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
 
             user_info = self.microsoft.get("me")
 
-            user_info = user_info.raw_data.decode("utf-8")
-            user_info = json.loads(user_info)
+            # user_info = user_info.raw_data.decode("utf-8")
+            # user_info = json.loads(user_info)
+            user_info = user_info.data
             # user_info = self.get_user_info(response['access_token']) 
             username = user_info.get("userPrincipalName")
-            firstname, lastname = user_info.get("displayName", "").split(' ')
+            # firstname, lastname = user_info.get("displayName", "").split(' ',1)
+            # display_name = user_info.get("displayName", "").split(' ')
+            # firstname = display_name[0] if len(display_name) > 0 else ''
+            # lastname = display_name[1] if len(display_name) > 1 else ''
             login_type = "Microsoft"
             self.session["email"]=user_info.get("userPrincipalName", "")
             self.session["user_name"]=user_info.get("displayName", "")
@@ -156,12 +165,8 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
                 return result
             else:
                 return redirect(url_for("login_microsoft"))
-                
-                
-
             #redirect_uri = self.cfg["AUTHENTICATION"]["AUTHORIZED_REDIRECT_URI"]
             return redirect(self.redirect_uri)
-        
         except Exception as e:
             return f"Error: {str(e)}"
     
