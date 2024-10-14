@@ -21,9 +21,9 @@ class RegulatorDataLoader(DocumentDataLoader):
                          )
 
 
-    def run(self, files_to_be_processed, metas_to_be_processed):
+    def run(self, files_to_be_processed, metas_to_be_processed, custom_regulator_name=None):
         try:
-            super().run(files_to_be_processed, metas_to_be_processed)
+            super().run(files_to_be_processed, metas_to_be_processed, custom_regulator_name)
             for file, metadata in tqdm(
                     zip(files_to_be_processed, metas_to_be_processed),
                     total=len(files_to_be_processed),
@@ -41,11 +41,15 @@ class RegulatorDataLoader(DocumentDataLoader):
                                 else:
                                     if str(metadata["regulator_document_type"]) not in ["master_directions", "circulars", "master_circulars","notifications","upload_doc"]:
                                         break
-                                    elif str(metadata["regulator_document_type"]) in ["master_directions",  "master_circulars","upload_doc"] and prompt_name in ["create_checklist_prompt", "circular_number"]:
+                                    elif str(metadata["regulator_document_type"]) in ["master_directions",  "master_circulars","upload_doc"] and prompt_name in ["create_checklist_prompt", "circular_number", "summary_prompt"]:
                                         meta = self.prompt_processor.process_text_prompt(file_path=file, metadata=metadata, prompt_name=prompt_name)
                                         if meta is not None:
-                                            for entry in meta:
-                                                self.statedb_manager.update_docmeta(doc_id=str(metadata["id"]), meta=entry, regulator=self.data_ingestion_config["REGULATOR"])
+                                            if bool(self.data_ingestion_config["CUSTOM_REGULATOR"]) and custom_regulator_name is not None:
+                                                for entry in meta:
+                                                    self.statedb_manager.update_docmeta(doc_id=str(metadata["id"]), meta=entry, regulator=custom_regulator_name)
+                                            else:
+                                                for entry in meta:
+                                                    self.statedb_manager.update_docmeta(doc_id=str(metadata["id"]), meta=entry, regulator=self.data_ingestion_config["REGULATOR"])
                                         else:
                                             raise ValueError("Meta is None after processing text prompt.")
                                     elif str(metadata["regulator_document_type"]) in ["circulars", "notifications"] and prompt_name in ["action_summary", "circular_number"]:

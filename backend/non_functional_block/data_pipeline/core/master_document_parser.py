@@ -230,7 +230,7 @@ class MasterDocumentParser():
         all_texts = self.connector.process_long_pdf_in_chunks(file_path=file_path)
         all_sections = []
         for all_text in all_texts:
-            all_text = re.sub(r'\b[a-zA-Z]+\d+\b', '', all_text)
+            all_text = re.sub(r'([a-zA-Z]+)\d+', r'\1', all_text)
             all_text = re.sub(r'[\n\s]+', ' ', all_text).lower()
             # Replace matched characters with an empty string
             all_text = re.sub(r'[^\x00-\x7F]+', '', all_text)
