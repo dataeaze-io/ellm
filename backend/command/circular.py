@@ -46,18 +46,27 @@ class Circular(DZCommand):
             self.text_db = kwargs["text_db"]
             # self.cfg = kwargs["cfg"]
             self.session = kwargs["session"]
-            regulator_list = self.session["topics"]
-            if regulator_list is None or len(regulator_list) == 0 :
+            if self.session is None:
                 regulator_list = ["rbi"]
-                regulators = ''
+                regulators = "', '".join(regulator_list)
             else:
-                if len(regulator_list) > 1:
-                    regulator_list.sort()
-                    regulator_list = [ i.replace(" ","_").lower() for i in regulator_list]
+                if "topics" not in self.session:
+                    self.session["topics"] = None
+                    regulator_list = ["rbi"]
                     regulators = "', '".join(regulator_list)
                 else:
-                    regulator_list = [ i.replace(" ","_").lower() for i in regulator_list]
-                    regulators = "', '".join(regulator_list)
+                    regulator_list = self.session["topics"]
+                    if regulator_list is None or len(regulator_list) == 0 :
+                        regulator_list = ["rbi"]
+                        regulators = ''
+                    else:
+                        if len(regulator_list) > 1:
+                            regulator_list.sort()
+                            regulator_list = [ i.replace(" ","_").lower() for i in regulator_list]
+                            regulators = "', '".join(regulator_list)
+                        else:
+                            regulator_list = [ i.replace(" ","_").lower() for i in regulator_list]
+                            regulators = "', '".join(regulator_list)
             domain = self.cfg["DOMAIN"]
             # self.vector_db = kwargs['vector_db']
             self.embedding_model = kwargs["embedding_model"]

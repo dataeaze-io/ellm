@@ -74,18 +74,27 @@ class Action(DZCommand):
         """
         try:
             session = kwargs["session"]
-            regulator_list = session["topics"]
-            if regulator_list is None or len(regulator_list) == 0 :
+            if session is None:
                 regulator_list = ["rbi"]
-                regulators = ''
+                regulators = "', '".join(regulator_list)
             else:
-                if len(regulator_list) > 1:
-                    regulator_list.sort()
-                    regulator_list = [ i.replace(" ","_").lower() for i in regulator_list]
+                if "topics" not in session:
+                    session["topics"] = None
+                    regulator_list = ["rbi"]
                     regulators = "', '".join(regulator_list)
                 else:
-                    regulator_list = [ i.replace(" ","_").lower() for i in regulator_list]
-                    regulators = "', '".join(regulator_list)
+                    regulator_list = session["topics"]
+                    if regulator_list is None or len(regulator_list) == 0 :
+                        regulator_list = ["rbi"]
+                        regulators = "', '".join(regulator_list)
+                    else:
+                        if len(regulator_list) > 1:
+                            regulator_list.sort()
+                            regulator_list = [ i.replace(" ","_").lower() for i in regulator_list]
+                            regulators = "', '".join(regulator_list)
+                        else:
+                            regulator_list = [ i.replace(" ","_").lower() for i in regulator_list]
+                            regulators = "', '".join(regulator_list)
             # metadata_df = kwargs["metadata_df"]
             self.text_db = kwargs["text_db"]
             cfg = kwargs["cfg"]
