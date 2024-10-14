@@ -594,7 +594,7 @@ class RBACManager:
             print("Access denied...", flush=True)
             return False
         except Exception:
-            error_message = f"Failed to check access"
+            error_message = "Failed to check access"
             print(error_message, flush=True)
             print("Traceback:", traceback.format_exc(), flush=True)
             return False
@@ -616,7 +616,7 @@ class RBACManager:
             result = self.db_manager.execute_query(query)            
             return result  # Return the result of the access check
         except Exception:
-            error_message = f"Failed to audit access"
+            error_message = "Failed to audit access"
             print(error_message, flush=True)
             print("Traceback:", traceback.format_exc(), flush=True)
             return False

@@ -185,9 +185,9 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
                 return redirect(self.error_redirect_uri)
 
         except KeyError:
-            return jsonify({"error": f"Missing information"}), 400
+            return jsonify({"error": "Missing information"}), 400
         except Exception:
-            return jsonify({"error": f"An error occurred"}), 500
+            return jsonify({"error": "An error occurred"}), 500
 
 
     def get_microsoft_oauth_token(self) -> str:
