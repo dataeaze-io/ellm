@@ -106,10 +106,16 @@ const LOB = ['LOB 1', 'LOB 2', 'LOB 3', 'LOB 4', 'LOB 5'];
     try {
       const response = await fetch('rbac/get_regulators');
       const data = await response.json(); // This is an array of objects
+  
       // Extract only the regulator values
-      const regulatorsOnly = data.map(item => item.regulator); 
-      // console.log(regulatorsOnly)
-      setRegulatorsList(regulatorsOnly); // Set the state to an array of regulator strings
+      const regulatorsOnly = data.map(item => item.regulator);
+  
+      // Set "RBI" as the default selected regulator if it exists in the list
+      if (regulatorsOnly.includes('RBI')) {
+        setSelectedRegulators(['RBI']);
+      }
+  
+      setRegulatorsList(regulatorsOnly); // Set the state to the array of regulators
     } catch (err) {
       console.error("Error fetching regulators:", err);
     }
@@ -135,6 +141,7 @@ const fetchOperations = async () => {
   };
 
   useEffect(() => {
+    setSearchTerm('');
     const fetchInitialData = async () => {
       await Promise.all([
         fetchUsers(), 
@@ -653,6 +660,9 @@ const handleAddOrEditRole = async () => {
         setSelectedLOBs(newSelections);
         break;
       case 'regulators':
+        if (!newSelections.includes('RBI')) {
+          newSelections = [...newSelections, 'RBI'];
+        }
         setSelectedRegulators(newSelections);
         break;
       default:
@@ -752,12 +762,19 @@ const handleAddOrEditRole = async () => {
         body: JSON.stringify(payload),
       });
   
+      const result = await response.json(); // Parse the response to check for messages
+  
       if (response.ok) {
-        setSuperAdminEmail('');
-        setIsAddSuperAdminOpen(false);
-        setIsEditMode(false);
-        fetchData(); // Assuming fetchData will refresh the data after changes
-        toast.success(isEditMode ? 'Super Admin edited successfully!' : 'Super Admin added successfully!');
+        // Check if the message indicates the user is already a super admin
+        if (result.message && result.message.includes("is already a Super Admin")) {
+          toast.error(`User ${superAdminEmail} is already a super admin.`);
+        } else {
+          setSuperAdminEmail('');
+          setIsAddSuperAdminOpen(false);
+          setIsEditMode(false);
+          fetchData(); // Refresh data
+          toast.success(isEditMode ? 'Super Admin edited successfully!' : 'Super Admin added successfully!');
+        }
       } else {
         toast.error(isEditMode ? 'Super Admin not edited. Please try again.' : 'Super Admin not added. Please try again.');
       }
@@ -1207,6 +1224,7 @@ const renderTableContent = () => {
     <input
       type='text'
       className='search-input'
+      value={searchTerm}
       placeholder={
         currentView === 'User Management' || currentView === 'ACL'
           ? 'Search Username...'

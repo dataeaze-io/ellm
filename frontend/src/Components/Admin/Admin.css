@@ -295,19 +295,19 @@ margin-top: 20px;
 }
 .checkbox-container {
 display: flex;
-flex-wrap: wrap; /* Allow wrapping to the next line */
+flex-wrap: wrap; 
 }
 
 .admin-label {
-flex: 0 0 25%; /* Each label takes up 25% of the row, allowing 4 per row */
-box-sizing: border-box; /* Ensure padding and border are included in the total width */
-padding: 0.5em; /* Add some padding for spacing */
-margin-bottom: 0.5em; /* Space between rows */
+flex: 0 0 25%; 
+box-sizing: border-box; 
+padding: 0.5em; 
+margin-bottom: 0.5em; 
 }
 
-/* Optional: To improve readability */
+
 .admin-label input {
-margin-right: 0.5em; /* Space between checkbox and label text */
+margin-right: 0.5em; 
 }
 
 .radio-label{
@@ -360,13 +360,14 @@ margin-bottom: 8px;
 display: flex; 
 align-items: center; 
 } */
+
 .chips-container {
 display: flex;
 flex-wrap: wrap;
-gap: 4px; /* Space between chips */
+gap: 4px; 
 }
 .lob-chip {
-background-color: #E0F7FA; /* Light teal color for LOB chips */
+background-color: #E0F7FA; 
 }
 .floating-label-container {
 position: relative;
@@ -529,15 +530,15 @@ border-bottom: 1px solid #7B818A;
 }
 
 .sort-icons.asc .fa-arrow-up {
-  color: black; /* Highlight up arrow for ascending */
+  color: black; 
 }
 
 .sort-icons.desc .fa-arrow-down {
-  color: black; /* Highlight down arrow for descending */
+  color: black; 
 }
 
 .sort-icons i {
-  color: lightgray; /* Default icon color */
+  color: lightgray; 
   margin-left: 3px;
   transition: color 0.2s;
 }
