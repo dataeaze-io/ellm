@@ -55,7 +55,12 @@ class DZUserManagement:
     def is_invited_user(self, username):
         # Example database call to check if the user exists
         user_data = self.handler.is_invited_user(username)
-        firstname, lastname = self.session.get("user_name", "").split(' ')
+        user_name = self.session.get("user_name", "")
+        name_parts = user_name.split(' ')
+        firstname = name_parts[0] if len(name_parts) > 0 else ""
+        lastname = name_parts[1] if len(name_parts) > 1 else ""
+        # firstname, lastname = self.session.get("user_name", "").split(' ')
+        
         if user_data:
             self.update_user_status(username,firstname,lastname)
             return {'invited': True}  # or return user_data if you need more info

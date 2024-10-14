@@ -699,8 +699,12 @@ const handleAddOrEditRole = async () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(editPayload),
       });
+      const result = await response.json();
   
       if (response.ok) {
+        if (result.message && result.message.includes("User already has full access.")) {
+          toast.error("The user already has full access.");
+        } else
         setUsername('');
         setRole('');
         setSelectedRegulators([]); 
