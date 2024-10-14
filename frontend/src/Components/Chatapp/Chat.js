@@ -731,7 +731,7 @@ else {
         },
 
         {
-          field: "document_uploader ",
+          field: "document_uploader",
           headerName: "Document Uploader",
           flex: 1,
           width: 90,
