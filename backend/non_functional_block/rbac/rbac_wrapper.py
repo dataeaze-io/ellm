@@ -40,12 +40,12 @@ class RbacManagerWrapper:
         if result:
             return jsonify(result)
     
-    def add_acl_rule(self:"RbacManagerWrapper"):
+    def add_acl_rule(self: "RbacManagerWrapper"):
         data = request.get_json()
         # Extract required fields from the input
         username = data.get("username")
         role = data.get("role")
-        regulator = data.get("regulators")  # Make sure the key is consistent with your data
+        regulator = data.get("regulators")  # Ensure the key is consistent with your data
 
         # Validate that all required parameters are provided
         if not username:
@@ -57,7 +57,10 @@ class RbacManagerWrapper:
 
         # Proceed to add ACL rule if all required parameters are valid
         result = self.rbac_handler.add_acl_rule(username, role, regulator)
-        if result:
+        # Check the result for a specific message
+        if isinstance(result, dict) and "message" in result:
+            return jsonify(result), 200  # If there's a message indicating full access
+        elif result:
             return jsonify({"message": "ACL rule added successfully"}), 201
         else:
             return jsonify({"message": "Failed to add ACL rule"}), 500
@@ -267,9 +270,8 @@ class RbacManagerWrapper:
             else:
                 return jsonify({"message": "Failed to add Super Admin"}), 500
         
-        except Exception as e:
-            print(f"Error while adding Super Admin: {e}", flush=True)
-            traceback.print_exc()
+        except Exception:
+            print("Error while adding Super Admin", flush=True)
             return jsonify({"message": "Internal Server Error"}), 500
 
             
