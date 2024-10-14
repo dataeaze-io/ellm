@@ -24,9 +24,20 @@ search_by_title_query = """
                 AND regulator IN ({regulator})
             """
 all_documents = """
-    SELECT * FROM docmeta
+    SELECT id, regulator, jsonb_build_object(
+       'table_circular_number', meta->>'table_circular_number',
+       'circular_number', meta->>'circular_number',
+       'subject', meta->>'subject',
+       'date', meta->>'date',
+       'regulator_document_type', meta->>'regulator_document_type',
+       'status', meta->>'status',
+       'document_uploader', meta->>'document_uploader',
+       'checklist_timestamp', meta->>'checklist_timestamp'
+   ) AS meta 
+    FROM docmeta
     WHERE meta->>'subject' IS NOT NULL
-    AND regulator IN ({regulator})
+    AND regulator IN ({regulator});
+
     """
 search_by_circular_query = """
                 SELECT *
@@ -266,7 +277,7 @@ class LLMDocumentBrowseHandler:
         status_dict = self.get_upload_status()
         print(status_dict, flush=True)
         # return [dict(row) for row in result]
-        
+
         return_dict = [dict(row) for row in result]
         for entry in return_dict:
             if entry['id'] in status_dict:
