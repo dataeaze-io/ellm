@@ -25,16 +25,19 @@ search_by_title_query = """
             """
 all_documents = """
     SELECT id, regulator, jsonb_build_object(
-           'table_circular_number', meta->>'table_circular_number',
-           'circular_number', meta->>'circular_number',
-           'subject', meta->>'subject',
-           'date', meta->>'date',
-           'regulator_document_type', meta->>'regulator_document_type',
-           'status', meta->>'status'
-       ) AS meta 
+       'table_circular_number', meta->>'table_circular_number',
+       'circular_number', meta->>'circular_number',
+       'subject', meta->>'subject',
+       'date', meta->>'date',
+       'regulator_document_type', meta->>'regulator_document_type',
+       'status', meta->>'status',
+       'document_uploader', meta->>'document_uploader',
+       'checklist_timestamp', meta->>'checklist_timestamp'
+   ) AS meta 
     FROM docmeta
     WHERE meta->>'subject' IS NOT NULL
-    AND regulator IN ({regulator})
+    AND regulator IN ({regulator});
+
     """
 search_by_circular_query = """
                 SELECT *
