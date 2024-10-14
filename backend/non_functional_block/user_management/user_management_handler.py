@@ -86,7 +86,6 @@ class DZUserManagementHandler:
     def is_invited_user(self, username):
         check_query = check_user_query.format(username=username)
         existing_user = self.db_manager.execute_query(check_query)
-        print("existing_user",existing_user,flush=True)
         
         if existing_user: 
             return True
@@ -118,10 +117,8 @@ class DZUserManagementHandler:
 
         """
         try:
-            print("in create user.....",flush=True)
             check_query = check_user_query.format(username=username)
             existing_user = self.db_manager.execute_query(check_query)
-            print("existing user....",existing_user,flush=True)
             if existing_user:
                 return {"status": "existing"}
 
@@ -133,15 +130,14 @@ class DZUserManagementHandler:
                                                     lastname=lastname,
                                                     creation_datetime=creation_datetime,
                                                     invitation_status=invitation_status)
-            print("insert_query..",insert_query,flush=True)
             result = self.db_manager.execute_query(insert_query)
             if result:
                 return {"status": "created"}
             else:
                 raise ValueError("Failed to retrieve the newly created user's ID")
 
-        except Exception as e:
-            print(f"Error in create_user: {str(e)}", flush=True)
+        except Exception:
+            print(f"Error in create_user", flush=True)
             raise
     
     def update_user_status(self: "DZUserManagementHandler",
@@ -174,7 +170,6 @@ class DZUserManagementHandler:
             # Check if user exists by user_id
             check_query = check_user_query.format(username=username)
             existing_user = self.db_manager.execute_query(check_query)
-            print(f"Checking if user with ID {username} exists...", existing_user, flush=True)
             
             if not existing_user:
                 return {"status": "user_not_found"}
@@ -184,7 +179,6 @@ class DZUserManagementHandler:
                                                     lastname=lastname,
                                                     username=username,
                                                     invitation_status=invitation_status)
-            print(f"Update query: {update_query}", flush=True)
             result = self.db_manager.execute_query(update_query)
             if result:
                 return {"status": "updated"}
@@ -231,7 +225,6 @@ class DZUserManagementHandler:
         #                         "last_name": last_name,
         #                         "login_type": platform,
         #                         "datetime_field": str(time)}
-        print("result.....",result,flush=True)
         return result
 
     def upsert_user(self: "DZUserManagementHandler", user_id,username: str,
@@ -258,7 +251,6 @@ class DZUserManagementHandler:
         """
         check_query = check_user_query.format(username=username)
         existing_user = self.db_manager.execute_query(check_query)
-        print("exisring user......",existing_user,flush=True)
         if existing_user:
             user_id = existing_user[0][0]
             update_query = update_user_query.format(firstname=firstname,
@@ -300,8 +292,8 @@ class DZUserManagementHandler:
                 else:
                     return {"error": "Failed to delete user"}
 
-            except Exception as e:
-                return {"error": f"An error occurred while deleting user: {str(e)}"}
+            except Exception:
+                return {"error": f"An error occurred while deleting user"}
         else:
             return {"error": "User does not exist"}
 
@@ -356,37 +348,35 @@ class DZUserManagementHandler:
         dict
             A dictionary containing the status of the invitation.
         """
-        # try:
-        # Check if the invitee already exists
-        check_query = check_user_query.format(username=invitee_email)
-        existing_user = self.db_manager.execute_query(check_query)
-        print("existing_user..",existing_user,flush=True)
-        if existing_user:
-            return {"status": "existing_user"}
-        
-        # Get current datetime
-        created_at = datetime.now(timezone("Asia/Kolkata")).strftime("%Y-%m-%d %H:%M:%S")
-        inviter_email = self.session.get("email", "UNKNOWN")      
-        print(f"inviter_email: {inviter_email}", flush=True)
-        print(1111111111111111111111,flush=True)
-        self.create_user(invitee_email,firstname,lastname,invitation_status)
-        
-        # Insert the invitation into the database
-        insert_query = insert_invitation_query.format(
-            invitee_email=invitee_email,
-            inviter_email=inviter_email,
-            created_at=created_at
-        )
-        self.db_manager.execute_query(insert_query)
+        try:
+            # Check if the invitee already exists
+            check_query = check_user_query.format(username=invitee_email)
+            existing_user = self.db_manager.execute_query(check_query)
+            if existing_user:
+                return {"status": "existing_user"}
+            
+            # Get current datetime
+            created_at = datetime.now(timezone("Asia/Kolkata")).strftime("%Y-%m-%d %H:%M:%S")
+            inviter_email = self.session.get("email", "UNKNOWN")      
+            self.create_user(invitee_email,firstname,lastname,invitation_status)
+            
+            # Insert the invitation into the database
+            insert_query = insert_invitation_query.format(
+                invitee_email=invitee_email,
+                inviter_email=inviter_email,
+                created_at=created_at
+            )
+            self.db_manager.execute_query(insert_query)
 
-        # Send invitation email
-        self.send_invitation_email(invitee_email)
+            # Send invitation email
+            self.send_invitation_email(invitee_email)
 
-        return {"status": "invited"}
+            return {"status": "invited"}
 
-        # except Exception as e:
-        #     print(f"Error in invite_user: {str(e)}", flush=True)
-        #     return {"status": "error", "message": str(e)}
+        except Exception:
+            print(f"Error in invite_user", flush=True)
+            return {"status": "error", "message": "Error in invite user"}
+
 
     def send_invitation_email(self:"DZUserManagementHandler", invitee_email: str) -> None:
         """
@@ -422,7 +412,6 @@ class DZUserManagementHandler:
         if not self.smtp_password:
             raise ValueError("SMTP password is not configured. Please set SMTP_PASSWORD in your configuration.")
 
-        print(f"SMTP Configuration: Host={self.smtp_host}, Port={self.smtp_port}, Email={self.smtp_email}", flush=True)
 
         # Prepare email content
         invitee_name = invitee_email.split('@')[0].replace('.', ' ').title()
@@ -440,30 +429,24 @@ class DZUserManagementHandler:
 
         server = None
         try:
-            print(f"Connecting to SMTP server: {self.smtp_host}:{self.smtp_port}", flush=True)
             server = smtplib.SMTP(self.smtp_host, self.smtp_port)
             server.set_debuglevel(1)  # Enable debug output
             
-            print("Saying hello to the server", flush=True)
             server.ehlo()
             
             if server.has_extn('STARTTLS'):
-                print("Starting TLS", flush=True)
                 server.starttls()
                 server.ehlo()  # Re-identify ourselves over TLS connection
             
-            print("Logging in", flush=True)
             server.login(self.smtp_email, self.smtp_password)
             
-            print("Sending email", flush=True)
             server.send_message(msg)
-            print(f"Invitation email sent to {invitee_email}", flush=True)
         
-        except smtplib.SMTPException as e:
-            print(f"SMTP error occurred: {str(e)}", flush=True)
+        except smtplib.SMTPException:
+            print(f"SMTP error occurred", flush=True)
             raise
-        except Exception as e:
-            print(f"An error occurred while sending the invitation email: {str(e)}", flush=True)
+        except Exception:
+            print(f"An error occurred while sending the invitation email", flush=True)
             raise
         finally:
             if server:
