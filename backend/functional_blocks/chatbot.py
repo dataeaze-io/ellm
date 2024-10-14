@@ -431,7 +431,8 @@ class DZCompliEazeChatBot(DzChatBot):
                 subject = results[0]['meta']['subject']
                 auditors_checklist = results[0]['meta']['auditor_checklist']
                 pdf_path = f"{self.cfg['DOMAIN']}pdf/{pdf_id}"
-                res = command.response_jsonify((auditors_checklist, subject, pdf_path))
+                checklist_creation_date = results[0]["meta"].get("checklist_timestamp","No Date")
+                res = command.response_jsonify((auditors_checklist, subject, pdf_path, checklist_creation_date))
                 return res, 200
             else:
                 response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","taskID":task_id})
