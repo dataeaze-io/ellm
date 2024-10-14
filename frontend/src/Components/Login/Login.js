@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import './Login.css';
 import { useHistory } from 'react-router-dom';
+import { toast, ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 const SignInPage = () => {
   const history = useHistory(); 
@@ -11,8 +13,26 @@ const SignInPage = () => {
   
   const handleMicrosoftLogin = () => {
     window.location.href = "/microsoft/login";
+    // handlePostLoginCheck();
   };
-
+  // const handlePostLoginCheck = async () => {
+  //   try {
+  //     const response = await fetch('/microsoft/check_invitation', { method: 'GET' });
+  
+  //     if (response.status === 403) {
+  //       toast.error('You are not invited to access this application');
+  //     } else {
+  //       toast.success('Invitation check passed!');
+  //     }
+  //   } catch (error) {
+  //     toast.error('An error occurred while checking invitation status.');
+  //   }
+  // };
+  
+  // useEffect(() => {
+  //   handlePostLoginCheck();
+  // }, []);
+  
   return (
     <div className="login-container">
       <div className="left-container">
@@ -50,6 +70,7 @@ const SignInPage = () => {
           </div>
         </div>
       </div>
+      <ToastContainer position="top-center" autoClose={5000} hideProgressBar={false} newestOnTop={true} closeOnClick pauseOnHover draggable />
     </div>
   );
 };

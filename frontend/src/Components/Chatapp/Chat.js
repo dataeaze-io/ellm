@@ -29,7 +29,11 @@ import '@react-pdf-viewer/core/lib/styles/index.css';
 import '@react-pdf-viewer/default-layout/lib/styles/index.css';
 import { FaQuestionCircle, FaChartBar, FaExchangeAlt, FaListAlt, FaClipboardCheck, FaFileAlt, FaInfoCircle } from 'react-icons/fa';
 import DOMPurify from 'dompurify';
-import PopupForm from './PopupForm'; 
+import { faPaperclip } from '@fortawesome/free-solid-svg-icons';
+import PopupForm from './PopupForm';
+import { ToastContainer, toast } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
+
 const ChatUI = () => {
 
   const urlParams = new URLSearchParams(window.location.href);
@@ -50,6 +54,7 @@ const ChatUI = () => {
   const [messages, setMessages] = useState([]);
   const [chatHistory, setChatHistory] = useState([]);
   const [inputText, setInputText] = useState([]);
+  const [userMessage, setUserMessage] = useState([]);
   const [isLoading, setLoading] = useState(false);
   const [isBrowseLoading, setBrowseLoading] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -75,7 +80,7 @@ const ChatUI = () => {
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [totalDataCount, setTotalDataCount] = useState(0);
   const [noDataMessage, setNoDataMessage] = useState('');
-
+  const [regulators, setRegulators] = useState([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalData, setModalData] = useState(null);
   const [isRecording, setIsRecording] = useState(false);
@@ -97,7 +102,8 @@ const ChatUI = () => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isPopupOpen, setIsPopupOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
-
+  const [selectedMode, setSelectedMode] = useState('prompt'); 
+  
   const openPdfInModal = (pdfUrl) => {
     setSelectedPdfUrl(pdfUrl);
     setpdfModalOpen(true);
@@ -121,13 +127,14 @@ const ChatUI = () => {
     const circularNumberMatch = circularString.match(/RBI\/\d{4}-\d{4}\/\d+\n(.*)/);
     if (circularNumberMatch) {
       const extractedCircularNumber = circularNumberMatch[1];
-      setInputText(`/circular ${extractedCircularNumber}`);
+      handleSendMessage(`/circular ${extractedCircularNumber}`);
       setIsDarkMode(false); 
     }
 else {
-      setInputText(`/circular ${circularString}`);
+  handleSendMessage(`/circular ${circularString}`);
       setIsDarkMode(false);
     };
+    scrollToBottom();
   }
   
   const handleBrowseInputChange = event => {
@@ -144,46 +151,6 @@ else {
     setTotalDataCount(apiResponse.length);
   }, [apiResponse]);
 
-  // const handleBrowseSubmit = async () => {
-  //   const payload = {};
-
-  //   if (selectedTopic) payload.topic = selectedTopic;
-  //   if (startDate) payload.startDate = format(startDate, 'dd-MM-yyyy');
-  //   if (endDate) payload.endDate = format(endDate, 'dd-MM-yyyy');
-  //   if (selectedOption && browseInputText) {
-  //     let inputText = browseInputText;
-  //     if (selectedOption.toLowerCase().replace(/ /g, '_') === 'circular_number') {
-  //       inputText = inputText.replace(/\\n/g, '\n');
-  //     }
-
-  //     payload[selectedOption.toLowerCase().replace(/ /g, '_')] = inputText;
-  //   }
-
-  //   setBrowseLoading(true);
-  //   setApiResponse([]);
-  //   setNoDataMessage('');
-
-  //   try {
-  //     const response = await axios.post('/browse_document', payload);
-
-  //     if (Array.isArray(response.data) && response.data.length === 1 && typeof response.data[0] === 'string' && response.data[0].includes('An error occurred')) {
-  //       setNoDataMessage('No documents found matching the search criteria.');
-  //       setApiResponse([]);
-  //     } else if (typeof response.data === 'string' && response.data.includes('No documents found matching the search criteria.')) {
-  //       setNoDataMessage('No documents found matching the search criteria.');
-  //       setApiResponse([]);
-  //     } else if (response.data.length === 0) {
-  //       setNoDataMessage('No documents found matching the search criteria.');
-  //     } else {
-  //       setApiResponse(response.data);
-  //     }
-  //   } catch (error) {
-  //     console.error('Error submitting browse data:', error);
-  //     setNoDataMessage('An error occurred while searching for documents.');
-  //   } finally {
-  //     setBrowseLoading(false);
-  //   }
-  // };
   const handleBrowseSubmit = async () => {
     const payload = {};
   
@@ -220,7 +187,10 @@ else {
         setApiResponse([]);
       } else if (Array.isArray(responseData) && responseData.length === 0) {
         setNoDataMessage('No documents found matching the search criteria.');
-      } else {
+      } else if (responseData.status === 403) {
+        // Show toast notification if access is forbidden
+        toast.error('You don’t have access to this regulator.');
+      }else {
         setApiResponse(responseData);
       }
     } catch (error) {
@@ -230,90 +200,11 @@ else {
       setBrowseLoading(false);
     }
   };
-  
-  // const apiResponseColumns = [
 
-  //   {
-  //     field: "serialNumber",
-  //     headerName: "Sr. No.",
-  //     // width: 120,
-  //     renderCell: (params) => params.row.serialNumber,
-  //   },
-
-  //   {
-  //     field: "circularNumber",
-  //     headerName: "Circular Number",
-  //     flex: 2,
-  //     renderCell: (params) => (
-  //       <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-  //         {params.value}
-  //       </div>
-  //     ),
-  //   },
-  //   {
-  //     field: "date",
-  //     headerName: "Date",
-  //     width: 100,
-  //     type: "date",
-  //     valueGetter: (params) => {
-  //       const dateStr = params.value;
-  //       const [day, month, year] = dateStr.split("-");
-  //       return new Date(year, month - 1, day);
-  //     },
-  //   },
-  //   {
-  //     field: "subject",
-  //     headerName: "Subject",
-  //     flex: 1,
-  //     width: 90,
-  //     renderCell: (params) => (
-  //       <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-  //         {params.value}
-  //       </div>
-  //     ),
-  //   },
-  //   { field: "document_type", headerName: "Document Type", flex: 1 },
-  //   {
-  //     field: "regulator",
-  //     headerName: "Regulator",
-  //     flex: 1,
-  //     width: 90,
-  //     renderCell: (params) => (
-  //       <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-  //         {params.value}
-  //       </div>
-  //     ),
-  //   },
-  //   {
-  //     field: "upload_status",
-  //     headerName: "Upload Status",
-  //     flex: 1,
-  //     width: 90,
-  //     renderCell: (params) => (
-  //       <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-  //         {params.value}
-  //       </div>
-  //     ),
-  //   },
-  // ];
- 
-  // const generateDummyEmbeddings = (numPoints) => {
-  //   const embeddings2D = Array.from({ length: numPoints }, () => [
-  //     Math.random(),
-  //     Math.random(),
-  //   ]);
-  //   const embeddings3D = Array.from({ length: numPoints }, () => [
-  //     Math.random(),
-  //     Math.random(),
-  //     Math.random(),
-  //   ]);
-  //   return { embeddings2D, embeddings3D };
-  // };
   const generateSecureRandom = () => {
-    // Use Web Crypto API's getRandomValues method to generate secure random numbers
     const array = new Uint32Array(1);
     window.crypto.getRandomValues(array);
-    return array[0] / (0xFFFFFFFF + 1); // Normalize the result to get a number between 0 and 1
+    return array[0] / (0xFFFFFFFF + 1); 
   };
   
   const generateDummyEmbeddings = (numPoints) => {
@@ -425,30 +316,30 @@ else {
           </button>
           <button className="box">
             <img src="/action-icon.png" alt="Question Icon" className="icon" />
-            <h4>Action</h4>
+            <h4>Checklist</h4>
             <img src="/info.png" alt="Info Icon" className="info-icon" />
             <span className="header-tooltip">
             <ul>
             <li><strong>Description:</strong> Get a table showing the action items present in particular circular</li>
-            <li><strong>Syntax:</strong> /action &lt;circular_number&gt;</li>
+            <li><strong>Syntax:</strong> /checklist &lt;circular_number&gt;</li>
             <li><strong>Example:</strong> 
             <span
-            className="clickable-link" onClick={() => handleSendMessage("/action DoR.RET.REC.59/12.01.001/2023-24")}>/action DoR.RET.REC.59/12.01.001/2023-24</span></li>
+            className="clickable-link" onClick={() => handleSendMessage("/checklist DoR.RET.REC.59/12.01.001/2023-24")}>/checklist DoR.RET.REC.59/12.01.001/2023-24</span></li>
             <li><strong>Natural Language example:</strong> What are action items mentioned in the circular DoR.RET.REC.59/12.01.001/2023-24</li>
           </ul>
             </span>
           </button>
           <button className="box">
             <img src="/compliance-icon.png" alt="Question Icon" className="icon" />
-            <h4>Compliance</h4>
+            <h4>Browse</h4>
             <img src="/info.png" alt="Info Icon" className="info-icon" />
             <span className="header-tooltip">
             <ul>
             <li><strong>Description:</strong> Get an interactive table showing all the RBI circulars</li>
-            <li><strong>Syntax:</strong> /compliance</li>
+            <li><strong>Syntax:</strong> /browse</li>
             <li><strong>Example:</strong> 
             <span
-            className="clickable-link" onClick={() => handleSendMessage("/compliance")}>/compliance</span></li>
+            className="clickable-link" onClick={() => handleSendMessage("/browse")}>/browse</span></li>
             <li><strong>Natural Language example:</strong> 1. List all the RBI circulars from last month <br /> 2. List all the RBI circulars from first quarter of 2023</li>
           </ul>
             </span>
@@ -504,17 +395,25 @@ else {
   }, []);
 
 
-  const regulators = ['RBI', 'SEBI', 'CUSTOM'];
+  // const regulators = ['RBI', 'SEBI', 'INTERNAL GUIDELINES'];
 
-  const handleRegulatorChange = (event) => {
-    const { value } = event.target;
-    setSelectedRegulator(typeof value === 'string' ? value.split(',') : value);
+  // const handleRegulatorChange = (event) => {
+  //   const { value } = event.target;
+  //   setSelectedRegulator(typeof value === 'string' ? value.split(',') : value);
+  // };
+ const handleRegulatorChange = (event) => {
+    const {
+      target: { value },
+    } = event;
+    setSelectedRegulator(value); // Update the selected regulator state
   };
 
   const fetchTopics = async () => {
     try {
-      const response = await axios.post('/get_topic', { regulators: selectedRegulator });
-      console.log('Topics Response:', response.data);
+      // Prepare the regulators array for the payload
+      const payloadRegulators = selectedRegulator.map(regulator => regulator); 
+      const response = await axios.post('/get_topic', { regulators: payloadRegulators });
+      // console.log('Topics Response:', response.data);
     } catch (error) {
       console.error('Error fetching topics data:', error);
     }
@@ -543,6 +442,7 @@ else {
       console.error('Error during form submission:', error);
     } finally {
       setFormLoading(false);
+      handleBrowseSubmit()
       setShowRegulatorForm(false);
     }
   };
@@ -550,9 +450,25 @@ else {
   const handleCloseForm = () => {
     setShowRegulatorForm(false);
   };
-
+  const fetchRegulators = async () => {
+    try {
+      const response = await fetch('/rbac/select_regulator_access'); 
+      const data = await response.json();
+      const regulatorList = data.regulators.map((regulator) => ({
+        name: regulator,
+      }));
+      
+      setRegulators(regulatorList); 
+    } catch (error) {
+      console.error('Error fetching regulators:', error);
+    }
+  };
+  
   const handleToggleForm = () => {
-    setShowRegulatorForm(!showRegulatorForm);
+    setShowRegulatorForm((prev) => !prev); 
+    if (!showRegulatorForm) {
+      fetchRegulators(); 
+    }
   };
 
   const handleTopicChange = (event) => {
@@ -623,10 +539,10 @@ else {
     '/question How should the request for closure of credit card be treated by the bank ?',
     '/circular DoR.REG/LIC.No.72/16.05.000/2023-24',
     '/changes A.P. (DIR Series) Circular No. 13',
-    '/action Master Direction on Information Technology Governance, Risk, Controls and Assurance Practices',
-    '/action Master Circular – Housing Finance',
+    '/checklist Master Direction on Information Technology Governance, Risk, Controls and Assurance Practices',
+    '/checklist Master Circular – Housing Finance',
     '/references DoR.RET.REC.59/12.01.001/2023-24',
-    '/compliance',
+    '/browse',
     '/question',
     'How often should IRRBB policies be reviewed?',
     'What is the limit for offline payment transactions as of 2024?',
@@ -658,10 +574,10 @@ else {
     '/question How should the request for closure of credit card be treated by the bank ?',
     '/circular DoR.REG/LIC.No.72/16.05.000/2023-24',
     '/changes A.P. (DIR Series) Circular No. 13',
-    '/action Master Direction on Information Technology Governance, Risk, Controls and Assurance Practices',
-    '/action Master Circular – Housing Finance',
+    '/checklist Master Direction on Information Technology Governance, Risk, Controls and Assurance Practices',
+    '/checklist Master Circular – Housing Finance',
     '/references DoR.RET.REC.59/12.01.001/2023-24',
-    '/compliance',
+    '/browse',
     '/question',
     'How often should IRRBB policies be reviewed?',
     'What is the limit for offline payment transactions as of 2024?',
@@ -691,9 +607,9 @@ else {
     '/circular SEBI/HO/DDHS/DDHS-PoD-2/P/CIR/2024/108',
     '/references SEBI/HO/DDHS/DDHS-PoD-2/P/CIR/2024/115',
     '/changes SEBI/HO/DDHS/DDHS-PoD-2/P/CIR/2024/108',
-    '/action Master Circular for Alternative Investment Funds (AIFs)',
-    '/action Master Circular for Mutual Funds',
-    '/compliance',
+    '/checklist Master Circular for Alternative Investment Funds (AIFs)',
+    '/checklist Master Circular for Mutual Funds',
+    '/browse',
     '/question',
     'What is the new requirement for fund managers of commodity-based funds like Gold ETFs and Silver ETFs?',
     'What principle must stock exchanges follow when monitoring clients funds with stock brokers?',
@@ -722,8 +638,6 @@ else {
     const handleInputChange = (event) => {
       const newText = event.target.value;
       setInputText(newText);
-  
-      // Filter suggestions based on the regulator-filtered list and the input text
       const filtered = filteredSuggestions.filter((suggestion) =>
         suggestion.toLowerCase().includes(newText.toLowerCase())
       );
@@ -790,8 +704,8 @@ else {
         ),
       },
     
-      ...(regulator.includes("CUSTOM") ? [
-        console.log(regulator),
+      ...(regulator !== "RBI" && regulator !== "SEBI" ?  [
+        // console.log(regulator),
         {
           field: "upload_status",
           headerName: "Upload Status",
@@ -802,8 +716,32 @@ else {
               {params.value}
             </div>
           ),
+        },
+
+        {
+          field: "checklist_timestamp",
+          headerName: "Checklist Timestamp",
+          flex: 1,
+          width: 90,
+          renderCell: (params) => (
+            <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {params.value}
+            </div>
+          ),
+        },
+
+        {
+          field: "document_uploader",
+          headerName: "Document Uploader",
+          flex: 1,
+          width: 90,
+          renderCell: (params) => (
+            <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {params.value}
+            </div>
+          ),
         }
-      ] : []),  // If not "CUSTOM", the column won't be added
+      ] : []),  
     ];
     
     const transformApiResponse = (apiResponse) => {
@@ -815,10 +753,14 @@ else {
         subject: item.meta.subject,
         document_type: item.meta.regulator_document_type,
         regulator: item.regulator,
-        upload_status: item.meta.status || "-"
+        upload_status: item.meta.status || "-",
+        checklist_timestamp: item.meta.checklist_timestamp || "-",
+        document_uploader: item.meta.document_uploader || "-"
       }));
     };
-    const currentData = transformApiResponse(apiResponse);
+
+  const currentData = transformApiResponse(apiResponse);
+
   class DzUiComponent {
 
     constructor() {
@@ -875,8 +817,7 @@ else {
         formContainer.style.display = this.isFormVisible ? 'block' : 'none';
       }
     };
-
-
+    
     handleSubmit = async (event) => {
       event.preventDefault();
       const actionStatus = event.target.elements.actionStatus.value;
@@ -1275,10 +1216,10 @@ else {
               onClick={(e) => {
                 e.preventDefault();
                 handleCircularClick(e, params.value, params.row.Date);
-                setInputText("/action");
+                setInputText("/checklist");
               }}
             >
-              What are the main action item(s)?
+              What are the main checklist item(s)?
             </a>
           </div>
         </div>
@@ -1392,9 +1333,13 @@ else {
             <div className="bot-response">
               {circularTable}
               <div className="button-containerr">
+              {regulator === 'RBI' && regulator === 'SEBI' ? (
+              <>
                 <button className="action-button" onClick={() => this.handleReferencesClick(referencesContent)}>References</button>
-                <button className="action-button" onClick={() => this.handleChangesClick(changesContent)}>Changes</button>
                 <button className="action-button" onClick={() => this.handleActionClick(actionContent)}>Action</button>
+              </>
+            ) : null}
+                <button className="action-button" onClick={() => this.handleActionClick(actionContent)}>Checklist</button>
               </div>
             </div>
           ),
@@ -1700,52 +1645,6 @@ else {
     setIsPopupOpen(false);
   };
   
-  // const handleFormSubmit = async (formData) => {
-  //   setLoading(true);
-  //   try {
-  //     const response = await fetch('/upload_doc', { 
-  //       method: 'POST',
-  //       body: formData,
-  //     });
-
-  //     if (response.ok) {
-  //       setLoading(false);
-  //       alert('Data submitted successfully');
-  //     } else {
-  //       setLoading(false);
-  //       alert('Error submitting data');
-  //     }
-  //   } catch (error) {
-  //     setLoading(false);
-  //     console.error('Error:', error);
-  //     alert('Error submitting data');
-  //   }
-  // };
-  // const handleFormSubmit = async (formData) => {
-  //   setLoading(true);
-  //   try {
-  //     const response = await fetch('/upload_doc', {
-  //       method: 'POST',
-  //       body: formData,
-  //     });
-  
-  //     if (response.ok) {
-  //       const responseData = await response.json();
-  //       const content_type = responseData['content_type']
-  //       const dzAuditorComponent = UIComponentFactory(content_type);
-  //       // Assuming responseData contains the content needed by the DzAuditorUiComponent
-  //       dzAuditorComponent.transform(responseData); // Call transform method to render the response
-  //       alert('Data submitted successfully');
-  //     } else {
-  //       alert('Error submitting data');
-  //     }
-  //   } catch (error) {
-  //     console.error('Error:', error);
-  //     alert('Error submitting data');
-  //   } finally {
-  //     setLoading(false);
-  //   }
-  // };
   const pollStatus = async (taskID) => {
       try {
           setIsProcessing(true)
@@ -1754,9 +1653,9 @@ else {
               // const response = await fetch(`/check_status?task_id=${taskID}`);
               const response = await fetch(`/check_status?task_id=${taskID}`);
               const responseData = await response.json();
-              console.log(responseData)
-              console.log(response)
-              console.log(response.status)
+              // console.log(responseData)
+              // console.log(response)
+              // console.log(response.status)
               if (response.status === 200) {
                   const content = responseData['content'];
                   const title = content['title'];
@@ -1768,10 +1667,10 @@ else {
                   setIsProcessing(false)
                   isProcessing = false
               } else if (response.status === 202){
-                  console.log('Still processing...');
-                  await new Promise(resolve => setTimeout(resolve, 5000));  // Poll every 5 seconds
+                  // console.log('Still processing...');
+                  await new Promise(resolve => setTimeout(resolve, 5000));  
               } else {
-                console.log('Failed!');
+                // console.log('Failed!');
                 const content_type = responseData['content_type'];
                 const dzAuditorComponent = UIComponentFactory(content_type);
                 dzAuditorComponent.transform(responseData);
@@ -1787,6 +1686,7 @@ else {
       }
   };
   const handleFormSubmit = async (formData) => {
+    setLoading(true);
     setBrowseLoading(true);
     try {
         const response = await fetch('/upload_doc', {
@@ -1811,7 +1711,9 @@ else {
             const dzAuditorComponent = UIComponentFactory(content_type);
             dzAuditorComponent.transform(responseData); 
             alert(`Document ${title} already exists in the database. Switch to prompt window to see the results.`);
-        } else {
+        } else if (response.status === 403) {
+          toast.error('You don’t have access to this regulator.');
+        }else {
             const responseData = await response.json();
             const content_type = responseData['content_type'];
             const dzAuditorComponent = UIComponentFactory(content_type);
@@ -1823,15 +1725,14 @@ else {
         console.error('Error:', error);
         alert('Error submitting data');
     } finally {
+      setLoading(false);
       setBrowseLoading(false);
     }
 };
   const handleFileChange = async (e) => {
     const files = e.target.files;
     setSelectedFiles([...files]);
-    console.log(files); 
-
-    // Prepare the form data to send to the API
+    // console.log(files); 
     const formData = new FormData();
     for (let i = 0; i < files.length; i++) {
       formData.append('files', files[i]);
@@ -1848,7 +1749,7 @@ else {
       }
 
       const result = await response.json();
-      console.log('File upload successful:', result);
+      // console.log('File upload successful:', result);
     } catch (error) {
       console.error('Error uploading files:', error);
     }
@@ -1857,15 +1758,97 @@ else {
   const [circularNumberr, setCirNumber] = useState("");
   const [qaContext, setQAContext] = useState("");
 
+  // const handleSendMessage = async (message = null) => {
+  // const originalMessage = typeof message === 'string' ? message.trim() : String(inputText || '').trim();
+  // let textToSend = originalMessage; // Display original message to user
+  
+  //   try {
+  //     const sessionToken = document.cookie.replace(
+  //       /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
+  //       '$1'
+  //     );
+  
+  //   // Modify message for the API payload only
+  //     if (textToSend.includes('/browse')) {
+  //       textToSend = '/compliance';
+  //     } else if (textToSend.toLowerCase().includes('/checklist')) {
+  //       textToSend = textToSend.replace(/\/checklist/gi, '/action');
+  //     }
+  
+  //   if (originalMessage !== '') {
+  //     console.log(originalMessage)
+  //     const userMessage = { text: originalMessage, isUser: true };
+  //     console.log(userMessage)
+  //       setMessages((prevMessages) => [...prevMessages, userMessage]);
+  //       setLoading(true);
+  //       setInputText('');
+  //       setSuggestionsVisible(false);
+  
+  //       const response = await fetch('/get_response', {
+  //         method: 'POST',
+  //         headers: {
+  //           'Content-Type': 'application/json',
+  //           'X-CSRF-Token': sessionToken,
+  //         },
+  //       body: JSON.stringify({ user_input: textToSend }), 
+  //       });
+  
+  //       if (response.ok) {
+  //         const Response_body = await response.json();
+  //         const content = Response_body['content'];
+  //         const content_type = Response_body['content_type'];
+  //         const Component = UIComponentFactory(content_type);
+  //         Component.transform(Response_body);
+  //       } else if (response.status === 302) {
+  //         const redirectedUrl = response.headers.get('Location');
+  //       } else if (response.status === 403) {
+  //         // Show toast notification if access is forbidden
+  //         toast.error('You don’t have access to this regulator.');
+  //       } else {
+  //         console.error('Error:', response.statusText);
+  //       }
+  //     }
+  //   } catch (error) {
+  //     console.error('Error:', error);
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+
+  useEffect(() => {
+    // Fetch super admin status
+    axios.get('/rbac/is_super_admin')
+      .then(response => {
+        setIsSuperAdmin(response.data.is_super_admin);
+      })
+      .catch(error => {
+        console.error('Error fetching super admin status:', error);
+      });
+  }, []);
   const handleSendMessage = async (message = null) => {
-    const textToSend = typeof message === 'string' ? message.trim() : String(inputText || '').trim();
+    const originalMessage = typeof message === 'string' ? message.trim() : String(inputText || '').trim();
+    let textToSend = originalMessage; // Display original message to user
+    
     try {
       const sessionToken = document.cookie.replace(
-        /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
-        '$1'
-      ); 
-      if (textToSend !== '') {
-        const userMessage = { text: textToSend, isUser: true };
+        /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,'$1'
+      );
+  
+      // Modify message for the API payload only
+      if (textToSend.includes('/browse')) {
+        textToSend = '/compliance';
+      } else if (textToSend.toLowerCase().includes('/checklist')) {
+        textToSend = textToSend.replace(/\/checklist/gi, '/action');
+      }
+  
+      // Update the userMessage state to use in rendering QA Context
+      setUserMessage(originalMessage);
+  
+      if (originalMessage !== '') {
+        // console.log(originalMessage)
+        const userMessage = { text: originalMessage, isUser: true };
+        // console.log(userMessage)
         setMessages((prevMessages) => [...prevMessages, userMessage]);
         setLoading(true);
         setInputText('');
@@ -1875,9 +1858,9 @@ else {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'X-CSRF-Token': sessionToken, 
+            'X-CSRF-Token': sessionToken,
           },
-          body: JSON.stringify({ user_input: textToSend }),
+          body: JSON.stringify({ user_input: textToSend }), 
         });
   
         if (response.ok) {
@@ -1888,6 +1871,9 @@ else {
           Component.transform(Response_body);
         } else if (response.status === 302) {
           const redirectedUrl = response.headers.get('Location');
+        } else if (response.status === 403) {
+          // Show toast notification if access is forbidden
+          toast.error('You don’t have access to this regulator.');
         } else {
           console.error('Error:', response.statusText);
         }
@@ -1898,7 +1884,7 @@ else {
       setLoading(false);
     }
   };
-
+  
   function UIComponentFactory(content_type) {
     switch (content_type) {
       case "DzTableUiComponent":
@@ -2399,12 +2385,9 @@ else {
         let saveChatResponse = null;
   
         if (activeChatIndex !== null) {
-          // Validate activeChatIndex
           if (Number.isInteger(activeChatIndex) && activeChatIndex >= 0 && activeChatIndex < chatHistory.length) {
             const updatedHistory = [...chatHistory];
             const chatAtIndex = updatedHistory[activeChatIndex];
-  
-            // Ensure chatAtIndex is a valid object and has expected properties
             if (chatAtIndex && typeof chatAtIndex === 'object' && chatAtIndex !== null && 
                 typeof chatAtIndex.id === 'string' && typeof chatAtIndex.name === 'string') {
               const updatedChat = {
@@ -2440,8 +2423,6 @@ else {
           const firstUserMessage = messages.find((message) => message.isUser);
           const chatName = firstUserMessage ? String(firstUserMessage.text) : "New Chat";
           const newChat = { name: chatName, messages: [...messages] };
-  
-          // Validate newChat object
           if (typeof newChat === 'object' && newChat !== null && 
               typeof newChat.name === 'string' && Array.isArray(newChat.messages)) {
             const sanitizedMessages = newChat.messages.map(message => ({
@@ -2542,7 +2523,6 @@ else {
             const responseData = await secondApiResponse.json();
 
             if (responseData === null || responseData.length === 0) {
-              // If the chat history is not present, show a message in the chat content area
               setResponseData([{ isSystemMessage: true, text: 'Chat history is not present for the selected chat.' }]);
               setLoading(false);
             } else {
@@ -2645,8 +2625,6 @@ else {
 
           const authTypeData = await authTypeResponse.json();
           const authType = authTypeData.authentication_type;
-
-          // Determine the logout URL based on the authentication type
           let logoutUrl;
           if (authType === 'Microsoft') {
             logoutUrl = '/microsoft/logout';
@@ -2655,7 +2633,7 @@ else {
           } else {
             throw new Error('Unknown authentication type');
           }
-          // Perform the logout
+
           const response = await fetch(logoutUrl, {
             method: 'GET',
             credentials: 'include',
@@ -2705,7 +2683,6 @@ else {
                       <p>${token}</p>
               `;
 
-            // Check if the token is a success message or an error
             if (token !== "Unable to generate token. Please try again.") {
               htmlContent += `
                       <p>Please copy this token as it won't be visible afterwards.</p>
@@ -2727,6 +2704,10 @@ else {
       case 'Prompt':
         setIsDarkMode(true)
         break;
+      
+      case 'Admin':
+        window.location.href = '/admin';
+        break;
 
       case 'Browse':
         setIsDarkMode(false);
@@ -2741,16 +2722,17 @@ else {
         break;
     }
   };
-
-  const toggleDarkMode = (mode) => {
-    if (mode === 'browse') {
-      setIsDarkMode(true);
-    } else if (mode === 'prompt') {
-      setIsDarkMode(false);
-    }
+  const toggleDarkMode = () => {
+    setIsDarkMode((prevMode) => {
+      if (!prevMode) {
+        handleBrowseSubmit(); 
+      }
+      return !prevMode; 
+    });
+  
+    // console.log(isDarkMode ? 'Switched to Prompt' : 'Switched to Browse');
   };
-
-
+  
   const handleDocumentClick = (event) => {
     if (event.target.closest('.user-profile-container') === null) {
       setIsUserProfileDropdownOpen(false);
@@ -2791,11 +2773,6 @@ else {
     setSuggestionsVisible(true);
   };
 
-  // const scrollToBottom = () => {
-  //   if (chatContainerRef.current) {
-  //     chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
-  //   }
-  // };
   useEffect(() => {
     if (!showRegulatorForm && !isDropdownOpen) {
       scrollToBottom();
@@ -2803,7 +2780,6 @@ else {
   }, [showRegulatorForm, isDropdownOpen]);
   
   const scrollToBottom = () => {
-    // Check state before attempting to scroll
     if (showRegulatorForm || isDropdownOpen) return;
   
     if (chatContainerRef.current) {
@@ -2839,7 +2815,8 @@ else {
         const data = response.data;
         setRegulator(data.regulator);
         setMetadata(data.metadata);
-        setQAContext(`${data.regulator} all documents`)
+        setQAContext(data.regulator === 'CUSTOM' ? 'internal guidelines' : `${data.regulator} all documents`);
+        // setQAContext(`${data.regulator} all documents`)
       } catch (error) {
         console.error('Error fetching regulator:', error);
       }
@@ -2847,142 +2824,115 @@ else {
     fetchRegulator();
   }, []);
   const [showModal, setShowModal] = useState(false);
+
+  const renderCountValue = (key) => {
+    return metadata[key]?.count || 0;
+  };
+
+  const renderLatestValue = (key) => {
+    return metadata[key] || 'N/A';
+  };
+
+  const formatDate = (dateString) => {
+    const [day, month, year] = dateString.split('-');
+    const formattedDate = new Date(`${year}-${month}-${day}`);
+    const options = { day: 'numeric', month: 'long', year: 'numeric' };
+    return formattedDate.toLocaleDateString('en-GB', options);
+  };
+
   const renderMetadataRows = () => {
-    const keys = Object.keys(metadata);
     const rows = [];
-
-    const renderValue = (value) => {
-      const text = typeof value === 'object' ? value.count : value;
-      const displayText = text.length > 20 ? text.slice(0, 20) + '...' : text;
-      const tooltipText = text.length > 20 ? text : '';
-
-      return (
-        <div className="metadata-pair">
-          <span className="value">{displayText}</span>
-          {tooltipText && <span className="tooltip">{tooltipText}</span>}
-        </div>
-      );
-    };
-
-    // Construct the first row with Regulator and QA context
-    const firstRowItems = [
-      <div key="regulator" className="metadata-pair">
-        <span className="key">Regulator:</span>
+    const displayRegulator = regulator === 'CUSTOM' ? 'INTERNAL GUIDELINES' : regulator;
+  
+    // Extract document name if message starts with /circular
+    let qaContextValue = regulator;
+    if (typeof userMessage === 'string' && userMessage.startsWith('/circular')) {
+      const documentName = userMessage.split('/circular')[1]?.trim();
+      qaContextValue = documentName ? `QA Context: ${documentName}` : qaContextValue;
+    } else {
+      qaContextValue = `${regulator}: All documents`; // Default if not /circular
+    }
+    
+  
+    // Add top row with Prompt and QA Context
+    const firstRow = (
+      <div key="top-row" className="metadata-pair">
+        <span className="key1"> Possible candidate is browse context: </span>
         <span className="value">{regulator}</span>
-      </div>,
-      <div key="qa-context" className="metadata-pair">
-        <span className="key">QA Context:</span>
-        {renderValue(qaContext)}
-      </div>,
-      ...keys.map((key) => (
-        <div key={key} className="metadata-pair">
-          <span className="key">{key.replace(/_/g, ' ')}:</span>
-          {renderValue(metadata[key])}
-        </div>
-      )),
-    ];
-
-    // Display the first row with toggle option for more metadata
+        <span className="key1">QA Context: </span>
+        <span className="value">{qaContextValue}</span>
+      </div>
+    );
+  
     rows.push(
       <div key="first-row" className="row">
-        {firstRowItems.slice(0, 4)}
-        {keys.length > 4 && (
-          <button
-            key="toggle-link"
-            className="toggle-link"
-            onClick={() => setShowMore(!showMore)}
-          >
-            {showMore ? 'Less...' : 'More...'}
-          </button>
-        )}
+        {firstRow}
+        <button
+          className="toggle-link"
+          onClick={() => setShowMore(!showMore)}
+        >
+          {showMore ? 'Less...' : 'More...'}
+        </button>
       </div>
     );
 
-    // Display additional rows when 'More...' is clicked
     if (showMore) {
-      const remainingItems = firstRowItems.slice(4);
-
-      // Add remaining items in rows of 4
-      for (let i = 0; i < remainingItems.length; i += 4) {
-        rows.push(
-          <div key={`row-${i / 4 + 2}`} className="row">
-            {remainingItems.slice(i, i + 4)}
+      rows.push(
+        <div key="summary-section" className="row-summary">
+           <h3>Summary of Documents</h3>
+          <div className='summary-section'>
+          <div className="section">
+            <h4>Count of Documents</h4>
+            <div className='table-row1'>
+            <div className="metadata-pair-count">
+              <span className="key">Circulars:</span>
+              <span className="value">{renderCountValue('Circulars')}</span>
+            </div>
+            <div className="metadata-pair-count">
+              <span className="key">Master Circulars:</span>
+              <span className="value">{renderCountValue('Master_Circulars')}</span>
+            </div>
+            <div className="metadata-pair-count">
+              <span className="key">Master Directions:</span>
+              <span className="value">{renderCountValue('Master_Circulars')}</span>
+            </div>
+            </div>
+            <div className='table-row2'>
+            <div className="metadata-pair-count">
+              <span className="key">Acts:</span>
+              <span className="value">{renderCountValue('Acts')}</span>
+            </div>
+            <div className="metadata-pair-count">
+              <span className="key">Regulations:</span>
+              <span className="value">{renderCountValue('Regulations')}</span>
+            </div>
+            <div className="metadata-pair-count">
+              <span className="key">Rules:</span>
+              <span className="value">{renderCountValue('Rules')}</span>
+            </div>
+            </div>
           </div>
-        );
-      }
+
+          <div className="section">
+            <h4>Latest Circular</h4>
+            <div className="metadata-pair">
+              <span className="key">Latest Circular Name:</span>
+              <span className="value">{renderLatestValue('Latest Circular')}</span> 
+            </div>
+            <div className="metadata-pair">
+              <span className="key">Latest Circular Date:</span>
+              <span className="value">{formatDate(renderLatestValue('Latest Circular Date'))}</span> 
+            </div>
+          </div>
+        </div>
+        </div>
+      );
     }
 
     return rows;
   };
-  // const renderMetadataRows = () => {
-  //   const keys = Object.keys(metadata);
-  //   const rows = [];
 
-  //   const renderValue = (value) => {
-  //     const text = typeof value === 'object' ? value.count : value;
-  //     const displayText = text.length > 20 ? text.slice(0, 20) + '...' : text;
-  //     const tooltipText = text.length > 20 ? text : '';
-
-  //     return (
-  //       <div className="metadata-pair">
-  //         <span className="value">{displayText}</span>
-  //         {tooltipText && <span className="tooltip">{tooltipText}</span>}
-  //       </div>
-  //     );
-  //   };
-
-  //   const firstRowItems = [
-  //     <div key="regulator" className="metadata-pair">
-  //       <span className="key">Regulator:</span>
-  //       <span className="value">{regulator}</span>
-  //     </div>,
-  //     <div key="qa-context-row" className="metadata-pair">
-  //       <div className="metadata-pair">
-  //         <span className="key">QA context:</span>
-  //         {renderValue(qaContext)}
-  //       </div>
-  //     </div>,
-  //     ...keys.slice(0, 2).map((key) => (
-  //       <div key={key} className="metadata-pair">
-  //         <span className="key">{key.replace(/_/g, ' ')}:</span>
-  //         {renderValue(metadata[key])}
-  //       </div>
-  //     )),
-  //   ];
-
-  //   rows.push(
-  //     <div key="first-row" className="row">
-  //       {firstRowItems}
-  //       {keys.length > 3 && (
-  //         <button key="toggle-link" className="toggle-link" onClick={() => setShowMore(!showMore)}>
-  //           {showMore ? 'Less...' : 'More...'}
-  //         </button>
-  //       )}
-  //     </div>
-  //   );
-
-  //   if (showMore) {
-  //     const remainingKeys = keys.slice(3).filter(key => key !== 'qaContext');
-  //     const remainingItems = remainingKeys.map((key) => (
-  //       <div key={key} className="metadata-pair">
-  //         <span className="key">{key.replace(/_/g, ' ')}:</span>
-  //         {renderValue(metadata[key])}
-  //       </div>
-  //     ));
-
-  //     // Add remaining items in rows of 4
-  //     for (let i = 0; i < remainingItems.length; i += 4) {
-  //       rows.push(
-  //         <div key={`row-${i / 4 + 2}`} className="row">
-  //           {remainingItems.slice(i, i + 4)}
-  //         </div>
-  //       );
-  //     }
-  //   }
-
-  //   return rows;
-  // };
-
+  
 
   return (
 
@@ -3040,22 +2990,49 @@ else {
                   <button id="newchat" className="new-chat-button" onClick={handleNewChat}>
                     + New Chat
                   </button>
+                  <div className="toggle-switch-container">
+        <span className={isDarkMode ? '' : 'selected'}>Prompt</span>
+        <div className="toggle-switch" onClick={toggleDarkMode}>
+          <div className={`toggle-button ${isDarkMode ? 'browse' : 'prompt'}`}></div>
+        </div>
+        <span className={isDarkMode ? 'selected' : ''}>Browse</span>
+      </div>
 
                 </>
               ) : (
                 <>
-                  <div className="sidebar-header">
-                    <div className="browse-chat-label">Browse documents</div>
-                    <div className="divider-container">
-                      <hr className="divider-below-recent-chat" />
-                    </div>
-                  </div>
-                </>
+                  <div className="chat-history">
+          {chatHistory.map((chat, index) => (
+            <div
+              key={index}
+              className={`chat-history-entry ${index === activeChatIndex ? 'active' : ''}`}
+              onClick={() => handleChatHistoryClick(index)}>
+              {chat.name}
+              {index === activeChatIndex && (
+                <button className="delete-button" onClick={(event) => handleDeleteChat(index, event)}>
+                  <FontAwesomeIcon icon={faTrash} />
+                </button>
               )}
             </div>
-            <div className='dataeaze-logo'>
-              product by <img src="/dataease-logo.png" className="footer-image-dataeaze" alt="User" />
-            </div>
+          ))}
+        </div>
+        <button id="newchat" className="new-chat-button" onClick={handleNewChat}>
+          + New Chat
+        </button>
+        <div className="toggle-switch-container">
+          <span className={isDarkMode ? '' : 'selected'}>Prompt</span>
+          <div className="toggle-switch" onClick={toggleDarkMode}>
+            <div className={`toggle-button ${isDarkMode ? 'browse' : 'prompt'}`}></div>
+          </div>
+          <span className={isDarkMode ? 'selected' : ''}>Browse</span>
+        </div>
+      </>
+    )}
+  </div>
+
+  <div className='dataeaze-logo'>
+    product by <img src="/dataease-logo.png" className="footer-image-dataeaze" alt="User" />
+  </div>
           </div>
           <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} data={modalData} />
           <div className={`chat-content ${isDarkMode ? 'dark-mode' : 'light-mode'} ${isSavingChat ? 'saving' : ''} ${isDarkMode ? 'chat-content-browse' : 'chat-content'}`}>
@@ -3080,38 +3057,36 @@ else {
                           className={`dropdown-control ${isDropdownOpen ? 'dropdown-open' : ''}`}
                           style={{ minWidth: 160, marginTop: 10 }}
                         >
-                          <InputLabel>Regulator</InputLabel>
+                          <InputLabel className="custom-regulator-label">Regulator</InputLabel>
                           <Select
-                            multiple
-                            value={selectedRegulator}
-                            onChange={(e) => {
-                              handleRegulatorChange(e);
-                              setIsDropdownOpen(e.target.open);
-                            }}
-                            onClose={() => setIsDropdownOpen(false)}
-                            onOpen={() => setIsDropdownOpen(true)}
-                            input={
-                              <OutlinedInput
-                                label="Regulator"
-                                style={{ fontFamily: 'Manrope, sans-serif !important' }}
-                              />
-                            }
-                            renderValue={(selected) => selected.join(', ')}
-                          >
-                            {regulators.map((regulator) => (
-                              <MenuItem
-                                key={regulator}
-                                value={regulator}
-                                style={{ fontFamily: 'Manrope, sans-serif !important' }}
-                              >
-                                <Checkbox checked={selectedRegulator.indexOf(regulator) > -1} />
-                                <ListItemText
-                                  primary={regulator}
-                                  style={{ fontFamily: 'Manrope, sans-serif !important' }}
-                                />
-                              </MenuItem>
-                            ))}
-                          </Select>
+                multiple
+                value={selectedRegulator}
+                onChange={handleRegulatorChange}
+                onClose={() => setIsDropdownOpen(false)}
+                onOpen={() => setIsDropdownOpen(true)}
+                input={
+                  <OutlinedInput
+                    label="Regulator"
+                    className="custom-regulator-input"
+                    style={{ fontFamily: 'Manrope, sans-serif !important' }}
+                  />
+                }
+                renderValue={(selected) => selected.join(', ')}
+              >
+                {regulators.map((regulator, index) => (
+                      <MenuItem
+                        key={index} 
+                        value={regulator.name} 
+                        style={{ fontFamily: 'Manrope, sans-serif !important' }}
+                      >
+                        <Checkbox checked={selectedRegulator.indexOf(regulator.name) > -1} />
+                        <ListItemText
+                          primary={regulator.name} 
+                          style={{ fontFamily: 'Manrope, sans-serif !important' }}
+                        />
+                      </MenuItem>
+                    ))}
+              </Select>
                         </FormControl>
                       </div>
                       <button className="regulator-submit-button" variant="contained" color="primary" onClick={handleSubmit}>
@@ -3134,8 +3109,12 @@ else {
                       <div className="user-profile-dropdown">
                         <div onClick={() => handleUserOptionClick('Logout')}>Logout</div>
                         <div onClick={() => handleUserOptionClick('Generate Token')}>Generate Token</div>
-                        <div onClick={() => toggleDarkMode('prompt')}>Prompt</div>
-                        <div onClick={() => toggleDarkMode('browse')}>Browse</div>
+                        {isSuperAdmin && (
+                          <div onClick={() => handleUserOptionClick('Admin')}>Admin</div>
+                        )}
+
+                        {/* <div onClick={() => toggleDarkMode('prompt')}>Prompt</div>
+                        <div onClick={() => toggleDarkMode('browse')}>Browse</div> */}
                       </div>
                     )}
                   </div>
@@ -3223,6 +3202,21 @@ else {
                   )}
                   <div className="input-box-container">
                     <div className='input-content'>   
+                    {!(regulator === "RBI" || regulator === "SEBI") && (
+                              <>
+                                <input
+                                  type="file"
+                                  id="file-input"
+                                  style={{ display: 'none' }}
+                                  multiple
+                                />
+                                <FontAwesomeIcon 
+                                  icon={faPaperclip} 
+                                  className="attachment-icon" 
+                                  onClick={handleIconClick} 
+                                />
+                              </>
+                            )}
                       <input
                         ref={inputRef}
                         type="text"
@@ -3232,6 +3226,11 @@ else {
                         placeholder="Enter your query"
                         className="input-box"
                         disabled={isLoading} 
+                      />
+                      <PopupForm 
+                        isOpen={isPopupOpen} 
+                        onClose={handleClosePopup} 
+                        onSubmit={handleFormSubmit} 
                       />
                       <div className={`suggestions-container ${suggestionsVisible ? 'visible' : ''}`}>
                         {suggestionsVisible && (
@@ -3282,38 +3281,36 @@ else {
                           className={`dropdown-control ${isDropdownOpen ? 'dropdown-open' : ''}`}
                           style={{ minWidth: 160, marginTop: 10 }}
                         >
-                          <InputLabel>Regulator</InputLabel>
+                          <InputLabel className="custom-regulator-label">Regulator</InputLabel>
                           <Select
-                            multiple
-                            value={selectedRegulator}
-                            onChange={(e) => {
-                              handleRegulatorChange(e);
-                              setIsDropdownOpen(e.target.open);
-                            }}
-                            onClose={() => setIsDropdownOpen(false)}
-                            onOpen={() => setIsDropdownOpen(true)}
-                            input={
-                              <OutlinedInput
-                                label="Regulator"
-                                style={{ fontFamily: 'Manrope, sans-serif !important' }}
-                              />
-                            }
-                            renderValue={(selected) => selected.join(', ')}
-                          >
-                            {regulators.map((regulator) => (
-                              <MenuItem
-                                key={regulator}
-                                value={regulator}
-                                style={{ fontFamily: 'Manrope, sans-serif !important' }}
-                              >
-                                <Checkbox checked={selectedRegulator.indexOf(regulator) > -1} />
-                                <ListItemText
-                                  primary={regulator}
-                                  style={{ fontFamily: 'Manrope, sans-serif !important' }}
-                                />
-                              </MenuItem>
-                            ))}
-                          </Select>
+                multiple
+                value={selectedRegulator}
+                onChange={handleRegulatorChange}
+                onClose={() => setIsDropdownOpen(false)}
+                onOpen={() => setIsDropdownOpen(true)}
+                input={
+                  <OutlinedInput
+                    label="Regulator"
+                    className="custom-regulator-input"
+                    style={{ fontFamily: 'Manrope, sans-serif !important' }}
+                  />
+                }
+                renderValue={(selected) => selected.join(', ')}
+              >
+                {regulators.map((regulator, index) => (
+                      <MenuItem
+                        key={index} 
+                        value={regulator.name} 
+                        style={{ fontFamily: 'Manrope, sans-serif !important' }}
+                      >
+                        <Checkbox checked={selectedRegulator.indexOf(regulator.name) > -1} />
+                        <ListItemText
+                          primary={regulator.name} 
+                          style={{ fontFamily: 'Manrope, sans-serif !important' }}
+                        />
+                      </MenuItem>
+                    ))}
+              </Select>
                         </FormControl>
                       </div>
                       <button className="regulator-submit-button" variant="contained" color="primary" onClick={handleSubmit}>
@@ -3336,8 +3333,11 @@ else {
                       <div className="user-profile-dropdown">
                         <div onClick={() => handleUserOptionClick('Logout')}>Logout</div>
                         <div onClick={() => handleUserOptionClick('Generate Token')}>Generate Token</div>
-                        <div onClick={() => toggleDarkMode('prompt')}>Prompt</div>
-                        <div onClick={() => toggleDarkMode('browse')}>Browse</div>
+                        {isSuperAdmin && (
+                          <div onClick={() => handleUserOptionClick('Admin')}>Admin</div>
+                        )}
+                        {/* <div onClick={() => toggleDarkMode('prompt')}>Prompt</div>
+                        <div onClick={() => toggleDarkMode('browse')}>Browse</div> */}
                       </div>
                     )}
                   </div>
@@ -3354,6 +3354,7 @@ else {
                       </select> */}
                       <img src="/arrow-icon.png" alt="arrow Icon" className="arrow-icon" />
                     </div>
+                    <label className="filter-label">Select timeframe for circulars to search</label>
                     <div className="date-picker-container">
                       <div className="date-picker-wrapper">
                         <DatePicker
@@ -3383,10 +3384,11 @@ else {
                         <img src="/calendar-icon.png" alt="Calendar Icon" className="calendar-icon" />
                       </div>
                     </div>
+                    <label className="filter-label">Type of search</label>
                     <div className="dropdown-container1">
                       <select className="browsee-dropdown" onChange={handleSecondDropdownChange} value={selectedOption}>
-                        <option value="Context">Context</option>
-                        <option value="Title">Title</option>
+                        <option value="Context">Content Based Search</option>
+                        <option value="Title">Title of Circular</option>
                         <option value="Circular Number">Circular Number</option>
                       </select>
                       <img src="/arrow-icon.png" alt="arrow Icon" className="arrow-iconn" />
@@ -3402,7 +3404,7 @@ else {
                       <button onClick={handleClearSearch} className="clear-search-button">
                         Clear Search
                       </button>
-                      {regulator === "CUSTOM" && (
+                      {regulator !== 'RBI' && regulator !== 'SEBI' &&(
                         <button onClick={handleIconClick} className="upload-button">
                           Upload
                         </button>
@@ -3442,7 +3444,7 @@ else {
                         <DataGrid
                           rows={currentData}
                           columns={apiResponseColumns
-                            .filter(column => column) // Ensure no undefined or null columns are present
+                            .filter(column => column) 
                             .map((column) =>  {
                             if (column.field === 'circularNumber') {
                               return {
@@ -3541,7 +3543,7 @@ else {
           <div className="loaderr"></div>
         </div>
       )}
-
+ <ToastContainer position="top-center" autoClose={5000} hideProgressBar={false} newestOnTop={true} closeOnClick pauseOnHover draggable />
     </div>
 
   );

@@ -27,6 +27,11 @@ BASE_URL = ""
 USER_INFO = ""
 REDIRECT_URI = ""
 
+[SMTP]
+SMTP_EMAIL = ""         
+SMTP_HOST = ""    
+SMTP_PASSWORD = "" 
+SMTP_PORT = 587 
 
 [LICENSE]
 REGION = ""
@@ -113,3 +118,5 @@ AGENT_PROMPT_TEMPLATE = """"""
 HELP_MESSAGE = """"""
 
 EXPLANATION_PROMPT = """"""
+
+INVITE_USER_MESSAGE = """"""
