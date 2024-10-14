@@ -413,7 +413,7 @@ else {
       // Prepare the regulators array for the payload
       const payloadRegulators = selectedRegulator.map(regulator => regulator); 
       const response = await axios.post('/get_topic', { regulators: payloadRegulators });
-      console.log('Topics Response:', response.data);
+      // console.log('Topics Response:', response.data);
     } catch (error) {
       console.error('Error fetching topics data:', error);
     }
@@ -442,6 +442,7 @@ else {
       console.error('Error during form submission:', error);
     } finally {
       setFormLoading(false);
+      handleBrowseSubmit()
       setShowRegulatorForm(false);
     }
   };
@@ -704,10 +705,34 @@ else {
       },
     
       ...(regulator !== "RBI" && regulator !== "SEBI" ?  [
-        console.log(regulator),
+        // console.log(regulator),
         {
           field: "upload_status",
           headerName: "Upload Status",
+          flex: 1,
+          width: 90,
+          renderCell: (params) => (
+            <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {params.value}
+            </div>
+          ),
+        },
+
+        {
+          field: "checklist_timestamp",
+          headerName: "Checklist Timestamp",
+          flex: 1,
+          width: 90,
+          renderCell: (params) => (
+            <div title={params.value} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {params.value}
+            </div>
+          ),
+        },
+
+        {
+          field: "document_uploader ",
+          headerName: "Document Uploader",
           flex: 1,
           width: 90,
           renderCell: (params) => (
@@ -728,7 +753,9 @@ else {
         subject: item.meta.subject,
         document_type: item.meta.regulator_document_type,
         regulator: item.regulator,
-        upload_status: item.meta.status || "-"
+        upload_status: item.meta.status || "-",
+        checklist_timestamp: item.meta.checklist_timestamp || "-",
+        document_uploader: item.meta.document_uploader || "-"
       }));
     };
 
@@ -1306,9 +1333,13 @@ else {
             <div className="bot-response">
               {circularTable}
               <div className="button-containerr">
+              {regulator === 'RBI' && regulator === 'SEBI' ? (
+              <>
                 <button className="action-button" onClick={() => this.handleReferencesClick(referencesContent)}>References</button>
-                <button className="action-button" onClick={() => this.handleChangesClick(changesContent)}>Changes</button>
                 <button className="action-button" onClick={() => this.handleActionClick(actionContent)}>Action</button>
+              </>
+            ) : null}
+                <button className="action-button" onClick={() => this.handleActionClick(actionContent)}>Checklist</button>
               </div>
             </div>
           ),
@@ -1622,9 +1653,9 @@ else {
               // const response = await fetch(`/check_status?task_id=${taskID}`);
               const response = await fetch(`/check_status?task_id=${taskID}`);
               const responseData = await response.json();
-              console.log(responseData)
-              console.log(response)
-              console.log(response.status)
+              // console.log(responseData)
+              // console.log(response)
+              // console.log(response.status)
               if (response.status === 200) {
                   const content = responseData['content'];
                   const title = content['title'];
@@ -1636,10 +1667,10 @@ else {
                   setIsProcessing(false)
                   isProcessing = false
               } else if (response.status === 202){
-                  console.log('Still processing...');
+                  // console.log('Still processing...');
                   await new Promise(resolve => setTimeout(resolve, 5000));  
               } else {
-                console.log('Failed!');
+                // console.log('Failed!');
                 const content_type = responseData['content_type'];
                 const dzAuditorComponent = UIComponentFactory(content_type);
                 dzAuditorComponent.transform(responseData);
@@ -1701,7 +1732,7 @@ else {
   const handleFileChange = async (e) => {
     const files = e.target.files;
     setSelectedFiles([...files]);
-    console.log(files); 
+    // console.log(files); 
     const formData = new FormData();
     for (let i = 0; i < files.length; i++) {
       formData.append('files', files[i]);
@@ -1718,7 +1749,7 @@ else {
       }
 
       const result = await response.json();
-      console.log('File upload successful:', result);
+      // console.log('File upload successful:', result);
     } catch (error) {
       console.error('Error uploading files:', error);
     }
@@ -1783,6 +1814,18 @@ else {
   //     setLoading(false);
   //   }
   // };
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+
+  useEffect(() => {
+    // Fetch super admin status
+    axios.get('/rbac/is_super_admin')
+      .then(response => {
+        setIsSuperAdmin(response.data.is_super_admin);
+      })
+      .catch(error => {
+        console.error('Error fetching super admin status:', error);
+      });
+  }, []);
   const handleSendMessage = async (message = null) => {
     const originalMessage = typeof message === 'string' ? message.trim() : String(inputText || '').trim();
     let textToSend = originalMessage; // Display original message to user
@@ -1803,9 +1846,9 @@ else {
       setUserMessage(originalMessage);
   
       if (originalMessage !== '') {
-        console.log(originalMessage)
+        // console.log(originalMessage)
         const userMessage = { text: originalMessage, isUser: true };
-        console.log(userMessage)
+        // console.log(userMessage)
         setMessages((prevMessages) => [...prevMessages, userMessage]);
         setLoading(true);
         setInputText('');
@@ -2687,7 +2730,7 @@ else {
       return !prevMode; 
     });
   
-    console.log(isDarkMode ? 'Switched to Prompt' : 'Switched to Browse');
+    // console.log(isDarkMode ? 'Switched to Prompt' : 'Switched to Browse');
   };
   
   const handleDocumentClick = (event) => {
@@ -3066,7 +3109,9 @@ else {
                       <div className="user-profile-dropdown">
                         <div onClick={() => handleUserOptionClick('Logout')}>Logout</div>
                         <div onClick={() => handleUserOptionClick('Generate Token')}>Generate Token</div>
-                        <div onClick={() => handleUserOptionClick('Admin')}>Admin</div>
+                        {isSuperAdmin && (
+                          <div onClick={() => handleUserOptionClick('Admin')}>Admin</div>
+                        )}
 
                         {/* <div onClick={() => toggleDarkMode('prompt')}>Prompt</div>
                         <div onClick={() => toggleDarkMode('browse')}>Browse</div> */}

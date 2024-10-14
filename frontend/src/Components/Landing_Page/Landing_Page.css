@@ -409,14 +409,14 @@ form {
   width: 100%;
 }
 
-input,
+/* input,
 textarea {
   width: 100%;
   padding: 10px;
   border: none;
   border-radius: 5px;
   outline: 0;
-}
+} */
 
 .submit-text {
   width: 100%;

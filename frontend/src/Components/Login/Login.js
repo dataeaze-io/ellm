@@ -13,21 +13,21 @@ const SignInPage = () => {
   
   const handleMicrosoftLogin = () => {
     window.location.href = "/microsoft/login";
-    handlePostLoginCheck();
+    // handlePostLoginCheck();
   };
-  const handlePostLoginCheck = async () => {
-    try {
-      const response = await fetch('/microsoft/check_invitation', { method: 'GET' });
+  // const handlePostLoginCheck = async () => {
+  //   try {
+  //     const response = await fetch('/microsoft/check_invitation', { method: 'GET' });
   
-      if (response.status === 403) {
-        toast.error('You are not invited to access this application');
-      } else {
-        toast.success('Invitation check passed!');
-      }
-    } catch (error) {
-      toast.error('An error occurred while checking invitation status.');
-    }
-  };
+  //     if (response.status === 403) {
+  //       toast.error('You are not invited to access this application');
+  //     } else {
+  //       toast.success('Invitation check passed!');
+  //     }
+  //   } catch (error) {
+  //     toast.error('An error occurred while checking invitation status.');
+  //   }
+  // };
   
   // useEffect(() => {
   //   handlePostLoginCheck();
