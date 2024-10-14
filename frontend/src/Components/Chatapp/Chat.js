@@ -2857,7 +2857,7 @@ else {
     // Add top row with Prompt and QA Context
     const firstRow = (
       <div key="top-row" className="metadata-pair">
-        <span className="key1">Prompt is for selected context of: </span>
+        <span className="key1"> Possible candidate is browse context: </span>
         <span className="value">{regulator}</span>
         <span className="key1">QA Context: </span>
         <span className="value">{qaContextValue}</span>
@@ -3333,6 +3333,9 @@ else {
                       <div className="user-profile-dropdown">
                         <div onClick={() => handleUserOptionClick('Logout')}>Logout</div>
                         <div onClick={() => handleUserOptionClick('Generate Token')}>Generate Token</div>
+                        {isSuperAdmin && (
+                          <div onClick={() => handleUserOptionClick('Admin')}>Admin</div>
+                        )}
                         {/* <div onClick={() => toggleDarkMode('prompt')}>Prompt</div>
                         <div onClick={() => toggleDarkMode('browse')}>Browse</div> */}
                       </div>
