@@ -1333,13 +1333,15 @@ else {
             <div className="bot-response">
               {circularTable}
               <div className="button-containerr">
-              {regulator === 'RBI' && regulator === 'SEBI' ? (
+              {regulator === 'RBI' || regulator === 'SEBI' ? (
               <>
                 <button className="action-button" onClick={() => this.handleReferencesClick(referencesContent)}>References</button>
-                <button className="action-button" onClick={() => this.handleActionClick(actionContent)}>Action</button>
-              </>
-            ) : null}
                 <button className="action-button" onClick={() => this.handleActionClick(actionContent)}>Checklist</button>
+                <button className="action-button" onClick={() => this.handleChangesClick(changesContent)}>Changes</button>
+              </>
+            ) : (
+                <button className="action-button" onClick={() => this.handleActionClick(actionContent)}>Checklist</button>
+            )}
               </div>
             </div>
           ),
@@ -2857,7 +2859,7 @@ else {
     // Add top row with Prompt and QA Context
     const firstRow = (
       <div key="top-row" className="metadata-pair">
-        <span className="key1"> Possible candidate is browse context: </span>
+        <span className="key1">Browse Context: </span>
         <span className="value">{regulator}</span>
         <span className="key1">QA Context: </span>
         <span className="value">{qaContextValue}</span>
