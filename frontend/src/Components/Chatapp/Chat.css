@@ -1274,6 +1274,7 @@ font-size: 14px;
 }
 .chat-history-entry:hover {
 background-color: #635e5e;
+/* background-color: #3f9ba1;; */
 }
 .chat-history-entry.active {
 background-color: #635e5e;
