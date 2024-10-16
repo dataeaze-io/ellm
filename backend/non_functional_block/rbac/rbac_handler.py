@@ -159,7 +159,7 @@ class RBACManager:
         Returns:
             list[str]: A list of available operations.
         """
-        operations=["action","changes","compliance", "references","question","circularqa","upload_doc","circular"]
+        operations=["action","changes","compliance", "references","question","circularqa","upload_doc","circular","browse_document"]
         return operations
 
     def get_acl_rules(self:"RBACManager")-> list[dict]:
