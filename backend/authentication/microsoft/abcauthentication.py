@@ -113,7 +113,10 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
                 requests.get(self.revoke_endpoint, params=params)
             # audit.handle_logout(username, None, access_token)
             session.clear()
-            return redirect(url_for("index"))
+            response = redirect(url_for("index"))
+            response.delete_cookie("microsoft-login-session")
+            response.set_cookie("session", "", expires=0)
+            return response
         except KeyError as e:
             # username = session.get("profile", {}).get("email", "Unknown")
             # audit.handle_logout(username, None, access_token)
