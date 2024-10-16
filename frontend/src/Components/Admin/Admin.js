@@ -1416,7 +1416,7 @@ const renderTableContent = () => {
         <h3>{isEditMode ? 'Edit Regulator' : 'Add Regulator'}</h3>
         <button className="close-modal" onClick={handleCloseAddRegulator}>×</button>
       </div>
-      <label>Regular:</label>
+      <label>Regulator:</label>
       <textarea
         className='admin-role'
         placeholder="Regulator Title"
@@ -1424,7 +1424,7 @@ const renderTableContent = () => {
         disabled={isEditMode}
         onChange={(e) => setRegulatorTitle(e.target.value)}
       />
-      <label>Regular Description:</label>
+      <label>Regulator Description:</label>
       <textarea
         className='admin-role'
         placeholder="Regulator Description"
@@ -1489,7 +1489,7 @@ const renderTableContent = () => {
         ))}
       </select>
       <div>
-      <label>Regular:</label>
+      <label>Regulator:</label>
       <MultiSelectDropdown
         optionsList={regulatorsList} 
         selectedOptions={selectedRegulators}
@@ -1521,7 +1521,7 @@ const renderTableContent = () => {
   <div className="add-regulator-modal">
     <div className="add-regulator-form">
       <div className="add-role-header">
-        <h3>{isEditMode ? 'Edit User' : 'Invite User'}</h3>
+        <h3>{isEditMode ? 'Edit User' : 'Add User'}</h3>
         <button className="close-modal" onClick={handleCloseAddUser}>×</button>
       </div>
       <label>Email:</label>
@@ -1543,7 +1543,7 @@ const renderTableContent = () => {
       </select>
 
       <div>
-      <label>Regular:</label>
+      <label>Regulator:</label>
   <MultiSelectDropdown
         optionsList={regulatorsList} 
           selectedOptions={selectedRegulators}
@@ -1565,7 +1565,7 @@ const renderTableContent = () => {
       <div className="modal-footer">
         <button className="cancel-button" onClick={handleCloseAddUser}>Cancel</button>
         <button className="admin-submit-button" onClick={handleAddOrEditUser}>
-          {isEditMode ? 'Edit User' : 'Invite User'}
+          {isEditMode ? 'Edit User' : 'Add User'}
         </button>
       </div>
     </div>
