@@ -163,7 +163,7 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
             if username:
                 result = self.check_invitation_and_redirect()
                 # is_invited_user_response = self.user_management.is_invited_user(username)
-                #audit.record_user_login(login_type, username)
+                audit.record_user_login(login_type, username)
                 return result
             else:
                 return redirect(url_for("login_microsoft"))
