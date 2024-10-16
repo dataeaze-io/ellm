@@ -1333,7 +1333,7 @@ else {
             <div className="bot-response">
               {circularTable}
               <div className="button-containerr">
-              {regulator === 'RBI' || regulator === 'SEBI' ? (
+              {regulator.includes('RBI') || regulator.includes('SEBI') ?  (
               <>
                 <button className="action-button" onClick={() => this.handleReferencesClick(referencesContent)}>References</button>
                 <button className="action-button" onClick={() => this.handleActionClick(actionContent)}>Checklist</button>
