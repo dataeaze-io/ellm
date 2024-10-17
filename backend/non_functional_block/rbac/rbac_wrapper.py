@@ -32,11 +32,17 @@ class RbacManagerWrapper:
         self.app.route('/rbac/edit_super_admin', methods=['POST'])(self.edit_super_admin)
         self.app.route("/rbac/delete_super_admin", methods=['POST'])(self.delete_super_admin)
         self.app.route("/rbac/get_operations", methods=['GET'])(self.get_operations)
+        self.app.route("/rbac/get_lobs", methods=['GET'])(self.get_lobs)
         self.app.route("/rbac/permitted_regulators",methods=['GET'])(self.permitted_regulators)
         self.app.route("/rbac/select_regulator_access",methods=['GET'])(self.select_regulator_access)
 
     def get_operations(self:"RbacManagerWrapper"):
         result = self.rbac_handler.get_operations()
+        if result:
+            return jsonify(result)
+        
+    def get_lobs(self:"RbacManagerWrapper"):
+        result = self.rbac_handler.get_lobs()
         if result:
             return jsonify(result)
     
