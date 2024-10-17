@@ -93,32 +93,7 @@ class RBACManager:
         # Initialize the database manager
         self.db_manager = DZStateDBManager(self.RDBMS_USER_MANAGEMENT_URL,
                                            self.RDBMS_USER_MANAGEMENT_DB)
-
-    # def add_acl_rule(self:"RBACManager", username: str, role: str | list[str], regulator: str | list[str]) -> dict:
-    #     """Add a new ACL rule.
-
-    #     Args:
-    #         username (str): The username to associate with the ACL rule.
-    #         role (str | list[str]): The role or roles to assign.
-    #         regulator (str | list[str]): The regulator(s) to assign.
-
-    #     Returns:
-    #         dict: The result of the database operation.
-    #     """
-    #     # Ensure role is formatted as an array
-    #     role = [role] if isinstance(role, str) else role
-    #     regulator = regulator.split(",") if isinstance(regulator, str) else regulator
-
-    #     # Convert role and regulator to the correct SQL array format
-    #     role_str = json.dumps(role).replace('[', '{').replace(']', '}')
-    #     regulator_str = json.dumps(regulator).replace('[', '{').replace(']', '}')
-
-    #     # Prepare the query using the formatted strings
-    #     query = add_acl_rule_query.format(username=username, role_str=role_str, regulator_str=regulator_str)
-    #     # Execute the query to insert the ACL rule
-    #     result = self.db_manager.execute_query(query)
-    #     return result
-
+    
     def add_acl_rule(self: "RBACManager", username: str, role: str | list[str], regulator: str | list[str]) -> dict:
         """Add a new ACL rule.
 

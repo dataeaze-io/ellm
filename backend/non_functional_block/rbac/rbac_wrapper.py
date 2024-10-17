@@ -4,7 +4,25 @@ from backend.non_functional_block.rbac.rbac_handler import RBACManager
 
 
 class RbacManagerWrapper:
+    """
+    A Flask wrapper for managing RBAC (Role-Based Access Control) operations.
+    
+    Attributes:
+        app (Flask): The Flask app instance.
+        session (dict): The session information for the current user.
+        cfg (Dynaconf): Configuration object containing RBAC rules, roles, and other settings.
+        rbac_handler (RBACManager): Handles the core RBAC logic, such as adding roles, ACL rules, etc.
+    """
     def __init__(self, app, session: dict, cfg: Dynaconf):
+        """
+        Initializes the RBACManagerWrapper with a Flask app, session, and configuration.
+        Registers all RBAC routes on the provided Flask app.
+
+        Args:
+            app (Flask): The Flask app where the routes will be registered.
+            session (dict): A dictionary containing session information.
+            cfg (Dynaconf): A configuration object containing RBAC rules and settings.
+        """
         self.app = app
         self.session = session
         self.cfg = cfg
@@ -12,6 +30,10 @@ class RbacManagerWrapper:
         self.register_routes()
 
     def register_routes(self:"RbacManagerWrapper"):
+        """
+        Registers the RBAC-related routes with the Flask app.
+        Each route is associated with an RBAC management action, such as adding roles, ACL rules, etc.
+        """
         self.app.route("/rbac/add_acl_rule", methods=["POST"])(self.add_acl_rule)
         self.app.route('/rbac/get_acl_rules', methods=['GET'])(self.get_acl_rules)
         self.app.route('/rbac/delete_acl_rule', methods=['POST'])(self.delete_acl_rule)
@@ -33,20 +55,54 @@ class RbacManagerWrapper:
         self.app.route("/rbac/delete_super_admin", methods=['POST'])(self.delete_super_admin)
         self.app.route("/rbac/get_operations", methods=['GET'])(self.get_operations)
         self.app.route("/rbac/get_lobs", methods=['GET'])(self.get_lobs)
+        self.app.route("/rbac/get_public_regulator", methods=['GET'])(self.get_public_regulators)
         self.app.route("/rbac/permitted_regulators",methods=['GET'])(self.permitted_regulators)
         self.app.route("/rbac/select_regulator_access",methods=['GET'])(self.select_regulator_access)
+        
+    def get_public_regulators(self:"RbacManagerWrapper"):
+        """
+        Returns the list of public regulators from the configuration.
+
+        Returns:
+            Response: A JSON response containing the list of public regulators or a 404 error if not found.
+        """
+        public_regulators = self.cfg["PUBLIC_REGULATORS"]
+        if public_regulators:
+            return jsonify(public_regulators)
 
     def get_operations(self:"RbacManagerWrapper"):
+        """
+        Returns the list of operations defined in the configuration.
+
+        Returns:
+            Response: A JSON response containing the list of operations.
+        """
         operations = self.cfg["OPERATIONS_LIST"]
         if operations:
             return jsonify(operations)
         
     def get_lobs(self:"RbacManagerWrapper"):
+        """
+        Returns the list of Lines of Business (LOBs) defined in the configuration.
+
+        Returns:
+            Response: A JSON response containing the list of LOBs.
+        """
         lobs = self.cfg["LOBS_LIST"]
         if lobs:
             return jsonify(lobs)
     
     def add_acl_rule(self: "RbacManagerWrapper"):
+        """
+        Adds a new ACL rule to the system.
+        Expects a JSON payload containing the 'username', 'role', and 'regulators'.
+
+        Returns:
+            Response: 
+                - 201: If the ACL rule is added successfully.
+                - 400: If any required field is missing from the input.
+                - 500: If there was a failure in adding the ACL rule.
+        """
         data = request.get_json()
         # Extract required fields from the input
         username = data.get("username")
@@ -73,10 +129,25 @@ class RbacManagerWrapper:
 
 
     def get_acl_rules(self:"RbacManagerWrapper"):
+        """
+        Retrieve all ACL rules.
+
+        Returns:
+            A JSON response containing the ACL rules and a 200 status code.
+        """
         result = self.rbac_handler.get_acl_rules()
         return jsonify(result), 200
 
     def delete_acl_rule(self:"RbacManagerWrapper"):
+        """
+        Delete an ACL rule by its ID.
+
+        Request JSON should contain:
+            - acl_id (str): The ID of the ACL rule to delete.
+
+        Returns:
+            A JSON response indicating success or failure of the deletion and a 200 status code.
+        """
         data = request.get_json()
         acl_id = data.get("acl_id")
         result = self.rbac_handler.delete_acl_rule(acl_id)
@@ -87,6 +158,18 @@ class RbacManagerWrapper:
     
 
     def edit_acl_rule(self:"RbacManagerWrapper"):
+        """
+        Edit an existing ACL rule.
+
+        Request JSON should contain:
+            - username (str): The username associated with the ACL rule.
+            - acl_id (str): The ID of the ACL rule to edit.
+            - role (str): The new role for the ACL rule.
+            - regulators (list): List of regulators associated with the ACL rule.
+
+        Returns:
+            A JSON response indicating success or failure of the update and a corresponding status code.
+        """
         data = request.get_json()
         username = data.get("username")
         acl_id = data.get("acl_id")
@@ -107,10 +190,27 @@ class RbacManagerWrapper:
 
 
     def get_roles(self:"RbacManagerWrapper"):
+        """
+        Retrieve all roles.
+
+        Returns:
+            A JSON response containing the roles and a 200 status code.
+        """
         result = self.rbac_handler.get_roles()
         return jsonify(result), 200
 
     def add_role(self:"RbacManagerWrapper"):
+        """
+        Add a new role.
+
+        Request JSON should contain:
+            - role (str): The name of the role.
+            - operations (list): List of operations associated with the role.
+            - description (str): Description of the role.
+
+        Returns:
+            A JSON response indicating success or failure of the addition and a corresponding status code.
+        """
         data = request.get_json()
 
         role = data.get("role")
@@ -134,6 +234,15 @@ class RbacManagerWrapper:
             return jsonify({"error": "Failed to add role"}), 500
 
     def delete_role(self:"RbacManagerWrapper"):
+        """
+        Delete a role by its ID.
+
+        Request JSON should contain:
+            - role_id (str): The ID of the role to delete.
+
+        Returns:
+            A JSON response indicating success or failure of the deletion and a 200 status code.
+        """
         data = request.get_json()
         role_id = data.get("role_id")
         result = self.rbac_handler.delete_role(role_id)
@@ -143,6 +252,18 @@ class RbacManagerWrapper:
             return jsonify({"message": "Failed to delete Role"}), 200
 
     def edit_role(self:"RbacManagerWrapper"):
+        """
+        Edit an existing role.
+
+        Request JSON should contain:
+            - role_id (str): The ID of the role to edit.
+            - role (str): The new name for the role.
+            - description (str): New description for the role.
+            - operations (list): List of new operations associated with the role.
+
+        Returns:
+            A JSON response indicating success or failure of the update and a corresponding status code.
+        """
         data = request.get_json()
         role_id = data.get("role_id")
         role = data.get("role")
@@ -160,10 +281,27 @@ class RbacManagerWrapper:
             return jsonify({"message": "Failed to update Role"}), 200
     
     def get_regulators(self:"RbacManagerWrapper"):
+        """
+        Retrieve all regulators.
+
+        Returns:
+            A JSON response containing the regulators and a 200 status code.
+        """
         result = self.rbac_handler.get_regulators()
         return jsonify(result), 200
     
     def add_regulator(self:"RbacManagerWrapper"):
+        """
+        Add a new regulator.
+
+        Request JSON should contain:
+            - regulator (str): The name of the regulator.
+            - description (str): Description of the regulator.
+            - LOB (str): Line of business associated with the regulator.
+
+        Returns:
+            A JSON response indicating success or failure of the addition and a corresponding status code.
+        """
         data = request.get_json()
         regulator = data.get("regulator")
         description = data.get("description")
@@ -181,10 +319,16 @@ class RbacManagerWrapper:
         
     def edit_regulator(self:"RbacManagerWrapper") -> tuple[dict, int]:
         """
-        Edits an existing regulator.
+        Edit an existing regulator.
+
+        Request JSON should contain:
+            - regulator_id (str): The ID of the regulator to edit.
+            - regulator (str): The new name for the regulator.
+            - description (str): New description for the regulator.
+            - LOB (str): New line of business associated with the regulator.
 
         Returns:
-            tuple: A JSON response with a message and the HTTP status code.
+            A JSON response indicating success or failure of the update and a corresponding status code.
         """
         try:
             data = request.get_json()
@@ -223,6 +367,13 @@ class RbacManagerWrapper:
             return jsonify({"error": str(e)}), 500
     
     def is_super_admin(self:"RbacManagerWrapper"):
+        """
+        Checks if the current user is a super admin.
+
+        Returns:
+            tuple: A JSON response with a message indicating whether the user is 
+                a super admin and the HTTP status code.
+        """
         super_admin_result = self.rbac_handler.check_super_admin()
         
         # Access the count value correctly from the tuple
@@ -233,6 +384,13 @@ class RbacManagerWrapper:
 
         
     def get_super_admins(self:"RbacManagerWrapper"):
+        """
+        Retrieves the list of unique super admins.
+
+        Returns:
+            tuple: A JSON response containing a list of unique super admins
+                and the HTTP status code.
+        """
         super_admin_result = self.rbac_handler.get_super_admins()
         # Use a set to track seen usernames
         seen_usernames = set()
@@ -283,6 +441,13 @@ class RbacManagerWrapper:
             
 
     def edit_super_admin(self:"RbacManagerWrapper"):
+        """
+        Edits the details of an existing Super Admin.
+
+        Returns:
+            tuple: A JSON response with a message indicating success or failure
+                and the HTTP status code.
+        """
         data = request.get_json()
         user_id = data.get("user_id")
         username = data.get("email_id")
@@ -293,6 +458,13 @@ class RbacManagerWrapper:
             return jsonify({"message": "Failed to edit super admin"}), 200
     
     def delete_super_admin(self:"RbacManagerWrapper"):
+        """
+        Deletes a Super Admin based on the provided user ID.
+
+        Returns:
+            tuple: A JSON response with a message indicating success or failure
+                and the HTTP status code.
+        """
         data = request.get_json()
         user_id = data.get("user_id")
         result = self.rbac_handler.delete_super_admin(user_id)
@@ -302,6 +474,13 @@ class RbacManagerWrapper:
             return jsonify({"message": "Failed to delete super admin"}), 200
     
     def permitted_regulators(self:"RbacManagerWrapper"):
+        """
+        Retrieves the regulators that the current user is permitted to access.
+
+        Returns:
+            tuple: A JSON response containing a list of permitted regulators
+                and the HTTP status code.
+        """
         result = self.rbac_handler.permitted_regulators()
         if result is None:
             return jsonify({"regulators": []}), 200
@@ -309,6 +488,13 @@ class RbacManagerWrapper:
         return jsonify({"regulators": result}), 200
     
     def select_regulator_access(self:"RbacManagerWrapper"):
+        """
+        Selects and retrieves the regulators that the current user has access to.
+
+        Returns:
+            tuple: A JSON response containing the list of regulators
+                and the HTTP status code.
+        """
         result = self.rbac_handler.select_regulator_access()
         
         if result is None:
