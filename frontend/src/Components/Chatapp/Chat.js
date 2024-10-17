@@ -2840,13 +2840,13 @@ else {
     const displayRegulator = regulator === 'CUSTOM' ? 'INTERNAL GUIDELINES' : regulator;
   
     // Extract document name if message starts with /circular
-    let qaContextValue = regulator;
-    if (typeof userMessage === 'string' && userMessage.startsWith('/circular')) {
-      const documentName = userMessage.split('/circular')[1]?.trim();
-      qaContextValue = documentName ? `${documentName}` : qaContextValue;
-    } else {
-      qaContextValue = `${regulator}: All documents`; 
-    }
+    // let qaContextValue = regulator;
+    // if (typeof userMessage === 'string' && userMessage.startsWith('/circular')) {
+    //   const documentName = userMessage.split('/circular')[1]?.trim();
+    //   qaContextValue = documentName ? `${documentName}` : qaContextValue;
+    // } else {
+    //   qaContextValue = `${regulator}: All documents`; 
+    // }
     const qaContextValueTruncated = qaContextValue.length > 70 
   ? `${qaContextValue.slice(0, 70)}...` 
   : qaContextValue;
