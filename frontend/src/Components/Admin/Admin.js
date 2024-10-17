@@ -437,110 +437,182 @@ const handleOperationChange = (e) => {
   );
 };
 
-  
-  const handleDeleteRole = async (roleId) => {
-    setAdminFormLoading(true)
-    try {
-        const response = await fetch(`/rbac/delete_role`, {
-            method: 'POST', 
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ role_id: roleId }),
-        });
+const ConfirmationToast = ({ onConfirm, onCancel }) => (
+  <div>
+    <p>Do you really want to delete this role?</p>
+    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+      <button style={{ backgroundColor: 'red', color: 'white' }} onClick={onConfirm}>Confirm</button>
+      <button style={{ backgroundColor: 'grey', color: 'white' }} onClick={onCancel}>Cancel</button>
+    </div>
+  </div>
+);
+const confirmDelete = () => 
+  new Promise((resolve) => {
+    toast(
+      <ConfirmationToast 
+        onConfirm={() => {
+          resolve(true);
+          toast.dismiss(); 
+        }}
+        onCancel={() => {
+          resolve(false);
+          toast.dismiss();
+        }}
+      />, 
+      { autoClose: false, closeOnClick: false }
+    );
+  });
 
-        if (response.ok) {
-            toast.success('Role deleted successfully!');
-            fetchData(); 
-        } else {
-            toast.error('Role not deleted. Please try again.');
-        }
-    } catch (error) {
+const handleDeleteRole = async (roleId) => {
+  const confirmDelete = () =>
+    new Promise((resolve) => {
+      toast(
+        <ConfirmationToast
+          onConfirm={() => {
+            resolve(true);
+            toast.dismiss(); 
+          }}
+          onCancel={() => {
+            resolve(false);
+            toast.dismiss(); 
+          }}
+        />,
+        { autoClose: false, closeOnClick: false }
+      );
+    });
+
+  const isConfirmed = await confirmDelete();
+
+  if (isConfirmed) {
+    setAdminFormLoading(true);
+    try {
+      const response = await fetch(`/rbac/delete_role`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role_id: roleId }),
+      });
+
+      if (response.ok) {
+        toast.success('Role deleted successfully!');
+        fetchData(); 
+      } else {
         toast.error('Role not deleted. Please try again.');
+      }
+    } catch (error) {
+      toast.error('Role not deleted. Please try again.');
     }
-    setAdminFormLoading(false)
+    setAdminFormLoading(false);
+  } else {
+    toast.info('Role deletion canceled.');
+  }
 };
 
 const handleDeleteRegulator = async (regulatorId) => {
-  setAdminFormLoading(true)
-  try {
+  const isConfirmed = await confirmDelete();
+  if (isConfirmed) {
+    setAdminFormLoading(true);
+    try {
       const response = await fetch(`/rbac/delete_regulator`, {
-          method: 'POST', 
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ regulator_id: regulatorId }),
+        method: 'POST', 
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ regulator_id: regulatorId }),
       });
 
       if (response.ok) {
-          toast.success('Regulator deleted successfully!');
-          fetchData(); 
+        toast.success('Regulator deleted successfully!');
+        fetchData(); 
       } else {
-          toast.error('Regulator not deleted. Please try again.');
+        toast.error('Regulator not deleted. Please try again.');
       }
-  } catch (error) {
+    } catch (error) {
       toast.error('Regulator not deleted. Please try again.');
+    }
+    setAdminFormLoading(false);
+  } else {
+    toast.info('Deletion canceled.');
   }
-  setAdminFormLoading(false)
 };
+
 const handleDeleteAcl = async (aclId) => {
-  setAdminFormLoading(true)
-  try {
+  const isConfirmed = await confirmDelete();
+  if (isConfirmed) {
+    setAdminFormLoading(true);
+    try {
       const response = await fetch(`/rbac/delete_acl_rule`, {
-          method: 'POST', 
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ acl_id: aclId }),
+        method: 'POST', 
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ acl_id: aclId }),
       });
 
       if (response.ok) {
-          toast.success('ACL deleted successfully!');
-          fetchData(); 
+        toast.success('ACL deleted successfully!');
+        fetchData(); 
       } else {
-          toast.error('ACL not deleted. Please try again.');
+        toast.error('ACL not deleted. Please try again.');
       }
-  } catch (error) {
+    } catch (error) {
       toast.error('ACL not deleted. Please try again.');
+    }
+    setAdminFormLoading(false);
+  } else {
+    toast.info('Deletion canceled.');
   }
-  setAdminFormLoading(false)
 };
+
 
 const handleDeleteUser = async (userId) => {
-  setAdminFormLoading(true)
-  try {
+  const isConfirmed = await confirmDelete();
+  if (isConfirmed) {
+    setAdminFormLoading(true);
+    try {
       const response = await fetch(`/delete_user`, {
-          method: 'POST', 
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ user_id: userId }),
+        method: 'POST', 
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: userId }),
       });
 
       if (response.ok) {
-          toast.success('User deleted successfully!');
-          fetchData(); 
+        toast.success('User deleted successfully!');
+        fetchData(); 
       } else {
-          toast.error('User not deleted. Please try again.');
+        toast.error('User not deleted. Please try again.');
       }
-  } catch (error) {
+    } catch (error) {
       toast.error('User not deleted. Please try again.');
+    }
+    setAdminFormLoading(false);
+  } else {
+    toast.info('Deletion canceled.');
   }
-  setAdminFormLoading(false)
 };
+
 
 const handleDeleteSuperAdmin = async (superAdminId) => {
-  setAdminFormLoading(true)
-  try {
+  const isConfirmed = await confirmDelete();
+  if (isConfirmed) {
+    setAdminFormLoading(true);
+    try {
       const response = await fetch(`rbac/delete_super_admin`, {
-          method: 'POST', 
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ user_id: superAdminId }),
+        method: 'POST', 
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: superAdminId }),
       });
 
       if (response.ok) {
-          toast.success('User deleted successfully!');
-          fetchData(); 
+        toast.success('Super Admin deleted successfully!');
+        fetchData(); 
       } else {
-          toast.error('User not deleted. Please try again.');
+        toast.error('Super Admin not deleted. Please try again.');
       }
-  } catch (error) {
-      toast.error('User not deleted. Please try again.');
+    } catch (error) {
+      toast.error('Super Admin not deleted. Please try again.');
+    }
+    setAdminFormLoading(false);
+  } else {
+    toast.info('Deletion canceled.');
   }
-  setAdminFormLoading(false)
 };
+
 
 const handleAddOrEditRole = async () => {
   // console.log("Selected Operations:", selectedOperations);
@@ -735,6 +807,7 @@ const handleAddOrEditRole = async () => {
       setAdminFormLoading(false);
     }
   };
+
   const handleAddOrEditSuperAdmin = async () => {
     if (!superAdminEmail) {
       toast.error("Please fill in the email.");
@@ -750,8 +823,6 @@ const handleAddOrEditRole = async () => {
         : '/rbac/add_super_admin';
       
       const method = 'POST';
-  
-      // Prepare the payload based on edit or add mode
       let payload;
       if (isEditMode) {
         const response = await fetch('/users_details');
@@ -780,17 +851,16 @@ const handleAddOrEditRole = async () => {
         body: JSON.stringify(payload),
       });
   
-      const result = await response.json(); // Parse the response to check for messages
+      const result = await response.json(); 
   
       if (response.ok) {
-        // Check if the message indicates the user is already a super admin
         if (result.message && result.message.includes("is already a Super Admin")) {
           toast.error(`User ${superAdminEmail} is already a super admin.`);
         } else {
           setSuperAdminEmail('');
           setIsAddSuperAdminOpen(false);
           setIsEditMode(false);
-          fetchData(); // Refresh data
+          fetchData();
           toast.success(isEditMode ? 'Super Admin edited successfully!' : 'Super Admin added successfully!');
         }
       } else {
@@ -1087,7 +1157,7 @@ const renderTableContent = () => {
           <div className="chips-container">
             {acl.regulator.map((regulator, i) => {
               const isEven = i % 2 === 0;
-              const chipClass = isEven ? 'read-chip' : 'write-chip'; // Alternating chip class
+              const chipClass = isEven ? 'read-chip' : 'write-chip'; 
               return (
                 <span key={i} className={`chip ${chipClass}`}>
                   {regulator}
@@ -1125,9 +1195,9 @@ const renderTableContent = () => {
           <td>{user.creation_ts}</td>
           <td>
             <div className="action-buttons">
-              <button className="edit-button" onClick={() => handleEditUser(user)} disabled={true}>
+              {/* <button className="edit-button" onClick={() => handleEditUser(user)} disabled={true}>
                 <img src="/edit.png" alt="Edit" className="action-icon" />
-              </button>
+              </button> */}
               <button className="delete-button" onClick={() => handleDeleteUser(user.user_id)}>
                 <img src="/delete.png" alt="delete" className="action-icon" />
               </button>
@@ -1146,9 +1216,9 @@ const renderTableContent = () => {
           <td>{superadmin.username}</td>
           <td>
             <div className="action-buttons">
-              <button className="edit-button" onClick={() => handleEditSuperAdmin(superadmin)}>
+              {/* <button className="edit-button" onClick={() => handleEditSuperAdmin(superadmin)} disabled={true}>
                 <img src="/edit.png" alt="Edit" className="action-icon" />
-              </button>
+              </button> */}
               <button className="delete-button" onClick={() => handleDeleteSuperAdmin(superadmin.acl_id)}>
                 <img src="/delete.png" alt="delete" className="action-icon" />
               </button>
@@ -1484,6 +1554,7 @@ const renderTableContent = () => {
       <select
         className="acl-dropdown"
         value={username}
+        disabled={isEditMode}
         onChange={(e) => setUsername(e.target.value)}
       >
         <option value="">Select User</option>
