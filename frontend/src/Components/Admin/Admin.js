@@ -47,6 +47,7 @@ const [isUserProfileDropdownOpen, setIsUserProfileDropdownOpen] = useState(false
 const [isDarkMode, setIsDarkMode] = useState(false);
 const [token, setToken] = useState(null);
 const [operationsList, setOperationsList] = useState([]);
+const [lobList, setLobList] = useState([]);
 const [selectedRegulators, setSelectedRegulators] = useState([]);
 const [searchTerm, setSearchTerm] = useState(''); 
 const LOB = ['LOB 1', 'LOB 2', 'LOB 3', 'LOB 4', 'LOB 5'];
@@ -136,6 +137,18 @@ const fetchOperations = async () => {
   }
 };
 
+const fetchlobs = async () => {
+  try {
+    const response = await fetch('/rbac/get_lobs');
+    const lobdata = await response.json();
+
+    // console.log(modifiedData);
+    setLobList(lobdata); 
+  } catch (err) {
+    console.error("Error fetching lobs:", err);
+  }
+};
+
   const handleSearch = (value) => {
     setSearchTerm(value.toLowerCase());
   };
@@ -147,7 +160,8 @@ const fetchOperations = async () => {
         fetchUsers(), 
         fetchRoles(), 
         fetchOperations(),
-        fetchRegulators()
+        fetchRegulators(),
+        fetchlobs()
       ]);
     };
   
@@ -1433,7 +1447,7 @@ const renderTableContent = () => {
       />
     <label>LOB:</label>
       <MultiSelectDropdown
-        optionsList={LOB} 
+        optionsList={lobList} 
         selectedOptions={selectedLOBs}
         onSelectionChange={handleLOBSelect}
         placeholder="Select LOB..."
