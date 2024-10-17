@@ -152,25 +152,6 @@ class RBACManager:
         
         return result
 
-    
-    def get_operations(self:"RBACManager")-> list[str]:
-        """Retrieve available operations.
-
-        Returns:
-            list[str]: A list of available operations.
-        """
-        operations=["action","changes","compliance", "references","question","circularqa","upload_doc","circular","browse_document"]
-        return operations
-    
-    def get_lobs(self:"RBACManager")-> list[str]:
-        """Retrieve available operations.
-
-        Returns:
-            list[str]: A list of available operations.
-        """
-        LOBS=["ABFL","ABSLI","ABHFL", "ABSAMC","ABCL","ABFSSL","ABHI","ABML","ABCD"]
-        return LOBS
-
     def get_acl_rules(self:"RBACManager")-> list[dict]:
         """Retrieve all ACL rules.
 

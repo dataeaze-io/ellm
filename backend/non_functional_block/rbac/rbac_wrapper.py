@@ -37,14 +37,14 @@ class RbacManagerWrapper:
         self.app.route("/rbac/select_regulator_access",methods=['GET'])(self.select_regulator_access)
 
     def get_operations(self:"RbacManagerWrapper"):
-        result = self.rbac_handler.get_operations()
-        if result:
-            return jsonify(result)
+        operations = self.cfg["OPERATIONS_LIST"]
+        if operations:
+            return jsonify(operations)
         
     def get_lobs(self:"RbacManagerWrapper"):
-        result = self.rbac_handler.get_lobs()
-        if result:
-            return jsonify(result)
+        lobs = self.cfg["LOBS_LIST"]
+        if lobs:
+            return jsonify(lobs)
     
     def add_acl_rule(self: "RbacManagerWrapper"):
         data = request.get_json()
