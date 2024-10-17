@@ -1281,12 +1281,14 @@ const renderTableContent = () => {
             >
                 Super Admins
             </button>
-            {/* <button
+            <button
                 className={`sidebar-button ${currentView === 'Generate Token' ? 'active' : ''}`}
-                onClick={() => setCurrentView('Generate Token')}
+                onClick={() => {setCurrentView('Generate Token');
+                  handleGenerateToken(); 
+                }}
             >
                 Generate Token
-            </button> */}
+            </button>
             </nav>
 
         </aside>
@@ -1329,7 +1331,7 @@ const renderTableContent = () => {
                     {currentView === 'Generate Token' ? (
                         <div className='token-content'>
                             <h3>Generate Token</h3>
-                            <p>{token}</p>
+                            <p className='token'>{token}</p>
                             <div className="token-buttons">
                                 <button className="copy-token-button" onClick={handleCopyToken}>
                                     Copy Token

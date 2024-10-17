@@ -3106,7 +3106,7 @@ else {
                     {isUserProfileDropdownOpen && (
                       <div className="user-profile-dropdown">
                         <div onClick={() => handleUserOptionClick('Logout')}>Logout</div>
-                        <div onClick={() => handleUserOptionClick('Generate Token')}>Generate Token</div>
+                        {/* <div onClick={() => handleUserOptionClick('Generate Token')}>Generate Token</div> */}
                         {isSuperAdmin && (
                           <div onClick={() => handleUserOptionClick('Admin')}>Admin</div>
                         )}
@@ -3330,7 +3330,7 @@ else {
                     {isUserProfileDropdownOpen && (
                       <div className="user-profile-dropdown">
                         <div onClick={() => handleUserOptionClick('Logout')}>Logout</div>
-                        <div onClick={() => handleUserOptionClick('Generate Token')}>Generate Token</div>
+                        {/* <div onClick={() => handleUserOptionClick('Generate Token')}>Generate Token</div> */}
                         {isSuperAdmin && (
                           <div onClick={() => handleUserOptionClick('Admin')}>Admin</div>
                         )}
