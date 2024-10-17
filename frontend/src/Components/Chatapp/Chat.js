@@ -1758,7 +1758,7 @@ else {
   };
 
   const [circularNumberr, setCirNumber] = useState("");
-  const [qaContext, setQAContext] = useState("");
+  const [qaContextValue, setQAContext] = useState("");
 
   // const handleSendMessage = async (message = null) => {
   // const originalMessage = typeof message === 'string' ? message.trim() : String(inputText || '').trim();
@@ -2846,14 +2846,14 @@ else {
     const rows = [];
     const displayRegulator = regulator === 'CUSTOM' ? 'INTERNAL GUIDELINES' : regulator;
   
-    // Extract document name if message starts with /circular
-    let qaContextValue = regulator;
-    if (typeof userMessage === 'string' && userMessage.startsWith('/circular')) {
-      const documentName = userMessage.split('/circular')[1]?.trim();
-      qaContextValue = documentName ? `QA Context: ${documentName}` : qaContextValue;
-    } else {
-      qaContextValue = `${regulator}: All documents`; // Default if not /circular
-    }
+    // // Extract document name if message starts with /circular
+    // let qaContextValue = regulator;
+    // if (typeof userMessage === 'string' && userMessage.startsWith('/circular')) {
+    //   const documentName = userMessage.split('/circular')[1]?.trim();
+    //   qaContextValue = documentName ? `QA Context: ${documentName}` : qaContextValue;
+    // } else {
+    //   qaContextValue = `${regulator}: All documents`; // Default if not /circular
+    // }
     
   
     // Add top row with Prompt and QA Context
