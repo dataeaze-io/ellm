@@ -437,104 +437,91 @@ const handleOperationChange = (e) => {
   );
 };
 
-const ConfirmationToast = ({ onConfirm, onCancel }) => (
+const ConfirmationToast = ({ onConfirm, onCancel, message }) => (
   <div>
-    <p>Do you really want to delete this role?</p>
+    <p>{message}</p>
     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-      <button style={{ backgroundColor: 'red', color: 'white' }} onClick={onConfirm}>Confirm</button>
-      <button style={{ backgroundColor: 'grey', color: 'white' }} onClick={onCancel}>Cancel</button>
+      <button style={{ backgroundColor: '#f05a5a', color: 'white',padding:'10px',border: 'none', borderRadius: '30px' }} onClick={onConfirm}>Confirm</button>
+      <button style={{ backgroundColor: 'grey', color: 'white',padding:'10px',border: 'none', borderRadius: '30px' }} onClick={onCancel}>Cancel</button>
     </div>
   </div>
 );
-const confirmDelete = () => 
+
+const confirmDelete = (message) =>
   new Promise((resolve) => {
     toast(
       <ConfirmationToast 
         onConfirm={() => {
           resolve(true);
-          toast.dismiss(); 
+          toast.dismiss();
         }}
         onCancel={() => {
           resolve(false);
           toast.dismiss();
         }}
+        message={message} 
       />, 
       { autoClose: false, closeOnClick: false }
     );
   });
 
-const handleDeleteRole = async (roleId) => {
-  const confirmDelete = () =>
-    new Promise((resolve) => {
-      toast(
-        <ConfirmationToast
-          onConfirm={() => {
-            resolve(true);
-            toast.dismiss(); 
-          }}
-          onCancel={() => {
-            resolve(false);
-            toast.dismiss(); 
-          }}
-        />,
-        { autoClose: false, closeOnClick: false }
-      );
-    });
 
-  const isConfirmed = await confirmDelete();
-
-  if (isConfirmed) {
-    setAdminFormLoading(true);
-    try {
-      const response = await fetch(`/rbac/delete_role`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ role_id: roleId }),
-      });
-
-      if (response.ok) {
-        toast.success('Role deleted successfully!');
-        fetchData(); 
-      } else {
+  const handleDeleteRole = async (roleId) => {
+    const isConfirmed = await confirmDelete('Do you really want to delete this role?');
+    if (isConfirmed) {
+      setAdminFormLoading(true);
+      try {
+        const response = await fetch(`/rbac/delete_role`, {
+          method: 'POST', 
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ role_id: roleId }),
+        });
+  
+        if (response.ok) {
+          toast.success('Role deleted successfully!');
+          fetchData(); 
+        } else {
+          toast.error('Role not deleted. Please try again.');
+        }
+      } catch (error) {
         toast.error('Role not deleted. Please try again.');
       }
-    } catch (error) {
-      toast.error('Role not deleted. Please try again.');
+      setAdminFormLoading(false);
+    } else {
+      toast.info('Deletion canceled.');
     }
-    setAdminFormLoading(false);
-  } else {
-    toast.info('Role deletion canceled.');
-  }
-};
+  };
+  
 
-const handleDeleteRegulator = async (regulatorId) => {
-  const isConfirmed = await confirmDelete();
-  if (isConfirmed) {
-    setAdminFormLoading(true);
-    try {
-      const response = await fetch(`/rbac/delete_regulator`, {
-        method: 'POST', 
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ regulator_id: regulatorId }),
-      });
-
-      if (response.ok) {
-        toast.success('Regulator deleted successfully!');
-        fetchData(); 
-      } else {
+  const handleDeleteRegulator = async (regulatorId) => {
+    const isConfirmed = await confirmDelete('Do you really want to delete this regulator?');
+    if (isConfirmed) {
+      setAdminFormLoading(true);
+      try {
+        const response = await fetch(`/rbac/delete_regulator`, {
+          method: 'POST', 
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ regulator_id: regulatorId }),
+        });
+  
+        if (response.ok) {
+          toast.success('Regulator deleted successfully!');
+          fetchData(); 
+        } else {
+          toast.error('Regulator not deleted. Please try again.');
+        }
+      } catch (error) {
         toast.error('Regulator not deleted. Please try again.');
       }
-    } catch (error) {
-      toast.error('Regulator not deleted. Please try again.');
+      setAdminFormLoading(false);
+    } else {
+      toast.info('Deletion canceled.');
     }
-    setAdminFormLoading(false);
-  } else {
-    toast.info('Deletion canceled.');
-  }
-};
+  };
+  
 
 const handleDeleteAcl = async (aclId) => {
-  const isConfirmed = await confirmDelete();
+  const isConfirmed = await confirmDelete('Do you really want to delete this ACL?');
   if (isConfirmed) {
     setAdminFormLoading(true);
     try {
@@ -561,7 +548,7 @@ const handleDeleteAcl = async (aclId) => {
 
 
 const handleDeleteUser = async (userId) => {
-  const isConfirmed = await confirmDelete();
+  const isConfirmed = await confirmDelete('Do you really want to delete this user?');
   if (isConfirmed) {
     setAdminFormLoading(true);
     try {
@@ -588,7 +575,7 @@ const handleDeleteUser = async (userId) => {
 
 
 const handleDeleteSuperAdmin = async (superAdminId) => {
-  const isConfirmed = await confirmDelete();
+  const isConfirmed = await confirmDelete('Do you really want to delete this super admin?');
   if (isConfirmed) {
     setAdminFormLoading(true);
     try {
@@ -1363,6 +1350,24 @@ const renderTableContent = () => {
                               <i className="fas fa-arrow-down"></i>
                             </span>
                           </th>
+                          {currentView === 'ACL' && (
+                            <th onClick={() => handleSort('regulators')}>
+                              Regulator
+                              <span className={`sort-icons ${sortConfig.key === 'regulators' && sortConfig.direction}`}>
+                                <i className="fas fa-arrow-up"></i>
+                                <i className="fas fa-arrow-down"></i>
+                              </span>
+                            </th>
+                          )}
+                          {currentView === 'ACL' && (
+                            <th onClick={() => handleSort('roles')}>
+                              Roles
+                              <span className={`sort-icons ${sortConfig.key === 'roles' && sortConfig.direction}`}>
+                                <i className="fas fa-arrow-up"></i>
+                                <i className="fas fa-arrow-down"></i>
+                              </span>
+                            </th>
+                          )}
                           {currentView === 'Roles' && (
                             <th onClick={() => handleSort('operations')}>
                               Operations
