@@ -3357,13 +3357,13 @@ const ChatUI = () => {
     return formattedDate.toLocaleDateString("en-GB", options);
   };
 
-  const renderMetadataRows = () => {
+  const renderMetadataRows = (contextLengthLimit = 70) => {
     const rows = [];
     const displayRegulator =
       regulator === "CUSTOM" ? "INTERNAL GUIDELINES" : regulator;
     const qaContextValueTruncated =
-      qaContextValue.length > 70
-        ? `${qaContextValue.slice(0, 70)}...`
+      qaContextValue.length > contextLengthLimit
+        ? `${qaContextValue.slice(0, contextLengthLimit)}...`
         : qaContextValue;
 
     const firstRow = (
