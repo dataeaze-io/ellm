@@ -58,7 +58,7 @@ class Circular(DZCommand):
                     regulator_list = self.session["topics"]
                     if regulator_list is None or len(regulator_list) == 0 :
                         regulator_list = ["rbi"]
-                        regulators = ''
+                        regulators = "', '".join(regulator_list)
                     else:
                         if len(regulator_list) > 1:
                             regulator_list.sort()
