@@ -76,7 +76,24 @@ border-color: var(--gray, #E6EBF0);
   border-radius: 5px;
   transition: background-color 0.3s ease;
 }
-
+.token{
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  /* width: 300px;  */
+  max-width: 50%;
+  height: 50px;
+  border: 1px solid #ccc; 
+  border-radius: 5px;
+  background-color: #f9f9f9; 
+  font-size: 1.2em; 
+  font-family: 'Manrope', sans-serif; 
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 10px;
+  margin-top: 10px;
+}
 .sidebar-button:hover {
   background-color: #d6dde5;
 }
