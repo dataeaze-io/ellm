@@ -174,7 +174,6 @@ else {
       const response = await axios.post('/browse_document', payload);
       const responseData = response.data;
   
-      // Check if responseData is an array and contains a single string message
       if (Array.isArray(responseData) && responseData.length === 1 && typeof responseData[0] === 'string') {
         if (responseData[0].includes('No documents found matching the search criteria.')) {
           setNoDataMessage('No documents found matching the search criteria.');
@@ -188,7 +187,6 @@ else {
       } else if (Array.isArray(responseData) && responseData.length === 0) {
         setNoDataMessage('No documents found matching the search criteria.');
       } else if (responseData.status === 403) {
-        // Show toast notification if access is forbidden
         toast.error('You don’t have access to this regulator.');
       }else {
         setApiResponse(responseData);
@@ -405,15 +403,13 @@ else {
     const {
       target: { value },
     } = event;
-    setSelectedRegulator(value); // Update the selected regulator state
+    setSelectedRegulator(value); 
   };
 
   const fetchTopics = async () => {
     try {
-      // Prepare the regulators array for the payload
       const payloadRegulators = selectedRegulator.map(regulator => regulator); 
       const response = await axios.post('/get_topic', { regulators: payloadRegulators });
-      // console.log('Topics Response:', response.data);
     } catch (error) {
       console.error('Error fetching topics data:', error);
     }
@@ -1828,29 +1824,27 @@ else {
         console.error('Error fetching super admin status:', error);
       });
   }, []);
+
+
   const handleSendMessage = async (message = null) => {
     const originalMessage = typeof message === 'string' ? message.trim() : String(inputText || '').trim();
-    let textToSend = originalMessage; // Display original message to user
+    let textToSend = originalMessage; 
     
     try {
       const sessionToken = document.cookie.replace(
         /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,'$1'
       );
   
-      // Modify message for the API payload only
       if (textToSend.includes('/browse')) {
         textToSend = '/compliance';
       } else if (textToSend.toLowerCase().includes('/checklist')) {
         textToSend = textToSend.replace(/\/checklist/gi, '/action');
       }
   
-      // Update the userMessage state to use in rendering QA Context
       setUserMessage(originalMessage);
   
       if (originalMessage !== '') {
-        // console.log(originalMessage)
         const userMessage = { text: originalMessage, isUser: true };
-        // console.log(userMessage)
         setMessages((prevMessages) => [...prevMessages, userMessage]);
         setLoading(true);
         setInputText('');
@@ -1874,7 +1868,6 @@ else {
         } else if (response.status === 302) {
           const redirectedUrl = response.headers.get('Location');
         } else if (response.status === 403) {
-          // Show toast notification if access is forbidden
           toast.error('You don’t have access to this regulator.');
         } else {
           console.error('Error:', response.statusText);
@@ -2846,23 +2839,26 @@ else {
     const rows = [];
     const displayRegulator = regulator === 'CUSTOM' ? 'INTERNAL GUIDELINES' : regulator;
   
-    // // Extract document name if message starts with /circular
-    // let qaContextValue = regulator;
-    // if (typeof userMessage === 'string' && userMessage.startsWith('/circular')) {
-    //   const documentName = userMessage.split('/circular')[1]?.trim();
-    //   qaContextValue = documentName ? `QA Context: ${documentName}` : qaContextValue;
-    // } else {
-    //   qaContextValue = `${regulator}: All documents`; // Default if not /circular
-    // }
-    
+    // Extract document name if message starts with /circular
+    let qaContextValue = regulator;
+    if (typeof userMessage === 'string' && userMessage.startsWith('/circular')) {
+      const documentName = userMessage.split('/circular')[1]?.trim();
+      qaContextValue = documentName ? `${documentName}` : qaContextValue;
+    } else {
+      qaContextValue = `${regulator}: All documents`; 
+    }
+    const qaContextValueTruncated = qaContextValue.length > 70 
+  ? `${qaContextValue.slice(0, 70)}...` 
+  : qaContextValue;
   
-    // Add top row with Prompt and QA Context
     const firstRow = (
       <div key="top-row" className="metadata-pair">
         <span className="key1">Browse Context: </span>
         <span className="value">{regulator}</span>
         <span className="key1">QA Context: </span>
-        <span className="value">{qaContextValue}</span>
+        <span className="value" title={qaContextValue}>
+      {qaContextValueTruncated}
+    </span>
       </div>
     );
   
@@ -3018,9 +3014,9 @@ else {
             </div>
           ))}
         </div>
-        <button id="newchat" className="new-chat-button" onClick={handleNewChat}>
+        {/* <button id="newchat" className="new-chat-button" onClick={handleNewChat}>
           + New Chat
-        </button>
+        </button> */}
         <div className="toggle-switch-container">
           <span className={isDarkMode ? '' : 'selected'}>Prompt</span>
           <div className="toggle-switch" onClick={toggleDarkMode}>
@@ -3204,7 +3200,7 @@ else {
                   )}
                   <div className="input-box-container">
                     <div className='input-content'>   
-                    {!(regulator === "RBI" || regulator === "SEBI") && (
+                    {!(regulator.includes("RBI") || regulator.includes("SEBI")) && (
                               <>
                                 <input
                                   type="file"
@@ -3406,11 +3402,11 @@ else {
                       <button onClick={handleClearSearch} className="clear-search-button">
                         Clear Search
                       </button>
-                      {regulator !== 'RBI' && regulator !== 'SEBI' &&(
-                        <button onClick={handleIconClick} className="upload-button">
-                          Upload
-                        </button>
-                      )}
+                      {!(regulator.includes("RBI") || regulator.includes("SEBI")) && (
+                              <button onClick={handleIconClick} className="upload-button">
+                                Upload
+                              </button>
+                            )}
                       <button onClick={handleBrowseSubmit} className="submitt-button">
                         Submit
                       </button>
