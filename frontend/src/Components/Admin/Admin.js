@@ -47,6 +47,7 @@ const [isUserProfileDropdownOpen, setIsUserProfileDropdownOpen] = useState(false
 const [isDarkMode, setIsDarkMode] = useState(false);
 const [token, setToken] = useState(null);
 const [operationsList, setOperationsList] = useState([]);
+const [lobList, setLobList] = useState([]);
 const [selectedRegulators, setSelectedRegulators] = useState([]);
 const [searchTerm, setSearchTerm] = useState(''); 
 const LOB = ['LOB 1', 'LOB 2', 'LOB 3', 'LOB 4', 'LOB 5'];
@@ -136,6 +137,18 @@ const fetchOperations = async () => {
   }
 };
 
+const fetchlobs = async () => {
+  try {
+    const response = await fetch('/rbac/get_lobs');
+    const lobdata = await response.json();
+
+    // console.log(modifiedData);
+    setLobList(lobdata); 
+  } catch (err) {
+    console.error("Error fetching lobs:", err);
+  }
+};
+
   const handleSearch = (value) => {
     setSearchTerm(value.toLowerCase());
   };
@@ -147,7 +160,8 @@ const fetchOperations = async () => {
         fetchUsers(), 
         fetchRoles(), 
         fetchOperations(),
-        fetchRegulators()
+        fetchRegulators(),
+        fetchlobs()
       ]);
     };
   
@@ -423,110 +437,169 @@ const handleOperationChange = (e) => {
   );
 };
 
-  
+const ConfirmationToast = ({ onConfirm, onCancel, message }) => (
+  <div>
+    <p>{message}</p>
+    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+      <button style={{ backgroundColor: '#f05a5a', color: 'white',padding:'10px',border: 'none', borderRadius: '30px' }} onClick={onConfirm}>Confirm</button>
+      <button style={{ backgroundColor: 'grey', color: 'white',padding:'10px',border: 'none', borderRadius: '30px' }} onClick={onCancel}>Cancel</button>
+    </div>
+  </div>
+);
+
+const confirmDelete = (message) =>
+  new Promise((resolve) => {
+    toast(
+      <ConfirmationToast 
+        onConfirm={() => {
+          resolve(true);
+          toast.dismiss();
+        }}
+        onCancel={() => {
+          resolve(false);
+          toast.dismiss();
+        }}
+        message={message} 
+      />, 
+      { autoClose: false, closeOnClick: false }
+    );
+  });
+
+
   const handleDeleteRole = async (roleId) => {
-    setAdminFormLoading(true)
-    try {
+    const isConfirmed = await confirmDelete('Do you really want to delete this role?');
+    if (isConfirmed) {
+      setAdminFormLoading(true);
+      try {
         const response = await fetch(`/rbac/delete_role`, {
-            method: 'POST', 
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ role_id: roleId }),
+          method: 'POST', 
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ role_id: roleId }),
         });
-
+  
         if (response.ok) {
-            toast.success('Role deleted successfully!');
-            fetchData(); 
+          toast.success('Role deleted successfully!');
+          fetchData(); 
         } else {
-            toast.error('Role not deleted. Please try again.');
+          toast.error('Role not deleted. Please try again.');
         }
-    } catch (error) {
+      } catch (error) {
         toast.error('Role not deleted. Please try again.');
+      }
+      setAdminFormLoading(false);
+    } else {
+      toast.info('Deletion canceled.');
     }
-    setAdminFormLoading(false)
-};
+  };
+  
 
-const handleDeleteRegulator = async (regulatorId) => {
-  setAdminFormLoading(true)
-  try {
-      const response = await fetch(`/rbac/delete_regulator`, {
+  const handleDeleteRegulator = async (regulatorId) => {
+    const isConfirmed = await confirmDelete('Do you really want to delete this regulator?');
+    if (isConfirmed) {
+      setAdminFormLoading(true);
+      try {
+        const response = await fetch(`/rbac/delete_regulator`, {
           method: 'POST', 
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ regulator_id: regulatorId }),
-      });
-
-      if (response.ok) {
+        });
+  
+        if (response.ok) {
           toast.success('Regulator deleted successfully!');
           fetchData(); 
-      } else {
+        } else {
           toast.error('Regulator not deleted. Please try again.');
+        }
+      } catch (error) {
+        toast.error('Regulator not deleted. Please try again.');
       }
-  } catch (error) {
-      toast.error('Regulator not deleted. Please try again.');
-  }
-  setAdminFormLoading(false)
-};
+      setAdminFormLoading(false);
+    } else {
+      toast.info('Deletion canceled.');
+    }
+  };
+  
+
 const handleDeleteAcl = async (aclId) => {
-  setAdminFormLoading(true)
-  try {
+  const isConfirmed = await confirmDelete('Do you really want to delete this ACL?');
+  if (isConfirmed) {
+    setAdminFormLoading(true);
+    try {
       const response = await fetch(`/rbac/delete_acl_rule`, {
-          method: 'POST', 
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ acl_id: aclId }),
+        method: 'POST', 
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ acl_id: aclId }),
       });
 
       if (response.ok) {
-          toast.success('ACL deleted successfully!');
-          fetchData(); 
+        toast.success('ACL deleted successfully!');
+        fetchData(); 
       } else {
-          toast.error('ACL not deleted. Please try again.');
+        toast.error('ACL not deleted. Please try again.');
       }
-  } catch (error) {
+    } catch (error) {
       toast.error('ACL not deleted. Please try again.');
+    }
+    setAdminFormLoading(false);
+  } else {
+    toast.info('Deletion canceled.');
   }
-  setAdminFormLoading(false)
 };
+
 
 const handleDeleteUser = async (userId) => {
-  setAdminFormLoading(true)
-  try {
+  const isConfirmed = await confirmDelete('Do you really want to delete this user?');
+  if (isConfirmed) {
+    setAdminFormLoading(true);
+    try {
       const response = await fetch(`/delete_user`, {
-          method: 'POST', 
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ user_id: userId }),
+        method: 'POST', 
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: userId }),
       });
 
       if (response.ok) {
-          toast.success('User deleted successfully!');
-          fetchData(); 
+        toast.success('User deleted successfully!');
+        fetchData(); 
       } else {
-          toast.error('User not deleted. Please try again.');
+        toast.error('User not deleted. Please try again.');
       }
-  } catch (error) {
+    } catch (error) {
       toast.error('User not deleted. Please try again.');
+    }
+    setAdminFormLoading(false);
+  } else {
+    toast.info('Deletion canceled.');
   }
-  setAdminFormLoading(false)
 };
+
 
 const handleDeleteSuperAdmin = async (superAdminId) => {
-  setAdminFormLoading(true)
-  try {
+  const isConfirmed = await confirmDelete('Do you really want to delete this super admin?');
+  if (isConfirmed) {
+    setAdminFormLoading(true);
+    try {
       const response = await fetch(`rbac/delete_super_admin`, {
-          method: 'POST', 
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ user_id: superAdminId }),
+        method: 'POST', 
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: superAdminId }),
       });
 
       if (response.ok) {
-          toast.success('User deleted successfully!');
-          fetchData(); 
+        toast.success('Super Admin deleted successfully!');
+        fetchData(); 
       } else {
-          toast.error('User not deleted. Please try again.');
+        toast.error('Super Admin not deleted. Please try again.');
       }
-  } catch (error) {
-      toast.error('User not deleted. Please try again.');
+    } catch (error) {
+      toast.error('Super Admin not deleted. Please try again.');
+    }
+    setAdminFormLoading(false);
+  } else {
+    toast.info('Deletion canceled.');
   }
-  setAdminFormLoading(false)
 };
+
 
 const handleAddOrEditRole = async () => {
   // console.log("Selected Operations:", selectedOperations);
@@ -721,6 +794,7 @@ const handleAddOrEditRole = async () => {
       setAdminFormLoading(false);
     }
   };
+
   const handleAddOrEditSuperAdmin = async () => {
     if (!superAdminEmail) {
       toast.error("Please fill in the email.");
@@ -736,8 +810,6 @@ const handleAddOrEditRole = async () => {
         : '/rbac/add_super_admin';
       
       const method = 'POST';
-  
-      // Prepare the payload based on edit or add mode
       let payload;
       if (isEditMode) {
         const response = await fetch('/users_details');
@@ -766,17 +838,16 @@ const handleAddOrEditRole = async () => {
         body: JSON.stringify(payload),
       });
   
-      const result = await response.json(); // Parse the response to check for messages
+      const result = await response.json(); 
   
       if (response.ok) {
-        // Check if the message indicates the user is already a super admin
         if (result.message && result.message.includes("is already a Super Admin")) {
           toast.error(`User ${superAdminEmail} is already a super admin.`);
         } else {
           setSuperAdminEmail('');
           setIsAddSuperAdminOpen(false);
           setIsEditMode(false);
-          fetchData(); // Refresh data
+          fetchData();
           toast.success(isEditMode ? 'Super Admin edited successfully!' : 'Super Admin added successfully!');
         }
       } else {
@@ -1073,7 +1144,7 @@ const renderTableContent = () => {
           <div className="chips-container">
             {acl.regulator.map((regulator, i) => {
               const isEven = i % 2 === 0;
-              const chipClass = isEven ? 'read-chip' : 'write-chip'; // Alternating chip class
+              const chipClass = isEven ? 'read-chip' : 'write-chip'; 
               return (
                 <span key={i} className={`chip ${chipClass}`}>
                   {regulator}
@@ -1111,9 +1182,9 @@ const renderTableContent = () => {
           <td>{user.creation_ts}</td>
           <td>
             <div className="action-buttons">
-              <button className="edit-button" onClick={() => handleEditUser(user)} disabled={true}>
+              {/* <button className="edit-button" onClick={() => handleEditUser(user)} disabled={true}>
                 <img src="/edit.png" alt="Edit" className="action-icon" />
-              </button>
+              </button> */}
               <button className="delete-button" onClick={() => handleDeleteUser(user.user_id)}>
                 <img src="/delete.png" alt="delete" className="action-icon" />
               </button>
@@ -1132,9 +1203,9 @@ const renderTableContent = () => {
           <td>{superadmin.username}</td>
           <td>
             <div className="action-buttons">
-              <button className="edit-button" onClick={() => handleEditSuperAdmin(superadmin)}>
+              {/* <button className="edit-button" onClick={() => handleEditSuperAdmin(superadmin)} disabled={true}>
                 <img src="/edit.png" alt="Edit" className="action-icon" />
-              </button>
+              </button> */}
               <button className="delete-button" onClick={() => handleDeleteSuperAdmin(superadmin.acl_id)}>
                 <img src="/delete.png" alt="delete" className="action-icon" />
               </button>
@@ -1210,12 +1281,14 @@ const renderTableContent = () => {
             >
                 Super Admins
             </button>
-            {/* <button
+            <button
                 className={`sidebar-button ${currentView === 'Generate Token' ? 'active' : ''}`}
-                onClick={() => setCurrentView('Generate Token')}
+                onClick={() => {setCurrentView('Generate Token');
+                  handleGenerateToken(); 
+                }}
             >
                 Generate Token
-            </button> */}
+            </button>
             </nav>
 
         </aside>
@@ -1258,7 +1331,7 @@ const renderTableContent = () => {
                     {currentView === 'Generate Token' ? (
                         <div className='token-content'>
                             <h3>Generate Token</h3>
-                            <p>{token}</p>
+                            <p className='token'>{token}</p>
                             <div className="token-buttons">
                                 <button className="copy-token-button" onClick={handleCopyToken}>
                                     Copy Token
@@ -1279,6 +1352,24 @@ const renderTableContent = () => {
                               <i className="fas fa-arrow-down"></i>
                             </span>
                           </th>
+                          {currentView === 'ACL' && (
+                            <th onClick={() => handleSort('regulators')}>
+                              Regulator
+                              <span className={`sort-icons ${sortConfig.key === 'regulators' && sortConfig.direction}`}>
+                                <i className="fas fa-arrow-up"></i>
+                                <i className="fas fa-arrow-down"></i>
+                              </span>
+                            </th>
+                          )}
+                          {currentView === 'ACL' && (
+                            <th onClick={() => handleSort('roles')}>
+                              Roles
+                              <span className={`sort-icons ${sortConfig.key === 'roles' && sortConfig.direction}`}>
+                                <i className="fas fa-arrow-up"></i>
+                                <i className="fas fa-arrow-down"></i>
+                              </span>
+                            </th>
+                          )}
                           {currentView === 'Roles' && (
                             <th onClick={() => handleSort('operations')}>
                               Operations
@@ -1416,7 +1507,7 @@ const renderTableContent = () => {
         <h3>{isEditMode ? 'Edit Regulator' : 'Add Regulator'}</h3>
         <button className="close-modal" onClick={handleCloseAddRegulator}>×</button>
       </div>
-      <label>Regular:</label>
+      <label>Regulator:</label>
       <textarea
         className='admin-role'
         placeholder="Regulator Title"
@@ -1424,7 +1515,7 @@ const renderTableContent = () => {
         disabled={isEditMode}
         onChange={(e) => setRegulatorTitle(e.target.value)}
       />
-      <label>Regular Description:</label>
+      <label>Regulator Description:</label>
       <textarea
         className='admin-role'
         placeholder="Regulator Description"
@@ -1433,7 +1524,7 @@ const renderTableContent = () => {
       />
     <label>LOB:</label>
       <MultiSelectDropdown
-        optionsList={LOB} 
+        optionsList={lobList} 
         selectedOptions={selectedLOBs}
         onSelectionChange={handleLOBSelect}
         placeholder="Select LOB..."
@@ -1470,6 +1561,7 @@ const renderTableContent = () => {
       <select
         className="acl-dropdown"
         value={username}
+        disabled={isEditMode}
         onChange={(e) => setUsername(e.target.value)}
       >
         <option value="">Select User</option>
@@ -1489,7 +1581,7 @@ const renderTableContent = () => {
         ))}
       </select>
       <div>
-      <label>Regular:</label>
+      <label>Regulator:</label>
       <MultiSelectDropdown
         optionsList={regulatorsList} 
         selectedOptions={selectedRegulators}
@@ -1521,7 +1613,7 @@ const renderTableContent = () => {
   <div className="add-regulator-modal">
     <div className="add-regulator-form">
       <div className="add-role-header">
-        <h3>{isEditMode ? 'Edit User' : 'Invite User'}</h3>
+        <h3>{isEditMode ? 'Edit User' : 'Add User'}</h3>
         <button className="close-modal" onClick={handleCloseAddUser}>×</button>
       </div>
       <label>Email:</label>
@@ -1543,7 +1635,7 @@ const renderTableContent = () => {
       </select>
 
       <div>
-      <label>Regular:</label>
+      <label>Regulator:</label>
   <MultiSelectDropdown
         optionsList={regulatorsList} 
           selectedOptions={selectedRegulators}
@@ -1565,7 +1657,7 @@ const renderTableContent = () => {
       <div className="modal-footer">
         <button className="cancel-button" onClick={handleCloseAddUser}>Cancel</button>
         <button className="admin-submit-button" onClick={handleAddOrEditUser}>
-          {isEditMode ? 'Edit User' : 'Invite User'}
+          {isEditMode ? 'Edit User' : 'Add User'}
         </button>
       </div>
     </div>
