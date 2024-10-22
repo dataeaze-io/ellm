@@ -1,6 +1,5 @@
 """Module for the DZLLMAuditManager class."""
 
-import json
 from datetime import datetime
 
 from backend.non_functional_block.audit.llm_audit_manager_handler import (
