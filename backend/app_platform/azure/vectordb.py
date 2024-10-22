@@ -89,7 +89,7 @@ class DzAzureSearch(AbstractVectorDB,MixinTestConnection,AzureSearch):
             self.vectordb_list.append(vectordb)
 
     def query_similarity_search_with_score(self:DzAzureSearch,\
-        query:str,k:int=4, browse:bool=False) -> list:
+        query:str,k:int=4) -> list:
         """Execute a similarity search query with scores.
 
         Args:
@@ -113,10 +113,7 @@ class DzAzureSearch(AbstractVectorDB,MixinTestConnection,AzureSearch):
         if len(self.vectordb_list) > 1:
             sorted_results = sorted(all_results , key=lambda x: x[1], reverse=True)
             # sorted_results
-            if not browse:
-                selected_results = sorted_results[0:4]
-            else:
-                selected_results = sorted_results
+            selected_results = sorted_results[0:4]
         else:
             selected_results = all_results
         # print("all_result:",all_results,flush=True)
