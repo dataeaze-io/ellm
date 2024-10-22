@@ -51,33 +51,7 @@ const [lobList, setLobList] = useState([]);
 const [selectedRegulators, setSelectedRegulators] = useState([]);
 const [searchTerm, setSearchTerm] = useState(''); 
 const LOB = ['LOB 1', 'LOB 2', 'LOB 3', 'LOB 4', 'LOB 5'];
-// useEffect(() => {
 
-//   fetch('/users_list') 
-//   .then(response => response.json())
-//   .then(data => {
-//     const formattedUserList = data.map((email, index) => ({
-//       id: email, 
-//       name: email 
-//     }));
-//     setUserList(formattedUserList);
-//   })
-//   .catch(err => console.error(err));
-
-//   fetch('rbac/get_roles') 
-//     .then(response => response.json())
-//     .then(data => setRolesList(data))
-//     .catch(err => console.error(err));
-
-//   fetch('rbac/get_regulators') 
-//     .then(response => response.json())
-//     .then(data => setRegulatorsList(data))
-//     .catch(err => console.error(err));
-// }, []);
-
-  // useEffect(() => {
-  //   fetchData();
-  // }, [currentView]);
   const fetchUsers = async () => {
     try {
       const response = await fetch('/users_list');
@@ -103,20 +77,20 @@ const LOB = ['LOB 1', 'LOB 2', 'LOB 3', 'LOB 4', 'LOB 5'];
     }
   };
   
+ 
   const fetchRegulators = async () => {
     try {
       const response = await fetch('rbac/get_regulators');
-      const data = await response.json(); // This is an array of objects
-  
-      // Extract only the regulator values
+      const data = await response.json();
       const regulatorsOnly = data.map(item => item.regulator);
   
-      // Set "RBI" as the default selected regulator if it exists in the list
-      if (regulatorsOnly.includes('RBI')) {
+      if (currentView === 'User Management' && regulatorsOnly.includes('RBI')) {
         setSelectedRegulators(['RBI']);
+      } else {
+        setSelectedRegulators([]); 
       }
   
-      setRegulatorsList(regulatorsOnly); // Set the state to the array of regulators
+      setRegulatorsList(regulatorsOnly); 
     } catch (err) {
       console.error("Error fetching regulators:", err);
     }
@@ -602,16 +576,15 @@ const handleDeleteSuperAdmin = async (superAdminId) => {
 
 
 const handleAddOrEditRole = async () => {
-  // console.log("Selected Operations:", selectedOperations);
   if (!roleTitle || !roleDescription || selectedOperations.length === 0) {
     toast.error("Please fill all fields and select at least one operation.");
     return;
   }
 
-  // const formattedOperations = selectedOperations.join(',');
   const formattedOperations = selectedOperations
-  .map(operation => operation === "checklist" ? "action" : operation)
-  .join(',');
+    .map(operation => operation === "checklist" ? "action" : operation)
+    .join(',');
+
   const payload = {
     role: roleTitle,                    
     description: roleDescription,        
@@ -645,7 +618,12 @@ const handleAddOrEditRole = async () => {
       fetchData();
       toast.success(isEditMode ? 'Role edited successfully!' : 'Role added successfully!');
     } else {
-      throw new Error();
+      const errorData = await response.json(); 
+      if (errorData.error === "Duplicate role entry. Role must be unique.") {
+        toast.error("Duplicate role entry. Role must be unique.");
+      } else {
+        throw new Error();
+      }
     }
   } catch (error) {
     toast.error(isEditMode ? 'Role not edited. Please try again.' : 'Role not added. Please try again.');
@@ -654,77 +632,70 @@ const handleAddOrEditRole = async () => {
   }
 };
 
-  const handleAddOrEditRegulator = async () => {
-    if (!regulatorTitle || !regulatorDescription || selectedLOBs.length === 0) {
-      toast.error("Please fill all fields.");
-      return;
-    }
-  
-    const lobString = Array.isArray(selectedLOBs) ? selectedLOBs.join(',') : '';  
-    // console.log('LOB String in Payload:', lobString);
-  
-    const payload = {
-      regulator: regulatorTitle,                    
-      LOB: lobString,   
-      description: regulatorDescription,
-    };
-  
-    setIsAddRegulatorOpen(false);
-    setAdminFormLoading(true);
-    // console.log(isEditMode);
-    try {
-      const url = isEditMode ? '/rbac/edit_regulator' : '/rbac/add_regulator';
-      const method = isEditMode ? 'POST' : 'POST'; 
-      const editPayload = isEditMode
-        ? { ...payload, regulator_id: selectedRegulator.regulator_id } 
-        : payload;
-  
-      // console.log('Payload:', editPayload); 
-      // console.log('URL:', url); 
-  
-      const response = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(editPayload),
-      });
-  
-      const responseData = await response.json();
-      // console.log('Response Data:', responseData); 
-  
-      if (response.ok) {
-        setRegulatorTitle('');
-        setRegulatorDescription('');
-        setLob('');
-        setIsAddRegulatorOpen(false);
-        setIsEditMode(false);
-        fetchData(); 
-        toast.success(isEditMode ? 'Regulator edited successfully!' : 'Regulator added successfully!');
-      } else {
-        setRegulatorTitle('');
-        setRegulatorDescription('');
-        setLob('');
-        setIsAddRegulatorOpen(false);
-        setIsEditMode(false);
-        fetchData();
-        toast.error(isEditMode ? 'Regulator not edited. Please try again.' : 'Regulator not added. Please try again.');
-        console.error('Error Response:', responseData); 
-      }
-    } catch (error) {
+
+const handleAddOrEditRegulator = async () => {
+  if (!regulatorTitle || !regulatorDescription || selectedLOBs.length === 0) {
+    toast.error("Please fill all fields.");
+    return;
+  }
+
+  const lobString = Array.isArray(selectedLOBs) ? selectedLOBs.join(',') : '';  
+
+  const payload = {
+    regulator: regulatorTitle,                    
+    LOB: lobString,   
+    description: regulatorDescription,
+  };
+
+  setIsAddRegulatorOpen(false);
+  setAdminFormLoading(true);
+
+  try {
+    const url = isEditMode ? '/rbac/edit_regulator' : '/rbac/add_regulator';
+    const method = 'POST'; 
+    const editPayload = isEditMode
+      ? { ...payload, regulator_id: selectedRegulator.regulator_id } 
+      : payload;
+
+    const response = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(editPayload),
+    });
+
+    const responseData = await response.json(); 
+
+    if (response.ok) {
       setRegulatorTitle('');
       setRegulatorDescription('');
       setLob('');
       setIsAddRegulatorOpen(false);
       setIsEditMode(false);
-      fetchData();
-      console.error('Error:', error); 
-      toast.error(isEditMode ? 'Regulator not edited. Please try again.' : 'Regulator not added. Please try again.');
-    } finally {
-      setAdminFormLoading(false); 
+      fetchData(); 
+      toast.success(isEditMode ? 'Regulator edited successfully!' : 'Regulator added successfully!');
+    } else {
+      if (responseData.error === "A regulator with the same Title and LOB already exists") {
+        toast.error("A regulator with the same Title and LOB already exists");
+      } else {
+        toast.error(isEditMode ? 'Regulator not edited. Please try again.' : 'Regulator not added. Please try again.');
+      }
+      console.error('Error Response:', responseData); 
     }
-  };
-  
+  } catch (error) {
+    setRegulatorTitle('');
+    setRegulatorDescription('');
+    setLob('');
+    setIsAddRegulatorOpen(false);
+    setIsEditMode(false);
+    fetchData();
+    console.error('Error:', error); 
+    toast.error(isEditMode ? 'Regulator not edited. Please try again.' : 'Regulator not added. Please try again.');
+  } finally {
+    setAdminFormLoading(false); 
+  }
+};
+
   const handleSelectionChange = (newSelections, type) => {
-    // console.log("New Selections:", newSelections); 
     switch (type) {
       case 'operations':
         setSelectedOperations(newSelections);
@@ -733,8 +704,10 @@ const handleAddOrEditRole = async () => {
         setSelectedLOBs(newSelections);
         break;
       case 'regulators':
-        if (!newSelections.includes('RBI')) {
-          newSelections = [...newSelections, 'RBI'];
+        if (currentView === 'User Management') {
+          if (!newSelections.includes('RBI')) {
+            newSelections = [...newSelections, 'RBI'];
+          }
         }
         setSelectedRegulators(newSelections);
         break;
@@ -1086,7 +1059,7 @@ const renderTableContent = () => {
           <div className="chips-container">
               {regulator.lob?.split(',').map((lob, i) => {
                 const isEven = i % 2 === 0;
-                const chipClass = isEven ? 'read-chip' : 'write-chip'; // Alternating chip class
+                const chipClass = isEven ? 'read-chip' : 'write-chip'; 
                 return (
                   <span key={i} className={`chip ${chipClass}`}>
                     {lob.trim()}
