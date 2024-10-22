@@ -379,6 +379,11 @@ max-width: 400px;
 .form-group {
 margin-bottom: 15px;
 }
+.regulator-form{
+  margin-bottom: 15px;
+  display: block;
+  font-weight: bold;
+}
 
 .form-group span.key {
 display: block;
@@ -873,6 +878,29 @@ white-space: nowrap;
 overflow: hidden;
 text-overflow: ellipsis;
 }
+.chip {
+  background-color: #E6EBF0; 
+  border-radius: 16px; 
+  padding: 4px 12px; 
+  font-size: 0.9em; 
+  color: #333;
+  display: inline-block; 
+  margin: 0; 
+}
+
+.read-chip {
+  background-color: #D7EDFF; 
+}
+
+.write-chip {
+  background-color: #D7EEEF; 
+}
+
+.chips-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px; 
+}
 
 .metadata-pair .tooltip {
 display: none;
@@ -902,7 +930,7 @@ border-radius: 4px;
 cursor: pointer; 
 position: absolute;
 top: 13px;
-right: 65px;
+right: 60px;
 display: inline-block; 
 /* margin-top: 15px;  */
 align-self: center;
