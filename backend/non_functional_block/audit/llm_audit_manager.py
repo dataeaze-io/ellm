@@ -74,7 +74,7 @@ class DZLLMAuditManager:
                                             login_username, login_ts)
 
     def handle_login(self: "DZLLMAuditManager", username: str, action_error:
-                     str, usr_info: json) -> None:
+                     str) -> None:
         """Handle the login action.
 
         Args:
@@ -94,9 +94,9 @@ class DZLLMAuditManager:
             None
 
         """
-        current_date = datetime.now(timezone("Asia/Kolkata"))
-        action_status = "Success" if usr_info else "Fail"
-        action_details = ("User logged in successfully" if usr_info
+        current_date = datetime.now(timezone('Asia/Kolkata'))
+        action_status = "Success" if username else "Fail"
+        action_details = ("User logged in successfully" if username
                           else "User login failed")
         self.record_audit_event(
             user_id=username,
@@ -132,7 +132,7 @@ class DZLLMAuditManager:
         current_date = datetime.now(timezone("Asia/Kolkata"))
         action_status = "Success" if access_token else "Fail"
         action_details = ("User logged out successfully" if access_token
-                          else "User login failed")
+                          else "User logout failed")
         self.record_audit_event(
             user_id=username,
             action="Logout",
