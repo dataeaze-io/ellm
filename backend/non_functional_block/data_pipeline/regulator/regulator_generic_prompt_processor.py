@@ -31,7 +31,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         norm_number = correct_circ_num.replace(" ", "")
         
         json_obj["Status"] = "Unread"
-        json_obj["norm_number"] = norm_number
+        json_obj["norm_subject"] = norm_number
 
         section_wise_prompt = prompt
         all_responses = []
