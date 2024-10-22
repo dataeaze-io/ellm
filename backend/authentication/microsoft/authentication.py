@@ -106,19 +106,20 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
         """
         try:
             session = self.session
-            access_token = session.get("token", {}).get("access_token")
+            access_token = self.session['microsoft_token']
             if access_token:
                 params = {"token": access_token}
                 requests.get(self.revoke_endpoint, params=params)
-            # audit.handle_logout(username, None, access_token)
+            username = self.session.get("email","")
+            self.audit.handle_logout(username, None, access_token)
             session.clear()
             response = redirect(url_for("index"))
             response.delete_cookie("microsoft-login-session")
             response.set_cookie("session", "", expires=0)
             return response
         except KeyError as e:
-            # username = session.get("profile", {}).get("email", "Unknown")
-            # audit.handle_logout(username, None, access_token)
+            username = self.session.get("email","")
+            self.audit.handle_logout(username, e, access_token)
             return f"Error in logout: {e}"
 
     def authorize_microsoft(self):
@@ -171,7 +172,7 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
             #redirect_uri = self.cfg["AUTHENTICATION"]["AUTHORIZED_REDIRECT_URI"]
             return redirect(self.redirect_uri)
         except Exception as e:
-            return f"Error: {str(e)}"
+            return f"Error: {str(e)}. Please try refreshing the page."
     
     def check_invitation_and_redirect(self) -> str:
         """Check if the user is invited and redirect accordingly.
@@ -188,8 +189,10 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
 
             # If user is invited, redirect to the authorized URI
             if is_invited_user_response.get("invited"):
+                self.audit.handle_login(username,None)
                 return redirect(self.redirect_uri)
             else:
+                self.audit.handle_login(username,"error")
                 return redirect(self.error_redirect_uri)
 
         except KeyError:
