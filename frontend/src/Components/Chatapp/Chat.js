@@ -2113,16 +2113,6 @@ const ChatUI = () => {
         console.log(pair[0], pair[1]);
       }
   
-      const file = formData.get('yourFileInputName'); // Adjust to match your file input name in FormData
-      const maxFileSize = 5 * 1024 * 1024; // 5MB limit
-  
-      // Client-side validation for file size
-      if (file && file.size > maxFileSize) {
-        alert("File size is too large. Please upload a smaller file.");
-        setLoading(false);
-        setBrowseLoading(false);
-        return;
-      }
   
       const response = await fetch("/upload_doc", {
         method: "POST",

@@ -43,10 +43,12 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
       if (fileType !== 'application/pdf') {
         setFile(null); 
         setErrors({ ...errors, fileType: true }); 
-      } else if (fileSizeInMB > 5) { 
-        setFile(null); 
-        setFileSizeError(true); 
-      } else {
+      } 
+      // else if (fileSizeInMB > 5) { 
+      //   setFile(null); 
+      //   setFileSizeError(true); 
+      // } 
+      else {
         setFile(selectedFile); 
       }
     } else {
