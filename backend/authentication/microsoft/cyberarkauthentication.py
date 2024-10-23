@@ -107,27 +107,27 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
         """
         try:
             session = self.session
-            access_token = session.get("token", {}).get("access_token")
+            access_token = self.session['microsoft_token']
             if access_token:
                 params = {"token": access_token}
                 requests.get(self.revoke_endpoint, params=params)
-            # audit.handle_logout(username, None, access_token)
+            username = self.session.get("email","")
+            self.audit.handle_logout(username, None, access_token)            
             session.clear()
             response = redirect(url_for("index"))
             response.delete_cookie("microsoft-login-session")
             response.set_cookie("session", "", expires=0)
             return response
         except KeyError as e:
-            # username = session.get("profile", {}).get("email", "Unknown")
-            # audit.handle_logout(username, None, access_token)
+            username = self.session.get("email","")
+            self.audit.handle_logout(username, e, access_token)
             return f"Error in logout: {e}"
 
     def authorize_microsoft(self):
-        #"""Handle the response after successful authorization from Microsoft."""
-        #try:
+        """Handle the response after successful authorization from Microsoft."""
+        try:
             audit = self.audit
             response = self.microsoft.authorized_response()
-            print("response", response, flush=True)
             if response is None or 'error' in response:
                 error_description = response.get('error_description', 'No additional details.')
                 return f'Error during login: {error_description}'
@@ -172,32 +172,34 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
                 return redirect(url_for("login_microsoft"))
             #redirect_uri = self.cfg["AUTHENTICATION"]["AUTHORIZED_REDIRECT_URI"]
             return redirect(self.redirect_uri)
-        #except Exception as e:
-            #return f"Error: {str(e)}"
+        except Exception as e:
+            return f"Error: {str(e)}. Please try refreshing the page."
     
     def check_invitation_and_redirect(self) -> str:
-        #"""Check if the user is invited and redirect accordingly.
+        """Check if the user is invited and redirect accordingly.
 
-        #Returns
-        #-------
-        #    Redirect or JSON: If the user is invited, redirect them to the redirect URI.
-        #    If not invited, return an error message as a JSON response.
-        #"""
-        #try:
+        Returns
+        -------
+           Redirect or JSON: If the user is invited, redirect them to the redirect URI.
+           If not invited, return an error message as a JSON response.
+        """
+        try:
             username = self.session.get("email")
             # Check if the user is invited
             is_invited_user_response = self.user_management.is_invited_user(username)
 
             # If user is invited, redirect to the authorized URI
             if is_invited_user_response.get("invited"):
+                self.audit.handle_login(username,None)
                 return redirect(self.redirect_uri)
             else:
+                self.audit.handle_login(username,"error")
                 return redirect(self.error_redirect_uri)
 
-        #except KeyError:
-        #    return jsonify({"error": "Missing information"}), 400
-        #except Exception:
-        #    return jsonify({"error": "An error occurred"}), 500
+        except KeyError:
+           return jsonify({"error": "Missing information"}), 400
+        except Exception:
+           return jsonify({"error": "An error occurred"}), 500
 
 
     def get_microsoft_oauth_token(self) -> str:
