@@ -9,10 +9,14 @@ import urllib.parse
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 import smtplib
+from backend.non_functional_block.rbac.rbac_handler import RBACManager
 
 
 check_user_query = """SELECT user_id FROM cfg_users WHERE
-                user_name = '{username}';"""
+                LOWER(user_name) = LOWER('{username}');"""
+                
+get_username_query  = """ SELECT user_name FROM cfg_users WHERE
+                user_id = '{user_id}';"""
                 
 check_user_query_by_id = """SELECT user_id FROM cfg_users WHERE
                 user_id = '{user_id}';"""
@@ -82,6 +86,7 @@ class DZUserManagementHandler:
 
         self.db_manager = DZStateDBManager(self.RDBMS_USER_MANAGEMENT_URL,
                                            self.RDBMS_USER_MANAGEMENT_DB)
+        self.rbac_handler = RBACManager(session=self.session,cfg=self.cfg)
         
     def is_invited_user(self, username):
         check_query = check_user_query.format(username=username)
@@ -283,17 +288,33 @@ class DZUserManagementHandler:
         
         if existing_user:
             try:
-                # If user exists, delete them
-                query = delete_user_query.format(user_id=user_id)
-                result = self.db_manager.execute_query(query)
+                # Retrieve the username before deleting the user
+                username_query = get_username_query.format(user_id=user_id)
+                username_query_result = self.db_manager.execute_query(username_query)
+                
+                if username_query_result:
+                    # Assuming username_query_result returns a list of tuples (fetching the first result)
+                    username = username_query_result[0][0]  # Extract the username
 
-                if result:
-                    return {"message": "User deleted successfully"}
+                    # Delete the user from the database
+                    query = delete_user_query.format(user_id=user_id)
+                    result = self.db_manager.execute_query(query)
+
+                    # Delete the ACL rule associated with the username
+                    acl_result = self.rbac_handler.delete_acl_rule_by_username(username)
+                    print("acl_result", acl_result, flush=True)
+
+                    if result and acl_result:
+                        return {"message": "User deleted successfully"}
+                    else:
+                        return {"error": "Failed to delete user"}
+
                 else:
-                    return {"error": "Failed to delete user"}
+                    return {"error": "User does not exist"}
 
-            except Exception:
-                return {"error": "An error occurred while deleting user"}
+            except Exception as e:
+                print(f"An error occurred while deleting the user: {str(e)}", flush=True)
+                return {"error": "An error occurred while deleting the user"}
         else:
             return {"error": "User does not exist"}
 
@@ -350,6 +371,7 @@ class DZUserManagementHandler:
         """
         try:
             # Check if the invitee already exists
+            invitee_email = invitee_email.strip()
             check_query = check_user_query.format(username=invitee_email)
             existing_user = self.db_manager.execute_query(check_query)
             if existing_user:
