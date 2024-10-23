@@ -216,7 +216,6 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
             )}
             {errors.file && <span className="error-text">File is required.</span>}
             {errors.fileType && <span className="error-text">Only PDF files are allowed.</span>}
-            {fileSizeError && <span className="error-text">File size exceeds 5MB.</span>} 
             </div>
           </div>
 
