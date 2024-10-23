@@ -224,7 +224,7 @@ class LLMDocumentBrowseHandler:
             regulator_list = [reg.strip().strip("'") for reg in regulator.split(',')]
             self.vector_db = vectordb_handler(self.cfg, self.embedding_model,regulator_list)
             result = self.vector_db.query_similarity_search_with_score(
-                search_string, k=50)
+                search_string, k=50, browse = True)
             serialized_result = []
             id_counts = {}  # Changed from tuple to dictionary
 

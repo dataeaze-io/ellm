@@ -37,6 +37,10 @@ h2 {
   display: flex;
   align-items: center;
 }
+.selected-files{
+  display: flex;
+  flex-direction: column;
+}
 .date{
   display: block;
   font-family: Manrope !important;
@@ -144,11 +148,28 @@ white-space: nowrap;
 z-index: 1000;
 }
 .selected-file-text {
-display: block;
-margin-top: 10px;
-font-size: 0.9em;
-color: #333;
+  max-width: 260px;
+  overflow: hidden; 
+  white-space: nowrap; 
+  text-overflow: ellipsis; 
+  display: inline-block; 
+  cursor: pointer;
 }
+
+.tooltip-file {
+  display: none; 
+  position: absolute; 
+  background-color: #333; 
+  color: #fff; 
+  padding: 5px; 
+  border-radius: 4px; 
+  z-index: 1000; 
+}
+
+.selected-file-text:hover .tooltip-file {
+  display: block; 
+}
+
 .input-error {
 border-color: red;
 }
@@ -159,6 +180,6 @@ font-size: 12px;
 margin-top: 5px;
 }
 .required-asterisk {
-color: red; /* or any color you prefer */
+color: red; 
 margin-left: 4px;
 }

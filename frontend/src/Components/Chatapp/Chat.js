@@ -17,6 +17,8 @@ import { format } from "date-fns";
 import { DataGrid, GridToolbarExport } from "@mui/x-data-grid";
 import Modal from "./Modal";
 import axios from "axios";
+import { useCallback } from "react";
+import debounce from "lodash.debounce";
 import { Document, Page } from "react-pdf";
 import Plot from "react-plotly.js";
 import PdfModalPage from "./PdfModalPage";
@@ -52,6 +54,7 @@ import { faPaperclip } from "@fortawesome/free-solid-svg-icons";
 import PopupForm from "./PopupForm";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import MultiSelectDropdown from '../Admin/Multiselectdropdown';
 
 const ChatUI = () => {
   const urlParams = new URLSearchParams(window.location.href);
@@ -556,17 +559,21 @@ const ChatUI = () => {
 
   // const regulators = ['RBI', 'SEBI', 'INTERNAL GUIDELINES'];
 
-  // const handleRegulatorChange = (event) => {
-  //   const { value } = event.target;
-  //   setSelectedRegulator(typeof value === 'string' ? value.split(',') : value);
-  // };
-  const handleRegulatorChange = (event) => {
-    const {
-      target: { value },
-    } = event;
-    setSelectedRegulator(value);
-  };
-
+  const handleRegulatorChange = useCallback(
+    debounce((event) => {
+      const { value } = event.target;
+      setSelectedRegulator(typeof value === 'string' ? value.split(',') : value);
+    }, 300), // 300ms debounce
+    []
+  );
+ 
+  // const handleRegulatorChange = useCallback(
+  //   debounce((newSelectedOptions) => {
+  //     console.log("Updated Selected Regulators:", newSelectedOptions);
+  //     setSelectedRegulator(newSelectedOptions);
+  //   }, 300), // 300ms debounce
+  //   []
+  // );
   const fetchTopics = async () => {
     try {
       const payloadRegulators = selectedRegulator.map((regulator) => regulator);
@@ -631,7 +638,17 @@ const ChatUI = () => {
       console.error("Error fetching regulators:", error);
     }
   };
-
+  // const fetchRegulators = async () => {
+  //   try {
+  //     const response = await fetch("/rbac/select_regulator_access");
+  //     const data = await response.json();
+  //     const regulatorList = data.regulators.map(regulator => regulator); 
+  //     setRegulators(regulatorList);
+  //   } catch (error) {
+  //     console.error("Error fetching regulators:", error);
+  //   }
+  // };
+  
   const handleToggleForm = () => {
     setShowRegulatorForm((prev) => !prev);
     if (!showRegulatorForm) {
@@ -818,8 +835,9 @@ const ChatUI = () => {
       setChatPlaceholder(placeholderText);
     }
   };
-  const hasRegulatorInList = !publicregulatorList.includes(regulator);
-  console.log(hasRegulatorInList)
+  const regulatorArray = regulator.split(",").map((reg) => reg.trim());
+
+  const hasRegulatorInList = !regulatorArray.every((reg) => publicregulatorList.includes(reg));
   const apiResponseColumns = [
     {
       field: "serialNumber",
@@ -975,7 +993,6 @@ const ChatUI = () => {
     }));
   };
 
- console.log(hasRegulatorInList)
   const currentData = transformApiResponse(apiResponse);
 
   class DzUiComponent {
@@ -1423,7 +1440,7 @@ const ChatUI = () => {
       const pdf_url = content["pdf_url"];
 
       const circularTableData = circular_list.map((circular, index) => ({
-        id: index,
+        id: index + 1,
         Circular: circular,
         Date: date[index],
         Title: title[index],
@@ -1645,7 +1662,7 @@ const ChatUI = () => {
             <div className="bot-response">
               {circularTable}
               <div className="button-containerr">
-              {regulator.includes('RBI') || regulator.includes('SEBI') ?  (
+              {!hasRegulatorInList ? (
                   <>
                     <button
                       className="action-button"
@@ -2059,9 +2076,6 @@ const ChatUI = () => {
         // const response = await fetch(`/check_status?task_id=${taskID}`);
         const response = await fetch(`/check_status?task_id=${taskID}`);
         const responseData = await response.json();
-        // console.log(responseData)
-        // console.log(response)
-        // console.log(response.status)
         if (response.status === 200) {
           const content = responseData["content"];
           const title = content["title"];
@@ -2073,10 +2087,8 @@ const ChatUI = () => {
           setIsProcessing(false);
           isProcessing = false;
         } else if (response.status === 202) {
-          // console.log('Still processing...');
           await new Promise((resolve) => setTimeout(resolve, 5000));
         } else {
-          // console.log('Failed!');
           const content_type = responseData["content_type"];
           const dzAuditorComponent = UIComponentFactory(content_type);
           dzAuditorComponent.transform(responseData);
@@ -2094,20 +2106,37 @@ const ChatUI = () => {
   const handleFormSubmit = async (formData) => {
     setLoading(true);
     setBrowseLoading(true);
+    
     try {
+      // Log formData to verify its structure
+      for (var pair of formData.entries()) {
+        console.log(pair[0], pair[1]);
+      }
+  
+  
       const response = await fetch("/upload_doc", {
         method: "POST",
         body: formData,
       });
-
+  
+      // Check if the response is not JSON
+      const contentType = response.headers.get("content-type");
+      if (!contentType || !contentType.includes("application/json")) {
+        const errorText = await response.text(); // Get the HTML or text error response
+        console.error("Server returned an HTML error response:", errorText);
+        throw new Error("Unexpected server response. Please try again.");
+      }
+  
+      // Handle response based on status
       if (response.status === 202) {
         alert("Upload accepted, processing will complete soon.");
         const responseData = await response.json();
         const taskID = responseData.taskID;
-        // const pdfID = responseData.pdf_id;
+  
         // Start polling to check for completion
         await handleBrowseSubmit();
         pollStatus(taskID);
+  
       } else if (response.status === 200) {
         alert("Upload accepted, processing will complete soon.");
         const responseData = await response.json();
@@ -2119,8 +2148,10 @@ const ChatUI = () => {
         alert(
           `Document ${title} already exists in the database. Switch to prompt window to see the results.`
         );
+  
       } else if (response.status === 403) {
         toast.error("You don’t have access to this regulator.");
+  
       } else {
         const responseData = await response.json();
         const content_type = responseData["content_type"];
@@ -2129,18 +2160,75 @@ const ChatUI = () => {
         alert("Error processing data");
         await handleBrowseSubmit();
       }
+  
     } catch (error) {
-      console.error("Error:", error);
-      alert("Error submitting data");
+      // Log the full error for debugging purposes
+      console.error("Error in submission:", error);
+  
+      // User-friendly alert for unexpected server responses or network issues
+      if (error instanceof TypeError) {
+        alert("Network error. Please check your internet connection.");
+      } else {
+        alert(`Error submitting data: ${error.message}`);
+      }
+  
     } finally {
       setLoading(false);
       setBrowseLoading(false);
     }
   };
+  
+  
+  // const handleFormSubmit = async (formData) => {
+  //   setLoading(true);
+  //   setBrowseLoading(true);
+  //   try {
+  //     const response = await fetch("/upload_doc", {
+  //       method: "POST",
+  //       body: formData,
+  //     });
+
+  //     if (response.status === 202) {
+  //       alert("Upload accepted, processing will complete soon.");
+  //       const responseData = await response.json();
+  //       const taskID = responseData.taskID;
+  //       // const pdfID = responseData.pdf_id;
+  //       // Start polling to check for completion
+  //       await handleBrowseSubmit();
+  //       pollStatus(taskID);
+  //     } else if (response.status === 200) {
+  //       alert("Upload accepted, processing will complete soon.");
+  //       const responseData = await response.json();
+  //       const content_type = responseData["content_type"];
+  //       const content = responseData["content"];
+  //       const title = content["title"];
+  //       const dzAuditorComponent = UIComponentFactory(content_type);
+  //       dzAuditorComponent.transform(responseData);
+  //       alert(
+  //         `Document ${title} already exists in the database. Switch to prompt window to see the results.`
+  //       );
+  //     } else if (response.status === 403) {
+  //       toast.error("You don’t have access to this regulator.");
+  //     } else {
+  //       const responseData = await response.json();
+  //       const content_type = responseData["content_type"];
+  //       const dzAuditorComponent = UIComponentFactory(content_type);
+  //       dzAuditorComponent.transform(responseData);
+  //       alert("Error processing data");
+  //       await handleBrowseSubmit();
+  //     }
+  //   } catch (error) {
+  //     console.log(formData)
+  //     console.error("Error:", error);
+  //     alert("Error submitting data");
+  //   } finally {
+  //     setLoading(false);
+  //     setBrowseLoading(false);
+  //   }
+  // };
   const handleFileChange = async (e) => {
     const files = e.target.files;
     setSelectedFiles([...files]);
-    // console.log(files);
     const formData = new FormData();
     for (let i = 0; i < files.length; i++) {
       formData.append("files", files[i]);
@@ -2157,7 +2245,6 @@ const ChatUI = () => {
       }
 
       const result = await response.json();
-      // console.log('File upload successful:', result);
     } catch (error) {
       console.error("Error uploading files:", error);
     }
@@ -3282,6 +3369,20 @@ const ChatUI = () => {
     setEndDate(date);
   };
 
+  const [userDetails, setUserDetails] = useState(null);
+  useEffect(() => {
+    const fetchUserDetails = async () => {
+      try {
+        const response = await axios.get('/get_username');
+        const data = response.data;
+        setUserDetails(data);
+      } catch (error) {
+        console.error('Error fetching user details:', error);
+      }
+    };
+    fetchUserDetails();
+  }, []);
+
   const handleInputClick = () => {
     setSuggestionsVisible(true);
   };
@@ -3351,11 +3452,22 @@ const ChatUI = () => {
   };
 
   const formatDate = (dateString) => {
+    if (!dateString) {
+      return "N/A"; 
+    }
+    
     const [day, month, year] = dateString.split("-");
+    
+    if (!day || !month || !year) {
+      return "N/A"; 
+    }
+    
     const formattedDate = new Date(`${year}-${month}-${day}`);
     const options = { day: "numeric", month: "long", year: "numeric" };
-    return formattedDate.toLocaleDateString("en-GB", options);
+    
+    return isNaN(formattedDate) ? "N/A" : formattedDate.toLocaleDateString("en-GB", options);
   };
+  
 
   const renderMetadataRows = (contextLengthLimit = 70) => {
     const rows = [];
@@ -3407,7 +3519,7 @@ const ChatUI = () => {
                 <div className="metadata-pair-count">
                   <span className="key">Master Directions:</span>
                   <span className="value">
-                    {renderCountValue("Master_Circulars")}
+                    {renderCountValue("Master_Directions")}
                   </span>
                 </div>
               </div>
@@ -3617,7 +3729,7 @@ const ChatUI = () => {
                       >
                         <CloseIcon />
                       </IconButton>
-                      <div className="form-group">
+                      <div className="regulator-form">
                         <FormControl
                           variant="outlined"
                           size="small"
@@ -3670,7 +3782,8 @@ const ChatUI = () => {
                               </MenuItem>
                             ))}
                           </Select>
-                        </FormControl>
+                        </FormControl> 
+                        
                       </div>
                       <button
                         className="regulator-submit-button"
@@ -3688,6 +3801,11 @@ const ChatUI = () => {
                     </div>
                   )}
                   <div className="user-profile-container">
+                  {/* {userDetails && (
+                    <span className="user-name">
+                    {userDetails.firstname}{" "}{userDetails.lastname}
+                    </span>
+                  )} */}
                     <button
                       id="profile-btn"
                       className="user-profile-button"
@@ -3862,8 +3980,8 @@ const ChatUI = () => {
                     </div>
                   )}
                   <div className="input-box-container">
-                    <div className='input-content'>   
-                    {!(regulator.includes("RBI") || regulator.includes("SEBI")) && (
+                    <div className="input-content">
+                      {hasRegulatorInList && (
                         <>
                           <input
                             type="file"
@@ -4036,6 +4154,11 @@ const ChatUI = () => {
                     </div>
                   )}
                   <div className="user-profile-container">
+                  {userDetails && (
+                    <span className="user-name">
+                    {userDetails.firstname}{" "}{userDetails.lastname}
+                    </span>
+                  )}
                     <button
                       id="profile-btn"
                       className="user-profile-button"
@@ -4153,9 +4276,11 @@ const ChatUI = () => {
                       >
                         Clear Search
                       </button>
-                      {!(regulator.includes("RBI") || regulator.includes("SEBI")) && (
-                              <button onClick={handleIconClick} 
-                              className="upload-button">
+                      {hasRegulatorInList && (
+                        <button
+                          onClick={handleIconClick}
+                          className="upload-button"
+                        >
                           Upload
                         </button>
                       )}
@@ -4330,3 +4455,9 @@ const ChatUI = () => {
   );
 };
 export default ChatUI;
+{/* <MultiSelectDropdown
+optionsList={regulators} 
+onSelectionChange={handleRegulatorChange} 
+placeholder="Select regulator..." 
+selectedOptions={selectedRegulator} 
+/> */}

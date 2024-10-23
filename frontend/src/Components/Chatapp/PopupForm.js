@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect,useRef} from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTimes, faInfoCircle } from '@fortawesome/free-solid-svg-icons'; 
 import DatePicker from 'react-datepicker';
@@ -8,10 +8,11 @@ import axios from 'axios';
 
 const PopupForm = ({ isOpen, onClose, onSubmit }) => {
   const [subject, setSubject] = useState('');
-  const [date, setDate] = useState('');
+  const [date, setDate] = useState(null); 
   const [file, setFile] = useState(null);
   const [tooltipVisible, setTooltipVisible] = useState(false);
   const [errors, setErrors] = useState({ subject: false, file: false });
+  const [fileSizeError, setFileSizeError] = useState(false); 
   const [tooltipDateVisible, setTooltipDateVisible] = useState(false); 
   const [tooltipFileVisible, setTooltipFileVisible] = useState(false);
   const [tooltipRegulatorVisible, setTooltipRegulatorVisible] = useState(false);
@@ -30,17 +31,24 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
     
     fetchRegulators();
   }, []);
-  
+  const fileInputRef = useRef(null);
   const handleFileChange = (e) => {
     const selectedFile = e.target.files[0];
     setErrors({ ...errors, file: false, fileType: false });
+    setFileSizeError(false); 
 
     if (selectedFile) {
       const fileType = selectedFile.type;
+      const fileSizeInMB = selectedFile.size / (1024 * 1024); 
       if (fileType !== 'application/pdf') {
         setFile(null); 
         setErrors({ ...errors, fileType: true }); 
-      } else {
+      } 
+      // else if (fileSizeInMB > 5) { 
+      //   setFile(null); 
+      //   setFileSizeError(true); 
+      // } 
+      else {
         setFile(selectedFile); 
       }
     } else {
@@ -52,6 +60,14 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
     setDate(selectedDate);
   };
 
+  const handleClose = () => {
+    fileInputRef.current.value = '';
+    setFile(null);
+    setSubject('');
+    setDate(null);
+    setSelectedRegulator('');
+    onClose();
+  };
   const handleSubmit = (event) => {
     event.preventDefault();
   
@@ -62,27 +78,25 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
     };
   
     setErrors(newErrors);
-    if (newErrors.subject || newErrors.file || newErrors.regulator) {
+    if (newErrors.subject || newErrors.file || newErrors.regulator || fileSizeError) {
       return;
     }
-  
-    // Manually format the date in dd-mm-yyyy format
+
     const formattedDate = date
       ? `${String(date.getDate()).padStart(2, '0')}-${String(date.getMonth() + 1).padStart(2, '0')}-${date.getFullYear()}`
       : '';
   
     const formData = new FormData();
     formData.append('subject', subject);
-    formData.append('date', formattedDate);  // Updated date format
+    formData.append('date', formattedDate);  
     formData.append('regulator', selectedRegulator);
     formData.append('files', file);
     
     console.log(formData);
     onSubmit(formData);
   
-    // Reset the form fields
     setSubject('');
-    setDate('');
+    setDate(null);
     setFile(null);
     setSelectedRegulator('');
     onClose();
@@ -148,7 +162,6 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
             {errors.regulator && <span className="error-text">Regulator is required.</span>}
           </div>
 
-          {/* Date Picker Field */}
           <div className="form-group">
             <label className="date-label">
               Date of Circular
@@ -168,10 +181,11 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
               dateFormat="dd-MM-yyyy"
               placeholderText="dd-mm-yyyy"
               className={`input-field`}
+              filterDate={(date) => date <= new Date()} 
             />
+            {date && date > new Date() && <span className="error-text">Future dates are not allowed.</span>} 
           </div>
 
-          {/* File Upload Field */}
           <div className="form-group">
             <label className="upload-file-label">
               Select Document <span className="required-asterisk">*</span>
@@ -185,17 +199,25 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
                 <div className="file-tooltip">Select the document file you wish to upload</div>
               )}
             </label>
+            <div className='selected-files'>
             <input
+            ref={fileInputRef}
               type="file"
               accept=".pdf" 
               onChange={handleFileChange}
               required
               className={`input-field ${errors.file ? 'input-error' : ''}`}
             />
-            {file && <span className="selected-file-text">Selected File: {file.name}</span>}
+          {file && (
+              <div className="selected-file-text" title={file.name}>Selected file:
+                {file.name.length > 40 ? `${file.name.slice(0, 40)}...` : file.name}
+                <div className="tooltip-file">{file.name}</div>
+              </div>
+            )}
             {errors.file && <span className="error-text">File is required.</span>}
             {errors.fileType && <span className="error-text">Only PDF files are allowed.</span>}
-
+            {fileSizeError && <span className="error-text">File size exceeds 5MB.</span>} 
+            </div>
           </div>
 
           <button type="submit" className="popup-submit-button">
@@ -205,7 +227,7 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
         <FontAwesomeIcon
           icon={faTimes}
           className="close-icon"
-          onClick={onClose}
+          onClick={handleClose}
         />
       </div>
     </div>
@@ -213,3 +235,6 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
 };
 
 export default PopupForm;
+
+
+
