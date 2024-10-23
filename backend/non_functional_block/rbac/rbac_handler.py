@@ -94,7 +94,7 @@ audit_query = """
 get_user_firstname_query ="""SELECT firstname, lastname FROM cfg_users WHERE
                     user_name = '{user_name}'"""
  
-check_duplicate_role_query = """ SELECT COUNT(*)
+check_duplicate_role_query = """ SELECT role_id
             FROM user_roles
             WHERE LOWER(role) = LOWER('{role}');"""       
 
@@ -256,12 +256,6 @@ class RBACManager:
         roles = [row._asdict() if hasattr(row, '_asdict') else dict(row) for row in result]
         return roles
 
-    def check_duplicate_role(self, role: str) -> bool:
-        """Check if a role with the same title already exists, ignoring case."""
-        query = check_duplicate_role_query.format(role=role)
-        count = self.db_manager.execute_query(query)
-        return count[0][0] > 0
-
     def add_role(self:"RBACManager", role: str, operation: str | list[str], description: str) -> dict:
         """Add a new role.
 
@@ -273,7 +267,9 @@ class RBACManager:
         Returns:
             dict: The result of the database operation.
         """
-        if self.check_duplicate_role(role):
+        query = check_duplicate_role_query.format(role=role)
+        role_exist = self.db_manager.execute_query(query)
+        if role_exist:
             return {"error": "Duplicate role entry. Role must be unique."}
         operation = operation.split(",") if isinstance(operation, str) else operation
         if 'upload_doc' in operation:
