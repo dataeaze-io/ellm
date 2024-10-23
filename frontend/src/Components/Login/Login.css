@@ -61,7 +61,7 @@
     color: #4fc2c9;
    font-size: 50px;
    font-weight: 400;
-   font-family: 'Red Hat Display', sans-serif;;
+   font-family: 'Manrope', sans-serif;
     height: 27px;
     padding: 20px 24px 26px 0px;
     z-index: 2;
@@ -76,7 +76,7 @@ color: #0C111B;
 opacity: 1;
 margin-bottom: 10px;
 margin-top: 10px;
-font-family: 'Red Hat Display', sans-serif;
+font-family: 'Manrope', sans-serif;
 }
 
 .email-input,
@@ -95,7 +95,7 @@ opacity: 1;
   text-align: left;
   letter-spacing: 0px;
   margin-bottom: 15px;
-  font-family: 'Red Hat Display', sans-serif;
+  font-family: 'Manrope', sans-serif;
   
 }
 .email-input,
@@ -161,7 +161,7 @@ opacity: 1;
     text-align: left;
     font-size: 30px;
     font-weight: 400;
-    font-family: 'Red Hat Display', sans-serif;
+    font-family: 'Manrope', sans-serif;
     letter-spacing: 0px;
     opacity: 1;
     /* margin-left: 70px; */
@@ -305,7 +305,7 @@ text-decoration: none;
   align-items: center;
   justify-content: center;
   padding: 15px 15px;
-  font-family: 'Red Hat Display', sans-serif;
+  font-family: 'Manrope', sans-serif;
 }
 
 .footer-link {
