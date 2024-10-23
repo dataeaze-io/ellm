@@ -10,7 +10,18 @@ import traceback
 get_acl_rule_query = """SELECT * FROM acl_rule;"""
 add_acl_rule_query = """INSERT INTO acl_rule (username, role, regulator)
                         VALUES ('{username}', '{role_str}', '{regulator_str}');"""
+update_acl_rule_query = """UPDATE acl_rule
+                            SET regulator = (
+                                SELECT ARRAY(
+                                    SELECT DISTINCT unnest(regulator || '{regulator_str}'::text[])
+                                )
+                            )
+                            WHERE username = '{username}' AND role='{role_str}';
+                            """
 delete_acl_rule_query = """DELETE FROM acl_rule WHERE acl_id = '{acl_id}';"""
+delete_acl_rule_by_username_query = """
+DELETE FROM acl_rule WHERE username = '{username}';
+"""
 edit_acl_rule_query = """UPDATE acl_rule 
                         SET role = '{role_str}', regulator = '{regulator_str}',username = '{username}'
                         WHERE acl_id = '{acl_id}';"""
@@ -24,7 +35,7 @@ edit_role_query = """ UPDATE user_roles
             SET permission = '{permission_str}', operations = '{operation_str}',role = '{role}',description='{description}'
             WHERE role_id = '{role_id}';"""
 
-
+check_add_acl = """SELECT username, role FROM  acl_rule WHERE username='{username}' AND role='{role_str}';"""
 
 get_regulators_query = "SELECT * FROM regulators;"
 add_regulator_query = """
@@ -32,6 +43,12 @@ add_regulator_query = """
             VALUES ('{regulator}', '{description}', '{LOB}');
         """
 delete_regulator_query = "DELETE FROM regulators WHERE regulator_id = {regulator_id};"
+get_regulator_name_query = "SELECT regulator FROM regulators WHERE regulator_id = {regulator_id};"
+update_acl_rule_query_in_regulator= """
+    UPDATE acl_rule
+    SET regulator = array_remove(regulator, '{regulator_name}')
+    WHERE '{regulator_name}' = ANY (regulator);
+"""
 edit_regulator_query = """
             UPDATE regulators
             SET regulator = '{regulator}', description = '{description}', LOB = '{LOB}'
@@ -48,10 +65,10 @@ get_super_admins_query = """
 super_admin_check_query = """
                 SELECT COUNT(*)
                 FROM acl_rule
-                WHERE username = '{username}'
+                WHERE LOWER(username) = LOWER('{username}')
                 AND 'Super Admin' = ANY(role);
             """
-
+            
 access_command_query= """SELECT EXISTS (
                 SELECT 1 
                 FROM acl_rule ar
@@ -74,7 +91,17 @@ audit_query = """
                 INSERT INTO user_audit (username, regulator, command, timestamp)
                 VALUES ('{username}', '{regulator}', '{command}', NOW())
             """
-            
+get_user_firstname_query ="""SELECT firstname, lastname FROM cfg_users WHERE
+                    user_name = '{user_name}'"""
+ 
+check_duplicate_role_query = """ SELECT role_id
+            FROM user_roles
+            WHERE LOWER(role) = LOWER('{role}');"""       
+
+check_duplicate_regulator_query = """
+    SELECT COUNT(*) AS count FROM regulators 
+WHERE LOWER(regulator) = LOWER('{regulator}');
+"""                            
 class RBACManager:
     def __init__(self:"RBACManager", session: dict, cfg: Dynaconf):
         self.session = session
@@ -93,6 +120,28 @@ class RBACManager:
         # Initialize the database manager
         self.db_manager = DZStateDBManager(self.RDBMS_USER_MANAGEMENT_URL,
                                            self.RDBMS_USER_MANAGEMENT_DB)
+    
+    def get_user_firstname(self:"RBACManager"):
+        """
+        Retrieves the first and last name of a user based on their email address stored in the session.
+
+        This method constructs a query using the user's email, executes it against the database, 
+        and returns a dictionary containing the user's first and last names.
+
+        Returns:
+            dict: A dictionary containing the 'firstname' and 'lastname' of the user, or None if no result is found.
+        """
+        user_name = self.session.get("email", " ")
+        query = get_user_firstname_query.format(user_name=user_name)
+        result = self.db_manager.execute_query(query)
+        if result:
+            firstname,lastname = result[0]
+            # Convert the Row object to a dictionary or extract the required fields
+            return {
+                "firstname": firstname[0].upper() + firstname[1:],
+                "lastname": lastname[0].upper() + lastname[1:]
+            }
+        return None
     
     def add_acl_rule(self: "RBACManager", username: str, role: str | list[str], regulator: str | list[str]) -> dict:
         """Add a new ACL rule.
@@ -118,12 +167,14 @@ class RBACManager:
         # Convert role and regulator to the correct SQL array format
         role_str = json.dumps(role).replace('[', '{').replace(']', '}')
         regulator_str = json.dumps(regulator).replace('[', '{').replace(']', '}')
-
-        # Prepare the query using the formatted strings
-        query = add_acl_rule_query.format(username=username, role_str=role_str, regulator_str=regulator_str)
-        
-        # Execute the query to insert the ACL rule
-        result = self.db_manager.execute_query(query)
+        check_user_query = check_add_acl.format(username=username, role_str=role_str)
+        result = self.db_manager.execute_query(check_user_query)
+        if len(result)>0:
+            query = update_acl_rule_query.format(username=username, role_str=role_str, regulator_str=regulator_str)
+            result = self.db_manager.execute_query(query)
+        else:
+            query = add_acl_rule_query.format(username=username, role_str=role_str, regulator_str=regulator_str)
+            result = self.db_manager.execute_query(query)
         
         return result
 
@@ -147,6 +198,19 @@ class RBACManager:
             dict: The result of the database operation.
         """
         query = delete_acl_rule_query.format(acl_id=acl_id)
+        result = self.db_manager.execute_query(query)
+        return result
+    
+    def delete_acl_rule_by_username(self: "RBACManager", username: str) -> dict:
+        """Delete an ACL rule by the associated username (email).
+
+        Args:
+            username (str): The username (email) associated with the ACL rule.
+
+        Returns:
+            dict: The result of the database operation.
+        """
+        query = delete_acl_rule_by_username_query.format(username=username)
         result = self.db_manager.execute_query(query)
         return result
 
@@ -203,6 +267,10 @@ class RBACManager:
         Returns:
             dict: The result of the database operation.
         """
+        query = check_duplicate_role_query.format(role=role)
+        role_exist = self.db_manager.execute_query(query)
+        if role_exist:
+            return {"error": "Duplicate role entry. Role must be unique."}
         operation = operation.split(",") if isinstance(operation, str) else operation
         if 'upload_doc' in operation:
             permission = ['read', 'write']
@@ -294,6 +362,10 @@ class RBACManager:
             dict: The result of the database operation.
         """
         try:
+            check_query = check_duplicate_regulator_query.format(regulator=regulator)
+            duplicate_check = self.db_manager.execute_query(check_query)
+            if duplicate_check and duplicate_check[0][0] > 0:
+                return {"error": "A regulator with the same Title and LOB already exists"}
             formatted_description = description.replace("'", "''")
             query = add_regulator_query.format(regulator=regulator, description=formatted_description, LOB=LOB)
             result = self.db_manager.execute_query(query)
@@ -302,7 +374,7 @@ class RBACManager:
             else:
                 return {"error": "Failed to add regulator"}
         except Exception:
-            return {"error": "Failed to add regulator"}
+            return {"error": "Exception occurred while adding regulator"}
     
     def edit_regulator(self:"RBACManager", regulator_id: str, regulator: str, description: str, LOB: str) -> dict:
         """Edit an existing regulator.
@@ -333,8 +405,16 @@ class RBACManager:
             dict: The result of the database operation.
         """
         try:
-            query = delete_regulator_query.format(regulator_id=regulator_id)
-            result = self.db_manager.execute_query(query)
+            get_name_query = get_regulator_name_query.format(regulator_id=regulator_id)
+            regulator_name_result = self.db_manager.execute_query(get_name_query)
+            if regulator_name_result and isinstance(regulator_name_result, list) and len(regulator_name_result) > 0:
+                regulator_name = regulator_name_result[0][0]  # Extract the first value (regulator_name)
+            else:
+                return {"error": "Regulator not found"}
+            delete_query = delete_regulator_query.format(regulator_id=regulator_id)
+            result = self.db_manager.execute_query(delete_query)
+            update_query = update_acl_rule_query_in_regulator.format(regulator_name=regulator_name)
+            self.db_manager.execute_query(update_query)
             return result
         except Exception:
             return {"error": "Failed to delete regulator"}

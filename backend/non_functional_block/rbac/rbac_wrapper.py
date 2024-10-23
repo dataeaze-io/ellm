@@ -58,6 +58,23 @@ class RbacManagerWrapper:
         self.app.route("/rbac/get_public_regulator", methods=['GET'])(self.get_public_regulators)
         self.app.route("/rbac/permitted_regulators",methods=['GET'])(self.permitted_regulators)
         self.app.route("/rbac/select_regulator_access",methods=['GET'])(self.select_regulator_access)
+        self.app.route("/get_username",methods=['GET'])(self.get_user_firstname)
+    
+    def get_user_firstname(self:"RbacManagerWrapper"):
+        """
+        API endpoint handler that retrieves the user's first and last name.
+
+        This method calls the `get_user_firstname` method from the RBAC manager.
+        If the user is found, it returns a JSON response containing the user's names.
+        If the user is not found, it returns a 404 error with a message.
+
+        Returns:
+            Response: A Flask JSON response containing user names or an error message.
+        """
+        result = self.rbac_handler.get_user_firstname()
+        if result is not None:
+            return jsonify(result)
+        return jsonify({"error": "User name not found"}), 404
         
     def get_public_regulators(self:"RbacManagerWrapper"):
         """
@@ -226,10 +243,10 @@ class RbacManagerWrapper:
 
         try:
             result = self.rbac_handler.add_role(role, operation,description)
+            if "error" in result and "Duplicate" in result["error"]:
+                return jsonify({"error": result["error"]}), 409 
             if result:
                 return jsonify({"message": "Role added successfully"}), 201
-            else:
-                return jsonify({"error": "Failed to add role"}), 500
         except Exception:
             return jsonify({"error": "Failed to add role"}), 500
 
@@ -311,11 +328,10 @@ class RbacManagerWrapper:
         try:
             result = self.rbac_handler.add_regulator(regulator, description, LOB)
             if "error" in result:
-                return jsonify(result), 500  # Return the error if insertion failed
-            else:
-                return jsonify(result), 201  # Return success message if added
-        except Exception as e:
-            return jsonify({"error": str(e)}), 500
+                return jsonify({"error": result["error"]}), 409   # Return the error if insertion failed
+            return jsonify(result), 201  # Return success message if added
+        except Exception:
+            return jsonify({"error": "Failed to add regulator"}), 500
         
     def edit_regulator(self:"RbacManagerWrapper") -> tuple[dict, int]:
         """
@@ -341,8 +357,8 @@ class RbacManagerWrapper:
                 return jsonify({"message": "Role updated successfully"}), 201
             else:
                 return jsonify({"error": "Failed to updtae role"}), 500
-        except Exception as e:
-            return jsonify({"error": str(e)}), 500
+        except Exception:
+            return jsonify({"error": "Failed to update role"}), 500
             
     
     def delete_regulator(self:"RbacManagerWrapper") -> tuple[dict, int]:
@@ -363,8 +379,8 @@ class RbacManagerWrapper:
                 return jsonify({"message": "Regulator deleted successfully"}), 200
             else:
                 return jsonify({"error": "Failed to delete regulator"}), 500
-        except Exception as e:
-            return jsonify({"error": str(e)}), 500
+        except Exception:
+            return jsonify({"error": "Failed to delete regulator"}), 500
     
     def is_super_admin(self:"RbacManagerWrapper"):
         """
