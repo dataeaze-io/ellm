@@ -674,8 +674,8 @@ const handleAddOrEditRegulator = async () => {
       fetchData(); 
       toast.success(isEditMode ? 'Regulator edited successfully!' : 'Regulator added successfully!');
     } else {
-      if (responseData.error === "A regulator with the same Title and LOB already exists") {
-        toast.error("A regulator with the same Title and LOB already exists");
+      if (responseData.error === "A regulator with the same Title already exists") {
+        toast.error("A regulator with the same Title already exists");
       } else {
         toast.error(isEditMode ? 'Regulator not edited. Please try again.' : 'Regulator not added. Please try again.');
       }
