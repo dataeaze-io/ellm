@@ -99,7 +99,7 @@ check_duplicate_role_query = """ SELECT role_id
             WHERE LOWER(role) = LOWER('{role}');"""       
 
 check_duplicate_regulator_query = """
-    SELECT COUNT(*) AS count FROM regulators 
+    SELECT regulator_id FROM regulators 
 WHERE LOWER(regulator) = LOWER('{regulator}');
 """                            
 class RBACManager:
@@ -364,8 +364,8 @@ class RBACManager:
         try:
             check_query = check_duplicate_regulator_query.format(regulator=regulator)
             duplicate_check = self.db_manager.execute_query(check_query)
-            if duplicate_check and duplicate_check[0][0] > 0:
-                return {"error": "A regulator with the same Title and LOB already exists"}
+            if duplicate_check:
+                return {"error": "A regulator with the same Title already exists"}
             formatted_description = description.replace("'", "''")
             query = add_regulator_query.format(regulator=regulator, description=formatted_description, LOB=LOB)
             result = self.db_manager.execute_query(query)
