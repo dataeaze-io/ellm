@@ -44,7 +44,7 @@ class RegulatorDataLoader(DocumentDataLoader):
                                     elif str(metadata["regulator_document_type"]) in ["master_directions",  "master_circulars","upload_doc"] and prompt_name in ["create_checklist_prompt", "circular_number", "summary_prompt"]:
                                         meta = self.prompt_processor.process_text_prompt(file_path=file, metadata=metadata, prompt_name=prompt_name)
                                         if meta is not None:
-                                            if bool(self.data_ingestion_config["CUSTOM_REGULATOR"]) and custom_regulator_name is not None:
+                                            if eval(self.data_ingestion_config["CUSTOM_REGULATOR"]) and custom_regulator_name is not None:
                                                 for entry in meta:
                                                     self.statedb_manager.update_docmeta(doc_id=str(metadata["id"]), meta=entry, regulator=custom_regulator_name)
                                             else:
