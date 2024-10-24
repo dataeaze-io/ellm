@@ -36,7 +36,7 @@ class DocumentDataLoader(DzDataLoader):
                     desc="Ingesting Data in textDB and embedding",
                 ):
             if os.path.splitext(os.path.basename(file))[0] == metadata["id"]:
-                if bool(self.data_ingestion_config["CUSTOM_REGULATOR"]):
+                if eval(self.data_ingestion_config["CUSTOM_REGULATOR"]):
                     self.__update_textdb(file ,metadata, custom_regulator_name)
                     self.__update_vectordb(doc_id = metadata["id"], regulator=custom_regulator_name)
                 else:
