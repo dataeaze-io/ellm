@@ -322,7 +322,17 @@ const ChatUI = () => {
                   resolved along with appropriate references
                 </li>
                 <li>
-                  <strong>Syntax:</strong> /question &lt;user_query&gt;
+                  {/* <strong>Syntax:</strong> /question &lt;user_query&gt; */}
+                  <strong>Syntax:</strong>{" "}
+                  <span
+                    className="clickable-link"
+                    onClick={() => setInputText("/question")}
+                    style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                  >
+                    /question
+                  </span>
+                  &nbsp;
+                  <span style={{ color: "inherit" }}>&lt;user_query&gt;</span>
                 </li>
                 <li>
                   <strong>Example:</strong>{" "}
@@ -359,8 +369,17 @@ const ChatUI = () => {
                   the references made by a particular circular
                 </li>
                 <li>
-                  <strong>Syntax:</strong> /references &lt;circular_number&gt;
-                </li>
+                  {/* <strong>Syntax:</strong> /references &lt;circular_number&gt; */}
+                  <strong>Syntax:</strong>{" "}
+                  <span
+                    className="clickable-link"
+                    onClick={() => setInputText("/references")}
+                    style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                  >
+                    /references
+                  </span>
+                  <span style={{ marginLeft: "3px", color: "inherit" }}>&lt;user_query&gt;</span>
+                  </li>
                 <li>
                   <strong>Example:</strong>
                   <span
@@ -393,7 +412,17 @@ const ChatUI = () => {
                   the changes made by a particular circular
                 </li>
                 <li>
-                  <strong>Syntax:</strong> /changes &lt;circular_number&gt;
+                  {/* <strong>Syntax:</strong> /changes &lt;circular_number&gt; */}
+                  <strong>Syntax:</strong>{" "}
+                  <span
+                    className="clickable-link"
+                    onClick={() => setInputText("/changes")}
+                    style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                  >
+                    /changes
+                  </span>
+                  &nbsp;
+                  <span style={{ color: "inherit" }}>&lt;circular_number&gt;</span>
                 </li>
                 <li>
                   <strong>Example:</strong>
@@ -426,7 +455,17 @@ const ChatUI = () => {
                   items present in particular circular
                 </li>
                 <li>
-                  <strong>Syntax:</strong> /checklist &lt;circular_number&gt;
+                  {/* <strong>Syntax:</strong> /checklist &lt;circular_number&gt; */}
+                  <strong>Syntax:</strong>{" "}
+                  <span
+                    className="clickable-link"
+                    onClick={() => setInputText("/checklist")}
+                    style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                  >
+                    /checklist
+                  </span>
+                  &nbsp;
+                  <span style={{ color: "inherit" }}>&lt;circular_number&gt;</span>
                 </li>
                 <li>
                   <strong>Example:</strong>
@@ -500,7 +539,17 @@ const ChatUI = () => {
                   to that circular.
                 </li>
                 <li>
-                  <strong>Syntax:</strong> /circular &lt;circular_number&gt;
+                  {/* <strong>Syntax:</strong> /circular &lt;circular_number&gt; */}
+                  <strong>Syntax:</strong>{" "}
+                  <span
+                    className="clickable-link"
+                    onClick={() => setInputText("/circular")}
+                    style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                  >
+                    /circular
+                  </span>
+                  &nbsp;
+                  <span style={{ color: "inherit" }}>&lt;circular_number&gt;</span>
                 </li>
                 <li>
                   <strong>Example:</strong>
