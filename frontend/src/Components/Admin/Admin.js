@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import './Admin.css';
+import axios from "axios";
 import { FaEdit, FaTrash } from 'react-icons/fa';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -704,18 +705,30 @@ const handleAddOrEditRegulator = async () => {
         setSelectedLOBs(newSelections);
         break;
       case 'regulators':
-        if (currentView === 'User Management') {
-          if (!newSelections.includes('RBI')) {
-            newSelections = [...newSelections, 'RBI'];
-          }
-        }
+        // if (currentView === 'User Management') {
+        //   if (!newSelections.includes('RBI')) {
+        //     newSelections = [...newSelections, 'RBI'];
+        //   }
+        // }
         setSelectedRegulators(newSelections);
         break;
       default:
         break;
     }
   };
-  
+  const [userDetails, setUserDetails] = useState(null);
+  useEffect(() => {
+    const fetchUserDetails = async () => {
+      try {
+        const response = await axios.get('/get_username');
+        const data = response.data;
+        setUserDetails(data);
+      } catch (error) {
+        console.error('Error fetching user details:', error);
+      }
+    };
+    fetchUserDetails();
+  }, []);
   const handleAddOrEditACL = async () => {
     if (!username || !role || selectedRegulators.length === 0) {
       toast.error("Please fill all fields.");
@@ -1206,7 +1219,7 @@ const renderTableContent = () => {
           </a>
           <h2 className="titlee">Regulatory compliance assistant</h2>
         </div>
-        <div className="user-profile-container">
+        {/* <div className="user-profile-container">
                     <button id="profile-btn" className="user-profile-button" type="button" onClick={toggleUserProfileDropdown}>
                       <div className="user-profile-image">
                         <img src={process.env.PUBLIC_URL + '/account_circle.png'} alt="User Profile" />
@@ -1218,7 +1231,50 @@ const renderTableContent = () => {
                         <div onClick={() => handleUserOptionClick('Prompt')}>Prompt</div>
                       </div>
                     )}
+                  </div> */}
+                  <div className="user-profile-container">
+                {userDetails ? (
+                  <>
+                    {/* <span className="user-name">
+                      {userDetails.firstname}{" "}{userDetails.lastname}
+                    </span> */}
+                    <button
+                      id="profile-btn"
+                      className="user-profile-button"
+                      type="button"
+                      onClick={toggleUserProfileDropdown}
+                    >
+                      <div className="user-profile-initials">
+                        {userDetails.firstname[0].toUpperCase()}
+                        {userDetails.lastname[0].toUpperCase()}
+                      </div>
+                      <div className="user-tooltip">
+                              {userDetails.firstname} {userDetails.lastname}
+                            </div>
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    id="profile-btn"
+                    className="user-profile-button"
+                    type="button"
+                    onClick={toggleUserProfileDropdown}
+                  >
+                    <div className="user-profile-initials">--</div>
+                  </button>
+                )}
+                
+                {isUserProfileDropdownOpen && (
+                  <div className="user-profile-dropdown">
+                    <div onClick={() => handleUserOptionClick("Logout")}>
+                      Logout
+                    </div>
+                      <div onClick={() => handleUserOptionClick("Prompt")}>
+                        Prompt
+                      </div>
                   </div>
+                )}
+              </div>
       </div>
 
       <div className="admin-body-container">
