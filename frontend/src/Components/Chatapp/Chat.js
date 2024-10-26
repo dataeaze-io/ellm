@@ -3468,27 +3468,25 @@ const ChatUI = () => {
     return isNaN(formattedDate) ? "N/A" : formattedDate.toLocaleDateString("en-GB", options);
   };
   
-
   const renderMetadataRows = (contextLengthLimit = 70) => {
     const rows = [];
-    const displayRegulator =
-      regulator === "CUSTOM" ? "INTERNAL GUIDELINES" : regulator;
+    const displayRegulator = regulator === "CUSTOM" ? "INTERNAL GUIDELINES" : regulator;
     const qaContextValueTruncated =
       qaContextValue.length > contextLengthLimit
         ? `${qaContextValue.slice(0, contextLengthLimit)}...`
         : qaContextValue;
-
+  
     const firstRow = (
       <div key="top-row" className="metadata-pair">
         <span className="key1">Browse Context: </span>
-        <span className="value">{regulator}</span>
+        <span className="value">{displayRegulator}</span>
         <span className="key1">QA Context: </span>
         <span className="value" title={qaContextValue}>
           {qaContextValueTruncated}
         </span>
       </div>
     );
-
+  
     rows.push(
       <div key="first-row" className="row">
         {firstRow}
@@ -3497,50 +3495,62 @@ const ChatUI = () => {
         </button>
       </div>
     );
-
+  
     if (showMore) {
       rows.push(
         <div key="summary-section" className="row-summary">
           <h3>Summary of Documents</h3>
           <div className="summary-section">
+  
+            {/* Conditionally render "Count of Documents" section */}
             <div className="section">
               <h4>Count of Documents</h4>
-              <div className="table-row1">
+              {regulatorArray.some((reg) => publicregulatorList.includes(reg)) ? (
+                <>
+                  <div className="table-row1">
+                    <div className="metadata-pair-count">
+                      <span className="key">Circulars:</span>
+                      <span className="value">{renderCountValue("Circulars")}</span>
+                    </div>
+                    <div className="metadata-pair-count">
+                      <span className="key">Master Circulars:</span>
+                      <span className="value">
+                        {renderCountValue("Master_Circulars")}
+                      </span>
+                    </div>
+                    <div className="metadata-pair-count">
+                      <span className="key">Master Directions:</span>
+                      <span className="value">
+                        {renderCountValue("Master_Directions")}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="table-row2">
+                    <div className="metadata-pair-count">
+                      <span className="key">Acts:</span>
+                      <span className="value">{renderCountValue("Acts")}</span>
+                    </div>
+                    <div className="metadata-pair-count">
+                      <span className="key">Regulations:</span>
+                      <span className="value">
+                        {renderCountValue("Regulations")}
+                      </span>
+                    </div>
+                    <div className="metadata-pair-count">
+                      <span className="key">Rules:</span>
+                      <span className="value">{renderCountValue("Rules")}</span>
+                    </div>
+                  </div>
+                </>
+              ) : (
                 <div className="metadata-pair-count">
-                  <span className="key">Circulars:</span>
-                  <span className="value">{renderCountValue("Circulars")}</span>
+                  <span className="key">Upload Document:</span>
+                  <span className="value">{renderCountValue("Upload_Doc")}</span>
                 </div>
-                <div className="metadata-pair-count">
-                  <span className="key">Master Circulars:</span>
-                  <span className="value">
-                    {renderCountValue("Master_Circulars")}
-                  </span>
-                </div>
-                <div className="metadata-pair-count">
-                  <span className="key">Master Directions:</span>
-                  <span className="value">
-                    {renderCountValue("Master_Directions")}
-                  </span>
-                </div>
-              </div>
-              <div className="table-row2">
-                <div className="metadata-pair-count">
-                  <span className="key">Acts:</span>
-                  <span className="value">{renderCountValue("Acts")}</span>
-                </div>
-                <div className="metadata-pair-count">
-                  <span className="key">Regulations:</span>
-                  <span className="value">
-                    {renderCountValue("Regulations")}
-                  </span>
-                </div>
-                <div className="metadata-pair-count">
-                  <span className="key">Rules:</span>
-                  <span className="value">{renderCountValue("Rules")}</span>
-                </div>
-              </div>
+              )}
             </div>
-
+  
+            {/* Latest Circular section remains unchanged */}
             <div className="section">
               <h4>Latest Circular</h4>
               <div className="metadata-pair">
@@ -3560,9 +3570,105 @@ const ChatUI = () => {
         </div>
       );
     }
-
+  
     return rows;
   };
+  
+  
+  // const renderMetadataRows = (contextLengthLimit = 70) => {
+  //   const rows = [];
+  //   const displayRegulator =
+  //     regulator === "CUSTOM" ? "INTERNAL GUIDELINES" : regulator;
+  //   const qaContextValueTruncated =
+  //     qaContextValue.length > contextLengthLimit
+  //       ? `${qaContextValue.slice(0, contextLengthLimit)}...`
+  //       : qaContextValue;
+
+  //   const firstRow = (
+  //     <div key="top-row" className="metadata-pair">
+  //       <span className="key1">Browse Context: </span>
+  //       <span className="value">{regulator}</span>
+  //       <span className="key1">QA Context: </span>
+  //       <span className="value" title={qaContextValue}>
+  //         {qaContextValueTruncated}
+  //       </span>
+  //     </div>
+  //   );
+
+  //   rows.push(
+  //     <div key="first-row" className="row">
+  //       {firstRow}
+  //       <button className="toggle-link" onClick={() => setShowMore(!showMore)}>
+  //         {showMore ? "Less..." : "More..."}
+  //       </button>
+  //     </div>
+  //   );
+
+  //   if (showMore) {
+  //     rows.push(
+  //       <div key="summary-section" className="row-summary">
+  //         <h3>Summary of Documents</h3>
+  //         <div className="summary-section">
+  //           <div className="section">
+  //             <h4>Count of Documents</h4>
+  //             <div className="table-row1">
+  //               <div className="metadata-pair-count">
+  //                 <span className="key">Circulars:</span>
+  //                 <span className="value">{renderCountValue("Circulars")}</span>
+  //               </div>
+  //               <div className="metadata-pair-count">
+  //                 <span className="key">Master Circulars:</span>
+  //                 <span className="value">
+  //                   {renderCountValue("Master_Circulars")}
+  //                 </span>
+  //               </div>
+  //               <div className="metadata-pair-count">
+  //                 <span className="key">Master Directions:</span>
+  //                 <span className="value">
+  //                   {renderCountValue("Master_Directions")}
+  //                 </span>
+  //               </div>
+  //             </div>
+  //             <div className="table-row2">
+  //               <div className="metadata-pair-count">
+  //                 <span className="key">Acts:</span>
+  //                 <span className="value">{renderCountValue("Acts")}</span>
+  //               </div>
+  //               <div className="metadata-pair-count">
+  //                 <span className="key">Regulations:</span>
+  //                 <span className="value">
+  //                   {renderCountValue("Regulations")}
+  //                 </span>
+  //               </div>
+  //               <div className="metadata-pair-count">
+  //                 <span className="key">Rules:</span>
+  //                 <span className="value">{renderCountValue("Rules")}</span>
+  //               </div>
+  //             </div>
+  //           </div>
+
+  //           <div className="section">
+  //             <h4>Latest Circular</h4>
+  //             <div className="metadata-pair">
+  //               <span className="key">Latest Circular Name:</span>
+  //               <span className="value">
+  //                 {renderLatestValue("Latest Circular")}
+  //               </span>
+  //             </div>
+  //             <div className="metadata-pair">
+  //               <span className="key">Latest Circular Date:</span>
+  //               <span className="value">
+  //                 {formatDate(renderLatestValue("Latest Circular Date"))}
+  //               </span>
+  //             </div>
+  //           </div>
+  //         </div>
+  //       </div>
+  //     );
+  //   }
+
+  //   return rows;
+  // };
 
   return (
     <div>
