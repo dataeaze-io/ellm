@@ -16,11 +16,11 @@ update_acl_rule_query = """UPDATE acl_rule
                                     SELECT DISTINCT unnest(regulator || '{regulator_str}'::text[])
                                 )
                             )
-                            WHERE username = '{username}' AND role='{role_str}';
+                            WHERE LOWER(username) = LOWER('{username}') AND role='{role_str}';
                             """
 delete_acl_rule_query = """DELETE FROM acl_rule WHERE acl_id = '{acl_id}';"""
 delete_acl_rule_by_username_query = """
-DELETE FROM acl_rule WHERE username = '{username}';
+DELETE FROM acl_rule WHERE LOWER(username) = LOWER('{username}');
 """
 edit_acl_rule_query = """UPDATE acl_rule 
                         SET role = '{role_str}', regulator = '{regulator_str}',username = '{username}'
@@ -35,7 +35,7 @@ edit_role_query = """ UPDATE user_roles
             SET permission = '{permission_str}', operations = '{operation_str}',role = '{role}',description='{description}'
             WHERE role_id = '{role_id}';"""
 
-check_add_acl = """SELECT username, role FROM  acl_rule WHERE username='{username}' AND role='{role_str}';"""
+check_add_acl = """SELECT username, role FROM  acl_rule WHERE LOWER(username) = LOWER('{username}') AND role='{role_str}';"""
 
 get_regulators_query = "SELECT * FROM regulators;"
 add_regulator_query = """
@@ -73,26 +73,26 @@ access_command_query= """SELECT EXISTS (
                 SELECT 1 
                 FROM acl_rule ar
                 JOIN user_roles ur ON ar.role && ARRAY[ur.role]
-                WHERE ar.username = '{username}' 
+                WHERE LOWER(ar.username) = LOWER('{username}') 
                 AND LOWER('{regulator}') = ANY(ARRAY(SELECT LOWER(reg) FROM unnest(ar.regulator) as reg))  -- Case-insensitive comparison
                 AND '{command}' = ANY(ur.operations)
                 );
             """
 permitted_regulators_query = """ SELECT regulator 
                             FROM acl_rule 
-                            WHERE username = '{username}' AND role @> '{{"Regulator Admin"}}';
+                            WHERE LOWER(username) = LOWER('{username}') AND role @> '{{"Regulator Admin"}}';
 """
 
 select_regulator_access_query = """SELECT regulator 
                             FROM acl_rule 
-                            WHERE username = '{username}'; """
+                            WHERE LOWER(username) = LOWER('{username}'); """
 
 audit_query = """
                 INSERT INTO user_audit (username, regulator, command, timestamp)
                 VALUES ('{username}', '{regulator}', '{command}', NOW())
             """
 get_user_firstname_query ="""SELECT firstname, lastname FROM cfg_users WHERE
-                    user_name = '{user_name}'"""
+                    LOWER(user_name) = LOWER('{user_name}')"""
  
 check_duplicate_role_query = """ SELECT role_id
             FROM user_roles
