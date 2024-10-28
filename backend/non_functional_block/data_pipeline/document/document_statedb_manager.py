@@ -173,6 +173,7 @@ class DocumentStatedbManager():
             + str(self.processor.chunk_size)
         )
         chunk_text = chunk.page_content
+        chunk_text = chunk_text.encode('utf-8', errors='replace').decode('utf-8')
         chunk_meta_data = {i: j for i, j in chunk.metadata.items() if i != "source"}
         chunk_meta_data["doc_type"] = "chunk"
 
