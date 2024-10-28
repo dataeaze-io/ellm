@@ -114,7 +114,7 @@ class DzAzureSearch(AbstractVectorDB,MixinTestConnection,AzureSearch):
             sorted_results = sorted(all_results , key=lambda x: x[1], reverse=True)
             # sorted_results
             if not browse:
-                selected_results = sorted_results[0:4]
+                selected_results = sorted_results[0:k]
             else:
                 selected_results = sorted_results
         else:
