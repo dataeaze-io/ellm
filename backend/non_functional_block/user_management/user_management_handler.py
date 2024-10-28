@@ -38,7 +38,7 @@ update_user_query = """UPDATE cfg_users SET firstname = '{firstname}',
 update_status_user_query = """UPDATE cfg_users SET firstname = '{firstname}',
                 lastname = '{lastname}',
                 invitation_status = '{invitation_status}'
-                WHERE user_name = '{username}' """
+                WHERE LOWER(user_name) = LOWER('{username}') """
 
 circular_actions_insert_query = """INSERT INTO circular_actions
 (user_id,circular_number,action_status,comment,date)
