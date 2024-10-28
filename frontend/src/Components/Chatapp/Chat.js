@@ -159,7 +159,14 @@ const ChatUI = () => {
     }
     scrollToBottom();
   };
-
+  const handleCancelSearch = () => {
+    if (controllerRefBrowse.current) controllerRefBrowse.current.abort();
+    if (controllerRefSend.current) controllerRefSend.current.abort();
+    setLoading(false);
+    setMessages([]);
+    setBrowseLoading(false);
+  };
+  
   const handleBrowseInputChange = (event) => {
     setBrowseInputText(event.target.value);
   };
@@ -174,20 +181,21 @@ const ChatUI = () => {
     setTotalDataCount(apiResponse.length);
   }, [apiResponse]);
 
-  const handleBrowseSubmit = async () => {
-    const payload = {};
+  const controllerRefBrowse = useRef(null);
 
+  const handleBrowseSubmit = async () => {
+    controllerRefBrowse.current = new AbortController();
+    const signal = controllerRefBrowse.current.signal;
+
+    const payload = {};
     if (selectedTopic) payload.topic = selectedTopic;
     if (startDate) payload.startDate = format(startDate, "dd-MM-yyyy");
     if (endDate) payload.endDate = format(endDate, "dd-MM-yyyy");
     if (selectedOption && browseInputText) {
       let inputText = browseInputText;
-      if (
-        selectedOption.toLowerCase().replace(/ /g, "_") === "circular_number"
-      ) {
+      if (selectedOption.toLowerCase().replace(/ /g, "_") === "circular_number") {
         inputText = inputText.replace(/\\n/g, "\n");
       }
-
       payload[selectedOption.toLowerCase().replace(/ /g, "_")] = inputText;
     }
 
@@ -196,29 +204,20 @@ const ChatUI = () => {
     setNoDataMessage("");
 
     try {
-      const response = await axios.post("/browse_document", payload);
+      const response = await axios.post("/browse_document", payload, { signal });
       const responseData = response.data;
 
       if (
         Array.isArray(responseData) &&
         responseData.length === 1 &&
-        typeof responseData[0] === "string"
+        typeof responseData[0] === "string" &&
+        responseData[0].includes("No documents found matching the search criteria.")
       ) {
-        if (
-          responseData[0].includes(
-            "No documents found matching the search criteria."
-          )
-        ) {
-          setNoDataMessage("No documents found matching the search criteria.");
-          setApiResponse([]);
-        } else {
-          setApiResponse(responseData);
-        }
+        setNoDataMessage("No documents found matching the search criteria.");
+        setApiResponse([]);
       } else if (
         typeof responseData === "string" &&
-        responseData.includes(
-          "No documents found matching the search criteria."
-        )
+        responseData.includes("No documents found matching the search criteria.")
       ) {
         setNoDataMessage("No documents found matching the search criteria.");
         setApiResponse([]);
@@ -230,12 +229,78 @@ const ChatUI = () => {
         setApiResponse(responseData);
       }
     } catch (error) {
-      console.error("Error submitting browse data:", error);
-      setNoDataMessage("An error occurred while searching for documents.");
+      if (error.name === "CanceledError") {
+        console.log("Request canceled");
+      } else {
+        console.error("Error submitting browse data:", error);
+        setNoDataMessage("An error occurred while searching for documents.");
+      }
     } finally {
       setBrowseLoading(false);
     }
   };
+  // const handleBrowseSubmit = async () => {
+  //   const payload = {};
+
+  //   if (selectedTopic) payload.topic = selectedTopic;
+  //   if (startDate) payload.startDate = format(startDate, "dd-MM-yyyy");
+  //   if (endDate) payload.endDate = format(endDate, "dd-MM-yyyy");
+  //   if (selectedOption && browseInputText) {
+  //     let inputText = browseInputText;
+  //     if (
+  //       selectedOption.toLowerCase().replace(/ /g, "_") === "circular_number"
+  //     ) {
+  //       inputText = inputText.replace(/\\n/g, "\n");
+  //     }
+
+  //     payload[selectedOption.toLowerCase().replace(/ /g, "_")] = inputText;
+  //   }
+
+  //   setBrowseLoading(true);
+  //   setApiResponse([]);
+  //   setNoDataMessage("");
+
+  //   try {
+  //     const response = await axios.post("/browse_document", payload);
+  //     const responseData = response.data;
+
+  //     if (
+  //       Array.isArray(responseData) &&
+  //       responseData.length === 1 &&
+  //       typeof responseData[0] === "string"
+  //     ) {
+  //       if (
+  //         responseData[0].includes(
+  //           "No documents found matching the search criteria."
+  //         )
+  //       ) {
+  //         setNoDataMessage("No documents found matching the search criteria.");
+  //         setApiResponse([]);
+  //       } else {
+  //         setApiResponse(responseData);
+  //       }
+  //     } else if (
+  //       typeof responseData === "string" &&
+  //       responseData.includes(
+  //         "No documents found matching the search criteria."
+  //       )
+  //     ) {
+  //       setNoDataMessage("No documents found matching the search criteria.");
+  //       setApiResponse([]);
+  //     } else if (Array.isArray(responseData) && responseData.length === 0) {
+  //       setNoDataMessage("No documents found matching the search criteria.");
+  //     } else if (responseData.status === 403) {
+  //       toast.error("You don’t have access to this regulator.");
+  //     } else {
+  //       setApiResponse(responseData);
+  //     }
+  //   } catch (error) {
+  //     console.error("Error submitting browse data:", error);
+  //     setNoDataMessage("An error occurred while searching for documents.");
+  //   } finally {
+  //     setBrowseLoading(false);
+  //   }
+  // };
 
   const generateSecureRandom = () => {
     const array = new Uint32Array(1);
@@ -263,7 +328,20 @@ const ChatUI = () => {
   const toggleDimension = () => {
     setDimension(dimension === "2D" ? "3D" : "2D");
   };
+  const formRef = useRef(null);
 
+  const handleOutsideClick = (event) => {
+    if (formRef.current && !formRef.current.contains(event.target)) {
+      handleCloseForm();  
+    }
+  };
+
+  useEffect(() => {
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+    };
+  }, []);
   const graphLayout2D = {
     title: "Document Similarity Graph",
     autosize: true,
@@ -608,21 +686,21 @@ const ChatUI = () => {
 
   // const regulators = ['RBI', 'SEBI', 'INTERNAL GUIDELINES'];
 
-  const handleRegulatorChange = useCallback(
-    debounce((event) => {
-      const { value } = event.target;
-      setSelectedRegulator(typeof value === 'string' ? value.split(',') : value);
-    }, 300), // 300ms debounce
-    []
-  );
- 
   // const handleRegulatorChange = useCallback(
-  //   debounce((newSelectedOptions) => {
-  //     console.log("Updated Selected Regulators:", newSelectedOptions);
-  //     setSelectedRegulator(newSelectedOptions);
+  //   debounce((event) => {
+  //     const { value } = event.target;
+  //     setSelectedRegulator(typeof value === 'string' ? value.split(',') : value);
   //   }, 300), // 300ms debounce
   //   []
   // );
+ 
+  const handleRegulatorChange = useCallback(
+    debounce((newSelectedOptions) => {
+      console.log("Updated Selected Regulators:", newSelectedOptions);
+      setSelectedRegulator(newSelectedOptions);
+    }, 300), // 300ms debounce
+    []
+  );
   const fetchTopics = async () => {
     try {
       const payloadRegulators = selectedRegulator.map((regulator) => regulator);
@@ -674,29 +752,29 @@ const ChatUI = () => {
   const handleCloseForm = () => {
     setShowRegulatorForm(false);
   };
-  const fetchRegulators = async () => {
-    try {
-      const response = await fetch("/rbac/select_regulator_access");
-      const data = await response.json();
-      const regulatorList = data.regulators.map((regulator) => ({
-        name: regulator,
-      }));
-
-      setRegulators(regulatorList);
-    } catch (error) {
-      console.error("Error fetching regulators:", error);
-    }
-  };
   // const fetchRegulators = async () => {
   //   try {
   //     const response = await fetch("/rbac/select_regulator_access");
   //     const data = await response.json();
-  //     const regulatorList = data.regulators.map(regulator => regulator); 
+  //     const regulatorList = data.regulators.map((regulator) => ({
+  //       name: regulator,
+  //     }));
+
   //     setRegulators(regulatorList);
   //   } catch (error) {
   //     console.error("Error fetching regulators:", error);
   //   }
   // };
+  const fetchRegulators = async () => {
+    try {
+      const response = await fetch("/rbac/select_regulator_access");
+      const data = await response.json();
+      const regulatorList = data.regulators.map(regulator => regulator); 
+      setRegulators(regulatorList);
+    } catch (error) {
+      console.error("Error fetching regulators:", error);
+    }
+  };
   
   const handleToggleForm = () => {
     setShowRegulatorForm((prev) => !prev);
@@ -2372,12 +2450,17 @@ const ChatUI = () => {
       });
   }, []);
 
+  const controllerRefSend = useRef(null);
+
   const handleSendMessage = async (message = null) => {
     const originalMessage =
       typeof message === "string"
         ? message.trim()
         : String(inputText || "").trim();
     let textToSend = originalMessage;
+
+    controllerRefSend.current = new AbortController();
+    const signal = controllerRefSend.current.signal;
 
     try {
       const sessionToken = document.cookie.replace(
@@ -2407,6 +2490,7 @@ const ChatUI = () => {
             "X-CSRF-Token": sessionToken,
           },
           body: JSON.stringify({ user_input: textToSend }),
+          signal,
         });
 
         if (response.ok) {
@@ -3430,6 +3514,7 @@ const ChatUI = () => {
       }
     };
     fetchUserDetails();
+   fetchPublicRegulators();
   }, []);
 
   const handleInputClick = () => {
@@ -3876,15 +3961,22 @@ const ChatUI = () => {
                   >
                     Select Regulator
                   </button>
+                   
                   {showRegulatorForm && (
-                    <div className="form-containerrr">
+                    <div className="form-containerrr" ref={formRef}>
                       <IconButton
                         className="close-button"
                         onClick={handleCloseForm}
                       >
                         <CloseIcon />
                       </IconButton>
-                      <div className="regulator-form">
+                      <MultiSelectDropdown
+            optionsList={regulators} 
+            onSelectionChange={handleRegulatorChange} 
+            placeholder="Select regulator" 
+            selectedOptions={selectedRegulator} 
+          />
+                      {/* <div className="regulator-form">
                         <FormControl
                           variant="outlined"
                           size="small"
@@ -3939,7 +4031,7 @@ const ChatUI = () => {
                           </Select>
                         </FormControl> 
                         
-                      </div>
+                      </div> */}
                       <button
                         className="regulator-submit-button"
                         variant="contained"
@@ -3956,41 +4048,51 @@ const ChatUI = () => {
                     </div>
                   )}
                   <div className="user-profile-container">
-                  {/* {userDetails && (
-                    <span className="user-name">
-                    {userDetails.firstname}{" "}{userDetails.lastname}
-                    </span>
-                  )} */}
+                {userDetails ? (
+                  <>
+                    {/* <span className="user-name">
+                      {userDetails.firstname}{" "}{userDetails.lastname}
+                    </span> */}
                     <button
                       id="profile-btn"
                       className="user-profile-button"
                       type="button"
                       onClick={toggleUserProfileDropdown}
                     >
-                      <div className="user-profile-image">
-                        <img
-                          src={process.env.PUBLIC_URL + "/account_circle.png"}
-                          alt="User Profile"
-                        />
+                      <div className="user-profile-initials">
+                        {userDetails.firstname[0].toUpperCase()}
+                        {userDetails.lastname[0].toUpperCase()}
                       </div>
+                      <div className="user-tooltip">
+                              {userDetails.firstname} {userDetails.lastname}
+                            </div>
                     </button>
-                    {isUserProfileDropdownOpen && (
-                      <div className="user-profile-dropdown">
-                        <div onClick={() => handleUserOptionClick("Logout")}>
-                          Logout
-                        </div>
-                        {/* <div onClick={() => handleUserOptionClick('Generate Token')}>Generate Token</div> */}
-                        {isSuperAdmin && (
-                          <div onClick={() => handleUserOptionClick("Admin")}>
-                            Admin
-                          </div>
-                        )}
-
-                        {/* <div onClick={() => toggleDarkMode('prompt')}>Prompt</div>
-                        <div onClick={() => toggleDarkMode('browse')}>Browse</div> */}
+                  </>
+                ) : (
+                  <button
+                    id="profile-btn"
+                    className="user-profile-button"
+                    type="button"
+                    onClick={toggleUserProfileDropdown}
+                  >
+                    <div className="user-profile-initials">--</div>
+                  </button>
+                )}
+                
+                {isUserProfileDropdownOpen && (
+                  <div className="user-profile-dropdown">
+                    <div onClick={() => handleUserOptionClick("Logout")}>
+                      Logout
+                    </div>
+                    {isSuperAdmin && (
+                      <div onClick={() => handleUserOptionClick("Admin")}>
+                        Admin
                       </div>
                     )}
                   </div>
+                )}
+              </div>
+
                 </div>
                 <div className="chat-details">
                   <div
@@ -4131,7 +4233,16 @@ const ChatUI = () => {
                   </div>
                   {isLoading && (
                     <div className="loader-container">
-                      <div className="loader"></div>
+                      <div className="loader">
+                      <div className="loader-circle"></div>
+                      <span className="loading-text">Loading...</span>
+                      </div>
+                      <button 
+                        className="cancel-button" 
+                        onClick={handleCancelSearch}
+                      >
+                        Cancel
+                      </button>
                     </div>
                   )}
                   <div className="input-box-container">
@@ -4148,6 +4259,7 @@ const ChatUI = () => {
                             icon={faPaperclip}
                             className="attachment-icon"
                             onClick={handleIconClick}
+                            title="Upload File"
                           />
                         </>
                       )}
@@ -4231,14 +4343,20 @@ const ChatUI = () => {
                     Select Regulator
                   </button>
                   {showRegulatorForm && (
-                    <div className="form-containerrr">
+                    <div className="form-containerrr" ref={formRef}>
                       <IconButton
                         className="close-button"
                         onClick={handleCloseForm}
                       >
                         <CloseIcon />
                       </IconButton>
-                      <div className="form-group">
+                      <MultiSelectDropdown
+                      optionsList={regulators} 
+                      onSelectionChange={handleRegulatorChange} 
+                      placeholder="Select regulator" 
+                      selectedOptions={selectedRegulator} 
+                      />
+                      {/* <div className="form-group">
                         <FormControl
                           variant="outlined"
                           size="small"
@@ -4292,7 +4410,7 @@ const ChatUI = () => {
                             ))}
                           </Select>
                         </FormControl>
-                      </div>
+                      </div> */}
                       <button
                         className="regulator-submit-button"
                         variant="contained"
@@ -4309,40 +4427,51 @@ const ChatUI = () => {
                     </div>
                   )}
                   <div className="user-profile-container">
-                  {userDetails && (
-                    <span className="user-name">
-                    {userDetails.firstname}{" "}{userDetails.lastname}
-                    </span>
-                  )}
-                    <button
-                      id="profile-btn"
-                      className="user-profile-button"
-                      type="button"
-                      onClick={toggleUserProfileDropdown}
-                    >
-                      <div className="user-profile-image">
-                        <img
-                          src={process.env.PUBLIC_URL + "/account_circle.png"}
-                          alt="User Profile"
-                        />
-                      </div>
-                    </button>
+                    {userDetails ? (
+                      <>
+                        {/* <span className="user-name">
+                          {userDetails.firstname}{" "}{userDetails.lastname}
+                        </span> */}
+                        <button
+                          id="profile-btn"
+                          className="user-profile-button"
+                          type="button"
+                          onClick={toggleUserProfileDropdown}
+                        >
+                          <div className="user-profile-initials">
+                            {userDetails.firstname[0].toUpperCase()}
+                            {userDetails.lastname[0].toUpperCase()}
+                            <div className="user-tooltip">
+                              {userDetails.firstname} {userDetails.lastname}
+                            </div>
+                          </div>
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        id="profile-btn"
+                        className="user-profile-button"
+                        type="button"
+                        onClick={toggleUserProfileDropdown}
+                      >
+                        <div className="user-profile-initials">--</div>
+                      </button>
+                    )}
+                    
                     {isUserProfileDropdownOpen && (
                       <div className="user-profile-dropdown">
                         <div onClick={() => handleUserOptionClick("Logout")}>
                           Logout
                         </div>
-                        {/* <div onClick={() => handleUserOptionClick('Generate Token')}>Generate Token</div> */}
                         {isSuperAdmin && (
                           <div onClick={() => handleUserOptionClick("Admin")}>
                             Admin
                           </div>
                         )}
-                        {/* <div onClick={() => toggleDarkMode('prompt')}>Prompt</div>
-                        <div onClick={() => toggleDarkMode('browse')}>Browse</div> */}
                       </div>
                     )}
                   </div>
+
                 </div>
                 {/* <hr className="browse-divider" /> */}
                 <div className="browse-mode-content">
@@ -4463,11 +4592,27 @@ const ChatUI = () => {
                   {/* <button onClick={() => setViewMode("graph")} className="graph-button">
         Show Similarity Graph
       </button> */}
-                  {isBrowseLoading && (
+                  {/* {isBrowseLoading && (
                     <div className="browse-loader-container">
                       <div className="loader"></div>
                     </div>
+                  )} */}
+                    {isBrowseLoading && (
+                    <div className="browse-loader-container">
+                      <div className="loader">
+                        <div className="loader-circle"></div>
+                        <span className="loading-text">Loading...</span>
+                      </div>
+                      <button 
+                        className="cancel-button" 
+                        onClick={handleCancelSearch}
+                      >
+                        Cancel
+                      </button>
+                    </div>
                   )}
+
+
                   {!isBrowseLoading && noDataMessage && (
                     <div className="no-data-message">{noDataMessage}</div>
                   )}
@@ -4610,9 +4755,3 @@ const ChatUI = () => {
   );
 };
 export default ChatUI;
-{/* <MultiSelectDropdown
-optionsList={regulators} 
-onSelectionChange={handleRegulatorChange} 
-placeholder="Select regulator..." 
-selectedOptions={selectedRegulator} 
-/> */}
