@@ -129,6 +129,7 @@ class DocumentStatedbManager():
         doc_data = dict(id=document_id, content=file_binary_content)
         doc_text = [i.page_content for i in pages]
         doc_text = "\n".join(doc_text)
+        doc_text = doc_text.encode('utf-8', errors='replace').decode('utf-8')
         doc_row = dict(id=document_id, text=doc_text)
         metadata["doc_type"] = "document"
         meta_row = dict(id=document_id, meta=metadata, regulator=regulator)
@@ -142,6 +143,7 @@ class DocumentStatedbManager():
 
         page_id = document_id + "-" + str(page.metadata["page"])
         page_text = page.page_content
+        page_text = page_text.encode('utf-8', errors='replace').decode('utf-8')
         page_meta_data = {i: j for i, j in page.metadata.items() if i != "source"}
         page_meta_data["doc_type"] = "page"
 
