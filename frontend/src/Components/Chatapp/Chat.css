@@ -162,7 +162,7 @@ margin-top: 10px;
 width: 201px;
 height: 26px;
 text-align: left;
-font: normal normal 600 20px/26px "Red Hat Display", sans-serif;
+font: normal normal 600 20px/26px;
 letter-spacing: 0px;
 color: #0c111b;
 opacity: 1 !important;
@@ -172,7 +172,7 @@ opacity: 1 !important;
 .browse-document-text{
 text-align: left;
 color: #0C111B;
-font: normal normal 600 20px/26px "Red Hat Display",sans-serif;
+font: normal normal 600 20px/26px;
 letter-spacing: 0px;
 opacity: 1;
 /* font-weight: bold;  */
@@ -181,7 +181,7 @@ margin-top: 30px;
 font-size: 22px;
 user-select: none;
 }
-/* Browse Mode Styles */
+
 .browse-mode-content {
 display: flex;
 height: 92vh;
@@ -217,11 +217,11 @@ appearance: none;
 }
 .dropdown-control {
 position: relative;
-z-index: 1; /* Ensure this is above other elements when dropdown is open */
+z-index: 1; 
 }
 
 .dropdown-open {
-z-index: 999; /* Increase z-index when the dropdown is open */
+z-index: 999; 
 }
 .dropdown-container1{
 display: flex;
@@ -315,7 +315,7 @@ border: 1px solid gray;
   opacity: 1;
   width: 15%;
 }
-/* Container for the toggle switch */
+
 .toggle-switch-container {
 display: flex;
 align-items: center;
@@ -335,7 +335,7 @@ font-weight: bold;
 color: #007bff; 
 }
 
-/* Toggle switch styles */
+
 .toggle-switch {
 width: 60px;
 height: 30px;
@@ -357,11 +357,11 @@ transition: left 0.3s ease;
 }
 
 .toggle-button.prompt {
-left: 2.5px; /* Position when 'Prompt' is selected */
+left: 2.5px; 
 }
 
 .toggle-button.browse {
-left: 32.5px; /* Position when 'Browse' is selected */
+left: 32.5px; 
 }
 .form-containerrr {
 position: absolute;
@@ -374,6 +374,7 @@ border: 1px solid #ccc;
 border-radius: 4px;
 box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
 max-width: 400px;
+width: 200px;
 }
 
 .form-group {
@@ -408,6 +409,7 @@ border: 1px solid #ccc;
 display: block;
 width: 100%;
 padding: 10px;
+margin-top: 10%;
 background: #3f9ba1;
 color: #fff;
 border: none;
@@ -467,10 +469,10 @@ border-bottom: none;
 white-space: pre-wrap;
 display: inline;
 position: absolute;
-background-color: #fff8dc; /* Light yellow background color */
-border: 1px solid #ffd700; /* Border color */
-padding: 10px; /* Adjust padding as needed */
-font-family: "Roboto" !important;
+background-color: #fff8dc; 
+border: 1px solid #ffd700; 
+padding: 10px; 
+font-family: 'Manrope', sans-serif;
 }
 
 /* .compliance-dropdown .dropdown-content {
@@ -531,7 +533,6 @@ display: block;
 background-color: #f1f1f1;
 }
 
-/* Add some basic styles to your table */
 .compliance-table {
 width: 95%;
 border-collapse: collapse;
@@ -544,7 +545,7 @@ border-spacing: 0;
 border-radius: 10px;
 overflow: hidden;
 }
-/* Style the table header */
+
 .compliance-table th {
 background-color: #f2f2f2;
 text-align: center;
@@ -552,7 +553,7 @@ padding: 10px;
 border-bottom: 2px solid #333;
 }
 
-/* Style table rows */
+
 .compliance-table tbody tr:nth-child(even) {
 background-color: #f2f2f2;
 }
@@ -561,13 +562,12 @@ background-color: #f2f2f2;
 background-color: #ffffff;
 }
 
-/* Style table cells */
+
 .compliance-table td {
 padding: 30px;
 border-bottom: 1px solid #ccc;
 }
 
-/* Style links within table cells */
 .compliance-table a {
 color: #007bff;
 text-decoration: none;
@@ -668,7 +668,7 @@ opacity: 1;
 font-size: 12px;
 margin-top: 20px;
 color: #000;
-font-family: Verdana, Geneva, Tahoma, sans-serif;
+font-family: 'Manrope', sans-serif;
 }
 
 .recent-chat-label {
@@ -676,7 +676,7 @@ margin-top: 10px;
 width: 121px;
 height: 26px;
 text-align: left;
-font: normal normal 600 20px/26px "Red Hat Display", sans-serif;
+font: normal normal 600 20px/26px ;
 letter-spacing: 0px;
 color: #0c111b;
 opacity: 1 !important;
@@ -878,6 +878,21 @@ white-space: nowrap;
 overflow: hidden;
 text-overflow: ellipsis;
 }
+.user-profile-initials {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px; 
+  height: 40px;
+  border: 1px solid gray;
+  border-radius: 50%;
+  /* background-color: #333;  */
+  color: #3f9ba1;
+  font-size: 16px; 
+  margin-left: 10px;
+  font-weight: bold;
+}
+
 .chip {
   background-color: #E6EBF0; 
   border-radius: 16px; 
@@ -930,7 +945,7 @@ border-radius: 4px;
 cursor: pointer; 
 position: absolute;
 top: 13px;
-right: 60px;
+right: 85px;
 display: inline-block; 
 /* margin-top: 15px;  */
 align-self: center;
@@ -940,13 +955,13 @@ height: fit-content;
 }
 
 .regulator-button:hover {
-background-color: #358A90; /* Darker shade on hover */
+background-color: #358A90; 
 }
 
 .regulator-button:focus,
 .regulator-button:active {
-outline: none; /* Remove focus outline */
-background-color: #2D7B80; /* Even darker shade when active or focused */
+outline: none; 
+background-color: #2D7B80; 
 }
 .browse-regulator-button{
 background-color: #3F9BA1; 
@@ -962,6 +977,37 @@ display: inline-block;
 align-self: center;
 transition: background-color 0.3s ease; 
 height: fit-content;
+}
+.user-tooltip {
+  visibility: hidden;
+  background-color: #333;
+  color: #fff;
+  text-align: center;
+  padding: 5px;
+  border-radius: 4px;
+  position: absolute;
+  top: 40px; 
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  z-index: 1;
+  font-size: 12px;
+}
+.stop-button {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: transparent;
+  border: none;
+  color: #ff0000; 
+  font-size: 1.5em;
+  cursor: pointer;
+}
+.user-profile-button:hover .user-tooltip {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.2s;
 }
 .browse-header-text {
 display: flex;
@@ -1004,6 +1050,50 @@ justify-content: center;
 align-items: center;
 margin-top: 125px;
 }
+.browse-loader-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+
+.loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.loader-circle {
+  animation: spin 2s linear infinite;
+  border: 5px solid #f3f3f3;
+  border-radius: 50%;
+  border-top-color: #438ed8;
+  height: 50px;
+  width: 50px;
+  margin-bottom: 8px; /* Spacing between loader and text */
+}
+
+.loading-text {
+  font-size: 1.2em;
+  color: #333;
+}
+
+
+.cancel-button {
+  margin-top: 10px;
+  padding: 8px 16px;
+  background-color: #ff4d4f; /* A cancel/red color */
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 1em;
+}
+
+.cancel-button:hover {
+  background-color: #ff7875;
+}
 
 .browse-divider {
 margin-top: 10px;
@@ -1024,62 +1114,62 @@ opacity: 0.42;
 display: flex;
 justify-content: flex-start;  
 width: 100%;
-flex-wrap: nowrap; /* Prevents flex items from wrapping onto new lines */
+flex-wrap: nowrap; 
 margin-bottom: 10px;
 }
 
 .regulator-pair {
 display: flex;
 align-items: center;
-width: 200px; /* Adjust this value as needed */
-margin-right: 140px; /* Adjust margin as needed */
+width: 200px; 
+margin-right: 140px; 
 }
 
 .circulars-pair {
 display: flex;
 align-items: center;
-width: 250px; /* Adjust this value as needed */
-margin-right: 248px; /* Adjust margin as needed */
+width: 250px; 
+margin-right: 248px; 
 }
 
 .master-pair {
 display: flex;
 align-items: center;
-width: 180px; /* Adjust this value as needed */
-margin-right: 100px; /* Adjust margin as needed */
+width: 180px; 
+margin-right: 100px; 
 }
 
 .master-directions-pair {
 display: flex;
 align-items: center;
-width: 240px; /* Adjust this value as needed */
-margin-right: 33px; /* Adjust margin as needed */
+width: 240px; 
+margin-right: 33px; 
 }
 
 .latest-circular-pair {
 display: flex;
 align-items: center;
-width: 300px; /* Adjust this value as needed */
-margin-right: 122px; /* Adjust margin as needed */
+width: 300px; 
+margin-right: 122px; 
 }
 
 .latest-circular-date-pair {
 display: flex;
 align-items: center;
-width: 350px; /* Adjust this value as needed */
-margin-right: 160px; /* Adjust margin as needed */
+width: 350px; 
+margin-right: 160px; 
 }
 .circular-number-pair{
 display: flex;
 align-items: center;
-width: 350px; /* Adjust this value as needed */
-margin-right: 160px; /* Adjust margin as needed */
+width: 350px; 
+margin-right: 160px; 
 }
 
 .ask-question-text {
 text-align: left;
 color: #0c111b;
-font: normal normal 600 20px/26px "Red Hat Display", sans-serif;
+font: normal normal 600 20px/26px;
 letter-spacing: 0px;
 opacity: 1;
 /* font-weight: bold;  */
@@ -1138,6 +1228,7 @@ width: 100%;
 height: 100%;
 display: flex;
 z-index: 1; 
+flex-direction: column;
 justify-content: center;
 align-items: center;
 }
@@ -1166,14 +1257,14 @@ width: 70px;
 height: 70px;
 animation: spin 2s linear infinite;
 }
-.loader {
+/* .loader {
 border: 5px solid #f3f3f3;
 border-top: 5px solid #438ed8;
 border-radius: 50%;
 width: 50px;
 height: 50px;
 animation: spin 2s linear infinite;
-}
+} */
 .formloader {
 border: 5px solid #f3f3f3;
 border-top: 5px solid #438ed8;
@@ -1239,7 +1330,7 @@ background-color: transparent;
 border: none;
 cursor: pointer;
 }
-/* Styles for hamburger menu button */
+
 .hamburger-buttonn {
 position: fixed;
 top: 10px;
@@ -1329,7 +1420,7 @@ margin-right: 4px;
 }
 .chat-content {
 /* flex-grow: 1; */
-border-width: 1px 1px 1px 1px; /* Top, Right, Bottom, Left */
+border-width: 1px 1px 1px 1px; 
 border-style: solid;
 border-color: var(--gray, #E6EBF0);
 position: relative;
@@ -1342,7 +1433,7 @@ color: #fff;
 background: #e6ebf0;;
 }
 .chat-content-browse {
-border-width: 1px 1px 1px 1px; /* Top, Right, Bottom, Left */
+border-width: 1px 1px 1px 1px; 
 border-style: solid;
 border-color: var(--gray, #E6EBF0);
 position: relative;
@@ -1350,32 +1441,32 @@ width: 100vw;
 display: flex;
 flex-direction: column;
 transition: width 0.3s ease;
-color: #fff;
+color: black;
 background: #e6ebf0;;
 }
-/* The Modal */
+
 .modal {
-display: none; /* Hidden by default */
-position: fixed; /* Stay in place */
-z-index: 1; /* Sit on top */
+display: none; 
+position: fixed; 
+z-index: 1; 
 left: 0;
 top: 0;
-width: 100%; /* Full width */
-height: 100%; /* Full height */
-overflow: auto; /* Enable scroll if needed */
-background-color: rgba(0, 0, 0, 0.4); /* Black w/ opacity */
+width: 100%;
+height: 100%; 
+overflow: auto; 
+background-color: rgba(0, 0, 0, 0.4); 
 }
 
-/* Modal Content/Box */
+
 .modal-content {
 background-color: #fefefe;
-margin: 15% auto; /* 15% from the top and centered */
+margin: 15% auto;
 padding: 20px;
 border: 1px solid #888;
-width: 80%; /* Could be more or less, depending on screen size */
+width: 80%; 
 }
 
-/* Close Button */
+
 .close {
 color: #aaa;
 float: right;
@@ -1763,7 +1854,7 @@ background-color: #d6d6d6;
 z-index: 1;
 }
 .selected-suggestion {
-background-color: #f0f0f0; /* Add your desired highlight color here */
+background-color: #f0f0f0; 
 }
 
 .suggestions-list {
@@ -1844,8 +1935,8 @@ display: block;
 }
 
 .box h4 {
-margin: 0; /* Removes any default margin from the h4 */
-display: inline-block; /* Ensures it stays in the same line */
+margin: 0; 
+display: inline-block; 
 }
 
 .box p {
@@ -1861,7 +1952,7 @@ border-radius: 30px;
 background: #E6EBF0;
 display: flex;
 flex-direction: row;
-align-items: center; /* Aligns items vertically centered */
+align-items: center;
 box-sizing: border-box;
 border: none;
 justify-content: space-between;
@@ -1923,7 +2014,7 @@ text-decoration: underline;
 
 @media screen and (max-width: 479px) {
 .box {
-  flex-basis: calc(100% - 40px); /* Set the width of each box to 100% minus the margins */
+  flex-basis: calc(100% - 40px); 
 }
 }
 
@@ -2016,7 +2107,7 @@ margin-bottom: 10px;
 }
 
 .user-profile-button {
-width: 40px;
+/* width: 40px; */
 height: 40px;
 background: transparent;
 display: flex;
@@ -2235,7 +2326,7 @@ align-items: center;
 }
 .date-picker:focus {
 border-color: black;
-outline: none; /* Optional: to remove the default outline */
+outline: none; 
 }
 
 .slider {
@@ -2318,7 +2409,7 @@ background-color: rgba(0, 0, 0, 0.5);
 
 .App {
 text-align: center;
-font-family: Arial, sans-serif;
+font-family: 'Manrope', sans-serif;
 }
 
 h1 {
@@ -2380,7 +2471,7 @@ background-color: #f0f0f0;
 .ask-question-text {
   text-align: left;
   color: #0c111b;
-  font: normal normal 600 20px/26px Red Hat Display;
+  font: normal normal 600 20px/26px;
   letter-spacing: 0px;
   opacity: 1;
   /* font-weight: bold;  */
@@ -2395,7 +2486,7 @@ background-color: #f0f0f0;
   width: 70px;
   height: 20px;
   text-align: left;
-  font: normal normal 600 10px/16px Red Hat Display;
+  font: normal normal 600 10px/16px;
   letter-spacing: 0px;
   color: #0c111b;
   opacity: 1 !important;
@@ -2446,17 +2537,17 @@ display: flex;
 flex-direction: column;
 justify-content: space-around;
 padding: 0;
-width: 30px; /* Adjust width as needed */
-height: 20px; /* Adjust height as needed */
+width: 30px; 
+height: 20px; 
 }
 
 .hamburger-iconn {
-background-color: #000; /* Color of the hamburger lines */
-height: 3px; /* Thickness of the hamburger lines */
-width: 100%; /* Width of each line */
+background-color: #000; 
+height: 3px; 
+width: 100%; 
 }
 
-/* Styles for the 'open' state of the hamburger menu button */
+
 .hamburger-buttonn.open .hamburger-iconn:nth-child(1) {
 transform: translateY(8px) rotate(45deg);
 }
@@ -2698,10 +2789,10 @@ font-size: 13px;
 
 .message-container {
 position: fixed;
-top: 19px; /* Adjust top position as needed */
-right: 80px; /* Adjust right position as needed */
-width: 300px; /* Adjust width as needed */
-height: 30px; /* Adjust height as needed */
+top: 19px; 
+right: 80px; 
+width: 300px; 
+height: 30px;
 overflow: hidden;
 display: flex;
 align-items: center;
@@ -2778,12 +2869,12 @@ resize: vertical;
 
 textarea:focus {
 border-width: 2px !important; 
-border-color: black !important; /* Change the border color to black upon focus */
+border-color: black !important; 
 }
 
 
 .form-submit-button {
-margin: 20px auto; /* Center the button horizontally */
+margin: 20px auto; 
 background-color:#4fc2c9;
 color: #fff;
 padding: 10px 20px;
@@ -2799,7 +2890,7 @@ background-color: #4fc2c9;
 }
 
 .form-submit-button:hover {
-box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); /* Add a slight shadow on hover */
+box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); 
 }
 
 
