@@ -43,7 +43,7 @@
     "react-router-dom": "^5.2.0",
     "react-scripts": "5.0.1",
     "react-select": "^5.8.1",
-    "react-toastify": "^10.0.5",
+    "react-toastify": "^10.0.6",
     "vis-network": "^9.1.9",
     "viz.js": "^2.1.2",
     "web-vitals": "^2.1.4",
