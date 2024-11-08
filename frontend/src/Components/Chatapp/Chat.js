@@ -2011,11 +2011,34 @@ const ChatUI = () => {
                       )}
                   </div>
                   <span>
-                    <div
+                    {/* <div
                       dangerouslySetInnerHTML={{
                         __html: sanitizedScriptContent,
                       }}
-                    />
+                    /> */}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'end' }}>
+                    <div dangerouslySetInnerHTML={{ __html: sanitizedasstResponse }} />
+                    
+                    {content_type === "DzAuditorUiComponent" && json_response !== null && (
+                      <div className="floating-download-btn">
+                        <button
+                          style={{
+                            marginLeft: "10px",
+                            padding: "10px",
+                            fontSize: "20px",
+                            color: "blue",
+                            background: "none",
+                            border: "none",
+                            cursor: "pointer",
+                          }}
+                          onClick={() => this.handleDownload(json_response, title)}
+                          title="Download file"
+                        >
+                          <img src="/download_checklist.png" alt="download" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
                   </span>
                 </div>
               ),
