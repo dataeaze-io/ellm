@@ -163,6 +163,7 @@ const ChatUI = () => {
     if (controllerRefBrowse.current) controllerRefBrowse.current.abort();
     if (controllerRefSend.current) controllerRefSend.current.abort();
     setLoading(false);
+    setMessages([]);
     setBrowseLoading(false);
   };
   
@@ -1037,7 +1038,7 @@ const ChatUI = () => {
       ),
     },
 
-    ...(hasRegulatorInList
+    ...(regulator !== "RBI" && regulator !== "SEBI"
       ? [
           // console.log(regulator),
           {
@@ -2011,34 +2012,11 @@ const ChatUI = () => {
                       )}
                   </div>
                   <span>
-                    {/* <div
+                    <div
                       dangerouslySetInnerHTML={{
                         __html: sanitizedScriptContent,
                       }}
-                    /> */}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'end' }}>
-                    <div dangerouslySetInnerHTML={{ __html: sanitizedasstResponse }} />
-                    
-                    {content_type === "DzAuditorUiComponent" && json_response !== null && (
-                      <div className="floating-download-btn">
-                        <button
-                          style={{
-                            marginLeft: "10px",
-                            padding: "10px",
-                            fontSize: "20px",
-                            color: "blue",
-                            background: "none",
-                            border: "none",
-                            cursor: "pointer",
-                          }}
-                          onClick={() => this.handleDownload(json_response, title)}
-                          title="Download file"
-                        >
-                          <img src="/download_checklist.png" alt="download" />
-                        </button>
-                      </div>
-                    )}
-                  </div>
+                    />
                   </span>
                 </div>
               ),
@@ -3690,12 +3668,6 @@ const ChatUI = () => {
                       <span className="key">Regulations:</span>
                       <span className="value">
                         {renderCountValue("Regulations")}
-                      </span>
-                    </div>
-                    <div className="metadata-pair-count">
-                      <span className="key">Document Count:</span>
-                      <span className="value">
-                        {renderCountValue("Upload_Doc")}
                       </span>
                     </div>
                     <div className="metadata-pair-count">
