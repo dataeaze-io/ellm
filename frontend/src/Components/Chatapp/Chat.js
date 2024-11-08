@@ -2499,6 +2499,42 @@ const ChatUI = () => {
           const content_type = Response_body["content_type"];
           const Component = UIComponentFactory(content_type);
           Component.transform(Response_body);
+        } else if (response.status === 401) {
+          setIsSavingChat(false);
+          const errorResponse = await response.json();
+    
+          if (window.confirm("Session expired. Please log in again. Click OK to log out.")) {
+            setIsSavingChat(true); 
+            const authTypeResponse = await fetch("/logout_type", {
+              method: "POST",
+              credentials: "include",
+            });
+            if (!authTypeResponse.ok) {
+              throw new Error("Failed to get authentication type");
+            }
+    
+            const authTypeData = await authTypeResponse.json();
+            const authType = authTypeData.authentication_type;
+            let logoutUrl;
+            if (authType === "Microsoft") {
+              logoutUrl = "/microsoft/logout";
+            } else if (authType === "Google") {
+              logoutUrl = "/google/logout";
+            } else {
+              throw new Error("Unknown authentication type");
+            }
+    
+            const logoutResponse = await fetch(logoutUrl, {
+              method: "GET",
+              credentials: "include",
+            });
+            if (logoutResponse.ok) {
+              window.location.href = "/";
+            } else {
+              console.error("Logout failed:", logoutResponse);
+            }
+            setIsSavingChat(false);
+          }
         } else if (response.status === 302) {
           const redirectedUrl = response.headers.get("Location");
         } else if (response.status === 403) {
