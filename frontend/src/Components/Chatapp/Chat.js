@@ -3694,6 +3694,12 @@ const ChatUI = () => {
                       </span>
                     </div>
                     <div className="metadata-pair-count">
+                      <span className="key">Document Count:</span>
+                      <span className="value">
+                        {renderCountValue("Upload_Doc")}
+                      </span>
+                    </div>
+                    <div className="metadata-pair-count">
                       <span className="key">Rules:</span>
                       <span className="value">{renderCountValue("Rules")}</span>
                     </div>
