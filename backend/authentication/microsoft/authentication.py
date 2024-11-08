@@ -6,6 +6,7 @@ from typing import Callable, Mapping, Sequence
 import os
 import re
 import jwt
+import time
 import requests
 from jwt.algorithms import RSAAlgorithm
 from backend.authentication.core.authentication import DZAbstractAuthentication
@@ -214,6 +215,31 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
         """
         token = self.session.get("microsoft_token")
         return token
+    
+    def is_token_expired(self,token):
+        """
+        Check if the JWT token is expired.
+
+        Parameters:
+        ----------
+        token : str
+            The JWT token to check.
+
+        Returns:
+        -------
+        bool
+            True if the token is expired, False otherwise.
+        """
+    
+        # Decode the token with verification of expiration
+        decoded_token = jwt.decode(token, options={"verify_signature": False})
+        expiration_time = decoded_token.get('exp')
+        if expiration_time and expiration_time > time.time():
+            print("Token is valid.",flush=True)
+            return False
+        else:
+            print("Token is expired.",flush=True)
+            return True
 
 
     def register_routes(self: "DzMicrosoftAuth") -> None:
