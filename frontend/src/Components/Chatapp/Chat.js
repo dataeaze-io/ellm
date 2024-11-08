@@ -163,7 +163,6 @@ const ChatUI = () => {
     if (controllerRefBrowse.current) controllerRefBrowse.current.abort();
     if (controllerRefSend.current) controllerRefSend.current.abort();
     setLoading(false);
-    setMessages([]);
     setBrowseLoading(false);
   };
   
@@ -1038,7 +1037,7 @@ const ChatUI = () => {
       ),
     },
 
-    ...(regulator !== "RBI" && regulator !== "SEBI"
+    ...(hasRegulatorInList
       ? [
           // console.log(regulator),
           {
