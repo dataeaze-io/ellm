@@ -1002,7 +1002,7 @@ const ChatUI = () => {
     },
     {
       field: "subject",
-      headerName: "Subject",
+      headerName: "Title",
       flex: 1,
       width: 90,
       renderCell: (params) => (
