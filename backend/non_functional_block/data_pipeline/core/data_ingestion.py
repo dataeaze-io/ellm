@@ -16,6 +16,7 @@ from backend.non_functional_block.data_pipeline.regulator.regulator_edge_creator
 from backend.non_functional_block.data_pipeline.document.document_statedb_manager import DocumentStatedbManager
 from backend.non_functional_block.data_pipeline.document.document_dataprocessor import DocumentDataProcessor
 from backend.non_functional_block.data_pipeline.core.data_pull_manager import DataPullManager
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 class DataIngestion:
     def __init__(self, config_data_ingestion) -> None:
@@ -101,3 +102,38 @@ class DataIngestion:
             logging.info("Data ingestion completed successfully.")
         except Exception as data_ingestion_error:
             logging.error(f"Error during data ingestion: {data_ingestion_error}")
+            
+    
+    def update_existing(self, doc_type):
+        regulator = self.config_data_ingestion["REGULATOR"].lower()
+        doc_type = tuple(doc_type)
+        print(doc_type, regulator)
+        query = "select id, meta->>'subject' as subject, meta->>'norm_number' as circular_number, meta->>'regulator_document_type' as regulator_document_type from docmeta where meta->>'regulator_document_type' in :doc_type and regulator in (:regulator);"
+        
+        params = {'doc_type':doc_type, 'regulator':regulator}
+        metadatas = self.text_db.execute_query(query = query, params=params)
+        # query = "select id, meta->>'subject' as subject, meta->>'norm_number' as circular_number, meta->>'regulator_document_type' as regulator_document_type from docmeta where id = 'cab280a541fdb9d5b6699af6e189b1b3835aa3d330b51e434bfd2d3dd8d5cfa7';"
+        # metadatas = self.text_db.execute_query(query = query)
+        def fetch_and_save_pdf(doc_id):
+            data_query = "select * from docdata where id = :doc_id;"
+            params = {'doc_id': doc_id}
+            data = self.text_db.execute_query(query=data_query, params=params)
+
+            if data:  # If PDF data is retrieved
+                pdf_save_location = self.config_data_ingestion[self.config_data_ingestion["DESTINATION_TYPE"]]["DESTINATION_FOLDER_PATH"]+ "/"+self.config_data_ingestion[self.config_data_ingestion["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"]+"/"+ f"{doc_id}.pdf"
+                self.connector.save_pdf(data[0]['content'], pdf_save_location)
+                return f"Saved PDF for ID {doc_id} at {pdf_save_location}"
+            return f"No PDF data found for ID {doc_id}"
+        with ThreadPoolExecutor(max_workers=10) as executor:
+            futures = {executor.submit(fetch_and_save_pdf, entry['id']): entry['id'] for entry in metadatas}
+            for future in as_completed(futures):
+                print(future.result())
+
+
+        files_to_be_processed = self.connector.get_files_to_be_processed()
+        files, metadatas = self.connector.get_metadatas_to_be_processed(files_to_be_processed, metadatas)
+        self.data_loader.run(files_to_be_processed=files, metas_to_be_processed=metadatas, modify_textdb=True)
+
+
+
+
