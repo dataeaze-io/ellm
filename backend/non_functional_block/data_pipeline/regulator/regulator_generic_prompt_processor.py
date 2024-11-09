@@ -40,7 +40,8 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
             chapter_name = section['chapter_name']
             final_prompt = section_wise_prompt.format(context=extracted_text)
 
-            response_content = self.generator.invoke(final_prompt).content
+            # response_content = self.generator.invoke(final_prompt).content
+            response_content = self.generator.generate_response(final_prompt)
 
             response_json = self.extract_json(response_content)
             response_json = json.loads(response_json)
