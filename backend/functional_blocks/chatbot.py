@@ -602,155 +602,162 @@ class DZCompliEazeChatBot(DzChatBot):
             Response: JSON response containing the chatbot's response.
 
         """
-        if "history" not in self.session:
-            self.session["history"] = []
-        if "mode" not in self.session:
-            self.session["mode"] = "question"
-        if "topic" not in self.session:
-            self.session["topic"] = "global"
-        if "topics" not in self.session:
-            self.session["topics"] = None
-
-        response = None
-
-        try:
-            if self.session is None:
-                regulator_list = ["rbi"]
-            elif "topics" not in self.session:
+        token = self.session["id_token"]
+        token_expired = self.auth_handler.is_token_expired(token)
+        print("is token_expired:",token_expired,flush=True)
+        if not token_expired:
+            
+            if "history" not in self.session:
+                self.session["history"] = []
+            if "mode" not in self.session:
+                self.session["mode"] = "question"
+            if "topic" not in self.session:
+                self.session["topic"] = "global"
+            if "topics" not in self.session:
                 self.session["topics"] = None
-                regulator_list = ["rbi"]
-            else:
-                regulator_list = self.session["topics"]
-                if regulator_list is None or len(regulator_list) == 0 :
+
+            response = None
+
+            try:
+                if self.session is None:
+                    regulator_list = ["rbi"]
+                elif "topics" not in self.session:
+                    self.session["topics"] = None
                     regulator_list = ["rbi"]
                 else:
-                    regulator_list = [ i.lower() for i in regulator_list]
+                    regulator_list = self.session["topics"]
+                    if regulator_list is None or len(regulator_list) == 0 :
+                        regulator_list = ["rbi"]
+                    else:
+                        regulator_list = [ i.lower() for i in regulator_list]
 
-            self.vector_db = vectordb_handler(self.cfg, self.embedding_model,regulator_list=regulator_list)
+                self.vector_db = vectordb_handler(self.cfg, self.embedding_model,regulator_list=regulator_list)
 
-            self.rag = DZRAGHandler(
-            cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db,
-        )
-
-            self.agent_worflow = workflow_handler(
-                config=self.cfg,
-                commands=self.commands,
-                generator=self.generator,
-                vector_db=self.vector_db,
-                graph_db=self.graph_db,
-                text_db=self.text_db,
-                session=self.session,
-                rag=self.rag,
-                cfg=self.cfg,
-                embedding_model=self.embedding_model,
-                meter=self.meter,
+                self.rag = DZRAGHandler(
+                cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db,
             )
-        except Exception as e:
-            return f"error getting in new session: {e!s}"
-        try:
-            user_input = request.json["user_input"]
-        except Exception as e:
-            return f"error getting user input: {e!s}"
 
-        if user_input[0] == "/":
-            # user_input = user_input[1:].lower().split(" ")
-            user_input = user_input[1:].strip().split(" ")
-            if user_input[0].lower() == "circular" and len(user_input) == 1:
-                return jsonify(
-                    {
-                        "content_type": "DzTextUiComponent",
-                        "content": {
-                            "asstresponse": f"The {user_input[0]} command is invalid.Please also provide the circular name after the command, such as: /circular DoR.REG/LIC.No.72/16.05.000/2023-24.",
-                        },
-                    },
+                self.agent_worflow = workflow_handler(
+                    config=self.cfg,
+                    commands=self.commands,
+                    generator=self.generator,
+                    vector_db=self.vector_db,
+                    graph_db=self.graph_db,
+                    text_db=self.text_db,
+                    session=self.session,
+                    rag=self.rag,
+                    cfg=self.cfg,
+                    embedding_model=self.embedding_model,
+                    meter=self.meter,
                 )
-            valid_commands = {
-                "action",
-                "changes",
-                "chat",
-                "checklist",
-                "compliance",
-                "help",
-                # "info",
-                "new",
-                "references",
-                "question",
-                "search",
-                "circular",
-            }
-            if user_input[0].lower() not in valid_commands:
-                return jsonify(
-                    {
-                        "content_type": "DzTextUiComponent",
-                        "content": {
-                            "asstresponse": f"The {user_input[0]} command is invalid. Please enter a valid command from the provided list: [ /compliance, /question, /changes, /references, /action, /circular ].", # /info, 
+            except Exception as e:
+                return f"error getting in new session: {e!s}"
+            try:
+                user_input = request.json["user_input"]
+            except Exception as e:
+                return f"error getting user input: {e!s}"
+
+            if user_input[0] == "/":
+                # user_input = user_input[1:].lower().split(" ")
+                user_input = user_input[1:].strip().split(" ")
+                if user_input[0].lower() == "circular" and len(user_input) == 1:
+                    return jsonify(
+                        {
+                            "content_type": "DzTextUiComponent",
+                            "content": {
+                                "asstresponse": f"The {user_input[0]} command is invalid.Please also provide the circular name after the command, such as: /circular DoR.REG/LIC.No.72/16.05.000/2023-24.",
+                            },
                         },
-                    },
+                    )
+                valid_commands = {
+                    "action",
+                    "changes",
+                    "chat",
+                    "checklist",
+                    "compliance",
+                    "help",
+                    # "info",
+                    "new",
+                    "references",
+                    "question",
+                    "search",
+                    "circular",
+                }
+                if user_input[0].lower() not in valid_commands:
+                    return jsonify(
+                        {
+                            "content_type": "DzTextUiComponent",
+                            "content": {
+                                "asstresponse": f"The {user_input[0]} command is invalid. Please enter a valid command from the provided list: [ /compliance, /question, /changes, /references, /action, /circular ].", # /info, 
+                            },
+                        },
+                    )
+
+                command = self.commands.get(user_input[0].lower())
+                response = command.run(
+                    user_input=user_input,
+                    generator=self.generator,
+                    session=self.session,
+                    vector_db=self.vector_db,
+                    cfg=self.cfg,
+                    rag=self.rag,
+                    graph_db=self.graph_db,
+                    meter=self.meter,
+                    text_db=self.text_db,
+                    # rag_isg=self.rag_isg,
+                    embedding_model=self.embedding_model,
                 )
 
-            command = self.commands.get(user_input[0].lower())
-            response = command.run(
-                user_input=user_input,
-                generator=self.generator,
-                session=self.session,
-                vector_db=self.vector_db,
-                cfg=self.cfg,
-                rag=self.rag,
-                graph_db=self.graph_db,
-                meter=self.meter,
-                text_db=self.text_db,
-                # rag_isg=self.rag_isg,
-                embedding_model=self.embedding_model,
-            )
+            elif self.session["mode"] == "circularqa":
+                command = command_handler(self.session["mode"].capitalize())
+                response = command.run(
+                    user_input=user_input,
+                    generator=self.generator,
+                    session=self.session,
+                    vector_db=self.vector_db,
+                    cfg=self.cfg,
+                    rag=self.rag,
+                    embedding_model=self.embedding_model,
+                    meter=self.meter,
+                    text_db=self.text_db,
+                    graph_db=self.graph_db,
+                )
 
-        elif self.session["mode"] == "circularqa":
-            command = command_handler(self.session["mode"].capitalize())
-            response = command.run(
-                user_input=user_input,
-                generator=self.generator,
-                session=self.session,
-                vector_db=self.vector_db,
-                cfg=self.cfg,
-                rag=self.rag,
-                embedding_model=self.embedding_model,
-                meter=self.meter,
-                text_db=self.text_db,
-                graph_db=self.graph_db,
-            )
+            elif self.cfg["AGENT"]["ENABLED"].lower() == "true":
+                prompt = self.cfg["TEMPLATES"]["AGENT_PROMPT_TEMPLATE"]
+                response = self.agent_worflow.execute(user_query=user_input, prompt=prompt)
 
-        elif self.cfg["AGENT"]["ENABLED"].lower() == "true":
-            prompt = self.cfg["TEMPLATES"]["AGENT_PROMPT_TEMPLATE"]
-            response = self.agent_worflow.execute(user_query=user_input, prompt=prompt)
+            elif self.session["mode"] == "search":
+                command = command_handler(self.session["mode"].capitalize())
+                response = command.run(
+                    user_input=user_input,
+                    generator=self.generator,
+                    session=self.session,
+                    vector_db=self.vector_db,
+                    cfg=self.cfg,
+                    rag=self.rag,
+                    embedding_model=self.embedding_model,
+                    meter=self.meter,
+                    text_db=self.text_db,
+                )
 
-        elif self.session["mode"] == "search":
-            command = command_handler(self.session["mode"].capitalize())
-            response = command.run(
-                user_input=user_input,
-                generator=self.generator,
-                session=self.session,
-                vector_db=self.vector_db,
-                cfg=self.cfg,
-                rag=self.rag,
-                embedding_model=self.embedding_model,
-                meter=self.meter,
-                text_db=self.text_db,
-            )
+            else:
+                command = command_handler(self.session["mode"].capitalize())
+                response = command.run(
+                    user_input=user_input,
+                    generator=self.generator,
+                    session=self.session,
+                    vector_db=self.vector_db,
+                    cfg=self.cfg,
+                    rag=self.rag,
+                    embedding_model=self.embedding_model,
+                    meter=self.meter,
+                    text_db=self.text_db,
+                )
 
+            return response
         else:
-            command = command_handler(self.session["mode"].capitalize())
-            response = command.run(
-                user_input=user_input,
-                generator=self.generator,
-                session=self.session,
-                vector_db=self.vector_db,
-                cfg=self.cfg,
-                rag=self.rag,
-                embedding_model=self.embedding_model,
-                meter=self.meter,
-                text_db=self.text_db,
-            )
-
-        return response
+            return jsonify({"error": "Token expired. Please re-authenticate."}), 401
 
     def get_regulator(self:"DZCompliEazeChatBot") -> dict:
         """Get database statistics and the used regulator."""

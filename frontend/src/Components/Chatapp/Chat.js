@@ -163,7 +163,6 @@ const ChatUI = () => {
     if (controllerRefBrowse.current) controllerRefBrowse.current.abort();
     if (controllerRefSend.current) controllerRefSend.current.abort();
     setLoading(false);
-    setMessages([]);
     setBrowseLoading(false);
   };
   
@@ -1002,7 +1001,7 @@ const ChatUI = () => {
     },
     {
       field: "subject",
-      headerName: "Subject",
+      headerName: "Title",
       flex: 1,
       width: 90,
       renderCell: (params) => (
@@ -1038,7 +1037,7 @@ const ChatUI = () => {
       ),
     },
 
-    ...(regulator !== "RBI" && regulator !== "SEBI"
+    ...(hasRegulatorInList
       ? [
           // console.log(regulator),
           {
@@ -2012,11 +2011,34 @@ const ChatUI = () => {
                       )}
                   </div>
                   <span>
-                    <div
+                    {/* <div
                       dangerouslySetInnerHTML={{
                         __html: sanitizedScriptContent,
                       }}
-                    />
+                    /> */}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'end' }}>
+                    <div dangerouslySetInnerHTML={{ __html: sanitizedasstResponse }} />
+                    
+                    {content_type === "DzAuditorUiComponent" && json_response !== null && (
+                      <div className="floating-download-btn">
+                        <button
+                          style={{
+                            marginLeft: "10px",
+                            padding: "10px",
+                            fontSize: "20px",
+                            color: "blue",
+                            background: "none",
+                            border: "none",
+                            cursor: "pointer",
+                          }}
+                          onClick={() => this.handleDownload(json_response, title)}
+                          title="Download file"
+                        >
+                          <img src="/download_checklist.png" alt="download" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
                   </span>
                 </div>
               ),
@@ -2499,6 +2521,42 @@ const ChatUI = () => {
           const content_type = Response_body["content_type"];
           const Component = UIComponentFactory(content_type);
           Component.transform(Response_body);
+        } else if (response.status === 401) {
+          setIsSavingChat(false);
+          const errorResponse = await response.json();
+    
+          if (window.confirm("Session expired. Please log in again. Click OK to log out.")) {
+            setIsSavingChat(true); 
+            const authTypeResponse = await fetch("/logout_type", {
+              method: "POST",
+              credentials: "include",
+            });
+            if (!authTypeResponse.ok) {
+              throw new Error("Failed to get authentication type");
+            }
+    
+            const authTypeData = await authTypeResponse.json();
+            const authType = authTypeData.authentication_type;
+            let logoutUrl;
+            if (authType === "Microsoft") {
+              logoutUrl = "/microsoft/logout";
+            } else if (authType === "Google") {
+              logoutUrl = "/google/logout";
+            } else {
+              throw new Error("Unknown authentication type");
+            }
+    
+            const logoutResponse = await fetch(logoutUrl, {
+              method: "GET",
+              credentials: "include",
+            });
+            if (logoutResponse.ok) {
+              window.location.href = "/";
+            } else {
+              console.error("Logout failed:", logoutResponse);
+            }
+            setIsSavingChat(false);
+          }
         } else if (response.status === 302) {
           const redirectedUrl = response.headers.get("Location");
         } else if (response.status === 403) {
@@ -3668,6 +3726,12 @@ const ChatUI = () => {
                       <span className="key">Regulations:</span>
                       <span className="value">
                         {renderCountValue("Regulations")}
+                      </span>
+                    </div>
+                    <div className="metadata-pair-count">
+                      <span className="key">Document Count:</span>
+                      <span className="value">
+                        {renderCountValue("Upload_Doc")}
                       </span>
                     </div>
                     <div className="metadata-pair-count">
