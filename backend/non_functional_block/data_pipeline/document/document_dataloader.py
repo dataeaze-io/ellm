@@ -39,8 +39,8 @@ class DocumentDataLoader(DzDataLoader):
                 if modify_textdb:
                     continue
                 if self.data_ingestion_config["CUSTOM_REGULATOR"].strip().lower() == "true":
-                    self.__update_textdb(file ,metadata, custom_regulator_name)
-                    self.__update_vectordb(doc_id = metadata["id"], regulator=custom_regulator_name)
+                    self.__update_textdb(file ,metadata, custom_regulator_name)  ## this method inserts into text_db not update
+                    self.__update_vectordb(doc_id = metadata["id"], regulator=custom_regulator_name)## this method inserts into vector_db not update
                 else:
                     self.__update_textdb(file ,metadata, self.data_ingestion_config["REGULATOR"])
                     self.__update_vectordb(doc_id = metadata["id"], regulator=self.data_ingestion_config["REGULATOR"])
