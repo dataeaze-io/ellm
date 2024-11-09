@@ -29,16 +29,18 @@ class DocumentDataLoader(DzDataLoader):
         connector.initialize_checkpoint_file("embedding_checkpoint.txt")
 
     
-    def run(self, files_to_be_processed, metas_to_be_processed, custom_regulator_name=None):
+    def run(self, files_to_be_processed, metas_to_be_processed, custom_regulator_name=None, modify_textdb=False):
         for file, metadata in tqdm(
                     zip(files_to_be_processed, metas_to_be_processed),
                     total=len(files_to_be_processed),
                     desc="Ingesting Data in textDB and embedding",
                 ):
             if os.path.splitext(os.path.basename(file))[0] == metadata["id"]:
+                if modify_textdb:
+                    continue
                 if self.data_ingestion_config["CUSTOM_REGULATOR"].strip().lower() == "true":
-                    self.__update_textdb(file ,metadata, custom_regulator_name)
-                    self.__update_vectordb(doc_id = metadata["id"], regulator=custom_regulator_name)
+                    self.__update_textdb(file ,metadata, custom_regulator_name)  ## this method inserts into text_db not update
+                    self.__update_vectordb(doc_id = metadata["id"], regulator=custom_regulator_name)## this method inserts into vector_db not update
                 else:
                     self.__update_textdb(file ,metadata, self.data_ingestion_config["REGULATOR"])
                     self.__update_vectordb(doc_id = metadata["id"], regulator=self.data_ingestion_config["REGULATOR"])

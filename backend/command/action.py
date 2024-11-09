@@ -1,10 +1,10 @@
 """module for action command functionality."""
-import ast
+
 from datetime import datetime
 from typing import Mapping, Optional, Sequence
 import re
 
-import pandas as pd
+
 from backend.core.command import DZCommand
 from flask import jsonify, request
 from backend.non_functional_block.rbac.access_required import access_required
@@ -27,7 +27,7 @@ class Action(DZCommand):
         response_jsonify: Formats the response data into a JSON format.
 
     """
-    base_query = "SELECT d.meta FROM docmeta d WHERE d.meta->>'{field}' = '{value}'"
+    base_query = "SELECT d.meta FROM docmeta d WHERE (d.meta->>'{field}' = '{value}'"
 
     def sanitize_input(self, value: str) -> str:
         """Sanitize user input to prevent SQL injection."""
@@ -133,7 +133,7 @@ class Action(DZCommand):
             if context_date is not None:
                 # query = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}' AND d.meta->>'date' = '{context_date}'; """
                 # query1 = query1.format(circular_number=circular_number,context_date=context_date)
-                query1 = self.build_query('norm_number', circular_number) +"OR REPLACE(d.meta->>'circular_number', ' ', '') LIKE '%{circular_number}'".format(circular_number=self.sanitize_input(circular_number))+ " AND d.meta->>'date' = '{0}'".format(self.sanitize_input(context_date)) + f"AND regulator IN ('{regulators}');"
+                query1 = self.build_query('norm_number', circular_number) +"OR REPLACE(d.meta->>'circular_number', ' ', '') LIKE '%{circular_number}')".format(circular_number=self.sanitize_input(circular_number))+ " AND d.meta->>'date' = '{0}'".format(self.sanitize_input(context_date)) + f"AND regulator IN ('{regulators}');"
                 metadatas =  self.text_db.execute_query(query1)
                 if len(metadatas) < 1:
                     try:
@@ -149,11 +149,11 @@ class Action(DZCommand):
                         )
                     # query2 = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}' AND d.meta->>'date' = '{context_date}';"""
                     # query2 = query2.format(circular_number=circular_number,context_date=context_date)
-                    query2 = self.build_query('norm_number', circular_number) +"OR REPLACE(d.meta->>'circular_number', ' ', '') LIKE '%{circular_number}'".format(circular_number=self.sanitize_input(circular_number))+  " AND d.meta->>'date' = '{0}'".format(self.sanitize_input(context_date)) + f"AND regulator IN ('{regulators}');"
+                    query2 = self.build_query('norm_number', circular_number) +"OR REPLACE(d.meta->>'circular_number', ' ', '') LIKE '%{circular_number}')".format(circular_number=self.sanitize_input(circular_number))+  " AND d.meta->>'date' = '{0}'".format(self.sanitize_input(context_date)) + f"AND regulator IN ('{regulators}');"
                     metadatas =  self.text_db.execute_query(query2)
             else:
                 # query3 = query3.format(circular_number=circular_number)
-                query3 = self.build_query('norm_number', circular_number) +"OR REPLACE(d.meta->>'circular_number', ' ', '') LIKE '%{circular_number}'".format(circular_number=self.sanitize_input(circular_number))+  f"AND regulator IN ('{regulators}');"
+                query3 = self.build_query('norm_number', circular_number) +"OR REPLACE(d.meta->>'circular_number', ' ', '') LIKE '%{circular_number}')".format(circular_number=self.sanitize_input(circular_number))+  f"AND regulator IN ('{regulators}');"
                 # query3 = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}';"""
                 metadatas =  self.text_db.execute_query(query3)
 
@@ -161,59 +161,59 @@ class Action(DZCommand):
                 # query4 = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_subject' = '{circular_number}';"""
                 # query4 = query4.format(circular_number=circular_number)
                 query4 = self.build_query('norm_subject', circular_number) +"OR REPLACE(d.meta->>'circular_number', ' ', '') LIKE '%{circular_number}'".format(circular_number=self.sanitize_input(circular_number))+  f"AND regulator IN ('{regulators}');"
-                print(query4, flush=True)
+
                 metadatas =  self.text_db.execute_query(query4)
             # print(metadatas, flush=True)
-            rbi_doc_type = metadatas[0]["meta"]["regulator_document_type"]
-            if rbi_doc_type.lower() == "circulars":
-                document_id = metadatas[0]["meta"]["id"]
-                table_cir_number = metadatas[0]["meta"]["table_circular_number"]
-                summary = metadatas[0]["meta"]["summary"]
-                subject = metadatas[0]["meta"]["subject"]
-                action_required = metadatas[0]["meta"]["ActionRequired"]
-                if action_required == "[]":
-                    action_required = "Not Applicable"
-                if isinstance(action_required, str) and action_required.startswith("[") and action_required.endswith("]"):
-                    try:
-                        action_required = ast.literal_eval(action_required)
-                    except Exception:
-                        action_required = []
-                if isinstance(action_required, list):
-                    if len(action_required) < 1:
-                        action_required = "Not Applicable"
-                    else:
-                        action_required = "\n".join(f"{i + 1}. {item}" for i, item in enumerate(action_required))
-                previous_deadline = metadatas[0]["meta"]["PreviousDeadline"]
-                new_deadline = metadatas[0]["meta"]["NewDeadline"]
-                pdf_path = f"{domain}/pdf/{document_id!s}"
-                try:
-                    if not (pd.notnull(action_required).any() and action_required != ""):
-                        action_required = "No action mentioned"
-                except Exception:
-                    if not (pd.notnull(action_required) and action_required != ""):
-                        action_required = "No action mentioned"
+            # rbi_doc_type = metadatas[0]["meta"]["regulator_document_type"]
+            # if rbi_doc_type.lower() == "circulars":
+            #     document_id = metadatas[0]["meta"]["id"]
+            #     table_cir_number = metadatas[0]["meta"]["table_circular_number"]
+            #     summary = metadatas[0]["meta"]["summary"]
+            #     subject = metadatas[0]["meta"]["subject"]
+            #     action_required = metadatas[0]["meta"]["ActionRequired"]
+            #     if action_required == "[]":
+            #         action_required = "Not Applicable"
+            #     if isinstance(action_required, str) and action_required.startswith("[") and action_required.endswith("]"):
+            #         try:
+            #             action_required = ast.literal_eval(action_required)
+            #         except Exception:
+            #             action_required = []
+            #     if isinstance(action_required, list):
+            #         if len(action_required) < 1:
+            #             action_required = "Not Applicable"
+            #         else:
+            #             action_required = "\n".join(f"{i + 1}. {item}" for i, item in enumerate(action_required))
+            #     previous_deadline = metadatas[0]["meta"]["PreviousDeadline"]
+            #     new_deadline = metadatas[0]["meta"]["NewDeadline"]
+            #     pdf_path = f"{domain}/pdf/{document_id!s}"
+            #     try:
+            #         if not (pd.notnull(action_required).any() and action_required != ""):
+            #             action_required = "No action mentioned"
+            #     except Exception:
+            #         if not (pd.notnull(action_required) and action_required != ""):
+            #             action_required = "No action mentioned"
 
-                if not (pd.notnull(previous_deadline) and previous_deadline != ""):
-                    previous_deadline = "No Previous Deadline mentioned"
+            #     if not (pd.notnull(previous_deadline) and previous_deadline != ""):
+            #         previous_deadline = "No Previous Deadline mentioned"
 
-                if not (pd.notnull(new_deadline) and new_deadline != ""):
-                    new_deadline = "No New Deadline mentioned"
+            #     if not (pd.notnull(new_deadline) and new_deadline != ""):
+            #         new_deadline = "No New Deadline mentioned"
 
-                return self.response_jsonify(((action_required,previous_deadline,new_deadline, summary, table_cir_number), subject, pdf_path))
-            else:
-                latest_version = metadatas[0]["meta"].get("latest_version", None)
-                if latest_version:
-                    # query5 = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'id' = '{latest_version}';"""
-                    # query5 = query5.format(latest_version=latest_version)
-                    query5 = self.build_query('id', latest_version)
-                    metadatas =  self.text_db.execute_query(query5)
-                checklist = metadatas[0]["meta"]["auditor_checklist"]
-                document_id = metadatas[0]["meta"]["id"]
-                title = metadatas[0]["meta"]["subject"]
-                checklist_creation_date = metadatas[0]["meta"].get("checklist_timestamp","No Date")
-                pdf_path = f"{domain}/pdf/{document_id!s}"
+            #     return self.response_jsonify(((action_required,previous_deadline,new_deadline, summary, table_cir_number), subject, pdf_path))
+            # else:
+            latest_version = metadatas[0]["meta"].get("latest_version", None)
+            if latest_version:
+                # query5 = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'id' = '{latest_version}';"""
+                # query5 = query5.format(latest_version=latest_version)
+                query5 = self.build_query('id', latest_version)
+                metadatas =  self.text_db.execute_query(query5)
+            checklist = metadatas[0]["meta"]["auditor_checklist"]
+            document_id = metadatas[0]["meta"]["id"]
+            title = metadatas[0]["meta"]["subject"]
+            checklist_creation_date = metadatas[0]["meta"].get("checklist_timestamp","No Date")
+            pdf_path = f"{domain}/pdf/{document_id!s}"
 
-                return self.response_jsonify((checklist, title, pdf_path, checklist_creation_date))
+            return self.response_jsonify((checklist, title, pdf_path, checklist_creation_date))
             # else:
             #     return jsonify(
             #         {
@@ -257,17 +257,22 @@ class Action(DZCommand):
             html_content += ".chapter ul { margin: 0; padding: 0; list-style-type: none; }"
             html_content += ".chapter li { margin: 5px 0; line-height: 1.5;}"
             html_content += "</style></head><body>"
+            all_empty = all(not chapter["checklist"] for chapter in chapter_dict.values())
 
-            for chapter_name, chapter in chapter_dict.items():
-                html_content += '<div class="chapter">'
-                html_content += f"<h2>{chapter_name.upper()}</h2><ul>"
+            if all_empty:
+                # Display message if no checklists are available in any chapter
+                html_content += "<h3>No checklist items generated</h3>"
+            else:
+                for chapter_name, chapter in chapter_dict.items():
+                    html_content += '<div class="chapter">'
+                    html_content += f"<h2>{chapter_name.upper()}</h2><ul>"
 
-                for item in chapter["checklist"]:
-                    short_title = item["short_title"]
-                    action_item = item["action_item"]
-                    html_content += f"<li><strong>{short_title}</strong>: {action_item}</li>"  # <input type="checkbox">
+                    for item in chapter["checklist"]:
+                        short_title = item["short_title"]
+                        action_item = item["action_item"]
+                        html_content += f"<li><strong>{short_title}</strong>: {action_item}</li>"  # <input type="checkbox">
 
-                html_content += "</ul></div>"
+                    html_content += "</ul></div>"
 
             html_content += "</body></html>"
 

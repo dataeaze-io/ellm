@@ -21,9 +21,9 @@ class RegulatorDataLoader(DocumentDataLoader):
                          )
 
 
-    def run(self, files_to_be_processed, metas_to_be_processed, custom_regulator_name=None):
+    def run(self, files_to_be_processed, metas_to_be_processed, custom_regulator_name=None, modify_textdb=False):
         try:
-            super().run(files_to_be_processed, metas_to_be_processed, custom_regulator_name)
+            super().run(files_to_be_processed, metas_to_be_processed, custom_regulator_name, modify_textdb)
             for file, metadata in tqdm(
                     zip(files_to_be_processed, metas_to_be_processed),
                     total=len(files_to_be_processed),
@@ -41,7 +41,7 @@ class RegulatorDataLoader(DocumentDataLoader):
                                 else:
                                     if str(metadata["regulator_document_type"]) not in ["master_directions", "circulars", "master_circulars","notifications","upload_doc"]:
                                         break
-                                    elif str(metadata["regulator_document_type"]) in ["master_directions",  "master_circulars","upload_doc"] and prompt_name in ["create_checklist_prompt", "circular_number", "summary_prompt"]:
+                                    elif str(metadata["regulator_document_type"]) in ["master_directions",  "master_circulars","upload_doc","circulars"] and prompt_name in ["create_checklist_prompt", "circular_number", "summary_prompt"]:
                                         meta = self.prompt_processor.process_text_prompt(file_path=file, metadata=metadata, prompt_name=prompt_name)
                                         if meta is not None:
                                             if self.data_ingestion_config["CUSTOM_REGULATOR"].strip().lower() == "true" and custom_regulator_name is not None:
