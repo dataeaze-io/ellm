@@ -260,8 +260,31 @@ class RbiPromptFactory(DzPromptFactory):
                         {checklist_point}
                         """)
         
+        self.circular_checklist_prompt = PromptTemplate(
+                    input_variables=["context"],
+                    template= """
+                        An auditor is supposed to verify compliance with rules and policies stated in documents.
+                        Generate a process audit checklist from the given text to help an auditor do the same. Make sure the checklist is very granular and captures all relevant information. If the given chapters/sections do not contain ANY audit-relevant information or actionable items, return an empty list.
+
+                        Extract only actions relevant to an auditor. Duties to be performed by Governments or their agencies are not relevant to an auditor. Extract each action item as a seperate entry in the list. You can return an empty list if you do not find any actions as specified. Make sure the action items are phrased from the perspective of an auditor, avoid usage of terms like "ensure" and use "review, verify, check" instead.
+                        Wrap the JSON response in triple backticks (```)
+                        Return it in the following json format:
+                        {{
+                            "checklist":[
+                                {{
+                                    "short_title": "This will be a short title for the action item"
+                                    "action_item": "A detailed description of the action item, what the auditor is supposed to do. Include all the relevant information."
+                                }}
+                            ]
+                        }}
+                        Text:
+                        {context}
+    
+        """
+                )
+        
     def get_prompts(self):
         return {"textdb":{"action_summary": self.action_plan_prompt,
-            "create_checklist_prompt": self.create_checklist_prompt, "circular_number": self.circular_number_prompt, "span_prompt":self.span_prompt, "action_steps_prompt":self.action_steps_prompt,"action_rephrase_prompt":self.action_rephrase_prompt,"step_rephrase_prompt":self.step_rephrase_prompt,"system_prompt":self.system_prompt, "string_match_prompt":self.string_match_prompt,"recreation_prompt":self.recreation_prompt, "relevancy_prompt":self.relevancy_prompt},
+            "create_checklist_prompt": self.create_checklist_prompt,"circular_checklist_prompt": self.circular_checklist_prompt, "circular_number": self.circular_number_prompt, "span_prompt":self.span_prompt, "action_steps_prompt":self.action_steps_prompt,"action_rephrase_prompt":self.action_rephrase_prompt,"step_rephrase_prompt":self.step_rephrase_prompt,"system_prompt":self.system_prompt, "string_match_prompt":self.string_match_prompt,"recreation_prompt":self.recreation_prompt, "relevancy_prompt":self.relevancy_prompt},
             "graphdb":{"kgraph": self.kgraph_prompt}
             }
