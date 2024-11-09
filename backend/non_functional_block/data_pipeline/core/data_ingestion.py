@@ -136,7 +136,7 @@ class DataIngestion:
                 self.connector.save_pdf(data[0]['content'], pdf_save_location)
                 return f"Saved PDF for ID {doc_id} at {pdf_save_location}"
             return f"No PDF data found for ID {doc_id}"
-        with ThreadPoolExecutor(max_workers=10) as executor:
+        with ThreadPoolExecutor() as executor:
             futures = {executor.submit(fetch_and_save_pdf, entry['id']): entry['id'] for entry in metadatas}
             for future in as_completed(futures):
                 print(future.result())
