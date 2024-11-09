@@ -26,12 +26,14 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
 
     def extract_action_from_section(self, all_sections, prompt, metadata):
         json_obj = {}
-        correct_circ_num = metadata.get("subject", " ")
+        correct_circ_num = metadata.get('circular_number', None)
+        if correct_circ_num is None:
+            correct_circ_num = metadata.get("subject", " ")
         json_obj["table_circular_number"] = correct_circ_num
         norm_number = correct_circ_num.replace(" ", "")
         
         json_obj["Status"] = "Unread"
-        json_obj["norm_subject"] = norm_number
+        json_obj["norm_number"] = norm_number
 
         section_wise_prompt = prompt
         all_responses = []
@@ -53,10 +55,10 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
 
     def process_text_prompt(self, file_path, metadata, prompt_name):
         try:
-            if str(metadata["regulator_document_type"]) in ["master_circulars", "master_directions", "upload_doc"]:
+            if str(metadata["regulator_document_type"]) in ["master_circulars", "master_directions", "upload_doc", "circulars"]:
                 if prompt_name == "create_checklist_prompt":
                     print("in create_checklist_prompt", file_path,flush=True)
-                    all_sections = self.master_parser.extract_section(file_path)
+                    all_sections = self.master_parser.extract_section(file_path, metadata)
                     new_file_path = os.path.splitext(file_path)[0] + ".json"
 
                     # Extract just the file name from the new file path
@@ -64,6 +66,8 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
 
                     output_file_path = self.connector.master_pdf_section_path +"/"+ file_name
                     self.connector.save_json(all_sections=all_sections, file_location=output_file_path)
+                    if metadata["regulator_document_type"] == 'circulars':
+                        prompt_name = "circular_checklist_prompt"
                     prompt_template = self.__get_text_prompt(prompt_name)
                     json_obj = self.extract_action_from_section(all_sections=all_sections["sections"], prompt=prompt_template, metadata=metadata)
                     output_file_path2 = self.connector.master_pdf_section_path +"/"+ f"checklist_{file_name}"
@@ -145,7 +149,9 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
 
     def __load_summary_response(self, response, metadata):
         json_obj = json.loads(response)
-        correct_circ_num = metadata.get("subject", " ")
+        correct_circ_num = metadata.get('circular_number', None)
+        if correct_circ_num is None:
+            correct_circ_num = metadata.get("subject", " ")
         json_obj["table_circular_number"] = correct_circ_num
         norm_number = correct_circ_num.replace(" ", "")
         
