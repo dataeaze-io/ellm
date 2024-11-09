@@ -229,10 +229,9 @@ class MasterDocumentParser():
         # all_texts = self.process_pdf_in_chunks(file_path)
         page_count = self.connector.get_page_count(file_path)
         all_sections = []
-        if metadata is not None:
-            if metadata.get('regulator_document_type') == "circulars" and page_count < 5:
-                all_text = self.connector.get_pdf_text(file_path)
-                all_sections.append({'chapter_name': metadata['subject'], 'text': all_text})
+        if metadata.get('regulator_document_type') == "circulars" and page_count < 5:
+            all_text = self.connector.get_pdf_text(file_path)
+            all_sections.append({'chapter_name': metadata['subject'], 'text': all_text})
         else:
             all_texts = self.connector.process_long_pdf_in_chunks(file_path=file_path)
             for all_text in all_texts:
