@@ -50,18 +50,18 @@ class RbiPromptFactory(DzPromptFactory):
         self.create_checklist_prompt = PromptTemplate(
                     input_variables=["context"],
                     template= """
-    An audit checklist is a tool used during the conduct of an audit. Defined broadly, audit is an inspection or a systematic, independent and documented review of an organisation's financial activities or management systems.
+    An audit checklist is a tool used during the conduct of an audit. Defined broadly, audit is an inspection or a systematic, independent and documented review of an organisation's activities or management systems.
     A process audit checklist is a list of questions that you can use to evaluate performance across departments to determine whether processes are functioning effectively.
     Generate a comprehensive process audit checklist from the given text. Ensure each action item is clear and concise, capturing critical details necessary for auditing processes. If the given chapters/sections do not contain ANY audit-relevant information or actionable items, return an empty list.
 
-    Extract only actions relevant to an auditor. Extract each action item as a seperate entry in the list. You can return an empty list if you do not find any actions as specified.
+    Extract only actions relevant to an auditor who is tasked to ensure compliance for their organization. Extract each action item as a seperate entry in the list. Make sure you capture all the action items relevant to an auditor. You can return an empty list if you do not find any actions as specified. Make sure the action items are phrased from the perspective of an auditor, avoid usage of terms like "ensure" and use "review, verify, check" instead.
     Wrap the JSON response in triple backticks (```)
     Return it in the following json format:
     {{
         "checklist":[
             {{
-                short_title: This will be a short title for the action item
-                action_item: A detailed description of the action item, what the auditor is supposed to do. Include all the relevant information.
+                "short_title": "This will be a short title for the action item",
+                "action_item": "A detailed description of the action item, what the auditor is supposed to do. Include all the relevant information."
             }}
         ]
     }}
@@ -234,13 +234,17 @@ class RbiPromptFactory(DzPromptFactory):
         self.recreation_prompt = PromptTemplate(input_variables=["header", "header_string", "all_text"],
                                                 template="""
                                 Find the header that matches the actual header '{header}' in the provided text. 
-                                I tried to perform string matching with '{header_string}' under the header in the original text, but it did not work. Try not using the full string or extract another short string to match the header by.
-                                It does not have to be a complete sentence. 
+                                I tried to perform string matching with '{header_string}' under the header in the original text, but it did not work. Try extracting another short string to match the header by. 
+                                Follow these instructions closely:
+                                Make sure the chunk is unique to the header. 
+                                Only provide one new suggestion. 
+                                Do not repeat the original header and header string in your response. 
+                                The string does not have to be a complete sentence. 
                                 Wrap the json in ```.
                                 JsonFormat:
                                 {{
-                                header : "{header}"
-                                text : "short chunk of text to match the header by."
+                                "header" : "{header}",
+                                "text" : "new short chunk of text to match the header by."
                                 }}
 
                                 Text:
