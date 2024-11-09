@@ -27,7 +27,7 @@ class Action(DZCommand):
         response_jsonify: Formats the response data into a JSON format.
 
     """
-    base_query = "SELECT d.meta FROM docmeta d WHERE d.meta->>'{field}' = '{value}'"
+    base_query = "SELECT d.meta FROM docmeta d WHERE (d.meta->>'{field}' = '{value}'"
 
     def sanitize_input(self, value: str) -> str:
         """Sanitize user input to prevent SQL injection."""
@@ -133,7 +133,7 @@ class Action(DZCommand):
             if context_date is not None:
                 # query = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}' AND d.meta->>'date' = '{context_date}'; """
                 # query1 = query1.format(circular_number=circular_number,context_date=context_date)
-                query1 = self.build_query('norm_number', circular_number) +"OR REPLACE(d.meta->>'circular_number', ' ', '') LIKE '%{circular_number}'".format(circular_number=self.sanitize_input(circular_number))+ " AND d.meta->>'date' = '{0}'".format(self.sanitize_input(context_date)) + f"AND regulator IN ('{regulators}');"
+                query1 = self.build_query('norm_number', circular_number) +"OR REPLACE(d.meta->>'circular_number', ' ', '') LIKE '%{circular_number}')".format(circular_number=self.sanitize_input(circular_number))+ " AND d.meta->>'date' = '{0}'".format(self.sanitize_input(context_date)) + f"AND regulator IN ('{regulators}');"
                 metadatas =  self.text_db.execute_query(query1)
                 if len(metadatas) < 1:
                     try:
@@ -149,11 +149,11 @@ class Action(DZCommand):
                         )
                     # query2 = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}' AND d.meta->>'date' = '{context_date}';"""
                     # query2 = query2.format(circular_number=circular_number,context_date=context_date)
-                    query2 = self.build_query('norm_number', circular_number) +"OR REPLACE(d.meta->>'circular_number', ' ', '') LIKE '%{circular_number}'".format(circular_number=self.sanitize_input(circular_number))+  " AND d.meta->>'date' = '{0}'".format(self.sanitize_input(context_date)) + f"AND regulator IN ('{regulators}');"
+                    query2 = self.build_query('norm_number', circular_number) +"OR REPLACE(d.meta->>'circular_number', ' ', '') LIKE '%{circular_number}')".format(circular_number=self.sanitize_input(circular_number))+  " AND d.meta->>'date' = '{0}'".format(self.sanitize_input(context_date)) + f"AND regulator IN ('{regulators}');"
                     metadatas =  self.text_db.execute_query(query2)
             else:
                 # query3 = query3.format(circular_number=circular_number)
-                query3 = self.build_query('norm_number', circular_number) +"OR REPLACE(d.meta->>'circular_number', ' ', '') LIKE '%{circular_number}'".format(circular_number=self.sanitize_input(circular_number))+  f"AND regulator IN ('{regulators}');"
+                query3 = self.build_query('norm_number', circular_number) +"OR REPLACE(d.meta->>'circular_number', ' ', '') LIKE '%{circular_number}')".format(circular_number=self.sanitize_input(circular_number))+  f"AND regulator IN ('{regulators}');"
                 # query3 = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}';"""
                 metadatas =  self.text_db.execute_query(query3)
 
@@ -161,7 +161,7 @@ class Action(DZCommand):
                 # query4 = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_subject' = '{circular_number}';"""
                 # query4 = query4.format(circular_number=circular_number)
                 query4 = self.build_query('norm_subject', circular_number) +"OR REPLACE(d.meta->>'circular_number', ' ', '') LIKE '%{circular_number}'".format(circular_number=self.sanitize_input(circular_number))+  f"AND regulator IN ('{regulators}');"
-                print(query4, flush=True)
+
                 metadatas =  self.text_db.execute_query(query4)
             # print(metadatas, flush=True)
             rbi_doc_type = metadatas[0]["meta"]["regulator_document_type"]
