@@ -225,11 +225,11 @@ class MasterDocumentParser():
 
         return json_obj
     
-    def extract_section(self, file_path, metadata=None, regulator=None):
+    def extract_section(self, file_path, metadata=None, regulator=None, page_count=5):
         # all_texts = self.process_pdf_in_chunks(file_path)
         page_count = self.connector.get_page_count(file_path)
         all_sections = []
-        if metadata.get('regulator_document_type') == "circulars" and page_count < 5:
+        if metadata.get('regulator_document_type') == "circulars" and page_count <= page_count:
             all_text = self.connector.get_pdf_text(file_path)
             all_sections.append({'chapter_name': metadata['subject'], 'text': all_text})
         else:
