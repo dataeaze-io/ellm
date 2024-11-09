@@ -147,10 +147,13 @@ class LocalstoreConnector(AbstractConnector):
                     files_to_be_processed.append(os.path.join(root, file))
         return files_to_be_processed
     
-    def get_metadatas_to_be_processed(self, files_to_be_processed):
-        metadata_df = self.read_csv()
-        metadata_df.id = metadata_df.id.astype(str)
-        master_directions_dic = metadata_df.to_dict(orient="records")
+    def get_metadatas_to_be_processed(self, files_to_be_processed, metadatas=None):
+        if metadatas is None:
+            metadata_df = self.read_csv()
+            metadata_df.id = metadata_df.id.astype(str)
+            master_directions_dic = metadata_df.to_dict(orient="records")
+        else:
+            master_directions_dic = metadatas
         metadata_dict = {m["id"]: m for m in master_directions_dic}
 
         metas_to_be_processed = []
@@ -174,6 +177,10 @@ class LocalstoreConnector(AbstractConnector):
     def get_embedding(self, file):
         dataset = load_from_disk(self.embedding_file_path)
         return dataset
+    
+    def get_page_count(self, file_path):
+        doc = fitz.open(file_path)
+        return doc.page_count
     
     def process_long_pdf_in_chunks(self, file_path, chunk_size=25, remainder_threshold=10):
         all_texts = []
