@@ -108,7 +108,19 @@ class DataIngestion:
         regulator = self.config_data_ingestion["REGULATOR"].lower()
         doc_type = tuple(doc_type)
         print(doc_type, regulator)
-        query = "select id, meta->>'subject' as subject, meta->>'norm_number' as circular_number, meta->>'regulator_document_type' as regulator_document_type from docmeta where meta->>'regulator_document_type' in :doc_type and regulator in (:regulator);"
+        query = """select id, 
+        meta->>'subject' as subject, 
+        meta->>'norm_number' as circular_number, 
+        meta->>'regulator_document_type' as regulator_document_type 
+        from docmeta 
+        where meta->>'regulator_document_type' in :doc_type 
+        and regulator in (:regulator) 
+        order by 
+        CASE 
+        WHEN length(meta->>'date') = 4 THEN to_date(meta->>'date', 'YYYY')
+        WHEN length(meta->>'date') = 10 THEN to_date(meta->>'date', 'DD-MM-YYYY') 
+        ELSE NULL 
+        END DESC;"""
         
         params = {'doc_type':doc_type, 'regulator':regulator}
         metadatas = self.text_db.execute_query(query = query, params=params)
