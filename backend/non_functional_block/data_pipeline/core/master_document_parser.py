@@ -225,47 +225,52 @@ class MasterDocumentParser():
 
         return json_obj
     
-    def extract_section(self, file_path, metadata=None, regulator=None):
+    def extract_section(self, file_path, metadata=None, regulator=None, page_count=5):
         # all_texts = self.process_pdf_in_chunks(file_path)
-        all_texts = self.connector.process_long_pdf_in_chunks(file_path=file_path)
+        page_count = self.connector.get_page_count(file_path)
         all_sections = []
-        for all_text in all_texts:
-            all_text = re.sub(r'([a-zA-Z]+)\d+', r'\1', all_text)
-            all_text = re.sub(r'[\n\s]+', ' ', all_text).lower()
-            # Replace matched characters with an empty string
-            all_text = re.sub(r'[^\x00-\x7F]+', '', all_text)
-            all_text = all_text.replace("‘", "'").replace("’", "'").replace("“", "'").replace("”", "'").replace('"', "").replace("'", "")
-            result = self.extract_string_match(all_text)
-            result_items = self.verify_string_match(all_text, result)
-            previous_index = 0
-            for i in tqdm(range(len(result_items))):
-                start = result_items[i]['text']
-                start = re.sub(r'[^\x00-\x7F]+', '', start).lower().rstrip('.').replace('"', "").replace("'", "")
-                try:
-                    end = result_items[i+1]['text']
-                    end = re.sub(r'[^\x00-\x7F]+', '', end).lower().rstrip('.').replace('"', "").replace("'", "")
-                except IndexError:
-                    end = None
+        if metadata.get('regulator_document_type') == "circulars" and page_count <= page_count:
+            all_text = self.connector.get_pdf_text(file_path)
+            all_sections.append({'chapter_name': metadata['subject'], 'text': all_text})
+        else:
+            all_texts = self.connector.process_long_pdf_in_chunks(file_path=file_path)
+            for all_text in all_texts:
+                all_text = re.sub(r'([a-zA-Z]+)\d+', r'\1', all_text)
+                all_text = re.sub(r'[\n\s]+', ' ', all_text).lower()
+                # Replace matched characters with an empty string
+                all_text = re.sub(r'[^\x00-\x7F]+', '', all_text)
+                all_text = all_text.replace("‘", "'").replace("’", "'").replace("“", "'").replace("”", "'").replace('"', "").replace("'", "")
+                result = self.extract_string_match(all_text)
+                result_items = self.verify_string_match(all_text, result)
+                previous_index = 0
+                for i in tqdm(range(len(result_items))):
+                    start = result_items[i]['text']
+                    start = re.sub(r'[^\x00-\x7F]+', '', start).lower().rstrip('.').replace('"', "").replace("'", "")
+                    try:
+                        end = result_items[i+1]['text']
+                        end = re.sub(r'[^\x00-\x7F]+', '', end).lower().rstrip('.').replace('"', "").replace("'", "")
+                    except IndexError:
+                        end = None
 
-                extracted_text, previous_index = self.extract_text_block(start, end, all_text, previous_index, start_offset=100, end_offset=50)
+                    extracted_text, previous_index = self.extract_text_block(start, end, all_text, previous_index, start_offset=100, end_offset=50)
 
-                if len(extracted_text) > 30000:
-                    result = self.extract_string_match(extracted_text)
-                    result_items2 = self.verify_string_match(extracted_text, result)
-                    previous_index2 = 0
-                    for j in tqdm(range(len(result_items2))):
-                        start2 = result_items2[j]['text']
-                        start2 = re.sub(r'[^\x00-\x7F]+', '', start2).lower().rstrip('.').replace('"', "").replace("'", "")
-                        try:
-                            end2 = result_items2[j+1]['text']
-                            end2 = re.sub(r'[^\x00-\x7F]+', '', end2).lower().rstrip('.').replace('"', "").replace("'", "")
-                        except IndexError:
-                            end2 = None
+                    if len(extracted_text) > 30000:
+                        result = self.extract_string_match(extracted_text)
+                        result_items2 = self.verify_string_match(extracted_text, result)
+                        previous_index2 = 0
+                        for j in tqdm(range(len(result_items2))):
+                            start2 = result_items2[j]['text']
+                            start2 = re.sub(r'[^\x00-\x7F]+', '', start2).lower().rstrip('.').replace('"', "").replace("'", "")
+                            try:
+                                end2 = result_items2[j+1]['text']
+                                end2 = re.sub(r'[^\x00-\x7F]+', '', end2).lower().rstrip('.').replace('"', "").replace("'", "")
+                            except IndexError:
+                                end2 = None
 
-                        extracted_text2, previous_index2 = self.extract_text_block(start2, end2, extracted_text, previous_index2, start_offset=100, end_offset=50)
-                        all_sections.append({'chapter_name': result_items2[j]['header'], 'text': extracted_text2})
-                else:
-                    all_sections.append({'chapter_name': result_items[i]['header'], 'text': extracted_text})
+                            extracted_text2, previous_index2 = self.extract_text_block(start2, end2, extracted_text, previous_index2, start_offset=100, end_offset=50)
+                            all_sections.append({'chapter_name': result_items2[j]['header'], 'text': extracted_text2})
+                    else:
+                        all_sections.append({'chapter_name': result_items[i]['header'], 'text': extracted_text})
         section_dict = {
             "sections": all_sections
         }

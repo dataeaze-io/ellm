@@ -770,8 +770,8 @@ gap: 5px;
 } */
 .close-button {
 position: absolute !important;
-top: 0px;
-right: 0px;
+top: -8px;
+right: -10px;
 }
 .metadata-container {
 margin: 20px;
