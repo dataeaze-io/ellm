@@ -257,17 +257,22 @@ class Action(DZCommand):
             html_content += ".chapter ul { margin: 0; padding: 0; list-style-type: none; }"
             html_content += ".chapter li { margin: 5px 0; line-height: 1.5;}"
             html_content += "</style></head><body>"
+            all_empty = all(not chapter["checklist"] for chapter in chapter_dict.values())
 
-            for chapter_name, chapter in chapter_dict.items():
-                html_content += '<div class="chapter">'
-                html_content += f"<h2>{chapter_name.upper()}</h2><ul>"
+            if all_empty:
+                # Display message if no checklists are available in any chapter
+                html_content += "<h3>No checklist items generated</h3>"
+            else:
+                for chapter_name, chapter in chapter_dict.items():
+                    html_content += '<div class="chapter">'
+                    html_content += f"<h2>{chapter_name.upper()}</h2><ul>"
 
-                for item in chapter["checklist"]:
-                    short_title = item["short_title"]
-                    action_item = item["action_item"]
-                    html_content += f"<li><strong>{short_title}</strong>: {action_item}</li>"  # <input type="checkbox">
+                    for item in chapter["checklist"]:
+                        short_title = item["short_title"]
+                        action_item = item["action_item"]
+                        html_content += f"<li><strong>{short_title}</strong>: {action_item}</li>"  # <input type="checkbox">
 
-                html_content += "</ul></div>"
+                    html_content += "</ul></div>"
 
             html_content += "</body></html>"
 
