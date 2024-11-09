@@ -1,10 +1,10 @@
 """module for action command functionality."""
-import ast
+
 from datetime import datetime
 from typing import Mapping, Optional, Sequence
 import re
 
-import pandas as pd
+
 from backend.core.command import DZCommand
 from flask import jsonify, request
 from backend.non_functional_block.rbac.access_required import access_required
@@ -164,56 +164,56 @@ class Action(DZCommand):
 
                 metadatas =  self.text_db.execute_query(query4)
             # print(metadatas, flush=True)
-            rbi_doc_type = metadatas[0]["meta"]["regulator_document_type"]
-            if rbi_doc_type.lower() == "circulars":
-                document_id = metadatas[0]["meta"]["id"]
-                table_cir_number = metadatas[0]["meta"]["table_circular_number"]
-                summary = metadatas[0]["meta"]["summary"]
-                subject = metadatas[0]["meta"]["subject"]
-                action_required = metadatas[0]["meta"]["ActionRequired"]
-                if action_required == "[]":
-                    action_required = "Not Applicable"
-                if isinstance(action_required, str) and action_required.startswith("[") and action_required.endswith("]"):
-                    try:
-                        action_required = ast.literal_eval(action_required)
-                    except Exception:
-                        action_required = []
-                if isinstance(action_required, list):
-                    if len(action_required) < 1:
-                        action_required = "Not Applicable"
-                    else:
-                        action_required = "\n".join(f"{i + 1}. {item}" for i, item in enumerate(action_required))
-                previous_deadline = metadatas[0]["meta"]["PreviousDeadline"]
-                new_deadline = metadatas[0]["meta"]["NewDeadline"]
-                pdf_path = f"{domain}/pdf/{document_id!s}"
-                try:
-                    if not (pd.notnull(action_required).any() and action_required != ""):
-                        action_required = "No action mentioned"
-                except Exception:
-                    if not (pd.notnull(action_required) and action_required != ""):
-                        action_required = "No action mentioned"
+            # rbi_doc_type = metadatas[0]["meta"]["regulator_document_type"]
+            # if rbi_doc_type.lower() == "circulars":
+            #     document_id = metadatas[0]["meta"]["id"]
+            #     table_cir_number = metadatas[0]["meta"]["table_circular_number"]
+            #     summary = metadatas[0]["meta"]["summary"]
+            #     subject = metadatas[0]["meta"]["subject"]
+            #     action_required = metadatas[0]["meta"]["ActionRequired"]
+            #     if action_required == "[]":
+            #         action_required = "Not Applicable"
+            #     if isinstance(action_required, str) and action_required.startswith("[") and action_required.endswith("]"):
+            #         try:
+            #             action_required = ast.literal_eval(action_required)
+            #         except Exception:
+            #             action_required = []
+            #     if isinstance(action_required, list):
+            #         if len(action_required) < 1:
+            #             action_required = "Not Applicable"
+            #         else:
+            #             action_required = "\n".join(f"{i + 1}. {item}" for i, item in enumerate(action_required))
+            #     previous_deadline = metadatas[0]["meta"]["PreviousDeadline"]
+            #     new_deadline = metadatas[0]["meta"]["NewDeadline"]
+            #     pdf_path = f"{domain}/pdf/{document_id!s}"
+            #     try:
+            #         if not (pd.notnull(action_required).any() and action_required != ""):
+            #             action_required = "No action mentioned"
+            #     except Exception:
+            #         if not (pd.notnull(action_required) and action_required != ""):
+            #             action_required = "No action mentioned"
 
-                if not (pd.notnull(previous_deadline) and previous_deadline != ""):
-                    previous_deadline = "No Previous Deadline mentioned"
+            #     if not (pd.notnull(previous_deadline) and previous_deadline != ""):
+            #         previous_deadline = "No Previous Deadline mentioned"
 
-                if not (pd.notnull(new_deadline) and new_deadline != ""):
-                    new_deadline = "No New Deadline mentioned"
+            #     if not (pd.notnull(new_deadline) and new_deadline != ""):
+            #         new_deadline = "No New Deadline mentioned"
 
-                return self.response_jsonify(((action_required,previous_deadline,new_deadline, summary, table_cir_number), subject, pdf_path))
-            else:
-                latest_version = metadatas[0]["meta"].get("latest_version", None)
-                if latest_version:
-                    # query5 = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'id' = '{latest_version}';"""
-                    # query5 = query5.format(latest_version=latest_version)
-                    query5 = self.build_query('id', latest_version)
-                    metadatas =  self.text_db.execute_query(query5)
-                checklist = metadatas[0]["meta"]["auditor_checklist"]
-                document_id = metadatas[0]["meta"]["id"]
-                title = metadatas[0]["meta"]["subject"]
-                checklist_creation_date = metadatas[0]["meta"].get("checklist_timestamp","No Date")
-                pdf_path = f"{domain}/pdf/{document_id!s}"
+            #     return self.response_jsonify(((action_required,previous_deadline,new_deadline, summary, table_cir_number), subject, pdf_path))
+            # else:
+            latest_version = metadatas[0]["meta"].get("latest_version", None)
+            if latest_version:
+                # query5 = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'id' = '{latest_version}';"""
+                # query5 = query5.format(latest_version=latest_version)
+                query5 = self.build_query('id', latest_version)
+                metadatas =  self.text_db.execute_query(query5)
+            checklist = metadatas[0]["meta"]["auditor_checklist"]
+            document_id = metadatas[0]["meta"]["id"]
+            title = metadatas[0]["meta"]["subject"]
+            checklist_creation_date = metadatas[0]["meta"].get("checklist_timestamp","No Date")
+            pdf_path = f"{domain}/pdf/{document_id!s}"
 
-                return self.response_jsonify((checklist, title, pdf_path, checklist_creation_date))
+            return self.response_jsonify((checklist, title, pdf_path, checklist_creation_date))
             # else:
             #     return jsonify(
             #         {
