@@ -132,7 +132,7 @@ class DataPullManager():
 
                 if pdf_link.endswith('.pdf') or pdf_link.endswith('.PDF'):
                     doc_id = generate_pdf_id_from_url(pdf_link)
-                    if doc_id in self.textdb_doc_ids:
+                    if  doc_id is None or doc_id in self.textdb_doc_ids:
                         # id = generate_id_from_name_date_html_link(date_str=df_row['date'][0], circular_name=df_row['subject'][0], html_link=df_row['html_link'][0])
                         continue
                     df_row.loc[:, 'id'] = doc_id
