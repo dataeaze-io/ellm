@@ -25,15 +25,15 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
             return self.prompts["graphdb"][prompt_name]
 
     def extract_action_from_section(self, all_sections, prompt, metadata):
-        json_obj = {}
+        # json_obj = {}
         correct_circ_num = metadata.get('circular_number', None)
         if correct_circ_num is None:
             correct_circ_num = metadata.get("subject", " ")
-        json_obj["table_circular_number"] = correct_circ_num
-        norm_number = correct_circ_num.replace(" ", "")
+        json_obj = self.__process_circular_number_response(correct_circ_num)
+        # json_obj["table_circular_number"] = correct_circ_num
+        # norm_number = correct_circ_num.replace(" ", "")
         
-        json_obj["Status"] = "Unread"
-        json_obj["norm_number"] = norm_number
+        # json_obj["norm_number"] = norm_number
 
         section_wise_prompt = prompt
         all_responses = []
@@ -149,15 +149,16 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         return json_obj
 
     def __load_summary_response(self, response, metadata):
-        json_obj = json.loads(response)
+        summary_obj = json.loads(response)
         correct_circ_num = metadata.get('circular_number', None)
         if correct_circ_num is None:
             correct_circ_num = metadata.get("subject", " ")
-        json_obj["table_circular_number"] = correct_circ_num
-        norm_number = correct_circ_num.replace(" ", "")
+        json_obj = self.__process_circular_number_response(correct_circ_num)
+        # json_obj["table_circular_number"] = correct_circ_num
+        # norm_number = correct_circ_num.replace(" ", "")
         
-        json_obj["Status"] = "Unread"
-        json_obj["norm_number"] = norm_number
+        json_obj['summary'] = summary_obj['summary']
+        # json_obj["norm_number"] = norm_number
         return json_obj
     
     def __process_meta_response(self, meta, metadata):
