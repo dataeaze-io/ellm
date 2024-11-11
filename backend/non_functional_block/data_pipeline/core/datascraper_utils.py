@@ -119,16 +119,33 @@ async def generate_id_from_html_text(url):
 
 def generate_pdf_id_from_url(pdf_url):
     # Download PDF content
-
     response = requests.get(pdf_url)
-    pdf_content = response.content
+    # Check if the response contains PDF content
+    if response.headers.get('Content-Type') == 'application/pdf':
+        pdf_content = response.content
+        
+        # Calculate SHA-256 hash
+        hash_object = hashlib.sha256()
+        hash_object.update(pdf_content)
+        pdf_hash = hash_object.hexdigest()
+        
+        return pdf_hash
+    
+    # If the content is not PDF, return None
+    return None
 
-    # Calculate SHA-256 hash
-    hash_object = hashlib.sha256()
-    hash_object.update(pdf_content)
-    pdf_hash = hash_object.hexdigest()
+# def generate_pdf_id_from_url(pdf_url):
+#     # Download PDF content
 
-    return pdf_hash 
+#     response = requests.get(pdf_url)
+#     pdf_content = response.content
+
+#     # Calculate SHA-256 hash
+#     hash_object = hashlib.sha256()
+#     hash_object.update(pdf_content)
+#     pdf_hash = hash_object.hexdigest()
+
+#     return pdf_hash 
 
 
 
