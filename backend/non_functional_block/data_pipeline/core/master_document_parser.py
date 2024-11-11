@@ -231,6 +231,7 @@ class MasterDocumentParser():
         all_sections = []
         if metadata.get('regulator_document_type') == "circulars" and page_count <= page_count:
             all_text = self.connector.get_pdf_text(file_path)
+            all_text = re.sub(r'[^\x00-\x7F]+', '', all_text)
             all_sections.append({'chapter_name': metadata['subject'], 'text': all_text})
         else:
             all_texts = self.connector.process_long_pdf_in_chunks(file_path=file_path)
