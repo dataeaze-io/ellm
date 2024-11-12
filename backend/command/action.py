@@ -160,7 +160,7 @@ class Action(DZCommand):
             if len(metadatas) < 1:
                 # query4 = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_subject' = '{circular_number}';"""
                 # query4 = query4.format(circular_number=circular_number)
-                query4 = self.build_query('norm_subject', circular_number) +"OR REPLACE(d.meta->>'circular_number', ' ', '') LIKE '%{circular_number}'".format(circular_number=self.sanitize_input(circular_number))+  f"AND regulator IN ('{regulators}');"
+                query4 = self.build_query('norm_subject', circular_number) +"OR REPLACE(d.meta->>'subject', ' ', '') LIKE '%{circular_number}'".format(circular_number=self.sanitize_input(circular_number))+  f"AND regulator IN ('{regulators}');"
 
                 metadatas =  self.text_db.execute_query(query4)
             # print(metadatas, flush=True)
