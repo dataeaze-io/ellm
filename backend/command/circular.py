@@ -80,7 +80,7 @@ class Circular(DZCommand):
 
             context_document = context_document.replace(" ","").strip()
             if context_date is not None:
-                metadatas =  self.text_db.execute_query(f"""SELECT d.meta, d.regulator FROM docmeta d WHERE d.meta->>'norm_number' = '{context_document}' AND d.meta->>'date' = '{context_date}' AND regulator IN ('{regulators}');""")
+                metadatas =  self.text_db.execute_query(f"""SELECT d.meta, d.regulator FROM docmeta d WHERE (d.meta->>'norm_number' = '{context_document}' OR REPLACE(d.meta->>'circular_number', ' ', '') LIKE '%{context_document}') AND d.meta->>'date' = '{context_date}' AND regulator IN ('{regulators}');""")
                 if len(metadatas) < 1:
                     try:
                         context_date = self.convert_date_format(context_date)
@@ -93,12 +93,12 @@ class Circular(DZCommand):
                                 },
                             },
                         )
-                    metadatas =  self.text_db.execute_query(f"""SELECT d.meta,d.regulator FROM docmeta d WHERE d.meta->>'norm_number' = '{context_document}' AND d.meta->>'date' = '{context_date}' AND regulator IN ('{regulators}');""")
+                    metadatas =  self.text_db.execute_query(f"""SELECT d.meta,d.regulator FROM docmeta d WHERE (d.meta->>'norm_number' = '{context_document}' OR REPLACE(d.meta->>'circular_number', ' ', '') LIKE '%{context_document}') AND d.meta->>'date' = '{context_date}' AND regulator IN ('{regulators}');""")
             else:
-                metadatas =  self.text_db.execute_query(f"""SELECT d.meta,d.regulator FROM docmeta d WHERE d.meta->>'norm_number' = '{context_document}' AND regulator IN ('{regulators}');""")
+                metadatas =  self.text_db.execute_query(f"""SELECT d.meta,d.regulator FROM docmeta d WHERE (d.meta->>'norm_number' = '{context_document}' OR REPLACE(d.meta->>'circular_number', ' ', '') LIKE '%{context_document}') AND regulator IN ('{regulators}');""")
 
             if len(metadatas) < 1:
-                metadatas =  self.text_db.execute_query(f"""SELECT d.meta,d.regulator FROM docmeta d WHERE d.meta->>'norm_subject' = '{context_document}' AND regulator IN ('{regulators}');""")
+                metadatas =  self.text_db.execute_query(f"""SELECT d.meta,d.regulator FROM docmeta d WHERE (d.meta->>'norm_subject' = '{context_document}' OR REPLACE(d.meta->>'subject', ' ', '') LIKE '%{context_document}') AND regulator IN ('{regulators}');""")
             pdf_id = metadatas[0]["meta"]["id"]
             self.build_vector_DB(circular_id=pdf_id, text_db=self.text_db)
             pdf_path = f"{domain}/pdf/{pdf_id!s}"
