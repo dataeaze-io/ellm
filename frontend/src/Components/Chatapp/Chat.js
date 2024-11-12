@@ -4046,7 +4046,7 @@ const ChatUI = () => {
                     Select Regulator
                   </button>
                    
-                  {showRegulatorForm && (
+                  {/* {showRegulatorForm && (
                     <div className="form-containerrr" ref={formRef}>
                       <IconButton
                         className="close-button"
@@ -4059,7 +4059,7 @@ const ChatUI = () => {
             onSelectionChange={handleRegulatorChange} 
             placeholder="Select regulator" 
             selectedOptions={selectedRegulator} 
-          />
+          /> */}
                       {/* <div className="regulator-form">
                         <FormControl
                           variant="outlined"
@@ -4116,6 +4116,38 @@ const ChatUI = () => {
                         </FormControl> 
                         
                       </div> */}
+                      {/* <button
+                        className="regulator-submit-button"
+                        variant="contained"
+                        color="primary"
+                        onClick={handleSubmit}
+                      >
+                        Submit
+                      </button>
+                      {isFormLoading && (
+                        <div className="form-loader-container">
+                          <div className="formloader"></div>
+                        </div>
+                      )}
+                    </div>
+                  )} */}
+
+                  {showRegulatorForm && (
+                    <div className="form-containerrr" ref={formRef}>
+                      <IconButton
+                        className="close-button"
+                        onClick={handleCloseForm}
+                      >
+                        <CloseIcon />
+                      </IconButton>
+                      <div className="dropdown-wrapper">
+                      <MultiSelectDropdown
+                    optionsList={regulators} 
+                    onSelectionChange={handleRegulatorChange} 
+                    placeholder="Select regulator" 
+                    selectedOptions={selectedRegulator} 
+                  />
+                      </div>
                       <button
                         className="regulator-submit-button"
                         variant="contained"
@@ -4124,6 +4156,7 @@ const ChatUI = () => {
                       >
                         Submit
                       </button>
+                      
                       {isFormLoading && (
                         <div className="form-loader-container">
                           <div className="formloader"></div>
