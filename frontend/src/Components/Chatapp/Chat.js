@@ -83,7 +83,8 @@ const ChatUI = () => {
   const [topicsByRegulator, setTopicsByRegulator] = useState({});
   const [errorMessage, setErrorMessage] = useState(null);
   const [isErrorModalOpen, setIsErrorModalOpen] = useState(false);
-  const [isUserProfileDropdownOpen, setIsUserProfileDropdownOpen] = useState(false);
+  const [isUserProfileDropdownOpen, setIsUserProfileDropdownOpen] =useState(false);
+  const [isSelectAll, setIsSelectAll] = useState(false);
   const [isCommentFormOpen, setIsCommentFormOpen] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState('');
@@ -478,20 +479,63 @@ else {
       }
     }
     fetchTopics();
+    fetchRegulators();
   }, []);
 
 
   const regulators = ['RBI', 'SEBI'];
 
-  const handleRegulatorChange = (event) => {
-    const { value } = event.target;
-    setSelectedRegulator(typeof value === 'string' ? value.split(',') : value);
-  };
+  // const handleRegulatorChange = useCallback(
+  //   debounce((event) => {
+  //     const { value } = event.target;
+  //     setSelectedRegulator(typeof value === 'string' ? value.split(',') : value);
+  //   }, 300), // 300ms debounce
+  //   []
+  // );
+  const debouncedUpdate = useCallback(
+    debounce((newSelectedOptions) => {
+      setSelectedRegulator(newSelectedOptions);
+    }, 300),
+    []
+  );
 
+  const handleRegulatorChange = useCallback(
+    debounce((regulator) => {
+      setSelectedRegulator((prevSelected) => {
+        const updatedSelected = prevSelected.includes(regulator)
+          ? prevSelected.filter((item) => item !== regulator)
+          : [...prevSelected, regulator];
+
+        console.log("Updated Selected Regulators:", updatedSelected);
+        return updatedSelected;
+      });
+    }, 300), 
+    []
+  );
+  const handleSelectAllChange = useCallback(
+    debounce(() => {
+      if (isSelectAll) {
+        setSelectedRegulator([]); 
+      } else {
+        setSelectedRegulator(regulators); 
+      }
+      setIsSelectAll(!isSelectAll);
+    }, 300), 
+    [isSelectAll, regulators] 
+  );
+  
+
+  useEffect(() => {
+    setIsSelectAll(selectedRegulator.length === regulators.length);
+  }, [selectedRegulator, regulators]);
+
+  
   const fetchTopics = async () => {
     try {
-      const response = await axios.post('/get_topic', { regulators: selectedRegulator });
-      console.log('Topics Response:', response.data);
+      const payloadRegulators = selectedRegulator;
+      const response = await axios.post("/get_topic", {
+        regulators: payloadRegulators,
+      });
     } catch (error) {
       console.error('Error fetching topics data:', error);
     }
@@ -2709,16 +2753,82 @@ else {
 
     // Display additional rows when 'More...' is clicked
     if (showMore) {
-      const remainingItems = firstRowItems.slice(4);
-
-      // Add remaining items in rows of 4
-      for (let i = 0; i < remainingItems.length; i += 4) {
-        rows.push(
-          <div key={`row-${i / 4 + 2}`} className="row">
-            {remainingItems.slice(i, i + 4)}
+      rows.push(
+        <div key="summary-section" className="row-summary">
+          <h3>Summary of Documents</h3>
+          <div className="summary-section">
+            <div className="section">
+              <h4>Count of Documents</h4>
+              {regulatorArray.some((reg) => publicregulatorList.includes(reg)) ? (
+                <>
+                  <div className="table-row1">
+                    <div className="metadata-pair-count">
+                      <span className="key">Circulars:</span>
+                      <span className="value">{renderCountValue("Circulars")}</span>
+                    </div>
+                    <div className="metadata-pair-count">
+                      <span className="key">Master Circulars:</span>
+                      <span className="value">
+                        {renderCountValue("Master_Circulars")}
+                      </span>
+                    </div>
+                    <div className="metadata-pair-count">
+                      <span className="key">Master Directions:</span>
+                      <span className="value">
+                        {renderCountValue("Master_Directions")}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="table-row2">
+                    <div className="metadata-pair-count">
+                      <span className="key">Acts:</span>
+                      <span className="value">{renderCountValue("Acts")}</span>
+                    </div>
+                    <div className="metadata-pair-count">
+                      <span className="key">Regulations:</span>
+                      <span className="value">
+                        {renderCountValue("Regulations")}
+                      </span>
+                    </div>
+                    <div className="metadata-pair-count">
+                      <span className="key">Document Count:</span>
+                      <span className="value">
+                        {renderCountValue("Upload_Doc")}
+                      </span>
+                    </div>
+                    <div className="metadata-pair-count">
+                      <span className="key">Rules:</span>
+                      <span className="value">{renderCountValue("Rules")}</span>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="metadata-pair-count">
+                  <span className="key">Upload Document:</span>
+                  <span className="value">{renderCountValue("Upload_Doc")}</span>
+                </div>
+              )}
+            </div>
+  
+            {/* Latest Circular section remains unchanged */}
+            <div className="section">
+              <h4>Latest Circular</h4>
+              <div className="metadata-pair">
+                <span className="key">Latest Circular Name:</span>
+                <span className="value">
+                  {renderLatestValue("Latest Circular")}
+                </span>
+              </div>
+              <div className="metadata-pair">
+                <span className="key">Latest Circular Date:</span>
+                <span className="value">
+                  {formatDate(renderLatestValue("Latest Circular Date"))}
+                </span>
+              </div>
+            </div>
           </div>
-        );
-      }
+        </div>
+      );
     }
 
     return rows;
@@ -2877,53 +2987,44 @@ else {
                   <button className="regulator-button" variant="outlined" onClick={handleToggleForm}>
                     Select Regulator
                   </button>
+                   
                   {showRegulatorForm && (
-                    <div className="form-containerrr">
-                      <IconButton className="close-button" onClick={handleCloseForm}>
+                    <div className="form-containerrr" ref={formRef}>
+                      <IconButton
+                        className="close-button"
+                        onClick={handleCloseForm}
+                      >
                         <CloseIcon />
                       </IconButton>
-                      <div className="form-group">
-                        <FormControl
-                          variant="outlined"
-                          size="small"
-                          className={`dropdown-control ${isDropdownOpen ? 'dropdown-open' : ''}`}
-                          style={{ minWidth: 160, marginTop: 10 }}
-                        >
-                          <InputLabel>Regulator</InputLabel>
-                          <Select
-                            multiple
-                            value={selectedRegulator}
-                            onChange={(e) => {
-                              handleRegulatorChange(e);
-                              setIsDropdownOpen(e.target.open);
-                            }}
-                            onClose={() => setIsDropdownOpen(false)}
-                            onOpen={() => setIsDropdownOpen(true)}
-                            input={
-                              <OutlinedInput
-                                label="Regulator"
-                                style={{ fontFamily: 'Manrope, sans-serif !important' }}
-                              />
-                            }
-                            renderValue={(selected) => selected.join(', ')}
-                          >
-                            {regulators.map((regulator) => (
-                              <MenuItem
-                                key={regulator}
-                                value={regulator}
-                                style={{ fontFamily: 'Manrope, sans-serif !important' }}
-                              >
-                                <Checkbox checked={selectedRegulator.indexOf(regulator) > -1} />
-                                <ListItemText
-                                  primary={regulator}
-                                  style={{ fontFamily: 'Manrope, sans-serif !important' }}
-                                />
-                              </MenuItem>
-                            ))}
-                          </Select>
-                        </FormControl>
-                      </div>
-                      <button className="regulator-submit-button" variant="contained" color="primary" onClick={handleSubmit}>
+
+                            <div className="checkbox-container">
+                            <label className="checkbox-item">
+                            <input
+                              type="checkbox"
+                              checked={isSelectAll}
+                              onChange={handleSelectAllChange}
+                            />
+                            Select All
+                          </label>
+                            {regulators.map((regulator, index) => (
+                                <label key={index} className="checkbox-item">
+                                  <input
+                                    type="checkbox"
+                                    value={regulator}
+                                    onChange={() => handleRegulatorChange(regulator)}
+                                    checked={selectedRegulator.includes(regulator)}
+                                  />
+                                  {regulator}
+                                </label>
+                              ))}
+                        </div>
+
+                      <button
+                        className="regulator-submit-button"
+                        variant="contained"
+                        color="primary"
+                        onClick={handleSubmit}
+                      >
                         Submit
                       </button>
                       {isFormLoading && (
@@ -3086,50 +3187,30 @@ else {
                       <IconButton className="close-button" onClick={handleCloseForm}>
                         <CloseIcon />
                       </IconButton>
-                      <div className="form-group">
-                        <FormControl
-                          variant="outlined"
-                          size="small"
-                          className={`dropdown-control ${isDropdownOpen ? 'dropdown-open' : ''}`}
-                          style={{ minWidth: 160, marginTop: 10 }}
-                        >
-                          <InputLabel>Regulator</InputLabel>
-                          <Select
-                            multiple
-                            value={selectedRegulator}
-                            onChange={(e) => {
-                              handleRegulatorChange(e);
-                              setIsDropdownOpen(e.target.open);
-                            }}
-                            onClose={() => setIsDropdownOpen(false)}
-                            onOpen={() => setIsDropdownOpen(true)}
-                            input={
-                              <OutlinedInput
-                                label="Regulator"
-                                style={{ fontFamily: 'Manrope, sans-serif !important' }}
-                              />
-                            }
-                            renderValue={(selected) => selected.join(', ')}
-                          >
-                            {regulators.map((regulator) => (
-                              <MenuItem
-                                key={regulator}
-                                value={regulator}
-                                style={{ fontFamily: 'Manrope, sans-serif !important' }}
-                              >
-                                <Checkbox checked={selectedRegulator.indexOf(regulator) > -1} />
-                                <ListItemText
-                                  primary={regulator}
-                                  style={{ fontFamily: 'Manrope, sans-serif !important' }}
+
+                      <div className="checkbox-container">
+                            {regulators.map((regulator, index) => (
+                          <label key={index} className="checkbox-item">
+                            <input
+                              type="checkbox"
+                              value={regulator}
+                              onChange={() => handleRegulatorChange(regulator)}
+                              checked={selectedRegulator.includes(regulator)}
                                 />
-                              </MenuItem>
+                            {regulator}
+                          </label>
                             ))}
-                          </Select>
-                        </FormControl>
                       </div>
-                      <button className="regulator-submit-button" variant="contained" color="primary" onClick={handleSubmit}>
+
+                      <button
+                        className="regulator-submit-button"
+                        variant="contained"
+                        color="primary"
+                        onClick={handleSubmit}
+                      >
                         Submit
                       </button>
+
                       {isFormLoading && (
                         <div className="form-loader-container">
                           <div className="formloader"></div>

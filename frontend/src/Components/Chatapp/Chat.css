@@ -322,6 +322,25 @@ a:-webkit-any-link {
   background: #358a90;
 }
 
+.dropdown-wrapper .dropdown-options {
+  right: 100%; /* Position to the left */
+  transform: translateX(-10px);
+  margin-top: -67px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(100px, 1fr)); /* 2-column layout; adjust to 3 if needed */
+  /* gap: 10px; Adds space between items */
+  max-height: unset; /* Ensure no scrollbar */
+  overflow: hidden; /* Hide overflow to prevent scrollbar */
+  padding: 10px;
+  background: white;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  width: 530px;
+  margin-right: 4px;
+}
+
+
 .selected-topics {
   margin-top: 15px;
   padding: 10px;
@@ -624,6 +643,17 @@ a:-webkit-any-link {
   letter-spacing: 0px;
   opacity: 1;
   margin-right: 5px;
+}
+.checkbox-container {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr); /* Creates a 3-column layout */
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.checkbox-item {
+  display: flex;
+  align-items: center;
 }
 
 .bottom-left-logo {
