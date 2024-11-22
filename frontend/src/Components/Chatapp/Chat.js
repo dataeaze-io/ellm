@@ -1104,15 +1104,15 @@ const ChatUI = () => {
   
     return apiResponse.map((item, index) => {
       let circularNumber;
-      // Check if circular_number is valid (not "NA")
+      // Use table_circular_number if it exists and is not "NA"
       if (item.meta.table_circular_number && item.meta.table_circular_number !== "NA") {
         circularNumber = item.meta.table_circular_number;
       } 
-      // Check if circular_number is "NA", but table_circular_number is valid (not "NA")
+      // Otherwise, use circular_number if it exists and is not "NA"
       else if (item.meta.circular_number && item.meta.circular_number !== "NA") {
         circularNumber = item.meta.circular_number;
       } 
-      // Check if both are "NA", use subject if valid (not "NA")
+      // Otherwise, use subject if it exists and is not "NA"
       else if (item.meta.subject && item.meta.subject !== "NA") {
         circularNumber = item.meta.subject;
       } 
@@ -1124,7 +1124,7 @@ const ChatUI = () => {
       return {
         id: item.id,
         serialNumber: index + 1,
-        circularNumber: circularNumber, // Final value for circular number
+        circularNumber: circularNumber, 
         date: item.meta.date,
         subject: item.meta.subject,
         document_type: item.meta.regulator_document_type,
