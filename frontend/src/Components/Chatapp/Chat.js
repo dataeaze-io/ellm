@@ -1101,22 +1101,39 @@ const ChatUI = () => {
   ];
 
   const transformApiResponse = (apiResponse) => {
-    return apiResponse.map((item, index) => ({
-      id: item.id,
-      serialNumber: index + 1,
-      circularNumber:
-        item.meta.table_circular_number ||
-        item.meta.circular_number ||
-        item.meta.subject ||
-        "NA",
-      date: item.meta.date,
-      subject: item.meta.subject,
-      document_type: item.meta.regulator_document_type,
-      regulator: item.regulator,
-      upload_status: item.meta.status || "-",
-      checklist_timestamp: item.meta.checklist_timestamp || "-",
-      document_uploader: item.meta.document_uploader || "-",
-    }));
+  
+    return apiResponse.map((item, index) => {
+      let circularNumber;
+      // Use table_circular_number if it exists and is not "NA"
+      if (item.meta.table_circular_number && item.meta.table_circular_number !== "NA") {
+        circularNumber = item.meta.table_circular_number;
+      } 
+      // Otherwise, use circular_number if it exists and is not "NA"
+      else if (item.meta.circular_number && item.meta.circular_number !== "NA") {
+        circularNumber = item.meta.circular_number;
+      } 
+      // Otherwise, use subject if it exists and is not "NA"
+      else if (item.meta.subject && item.meta.subject !== "NA") {
+        circularNumber = item.meta.subject;
+      } 
+      // If all values are "NA", fallback to "NA"
+      else {
+        circularNumber = "NA";
+      } 
+      // Return the transformed object with the updated circularNumber
+      return {
+        id: item.id,
+        serialNumber: index + 1,
+        circularNumber: circularNumber, 
+        date: item.meta.date,
+        subject: item.meta.subject,
+        document_type: item.meta.regulator_document_type,
+        regulator: item.regulator,
+        upload_status: item.meta.status || "-",
+        checklist_timestamp: item.meta.checklist_timestamp || "-",
+        document_uploader: item.meta.document_uploader || "-",
+      };
+    });
   };
 
   const currentData = transformApiResponse(apiResponse);
