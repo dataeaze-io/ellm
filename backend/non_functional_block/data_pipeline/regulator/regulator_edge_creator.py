@@ -195,8 +195,8 @@ class RegulatorEdgeCreator(DzEdgeCreator):
                 result = graph_db.run_query(execute)
                 print(result)
                 count += 1
-            except Exception as e:
-                print(e)
+            except Exception:
+                print("Error")
                 failed_count += 1
                 self.failed_queries.append(execute)
         else:
@@ -208,8 +208,8 @@ class RegulatorEdgeCreator(DzEdgeCreator):
                     result = graph_db.run_query(execute)
                     print(result)
                     count += 1
-                except Exception as e:
-                    print(e)
+                except Exception:
+                    print("Error")
                     failed_count += 1
                     self.failed_queries.append(execute)
         with open("failed_queries.json", "w") as json_file:

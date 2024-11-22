@@ -6,34 +6,59 @@ from backend.functional_blocks.state_db_manager import DZStateDBManager
 from dynaconf import Dynaconf
 from pytz import timezone
 import urllib.parse
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
+import smtplib
+from backend.non_functional_block.rbac.rbac_handler import RBACManager
+
 
 check_user_query = """SELECT user_id FROM cfg_users WHERE
-                user_name = '{username}';"""
+                LOWER(user_name) = LOWER('{username}');"""
+                
+get_username_query  = """ SELECT user_name FROM cfg_users WHERE
+                user_id = '{user_id}';"""
+                
+check_user_query_by_id = """SELECT user_id FROM cfg_users WHERE
+                user_id = '{user_id}';"""
 insert_user_query = """
             INSERT INTO cfg_users (user_name,
             firstname, lastname, creation_ts,
-            login_type)
+            invitation_status)
             VALUES ('{username}', '{firstname}',
             '{lastname}', '{creation_datetime}',
-            '{login_type}')
+            '{invitation_status}')
         """
 get_user_list_query ="SELECT user_name FROM cfg_users"
-get_user_details_query ="""SELECT * FROM cfg_users WHERE
-                    user_name = '{user_name}'"""
+get_user_details_query ="""SELECT * FROM cfg_users"""
 update_user_query = """UPDATE cfg_users SET firstname = '{firstname}',
-                lastname = '{lastname}', user_name = '{user_name}',
+                lastname = '{lastname}', user_name = '{username}',
                 login_type = '{login_type}'
                 WHERE user_id = {user_id} """
+
+update_status_user_query = """UPDATE cfg_users SET firstname = '{firstname}',
+                lastname = '{lastname}',
+                invitation_status = '{invitation_status}'
+                WHERE LOWER(user_name) = LOWER('{username}') """
 
 circular_actions_insert_query = """INSERT INTO circular_actions
 (user_id,circular_number,action_status,comment,date)
 VALUES( '{user_id}', '{circular_number}', '{action_status}',
 '{comment}','{date}')"""
 
+delete_user_query = """
+DELETE FROM cfg_users WHERE user_id = {user_id};
+"""
+
+
+insert_invitation_query = """
+INSERT INTO user_invitations (invitee_email, inviter_email,created_at)
+VALUES ('{invitee_email}','{inviter_email}', '{created_at}')
+"""
+
 class DZUserManagementHandler:
     """Class for handling user management operations."""
 
-    def __init__(self: "DZUserManagementHandler", cfg: Dynaconf) -> None:
+    def __init__(self: "DZUserManagementHandler", cfg: Dynaconf,session) -> None:
         """Initialize the UserManagementHandler with a StateDBManager instance.
 
         Parameters
@@ -42,6 +67,14 @@ class DZUserManagementHandler:
             Configuration object containing database connection details.
 
         """
+        self.smtp_host = cfg.get("SMTP.SMTP_HOST")
+        self.smtp_port = cfg.get("SMTP.SMTP_PORT", 587)
+        self.smtp_email = cfg.get("SMTP.SMTP_EMAIL")
+        self.smtp_password = cfg.get("SMTP.SMTP_PASSWORD")
+        self.domain = cfg.get("DOMAIN")
+        
+        self.session = session
+        self.cfg = cfg
         rdbms_name = cfg["RDBMS.USER"]["RDBMS_NAME"]
         username = cfg["RDBMS.USER"]["USERNAME"]
         password = cfg["RDBMS_PASSWORD"]["USER_PASSWORD"]
@@ -53,12 +86,22 @@ class DZUserManagementHandler:
 
         self.db_manager = DZStateDBManager(self.RDBMS_USER_MANAGEMENT_URL,
                                            self.RDBMS_USER_MANAGEMENT_DB)
+        self.rbac_handler = RBACManager(session=self.session,cfg=self.cfg)
+        
+    def is_invited_user(self, username):
+        check_query = check_user_query.format(username=username)
+        existing_user = self.db_manager.execute_query(check_query)
+        
+        if existing_user: 
+            return True
+        else:
+            return False
 
     def create_user(self: "DZUserManagementHandler",
                     username: str,
                     firstname: str,
                     lastname: str,
-                    login_type: str) -> int:
+                    invitation_status: str) -> int:
         """Create a new user.
 
         Parameters
@@ -78,23 +121,78 @@ class DZUserManagementHandler:
             The user ID of the newly created or existing user.
 
         """
-        check_query = check_user_query.format(username=username)
-        existing_user = self.db_manager.execute_query(check_query)
-        if existing_user:
-            return existing_user[0][0]
+        try:
+            check_query = check_user_query.format(username=username)
+            existing_user = self.db_manager.execute_query(check_query)
+            if existing_user:
+                return {"status": "existing"}
 
-        # Insert new user
-        creation_datetime = (datetime.now(timezone("Asia/Kolkata")).
-                             strftime("%Y-%m-%d %H:%M:%S"))
-        insert_query = insert_user_query.format(username=username,
-                                                firstname=firstname,
-                                                lastname=lastname,
-                                                creation_datetime=creation_datetime,
-                                                login_type=login_type)
-        new_user_id = self.db_manager.execute_query(insert_query)
+            # Insert new user
+            creation_datetime = (datetime.now(timezone("Asia/Kolkata")).
+                                strftime("%Y-%m-%d %H:%M:%S"))
+            insert_query = insert_user_query.format(username=username,
+                                                    firstname=firstname,
+                                                    lastname=lastname,
+                                                    creation_datetime=creation_datetime,
+                                                    invitation_status=invitation_status)
+            result = self.db_manager.execute_query(insert_query)
+            if result:
+                return {"status": "created"}
+            else:
+                raise ValueError("Failed to retrieve the newly created user's ID")
 
-        # Return user_id of the newly created user
-        return new_user_id if new_user_id else None
+        except Exception:
+            print("Error in create_user", flush=True)
+            raise
+    
+    def update_user_status(self: "DZUserManagementHandler",
+                       username: str,
+                       firstname: str,
+                       lastname: str,    
+                       invitation_status: str) -> dict:
+        """Update an existing user's details.
+
+        Parameters
+        ----------
+        user_id : int
+            The ID of the user to update.
+        firstname : str
+            The first name of the user.
+        lastname : str
+            The last name of the user.
+        username : str
+            The updated username of the user.
+        invitation_status : str
+            The updated invitation status of the user.
+
+        Returns
+        -------
+        dict
+            Status of the update operation.
+
+        """
+        try:
+            # Check if user exists by user_id
+            check_query = check_user_query.format(username=username)
+            existing_user = self.db_manager.execute_query(check_query)
+            
+            if not existing_user:
+                return {"status": "user_not_found"}
+
+            # Update the user details
+            update_query = update_status_user_query.format(firstname=firstname,
+                                                    lastname=lastname,
+                                                    username=username,
+                                                    invitation_status=invitation_status)
+            result = self.db_manager.execute_query(update_query)
+            if result:
+                return {"status": "updated"}
+            else:
+                return {"status": "update_failed"}
+
+        except Exception:
+            print("Error in update_user_status", flush=True)
+            raise
 
     def get_users_list(self: "DZUserManagementHandler") -> list:
         """Retrieve a list of usernames from the system.
@@ -108,7 +206,7 @@ class DZUserManagementHandler:
         return  [row[0] for row in
                       self.db_manager.execute_query(get_user_list_query)]
 
-    def get_user_details(self: "DZUserManagementHandler", user_name: str) -> str:
+    def get_user_details(self: "DZUserManagementHandler") -> str:
         """Retrieve details of a user by their username.
 
         Parameters
@@ -122,19 +220,19 @@ class DZUserManagementHandler:
             A JSON string containing user details.
 
         """
-        query = get_user_details_query.format(user_name=user_name)
-        user_details = self.db_manager.execute_query(query)
-        if user_details:
-            id_, email, first_name, last_name, platform, time = user_details[0]
-            return {"id": id_,
-                                "username": email,
-                                "first_name": first_name,
-                                "last_name": last_name,
-                                "login_type": platform,
-                                "datetime_field": str(time)}
-        return None
+        user_details = self.db_manager.execute_query(get_user_details_query)
+        result = [row._asdict() if hasattr(row, '_asdict') else dict(row) for row in user_details]
+        # if user_details:
+        #     id_, email, first_name, last_name, platform, time = user_details[0]
+        #     return {"id": id_,
+        #                         "username": email,
+        #                         "first_name": first_name,
+        #                         "last_name": last_name,
+        #                         "login_type": platform,
+        #                         "datetime_field": str(time)}
+        return result
 
-    def upsert_user(self: "DZUserManagementHandler", username: str,
+    def upsert_user(self: "DZUserManagementHandler", user_id,username: str,
                     firstname: str,
                     lastname: str,
                     login_type: str) -> None:
@@ -159,16 +257,66 @@ class DZUserManagementHandler:
         check_query = check_user_query.format(username=username)
         existing_user = self.db_manager.execute_query(check_query)
         if existing_user:
-            try:
-                update_query = update_user_query.format(firstname=firstname,
+            user_id = existing_user[0][0]
+            update_query = update_user_query.format(firstname=firstname,
                                                         lastname=lastname,
                                                         username=username,
-                                                        user_id=existing_user)
-                self.db_manager.execute_query(update_query)
-            except KeyError as e:
-                return(f"Error updating user: {e}")
+                                                        user_id=user_id,
+                                                        login_type=login_type)
+            self.db_manager.execute_query(update_query)
+            return {"status": "updated"}
+           
         else:
-            return self.create_user(username,firstname,lastname,login_type)
+            return {"status": "not_exist"}
+        
+    def delete_user(self: "DZUserManagementHandler", user_id: int) -> dict:
+        """Delete a user by their user_id.
+
+        Parameters
+        ----------
+        user_id : int
+            The ID of the user to be deleted.
+
+        Returns
+        -------
+        dict
+            A dictionary indicating success or an error message.
+        """
+        # Check if the user exists
+        check_query = check_user_query_by_id.format(user_id=user_id)
+        existing_user = self.db_manager.execute_query(check_query)
+        
+        if existing_user:
+            try:
+                # Retrieve the username before deleting the user
+                username_query = get_username_query.format(user_id=user_id)
+                username_query_result = self.db_manager.execute_query(username_query)
+                
+                if username_query_result:
+                    # Assuming username_query_result returns a list of tuples (fetching the first result)
+                    username = username_query_result[0][0]  # Extract the username
+
+                    # Delete the user from the database
+                    query = delete_user_query.format(user_id=user_id)
+                    result = self.db_manager.execute_query(query)
+
+                    # Delete the ACL rule associated with the username
+                    acl_result = self.rbac_handler.delete_acl_rule_by_username(username)
+                    print("acl_result", acl_result, flush=True)
+
+                    if result and acl_result:
+                        return {"message": "User deleted successfully"}
+                    else:
+                        return {"error": "Failed to delete user"}
+
+                else:
+                    return {"error": "User does not exist"}
+
+            except Exception as e:
+                print(f"An error occurred while deleting the user: {str(e)}", flush=True)
+                return {"error": "An error occurred while deleting the user"}
+        else:
+            return {"error": "User does not exist"}
 
     def circular_actions_insert_data(self: "DZUserManagementHandler",
                                      user_id: str,
@@ -205,3 +353,124 @@ class DZUserManagementHandler:
             return self.db_manager.execute_query(query)
         except KeyError as e:
             return {"error": str(e)}
+        
+    def invite_user(self:"DZUserManagementHandler",invitee_email: str,firstname,lastname,invitation_status) -> dict:
+        """Invite a new user to the system.
+
+        Parameters
+        ----------
+        inviter_id : int
+            The user ID of the person sending the invitation.
+        invitee_email : str
+            The email address of the person being invited.
+
+        Returns
+        -------
+        dict
+            A dictionary containing the status of the invitation.
+        """
+        try:
+            # Check if the invitee already exists
+            invitee_email = invitee_email.strip()
+            check_query = check_user_query.format(username=invitee_email)
+            existing_user = self.db_manager.execute_query(check_query)
+            if existing_user:
+                return {"status": "existing_user"}
+            
+            # Get current datetime
+            created_at = datetime.now(timezone("Asia/Kolkata")).strftime("%Y-%m-%d %H:%M:%S")
+            inviter_email = self.session.get("email", "UNKNOWN")      
+            self.create_user(invitee_email,firstname,lastname,invitation_status)
+            
+            # Insert the invitation into the database
+            insert_query = insert_invitation_query.format(
+                invitee_email=invitee_email,
+                inviter_email=inviter_email,
+                created_at=created_at
+            )
+            self.db_manager.execute_query(insert_query)
+
+            # Send invitation email
+            self.send_invitation_email(invitee_email)
+
+            return {"status": "invited"}
+
+        except Exception:
+            print("Error in invite_user", flush=True)
+            return {"status": "error", "message": "Error in invite user"}
+
+
+    def send_invitation_email(self:"DZUserManagementHandler", invitee_email: str) -> None:
+        """
+        Send an invitation email to the specified invitee.
+
+        This method constructs an invitation email using a predefined HTML template,
+        configures the SMTP connection using provided settings, and sends the email
+        to the specified invitee's email address. The email includes a personalized
+        greeting and an invitation link.
+
+        Parameters:
+            invitee_email (str): The email address of the invitee to whom the invitation 
+                                will be sent. The email should be a valid format.
+
+        Raises:
+            ValueError: If any SMTP configuration (host, port, email, or password) 
+                        is not set in the configuration.
+            smtplib.SMTPException: If there are issues with the SMTP connection or 
+                                sending the email.
+            Exception: For any other unexpected errors that occur during the 
+                    execution of the method.
+                    
+        Example:
+            user_management_handler.send_invitation_email("invitee@example.com")
+        """       
+        # Check SMTP configuration
+        if not self.smtp_host:
+            raise ValueError("SMTP host is not configured. Please set SMTP_HOST in your configuration.")
+        if not self.smtp_port:
+            raise ValueError("SMTP port is not configured. Please set SMTP_PORT in your configuration.")
+        if not self.smtp_email:
+            raise ValueError("SMTP email is not configured. Please set SMTP_EMAIL in your configuration.")
+        if not self.smtp_password:
+            raise ValueError("SMTP password is not configured. Please set SMTP_PASSWORD in your configuration.")
+
+
+        # Prepare email content
+        invitee_name = invitee_email.split('@')[0].replace('.', ' ').title()
+        invitation_link = f"{self.domain}"
+        html_template = self.cfg["TEMPLATES"]["INVITE_USER_MESSAGE"]       
+        html_body = html_template.replace('{{invitee_name}}', invitee_name)\
+                            .replace('{{invitee_email}}', invitee_email)\
+                            .replace('{{invitation_link}}', invitation_link)
+
+        msg = MIMEMultipart()
+        msg['From'] = self.smtp_email
+        msg['To'] = invitee_email
+        msg['Subject'] = "Invitation to Complieaze"
+        msg.attach(MIMEText(html_body, 'html'))
+
+        server = None
+        try:
+            server = smtplib.SMTP(self.smtp_host, self.smtp_port)
+            server.set_debuglevel(1)  # Enable debug output
+            
+            server.ehlo()
+            
+            if server.has_extn('STARTTLS'):
+                server.starttls()
+                server.ehlo()  # Re-identify ourselves over TLS connection
+            
+            server.login(self.smtp_email, self.smtp_password)
+            
+            server.send_message(msg)
+        
+        except smtplib.SMTPException:
+            print("SMTP error occurred", flush=True)
+            raise
+        except Exception:
+            print("An error occurred while sending the invitation email", flush=True)
+            raise
+        finally:
+            if server:
+                print("Closing SMTP connection", flush=True)
+                server.quit()

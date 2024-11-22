@@ -67,11 +67,10 @@ class DocumentStatedbManager():
             
             self.connector.mark_doc_id_as_processed(document_id, "textdb_checkpoint_file.txt")
 
-        except Exception as e:
+        except Exception:
             # General exception handler for any unexpected errors
-            print(f"An error occurred during data insertion: {e}")
+            print("An error occurred during data insertion ")
             raise
-
 
     # def update_docmeta(self,doc_id, meta, regulator):
     #     self.text_db.update_metadata(id=doc_id, updates=meta, regulator=regulator)
@@ -130,6 +129,7 @@ class DocumentStatedbManager():
         doc_data = dict(id=document_id, content=file_binary_content)
         doc_text = [i.page_content for i in pages]
         doc_text = "\n".join(doc_text)
+        doc_text = doc_text.encode('utf-8', errors='replace').decode('utf-8')
         doc_row = dict(id=document_id, text=doc_text)
         metadata["doc_type"] = "document"
         meta_row = dict(id=document_id, meta=metadata, regulator=regulator)
@@ -143,6 +143,7 @@ class DocumentStatedbManager():
 
         page_id = document_id + "-" + str(page.metadata["page"])
         page_text = page.page_content
+        page_text = page_text.encode('utf-8', errors='replace').decode('utf-8')
         page_meta_data = {i: j for i, j in page.metadata.items() if i != "source"}
         page_meta_data["doc_type"] = "page"
 
@@ -172,6 +173,7 @@ class DocumentStatedbManager():
             + str(self.processor.chunk_size)
         )
         chunk_text = chunk.page_content
+        chunk_text = chunk_text.encode('utf-8', errors='replace').decode('utf-8')
         chunk_meta_data = {i: j for i, j in chunk.metadata.items() if i != "source"}
         chunk_meta_data["doc_type"] = "chunk"
 
@@ -191,10 +193,10 @@ class DocumentStatedbManager():
             for instance in instances:
                 session.add(instance)
             session.commit()
-        except Exception as e:
+        except Exception:
             print(log_message)
             with open("ingest_logs.txt", mode="a") as f:
-                f.write(log_message + f" due to exception {e}\n")
+                f.write(log_message + " due to exception \n")
             session.rollback()
 
 

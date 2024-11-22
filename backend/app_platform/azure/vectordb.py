@@ -67,6 +67,8 @@ class DzAzureSearch(AbstractVectorDB,MixinTestConnection,AzureSearch):
         self.embedding_model = embedding
         credential = AzureKeyCredential(azure_search_key)
         self.client = SearchIndexClient(azure_search_endpoint, credential)
+        index_list = [i.replace(" ","_") for i in index_list]
+        print("index_list", index_list, flush=True)
         for index in index_list:
             if not self.check_index_exists(index):
                 self.create_index(index_name=index)
@@ -87,7 +89,7 @@ class DzAzureSearch(AbstractVectorDB,MixinTestConnection,AzureSearch):
             self.vectordb_list.append(vectordb)
 
     def query_similarity_search_with_score(self:DzAzureSearch,\
-        query:str,k:int=4) -> list:
+        query:str,k:int=4, browse:bool=False) -> list:
         """Execute a similarity search query with scores.
 
         Args:
@@ -111,7 +113,10 @@ class DzAzureSearch(AbstractVectorDB,MixinTestConnection,AzureSearch):
         if len(self.vectordb_list) > 1:
             sorted_results = sorted(all_results , key=lambda x: x[1], reverse=True)
             # sorted_results
-            selected_results = sorted_results[0:4]
+            if not browse:
+                selected_results = sorted_results[0:k]
+            else:
+                selected_results = sorted_results
         else:
             selected_results = all_results
         # print("all_result:",all_results,flush=True)

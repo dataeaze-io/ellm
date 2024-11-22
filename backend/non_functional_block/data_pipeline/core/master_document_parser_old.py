@@ -222,8 +222,8 @@ class MasterDocumentParser():
                 try:
                     end = result_items[i+1][1]
                     end = re.sub(r'[^\x00-\x7F]+', '', end).lower().rstrip('.').replace('"',"").replace("'","")
-                except Exception as e:
-                    print(e)
+                except Exception:
+                    print("Error")
                     end = None
                 extracted_text, previous_index = self.extract_text_block(start, end, all_text, previous_index, start_offset=100, end_offset=50)
 
@@ -238,8 +238,8 @@ class MasterDocumentParser():
                         try:
                             end2 = result_items2[j+1][1]
                             end2 = re.sub(r'[^\x00-\x7F]+', '', end2).lower().rstrip('.').replace('"',"").replace("'","")
-                        except Exception as e:
-                            print(e)
+                        except Exception:
+                            print("ERROR")
                             end2 = None
                         extracted_text2, previous_index2 = self.extract_text_block(start2, end2, extracted_text, previous_index2, start_offset=100, end_offset=50)
                         all_sections.append({'chapter_name':result_items2[j][0], 'text': extracted_text2})

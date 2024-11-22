@@ -12,9 +12,9 @@ from backend.non_functional_block.data_pipeline.core.abstract_datascraper import
 from backend.non_functional_block.data_pipeline.core.datascraper_utils import convert_date_format, get_driver
 
 class SebiDataScraper(AbstractDataScraper):
-    def __init__(self,config,doc_tpe, link):
+    def __init__(self,config,doc_type, link):
         self.config = config
-        self.doc_type = doc_tpe
+        self.doc_type = doc_type
         self.link = link
         self.incremental = bool(self.config["INCREMENTAL"])
         self.pages = int(self.config["PAGES"])
@@ -33,8 +33,8 @@ class SebiDataScraper(AbstractDataScraper):
             dates = [convert_date_format(i.find("td").text) for i in rows]
             pdf_links = [self.get_pdf_link(i) for i in html_links]
             return subject, html_links, dates, pdf_links
-        except Exception as e:
-            print(f"scrape table error {e}")
+        except Exception:
+            print("scrape table error")
             return [], [], [], []
 
     
@@ -140,4 +140,3 @@ class SebiDataScraper(AbstractDataScraper):
     #         asyncio.get_event_loop().run_until_complete(download_pdf_from_html_text(url,pdf_save_location))
             
     #     return df_to_process
-            

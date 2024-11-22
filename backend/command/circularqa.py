@@ -11,6 +11,7 @@ from langchain_community.vectorstores import FAISS
 
 from backend.core.command import DZCommand
 from backend.functional_blocks.advanced_retrieval import DZAdvancedRetrieval
+from backend.non_functional_block.rbac.access_required import access_required
 
 
 class Circularqa(DZCommand):
@@ -31,6 +32,7 @@ class Circularqa(DZCommand):
 
     """
 
+    @access_required()
     def run(self: "Circularqa", neighbors: int = 4, **kwargs: Mapping):
         """Execute the Circularqa command.
 
@@ -100,8 +102,8 @@ class Circularqa(DZCommand):
             return self.response_jsonify(
                 [result, citation[1], citation[2], citation[3], citation[4], citation[5], qa_context_regulator],
             )
-        except KeyError as k:
-            print(k, flush=True)
+        except KeyError:
+            print("Error", flush=True)
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
@@ -110,8 +112,8 @@ class Circularqa(DZCommand):
                     },
                 },
             )
-        except Exception as e:
-            print(e, flush=True)
+        except Exception:
+            print("Error", flush=True)
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
@@ -326,7 +328,7 @@ class Circularqa(DZCommand):
                 page_nums_with_one_hyphen = [str(int(i) + 1) for i in page_nums_with_one_hyphen]
                 show_path_with_one_hyphen = [
                     f"{domain}/pdf/{i.split('.')[0]}#page={j}" 
-                    for i, j in zip(chunk_ids_with_one_hyphen, page_nums_with_one_hyphen)
+                    for i, j in zip(doc_ids_with_one_hyphen, page_nums_with_one_hyphen)
                 ]
 
                 # Combine results from this section
@@ -338,8 +340,8 @@ class Circularqa(DZCommand):
             context = ""
             return (context, combined_date, combined_show_path, combined_page_nums, combined_doc_names, combined_doc_ids)
 
-        except Exception as e:
-            print(f"An error occurred: {e}", flush=True)
+        except Exception:
+            print("An error occurred:", flush=True)
             return ("", [], [], [], [], [])
 
     def highlight_chunk(self: "Circularqa", pdf_path: str, save_path: str,

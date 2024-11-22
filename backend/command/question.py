@@ -5,6 +5,7 @@ import fitz
 from flask import jsonify, request
 
 from backend.core.command import DZCommand
+from backend.non_functional_block.rbac.access_required import access_required
 
 class Question(DZCommand):
     """Represents a question command class.
@@ -24,6 +25,7 @@ class Question(DZCommand):
 
     """
 
+    @access_required()
     def run(self, **kwargs):
         """Executes the search command.
 
@@ -127,8 +129,8 @@ class Question(DZCommand):
                     regulators.upper(),
                 ],
             )
-        except KeyError as k:
-            print(k, flush=True)
+        except KeyError:
+            print("key Error", flush=True)
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
@@ -137,8 +139,8 @@ class Question(DZCommand):
                     },
                 },
             )
-        except Exception as e:
-            print("EXception", e, flush=True)
+        except Exception:
+            print("EXception", flush=True)
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
@@ -308,8 +310,8 @@ class Question(DZCommand):
             context = ""
             return (context, combined_date, combined_show_path, combined_page_nums, combined_doc_names, combined_doc_ids)
 
-        except Exception as e:
-            print(f"An error occurred: {e}", flush=True)
+        except Exception:
+            print("An error occurred", flush=True)
             return ("", [], [], [], [], [])
 
     def highlight_chunk(self, pdf_path, save_path, page_number, text_instances):

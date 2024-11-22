@@ -10,11 +10,11 @@ from langchain.document_loaders import PyPDFLoader
 
 from backend.non_functional_block.data_pipeline.core.abstract_connector import AbstractConnector
 
-class LocalConnector(AbstractConnector):
+class LocalstoreConnector(AbstractConnector):
     def __init__(self,config):
         self.config = config
         
-        self.destination_folder_path = self.config['LOCAL']['DESTINATION_FOLDER_PATH']
+        self.destination_folder_path = self.config['LOCALSTORE']['DESTINATION_FOLDER_PATH']
         csv_file_name = self.config[self.config["DESTINATION_TYPE"]]["CSV_FILE_NAME"]
         self.csv_file_name = self.ensure_csv_extension(csv_file_name)
         self.csv_file_path = self.destination_folder_path +"/"+ self.csv_file_name
@@ -53,8 +53,8 @@ class LocalConnector(AbstractConnector):
             page = doc.load_page(0)
             text = page.get_text()
             full_text += text
-        except Exception as e:
-            print("An error occurred:", e)
+        except Exception:
+            print("An error occurred:")
         finally:
             doc.close()
         return full_text
@@ -67,8 +67,8 @@ class LocalConnector(AbstractConnector):
                 page = doc.load_page(page_num)
                 text = page.get_text()
                 full_text += text
-        except Exception as e:
-            print("An error occurred:", e)
+        except Exception:
+            print("An error occurred:")
         finally:
             doc.close()
         return full_text
@@ -87,7 +87,7 @@ class LocalConnector(AbstractConnector):
     
     def save_pdf(self, response, pdf_save_location):
         with open(pdf_save_location, "wb") as pdf_file:
-             pdf_file.write(response.content)
+             pdf_file.write(response)
 
     def save_json(self, all_sections, file_location):
         with open(file_location, 'w') as json_file:
@@ -135,8 +135,8 @@ class LocalConnector(AbstractConnector):
                 os.remove(file_path)
                 print(f"File moved successfully from {file_path} to {new_path}")
 
-            except Exception as e:
-                print(f"An error occurred during the move operation: {e}")
+            except Exception:
+                print("An error occurred during the move operation: ")
 
     def get_files_to_be_processed(self):
         print("**1",self.landing_folder_path, flush=True)
@@ -147,10 +147,13 @@ class LocalConnector(AbstractConnector):
                     files_to_be_processed.append(os.path.join(root, file))
         return files_to_be_processed
     
-    def get_metadatas_to_be_processed(self, files_to_be_processed):
-        metadata_df = self.read_csv()
-        metadata_df.id = metadata_df.id.astype(str)
-        master_directions_dic = metadata_df.to_dict(orient="records")
+    def get_metadatas_to_be_processed(self, files_to_be_processed, metadatas=None):
+        if metadatas is None:
+            metadata_df = self.read_csv()
+            metadata_df.id = metadata_df.id.astype(str)
+            master_directions_dic = metadata_df.to_dict(orient="records")
+        else:
+            master_directions_dic = metadatas
         metadata_dict = {m["id"]: m for m in master_directions_dic}
 
         metas_to_be_processed = []
@@ -174,6 +177,10 @@ class LocalConnector(AbstractConnector):
     def get_embedding(self, file):
         dataset = load_from_disk(self.embedding_file_path)
         return dataset
+    
+    def get_page_count(self, file_path):
+        doc = fitz.open(file_path)
+        return doc.page_count
     
     def process_long_pdf_in_chunks(self, file_path, chunk_size=25, remainder_threshold=10):
         all_texts = []

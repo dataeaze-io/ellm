@@ -9,6 +9,7 @@ from flask import jsonify, request
 from langchain.prompts.prompt import PromptTemplate
 
 from backend.core.command import DZCommand
+from backend.non_functional_block.rbac.access_required import access_required
 
 # from backend.domain.complieaze import DzComplieaze as application
 CIRC1_TEXT_QUERY = "SELECT text from doctext where id= '{start_node}'"
@@ -67,6 +68,7 @@ class Changes(DZCommand):
         except Exception:
             return date_str
 
+    @access_required()
     def run(self: "Changes", context_document: Optional[str] = None, context_date: Optional[str] = None, **kwargs: Mapping):
         """Execute the command to retrieve changes made to circular documents.
 
@@ -504,8 +506,8 @@ class Changes(DZCommand):
 
                     return jsonify(explanation_result)
 
-            except Exception as e:
-                print(e, "Exception", flush=True)
+            except Exception:
+                print("Exception ERROR", flush=True)
                 return jsonify("The changed document is not accessible")
 
 

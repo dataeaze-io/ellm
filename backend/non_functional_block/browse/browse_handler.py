@@ -24,9 +24,20 @@ search_by_title_query = """
                 AND regulator IN ({regulator})
             """
 all_documents = """
-    SELECT * FROM docmeta
+    SELECT id, regulator, jsonb_build_object(
+       'table_circular_number', meta->>'table_circular_number',
+       'circular_number', meta->>'circular_number',
+       'subject', meta->>'subject',
+       'date', meta->>'date',
+       'regulator_document_type', meta->>'regulator_document_type',
+       'status', meta->>'status',
+       'document_uploader', meta->>'document_uploader',
+       'checklist_timestamp', meta->>'checklist_timestamp'
+   ) AS meta 
+    FROM docmeta
     WHERE meta->>'subject' IS NOT NULL
-    AND regulator IN ({regulator})
+    AND regulator IN ({regulator});
+
     """
 search_by_circular_query = """
                 SELECT *
@@ -52,7 +63,9 @@ search_by_context_query = """
     WHERE meta->>'id' IN ({ids}) 
     AND regulator IN ({regulator});
     """
-
+upload_status_query = """
+    SELECT * FROM docupload ORDER BY sr_no DESC limit 10;
+    """
 
 class LLMDocumentBrowseHandler:
     """Class for handling Browse Documents."""
@@ -211,7 +224,7 @@ class LLMDocumentBrowseHandler:
             regulator_list = [reg.strip().strip("'") for reg in regulator.split(',')]
             self.vector_db = vectordb_handler(self.cfg, self.embedding_model,regulator_list)
             result = self.vector_db.query_similarity_search_with_score(
-                search_string, k=50)
+                search_string, k=50, browse = True)
             serialized_result = []
             id_counts = {}  # Changed from tuple to dictionary
 
@@ -261,4 +274,21 @@ class LLMDocumentBrowseHandler:
         """
         query = all_documents.format(regulator=regulator)
         result = self.text_db.execute_query(query)
-        return [dict(row) for row in result]
+        status_dict = self.get_upload_status()
+        print(status_dict, flush=True)
+        # return [dict(row) for row in result]
+
+        return_dict = [dict(row) for row in result]
+        for entry in return_dict:
+            if entry['id'] in status_dict:
+                entry['meta']['status'] = status_dict[entry['id']]
+        return return_dict
+    
+    def get_upload_status(self: "LLMDocumentBrowseHandler") -> dict:
+        result = self.text_db.execute_query(upload_status_query)
+        status_dict = {}
+        for entry in result:
+            pdf_id = entry['meta'].get('id')
+            status = entry['status']
+            status_dict[pdf_id] = status
+        return status_dict

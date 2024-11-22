@@ -6,6 +6,7 @@ from typing import Callable, Mapping, Sequence
 import os
 import re
 import jwt
+import time
 import requests
 from jwt.algorithms import RSAAlgorithm
 from backend.authentication.core.authentication import DZAbstractAuthentication
@@ -46,6 +47,7 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
         self.revoke_endpoint = self.cfg["AUTHENTICATION"]["MICROSOFT"]["REVOKE_ENDPOINT"]
         self.discovery_url = self.cfg["LICENSE"]["DISCOVERY_URL"]
         self.userinfo_endpoint=self.cfg["AUTHENTICATION"]["MICROSOFT"]["USER_INFO"]
+        self.error_redirect_uri = self.cfg["AUTHENTICATION"]["MICROSOFT"]["ERROR_REDIRECT_URI"]
         self.app = app
         self.audit = audit
         self.user_management = user_management
@@ -55,7 +57,7 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
             "microsoft",
             consumer_key=self.cfg["AUTHENTICATION"]["MICROSOFT"]["MICROSOFT_CONSUMER_KEY"],
             consumer_secret=self.cfg["MICROSOFT"]["MICROSOFT_CONSUMER_SECRET"],
-            request_token_params={"scope": "openid profile email"},
+            request_token_params={"scope": "openid User.Read User.ReadBasic.All"},
             base_url = self.cfg["AUTHENTICATION"]["MICROSOFT"]["BASE_URL"],
             request_token_url=None,
             access_token_method="POST",
@@ -105,16 +107,20 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
         """
         try:
             session = self.session
-            access_token = session.get("token", {}).get("access_token")
+            access_token = self.session['microsoft_token']
             if access_token:
                 params = {"token": access_token}
                 requests.get(self.revoke_endpoint, params=params)
-            # audit.handle_logout(username, None, access_token)
+            username = self.session.get("email","")
+            self.audit.handle_logout(username, None, access_token)
             session.clear()
-            return redirect(url_for("index"))
+            response = redirect(url_for("index"))
+            response.delete_cookie("microsoft-login-session")
+            response.set_cookie("session", "", expires=0)
+            return response
         except KeyError as e:
-            # username = session.get("profile", {}).get("email", "Unknown")
-            # audit.handle_logout(username, None, access_token)
+            username = self.session.get("email","")
+            self.audit.handle_logout(username, e, access_token)
             return f"Error in logout: {e}"
 
     def authorize_microsoft(self):
@@ -128,35 +134,72 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
                 return f'Error during login: {error_description}'
 
             # Access token handling
-            self.session['microsoft_token'] = (response['access_token'], '')
+            # self.session['microsoft_token'] = (response['access_token'], '')
+            access_token = response.get('access_token')
+            if access_token:
+                self.session['microsoft_token'] = access_token
+            else:
+                return 'Error: Access token not found in response'
+
             id_token = response.get('id_token')
             self.session["id_token"] = id_token
             self.session["authenticated"] = True
 
             self.session.permanent=True
 
-            # user_info = self.microsoft.get("me")
+            user_info = self.microsoft.get("me")
 
             # user_info = user_info.raw_data.decode("utf-8")
             # user_info = json.loads(user_info)
-            user_info = self.get_user_info(response['access_token']) 
-            print("user_info:",user_info,flush=True)
-            username = user_info.get("preferred_username")
-            firstname=user_info.get("given_name")
-            lastname=user_info.get("family_name")
+            user_info = user_info.data
+            # user_info = self.get_user_info(response['access_token']) 
+            username = user_info.get("userPrincipalName")
+            # firstname, lastname = user_info.get("displayName", "").split(' ',1)
+            # display_name = user_info.get("displayName", "").split(' ')
+            # firstname = display_name[0] if len(display_name) > 0 else ''
+            # lastname = display_name[1] if len(display_name) > 1 else ''
             login_type = "Microsoft"
+            self.session["email"]=user_info.get("userPrincipalName", "")
+            self.session["user_name"]=user_info.get("displayName", "")
             self.session["profile"] = user_info
             self.session["login_type"] = "Microsoft"
-            if user_info:
-                self.user_management.create_user(username,firstname,lastname,login_type)
+            if username:
+                result = self.check_invitation_and_redirect()
+                # is_invited_user_response = self.user_management.is_invited_user(username)
                 audit.record_user_login(login_type, username)
-
+                return result
+            else:
+                return redirect(url_for("login_microsoft"))
             #redirect_uri = self.cfg["AUTHENTICATION"]["AUTHORIZED_REDIRECT_URI"]
             return redirect(self.redirect_uri)
-        
         except Exception as e:
-            return f"Error: {str(e)}"
+            return f"Error: {str(e)}. Please try refreshing the page."
+    
+    def check_invitation_and_redirect(self) -> str:
+        """Check if the user is invited and redirect accordingly.
 
+        Returns
+        -------
+            Redirect or JSON: If the user is invited, redirect them to the redirect URI.
+            If not invited, return an error message as a JSON response.
+        """
+        try:
+            username = self.session.get("email")
+            # Check if the user is invited
+            is_invited_user_response = self.user_management.is_invited_user(username)
+
+            # If user is invited, redirect to the authorized URI
+            if is_invited_user_response.get("invited"):
+                self.audit.handle_login(username,None)
+                return redirect(self.redirect_uri)
+            else:
+                self.audit.handle_login(username,"error")
+                return redirect(self.error_redirect_uri)
+
+        except KeyError:
+            return jsonify({"error": "Missing information"}), 400
+        except Exception:
+            return jsonify({"error": "An error occurred"}), 500
 
 
     def get_microsoft_oauth_token(self) -> str:
@@ -172,6 +215,31 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
         """
         token = self.session.get("microsoft_token")
         return token
+    
+    def is_token_expired(self,token):
+        """
+        Check if the JWT token is expired.
+
+        Parameters:
+        ----------
+        token : str
+            The JWT token to check.
+
+        Returns:
+        -------
+        bool
+            True if the token is expired, False otherwise.
+        """
+    
+        # Decode the token with verification of expiration
+        decoded_token = jwt.decode(token, options={"verify_signature": False})
+        expiration_time = decoded_token.get('exp')
+        if expiration_time and expiration_time > time.time():
+            print("Token is valid.",flush=True)
+            return False
+        else:
+            print("Token is expired.",flush=True)
+            return True
 
 
     def register_routes(self: "DzMicrosoftAuth") -> None:
@@ -179,7 +247,8 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
         self.app.route("/microsoft/login", methods=["GET", "POST"])(self.login_microsoft)
         self.app.route("/microsoft/authorize", methods=["GET", "POST"])(self.authorize_microsoft)
         self.app.route("/microsoft/logout", methods=["GET", "POST"])(self.logout_microsoft)
-
+        self.app.route("/microsoft/check_invitation", methods=["GET"])(self.check_invitation_and_redirect)
+        
     def sanitize_input(self,url):
         # Allow only alphanumeric characters, hyphens, underscores, periods, colons, and slashes
         return re.sub(r'[^a-zA-Z0-9\-_.:/]', '', url)
@@ -303,13 +372,10 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
         return decorated_function
 
     def get_user_info(self,access_token):
-            print("access token:",access_token,flush=True)
             # userinfo_endpoint=self.cfg["AUTHENTICATION"]["MICROSOFT"]["USER_INFO"]
             # print("userinfo_endpoint:",userinfo_endpoint,flush=True)
             headers={"Authorization": f"Bearer {access_token}"}
-            response = requests.get(self.userinfo_endpoint,headers=headers,verify="/etc/nginx/ssl/assist_adityabirlacapital_com.pem")
-            print("response:",response,flush=True)
-            print(" response.status_code:", response.status_code,flush=True)
+            response = requests.get(self.userinfo_endpoint,headers=headers)
             if response.status_code==200:
                 return response.json()
             else:

@@ -5,7 +5,7 @@ from backend.non_functional_block.browse.browse_handler import (
 )
 from dynaconf import Dynaconf
 from flask import Flask, jsonify, request, session
-
+from backend.non_functional_block.rbac.access_required import api_access_required
 
 class DZDocumentBrowse:
     """Class for handling document browsing."""
@@ -106,14 +106,21 @@ class DZDocumentBrowse:
                 else:
                     return ["No documents found matching the search criteria."]
 
-
+            status_dict = self.handler.get_upload_status()
             if provided_params == 1:
+                for entry in search_results[0]:
+                    if entry['id'] in status_dict:
+                        entry['meta']['status'] = status_dict[entry['id']]
                 return search_results[0]
 
             if provided_params > 1:
-                return self.get_intersection(search_results)
-        except Exception as e:
-            return [f"An error occurred while searching for documents: {e}"]
+                intersection = self.get_intersection(search_results)
+                for entry in intersection:
+                    if entry['id'] in status_dict:
+                        entry['meta']['status'] = status_dict[entry['id']]
+                return intersection
+        except Exception:
+            return ["An error occurred while searching for documents"]
 
         return ["No documents found matching the search criteria."]
 
@@ -142,7 +149,7 @@ class DZDocumentBrowse:
             return ["No documents found matching the search criteria."]
         return intersection_documents
 
-    def search_documents_api(self:"DZDocumentBrowse") -> tuple:
+    def browse_document(self:"DZDocumentBrowse") -> tuple:
         """This endpoint searches documents based on provided parameters.
         ---
 
@@ -180,6 +187,7 @@ class DZDocumentBrowse:
         try:
             data = request.get_json()
             topics = session.get('topics') or ['rbi']
+            topics = [i.replace(" ", "_").lower() for i in topics]
             print(topics,flush=True)
             regulator_list = ", ".join(f"'{topic.lower()}'" for topic in topics)
             if not data:
@@ -187,9 +195,9 @@ class DZDocumentBrowse:
             else:
                 documents = self.search_document(data,regulator_list)
             return jsonify(documents)
-        except Exception as e:
-            raise Exception(f"An error occurred during document search API: {e}")
+        except Exception:
+            return ["An error occurred during document search API"]
 
     def register_routes(self: "DZDocumentBrowse") -> None:
         """Register routes for handling API endpoints."""
-        self.app.route("/browse_document", methods=["POST"])(self.search_documents_api)
+        self.app.route("/browse_document", methods=["POST"])(api_access_required()(self.browse_document))
