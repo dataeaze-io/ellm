@@ -282,16 +282,40 @@ else {
       ),
     },
   ];
-  const transformApiResponse = (apiResponse) => {
-    return apiResponse.map((item, index) => ({
-      id: item.id,
-      serialNumber: index + 1,
-      circularNumber: item.meta.table_circular_number || item.meta.circular_number || item.meta.subject || "NA",
-      date: item.meta.date,
-      subject: item.meta.subject,
-      document_type: item.meta.regulator_document_type,
-      regulator: item.regulator
-    }));
+const transformApiResponse = (apiResponse) => {
+  
+    return apiResponse.map((item, index) => {
+      let circularNumber;
+      // Check if circular_number is valid (not "NA")
+      if (item.meta.table_circular_number && item.meta.table_circular_number !== "NA") {
+        circularNumber = item.meta.table_circular_number;
+      } 
+      // Check if circular_number is "NA", but table_circular_number is valid (not "NA")
+      else if (item.meta.circular_number && item.meta.circular_number !== "NA") {
+        circularNumber = item.meta.circular_number;
+      } 
+      // Check if both are "NA", use subject if valid (not "NA")
+      else if (item.meta.subject && item.meta.subject !== "NA") {
+        circularNumber = item.meta.subject;
+      } 
+      // If all values are "NA", fallback to "NA"
+      else {
+        circularNumber = "NA";
+      } 
+      // Return the transformed object with the updated circularNumber
+      return {
+        id: item.id,
+        serialNumber: index + 1,
+        circularNumber: circularNumber, // Final value for circular number
+        date: item.meta.date,
+        subject: item.meta.subject,
+        document_type: item.meta.regulator_document_type,
+        regulator: item.regulator,
+        upload_status: item.meta.status || "-",
+        checklist_timestamp: item.meta.checklist_timestamp || "-",
+        document_uploader: item.meta.document_uploader || "-",
+      };
+    });
   };
   const currentData = transformApiResponse(apiResponse);
   const generateDummyEmbeddings = (numPoints) => {
