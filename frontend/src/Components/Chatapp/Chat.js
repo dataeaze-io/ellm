@@ -2882,48 +2882,41 @@ else {
                       <IconButton className="close-button" onClick={handleCloseForm}>
                         <CloseIcon />
                       </IconButton>
-                      <div className="form-group">
-                        <FormControl
-                          variant="outlined"
-                          size="small"
-                          className={`dropdown-control ${isDropdownOpen ? 'dropdown-open' : ''}`}
-                          style={{ minWidth: 160, marginTop: 10 }}
-                        >
-                          <InputLabel>Regulator</InputLabel>
-                          <Select
-                            multiple
-                            value={selectedRegulator}
-                            onChange={(e) => {
-                              handleRegulatorChange(e);
-                              setIsDropdownOpen(e.target.open);
-                            }}
-                            onClose={() => setIsDropdownOpen(false)}
-                            onOpen={() => setIsDropdownOpen(true)}
-                            input={
-                              <OutlinedInput
-                                label="Regulator"
-                                style={{ fontFamily: 'Manrope, sans-serif !important' }}
-                              />
-                            }
-                            renderValue={(selected) => selected.join(', ')}
-                          >
-                            {regulators.map((regulator) => (
-                              <MenuItem
-                                key={regulator}
-                                value={regulator}
-                                style={{ fontFamily: 'Manrope, sans-serif !important' }}
-                              >
-                                <Checkbox checked={selectedRegulator.indexOf(regulator) > -1} />
-                                <ListItemText
-                                  primary={regulator}
-                                  style={{ fontFamily: 'Manrope, sans-serif !important' }}
-                                />
-                              </MenuItem>
-                            ))}
-                          </Select>
-                        </FormControl>
-                      </div>
-                      <button className="regulator-submit-button" variant="contained" color="primary" onClick={handleSubmit}>
+
+                            <div className="checkbox-container">
+                            <label className="checkbox-item">
+                            <input
+                              type="checkbox"
+                              checked={isSelectAll}
+                              onChange={handleSelectAllChange}
+                            />
+                            Select All
+                          </label>
+  <div className="checkbox-items-grid">
+                            {regulators.map((regulator, index) => (
+      <label
+        key={index}
+        className="checkbox-item"
+        title={regulator} // Tooltip for the full name
+      >
+                                  <input
+                                    type="checkbox"
+                                    value={regulator}
+                                    onChange={() => handleRegulatorChange(regulator)}
+                                    checked={selectedRegulator.includes(regulator)}
+                                  />
+        {regulator.length > 25 ? `${regulator.slice(0, 25)}...` : regulator}
+                                </label>
+                              ))}
+  </div>
+                        </div>
+
+                      <button
+                        className="regulator-submit-button"
+                        variant="contained"
+                        color="primary"
+                        onClick={handleSubmit}
+                      >
                         Submit
                       </button>
                       {isFormLoading && (
@@ -3074,11 +3067,15 @@ else {
               </>
             ) : (
               <>
-              <div className='header-content'>
-                <div className="browse-header-text">
-                  {renderMetadataRows()}
-                </div>
-                <button className="browse-regulator-button" variant="outlined" onClick={handleToggleForm}>
+                <div className="header-content">
+                  <div className="header-text">
+                    {renderMetadataRows()}
+                  </div>
+                  <button
+                    className="regulator-button"
+                    variant="outlined"
+                    onClick={handleToggleForm}
+                  >
                     Select Regulator
                   </button>
                   {showRegulatorForm && (
@@ -3086,46 +3083,33 @@ else {
                       <IconButton className="close-button" onClick={handleCloseForm}>
                         <CloseIcon />
                       </IconButton>
-                      <div className="form-group">
-                        <FormControl
-                          variant="outlined"
-                          size="small"
-                          className={`dropdown-control ${isDropdownOpen ? 'dropdown-open' : ''}`}
-                          style={{ minWidth: 160, marginTop: 10 }}
-                        >
-                          <InputLabel>Regulator</InputLabel>
-                          <Select
-                            multiple
-                            value={selectedRegulator}
-                            onChange={(e) => {
-                              handleRegulatorChange(e);
-                              setIsDropdownOpen(e.target.open);
-                            }}
-                            onClose={() => setIsDropdownOpen(false)}
-                            onOpen={() => setIsDropdownOpen(true)}
-                            input={
-                              <OutlinedInput
-                                label="Regulator"
-                                style={{ fontFamily: 'Manrope, sans-serif !important' }}
-                              />
-                            }
-                            renderValue={(selected) => selected.join(', ')}
-                          >
-                            {regulators.map((regulator) => (
-                              <MenuItem
-                                key={regulator}
-                                value={regulator}
-                                style={{ fontFamily: 'Manrope, sans-serif !important' }}
-                              >
-                                <Checkbox checked={selectedRegulator.indexOf(regulator) > -1} />
-                                <ListItemText
-                                  primary={regulator}
-                                  style={{ fontFamily: 'Manrope, sans-serif !important' }}
+
+                      <div className="checkbox-container">
+  <label className="checkbox-item">
+    <input
+      type="checkbox"
+      checked={isSelectAll}
+      onChange={handleSelectAllChange}
+    />
+    Select All
+  </label>
+  <div className="checkbox-items-grid">
+                            {regulators.map((regulator, index) => (
+      <label
+        key={index}
+        className="checkbox-item"
+        title={regulator} // Tooltip for the full name
+      >
+                            <input
+                              type="checkbox"
+                              value={regulator}
+                              onChange={() => handleRegulatorChange(regulator)}
+                              checked={selectedRegulator.includes(regulator)}
                                 />
-                              </MenuItem>
+        {regulator.length > 25 ? `${regulator.slice(0, 25)}...` : regulator}
+                          </label>
                             ))}
-                          </Select>
-                        </FormControl>
+  </div>
                       </div>
                       <button className="regulator-submit-button" variant="contained" color="primary" onClick={handleSubmit}>
                         Submit
