@@ -117,6 +117,7 @@ const ChatUI = () => {
   const colors = ["orange", "white", "green"];
   const dotStyle = { marginRight: "5px" };
   const [dotSequence, setDotSequence] = useState(0);
+  const [isSelectAll, setIsSelectAll] = useState(false);
   const [fetchAudioTrigger, setFetchAudioTrigger] = useState(false);
   const [selectedRegulator, setSelectedRegulator] = useState([]);
   const [availableTopics, setAvailableTopics] = useState([]);
