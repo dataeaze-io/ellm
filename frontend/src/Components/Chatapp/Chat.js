@@ -117,6 +117,7 @@ const ChatUI = () => {
   const colors = ["orange", "white", "green"];
   const dotStyle = { marginRight: "5px" };
   const [dotSequence, setDotSequence] = useState(0);
+  const [isSelectAll, setIsSelectAll] = useState(false);
   const [fetchAudioTrigger, setFetchAudioTrigger] = useState(false);
   const [selectedRegulator, setSelectedRegulator] = useState([]);
   const [availableTopics, setAvailableTopics] = useState([]);
@@ -1099,24 +1100,52 @@ const ChatUI = () => {
         ]
       : []),
   ];
+  const handleSelectAllChange = useCallback(
+    debounce(() => {
+      if (isSelectAll) {
+        setSelectedRegulator([]); 
+      } else {
+        setSelectedRegulator(regulators); 
+      }
+      setIsSelectAll(!isSelectAll);
+    }, 300), 
+    [isSelectAll, regulators] 
+  );
 
   const transformApiResponse = (apiResponse) => {
-    return apiResponse.map((item, index) => ({
-      id: item.id,
-      serialNumber: index + 1,
-      circularNumber:
-        item.meta.table_circular_number ||
-        item.meta.circular_number ||
-        item.meta.subject ||
-        "NA",
-      date: item.meta.date,
-      subject: item.meta.subject,
-      document_type: item.meta.regulator_document_type,
-      regulator: item.regulator,
-      upload_status: item.meta.status || "-",
-      checklist_timestamp: item.meta.checklist_timestamp || "-",
-      document_uploader: item.meta.document_uploader || "-",
-    }));
+  
+    return apiResponse.map((item, index) => {
+      let circularNumber;
+      // Use table_circular_number if it exists and is not "NA"
+      if (item.meta.table_circular_number && item.meta.table_circular_number !== "NA") {
+        circularNumber = item.meta.table_circular_number;
+      } 
+      // Otherwise, use circular_number if it exists and is not "NA"
+      else if (item.meta.circular_number && item.meta.circular_number !== "NA") {
+        circularNumber = item.meta.circular_number;
+      } 
+      // Otherwise, use subject if it exists and is not "NA"
+      else if (item.meta.subject && item.meta.subject !== "NA") {
+        circularNumber = item.meta.subject;
+      } 
+      // If all values are "NA", fallback to "NA"
+      else {
+        circularNumber = "NA";
+      } 
+      // Return the transformed object with the updated circularNumber
+      return {
+        id: item.id,
+        serialNumber: index + 1,
+        circularNumber: circularNumber, 
+        date: item.meta.date,
+        subject: item.meta.subject,
+        document_type: item.meta.regulator_document_type,
+        regulator: item.regulator,
+        upload_status: item.meta.status || "-",
+        checklist_timestamp: item.meta.checklist_timestamp || "-",
+        document_uploader: item.meta.document_uploader || "-",
+      };
+    });
   };
 
   const currentData = transformApiResponse(apiResponse);
@@ -4046,7 +4075,7 @@ const ChatUI = () => {
                     Select Regulator
                   </button>
                    
-                  {/* {showRegulatorForm && (
+                   {showRegulatorForm && (
                     <div className="form-containerrr" ref={formRef}>
                       <IconButton
                         className="close-button"
@@ -4054,100 +4083,35 @@ const ChatUI = () => {
                       >
                         <CloseIcon />
                       </IconButton>
-                      <MultiSelectDropdown
-            optionsList={regulators} 
-            onSelectionChange={handleRegulatorChange} 
-            placeholder="Select regulator" 
-            selectedOptions={selectedRegulator} 
-          /> */}
-                      {/* <div className="regulator-form">
-                        <FormControl
-                          variant="outlined"
-                          size="small"
-                          className={`dropdown-control ${
-                            isDropdownOpen ? "dropdown-open" : ""
-                          }`}
-                          style={{ minWidth: 160, marginTop: 10 }}
-                        >
-                          <InputLabel className="custom-regulator-label">
-                            Regulator
-                          </InputLabel>
-                          <Select
-                            multiple
-                            value={selectedRegulator}
-                            onChange={handleRegulatorChange}
-                            onClose={() => setIsDropdownOpen(false)}
-                            onOpen={() => setIsDropdownOpen(true)}
-                            input={
-                              <OutlinedInput
-                                label="Regulator"
-                                className="custom-regulator-input"
-                                style={{
-                                  fontFamily: "Manrope, sans-serif !important",
-                                }}
-                              />
-                            }
-                            renderValue={(selected) => selected.join(", ")}
-                          >
-                            {regulators.map((regulator, index) => (
-                              <MenuItem
-                                key={index}
-                                value={regulator.name}
-                                style={{
-                                  fontFamily: "Manrope, sans-serif !important",
-                                }}
-                              >
-                                <Checkbox
-                                  checked={
-                                    selectedRegulator.indexOf(regulator.name) >
-                                    -1
-                                  }
-                                />
-                                <ListItemText
-                                  primary={regulator.name}
-                                  style={{
-                                    fontFamily:
-                                      "Manrope, sans-serif !important",
-                                  }}
-                                />
-                              </MenuItem>
-                            ))}
-                          </Select>
-                        </FormControl> 
-                        
-                      </div> */}
-                      {/* <button
-                        className="regulator-submit-button"
-                        variant="contained"
-                        color="primary"
-                        onClick={handleSubmit}
-                      >
-                        Submit
-                      </button>
-                      {isFormLoading && (
-                        <div className="form-loader-container">
-                          <div className="formloader"></div>
-                        </div>
-                      )}
-                    </div>
-                  )} */}
 
-                  {showRegulatorForm && (
-                    <div className="form-containerrr" ref={formRef}>
-                      <IconButton
-                        className="close-button"
-                        onClick={handleCloseForm}
-                      >
-                        <CloseIcon />
-                      </IconButton>
-                      <div className="dropdown-wrapper">
-                      <MultiSelectDropdown
-                    optionsList={regulators} 
-                    onSelectionChange={handleRegulatorChange} 
-                    placeholder="Select regulator" 
-                    selectedOptions={selectedRegulator} 
-                  />
-                      </div>
+                            <div className="checkbox-container">
+                            <label className="checkbox-item">
+                            <input
+                              type="checkbox"
+                              checked={isSelectAll}
+                              onChange={handleSelectAllChange}
+                            />
+                            Select All
+                          </label>
+                              <div className="checkbox-items-grid">
+                            {regulators.map((regulator, index) => (
+                                  <label
+                                key={index}
+                                    className="checkbox-item"
+                                    title={regulator} // Tooltip for the full name
+                                   >
+                                  <input
+                                    type="checkbox"
+                                    value={regulator}
+                                    onChange={() => handleRegulatorChange(regulator)}
+                                    checked={selectedRegulator.includes(regulator)}
+                                />
+                             {regulator.length > 25 ? `${regulator.slice(0, 25)}...` : regulator}
+                                </label>
+                              ))}
+                        </div>
+                    </div>
+
                       <button
                         className="regulator-submit-button"
                         variant="contained"
@@ -4449,11 +4413,11 @@ const ChatUI = () => {
             ) : (
               <>
                 <div className="header-content">
-                  <div className="browse-header-text">
+                  <div className="header-text">
                     {renderMetadataRows()}
                   </div>
                   <button
-                    className="browse-regulator-button"
+                    className="regulator-button"
                     variant="outlined"
                     onClick={handleToggleForm}
                   >
@@ -4467,73 +4431,35 @@ const ChatUI = () => {
                       >
                         <CloseIcon />
                       </IconButton>
-                      <MultiSelectDropdown
-                      optionsList={regulators} 
-                      onSelectionChange={handleRegulatorChange} 
-                      placeholder="Select regulator" 
-                      selectedOptions={selectedRegulator} 
-                      />
-                      {/* <div className="form-group">
-                        <FormControl
-                          variant="outlined"
-                          size="small"
-                          className={`dropdown-control ${
-                            isDropdownOpen ? "dropdown-open" : ""
-                          }`}
-                          style={{ minWidth: 160, marginTop: 10 }}
-                        >
-                          <InputLabel className="custom-regulator-label">
-                            Regulator
-                          </InputLabel>
-                          <Select
-                            multiple
-                            value={selectedRegulator}
-                            onChange={handleRegulatorChange}
-                            onClose={() => setIsDropdownOpen(false)}
-                            onOpen={() => setIsDropdownOpen(true)}
-                            input={
-                              <OutlinedInput
-                                label="Regulator"
-                                className="custom-regulator-input"
-                                style={{
-                                  fontFamily: "Manrope, sans-serif !important",
-                                }}
-                              />
-                            }
-                            renderValue={(selected) => selected.join(", ")}
-                          >
+
+                      <div className="checkbox-container">
+                                          <label className="checkbox-item">
+                                            <input
+                                              type="checkbox"
+                                              checked={isSelectAll}
+                                              onChange={handleSelectAllChange}
+                                            />
+                                            Select All
+                                          </label>
+                                          <div className="checkbox-items-grid">
                             {regulators.map((regulator, index) => (
-                              <MenuItem
+                                              <label
                                 key={index}
-                                value={regulator.name}
-                                style={{
-                                  fontFamily: "Manrope, sans-serif !important",
-                                }}
-                              >
-                                <Checkbox
-                                  checked={
-                                    selectedRegulator.indexOf(regulator.name) >
-                                    -1
-                                  }
+                                                className="checkbox-item"
+                                                title={regulator} // Tooltip for the full name
+                                              >
+                            <input
+                              type="checkbox"
+                              value={regulator}
+                              onChange={() => handleRegulatorChange(regulator)}
+                              checked={selectedRegulator.includes(regulator)}
                                 />
-                                <ListItemText
-                                  primary={regulator.name}
-                                  style={{
-                                    fontFamily:
-                                      "Manrope, sans-serif !important",
-                                  }}
-                                />
-                              </MenuItem>
+        {regulator.length > 25 ? `${regulator.slice(0, 25)}...` : regulator}
+                          </label>
                             ))}
-                          </Select>
-                        </FormControl>
-                      </div> */}
-                      <button
-                        className="regulator-submit-button"
-                        variant="contained"
-                        color="primary"
-                        onClick={handleSubmit}
-                      >
+  </div>
+                      </div>
+                      <button className="regulator-submit-button" variant="contained" color="primary" onClick={handleSubmit}>
                         Submit
                       </button>
                       {isFormLoading && (
