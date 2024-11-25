@@ -1,7 +1,6 @@
 from sqlmodel import Session
 from typing import Dict, Tuple
 from langchain_core.documents import Document
-from tqdm import tqdm
 
 
 class DocumentStatedbManager():

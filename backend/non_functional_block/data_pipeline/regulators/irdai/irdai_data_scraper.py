@@ -1,14 +1,10 @@
 from bs4 import BeautifulSoup 
-import time
 import pandas as pd
-from urllib.request import urlopen
-from selenium.webdriver.common.by import By
-from selenium.webdriver.support import expected_conditions as EC
 
 
 from backend.non_functional_block.data_pipeline.core.abstract_datascraper import AbstractDataScraper
 
-from backend.non_functional_block.data_pipeline.core.datascraper_utils import convert_date_format, get_driver
+from backend.non_functional_block.data_pipeline.core.datascraper_utils import get_driver
 
 class IrdaiDataScraper(AbstractDataScraper):
     def __init__(self,config,doc_type, link):
