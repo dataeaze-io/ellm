@@ -1,6 +1,7 @@
 from sqlmodel import Session
 from typing import Dict, Tuple
 from langchain_core.documents import Document
+from tqdm import tqdm
 
 
 class DocumentStatedbManager():
@@ -20,6 +21,36 @@ class DocumentStatedbManager():
         query = query_template.format(doc_id=doc_id)
         metadatas = self.text_db.execute_query(query)
         return metadatas
+    
+    def get_file_text(self, doc_id):
+        query_template = """select text from doctext where id ='{doc_id}';"""
+        query = query_template.format(doc_id=doc_id)
+        text = self.text_db.execute_query(query)
+        if len(text) == 0:
+            return None
+        else:
+            return text[0]['text']
+        
+    def get_first_page_text(self, doc_id):
+        query_template = """select text from doctext where id ='{doc_id}-0';"""
+        query = query_template.format(doc_id=doc_id)
+        text = self.text_db.execute_query(query)
+        if len(text) == 0:
+            return None
+        else:
+            return text[0]['text']
+        
+    def check_file_ingested(self, doc_id):
+        query_template = """select id from docmeta where id ='{doc_id}';"""
+        query = query_template.format(doc_id=doc_id)
+        doc_id = self.text_db.execute_query(query)
+        if len(doc_id) == 0:
+            return False
+        else:
+            return True
+
+        
+
 
 
     def insert_data(self, file_path: str, metadata: Dict[str, str], regulator: str):
@@ -49,7 +80,7 @@ class DocumentStatedbManager():
 
             # Insert the document metadata
             try:
-                self.__insert_document(metadata=metadata, file_path=file_path, regulator=regulator)
+                self.__insert_document(metadata=metadata, pages=pages,file_path=file_path, regulator=regulator)
             except Exception as e:
                 raise Exception(f"Failed to insert document metadata: {e}")
 
@@ -65,7 +96,7 @@ class DocumentStatedbManager():
             except Exception as e:
                 raise Exception(f"Failed to insert chunks for document_id '{document_id}': {e}")
             
-            self.connector.mark_doc_id_as_processed(document_id, "textdb_checkpoint_file.txt")
+            # self.connector.mark_doc_id_as_processed(document_id, "textdb_checkpoint_file.txt")
 
         except Exception:
             # General exception handler for any unexpected errors
@@ -91,9 +122,9 @@ class DocumentStatedbManager():
 
 
 
-    def __insert_document(self, metadata, file_path, regulator):
+    def __insert_document(self, metadata, pages, file_path, regulator):
         document_id = str(metadata["id"])
-        doc_data, doc_row, meta_row = self.__get_doc_entries(metadata = metadata, file_path = file_path, regulator = regulator)
+        doc_data, doc_row, meta_row = self.__get_doc_entries(metadata = metadata, pages=pages, file_path=file_path, regulator = regulator)
         text = self.text_db.DocText(**doc_row)
         meta = self.text_db.DocMeta(**meta_row)
         data = self.text_db.DocData(**doc_data)
@@ -122,8 +153,7 @@ class DocumentStatedbManager():
             with Session(self.text_db.engine) as session:
                 self._commit_session(session, [tex, meta, relation], f"Skipped chunk:{ind} from page:{chunk.metadata['page']} from document:{document_id}")
 
-    def __get_doc_entries(self, metadata, file_path, regulator):
-        pages = self.processor.read_file_pages(file_path=file_path)
+    def __get_doc_entries(self, metadata, pages, file_path, regulator):
         file_binary_content=self.processor.read_pdf_as_binary(pdf_path=file_path)
         document_id = str(metadata["id"])
         doc_data = dict(id=document_id, content=file_binary_content)

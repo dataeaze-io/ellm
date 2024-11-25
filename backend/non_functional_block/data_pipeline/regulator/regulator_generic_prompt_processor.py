@@ -6,13 +6,15 @@ import json
 from datetime import datetime
 from backend.non_functional_block.data_pipeline.core.checklist_processor import ChecklistProcessor 
 from backend.non_functional_block.data_pipeline.core.checklist_rephrase import ChecklistRephraseProcessor
+import ast
 
 class RegulatorGenericPromptProcessor(DZPromptProcessor):
     def __init__(self, generator, prompts, connector) -> None:
         self.generator=generator
         self.prompts = prompts
         self.connector = connector
-        self.master_parser = MasterDocumentParser(generator=generator, connector=connector, string_match_prompt=self.prompts['textdb']['string_match_prompt'], recreation_prompt=self.prompts['textdb']['recreation_prompt'])
+        self.statedb_manager = statedb_manager
+        self.master_parser = MasterDocumentParser(generator=generator, connector=connector, string_match_prompt=self.prompts['textdb']['string_match_prompt'], recreation_prompt=self.prompts['textdb']['recreation_prompt'], text_db=self.statedb_manager.text_db)
         self.checklist_processor = ChecklistProcessor(generator=generator, system_prompt=self.prompts['textdb']['system_prompt'])
         self.checklist_rephrase_processor = ChecklistRephraseProcessor(generator=generator)
 
@@ -54,13 +56,13 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         return json_obj
 
 
-    def process_text_prompt(self, file_path, metadata, prompt_name):
+    def process_text_prompt(self, file_text, metadata, prompt_name):
         try:
             if str(metadata["regulator_document_type"]) in ["master_circulars", "master_directions", "upload_doc", "circulars"]:
                 if prompt_name == "create_checklist_prompt":
-                    print("in create_checklist_prompt", file_path,flush=True)
-                    all_sections = self.master_parser.extract_section(file_path, metadata)
-                    new_file_path = os.path.splitext(file_path)[0] + ".json"
+                    print("in create_checklist_prompt", metadata['id'],flush=True)
+                    all_sections = self.master_parser.extract_section(file_text, metadata)
+                    new_file_path = metadata['id'] + ".json"
 
                     # Extract just the file name from the new file path
                     file_name = os.path.basename(new_file_path)
@@ -80,20 +82,20 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                     return (rephrase_checklist, all_sections)
                 elif prompt_name == "circular_number":
                     prompt_template = self.__get_text_prompt(prompt_name)
-                    pdf_text = self.connector.get_pdf_first_page(file_path=file_path)
+                    pdf_text = self.statedb_manager.get_first_page_text(doc_id = metadata['id'])
                     input_text = prompt_template.format(context=pdf_text)
                     response = self.generator.generate_response(input_text)
                     json_obj = self.__process_circular_number_response(response=response)
                     return (json_obj,)
                 elif prompt_name == "summary_prompt":
                     prompt_template = self.__get_text_prompt(prompt_name)
-                    pdf_text = self.connector.get_pdf_text(file_path=file_path)
+                    pdf_text = self.statedb_manager.get_file_text(doc_id = metadata['id'])
                     response = self.__generate_json(pdf_text, prompt_template)
                     json_obj = self.__load_summary_response(response, metadata)
                     return (json_obj,)
 
             elif str(metadata["regulator_document_type"]) in ["circulars","notifications"]:
-                full_text = self.connector.get_pdf_text(file_path=file_path)
+                full_text = self.statedb_manager.get_file_text(doc_id = metadata['id'])
                 try:
                     if prompt_name == "action_summary":
                         prompt_template = self.__get_text_prompt(prompt_name)
@@ -102,7 +104,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                         return json_obj
                     elif prompt_name == "circular_number":
                         prompt_template = self.__get_text_prompt(prompt_name)
-                        pdf_text = self.connector.get_pdf_first_page(file_path=file_path)
+                        pdf_text = self.statedb_manager.get_first_page_text(doc_id = metadata['id'])
                         input_text = prompt_template.format(context=pdf_text)
                         response = self.generator.generate_response(input_text)
                         json_obj = self.__process_circular_number_response(response=response)
@@ -116,10 +118,10 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
             print("An error occurred:")
         return json_obj
     
-    def process_graph_prompt(self, file_path, metadata, prompt_name):
+    def process_graph_prompt(self, file_text, metadata, prompt_name):
         if str(metadata["regulator_document_type"]) != "circulars":
             return
-        pdf_text = self.connector.get_pdf_text(file_path=file_path)
+        pdf_text = file_text
         prompt = self.__get_graph_prompt(prompt_name=prompt_name)
         response_text = self.__generate_json(pdf_text=pdf_text, final_prompt=prompt)
         return response_text
@@ -149,6 +151,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         return json_obj
 
     def __load_summary_response(self, response, metadata):
+        response=json.dumps(response)
         summary_obj = json.loads(response)
         correct_circ_num = metadata.get('circular_number', None)
         if correct_circ_num is None:
@@ -156,7 +159,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         json_obj = self.__process_circular_number_response(correct_circ_num)
         # json_obj["table_circular_number"] = correct_circ_num
         # norm_number = correct_circ_num.replace(" ", "")
-        
+        summary_obj = ast.literal_eval(summary_obj)
         json_obj['summary'] = summary_obj['summary']
         # json_obj["norm_number"] = norm_number
         return json_obj
