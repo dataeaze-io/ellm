@@ -97,6 +97,7 @@ class DocumentDataProcessor(DzDocumentProcessor):
     
     def read_pdf_as_binary(self, pdf_path: str):
         pdf_content = self.connector.get_pdf_as_binary(pdf_path)
-        # with open(pdf_path, "rb") as file:
-        #     pdf_content = file.read()
         return pdf_content
+    
+    def preprocess_text(self, text):
+        return text

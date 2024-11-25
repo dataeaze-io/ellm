@@ -159,6 +159,7 @@ class DocumentStatedbManager():
         doc_data = dict(id=document_id, content=file_binary_content)
         doc_text = [i.page_content for i in pages]
         doc_text = "\n".join(doc_text)
+        doc_text = self.processor.preprocess_text(doc_text)
         doc_text = doc_text.encode('utf-8', errors='replace').decode('utf-8')
         doc_row = dict(id=document_id, text=doc_text)
         metadata["doc_type"] = "document"
@@ -173,6 +174,7 @@ class DocumentStatedbManager():
 
         page_id = document_id + "-" + str(page.metadata["page"])
         page_text = page.page_content
+        page_text = self.processor.preprocess_text(page_text)
         page_text = page_text.encode('utf-8', errors='replace').decode('utf-8')
         page_meta_data = {i: j for i, j in page.metadata.items() if i != "source"}
         page_meta_data["doc_type"] = "page"
@@ -203,6 +205,7 @@ class DocumentStatedbManager():
             + str(self.processor.chunk_size)
         )
         chunk_text = chunk.page_content
+        chunk_text = self.processor.preprocess_text(chunk_text)
         chunk_text = chunk_text.encode('utf-8', errors='replace').decode('utf-8')
         chunk_meta_data = {i: j for i, j in chunk.metadata.items() if i != "source"}
         chunk_meta_data["doc_type"] = "chunk"
