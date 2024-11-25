@@ -225,16 +225,20 @@ class MasterDocumentParser():
 
         return json_obj
     
-    def extract_section(self, file_path, metadata=None, regulator=None, page_count=5):
+    def extract_section(self, file_text, metadata=None, regulator=None, page_count=5):
         # all_texts = self.process_pdf_in_chunks(file_path)
-        page_count = self.connector.get_page_count(file_path)
+        # page_count = self.connector.get_page_count(file_path)
+        page_count_query_template = "select count(*) as count from docmeta where id like '{doc_id}%' and meta->>'doc_type'='page';"
+        page_count_query = page_count_query_template.format(doc_id=metadata['id'])
+        total_pages = self.text_db.execute_query(page_count_query)
+        page_count = int(total_pages[0]['count'])
         all_sections = []
         if metadata.get('regulator_document_type') == "circulars" and page_count <= page_count:
-            all_text = self.connector.get_pdf_text(file_path)
+            all_text = file_text#self.connector.get_pdf_text(file_path)
             all_text = re.sub(r'[^\x00-\x7F]+', '', all_text)
             all_sections.append({'chapter_name': metadata['subject'], 'text': all_text})
         else:
-            all_texts = self.connector.process_long_pdf_in_chunks(file_path=file_path)
+            all_texts = self.process_long_pdf_in_chunks(doc_id=metadata['id'])#self.connector.process_long_pdf_in_chunks(file_path=file_path)
             for all_text in all_texts:
                 all_text = re.sub(r'([a-zA-Z]+)\d+', r'\1', all_text)
                 all_text = re.sub(r'[\n\s]+', ' ', all_text).lower()
@@ -276,8 +280,8 @@ class MasterDocumentParser():
             "sections": all_sections
         }
 
-        if self.text_db is not None:
-            self.text_db.update_metadata(id=str(metadata["id"]), updates=section_dict, regulator = regulator)
+        # if self.text_db is not None:
+        #     self.text_db.update_metadata(id=str(metadata["id"]), updates=section_dict, regulator = regulator)
 
         if self.save_dir is not None:
             save_path = os.path.join(self.save_dir, 'section_extracts')
@@ -289,3 +293,40 @@ class MasterDocumentParser():
         return section_dict
 
 
+    def process_long_pdf_in_chunks(self, doc_id, chunk_size=25, remainder_threshold=10):
+        all_texts = []
+        page_count_query_template = "select count(*) as count from docmeta where id like '{doc_id}%' and meta->>'doc_type'='page';"
+        page_count_query = page_count_query_template.format(doc_id=doc_id)
+        total_pages = self.text_db.execute_query(page_count_query)
+        total_pages = int(total_pages[0]['count'])
+            
+        if total_pages <= chunk_size + remainder_threshold:
+            # Process all pages at once if the total pages are within the threshold
+            doc_text_template = "select text from doctext where id ='{doc_id}';"
+            doc_text_query = doc_text_template.format(doc_id=doc_id)
+            all_text = self.text_db.execute_query(doc_text_query)
+            all_text = all_text[0]['text']
+            all_texts.append(all_text)
+        else:
+            # Process the PDF in chunks
+            for start_page in range(0, total_pages, chunk_size):
+                end_page = min(start_page + chunk_size, total_pages)
+                # Check if the remainder is within the threshold
+                if start_page + chunk_size >= total_pages - remainder_threshold:
+                    end_page = total_pages  # Include all remaining pages in the last chunk
+
+                chunk_text = ''
+                print(f"Processing pages {start_page + 1} to {end_page}")
+                
+                for page_num in tqdm(range(start_page, end_page)):
+                    page_text_query_template = "select text from doctext where id ='{doc_id}-{page_num}';"
+                    page_text_query = page_text_query_template.format(doc_id=doc_id, page_num=page_num)
+                    text = self.text_db.execute_query(page_text_query)
+                    text = text[0]['text']
+                    chunk_text += text
+                all_texts.append(chunk_text)
+                
+                if end_page == total_pages:
+                    break
+            
+        return all_texts

@@ -42,13 +42,15 @@ class DocumentDataLoader(DzDataLoader):
                     self.__update_textdb(file ,metadata, custom_regulator_name)  ## this method inserts into text_db not update
                     self.__update_vectordb(doc_id = metadata["id"], regulator=custom_regulator_name)## this method inserts into vector_db not update
                 else:
-                    self.__update_textdb(file ,metadata, self.data_ingestion_config["REGULATOR"])
-                    self.__update_vectordb(doc_id = metadata["id"], regulator=self.data_ingestion_config["REGULATOR"])
+                    if self.data_ingestion_config["INGEST_ONLY_TEXTDB"].strip().lower() == "true":
+                        self.__update_textdb(file ,metadata, self.data_ingestion_config["REGULATOR"])
+                    else:
+                        self.__update_textdb(file ,metadata, self.data_ingestion_config["REGULATOR"])
+                        self.__update_vectordb(doc_id = metadata["id"], regulator=self.data_ingestion_config["REGULATOR"])
 
 
     def __update_textdb(self, file ,metadata, regulator):
-        if self.connector.is_doc_id_processed(str(metadata['id']), "textdb_checkpoint_file.txt"):
-            print(f"Document ID {str(metadata['id'])} has already been processed. Skipping.")
+        if self.statedb_manager.check_file_ingested(doc_id=metadata['id']):
             return
         self.statedb_manager.insert_data(file ,metadata, regulator)
 

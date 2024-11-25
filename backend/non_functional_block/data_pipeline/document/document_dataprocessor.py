@@ -72,10 +72,6 @@ class DocumentDataProcessor(DzDocumentProcessor):
             If the specified file does not exist.
         """
         pages = self.connector.read_pdf_pages(file_path)
-        # if not os.path.exists(file_path):
-        #     raise FileNotFoundError
-        # pdf_loader = PyPDFLoader(file_path)
-        # pages = pdf_loader.load()
         
         return pages
 

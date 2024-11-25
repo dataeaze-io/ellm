@@ -70,7 +70,7 @@ class DataIngestion:
                         total=len(files),
                         desc="Moving Processed Data landing_folder to destination_folder",
                         ):
-                all_files = ["textdb_checkpoint_file.txt", "embedding_checkpoint.txt", "prompt_textdb_checkpoint_file.txt", "graph_checkpoint_file.txt"]
+                all_files = ["embedding_checkpoint.txt", "prompt_textdb_checkpoint_file.txt", "graph_checkpoint_file.txt"]
                 doc_id = str(metadata["id"])
                 is_processed_in_all = all(self.connector.is_doc_id_processed(doc_id=doc_id, checkpoint_file=file) for file in all_files)
 
