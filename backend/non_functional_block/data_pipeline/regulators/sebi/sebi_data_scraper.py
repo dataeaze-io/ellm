@@ -20,6 +20,7 @@ class SebiDataScraper(AbstractDataScraper):
         self.pages = int(self.config["PAGES"])
         self.circular_dict = self.config['REGULATOR_DOC_TYPE']
         self.regulator = self.config['REGULATOR']
+        self.metadata_column = ["subject","html_link","date","pdf_link","regulator","regulator_document_type"]
         
     
     def scrape_table(self,html):

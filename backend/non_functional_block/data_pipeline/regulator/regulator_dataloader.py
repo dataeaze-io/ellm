@@ -74,31 +74,31 @@ class RegulatorDataLoader(DocumentDataLoader):
                         except Exception:
                             print(f"Error processing TEXTDB prompt '{prompt_name}' for document ID {str(metadata['id'])}:")
 
-                    # Processing for GRAPHDB prompts
-                    for prompt_name in self.data_ingestion_config["PROMPTS"]["GRAPHDB"]:
-                        try:
-                            if self.connector.is_doc_id_processed(str(metadata['id']), "graph_checkpoint_file.txt"):
-                                print(f"Document ID {str(metadata['id'])} has already been processed for graphdb. Skipping.")
-                            else:
-                                if str(metadata["regulator_document_type"]) not in ["circulars"]:
-                                    self.connector.mark_doc_id_as_processed(str(metadata['id']), "graph_checkpoint_file.txt")
+                        # Processing for GRAPHDB prompts
+                        for prompt_name in self.data_ingestion_config["PROMPTS"]["GRAPHDB"]:
+                            try:
+                                if self.connector.is_doc_id_processed(str(metadata['id']), "graph_checkpoint_file.txt"):
+                                    print(f"Document ID {str(metadata['id'])} has already been processed for graphdb. Skipping.")
                                 else:
-                                    json_data = self.prompt_processor.process_graph_prompt(file_path=file, metadata=metadata, prompt_name=prompt_name)
-                                    if json_data is not None:
-                                        try:
-                                            all_queries = self.node_creator.create_node(document_id=metadata["id"])
-                                            resolved_json_data = self.node_resolver.resolve_nodes(json_data=json_data)
-                                            cypher_query = self.edge_creator.create_edges(all_queries=all_queries, json_data=resolved_json_data)
-                                            if not cypher_query:
-                                                print(f"No cypher query generated for document with id {metadata['id']}")
-                                            if self.connector.is_doc_id_processed(str(metadata['id']), "graph_checkpoint_file.txt"):
-                                                pass
-                                            else:
-                                                self.connector.mark_doc_id_as_processed(str(metadata["id"]), "graph_checkpoint_file.txt")
-                                        except Exception:
-                                            print(f"Error proessing GraphDB for document ID {str(metadata['id'])}")
-                        except Exception:
-                            print(f"Error processing GRAPHDB prompt '{prompt_name}' for document ID {str(metadata['id'])}")
+                                    if str(metadata["regulator_document_type"]) not in ["circulars"]:
+                                        self.connector.mark_doc_id_as_processed(str(metadata['id']), "graph_checkpoint_file.txt")
+                                    else:
+                                        json_data = self.prompt_processor.process_graph_prompt(file_text=file_text, metadata=metadata, prompt_name=prompt_name)
+                                        if json_data is not None:
+                                            try:
+                                                all_queries = self.node_creator.create_node(document_id=metadata["id"])
+                                                resolved_json_data = self.node_resolver.resolve_nodes(json_data=json_data)
+                                                cypher_query = self.edge_creator.create_edges(all_queries=all_queries, json_data=resolved_json_data)
+                                                if not cypher_query:
+                                                    print(f"No cypher query generated for document with id {metadata['id']}")
+                                                if self.connector.is_doc_id_processed(str(metadata['id']), "graph_checkpoint_file.txt"):
+                                                    pass
+                                                else:
+                                                    self.connector.mark_doc_id_as_processed(str(metadata["id"]), "graph_checkpoint_file.txt")
+                                            except Exception:
+                                                print(f"Error proessing GraphDB for document ID {str(metadata['id'])}")
+                            except Exception:
+                                print(f"Error processing GRAPHDB prompt '{prompt_name}' for document ID {str(metadata['id'])}")
 
         except Exception:
             print("An error occurred in the run method:")

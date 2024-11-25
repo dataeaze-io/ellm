@@ -56,7 +56,7 @@ class DataPullManager():
                 # id_list = df_existing['id'].tolist()
             else:
                 # Initialize an empty DataFrame with column names
-                columns = ["subject","html_link","date","pdf_link","regulator","regulator_document_type","id"]
+                columns = metadata_column.append('id')#['short_description', 'titles', 'circular_number', 'date','pdf_link','html_link',"id"]
                 df_existing = pd.DataFrame(columns=columns)
 
             for i in tqdm(range(len(df_to_process)), desc="Updating new data"):
@@ -64,7 +64,7 @@ class DataPullManager():
                 df_row = df_to_process.iloc[i:i+1].reset_index(drop=True)
                 pdf_link = df_row['pdf_link'][0]
 
-                if pdf_link.endswith('.pdf') or pdf_link.endswith('.PDF'):
+                if pdf_link.endswith('.pdf') or pdf_link.endswith('.PDF') or pdf_link.endswith('download=true'):
                     doc_id = generate_pdf_id_from_url(pdf_link)
                     if  doc_id is None or doc_id in self.textdb_doc_ids:
                         # id = generate_id_from_name_date_html_link(date_str=df_row['date'][0], circular_name=df_row['subject'][0], html_link=df_row['html_link'][0])

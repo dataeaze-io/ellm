@@ -23,6 +23,7 @@ class RbiDataScraper(AbstractDataScraper):
         self.pages = int(self.config["PAGES"])
         self.circular_dict = self.config['REGULATOR_DOC_TYPE']
         self.regulator = self.config['REGULATOR']
+        self.metadata_column = ["subject","html_link","date","pdf_link","regulator","regulator_document_type"]
         
     
     def scrape_rbi_table(self,html):
@@ -154,17 +155,3 @@ class RbiDataScraper(AbstractDataScraper):
         # combined_df = pd.concat(dataframes, ignore_index=True)
         return combined_df
 
-    # def download_pdf(self,df_to_process,destination_path,id_list):
-    #     df_to_process = df_to_process.reset_index(drop=True)
-        
-    #     pdf_link = df_to_process['pdf_link'][0]
-        
-    #     id = generate_pdf_id_from_url(pdf_link)
-    #     if id in id_list:
-    #         id = generate_id_from_name_date_html_link(date_str=df_to_process['date'][0],circular_name=df_to_process['subject'][0],html_link=df_to_process['html_link'][0])
-    #     df_to_process.loc[:, 'id'] = ''
-    #     df_to_process.loc[0, 'id'] = id
-    #     pdf_save_location = destination_path + "/" + id + ".pdf"
-    #     download_pdf_from_url(pdf_link, pdf_save_location)
- 
-    #     return df_to_process
