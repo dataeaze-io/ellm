@@ -1,0 +1,20 @@
+[Unit]
+Description=Neo4j Graph Database
+After=network.target
+
+[Service]
+Type=forking
+User=neo4j
+Group=neo4j
+Environment=JAVA_HOME=/home/ProdUser/jdk-21.0.4
+#Environment=PATH=/home/ProdUser/jdk-21.0.4/bin/:$PATH
+WorkingDirectory=/home/ProdUser/neo4j/bin
+ExecStart=/home/ProdUser/neo4j/bin/neo4j start --verbose
+ExecStop=/home/ProdUser/neo4j/bin/neo4j stop
+StandardOutput=file:/tmp/neo4j_output.log
+StandardError=file:/tmp/neo4j_error.log
+Restart=always
+LimitNOFILE=40000
+
+[Install]
+WantedBy=multi-user.target
