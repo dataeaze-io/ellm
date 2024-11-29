@@ -47,9 +47,9 @@ class RegulatorDataLoader(DocumentDataLoader):
                                         print(f"Document ID {str(metadata['id'])} has already been processed for prompt. Skipping.")
                                         break
                                     else:
-                                        if str(metadata["regulator_document_type"]) not in ["master_directions", "circulars", "master_circulars","notifications","upload_doc"]:
+                                        if str(metadata["regulator_document_type"]) not in self.data_ingestion_config["REGULATOR_DOC_PROCESS_PROMPT"]:#["master_directions", "circulars", "master_circulars","notifications","upload_doc"]:
                                             break
-                                        elif str(metadata["regulator_document_type"]) in ["master_directions",  "master_circulars","upload_doc","circulars"] and prompt_name in ["create_checklist_prompt", "circular_number", "summary_prompt"]:
+                                        elif str(metadata["regulator_document_type"]) in self.data_ingestion_config["REGULATOR_DOC_PROCESS_PROMPT"] and prompt_name in self.data_ingestion_config["PROMPTS"]["TEXTDB"]:
                                             meta = self.prompt_processor.process_text_prompt(file_text=file_text, metadata=metadata, prompt_name=prompt_name)
                                             if meta is not None:
                                                 if self.data_ingestion_config["CUSTOM_REGULATOR"].strip().lower() == "true" and custom_regulator_name is not None:
