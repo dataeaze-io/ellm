@@ -19,7 +19,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         self.checklist_processor = ChecklistProcessor(generator=generator, system_prompt=self.prompts['textdb']['system_prompt'])
         self.checklist_rephrase_processor = ChecklistRephraseProcessor(generator=generator)
 
-    def __get_text_prompt(self, prompt_name):
+    def _get_text_prompt(self, prompt_name):
         if prompt_name in self.prompts["textdb"]:
             return self.prompts["textdb"][prompt_name]
         
@@ -32,7 +32,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         correct_circ_num = metadata.get('circular_number', None)
         if correct_circ_num is None:
             correct_circ_num = metadata.get("subject", " ")
-        json_obj = self.__process_circular_number_response(correct_circ_num)
+        json_obj = self._process_circular_number_response(correct_circ_num)
         # json_obj["table_circular_number"] = correct_circ_num
         # norm_number = correct_circ_num.replace(" ", "")
         
@@ -62,6 +62,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
             if str(metadata["regulator_document_type"]) in self.config["REGULATOR_DOC_PROCESS_PROMPT"]:#["master_circulars", "master_directions", "upload_doc", "circulars"]:
                 if prompt_name == "create_checklist_prompt":
                     print("in create_checklist_prompt", metadata['id'],flush=True)
+                    metadata = self.statedb_manager.text_db.execute_query(f"select meta from docmeta where id = '{metadata['id']}'")[0]["meta"]
                     all_sections = self.master_parser.extract_section(file_text, metadata)
                     new_file_path = metadata['id'] + ".json"
 
@@ -72,7 +73,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                     self.connector.save_json(all_sections=all_sections, file_location=output_file_path)
                     if metadata["regulator_document_type"] == 'circulars':
                         prompt_name = "circular_checklist_prompt"
-                    prompt_template = self.__get_text_prompt(prompt_name)
+                    prompt_template = self._get_text_prompt(prompt_name)
                     json_obj = self.extract_action_from_section(all_sections=all_sections["sections"], prompt=prompt_template, metadata=metadata)
                     output_file_path2 = self.connector.master_pdf_section_path +"/"+ f"checklist_{file_name}"
                     self.connector.save_json(all_sections=json_obj, file_location=output_file_path2)
@@ -82,16 +83,16 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                     rephrase_checklist = self.checklist_rephrase_processor.process_checklist(checklist_json_path=new_checklist, action_rephrase_prompt=self.prompts["textdb"]["action_rephrase_prompt"], step_rephrase_prompt=self.prompts["textdb"]["step_rephrase_prompt"])
                     return (rephrase_checklist, all_sections)
                 elif prompt_name == "circular_number":
-                    prompt_template = self.__get_text_prompt(prompt_name)
+                    prompt_template = self._get_text_prompt(prompt_name)
                     pdf_text = self.statedb_manager.get_first_page_text(doc_id = metadata['id'])
                     input_text = prompt_template.format(context=pdf_text)
                     response = self.generator.generate_response(input_text)
-                    json_obj = self.__process_circular_number_response(response=response)
+                    json_obj = self._process_circular_number_response(response=response)
                     return (json_obj,)
                 elif prompt_name == "summary_prompt":
-                    prompt_template = self.__get_text_prompt(prompt_name)
+                    prompt_template = self._get_text_prompt(prompt_name)
                     pdf_text = self.statedb_manager.get_file_text(doc_id = metadata['id'])
-                    response = self.__generate_json(pdf_text, prompt_template)
+                    response = self._generate_json(pdf_text, prompt_template)
                     json_obj = self.__load_summary_response(response, metadata)
                     return (json_obj,)
 
@@ -99,16 +100,16 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                 full_text = self.statedb_manager.get_file_text(doc_id = metadata['id'])
                 try:
                     if prompt_name == "action_summary":
-                        prompt_template = self.__get_text_prompt(prompt_name)
-                        json_obj = self.__generate_json(full_text, prompt_template)
+                        prompt_template = self._get_text_prompt(prompt_name)
+                        json_obj = self._generate_json(full_text, prompt_template)
                         json_obj = self.__process_meta_response(meta=json_obj, metadata=metadata)
                         return json_obj
                     elif prompt_name == "circular_number":
-                        prompt_template = self.__get_text_prompt(prompt_name)
+                        prompt_template = self._get_text_prompt(prompt_name)
                         pdf_text = self.statedb_manager.get_first_page_text(doc_id = metadata['id'])
                         input_text = prompt_template.format(context=pdf_text)
                         response = self.generator.generate_response(input_text)
-                        json_obj = self.__process_circular_number_response(response=response)
+                        json_obj = self._process_circular_number_response(response=response)
                         return json_obj
                 except Exception:
                     print("An error occurred:")
@@ -117,19 +118,19 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
 
         except Exception:
             print("An error occurred:")
-        return json_obj
+        # return json_obj
     
     def process_graph_prompt(self, file_text, metadata, prompt_name):
         if str(metadata["regulator_document_type"]) != "circulars":
             return
         pdf_text = file_text
         prompt = self.__get_graph_prompt(prompt_name=prompt_name)
-        response_text = self.__generate_json(pdf_text=pdf_text, final_prompt=prompt)
+        response_text = self._generate_json(pdf_text=pdf_text, final_prompt=prompt)
         return response_text
     
 
 
-    def __generate_json(self, pdf_text, final_prompt):
+    def _generate_json(self, pdf_text, final_prompt):
         final_prompt = final_prompt.format(context=pdf_text)
         output = self.generator.generate_response(final_prompt)
         print("generate_json:-",output)
@@ -138,7 +139,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
             response_text = self.extract_json(response_text)
         return response_text
     
-    def __process_circular_number_response(self, response):
+    def _process_circular_number_response(self, response):
         json_obj = {"circular_number": response}
         if "\n" in response:
             correct_circ_num = response.strip().split("\n")
@@ -156,8 +157,8 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         summary_obj = json.loads(response)
         correct_circ_num = metadata.get('circular_number', None)
         if correct_circ_num is None:
-            correct_circ_num = metadata.get("subject", " ")
-        json_obj = self.__process_circular_number_response(correct_circ_num)
+            correct_circ_num = metadata.get("subject", "N/A")
+        json_obj = self._process_circular_number_response(correct_circ_num)
         # json_obj["table_circular_number"] = correct_circ_num
         # norm_number = correct_circ_num.replace(" ", "")
         summary_obj = ast.literal_eval(summary_obj)
