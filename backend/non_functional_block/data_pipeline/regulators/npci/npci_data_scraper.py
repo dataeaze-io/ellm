@@ -3,11 +3,11 @@ import time
 import pandas as pd
 from bs4 import BeautifulSoup 
 from backend.non_functional_block.data_pipeline.core.abstract_datascraper import AbstractDataScraper
+from tenacity import retry, stop_after_attempt, wait_random_exponential
 
 
 class NpciDataScraper(AbstractDataScraper):
     def __init__(self,config,doc_type, link) -> None:
-        print("doc_type", doc_type, type(doc_type), flush=True)
         self.config = config
         self.year_list = config["YEAR_LIST"]
         self.link = link
@@ -16,31 +16,27 @@ class NpciDataScraper(AbstractDataScraper):
         self.category = doc_type.split("_")[0]
         self.metadata_column = ["pdf_link"]
 
+    @retry(stop=stop_after_attempt(12), wait=wait_random_exponential(multiplier=1, max=10))
+    def __fetch_url(self, url):
+        headers = {
+            "User-Agent": self.config["USER_AGENT"]
+        }
+        print("Trying to fetch the URL...")
+        response = requests.get(url, headers=headers, timeout=10)
+        response.raise_for_status()
+        print("Request successful!")
+        return response
+
 
     def __get_html_to_process(self):
-        headers = {
-            "User-Agent": "Mozilla/5.0"
-        }
 
-        max_retries = 12
-        retry_delay = 2  # seconds between retries
-
-        for attempt in range(1, max_retries + 1):
-            try:
-                print(f"Attempt {attempt}...")
-                response = requests.get(self.link, headers=headers, timeout=10)
-                soup = BeautifulSoup(response.content, 'html.parser')
-                html = soup.find("div", class_="col-sm-9")
-                print("Request successful!")
-                break  # Exit the loop if the request is successful
-            except requests.exceptions.RequestException as e:
-                print(f"Attempt {attempt} failed: {e}")
-                if attempt < max_retries:
-                    print(f"Retrying in {retry_delay} seconds...")
-                    time.sleep(retry_delay)
-                else:
-                    print("All attempts failed.")
-                    html = None
+        try:
+            response = self.__fetch_url(url = self.link)
+            soup = BeautifulSoup(response.content, 'html.parser')
+            html = soup.find("div", class_="col-sm-9")
+        except requests.exceptions.RequestException as e:
+            print(f"Failed to fetch the URL after retries: {e}")
+            html = None
         return html
 
     def __scrape_all_data(self, html):
