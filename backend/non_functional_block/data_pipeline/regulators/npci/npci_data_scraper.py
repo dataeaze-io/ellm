@@ -21,21 +21,20 @@ class NpciDataScraper(AbstractDataScraper):
         headers = {
             "User-Agent": self.config["USER_AGENT"]
         }
-        print("Trying to fetch the URL...")
-        response = requests.get(url, headers=headers, timeout=10)
-        response.raise_for_status()
-        print("Request successful!")
+        try:
+            response = requests.get(url, headers=headers, timeout=10)
+        except:
+            raise Exception
         return response
 
 
     def __get_html_to_process(self):
-
         try:
             response = self.__fetch_url(url = self.link)
             soup = BeautifulSoup(response.content, 'html.parser')
             html = soup.find("div", class_="col-sm-9")
-        except requests.exceptions.RequestException as e:
-            print(f"Failed to fetch the URL after retries: {e}")
+        except Exception:
+            print(f"Failed to fetch the URL after retries.")
             html = None
         return html
 
