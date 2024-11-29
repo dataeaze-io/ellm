@@ -15,9 +15,20 @@ import hashlib
 import logging
 logging.basicConfig(level=logging.INFO)
 import time
+from tenacity import retry, stop_after_attempt, wait_random_exponential
 
 
-
+@retry(stop=stop_after_attempt(12), wait=wait_random_exponential(multiplier=1, max=10))
+def fetch_url(url):
+    headers = {
+        "User-Agent": "Mozilla/5.0"
+    }
+    print("Trying to fetch the URL...")
+    try:
+        response = requests.get(url, headers=headers, timeout=10)
+    except:
+        raise Exception
+    return response
 # def download_pdf_from_url(url: str, pdf_save_location: str, connector) -> bool:
 #     """Download and save the pdf to a pdf_location."""
 #     try:
@@ -44,7 +55,7 @@ import time
 #     except OSError:
 #         return False
 
-def download_pdf_from_url(url: str, pdf_save_location: str, connector, max_retries: int = 12, retry_delay: int = 2) -> bool:
+def download_pdf_from_url(url: str, pdf_save_location: str, connector) -> bool:
     """
     Download a PDF from a URL and save it using a connector.
     
@@ -52,47 +63,27 @@ def download_pdf_from_url(url: str, pdf_save_location: str, connector, max_retri
         url (str): The URL of the PDF to download.
         pdf_save_location (str): The location to save the PDF.
         connector: The connector object to handle file saving.
-        max_retries (int): Maximum number of retry attempts for downloading the PDF.
-        retry_delay (int): Time in seconds between retry attempts.
-        
+    
     Returns:
         bool: True if the PDF is downloaded and saved successfully, False otherwise.
     """
-    headers = {
-        "User-Agent": "Mozilla/5.0"
-    }
+    try:
+        # Fetch the URL content using fetch_url with retry logic
+        response = fetch_url(url)
 
-    for attempt in range(1, max_retries + 1):
-        try:
-            # Sending a GET request to download the content of the PDF
-            response = requests.get(url, headers=headers, stream=True, timeout=10)
-            
-            # Check if the request was successful (status code 200)
-            if response.status_code == 200:
-                # Check if the content type is PDF
-                content_type = response.headers.get("Content-Type", "")
-                if "application/pdf" in content_type:
-                    # Save the PDF content using the connector
-                    connector.save_pdf(response.content, pdf_save_location)
-                    print(f"PDF downloaded successfully and saved to {pdf_save_location}.")
-                    return True
-                else:
-                    print("The URL does not contain a valid PDF.")
-                    return False
-            else:
-                print(f"HTTP request failed with status code: {response.status_code}")
-        
-        except requests.exceptions.RequestException as e:
-            print(f"Attempt {attempt} failed due to a request exception: {e}")
-        
-        # Retry logic
-        if attempt < max_retries:
-            print(f"Retrying in {retry_delay} seconds...")
-            time.sleep(retry_delay)
+        # Check if the content type is PDF
+        content_type = response.headers.get("Content-Type", "")
+        if "application/pdf" in content_type:
+            # Save the PDF content using the connector
+            connector.save_pdf(response.content, pdf_save_location)
+            print(f"PDF downloaded successfully and saved to {pdf_save_location}.")
+            return True
         else:
-            print("All attempts to download the PDF have failed.")
-    
-    return False
+            print("The URL does not contain a valid PDF.")
+            return False
+    except Exception as e:
+        print(f"Failed to download the PDF: {e}")
+        return False
     
 def convert_date_format(date_str):
     try:
@@ -167,39 +158,36 @@ async def generate_id_from_html_text(url):
     await browser.close()
     return pdf_hash
 
-def generate_pdf_id_from_url(pdf_url, max_retries=12, retry_delay=2):
-    for attempt in range(1, max_retries + 1):
-        try:
-            headers = {
-                        "User-Agent": "Mozilla/5.0"
-                    }
-            # Download PDF content
-            response = requests.get(pdf_url,headers=headers, timeout=10)
-            # print(response.content)
-            
-            # Check if the response contains PDF content
-            if response.status_code == 200 and response.headers.get('Content-Type') == 'application/pdf':
-                pdf_content = response.content
-                
-                # Calculate SHA-256 hash
-                hash_object = hashlib.sha256()
-                hash_object.update(pdf_content)
-                pdf_hash = hash_object.hexdigest()
-                
-                return pdf_hash
-            else:
-                print(f"Attempt {attempt}: Invalid response or non-PDF content. HTTP Status Code: {response.status_code}")
-        except requests.exceptions.RequestException as e:
-            print(f"Attempt {attempt} failed: {e}")
-        
-        # Retry after delay if not successful
-        if attempt < max_retries:
-            print(f"Retrying in {retry_delay} seconds...")
-            time.sleep(retry_delay)
+def generate_pdf_id_from_url(pdf_url: str) -> str:
+    """
+    Generate a SHA-256 hash for the content of a PDF from a URL.
     
-    # If all attempts fail, return None
-    print("All attempts to download the PDF failed.")
-    return None
+    Args:
+        pdf_url (str): The URL of the PDF.
+    
+    Returns:
+        str: The SHA-256 hash of the PDF content if successful, None otherwise.
+    """
+    try:
+        # Fetch the URL content using fetch_url with retry logic
+        response = fetch_url(pdf_url)
+
+        # Validate that the response contains a PDF
+        if response.headers.get('Content-Type') == 'application/pdf':
+            pdf_content = response.content
+
+            # Calculate SHA-256 hash of the PDF content
+            hash_object = hashlib.sha256()
+            hash_object.update(pdf_content)
+            pdf_hash = hash_object.hexdigest()
+            print(f"Generated PDF hash: {pdf_hash}")
+            return pdf_hash
+        else:
+            print("The response does not contain a valid PDF.")
+            return None
+    except Exception as e:
+        print(f"Failed to generate PDF hash: {e}")
+        return None
 
 # def generate_pdf_id_from_url(pdf_url):
 #     # Download PDF content
