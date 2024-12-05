@@ -127,6 +127,8 @@ const ChatUI = () => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [selectedMode, setSelectedMode] = useState("prompt");
   const [publicregulatorList, setpublicRegulatorList] = useState([]);
+  const [chatApiResponse, setchatApiResponse] = useState([]);
+  const [lastMessage, setLastMessage] = useState({ question: "", answer: "" });
 
   const openPdfInModal = (pdfUrl) => {
     setSelectedPdfUrl(pdfUrl);
@@ -684,6 +686,35 @@ const ChatUI = () => {
     fetchTopics();
   }, []);
 
+  const debouncedUpdateSelection = useCallback(
+    debounce((updatedSelected) => {
+      setSelectedRegulator(updatedSelected);
+    }, 300),
+  )
+
+
+  const handleRegulatorChange = (regulator) => {
+    const updatedSelected = selectedRegulator.includes(regulator)
+      ? selectedRegulator.filter((item) => item !== regulator)
+      : [...selectedRegulator, regulator];
+
+    debouncedUpdateSelection(updatedSelected);
+  };
+
+  const handleSelectAllChange = useCallback(() => {
+    if (isSelectAll) {
+      debouncedUpdateSelection([]); 
+    } else {
+      debouncedUpdateSelection(regulators); 
+    }
+    setIsSelectAll(!isSelectAll);
+  }, [isSelectAll, regulators, debouncedUpdateSelection]);
+
+  useEffect(() => {
+    setIsSelectAll(selectedRegulator.length === regulators.length);
+  }, [selectedRegulator, regulators]);
+
+
   // const regulators = ['RBI', 'SEBI', 'INTERNAL GUIDELINES'];
 
   // const handleRegulatorChange = useCallback(
@@ -694,13 +725,13 @@ const ChatUI = () => {
   //   []
   // );
  
-  const handleRegulatorChange = useCallback(
-    debounce((newSelectedOptions) => {
-      console.log("Updated Selected Regulators:", newSelectedOptions);
-      setSelectedRegulator(newSelectedOptions);
-    }, 300), // 300ms debounce
-    []
-  );
+  // const handleRegulatorChange = useCallback(
+  //   debounce((newSelectedOptions) => {
+  //     console.log("Updated Selected Regulators:", newSelectedOptions);
+  //     setSelectedRegulator(newSelectedOptions);
+  //   }, 300), // 300ms debounce
+  //   []
+  // );
   const fetchTopics = async () => {
     try {
       const payloadRegulators = selectedRegulator.map((regulator) => regulator);
@@ -1100,17 +1131,17 @@ const ChatUI = () => {
         ]
       : []),
   ];
-  const handleSelectAllChange = useCallback(
-    debounce(() => {
-      if (isSelectAll) {
-        setSelectedRegulator([]); 
-      } else {
-        setSelectedRegulator(regulators); 
-      }
-      setIsSelectAll(!isSelectAll);
-    }, 300), 
-    [isSelectAll, regulators] 
-  );
+  // const handleSelectAllChange = useCallback(
+  //   debounce(() => {
+  //     if (isSelectAll) {
+  //       setSelectedRegulator([]); 
+  //     } else {
+  //       setSelectedRegulator(regulators); 
+  //     }
+  //     setIsSelectAll(!isSelectAll);
+  //   }, 300), 
+  //   [isSelectAll, regulators] 
+  // );
 
   const transformApiResponse = (apiResponse) => {
   
@@ -2525,101 +2556,143 @@ const ChatUI = () => {
 
   const handleSendMessage = async (message = null) => {
     const originalMessage =
-      typeof message === "string"
-        ? message.trim()
-        : String(inputText || "").trim();
+        typeof message === "string"
+            ? message.trim()
+            : String(inputText || "").trim();
     let textToSend = originalMessage;
-
     controllerRefSend.current = new AbortController();
     const signal = controllerRefSend.current.signal;
-
+  
     try {
-      const sessionToken = document.cookie.replace(
-        /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
-        "$1"
-      );
-
-      if (textToSend.includes("/browse")) {
-        textToSend = "/compliance";
-      } else if (textToSend.toLowerCase().includes("/checklist")) {
-        textToSend = textToSend.replace(/\/checklist/gi, "/action");
-      }
-
-      setUserMessage(originalMessage);
-
-      if (originalMessage !== "") {
-        const userMessage = { text: originalMessage, isUser: true };
-        setMessages((prevMessages) => [...prevMessages, userMessage]);
-        setLoading(true);
-        setInputText("");
-        setSuggestionsVisible(false);
-
-        const response = await fetch("/get_response", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-CSRF-Token": sessionToken,
-          },
-          body: JSON.stringify({ user_input: textToSend }),
-          signal,
-        });
-
-        if (response.ok) {
-          const Response_body = await response.json();
-          const content = Response_body["content"];
-          const content_type = Response_body["content_type"];
-          const Component = UIComponentFactory(content_type);
-          Component.transform(Response_body);
-        } else if (response.status === 401) {
-          setIsSavingChat(false);
-          const errorResponse = await response.json();
-    
-          if (window.confirm("Session expired. Please log in again. Click OK to log out.")) {
-            setIsSavingChat(true); 
-            const authTypeResponse = await fetch("/logout_type", {
-              method: "POST",
-              credentials: "include",
-            });
-            if (!authTypeResponse.ok) {
-              throw new Error("Failed to get authentication type");
-            }
-    
-            const authTypeData = await authTypeResponse.json();
-            const authType = authTypeData.authentication_type;
-            let logoutUrl;
-            if (authType === "Microsoft") {
-              logoutUrl = "/microsoft/logout";
-            } else if (authType === "Google") {
-              logoutUrl = "/google/logout";
-            } else {
-              throw new Error("Unknown authentication type");
-            }
-    
-            const logoutResponse = await fetch(logoutUrl, {
-              method: "GET",
-              credentials: "include",
-            });
-            if (logoutResponse.ok) {
-              window.location.href = "/";
-            } else {
-              console.error("Logout failed:", logoutResponse);
-            }
-            setIsSavingChat(false);
-          }
-        } else if (response.status === 302) {
-          const redirectedUrl = response.headers.get("Location");
-        } else if (response.status === 403) {
-          toast.error("You don’t have access to this regulator.");
-        } else {
-          console.error("Error:", response.statusText);
+        const sessionToken = document.cookie.replace(
+            /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
+            "$1"
+        );
+  
+        if (textToSend.includes("/browse")) {
+            textToSend = "/compliance";
+        } else if (textToSend.toLowerCase().includes("/checklist")) {
+            textToSend = textToSend.replace(/\/checklist/gi, "/action");
         }
-      }
+  
+        setUserMessage(originalMessage);
+  
+        if (originalMessage !== "") {
+            const userMessage = { text: originalMessage, isUser: true };
+            setMessages((prevMessages) => [...prevMessages, userMessage]);
+            setLoading(true);
+            setInputText("");
+            setSuggestionsVisible(false);
+  
+            const response = await fetch("/get_response", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRF-Token": sessionToken,
+                },
+                body: JSON.stringify({ user_input: textToSend }),
+                signal,
+            });
+  
+            if (response.ok) {
+                const Response_body = await response.json();
+                const content = Response_body["content"];
+                const content_type = Response_body["content_type"];
+                const displayRegulator = regulator === "CUSTOM" ? "INTERNAL GUIDELINES" : regulator;
+  
+                const chatId = activeChatIndex >= 0 ? chatHistory[activeChatIndex]?.id : null;
+                if (chatId) { 
+                const historyResponse = await fetch("/get_messages", {
+                    method: "GET",
+                });
+  
+                let chatHistoryMessages = [];
+                if (historyResponse.ok) {
+                    chatHistoryMessages = await historyResponse.json();
+                    const newResponse = {
+                      content,
+                      content_type,
+                      Regulator: displayRegulator,
+                      user_question: originalMessage,
+                    };
+                    setchatApiResponse((prevResponses) => [
+                      ...prevResponses,
+                      ...chatHistoryMessages,
+                      newResponse, 
+                  ]);
+                } else {
+                    console.error("Failed to fetch chat history");
+                }
+              }else {
+                const newResponse = {
+                  content,
+                  content_type,
+                  Regulator: displayRegulator,
+                  user_question: originalMessage,
+                };
+                setchatApiResponse((prevResponses) => [
+                  ...prevResponses,
+                  newResponse, 
+              ]);
+              console.error("Invalid chatId received from /get_chatnames_api");
+            }
+            const Component = UIComponentFactory(content_type);
+            setLastMessage({ question: originalMessage, answer: content });
+            Component.transform(Response_body);
+        } 
+        
+             else if (response.status === 401) {
+                setIsSavingChat(false);
+                const errorResponse = await response.json();
+  
+                if (window.confirm("Session expired. Please log in again. Click OK to log out.")) {
+                    setIsSavingChat(true);
+                    const authTypeResponse = await fetch("/logout_type", {
+                        method: "POST",
+                        credentials: "include",
+                    });
+                    if (!authTypeResponse.ok) {
+                        throw new Error("Failed to get authentication type");
+                    }
+  
+                    const authTypeData = await authTypeResponse.json();
+                    const authType = authTypeData.authentication_type;
+                    let logoutUrl;
+                    if (authType === "Microsoft") {
+                        logoutUrl = "/microsoft/logout";
+                    } else if (authType === "Google") {
+                        logoutUrl = "/google/logout";
+                    } else {
+                        throw new Error("Unknown authentication type");
+                    }
+  
+                    const logoutResponse = await fetch(logoutUrl, {
+                        method: "GET",
+                        credentials: "include",
+                    });
+                    if (logoutResponse.ok) {
+                        window.location.href = "/";
+                    } else {
+                        console.error("Logout failed:", logoutResponse);
+                    }
+                    setIsSavingChat(false);
+                }
+            } else if (response.status === 302) {
+                const redirectedUrl = response.headers.get("Location");
+            } else if (response.status === 403) {
+                toast.error("You don’t have access to this regulator.");
+            } else {
+                console.error("Error:", response.statusText);
+            }
+          }
     } catch (error) {
-      console.error("Error:", error);
+        console.error("Error:", error);
     } finally {
-      setLoading(false);
+        setLoading(false);
     }
   };
+    useEffect(() => {
+  }, [chatApiResponse]);
 
   function UIComponentFactory(content_type) {
     switch (content_type) {
@@ -3202,114 +3275,95 @@ const ChatUI = () => {
   };
   const [isSavingChat, setIsSavingChat] = useState(false);
 
+
   const handleNewChat = async () => {
     try {
       if (messages.length > 0) {
         setIsSavingChat(true);
-        let saveChatResponse = null;
 
+      const sanitizedMessages = messages.map((message) => ({
+        text: message.text,
+        isUser: message.isUser,
+        contentType: message.contentType || null, 
+        additionalInfo: message.additionalInfo || null, 
+      }));
+
+        let saveChatResponse = null;
+  
+        if (!chatApiResponse) {
+          console.error("chatApiResponse is not available.");
+          setIsSavingChat(false);
+          return;
+        }
+  
         if (activeChatIndex !== null) {
           if (
             Number.isInteger(activeChatIndex) &&
             activeChatIndex >= 0 &&
             activeChatIndex < chatHistory.length
           ) {
-            const updatedHistory = [...chatHistory];
-            const chatAtIndex = updatedHistory[activeChatIndex];
-            if (
-              chatAtIndex &&
-              typeof chatAtIndex === "object" &&
-              chatAtIndex !== null &&
-              typeof chatAtIndex.id === "string" &&
-              typeof chatAtIndex.name === "string"
-            ) {
-              const updatedChat = {
-                id: chatAtIndex.id,
-                name: chatAtIndex.name,
-                messages: [...messages],
-              };
-
-              const sanitizedMessages = updatedChat.messages.map((message) => ({
-                ...message,
-              }));
-
-              saveChatResponse = await fetch("/save_chat", {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                },
-                body: JSON.stringify({
-                  chatId: updatedChat.id,
-                  chatName: updatedChat.name,
-                  messages: sanitizedMessages,
-                }),
-              });
-            } else {
-              console.error("Invalid chatAtIndex:", chatAtIndex);
-              throw new Error("Invalid chat object");
-            }
-          } else {
-            console.error("Invalid activeChatIndex:", activeChatIndex);
-            throw new Error("Invalid active chat index");
-          }
-        } else {
-          const firstUserMessage = messages.find((message) => message.isUser);
-          const chatName = firstUserMessage
-            ? String(firstUserMessage.text)
-            : "New Chat";
-          const newChat = { name: chatName, messages: [...messages] };
-          if (
-            typeof newChat === "object" &&
-            newChat !== null &&
-            typeof newChat.name === "string" &&
-            Array.isArray(newChat.messages)
-          ) {
-            const sanitizedMessages = newChat.messages.map((message) => ({
-              ...message,
-            }));
-
+            const chatAtIndex = chatHistory[activeChatIndex];
+            const updatedChat = {
+              id: chatAtIndex.id,
+              name: chatAtIndex.name,
+            };
+  
             saveChatResponse = await fetch("/save_chat", {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
               },
-              body: JSON.stringify({ chat: sanitizedMessages }),
+              body: JSON.stringify({
+                chatId: updatedChat.id,
+                chatName: updatedChat.name,
+                chatApiResponse, 
+              }),
             });
-            setChatHistory([newChat, ...chatHistory]);
           } else {
-            console.error("Invalid newChat:", newChat);
-            throw new Error("Invalid chat object");
+            throw new Error("Invalid active chat index");
           }
+        } else {
+          const firstUserMessage = messages.find((message) => message.isUser);
+          const chatName = firstUserMessage ? firstUserMessage.text : "New Chat";
+  
+          saveChatResponse = await fetch("/save_chat", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              chatName: chatName,
+              chatApiResponse, 
+            }),
+          });
+          setChatHistory([{ name: chatName }, ...chatHistory]);
         }
-
+  
         if (saveChatResponse && saveChatResponse.ok) {
           const savedChatData = await saveChatResponse.json();
-
-          if (savedChatData && typeof savedChatData.chatId === "string") {
-            await fetch(`/get_chatnames?chatId=${savedChatData.chatId}`, {
-              method: "GET",
-              headers: {
-                "Content-Type": "application/json",
-              },
-            });
-          }
-
+          await fetch(`/get_chatnames?chatId=${savedChatData.chatId}`, {
+            method: "GET",
+            headers: {
+              "Content-Type": "application/json",
+            },
+          });
           alert("Chat saved successfully!");
+          window.location.reload();
         } else {
           const errorText = saveChatResponse
             ? await saveChatResponse.text()
             : "Unknown error";
           console.error("Error in save_chat:", errorText);
         }
-
         setIsSavingChat(false);
         setResponseData(null);
         setMessages([]);
-        setActiveChatIndex(null);
+          setchatApiResponse([]);
         setChatPlaceholder(placeholderText);
       } else {
         setMessages([]);
         setResponseData(null);
+          setchatApiResponse([]);
         setActiveChatIndex(null);
         setChatPlaceholder(placeholderText);
       }
@@ -3338,12 +3392,14 @@ const ChatUI = () => {
   const handleChatHistoryClick = async (index) => {
     setActiveChatIndex(index);
     setLoading(true);
-    setResponseData(null);
+    setResponseData([]);
+    setMessages([]);
+    
     if (index >= 0 && index < chatHistory.length) {
       const selectedChat = chatHistory[index];
       const chatId = selectedChat.id;
       const chatName = selectedChat.name;
-
+  
       try {
         const response = await fetch("/get_chatnames_api", {
           method: "POST",
@@ -3352,26 +3408,79 @@ const ChatUI = () => {
           },
           body: JSON.stringify({ chatId, chatName }),
         });
-
+  
         if (response.ok) {
           const secondApiResponse = await fetch("/get_messages", {
             method: "GET",
           });
-
+  
           if (secondApiResponse.ok) {
             const responseData = await secondApiResponse.json();
-
-            if (responseData === null || responseData.length === 0) {
+  
+            if (!responseData || responseData.length === 0) {
+              console.log("No chat history available.");
               setResponseData([
+                {
+                  isUser: true,
+                  text: chatName,
+                },
                 {
                   isSystemMessage: true,
                   text: "Chat history is not present for the selected chat.",
                 },
               ]);
-              setLoading(false);
             } else {
-              setResponseData(responseData);
-              setLoading(false);
+              const newregulators = [];
+              const transformedData = responseData.map((dataItem, index) => {
+                const { content, content_type, Regulator, user_question } = dataItem;
+            
+                if (Regulator) newregulators.push(Regulator);
+            
+                setMessages((prevMessages) => [
+                  ...prevMessages, 
+                  {
+                    text: user_question,
+                    isUser: true,
+                  },
+                ]);
+            
+                const Component = UIComponentFactory(content_type);
+                const transformedContent = Component.transform(dataItem);
+            
+                return {
+                  content,
+                  content_type,
+                  Regulator,
+                  user_question,
+                  transformedContent,
+                };
+              });
+            
+              const uniqueRegulators = [...new Set(newregulators)];
+              
+              const regulators =
+                uniqueRegulators.length === 1
+                  ? uniqueRegulators 
+                  : uniqueRegulators; 
+              
+              setSelectedRegulator(regulators);
+            
+              setTimeout(() => {
+                console.log("Selected Regulators (state):", regulators);
+              }, 0);
+              setResponseData([
+                {
+                  isUser: true,
+                  text: chatName,
+                },
+                ...transformedData.map((item) => ({
+                  content: item.content,
+                  regulator: item.regulator,
+                  user_question: item.user_question,
+                  content_type: item.content_type,
+                  transformedContent: item.transformedContent,
+                })),
+              ]);
             }
           } else {
             console.error("Error fetching response from the second API.");
@@ -3383,11 +3492,16 @@ const ChatUI = () => {
         console.error("Error handling chat history click:", error);
       }
     }
-
+  
     setChatPlaceholder(placeholderText);
     setLoading(false);
+    await fetchTopics();
+    await fetchRegulator();
   };
-
+  useEffect(() => {
+    console.log("selectedRegulator after state update:", selectedRegulator);
+}, [selectedRegulator]);
+ 
   const handleDeleteChat = async (index, event) => {
     event.stopPropagation();
     const updatedHistory = [...chatHistory];
