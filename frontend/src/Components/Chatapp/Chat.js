@@ -743,6 +743,18 @@ const ChatUI = () => {
     }
   };
 
+  const RegulatorfetchTopics = async (currentRegulators) => {
+    try {
+      const payloadRegulators = currentRegulators.map((regulator) => regulator);
+      const response = await axios.post("/get_topic", {
+        regulators: payloadRegulators,
+      });
+      console.log("Payload sent to API:", payloadRegulators);
+    } catch (error) {
+      console.error("Error fetching topics data:", error);
+    }
+  };
+
   const fetchRegulator = async () => {
     try {
       const response = await axios.get("/get_regulator");
@@ -3481,6 +3493,7 @@ const ChatUI = () => {
                   transformedContent: item.transformedContent,
                 })),
               ]);
+              await RegulatorfetchTopics(regulators);
             }
           } else {
             console.error("Error fetching response from the second API.");
@@ -3495,7 +3508,7 @@ const ChatUI = () => {
   
     setChatPlaceholder(placeholderText);
     setLoading(false);
-    await fetchTopics();
+    // await fetchTopics();
     await fetchRegulator();
   };
   useEffect(() => {
