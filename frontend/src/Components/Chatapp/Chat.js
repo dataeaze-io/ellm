@@ -3288,25 +3288,148 @@ const ChatUI = () => {
   const [isSavingChat, setIsSavingChat] = useState(false);
 
 
+  // const handleNewChat = async () => {
+  //   try {
+  //     if (messages.length > 0) {
+  //       setIsSavingChat(true);
+
+  //     const sanitizedMessages = messages.map((message) => ({
+  //       text: message.text,
+  //       isUser: message.isUser,
+  //       contentType: message.contentType || null, 
+  //       additionalInfo: message.additionalInfo || null, 
+  //     }));
+
+  //       let saveChatResponse = null;
+  
+  //       if (!chatApiResponse) {
+  //         console.error("chatApiResponse is not available.");
+  //         setIsSavingChat(false);
+  //         return;
+  //       }
+  
+  //       if (activeChatIndex !== null) {
+  //         if (
+  //           Number.isInteger(activeChatIndex) &&
+  //           activeChatIndex >= 0 &&
+  //           activeChatIndex < chatHistory.length
+  //         ) {
+  //           const chatAtIndex = chatHistory[activeChatIndex];
+  //           const updatedChat = {
+  //             id: chatAtIndex.id,
+  //             name: chatAtIndex.name,
+  //           };
+  
+  //           saveChatResponse = await fetch("/save_chat", {
+  //             method: "POST",
+  //             headers: {
+  //               "Content-Type": "application/json",
+  //             },
+  //             body: JSON.stringify({
+  //               chatId: updatedChat.id,
+  //               chatName: updatedChat.name,
+  //               chatApiResponse, 
+  //             }),
+  //           });
+  //         } else {
+  //           throw new Error("Invalid active chat index");
+  //         }
+  //       } else {
+  //         const firstUserMessage = messages.find((message) => message.isUser);
+  //         const chatName = firstUserMessage ? firstUserMessage.text : "New Chat";
+  
+  //         saveChatResponse = await fetch("/save_chat", {
+  //           method: "POST",
+  //           headers: {
+  //             "Content-Type": "application/json",
+  //           },
+  //           body: JSON.stringify({
+  //             chatName: chatName,
+  //             chatApiResponse, 
+  //           }),
+  //         });
+  //         setChatHistory([{ name: chatName }, ...chatHistory]);
+  //       }
+  
+  //       if (saveChatResponse && saveChatResponse.ok) {
+  //         const savedChatData = await saveChatResponse.json();
+  //         await fetch(`/get_chatnames?chatId=${savedChatData.chatId}`, {
+  //           method: "GET",
+  //           headers: {
+  //             "Content-Type": "application/json",
+  //           },
+  //         });
+  //         alert("Chat saved successfully!");
+  //         window.location.reload();
+  //       } else {
+  //         const errorText = saveChatResponse
+  //           ? await saveChatResponse.text()
+  //           : "Unknown error";
+  //         console.error("Error in save_chat:", errorText);
+  //       }
+  //       setIsSavingChat(false);
+  //       setResponseData(null);
+  //       setMessages([]);
+  //         setchatApiResponse([]);
+  //       setChatPlaceholder(placeholderText);
+  //     } else {
+  //       setMessages([]);
+  //       setResponseData(null);
+  //         setchatApiResponse([]);
+  //       setActiveChatIndex(null);
+  //       setChatPlaceholder(placeholderText);
+  //     }
+  //   } catch (error) {
+  //     setIsSavingChat(false);
+  //     console.error("Error in handleNewChat:", error);
+  //   }
+  // };
   const handleNewChat = async () => {
     try {
       if (messages.length > 0) {
         setIsSavingChat(true);
-
-      const sanitizedMessages = messages.map((message) => ({
-        text: message.text,
-        isUser: message.isUser,
-        contentType: message.contentType || null, 
-        additionalInfo: message.additionalInfo || null, 
-      }));
-
-        let saveChatResponse = null;
   
-        if (!chatApiResponse) {
-          console.error("chatApiResponse is not available.");
-          setIsSavingChat(false);
-          return;
+        // Sanitize messages
+        const sanitizedMessages = messages.map((message) => ({
+          text: message.text,
+          isUser: message.isUser,
+          contentType: message.contentType || null,
+          additionalInfo: message.additionalInfo || null,
+        }));
+  
+        console.log("Before fetching chatApiResponse:", chatApiResponse);
+  
+        let effectiveChatApiResponse = chatApiResponse;
+  
+        // Fetch chat history if chatApiResponse is empty
+        if (!chatApiResponse || chatApiResponse.length === 0) {
+          try {
+            const historyResponse = await fetch("/get_messages", {
+              method: "GET",
+              headers: {
+                "Content-Type": "application/json",
+              },
+            });
+  
+            if (historyResponse.ok) {
+              const chatHistoryResponse = await historyResponse.json();
+              effectiveChatApiResponse = chatHistoryResponse; // Use fetched data
+              console.log("Fetched chat history:", chatHistoryResponse);
+            } else {
+              console.error("Failed to fetch chat history.");
+              setIsSavingChat(false);
+              return;
+            }
+          } catch (historyError) {
+            console.error("Error fetching chat history:", historyError);
+            setIsSavingChat(false);
+            return;
+          }
         }
+  
+        console.log("Effective chatApiResponse:", effectiveChatApiResponse);
+  
+        let saveChatResponse = null;
   
         if (activeChatIndex !== null) {
           if (
@@ -3328,11 +3451,11 @@ const ChatUI = () => {
               body: JSON.stringify({
                 chatId: updatedChat.id,
                 chatName: updatedChat.name,
-                chatApiResponse, 
+                chatApiResponse: effectiveChatApiResponse, // Use effective chatApiResponse
               }),
             });
           } else {
-            throw new Error("Invalid active chat index");
+            throw new Error("Invalid active chat index.");
           }
         } else {
           const firstUserMessage = messages.find((message) => message.isUser);
@@ -3345,7 +3468,7 @@ const ChatUI = () => {
             },
             body: JSON.stringify({
               chatName: chatName,
-              chatApiResponse, 
+              chatApiResponse: effectiveChatApiResponse, // Use effective chatApiResponse
             }),
           });
           setChatHistory([{ name: chatName }, ...chatHistory]);
@@ -3370,12 +3493,13 @@ const ChatUI = () => {
         setIsSavingChat(false);
         setResponseData(null);
         setMessages([]);
-          setchatApiResponse([]);
+        setchatApiResponse([]); // Clear chatApiResponse for new chats
         setChatPlaceholder(placeholderText);
       } else {
+        // Reset state if no messages
         setMessages([]);
         setResponseData(null);
-          setchatApiResponse([]);
+        setchatApiResponse([]); // Clear chatApiResponse
         setActiveChatIndex(null);
         setChatPlaceholder(placeholderText);
       }
@@ -3384,7 +3508,7 @@ const ChatUI = () => {
       console.error("Error in handleNewChat:", error);
     }
   };
-
+  
   useEffect(() => {
     const apiUrl = "/get_chatnames";
     fetch(apiUrl)
