@@ -59,7 +59,7 @@ class AzurestoreConnector():
         
         stream_downloader = blob_client.download_blob()
         csv_data = stream_downloader.readall()
-        return pd.read_csv(io.BytesIO(csv_data))
+        return pd.read_csv(io.BytesIO(csv_data), na_filter=False)
     
     def get_pdf_first_page(self, file_path):
         try:
