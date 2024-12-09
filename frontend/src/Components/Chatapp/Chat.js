@@ -694,13 +694,34 @@ const ChatUI = () => {
   //   []
   // );
  
-  const handleRegulatorChange = useCallback(
-    debounce((newSelectedOptions) => {
-      console.log("Updated Selected Regulators:", newSelectedOptions);
-      setSelectedRegulator(newSelectedOptions);
-    }, 300), // 300ms debounce
+  const debouncedUpdateSelection = useCallback(
+    debounce((updatedSelected) => {
+      setSelectedRegulator(updatedSelected);
+    }, 300),
     []
   );
+
+  const handleRegulatorChange = (regulator) => {
+    const updatedSelected = selectedRegulator.includes(regulator)
+      ? selectedRegulator.filter((item) => item !== regulator)
+      : [...selectedRegulator, regulator];
+
+    debouncedUpdateSelection(updatedSelected);
+  };
+
+  const handleSelectAllChange = useCallback(() => {
+    if (isSelectAll) {
+      debouncedUpdateSelection([]); 
+    } else {
+      debouncedUpdateSelection(regulators); 
+    }
+    setIsSelectAll(!isSelectAll);
+  }, [isSelectAll, regulators, debouncedUpdateSelection]);
+
+  useEffect(() => {
+    setIsSelectAll(selectedRegulator.length === regulators.length);
+  }, [selectedRegulator, regulators]);
+
   const fetchTopics = async () => {
     try {
       const payloadRegulators = selectedRegulator.map((regulator) => regulator);
@@ -1100,17 +1121,6 @@ const ChatUI = () => {
         ]
       : []),
   ];
-  const handleSelectAllChange = useCallback(
-    debounce(() => {
-      if (isSelectAll) {
-        setSelectedRegulator([]); 
-      } else {
-        setSelectedRegulator(regulators); 
-      }
-      setIsSelectAll(!isSelectAll);
-    }, 300), 
-    [isSelectAll, regulators] 
-  );
 
   const transformApiResponse = (apiResponse) => {
   
