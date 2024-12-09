@@ -41,7 +41,7 @@ from backend.non_functional_block.data_pipeline.core.handler import (
     get_connector_handler
 )
 from backend.non_functional_block.rbac.rbac_wrapper import RbacManagerWrapper
-
+from backend.non_functional_block.rbac.access_required import api_access_required
 
 class DZCompliEazeChatBot(DzChatBot):
     """Class representing the chatbot functionality."""
@@ -270,7 +270,7 @@ class DZCompliEazeChatBot(DzChatBot):
             self.auth_handler.login_required(self.get_pdf),
             # self.get_pdf
         )
-        self.app.route("/upload_doc", methods=["POST","GET"])(self.upload_docs)
+        self.app.route("/upload_doc", methods=["POST","GET"])(api_access_required()(self.upload_docs))
         self.app.route("/get_topic", methods=["POST"])(self.topic_list)
         self.app.route("/get_regulator")(self.get_regulator)
 
