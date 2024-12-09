@@ -97,7 +97,7 @@ class DZCompliEazeChatBot(DzChatBot):
         self.edge_creator = RegulatorEdgeCreator(graph_db=self.graph_db)
         self.node_resolver = node_resolver_handler(config=self.upload_cfg, text_db=self.text_db)
         self.prompt_factory = prompt_factory_handler(config=self.upload_cfg)
-        self.prompt_processor = prompt_processor_handler(config=self.upload_cfg, generator=self.generator, prompts=self.prompt_factory.get_prompts(), connector=self.connector)
+        self.prompt_processor = prompt_processor_handler(config=self.upload_cfg, generator=self.generator, prompts=self.prompt_factory.get_prompts(), connector=self.connector,statedb_manager=self.statedb_manager)
         self.data_loader = data_loader_handler(config=self.upload_cfg,
                                           statedb_manager=self.statedb_manager,
                                           embedding_model=self.embedding_model,
