@@ -95,12 +95,7 @@ class DZChatHistory:
 
         """
         try:
-            if self.session["login_type"] == "Google":
-                username = self.session.get("profile", {}).get("email", "")
-            elif self.session["login_type"] == "Microsoft":
-                username = self.session.get("profile", {}).get("userPrincipalName", "")
-            else:
-                return "username not found"
+            username = self.session.get("email","")
             data = request.get_json(force=True)
             chat_name = data.get("chatname")
             chat_id = data.get("chatid")
