@@ -12,7 +12,7 @@ class DZChatHistory:
     """Class representing chat history functionality."""
 
     def __init__(self: "DZChatHistory", cfg: Dynaconf,
-                 app: Flask, session: session) -> None:
+                 app: Flask, session: session,circular_obj) -> None:
         """Initialize the DZChatHistory class.
 
         Parameters
@@ -31,6 +31,7 @@ class DZChatHistory:
         """
         self.session = session
         self.app = app
+        self.circular_obj = circular_obj
         self.chat_handler = DZChatHistoryHandler(cfg=cfg)
         self.register_routes()
 
@@ -64,7 +65,10 @@ class DZChatHistory:
         """
         try:
             username = self.session.get("email")
+            mode = self.session.get("mode")
             data = request.get_json(force=True)
+            qa_context = session["qa_context_circular"]
+            doc_id = self.session["document_id"]
 
             # Extract data
             chat_id = data.get("chatId")
@@ -73,9 +77,9 @@ class DZChatHistory:
 
             # Save chat based on the presence of chat_id
             if chat_id:
-                result = self.chat_handler.update_chat(chat_id, message)
+                result = self.chat_handler.update_chat(chat_id, message,mode,qa_context,doc_id)
             else:
-                result = self.chat_handler.create_chat(username, message, chatname)
+                result = self.chat_handler.create_chat(username, message, chatname,mode,qa_context,doc_id)
 
             # Return response
             if result:
@@ -121,9 +125,9 @@ class DZChatHistory:
     def get_specific_chats(self: "DZChatHistory") -> dict:
         """Retrieve specific chats for a user.
 
-        Returns
-        -------
-            dict: JSON response containing specific chats for the user.
+        # Returns
+        # -------
+        #     dict: JSON response containing specific chats for the user.
 
         """
         try:
@@ -153,6 +157,7 @@ class DZChatHistory:
 
             self.session["chatname"] = chat_name
             self.session["chatid"] = chat_id
+            self.set_mode_in_session()
 
         except KeyError:
             return {"error": "An error occurred in set chatname"}, 400
@@ -160,4 +165,38 @@ class DZChatHistory:
             return {
                 "message": "Chat name received and session variable set successfully",
             }, 200
+            
+    def set_mode_in_session(self: "DZChatHistory"):
+        """
+        Set the operational mode and session parameters for the chat based on the provided session details.
+
+        This method retrieves the current chat mode, context, and document ID from the chat handler and updates 
+        the session variables accordingly. If the mode is 'circularqa' and the required context and document ID 
+        are present, it triggers the building of a vector database for the document.
+
+        Args:
+            self (DZChatHistory): The instance of the DZChatHistory class with access to the current session and chat handler.
+
+        Side Effects:
+            - Updates the `self.session` dictionary with new keys such as `qa_context_circular` and `mode`.
+            - Calls the `build_vector_DB` method of the `self.circular_obj` object if conditions are met.
+
+        Returns:
+            None
+        """
+
+        chatname = self.session["chatname"] 
+        chat_id = self.session["chatid"]
+        username = self.session["email"]
+        result = self.chat_handler.set_mode_in_session(chat_id,chatname,username)
+        
+        if result["mode"]  == 'circularqa':
+            if result["qa_context"] and result["doc_id"]:
+                self.session["qa_context_circular"] = result["qa_context"]
+                self.session["mode"] = result["mode"]
+                
+                # Call build_vector_DB with the extracted values if conditions are met
+                self.circular_obj.build_vector_DB(result["doc_id"])
+        
+        return None
     
