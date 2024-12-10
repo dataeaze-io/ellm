@@ -12,7 +12,7 @@ class DZChatHistory:
     """Class representing chat history functionality."""
 
     def __init__(self: "DZChatHistory", cfg: Dynaconf,
-                 app: Flask, session: session) -> None:
+                 app: Flask, session: session,circular_obj) -> None:
         """Initialize the DZChatHistory class.
 
         Parameters
@@ -31,6 +31,7 @@ class DZChatHistory:
         """
         self.session = session
         self.app = app
+        self.circular_obj = circular_obj
         self.chat_handler = DZChatHistoryHandler(cfg=cfg)
         self.register_routes()
 
@@ -64,7 +65,10 @@ class DZChatHistory:
         """
         try:
             username = self.session.get("email")
+            mode = self.session.get("mode")
             data = request.get_json(force=True)
+            qa_context = session["qa_context_circular"]
+            doc_id = self.session["document_id"]
 
             # Extract data
             chat_id = data.get("chatId")
@@ -73,9 +77,9 @@ class DZChatHistory:
 
             # Save chat based on the presence of chat_id
             if chat_id:
-                result = self.chat_handler.update_chat(chat_id, message)
+                result = self.chat_handler.update_chat(chat_id, message,mode,qa_context,doc_id)
             else:
-                result = self.chat_handler.create_chat(username, message, chatname)
+                result = self.chat_handler.create_chat(username, message, chatname,mode,qa_context,doc_id)
 
             # Return response
             if result:
@@ -121,9 +125,9 @@ class DZChatHistory:
     def get_specific_chats(self: "DZChatHistory") -> dict:
         """Retrieve specific chats for a user.
 
-        Returns
-        -------
-            dict: JSON response containing specific chats for the user.
+        # Returns
+        # -------
+        #     dict: JSON response containing specific chats for the user.
 
         """
         try:
@@ -153,6 +157,7 @@ class DZChatHistory:
 
             self.session["chatname"] = chat_name
             self.session["chatid"] = chat_id
+            self.set_mode_in_session()
 
         except KeyError:
             return {"error": "An error occurred in set chatname"}, 400
