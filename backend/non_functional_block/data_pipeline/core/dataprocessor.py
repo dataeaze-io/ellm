@@ -17,4 +17,8 @@ class DzDocumentProcessor(ABC):
     def parse_file_pages(self, pages: List[Document]) -> List[Document]:
         pass
 
+    @abstractmethod
+    def preprocess_text(self, text):
+        pass
+
 
