@@ -38,9 +38,10 @@ save_chat_new_query = """
     VALUES ('{username}', '{chatname}', '{message}', '{creation_date}', '{update_date}', '{mode}', '{qa_context}', '{doc_id}')
     RETURNING chat_id;
 """
+
 set_mode_in_session_query = """SELECT mode,qa_context, doc_id FROM chat_history WHERE
         chat_id = {chat_id} AND chatname = '{chatname}' AND username = '{username}'; """
-
+        
 class DZChatHistoryHandler:
     """Handler for DZChatHistoryHandler."""
 
@@ -366,14 +367,13 @@ class DZChatHistoryHandler:
         Side Effects:
             - Prints the raw query result to the standard output with flushing.
         """
-
         query = set_mode_in_session_query.format(chat_id=chat_id,chatname=chatname,username=username)
         result = self.db_manager.execute_query(query)
         print(result,flush=True)
         result_dict = {
-            "mode": result[0][0],        
-            "qa_context": result[0][1],  
-            "doc_id": result[0][2]     
+            "mode": result[0][0],        # mode value from the first row
+            "qa_context": result[0][1],  # qa_context value from the first row
+            "doc_id": result[0][2]       # doc_id value from the first row
         }
         return result_dict
         

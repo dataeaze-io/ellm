@@ -1,0 +1,23 @@
+[Unit]
+Description=Complieaze Product by Dataeaze
+After=network.target
+#StartLimitIntervalSec=30s
+#StartLimitBurst=5
+
+[Service]
+User=ProdUser
+Group=www-data
+Type=simple
+WorkingDirectory=/datadir
+Environment="PATH=/home/Produser/miniforge3/bin:$PATH"
+Environment="https_proxy=http://185.46.212.88:443"
+Environment="no_proxy=openaipublic.blob.core.windows.net"
+ExecStart=/bin/bash /datadir/complieaze-webapp-service.sh start
+ExecStop=/bin/bash /datadir/complieaze-webapp-service.sh stop
+StandardOutput=file:/tmp/complieaze_output.log
+StandardError=file:/tmp/complieaze_error.log
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+

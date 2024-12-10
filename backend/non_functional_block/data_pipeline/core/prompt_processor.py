@@ -4,9 +4,9 @@ from backend.non_functional_block.data_pipeline.core.dataloader_utils_mixin impo
 class DZPromptProcessor(ABC, DataLoaderUtilsMixin):
     
     @abstractmethod
-    def process_text_prompt(self, file_path, metadata, prompt_name):
+    def process_text_prompt(self, file_text, metadata, prompt_name):
         pass
 
     @abstractmethod
-    def process_graph_prompt(self, file_path, metadata, prompt_name):
+    def process_graph_prompt(self, file_text, metadata, prompt_name):
         pass

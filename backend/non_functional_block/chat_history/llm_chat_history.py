@@ -161,6 +161,8 @@ class DZChatHistory:
 
         except KeyError:
             return {"error": "An error occurred in set chatname"}, 400
+        except KeyError:
+            return {"error": "An error occurred in set chatname"}, 400
         else:
             return {
                 "message": "Chat name received and session variable set successfully",

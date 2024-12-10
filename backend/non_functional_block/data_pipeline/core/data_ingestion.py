@@ -2,7 +2,8 @@ from backend.non_functional_block.data_pipeline.core.handler import (
     data_loader_handler, prompt_processor_handler,
     node_resolver_handler,
     prompt_factory_handler,
-    get_connector_handler
+    get_connector_handler,
+    get_data_processor_handler
 )
 from backend.core.handler import (
     graphdb_handler, generator_handler, embedding_handler, vectordb_handler,relationaldb_handler
@@ -14,7 +15,7 @@ from datetime import datetime
 from backend.non_functional_block.data_pipeline.regulator.regulator_node_creator import RegulatorNodeCreator
 from backend.non_functional_block.data_pipeline.regulator.regulator_edge_creator import RegulatorEdgeCreator
 from backend.non_functional_block.data_pipeline.document.document_statedb_manager import DocumentStatedbManager
-from backend.non_functional_block.data_pipeline.document.document_dataprocessor import DocumentDataProcessor
+# from backend.non_functional_block.data_pipeline.document.document_dataprocessor import DocumentDataProcessor
 from backend.non_functional_block.data_pipeline.core.data_pull_manager import DataPullManager
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -28,13 +29,13 @@ class DataIngestion:
         self.graph_db = graphdb_handler(config=self.app_platform_config)
         self.text_db = relationaldb_handler(config=self.app_platform_config)
         self.vector_db = vectordb_handler(config=self.app_platform_config, embedding=self.embedding_model,regulator_list=[self.config_data_ingestion["REGULATOR"].lower()])
-        self.processor = DocumentDataProcessor(chunk_size=500, chunk_overlap=50, connector=self.connector)
+        self.processor = get_data_processor_handler(config=self.config_data_ingestion, chunk_size=self.config_data_ingestion['CHUNK_SIZE'], chunk_overlap=self.config_data_ingestion['CHUNK_OVERLAP'], connector=self.connector)
         self.statedb_manager = DocumentStatedbManager(text_db=self.text_db, processor=self.processor, config_data_ingestion=config_data_ingestion, connector=self.connector)
         self.node_creator = RegulatorNodeCreator(textdb=self.text_db)
         self.edge_creator = RegulatorEdgeCreator(graph_db=self.graph_db)
         self.node_resolver = node_resolver_handler(config=config_data_ingestion, text_db=self.text_db)
         self.prompt_factory = prompt_factory_handler(config=config_data_ingestion)
-        self.prompt_processor = prompt_processor_handler(config=config_data_ingestion, generator=self.generator, prompts=self.prompt_factory.get_prompts(), connector=self.connector)
+        self.prompt_processor = prompt_processor_handler(config=config_data_ingestion, generator=self.generator, prompts=self.prompt_factory.get_prompts(), connector=self.connector, statedb_manager=self.statedb_manager)
         self.data_loader = data_loader_handler(config=config_data_ingestion,
                                           statedb_manager=self.statedb_manager,
                                           embedding_model=self.embedding_model,
@@ -70,7 +71,7 @@ class DataIngestion:
                         total=len(files),
                         desc="Moving Processed Data landing_folder to destination_folder",
                         ):
-                all_files = ["textdb_checkpoint_file.txt", "embedding_checkpoint.txt", "prompt_textdb_checkpoint_file.txt", "graph_checkpoint_file.txt"]
+                all_files = ["embedding_checkpoint.txt", "prompt_textdb_checkpoint_file.txt", "graph_checkpoint_file.txt"]
                 doc_id = str(metadata["id"])
                 is_processed_in_all = all(self.connector.is_doc_id_processed(doc_id=doc_id, checkpoint_file=file) for file in all_files)
 
