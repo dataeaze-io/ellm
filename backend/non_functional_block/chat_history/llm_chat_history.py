@@ -32,6 +32,7 @@ class DZChatHistory:
         """
         self.session = session
         self.app = app
+        self.checklist_command = cfg["CHECKLIST_COMMAND"]
         self.chat_handler = DZChatHistoryHandler(cfg=cfg)
         self.register_routes()
 
@@ -53,6 +54,8 @@ class DZChatHistory:
             self.app.route("/delete_chat", methods=["POST"])(self.delete_chat )
             self.app.route("/save_chat", methods=["POST"])(self.save_chat)
             self.app.route("/get_chatnames_api", methods=["POST"])(self.set_chatnames)
+            self.app.route("/store_like_feedback", methods=["POST"])(self.store_like_feedback)
+            self.app.route("/store_dislike_feedback", methods=["POST"])(self.store_dislike_feedback)
         except KeyError:
             return jsonify("Error occurred while registering routes")
 
@@ -277,3 +280,128 @@ class DZChatHistory:
             return {
                 "message": "Chat name received and session variable set successfully",
             }, 200
+            
+    
+    def store_like_feedback(self:"DZChatHistory") -> None:
+        """
+        Handles storing a 'like' feedback entry.
+        
+        Retrieves the JSON data from the request, extracts relevant fields,
+        and calls `store_like_feedback` on `self.chat_handler` to save the feedback.
+
+        Returns:
+            A JSON response indicating success or failure.
+        """
+        try:
+            data = request.get_json()     
+            question = data.get("question")
+            # answer = data.get("answer")
+            feedback = data.get("feedback")            
+            feedback_details = data.get("feedback_details")
+            username = self.session.get("email", " ")
+            command = self.session.get("command")
+            
+            if not question and not feedback and not feedback_details:
+                return jsonify({"message": "question, feedback and feedback_details are required"}), 400
+                       
+            if command in self.checklist_command:
+                section = data.get("section")
+                doc_id = data.get("doc_id")
+                recommended_checklist_point = data.get("recommended_checklist_point")  # None if not provided
+                recommended_audit_steps = data.get("recommended_audit_steps")  # None if not provided
+                checklist_id = data.get("checklist_id")
+                audit_steps_id = data.get("audit_steps_id")
+                
+                if not section and not doc_id:
+                    return jsonify({"message": "section and doc_is are required"}), 400
+                
+                if recommended_checklist_point and not checklist_id:
+                    return jsonify({"message": "Checklist ID is required when recommended checklist point is provided"}), 400
+                if recommended_audit_steps and not audit_steps_id:
+                    return jsonify({"message": "Audit Steps ID is required when recommended audit steps are provided"}), 400
+                
+                
+                result = self.chat_handler.store_checklist_like_feedback(
+                    doc_id, username, question, section, 
+                    recommended_checklist_point, recommended_audit_steps,
+                    feedback, feedback_details,checklist_id,audit_steps_id
+                )
+                
+            else:
+                answer = data.get("answer")     
+                if not answer:
+                    return jsonify({"message": "Answer is required for non-checklist feedback"}), 400          
+                # Attempt to store like feedback
+                result = self.chat_handler.store_like_feedback(username, question, answer, feedback, feedback_details)
+
+            if result:
+                return jsonify({"message": "like feedback stored successfully"}), 200
+            else:
+                return jsonify({"message": "Failed to store like feedback"}), 400
+        except Exception:
+            print(f"Error in store_like_feedback", flush=True)
+            return jsonify({"message": "An error occurred while processing like feedback"}), 500
+
+    def store_dislike_feedback(self:"DZChatHistory") -> None:
+        """
+        Handles storing a 'dislike' feedback entry.
+        
+        Retrieves JSON data from the request, extracts relevant fields,
+        and calls `store_dislike_feedback` on `self.chat_handler` to save the feedback.
+        
+        Returns:
+            A JSON response indicating success or failure.
+        """
+        try:
+            data = request.get_json()
+            question = data.get("question")
+            # answer = data.get("answer")
+            feedback = data.get("feedback")
+            feedback_category = data.get("feedback_category")
+            feedback_details = data.get("feedback_details")
+            rating = data.get("rating")
+            correct_response = data.get("correct_response")
+            username = self.session.get("email", " ")
+            command = self.session.get("command")
+            
+            if not question and not feedback and not feedback_details and not feedback_category:
+                return jsonify({"message": "feedback and feedback_details,feedback_category and question are required"}), 400
+            
+            if command in self.checklist_command:
+                section = data.get("section")
+                doc_id = data.get("doc_id")
+                checklist_id = data.get("checklist_id")
+                audit_steps_id = data.get("audit_steps_id")
+                recommended_checklist_point = data.get("recommended_checklist_point")
+                recommended_audit_steps = data.get("recommended_audit_steps")
+                
+                if not section and not doc_id:
+                    return jsonify({"message": "Section  and doc_is are required for checklist feedback"}), 400
+                
+                if recommended_checklist_point and not checklist_id:
+                    return jsonify({"message": "Checklist ID is required when recommended checklist point is provided"}), 400
+                if recommended_audit_steps and not audit_steps_id:
+                    return jsonify({"message": "Audit Steps ID is required when recommended audit steps are provided"}), 400
+                
+                result = self.chat_handler.store_checklist_dislike_feedback(
+                    doc_id,username, question, section, 
+                    recommended_checklist_point,
+                    recommended_audit_steps, feedback, feedback_category, correct_response, feedback_details, rating,checklist_id,audit_steps_id
+                )
+            
+            else:
+                answer = data.get("answer")
+                if not answer:
+                    return jsonify({"message": "Answer is required for non-checklist feedback"}), 400
+                # Attempt to store dislike feedback
+                result = self.chat_handler.store_dislike_feedback(
+                    username, question, answer, feedback, feedback_category, feedback_details, rating, correct_response
+                )
+            
+            if result:
+                return jsonify({"message": "Dislike feedback stored successfully"}), 200
+            else:
+                return jsonify({"message": "Failed to store dislike feedback"}), 400
+        except Exception:
+            print(f"Error in store_dislike_feedback", flush=True)
+            return jsonify({"message": "An error occurred while processing dislike feedback"}), 500

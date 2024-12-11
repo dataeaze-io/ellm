@@ -8,6 +8,7 @@ from typing import Mapping
 from backend.functional_blocks.state_db_manager import DZStateDBManager
 from dynaconf import Dynaconf
 from pytz import timezone
+from sqlalchemy import text
 
 create_chat_master_query = """
         INSERT INTO chat_master (chatname, username, message, creation_date)
@@ -39,6 +40,78 @@ get_chat_for_user_query ="""SELECT chat_id, chatname FROM
         chat_master WHERE username = '{username}' ORDER BY chat_id DESC;"""
 
 
+store_like_feedback_query = """
+            INSERT INTO like_feedback 
+            (username,question, answer, is_answer_returned, feedback, feedback_details, creation_date)
+            VALUES ('{username}','{question}', '{answer}', {is_answer_returned}, '{feedback}', '{feedback_details}', '{creation_date}');
+        """
+
+store_dislike_feedback_query = """
+    INSERT INTO dislike_feedback (username,question, answer, is_answer_returned, feedback, feedback_category, feedback_details, rating, correct_response, creation_date)
+    VALUES ('{username}','{question}', '{answer}'::json, {is_answer_returned}, '{feedback}', '{feedback_category}', '{feedback_details}', {rating}, '{correct_response}', '{creation_date}');
+"""
+
+checklist_like_feedback_query = """
+        INSERT INTO checklist_like_feedback (
+            doc_id,
+            username,
+            question,
+            section,
+            recommended_checklist_point,
+            recommended_audit_steps,
+            feedback,
+            feedback_details,
+            checklist_id,
+            audit_steps_id,
+            creation_date
+        ) VALUES (
+            '{doc_id}',
+            '{username}',
+            '{question}',
+            '{section}',
+            '{recommended_checklist_point}',
+            '{recommended_audit_steps}',
+            '{feedback}',
+            '{feedback_details}',
+            '{checklist_id}',
+            '{audit_steps_id}',
+            '{creation_date}'
+        )
+        """
+checklist_dislike_feedback_query  = """INSERT INTO checklist_dislike_feedback (
+    doc_id,
+    username,
+    question,
+    section,
+    recommended_checklist_point,
+    recommended_audit_steps,
+    feedback,
+    feedback_category,
+    correct_response,
+    feedback_details,
+    rating,
+    checklist_id,
+    audit_steps_id,
+    creation_date
+) 
+VALUES (
+    '{doc_id}',
+    '{username}',
+    '{question}',
+    '{section}',
+    '{recommended_checklist_point}',
+    '{recommended_audit_steps}',
+    '{feedback}',
+    '{feedback_category}',
+    '{correct_response}',
+    '{feedback_details}',
+    {rating},
+    '{checklist_id}',
+    '{audit_steps_id}',
+    '{creation_date}'
+);
+"""
+    
 class DZChatHistoryHandler:
     """Handler for DZChatHistoryHandler."""
 
@@ -439,6 +512,237 @@ class DZChatHistoryHandler:
 
         except KeyError as e:
             return {"error": f"Failed to get chat: {e!s}"}
+    
+    def store_like_feedback(self: "DZChatHistoryHandler", 
+        username:str,
+        question: str,
+        answer: str,
+        feedback: str,
+        feedback_details: str
+    ) -> None:
+        """
+        Stores 'like' feedback for a given question and answer.
+
+        Args:
+            question (str): The question text.
+            answer (str): The answer text or a JSON object.
+            feedback (str): The feedback message.
+            feedback_details (str): Additional feedback details.
+
+        Returns:
+            bool: True if feedback was stored successfully, False otherwise.
+        """
+        try:
+            creation_date = datetime.now(timezone("Asia/Kolkata"))
+            is_answer_returned = bool(answer)
+            answer_json = json.dumps(answer) if isinstance(answer, (dict, list)) else answer 
+            
+            # Format the query with provided data
+            chat_questions_query = store_like_feedback_query.format(
+                username=username,
+                question=question,
+                answer=answer_json,
+                is_answer_returned=is_answer_returned,
+                feedback=feedback,
+                feedback_details=feedback_details,
+                creation_date=creation_date,
+            )
+            
+            # Execute the query and return the result
+            result = self.db_manager.execute_query(chat_questions_query)
+            return bool(result)
+        except Exception:
+            print(f"Error in store_like_feedback", flush=True)
+            return False
+    
+    def store_checklist_like_feedback(
+        self:"DZChatHistoryHandler",
+        doc_id: str,
+        username: str,
+        question: str,
+        section: str,
+        recommended_checklist_point: str,
+        recommended_audit_steps: str,
+        feedback: str,
+        feedback_details: str,
+        checklist_id: str,
+        audit_steps_id: str
+    ) -> bool:
+        """
+        Stores user feedback for checklist like in the database.
+
+        Args:
+            doc_id (str): Document ID associated with the feedback.
+            username (str): Username of the user providing feedback.
+            question (str): Question being evaluated.
+            section (str): Section to which the question belongs.
+            recommended_checklist_point (str): Recommended checklist point provided by the system.
+            recommended_audit_steps (str): Recommended audit steps provided by the system.
+            feedback (str): Feedback text provided by the user.
+            feedback_details (str): Detailed explanation of the feedback.
+            checklist_id (str): ID of the checklist point being evaluated.
+            audit_steps_id (str): ID of the audit steps being evaluated.
+
+        Returns:
+            bool: Returns True if the feedback is successfully stored, False otherwise.
+        """
+        
+        try:
+            creation_date = datetime.now(timezone("Asia/Kolkata"))
+            
+            if recommended_checklist_point is not None and checklist_id is not None:
+                # Replace single quote with two single quotes to escape it
+                recommended_checklist_point = recommended_checklist_point.replace("'", "''")
+                checklist_id = checklist_id.replace("'", "''")
+                
+
+            if recommended_audit_steps is not None and audit_steps_id is not None:
+                # Replace single quote with two single quotes to escape it
+                recommended_audit_steps = recommended_audit_steps.replace("'", "''")
+                audit_steps_id = audit_steps_id.replace("'", "''")
+                        
+            query = checklist_like_feedback_query.format(
+                doc_id=doc_id,
+                username=username,
+                question=question,
+                section=section.replace("'", "''"),
+                recommended_checklist_point=recommended_checklist_point,
+                recommended_audit_steps=recommended_audit_steps,
+                feedback=feedback,
+                feedback_details=feedback_details.replace("'", "''"),
+                checklist_id=checklist_id,
+                audit_steps_id=audit_steps_id,
+                creation_date=creation_date,
+            )
+            result = self.db_manager.execute_query(query)
+            return bool(result)
+        except Exception:
+            print(f"Error in store checklist like_feedback", flush=True)
+            return False
+    
+    def store_dislike_feedback(self: "DZChatHistoryHandler", 
+        username:str,
+        question: str,
+        answer: str,
+        feedback: str,
+        feedback_category: str,
+        feedback_details: str,
+        rating: int,
+        correct_response:str
+    ) -> bool:
+        """
+        Stores 'dislike' feedback for a given question and answer.
+
+        Args:
+            question (str): The question text.
+            answer (str): The answer text or a JSON object.
+            feedback (str): The feedback message.
+            feedback_category (str): Category of the feedback.
+            feedback_details (str): Additional feedback details.
+            rating (int): Rating provided with the feedback.
+
+        Returns:
+            bool: True if feedback was stored successfully, False otherwise.
+        """
+        try:
+            creation_date = datetime.now(timezone("Asia/Kolkata"))
+            is_answer_returned = bool(answer)
+            answer_json = json.dumps(answer) if isinstance(answer, (dict, list)) else answer
+            
+            # Format the query with provided data
+            chat_questions_query = store_dislike_feedback_query.format(
+                username=username,
+                question=question,
+                answer=answer_json,
+                is_answer_returned=is_answer_returned,
+                feedback=feedback,
+                feedback_category=feedback_category,
+                feedback_details=feedback_details,
+                rating=rating,
+                correct_response=correct_response,
+                creation_date=creation_date,
+            )
+            # Execute the query and return the result
+            result = self.db_manager.execute_query(chat_questions_query)
+            return bool(result)
+        except Exception:
+            print(f"Error in store_dislike_feedback", flush=True)
+            return False
+    
+    def store_checklist_dislike_feedback(
+        self:"DZChatHistoryHandler",
+        doc_id: str,
+        username: str,
+        question: str,
+        section: str,
+        recommended_checklist_point: str,
+        recommended_audit_steps: str,
+        feedback: str,
+        feedback_category: str,
+        correct_response: str,
+        feedback_details: str,
+        rating: int,
+        checklist_id: str,
+        audit_steps_id: str
+    ) -> bool:
+        """
+        Stores user feedback for checklist dislike in the database.
+
+        Args:
+            doc_id (str): Document ID associated with the feedback.
+            username (str): Username of the user providing feedback.
+            question (str): Question being evaluated.
+            section (str): Section to which the question belongs.
+            recommended_checklist_point (str): Recommended checklist point provided by the system.
+            recommended_audit_steps (str): Recommended audit steps provided by the system.
+            feedback (str): Feedback text provided by the user.
+            feedback_category (str): Category of the feedback (e.g., "Content", "Format").
+            correct_response (str): Correct response suggested by the system or user.
+            feedback_details (str): Detailed explanation of the feedback.
+            rating (int): Rating given by the user (e.g., 1 to 5).
+            checklist_id (str): ID of the checklist point being evaluated.
+            audit_steps_id (str): ID of the audit steps being evaluated.
+
+        Returns:
+            bool: Returns True if the feedback is successfully stored, False otherwise.
+        """
+        
+        try:
+            creation_date = datetime.now(timezone("Asia/Kolkata"))
+            
+            if recommended_checklist_point is not None and checklist_id is not None:
+                # Replace single quote with two single quotes to escape it
+                recommended_checklist_point = recommended_checklist_point.replace("'", "''")
+                checklist_id = checklist_id.replace("'", "''")
+                
+
+            if recommended_audit_steps is not None and audit_steps_id is not None:
+                # Replace single quote with two single quotes to escape it
+                recommended_audit_steps = recommended_audit_steps.replace("'", "''")
+                audit_steps_id = audit_steps_id.replace("'", "''")
+                
+            query = checklist_dislike_feedback_query.format(
+                doc_id=doc_id,
+                username=username,
+                question=question,
+                section=section.replace("'", "''"),
+                recommended_checklist_point=recommended_checklist_point,
+                recommended_audit_steps=recommended_audit_steps,
+                feedback=feedback,
+                feedback_category=feedback_category,
+                correct_response=correct_response.replace("'", "''"),
+                feedback_details=feedback_details.replace("'", "''"),
+                rating=rating,
+                checklist_id=checklist_id,
+                audit_steps_id=audit_steps_id,
+                creation_date=creation_date,
+            )
+            result = self.db_manager.execute_query(query)
+            return bool(result)
+        except Exception:
+            print(f"Error in store checklist dislike feedback", flush=True)
+            return False  
+
 
 
 
