@@ -28,7 +28,9 @@ class DZStateDBManager:
 
     """
 
-    def __init__(self: DZStateDBManager, db_url: str, db_name: str) -> None:
+    def __init__(self:"DZStateDBManager",
+        database_link: str = None,
+    ) -> None:
         """Initialize the DZStateDBManager instance.
 
         Args:
@@ -40,8 +42,7 @@ class DZStateDBManager:
 
         """
         # Read configuration for database connection
-        self.db_url = db_url
-        self.db_name = db_name
+        self.db_url = database_link        
         self.engine = None
         self.Session = None
 
@@ -55,7 +56,7 @@ class DZStateDBManager:
         """
         # SQLAlchemy engine creation
         try:
-            self.engine = create_engine(self.db_url + "/" + self.db_name)
+            self.engine = create_engine(self.db_url)
             self.Session = sessionmaker(bind=self.engine)
         except KeyError:
             logging.exception("Error creating connection")
