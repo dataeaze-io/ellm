@@ -99,6 +99,7 @@ class References(DZCommand):
             self.graph_db = kwargs["graph_db"]
             session = kwargs["session"]
             self.text_db = kwargs["text_db"]
+            self.audit = kwargs["audit"]
             # cfg = kwargs["cfg"]
             domain = self.cfg["DOMAIN"]
             with contextlib.suppress(Exception):
@@ -178,6 +179,7 @@ class References(DZCommand):
                         record["ReferredSubject"] if record["ReferredSubject"] else "No alternative title"
                     )
                     document_id = record.get("document_id", "")
+                    self.audit.audit_access({"document_id":document_id,"subject":record["CircularSubject"]})
                     cur_path = f"{domain}/pdf/{document_id!s}" if document_id else None
 
                     current_document = {
