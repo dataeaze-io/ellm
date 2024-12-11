@@ -21,7 +21,8 @@ class DZLLMMeteringManager:
 
     def __init__(self: DZLLMMeteringManager, cfg: Dynaconf,
                  app: Flask,
-                 session: session) -> None:
+                 session: session,
+                 user_db:str) -> None:
         """Initialize an instance of LLMMeteringManager.
 
         Parameters
@@ -37,11 +38,12 @@ class DZLLMMeteringManager:
         self.session = session
         self.app = app
         self.cfg = cfg
+        self.user_db=user_db
         self.GENERATOR_NAME = "gpt-3.5-turbo-16k"
         self.GENERATOR_API_KEY = cfg["ON_PREMISE"]["OPENAI_API_KEY"]
         self.token_counter = DZTokenCounter(model_name=self.GENERATOR_NAME,
                                             api_key=self.GENERATOR_API_KEY)
-        self.metering = DZLLMMeteringManagerHandler(cfg=cfg)
+        self.metering = DZLLMMeteringManagerHandler(user_db=self.user_db,cfg=cfg)
         self.register_routes()
 
     def register_routes(self: DZLLMMeteringManager) -> None:
