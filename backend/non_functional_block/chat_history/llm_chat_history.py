@@ -65,10 +65,10 @@ class DZChatHistory:
         """
         try:
             username = self.session.get("email")
-            mode = self.session.get("mode")
+            mode = self.session.get("mode",None)
             data = request.get_json(force=True)
-            qa_context = session["qa_context_circular"]
-            doc_id = self.session["document_id"]
+            qa_context = session.get("qa_context_circular",None)
+            doc_id = self.session.get("document_id",None)
 
             # Extract data
             chat_id = data.get("chatId")
