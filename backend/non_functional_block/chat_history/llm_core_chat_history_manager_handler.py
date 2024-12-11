@@ -6,7 +6,6 @@ import urllib.parse
 from datetime import datetime
 from typing import Union,Dict
 
-from backend.functional_blocks.state_db_manager import DZStateDBManager
 from dynaconf import Dynaconf
 from pytz import timezone
 
@@ -121,7 +120,7 @@ VALUES (
 class DZChatHistoryHandler:
     """Handler for DZChatHistoryHandler."""
 
-    def __init__(self: "DZChatHistoryHandler", cfg: Dynaconf) -> None:
+    def __init__(self: "DZChatHistoryHandler", user_db: dict,cfg: Dynaconf) -> None:
         """Initialize an instance of DZChatHistoryHandler.
 
         Parameters
@@ -130,17 +129,9 @@ class DZChatHistoryHandler:
             The configuration object containing RDBMS settings.
 
         """
-        rdbms_name = cfg["RDBMS.USER"]["RDBMS_NAME"]
-        username = cfg["RDBMS.USER"]["USERNAME"]
-        password = cfg["RDBMS_PASSWORD"]["USER_PASSWORD"]
-        host = cfg["RDBMS.USER"]["HOST"]
-        database_name = cfg["RDBMS.USER"]["DATABASE_NAME"]
-        encoded_password = urllib.parse.quote_plus(password)
-        self.RDBMS_USER_MANAGEMENT_URL = f"{rdbms_name}://{username}:{encoded_password}@{host}"
-        self.RDBMS_USER_MANAGEMENT_DB = database_name
 
-        self.db_manager = DZStateDBManager(self.RDBMS_USER_MANAGEMENT_URL,
-                                           self.RDBMS_USER_MANAGEMENT_DB)
+        self.user_db=user_db
+        self.cfg = cfg
 
     def create_chat(self: "DZChatHistoryHandler",
                 username: str,
@@ -192,7 +183,7 @@ class DZChatHistoryHandler:
                 doc_id=doc_id
             )
             
-            result = self.db_manager.execute_query(query)
+            result = self.user_db.execute_query(query)
             return result
 
         except (TypeError, ValueError) :
@@ -268,7 +259,7 @@ class DZChatHistoryHandler:
         delete_query = delete_message_query.format(chat_id = chat_id,
                                                     chat_name = chat_name,
                                                     username = username)
-        self.db_manager.execute_query(delete_query)
+        self.user_db.execute_query(delete_query)
         return {
         "message": f"Chat with chat_id {chat_id} \
         successfully deleted",
@@ -284,7 +275,7 @@ class DZChatHistoryHandler:
         query = get_chat_query.format(chat_id=chat_id, chatname=chatname, username=username)
 
         # Execute the query
-        result_set = self.db_manager.execute_query(query)
+        result_set = self.user_db.execute_query(query)
 
         if not result_set:
             return {"error": "No results found"}, 404
@@ -342,13 +333,13 @@ class DZChatHistoryHandler:
 
             try:
                 chatname = chatname.replace("'", "''")
-                chat_id_result = self.db_manager.execute_query(chat_id_query)
+                chat_id_result = self.user_db.execute_query(chat_id_query)
                 if chat_id_result:
                         chat_id = chat_id_result[0][0]
                 query = get_chat_query.format(chat_id=chat_id,
                         chatname=chatname, username=username)
                 # Execute the query
-                result_set = self.db_manager.execute_query(query)
+                result_set = self.user_db.execute_query(query)
                 if not result_set:
                     return {"error": "No results found"}, 404
 
@@ -404,7 +395,7 @@ class DZChatHistoryHandler:
             # Format the query string with the username
             query = get_chat_for_user_query.format(username=username)
             # Execute the query to retrieve the result_set
-            result_set = self.db_manager.execute_query(query)
+            result_set = self.user_db.execute_query(query)
 
             # Check if result_set is empty
             if not result_set:
