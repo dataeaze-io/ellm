@@ -53,7 +53,7 @@ class RegulatorPromptFactory(DzPromptFactory):
                 
                 JSON FORMAT
                 {{
-                "summary": A concise summary of the text in one paragraph.
+                "summary": "A concise summary of the text in one paragraph."
                 }}
 
                 Text:
