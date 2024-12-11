@@ -53,7 +53,9 @@ class Question(DZCommand):
 
             session = kwargs["session"]
             self.text_db = kwargs["text_db"]
+            self.audit = kwargs["audit"]
             session = kwargs["session"]
+            self.audit.audit_access({"question":question})
             
 
             if session is None:
