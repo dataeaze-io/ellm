@@ -42,6 +42,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         for section in all_sections:
             extracted_text = section['text']
             chapter_name = section['chapter_name']
+            extracted_text = chapter_name + "\n" + extracted_text
             final_prompt = section_wise_prompt.format(context=extracted_text)
 
             # response_content = self.generator.invoke(final_prompt).content
