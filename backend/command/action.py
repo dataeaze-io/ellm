@@ -213,7 +213,7 @@ class Action(DZCommand):
             checklist_creation_date = metadatas[0]["meta"].get("checklist_timestamp","No Date")
             pdf_path = f"{domain}/pdf/{document_id!s}"
 
-            return self.response_jsonify((checklist, title, pdf_path, checklist_creation_date))
+            return self.response_jsonify((checklist, title, pdf_path, checklist_creation_date,document_id))
             # else:
             #     return jsonify(
             #         {
@@ -326,7 +326,8 @@ class Action(DZCommand):
                     "asstresponse": html_content,
                     "title": assistant_response[1],
                     "pdf_path": assistant_response[2],
-                    'json_output': json_output
+                    'json_output': json_output,
+                    'document_id' :assistant_response[4]
 
                     },
                 })
