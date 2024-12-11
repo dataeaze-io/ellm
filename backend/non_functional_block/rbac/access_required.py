@@ -5,9 +5,9 @@ from dynaconf import Dynaconf
 import re
 
 # Load configuration files
-config_file = "/home/vaishnavi/Dataeaze/RBAC/config/azure_config.toml"
+config_file = "config/azure_config.toml"
 
-secret_config_file = "/home/vaishnavi/Dataeaze/RBAC/config/.secrets.toml"
+secret_config_file = "config/.secrets.toml"
 secret_config_file = re.sub(r'[^a-zA-Z0-9\-_.\/]', '', secret_config_file)
 
 cfg = Dynaconf(settings_files=[config_file, secret_config_file])
