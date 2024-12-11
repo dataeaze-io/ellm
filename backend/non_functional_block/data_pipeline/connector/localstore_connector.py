@@ -49,7 +49,9 @@ class LocalstoreConnector(AbstractConnector):
         return Path(path).exists()
     
     def read_csv(self):
-        return pd.read_csv(self.csv_file_path)
+        df = pd.read_csv(self.csv_file_path)
+        df=df.fillna('NA')
+        return df
     
     def get_pdf_first_page(self, file_path):
         print("in first",file_path)
