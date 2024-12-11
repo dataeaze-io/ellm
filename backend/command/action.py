@@ -326,7 +326,8 @@ class Action(DZCommand):
                     "asstresponse": html_content,
                     "title": assistant_response[1],
                     "pdf_path": assistant_response[2],
-                    'json_output': json_output
+                    'json_output': json_output,
+                    'document_id' :assistant_response[4]
 
                     },
                 })
