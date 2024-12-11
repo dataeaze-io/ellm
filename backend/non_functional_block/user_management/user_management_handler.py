@@ -2,7 +2,6 @@
 
 from datetime import datetime
 
-from backend.functional_blocks.state_db_manager import DZStateDBManager
 from dynaconf import Dynaconf
 from pytz import timezone
 import urllib.parse
@@ -58,7 +57,7 @@ VALUES ('{invitee_email}','{inviter_email}', '{created_at}')
 class DZUserManagementHandler:
     """Class for handling user management operations."""
 
-    def __init__(self: "DZUserManagementHandler", cfg: Dynaconf,session) -> None:
+    def __init__(self: "DZUserManagementHandler", cfg: Dynaconf,session, user_db:str) -> None:
         """Initialize the UserManagementHandler with a StateDBManager instance.
 
         Parameters
@@ -72,25 +71,16 @@ class DZUserManagementHandler:
         self.smtp_email = cfg.get("SMTP.SMTP_EMAIL")
         self.smtp_password = cfg.get("SMTP.SMTP_PASSWORD")
         self.domain = cfg.get("DOMAIN")
+        self.user_db =user_db
         
         self.session = session
         self.cfg = cfg
-        rdbms_name = cfg["RDBMS.USER"]["RDBMS_NAME"]
-        username = cfg["RDBMS.USER"]["USERNAME"]
-        password = cfg["RDBMS_PASSWORD"]["USER_PASSWORD"]
-        host = cfg["RDBMS.USER"]["HOST"]
-        database_name = cfg["RDBMS.USER"]["DATABASE_NAME"]
-        encoded_password = urllib.parse.quote_plus(password)
-        self.RDBMS_USER_MANAGEMENT_URL = f"{rdbms_name}://{username}:{encoded_password}@{host}"
-        self.RDBMS_USER_MANAGEMENT_DB = database_name
+        self.rbac_handler = RBACManager(session=session, user_db=self.user_db,cfg=self.cfg)
 
-        self.db_manager = DZStateDBManager(self.RDBMS_USER_MANAGEMENT_URL,
-                                           self.RDBMS_USER_MANAGEMENT_DB)
-        self.rbac_handler = RBACManager(session=self.session,cfg=self.cfg)
-        
+    
     def is_invited_user(self, username):
         check_query = check_user_query.format(username=username)
-        existing_user = self.db_manager.execute_query(check_query)
+        existing_user = self.user_db.execute_query(check_query)
         
         if existing_user: 
             return True
@@ -123,7 +113,7 @@ class DZUserManagementHandler:
         """
         try:
             check_query = check_user_query.format(username=username)
-            existing_user = self.db_manager.execute_query(check_query)
+            existing_user = self.user_db.execute_query(check_query)
             if existing_user:
                 return {"status": "existing"}
 
@@ -135,7 +125,7 @@ class DZUserManagementHandler:
                                                     lastname=lastname,
                                                     creation_datetime=creation_datetime,
                                                     invitation_status=invitation_status)
-            result = self.db_manager.execute_query(insert_query)
+            result = self.user_db.execute_query(insert_query)
             if result:
                 return {"status": "created"}
             else:
@@ -174,7 +164,7 @@ class DZUserManagementHandler:
         try:
             # Check if user exists by user_id
             check_query = check_user_query.format(username=username)
-            existing_user = self.db_manager.execute_query(check_query)
+            existing_user = self.user_db.execute_query(check_query)
             
             if not existing_user:
                 return {"status": "user_not_found"}
@@ -184,7 +174,7 @@ class DZUserManagementHandler:
                                                     lastname=lastname,
                                                     username=username,
                                                     invitation_status=invitation_status)
-            result = self.db_manager.execute_query(update_query)
+            result = self.user_db.execute_query(update_query)
             if result:
                 return {"status": "updated"}
             else:
@@ -204,7 +194,7 @@ class DZUserManagementHandler:
 
         """
         return  [row[0] for row in
-                      self.db_manager.execute_query(get_user_list_query)]
+                      self.user_db.execute_query(get_user_list_query)]
 
     def get_user_details(self: "DZUserManagementHandler") -> str:
         """Retrieve details of a user by their username.
@@ -220,7 +210,7 @@ class DZUserManagementHandler:
             A JSON string containing user details.
 
         """
-        user_details = self.db_manager.execute_query(get_user_details_query)
+        user_details = self.user_db.execute_query(get_user_details_query)
         result = [row._asdict() if hasattr(row, '_asdict') else dict(row) for row in user_details]
         # if user_details:
         #     id_, email, first_name, last_name, platform, time = user_details[0]
@@ -255,7 +245,7 @@ class DZUserManagementHandler:
 
         """
         check_query = check_user_query.format(username=username)
-        existing_user = self.db_manager.execute_query(check_query)
+        existing_user = self.user_db.execute_query(check_query)
         if existing_user:
             user_id = existing_user[0][0]
             update_query = update_user_query.format(firstname=firstname,
@@ -263,7 +253,7 @@ class DZUserManagementHandler:
                                                         username=username,
                                                         user_id=user_id,
                                                         login_type=login_type)
-            self.db_manager.execute_query(update_query)
+            self.user_db.execute_query(update_query)
             return {"status": "updated"}
            
         else:
@@ -284,13 +274,13 @@ class DZUserManagementHandler:
         """
         # Check if the user exists
         check_query = check_user_query_by_id.format(user_id=user_id)
-        existing_user = self.db_manager.execute_query(check_query)
+        existing_user = self.user_db.execute_query(check_query)
         
         if existing_user:
             try:
                 # Retrieve the username before deleting the user
                 username_query = get_username_query.format(user_id=user_id)
-                username_query_result = self.db_manager.execute_query(username_query)
+                username_query_result = self.user_db.execute_query(username_query)
                 
                 if username_query_result:
                     # Assuming username_query_result returns a list of tuples (fetching the first result)
@@ -298,7 +288,7 @@ class DZUserManagementHandler:
 
                     # Delete the user from the database
                     query = delete_user_query.format(user_id=user_id)
-                    result = self.db_manager.execute_query(query)
+                    result = self.user_db.execute_query(query)
 
                     # Delete the ACL rule associated with the username
                     acl_result = self.rbac_handler.delete_acl_rule_by_username(username)
@@ -349,8 +339,7 @@ class DZUserManagementHandler:
             circular_number=circular_number,
             action_status=action_status,
             comment=comment,date=date)
-            # Use db_manager to execute the query
-            return self.db_manager.execute_query(query)
+            return self.user_db.execute_query(query)
         except KeyError as e:
             return {"error": str(e)}
         
@@ -373,7 +362,7 @@ class DZUserManagementHandler:
             # Check if the invitee already exists
             invitee_email = invitee_email.strip()
             check_query = check_user_query.format(username=invitee_email)
-            existing_user = self.db_manager.execute_query(check_query)
+            existing_user = self.user_db.execute_query(check_query)
             if existing_user:
                 return {"status": "existing_user"}
             
@@ -388,7 +377,7 @@ class DZUserManagementHandler:
                 inviter_email=inviter_email,
                 created_at=created_at
             )
-            self.db_manager.execute_query(insert_query)
+            self.user_db.execute_query(insert_query)
 
             # Send invitation email
             self.send_invitation_email(invitee_email)
