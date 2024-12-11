@@ -56,6 +56,12 @@ import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import MultiSelectDropdown from '../Admin/Multiselectdropdown';
 
+import {
+  ThumbsUp,
+  ThumbsDown,
+  Star,
+} from "lucide-react";
+
 const ChatUI = () => {
   const urlParams = new URLSearchParams(window.location.href);
   const obj = Object.fromEntries(urlParams);
@@ -129,6 +135,8 @@ const ChatUI = () => {
   const [publicregulatorList, setpublicRegulatorList] = useState([]);
   const [chatApiResponse, setchatApiResponse] = useState([]);
   const [lastMessage, setLastMessage] = useState({ question: "", answer: "" });
+  const [expandedRows, setExpandedRows] = useState({});
+  const [correctResponse, setCorrectResponse] = useState([]);
 
   const openPdfInModal = (pdfUrl) => {
     setSelectedPdfUrl(pdfUrl);
@@ -1932,13 +1940,233 @@ const ChatUI = () => {
     }
   }
 
+  const [selectedFeedback, setSelectedFeedback] = useState({});
+
+  const handleFeedback = (index, type) => {
+    setMessages((prevMessages) =>
+      prevMessages.map((message, i) =>
+        i === index
+          ? { ...message, liked: type === "like", disliked: type === "dislike" }
+          : message
+      )
+    );
+    setSelectedFeedback({ messageId: index, type });
+    setFeedbackFormVisible(type === "like");
+    setDislikeFormVisible(type === "dislike");
+  };
+  const handleFeedback1 = (id, type, value, fieldType, document_id, Section) => {
+    console.log("Clicked:", { id, type, value, fieldType });
+
+    setMessages((prevMessages) => {
+      const updatedMessages = prevMessages.map((message) =>
+        message.id === id
+          ? { ...message, liked: type === "like", disliked: type === "dislike" }
+          : message
+      );
+      console.log("Updated Messages:", updatedMessages);
+      return updatedMessages;
+    });
+
+    const feedbackData = {
+      document_id,
+      type,
+      [fieldType]: value,
+      ...(fieldType === "AuditSteps"
+        ? { steps_id: id }
+        : { action_id: id }),
+      Section
+    };
+
+    setSelectedFeedback(feedbackData);
+
+    console.log("Selected Feedback:", feedbackData);
+
+    if (type === "like") {
+      setFeedbackFormVisible(true);
+      setDislikeFormVisible(false);
+    } else if (type === "dislike") {
+      setFeedbackFormVisible(false);
+      setDislikeFormVisible(true);
+    }
+  };
+
+
+
+  const [thumbsUpClicked, setThumbsUpClicked] = useState(false);
+  const [thumbsDownClicked, setThumbsDownClicked] = useState(false);
+  const [feedbackFormVisible, setFeedbackFormVisible] = useState(false);
+  const [dislikeFormVisible, setDislikeFormVisible] = useState(false);
+  const [feedbackText, setFeedbackText] = useState("");
+  const [dislikeOption, setDislikeOption] = useState("");
+  const [dislikeDetails, setDislikeDetails] = useState("");
+  const [rating, setRating] = useState(0);
+
+  const handleThumbsUpClick = () => {
+    setThumbsUpClicked(true);
+    setThumbsDownClicked(false);
+    setFeedbackFormVisible(true);
+  };
+
+  const handleThumbsDownClick = () => {
+    setThumbsDownClicked(true);
+    setThumbsUpClicked(false);
+    setDislikeFormVisible(true);
+  };
+
+  const resetFeedbackForm = () => {
+    setFeedbackText('');
+    setDislikeDetails('');
+    setDislikeOption('');
+    setRating(0);
+  };
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  const handleTextClick = () => {
+    console.log("expand called");
+    console.log(isExpanded);
+    setIsExpanded(prevState => !prevState);
+    console.log(!isExpanded);
+  };
+
+
+  const handleCloseModal = (clear = true, isSubmit = false) => {
+    if (clear && !isSubmit) {
+      // Reset feedback form and thumbs state only if it's not a submit action
+      resetFeedbackForm();
+      setThumbsUpClicked(false);
+      setThumbsDownClicked(false);
+    }
+    // Logic to close the modal (e.g., set form visibility to false)
+    setFeedbackFormVisible(false);
+    setDislikeFormVisible(false);
+  };
+
+  const handleLikeSubmit = async () => {
+    console.log(lastMessage)
+    const payload = {
+      question: lastMessage.question,
+      answer: lastMessage.answer,
+      feedback: "like",
+      feedback_details: feedbackText,
+    };
+    console.log(payload)
+    console.log(lastMessage)
+    if (lastMessage.question.startsWith("/checklist")) {
+
+      console.log("Adding checklist fields to payload...");
+  
+      const additionalFields = {
+        section:selectedFeedback.Section || null,
+        doc_id: selectedFeedback.document_id || null,
+        checklist_id: selectedFeedback.action_id || null,
+        audit_steps_id: selectedFeedback.steps_id || null,
+        recommended_checklist_point: selectedFeedback.ChecklistPoint|| null,
+        recommended_audit_steps: selectedFeedback.AuditSteps|| null,
+      };
+      console.log("Additional fields:", additionalFields);
+  
+      Object.assign(payload, additionalFields);
+
+      console.log("Updated payload with checklist fields:", payload);
+    }
+    console.log("Final payload before sending to API:", payload);
+  
+    try {
+      const response = await axios.post("/store_like_feedback", payload);
+      console.log("Feedback submitted:", response.data);
+      setFeedbackFormVisible(false);
+      if (response.status === 200) {
+        alert("Thank you for your feedback!");
+      }
+    } catch (error) {
+      console.error("Error submitting feedback:", error);
+    }
+    resetFeedbackForm();
+    setFeedbackFormVisible(false);
+  };
+
+  const handleDislikeSubmit = async () => {
+    if (!dislikeOption || !dislikeDetails.trim()) {
+      alert("Please select a feedback option and provide details before submitting.");
+      return; 
+    }
+  
+    const payload = {
+      question: lastMessage.question,
+      answer: lastMessage.answer,
+      feedback: "dislike",
+      feedback_category: dislikeOption,
+      feedback_details: dislikeDetails,
+      rating: rating,
+      correct_response: correctResponse,
+    };
+    console.log(selectedFeedback)
+    console.log("Base payload:", payload);
+    console.log(lastMessage)
+    if (lastMessage.question.startsWith("/checklist")) {
+
+      console.log("Adding checklist fields to payload...");
+  
+      const additionalFields = {
+        section:selectedFeedback.Section || null,
+        doc_id: selectedFeedback.document_id || null,
+        checklist_id: selectedFeedback.action_id || null,
+        audit_steps_id: selectedFeedback.steps_id || null,
+        recommended_checklist_point: selectedFeedback.ChecklistPoint|| null,
+        recommended_audit_steps: selectedFeedback.AuditSteps|| null,
+      };
+      console.log("Additional fields:", additionalFields);
+  
+      Object.assign(payload, additionalFields);
+
+      console.log("Updated payload with checklist fields:", payload);
+    }
+    console.log("Final payload before sending to API:", payload);
+  
+    try {
+      const response = await axios.post("/store_dislike_feedback", payload);
+      console.log("Dislike feedback submitted:", response.data);
+      setDislikeFormVisible(false);
+      if (response.status === 200) {
+        alert("Thank you for your feedback!");
+      }
+    } catch (error) {
+      console.error("Error submitting dislike feedback:", error);
+    }
+  
+    resetFeedbackForm();
+    setFeedbackFormVisible(false);
+  };
+  
+  const handleRatingChange = (star) => {
+    setRating(star);
+  };
+
+
   class DzAuditorUiComponent extends DzUiComponent {
     constructor() {
       super();
       this.handleSubmit = this.handleSubmit.bind(this);
       this.toggleFormVisibility = this.toggleFormVisibility.bind(this);
-      this.handleDownload = this.handleDownload.bind(this);
       this.isFormVisible = false;
+      this.selectedFeedback = {};
+      this.showLikeForm = false;
+      this.showDislikeForm = false;
+      this.expandedRows = {};
+      this.toggleRowExpansion = this.toggleRowExpansion.bind(this);
+
+      // Create refs for the forms
+      this.likeFormRef = React.createRef();
+      this.dislikeFormRef = React.createRef();
+    }
+
+    toggleRowExpansion(rowId) {
+      this.setState((prevState) => ({
+        expandedRows: {
+          ...prevState.expandedRows,
+          [rowId]: !prevState.expandedRows[rowId], // Toggle the expansion state
+        },
+      }));
     }
 
     toggleFormVisibility = () => {
@@ -2032,6 +2260,7 @@ const ChatUI = () => {
       try {
         const content = res["content"];
         const asstResponse = content["asstresponse"];
+        const document_id = content["document_id"];
         const title = content["title"];
         const pdf_path = content["pdf_path"];
         const json_response = content["json_output"];
@@ -2039,270 +2268,226 @@ const ChatUI = () => {
         const sanitizedPdfPath = DOMPurify.sanitize(pdf_path);
         const sanitizedasstResponse = DOMPurify.sanitize(asstResponse);
         let botResponse = {};
-        if (asstResponse.includes("<script")) {
-          const scriptUrlRegex = /<script.*?src=["'](.*?)["']/;
-          const match = asstResponse.match(scriptUrlRegex);
-          if (match) {
-            const scriptUrl = match[1];
-            const proxyUrl = "https://cors.bridged.cc/";
-            const response = await fetch(proxyUrl + scriptUrl);
-            const scriptContent = await response.text();
-            const sanitizedScriptContent = DOMPurify.sanitize(scriptContent);
-            botResponse = {
-              text: (
-                <div
-                  className="question-container"
-                  style={{ position: "relative" }}
-                >
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                    }}
-                  >
-                    <a
-                      href={sanitizedPdfPath}
-                      onClick={(e) =>
-                        openPdfInMinimizedWindow(e, sanitizedPdfPath)
-                      }
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <h2 style={{ color: "#333" }}>{title}</h2>
-                    </a>
-                    {content_type === "DzAuditorUiComponent" &&
-                      json_response !== null && (
-                        <div className="floating-download-btn">
-                          <button
-                            style={{
-                              marginLeft: "10px",
-                              padding: "10px",
-                              color: "blue",
-                              fontSize: "20px",
-                              background: "none",
-                              border: "none",
-                              cursor: "pointer",
-                            }}
-                            onClick={() =>
-                              this.handleDownload(json_response, title)
-                            }
-                            title="Download file"
-                          >
-                            <img src="/download_checklist.png" alt="download" />
-                          </button>
-                        </div>
-                      )}
-                  </div>
-                  <span>
-                    {/* <div
-                      dangerouslySetInnerHTML={{
-                        __html: sanitizedScriptContent,
-                      }}
-                    /> */}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'end' }}>
-                    <div dangerouslySetInnerHTML={{ __html: sanitizedasstResponse }} />
-                    
-                    {content_type === "DzAuditorUiComponent" && json_response !== null && (
-                      <div className="floating-download-btn">
-                        <button
-                          style={{
-                            marginLeft: "10px",
-                            padding: "10px",
-                            fontSize: "20px",
-                            color: "blue",
-                            background: "none",
-                            border: "none",
-                            cursor: "pointer",
-                          }}
-                          onClick={() => this.handleDownload(json_response, title)}
-                          title="Download file"
-                        >
-                          <img src="/download_checklist.png" alt="download" />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                  </span>
-                </div>
-              ),
-            };
-          } else {
-            botResponse = {
-              text: (
-                <div
-                  className="question-container"
-                  style={{ position: "relative" }}
-                >
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                    }}
-                  >
-                    <a
-                      href={sanitizedPdfPath}
-                      onClick={(e) =>
-                        openPdfInMinimizedWindow(e, sanitizedPdfPath)
-                      }
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <h2 style={{ color: "#333" }}>{title}</h2>
-                    </a>
-                    {content_type === "DzAuditorUiComponent" &&
-                      json_response !== null && (
-                        <div className="floating-download-btn">
-                          <button
-                            style={{
-                              marginLeft: "10px",
-                              padding: "10px",
-                              color: "blue",
-                              fontSize: "20px",
-                              background: "none",
-                              border: "none",
-                              cursor: "pointer",
-                            }}
-                            onClick={() =>
-                              this.handleDownload(json_response, title)
-                            }
-                            title="Download file"
-                          >
-                            <img src="/download_checklist.png" alt="download" />
-                          </button>
-                        </div>
-                      )}
-                  </div>
-                  <span>
-                    <div
-                      dangerouslySetInnerHTML={{
-                        __html: sanitizedasstResponse,
-                      }}
-                    />
-                    {/* <ReactMarkdown>{asstResponse}</ReactMarkdown> */}
-                  </span>
-                </div>
-              ),
-            };
-          }
-        } else {
-          botResponse = {
-            text: (
+
+        // Prepare checklist data for DataGrid
+        const checklistRows = json_response.checklist.flatMap((chapter, chapterIndex) =>
+          chapter.checklist.map((item, itemIndex) => ({
+            id: `${chapterIndex}-${itemIndex}`,
+            Chapter: chapter.chapter_name,
+            Clause: item.text_span,
+            Action_id: item.unique_action_id || 1,
+            Step_id: item.steps_id || 1,
+            ChecklistPoint: item.short_title,
+            AuditSteps: item.steps.join(", "),
+          }))
+        );
+
+        const checklistColumns = [
+          {
+            field: "Chapter",
+            headerName: "Title",
+            flex: 2,
+            width: 200,
+            renderCell: (params) => (
               <div
-                className="question-container"
-                style={{ position: "relative" }}
+                title={params.value}
+                style={{
+                  whiteSpace: "normal",
+                  overflowWrap: "break-word",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
               >
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                  }}
-                >
-                  <a
-                    href={sanitizedPdfPath}
-                    onClick={(e) =>
-                      openPdfInMinimizedWindow(e, sanitizedPdfPath)
-                    }
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <h2 style={{ color: "#333" }}>{title}</h2>
-                  </a>
-                  {content_type === "DzAuditorUiComponent" &&
-                    json_response !== null && (
-                      <div className="floating-download-btn">
-                        <button
-                          style={{
-                            marginLeft: "10px",
-                            padding: "10px",
-                            fontSize: "20px",
-                            color: "blue",
-                            background: "none",
-                            border: "none",
-                            cursor: "pointer",
-                          }}
-                          onClick={() =>
-                            this.handleDownload(json_response, title)
-                          }
-                          title="Download file"
-                        >
-                          <img src="/download_checklist.png" alt="download" />
-                        </button>
-                      </div>
-                    )}
-                </div>
-                <span>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'end' }}>
-                    <div dangerouslySetInnerHTML={{ __html: sanitizedasstResponse }} />
-                    
-                    {content_type === "DzAuditorUiComponent" && json_response !== null && (
-                      <div className="floating-download-btn">
-                        <button
-                          style={{
-                            marginLeft: "10px",
-                            padding: "10px",
-                            fontSize: "20px",
-                            color: "blue",
-                            background: "none",
-                            border: "none",
-                            cursor: "pointer",
-                          }}
-                          onClick={() => this.handleDownload(json_response, title)}
-                          title="Download file"
-                        >
-                          <img src="/download_checklist.png" alt="download" />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                  {/* <ReactMarkdown>{asstResponse}</ReactMarkdown> */}
-                </span>
-                {/* <img
-                  src={process.env.PUBLIC_URL + '/chatbot.png'}
-                  alt="Comment"
-                  className='comment-btn'
-                  onClick={this.toggleFormVisibility}
-                /> */}
-                <form
-                  onSubmit={(event) => this.handleSubmit(event)}
-                  className="form-container"
-                  style={{ display: "none" }}
-                >
-                  <div className="form-action">
-                    <label htmlFor="actionStatus">Action Status:</label>
-                    <select
-                      name="actionStatus"
-                      id="actionStatus"
-                      className="action-status-dropdown"
-                    >
-                      <option value="select-action">
-                        Select Action Status
-                      </option>
-                      <option value="completed">Completed</option>
-                      <option value="incomplete">Incomplete</option>
-                    </select>
-                  </div>
-                  <div className="form-comment">
-                    <label htmlFor="comment">Comment:</label>
-                    <textarea
-                      id="comment"
-                      name="comment"
-                      className="comment-input"
-                      rows="4"
-                      cols="50"
-                      placeholder="Add your comment here..."
-                    ></textarea>
-                  </div>
-                  <button type="submit" className="form-submit-button">
-                    Submit
-                  </button>
-                </form>
+                {params.value.length > 100
+                  ? `${params.value.slice(0, 100)}...`
+                  : params.value}
               </div>
             ),
-          };
-        }
+          },
+          {
+            field: "Clause",
+            headerName: "Clause/Sub Clause of Regulation",
+            flex: 3,
+            width: 300,
+            renderCell: (params) => (
+              <div
+                title={params.value}
+                style={{
+                  whiteSpace: "normal",
+                  overflowWrap: "break-word",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+              >
+                {params.value.length > 100
+                  ? `${params.value.slice(0, 100)}...`
+                  : params.value}
+              </div>
+            ),
+          },
+          {
+            field: "ChecklistPoint",
+            headerName: "Recommended CHECKLIST POINT",
+            flex: 3,
+            width: 300,
+            renderCell: (params) => (
+              <div
+                title={params.value}
+                style={{
+                  whiteSpace: "normal",
+                  overflowWrap: "break-word",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+              >
+                {params.value.length > 100
+                  ? `${params.value.slice(0, 100)}...`
+                  : params.value}
+                <div className="message-actions">
+                  <button
+                    className={`icon-button ${params.row.liked ? "thumbs-up-active" : ""
+                      }`}
+                    onClick={() =>
+                      handleFeedback1(params.row.Action_id, "like", params.value, "ChecklistPoint", document_id, params.row.Chapter)
+                    }
+                  >
+                    <ThumbsUp
+                      className="w-4 h-4 text-gray-500 thumbs-up-icon"
+                      fill={params.row.liked ? "#2EBDD1" : "none"}
+                      stroke={params.row.liked ? "#2EBDD1" : "#000"}
+                    />
+                  </button>
+                  <button
+                    className={`icon-button ml-2 ${params.row.disliked ? "thumbs-down-active" : ""
+                      }`}
+                    onClick={() =>
+                      handleFeedback1(params.row.Action_id, "dislike", params.value, "ChecklistPoint", document_id, params.row.Chapter)
+                    }
+                  >
+                    <ThumbsDown
+                      className="w-4 h-4 text-gray-500 thumbs-down-icon"
+                      fill={params.row.disliked ? "#2EBDD1" : "none"}
+                      stroke={params.row.disliked ? "#2EBDD1" : "#000"}
+                    />
+                  </button>
+                </div>
+              </div>
+            ),
+          },
+          {
+            field: "AuditSteps",
+            headerName: "Recommended AUDIT STEPS",
+            flex: 3,
+            width: 300,
+            renderCell: (params) => (
+              <div
+                title={params.value}
+                style={{
+                  whiteSpace: "normal",
+                  overflowWrap: "break-word",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+              >
+                {isExpanded
+                  ? params.value
+                  : params.value.length > 100
+                    ? `${params.value.slice(0, 100)}...`
+                    : params.value}
+                <div className="message-actions">
+                  <button
+                    className={`icon-button ${params.row.liked ? "thumbs-up-active" : ""
+                      }`}
+                    onClick={() =>
+                      handleFeedback1(params.row.Step_id, "like", params.value, "AuditSteps", document_id, params.row.Chapter)
+                    }
+                  >
+                    <ThumbsUp
+                      className="w-4 h-4 text-gray-500 thumbs-up-icon"
+                      fill={params.row.liked ? "#2EBDD1" : "none"}
+                      stroke={params.row.liked ? "#2EBDD1" : "#000"}
+                    />
+                  </button>
+                  <button
+                    className={`icon-button ml-2 ${params.row.disliked ? "thumbs-down-active" : ""
+                      }`}
+                    onClick={() =>
+                      handleFeedback1(params.row.Step_id, "dislike", params.value, "AuditSteps", document_id, params.row.Chapter)
+                    }
+                  >
+                    <ThumbsDown
+                      className="w-4 h-4 text-gray-500 thumbs-down-icon"
+                      fill={params.row.disliked ? "#2EBDD1" : "none"}
+                      stroke={params.row.disliked ? "#2EBDD1" : "#000"}
+                    />
+                  </button>
+                </div>
+              </div>
+            ),
+          },
+        ];
+
+        // const getRowHeight = (params) => {
+        //   return this.state.expandedRows[params.id] ? "auto" : 150; // Expanded or collapsed row height
+        // };
+
+        botResponse = {
+          text: (
+            <div className="question-container" style={{ position: "relative" }}>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
+                <a
+                  href={sanitizedPdfPath}
+                  onClick={(e) => openPdfInMinimizedWindow(e, sanitizedPdfPath)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <h2 style={{ color: "#333" }}>{title}</h2>
+                </a>
+                {content_type === "DzAuditorUiComponent" && json_response !== null && (
+                  <div className="floating-download-btn">
+                    <button
+                      style={{
+                        marginLeft: "10px",
+                        padding: "10px",
+                        color: "blue",
+                        fontSize: "20px",
+                        background: "none",
+                        border: "none",
+                        cursor: "pointer",
+                      }}
+                      onClick={() => this.handleDownload(json_response, title)}
+                      title="Download file"
+                    >
+                      <img src="/download_checklist.png" alt="download" />
+                    </button>
+                  </div>
+                )}
+              </div>
+              <DataGrid
+                rows={checklistRows}
+                columns={checklistColumns}
+                pageSize={20}
+                pagination
+                rowsPerPageOptions={[20, 50, 100]}
+                getRowHeight={() => 150}
+                components={{
+                  Toolbar: () => (
+                    <div style={{ padding: "10px" }}>
+                      <GridToolbarExport />
+                    </div>
+                  ),
+                }}
+              />
+
+            </div>
+          ),
+        };
         setMessages((prevMessages) => [...prevMessages, botResponse]);
         setLoading(false);
       } catch (error) {
@@ -4571,6 +4756,145 @@ const ChatUI = () => {
                             }`}
                           />
                         )}
+                        {!message.isUser && (
+                          <div className="message-actions">
+                            <button
+                              className={`icon-button ${thumbsUpClicked ? 'thumbs-up-active' : ''}`}
+                              // onClick={handleThumbsUpClick}
+                              onClick={() => handleFeedback(index, "like")}
+                            >
+                              {/* <ThumbsUp className="w-4 h-4 text-gray-500 thumbs-up-icon" /> */}
+                              <ThumbsUp
+                                className="w-4 h-4 text-gray-500 thumbs-up-icon"
+                                // fill={thumbsUpClicked ? "#2EBDD1" : "none"}  
+                                // stroke={thumbsUpClicked ? "#2EBDD1" : "#000"}  
+                                fill={message.liked ? "#2EBDD1" : "none"}
+                                stroke={message.liked ? "#2EBDD1" : "#000"}
+                              />
+                            </button>
+                            <button
+                              className={`icon-button ml-2 ${thumbsDownClicked ? 'thumbs-down-active' : ''}`}
+                              // onClick={handleThumbsDownClick}
+                              onClick={() => handleFeedback(index, "dislike")}
+                            >
+                              {/* <ThumbsDown className="w-4 h-4 text-gray-500 thumbs-down-icon" /> */}
+                              <ThumbsDown
+                                className="w-4 h-4 text-gray-500 thumbs-down-icon"
+                                // fill={thumbsDownClicked ? "#2EBDD1" : "none"}  
+                                // stroke={thumbsDownClicked ? "#2EBDD1" : "#000"} 
+                                fill={message.disliked ? "#2EBDD1" : "none"}
+                                stroke={message.disliked ? "#2EBDD1" : "#000"}
+                              />
+                            </button>
+                          </div>
+                        )}
+
+                        {/* Conditional rendering of the feedback modal */}
+                        {/* {feedbackFormVisible && ( */}
+                        {feedbackFormVisible && (
+                          <div className="modal-overlay-feedback">
+                            <div className="modal-content-feedback">
+                              <h2>Feedback</h2>
+                              <p>Please provide details:</p>
+                              <textarea
+                                placeholder="What was satisfying about this response?"
+                                value={feedbackText}
+                                onChange={(e) => setFeedbackText(e.target.value)}
+                              />
+                              <p className="feedback-note">
+                                Submitting this report will send the current conversation to
+                                Dataeaze organization and store it with your feedback for future
+                                improvements to our application. Your input is valuable in helping
+                                us enhance our services and user experience. We appreciate your
+                                time and effort in providing this feedback, as it directly
+                                contributes to the ongoing development and refinement of our
+                                AI-assisted tools.
+                              </p>
+                              <div className="modal-buttons-feedback">
+                                <button onClick={handleCloseModal}>Cancel</button>
+                                {/* <button onClick={handleLikeSubmit}>Submit</button> */}
+                                <button onClick={() => handleLikeSubmit(selectedFeedback.type === "like")}>Submit</button>
+
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                        {dislikeFormVisible && (
+                          <div className="modal-overlay-feedback">
+                            <div className="modal-content-feedback">
+                              <h2>Feedback</h2>
+                              <label className="label-feed" htmlFor="dislike-option">
+                                What type of issue do you wish to report? <span className="required">*</span>
+                              </label>
+                              <select
+                                id="dislike-option"
+                                value={dislikeOption}
+                                onChange={(e) => setDislikeOption(e.target.value)}
+                                className="dislike-dropdown-feedback"
+                              >
+                                <option value="">Select an option</option>
+                                <option value="UI Bug">UI Bug</option>
+                                <option value="Harmful Content">Harmful Content</option>
+                                <option value="Did not fully follow my request">Did not fully follow my request</option>
+                                <option value="Incorrect Response">Incorrect Response</option>
+                                <option value="Other">Other</option>
+                              </select>
+
+                              <label className="label-feed" htmlFor="dislike-details">
+                                Please provide details: <span className="required">*</span>
+                              </label>
+                              <textarea
+                                id="dislike-details"
+                                placeholder="What was unsatisfying about this response?"
+                                value={dislikeDetails}
+                                onChange={(e) => setDislikeDetails(e.target.value)}
+                              />
+
+                              {/* Conditionally render the "Correct Response" field */}
+                              {dislikeOption === "Incorrect Response" && (
+                                <div>
+                                  <label className="label-feed" htmlFor="correct-response">
+                                    Correct Response:
+                                  </label>
+                                  <textarea
+                                    id="correct-response"
+                                    placeholder="What should the correct response be?"
+                                    value={correctResponse}
+                                    onChange={(e) => setCorrectResponse(e.target.value)}
+                                  />
+                                </div>
+                              )}
+
+                              <div className="star-rating">
+                                <label className="label-feed">Rate your experience:</label>
+                                {[1, 2, 3, 4, 5].map((star) => (
+                                  <Star
+                                    key={star}
+                                    size={24}
+                                    onClick={() => handleRatingChange(star)}
+                                    fill={star <= rating ? "#FFD700" : "none"}
+                                    stroke={star <= rating ? "#FFD700" : "#000"}
+                                    style={{ cursor: "pointer" }}
+                                  />
+                                ))}
+                              </div>
+
+                              <p className="feedback-note">
+                                Submitting this report will send the current conversation to
+                                Dataeaze organization and store it with your feedback for future
+                                improvements.
+                              </p>
+                              <div className="modal-buttons-feedback">
+                                <button onClick={handleCloseModal}>Cancel</button>
+                                <button onClick={() => handleDislikeSubmit(selectedFeedback.type === "dislike")}>
+                                  Submit
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+
                       </div>
                     ))}
                     <div ref={scrollToBottom}></div>
