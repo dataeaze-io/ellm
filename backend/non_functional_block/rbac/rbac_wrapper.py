@@ -13,7 +13,7 @@ class RbacManagerWrapper:
         cfg (Dynaconf): Configuration object containing RBAC rules, roles, and other settings.
         rbac_handler (RBACManager): Handles the core RBAC logic, such as adding roles, ACL rules, etc.
     """
-    def __init__(self, app, session: dict, cfg: Dynaconf):
+    def __init__(self, app, session: dict, cfg:Dynaconf,user_db: str):
         """
         Initializes the RBACManagerWrapper with a Flask app, session, and configuration.
         Registers all RBAC routes on the provided Flask app.
@@ -26,7 +26,8 @@ class RbacManagerWrapper:
         self.app = app
         self.session = session
         self.cfg = cfg
-        self.rbac_handler = RBACManager(session=session, cfg=cfg)
+        self.user_db=user_db
+        self.rbac_handler = RBACManager(session=session, user_db=self.user_db,cfg=self.cfg)
         self.register_routes()
 
     def register_routes(self:"RbacManagerWrapper"):
