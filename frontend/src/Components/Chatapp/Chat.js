@@ -767,6 +767,18 @@ const ChatUI = () => {
     }
   };
 
+  const RegulatorfetchRegulator = async () => {
+    try {
+      const response = await axios.get("/get_regulator");
+      const data = response.data;
+      setRegulator(data.regulator);
+      setMetadata(data.metadata);
+      // setQAContext(`${data.regulator} all documents`);
+    } catch (error) {
+      console.error("Error fetching regulator:", error);
+    }
+  };
+
 
     const fetchPublicRegulators = async () => {
       try {
@@ -3633,7 +3645,7 @@ const ChatUI = () => {
     setChatPlaceholder(placeholderText);
     setLoading(false);
     // await fetchTopics();
-    await fetchRegulator();
+    await RegulatorfetchRegulator();
   };
   useEffect(() => {
     console.log("selectedRegulator after state update:", selectedRegulator);
