@@ -99,6 +99,7 @@ class Action(DZCommand):
             self.text_db = kwargs["text_db"]
             cfg = kwargs["cfg"]
             domain = cfg["DOMAIN"]
+            self.audit = kwargs["audit"]
             # print("actions...",circular_number,context_date,flush=True)
 
 
@@ -210,6 +211,7 @@ class Action(DZCommand):
             checklist = metadatas[0]["meta"]["auditor_checklist"]
             document_id = metadatas[0]["meta"]["id"]
             title = metadatas[0]["meta"]["subject"]
+            self.audit.audit_access({"document_id":document_id,"subject":title})
             checklist_creation_date = metadatas[0]["meta"].get("checklist_timestamp","No Date")
             pdf_path = f"{domain}/pdf/{document_id!s}"
 
@@ -359,5 +361,6 @@ class Action(DZCommand):
 
         """
         super().__init__( *args, **kwargs)
+        self.audit = kwargs["audit"]
         self.add_endpoint(rule=rule, methods=methods, view_func=self.run, **kwargs)
 
