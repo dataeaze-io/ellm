@@ -56,7 +56,18 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
 
         return json_obj
 
-
+    def generate_unique_ids_for_checklist(self,data):
+        formatted_json = json.dumps(data, indent=4)
+        data = json.loads(formatted_json)
+        for chapter_index, chapter in enumerate(data.get("auditor_checklist", [])):
+            chapter_id = chapter.get("id") or f"chapter_{chapter_index + 1:03d}"
+            for action_index, action in enumerate(chapter.get("checklist", [])):
+                action_id = f"{chapter_id}_{action_index + 1:03d}"
+                action["unique_action_id"] = action_id  # Assign unique ID for the action
+                if action.get("steps"):
+                    action["steps_id"] = f"{action_id}_steps"
+        return data
+    
     def process_text_prompt(self, file_text, metadata, prompt_name):
         try:
             if str(metadata["regulator_document_type"]) in self.config["REGULATOR_DOC_PROCESS_PROMPT"]:#["master_circulars", "master_directions", "upload_doc", "circulars"]:
@@ -81,7 +92,8 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                     output_file_path3 = self.connector.master_pdf_section_path +"/"+ f"updated_checklist_{file_name}"
                     self.connector.save_json(all_sections=new_checklist, file_location=output_file_path3)
                     rephrase_checklist = self.checklist_rephrase_processor.process_checklist(checklist_json_path=new_checklist, action_rephrase_prompt=self.prompts["textdb"]["action_rephrase_prompt"], step_rephrase_prompt=self.prompts["textdb"]["step_rephrase_prompt"])
-                    return (rephrase_checklist, all_sections)
+                    formatted_checklist = self.generate_unique_ids_for_checklist(rephrase_checklist)
+                    return (formatted_checklist, all_sections)
                 elif prompt_name == "circular_number":
                     prompt_template = self._get_text_prompt(prompt_name)
                     pdf_text = self.statedb_manager.get_first_page_text(doc_id = metadata['id'])
