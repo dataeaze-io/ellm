@@ -68,6 +68,7 @@ dependencies:
     - flask_oauthlib
     - Werkzeug==2.2.2
     - toml
+    - pdf2image
 
 
 prefix: /home/atharvainamdar/mambaforge/envs/bot

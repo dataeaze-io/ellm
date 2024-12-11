@@ -41,7 +41,7 @@ from backend.non_functional_block.data_pipeline.core.handler import (
     get_connector_handler
 )
 from backend.non_functional_block.rbac.rbac_wrapper import RbacManagerWrapper
-
+from backend.non_functional_block.rbac.access_required import api_access_required
 
 class DZCompliEazeChatBot(DzChatBot):
     """Class representing the chatbot functionality."""
@@ -97,7 +97,7 @@ class DZCompliEazeChatBot(DzChatBot):
         self.edge_creator = RegulatorEdgeCreator(graph_db=self.graph_db)
         self.node_resolver = node_resolver_handler(config=self.upload_cfg, text_db=self.text_db)
         self.prompt_factory = prompt_factory_handler(config=self.upload_cfg)
-        self.prompt_processor = prompt_processor_handler(config=self.upload_cfg, generator=self.generator, prompts=self.prompt_factory.get_prompts(), connector=self.connector)
+        self.prompt_processor = prompt_processor_handler(config=self.upload_cfg, generator=self.generator, prompts=self.prompt_factory.get_prompts(), connector=self.connector,statedb_manager=self.statedb_manager)
         self.data_loader = data_loader_handler(config=self.upload_cfg,
                                           statedb_manager=self.statedb_manager,
                                           embedding_model=self.embedding_model,
@@ -270,7 +270,7 @@ class DZCompliEazeChatBot(DzChatBot):
             self.auth_handler.login_required(self.get_pdf),
             # self.get_pdf
         )
-        self.app.route("/upload_doc", methods=["POST","GET"])(self.upload_docs)
+        self.app.route("/upload_doc", methods=["POST","GET"])(api_access_required()(self.upload_docs))
         self.app.route("/get_topic", methods=["POST"])(self.topic_list)
         self.app.route("/get_regulator")(self.get_regulator)
 
