@@ -75,7 +75,6 @@ class DZCompliEazeChatBot(DzChatBot):
         self.upload_cfg = toml.load(self.cfg['UPLOAD_PIPELINE_CONFIG'])
         self.meter = meter
         self.auth_handler = auth_handler
-        self.chat_history = DZChatHistory(cfg=self.cfg, app=app, session=self.session)
         self.license_manage = LicenseManager(config=config, session=self.session)
         self.connector = get_connector_handler(config=self.upload_cfg)
         self.processor = DocumentDataProcessor(chunk_size=self.upload_cfg['CHUNK_SIZE'], chunk_overlap=self.upload_cfg['CHUNK_OVERLAP'], connector=self.connector)
@@ -128,6 +127,8 @@ class DZCompliEazeChatBot(DzChatBot):
             text_db=self.text_db,
             license_manage=self.license_manage
         )
+    
+        self.chat_history = DZChatHistory(cfg=self.cfg, app=app, session=self.session, circular_obj =self.commands.get("circular"))
         self.register_command_routes()
 
         # Initialize an agent
@@ -893,7 +894,7 @@ class DZCompliEazeChatBot(DzChatBot):
         data = request.json
         self.session["topics"] = data["regulators"]
         regulator_list = self.session["topics"]
-        self.session["mode"] = "question"
+        # self.session["mode"] = "question"
 
         if regulator_list is None or len(regulator_list) == 0:
             regulator_list = ["rbi"]
