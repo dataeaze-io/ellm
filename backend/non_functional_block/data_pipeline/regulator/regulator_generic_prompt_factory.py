@@ -53,7 +53,7 @@ class RegulatorPromptFactory(DzPromptFactory):
                 
                 JSON FORMAT
                 {{
-                "summary": A concise summary of the text in one paragraph.
+                "summary": "A concise summary of the text in one paragraph."
                 }}
 
                 Text:
@@ -63,13 +63,24 @@ class RegulatorPromptFactory(DzPromptFactory):
         self.create_checklist_prompt = PromptTemplate(
                     input_variables=["context"],
                     template= """
-    An audit checklist is a tool used during the conduct of an audit. Defined broadly, audit is an inspection or a systematic, independent and documented review of an organisation's activities or management systems.
-    A process audit checklist is a list of questions that you can use to evaluate performance across departments to determine whether processes are functioning effectively.
-    Generate a comprehensive process audit checklist from the given text. Ensure each action item is clear and concise, capturing critical details necessary for auditing processes. If the given chapters/sections do not contain ANY audit-relevant information or actionable items, return an empty list.
+    ### BACKGROUND
+    An auditor is supposed to verify compliance with rules, terms, conditions and policies stated in the given text. 
 
-    Extract only actions relevant to an auditor who is tasked to ensure compliance for their organization. Extract each action item as a seperate entry in the list. Make sure you capture all the action items relevant to an auditor. You can return an empty list if you do not find any actions as specified. Make sure the action items are phrased from the perspective of an auditor, avoid usage of terms like "ensure" and use "review, verify, check" instead.
-    Wrap the JSON response in triple backticks (```)
-    Return it in the following json format:
+    ### TASK
+    Generate an audit checklist from the given text to help an auditor do the same. 
+    
+    ### INSTRUCTIONS
+    - If the text provided is part of the periliminary or inroduction of a document, return an empty list.
+    - Make sure the checklist is very granular and captures all relevant information necessary for auditing processes. 
+    - Extract each action item as a seperate entry in the list.
+    - The checklist should be so detailed that the auditor does not need to go through the text again.
+    - Make sure you extract only actions items that are relevant to an auditor who is tasked with ensuring compliance for their organization. 
+    - Duties to be performed by Governments, their agencies, or government officials are not relevant to an auditor.
+    - If the given chapters/sections do not contain ANY audit-relevant information or actionable items, return an empty list. 
+    - Make sure the action items are phrased from the perspective of an auditor, avoid usage of terms like "ensure" and use "review, verify, check" instead.
+    - Wrap the JSON response in triple backticks (```)
+    
+    ### RESPONSE FORMAT
     {{
         "checklist":[
             {{
@@ -80,7 +91,6 @@ class RegulatorPromptFactory(DzPromptFactory):
     }}
     Text:
     {context}
-    
         """
                 )
         
@@ -236,13 +246,13 @@ class RegulatorPromptFactory(DzPromptFactory):
         self.string_match_prompt = PromptTemplate(input_variables=["all_text"],
                                                   template = """
                                 Extract the headers for all the MAIN sections that are present in the body of the provided text. Do not extract the headers from the index of the document.
-                                For each of the headers get a short chunk of text that is unique from under the headers section, that is not the header itself, that can be used for string matching in the original text. 
+                                For each of the headers get a short chunk of text that is unique from under the headers' section, that is not the header itself, that can be used for string matching in the original text.
                                 Return your response in the prescribed json format.
                                 Wrap the json in ```.
                                 JsonFormat:
                                 {{
-                                header : "actual header of the section (include the complete header)"
-                                text : "short chunk of text to match the header by."
+                                "header" : "actual header of the section (include the complete header)",
+                                "text" : "short chunk of text to match the header by."
                                 }}
 
                                 Text:

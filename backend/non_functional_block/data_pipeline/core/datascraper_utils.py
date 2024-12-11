@@ -14,34 +14,75 @@ from selenium.webdriver.chrome.service import Service
 import hashlib
 import logging
 logging.basicConfig(level=logging.INFO)
+import time
+from tenacity import retry, stop_after_attempt, wait_random_exponential
 
 
+@retry(stop=stop_after_attempt(12), wait=wait_random_exponential(multiplier=1, max=10))
+def fetch_url(url):
+    headers = {
+        "User-Agent": "Mozilla/5.0"
+    }
+    print("Trying to fetch the URL...")
+    try:
+        response = requests.get(url, headers=headers, timeout=10)
+    except:
+        raise Exception
+    return response
+# def download_pdf_from_url(url: str, pdf_save_location: str, connector) -> bool:
+#     """Download and save the pdf to a pdf_location."""
+#     try:
+#         print("$$$$10",url, pdf_save_location, flush=True)
+#         # Sending a GET request to download the content of the PDF
+#         response = requests.get(url, stream=True)
 
+#         # Check if the request was successful (status code 200)
+#         if response.status_code != 200:
+#             return False
+
+#         # Check if the content type is PDF
+#         content_type = response.headers.get("Content-Type", "")
+#         if "application/pdf" not in content_type:
+#             return False
+
+#         # Writing the content to a PDF file in the specified save location
+#         # with open(pdf_save_location, "wb") as pdf_file:
+#         #     pdf_file.write(response.content)
+#         connector.save_pdf(response.content, pdf_save_location)
+#         return True
+#     except requests.RequestException:
+#         return False
+#     except OSError:
+#         return False
 
 def download_pdf_from_url(url: str, pdf_save_location: str, connector) -> bool:
-    """Download and save the pdf to a pdf_location."""
+    """
+    Download a PDF from a URL and save it using a connector.
+    
+    Args:
+        url (str): The URL of the PDF to download.
+        pdf_save_location (str): The location to save the PDF.
+        connector: The connector object to handle file saving.
+    
+    Returns:
+        bool: True if the PDF is downloaded and saved successfully, False otherwise.
+    """
     try:
-        print("$$$$10",url, pdf_save_location, flush=True)
-        # Sending a GET request to download the content of the PDF
-        response = requests.get(url, stream=True)
-
-        # Check if the request was successful (status code 200)
-        if response.status_code != 200:
-            return False
+        # Fetch the URL content using fetch_url with retry logic
+        response = fetch_url(url)
 
         # Check if the content type is PDF
         content_type = response.headers.get("Content-Type", "")
-        if "application/pdf" not in content_type:
+        if "application/pdf" in content_type:
+            # Save the PDF content using the connector
+            connector.save_pdf(response.content, pdf_save_location)
+            print(f"PDF downloaded successfully and saved to {pdf_save_location}.")
+            return True
+        else:
+            print("The URL does not contain a valid PDF.")
             return False
-
-        # Writing the content to a PDF file in the specified save location
-        # with open(pdf_save_location, "wb") as pdf_file:
-        #     pdf_file.write(response.content)
-        connector.save_pdf(response.content, pdf_save_location)
-        return True
-    except requests.RequestException:
-        return False
-    except OSError:
+    except Exception as e:
+        print(f"Failed to download the PDF: {e}")
         return False
     
 def convert_date_format(date_str):
@@ -117,22 +158,53 @@ async def generate_id_from_html_text(url):
     await browser.close()
     return pdf_hash
 
-def generate_pdf_id_from_url(pdf_url):
-    # Download PDF content
-    response = requests.get(pdf_url)
-    # Check if the response contains PDF content
-    if response.headers.get('Content-Type') == 'application/pdf':
-        pdf_content = response.content
-        
-        # Calculate SHA-256 hash
-        hash_object = hashlib.sha256()
-        hash_object.update(pdf_content)
-        pdf_hash = hash_object.hexdigest()
-        
-        return pdf_hash
+def generate_pdf_id_from_url(pdf_url: str) -> str:
+    """
+    Generate a SHA-256 hash for the content of a PDF from a URL.
     
-    # If the content is not PDF, return None
-    return None
+    Args:
+        pdf_url (str): The URL of the PDF.
+    
+    Returns:
+        str: The SHA-256 hash of the PDF content if successful, None otherwise.
+    """
+    try:
+        # Fetch the URL content using fetch_url with retry logic
+        response = fetch_url(pdf_url)
+
+        # Validate that the response contains a PDF
+        if response.headers.get('Content-Type') == 'application/pdf':
+            pdf_content = response.content
+
+            # Calculate SHA-256 hash of the PDF content
+            hash_object = hashlib.sha256()
+            hash_object.update(pdf_content)
+            pdf_hash = hash_object.hexdigest()
+            print(f"Generated PDF hash: {pdf_hash}")
+            return pdf_hash
+        else:
+            print("The response does not contain a valid PDF.")
+            return None
+    except Exception as e:
+        print(f"Failed to generate PDF hash: {e}")
+        return None
+
+# def generate_pdf_id_from_url(pdf_url):
+#     # Download PDF content
+#     response = requests.get(pdf_url)
+#     # Check if the response contains PDF content
+#     if response.headers.get('Content-Type') == 'application/pdf':
+#         pdf_content = response.content
+        
+#         # Calculate SHA-256 hash
+#         hash_object = hashlib.sha256()
+#         hash_object.update(pdf_content)
+#         pdf_hash = hash_object.hexdigest()
+        
+#         return pdf_hash
+    
+#     # If the content is not PDF, return None
+#     return None
 
 # def generate_pdf_id_from_url(pdf_url):
 #     # Download PDF content

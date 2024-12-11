@@ -41,7 +41,7 @@ from backend.non_functional_block.data_pipeline.core.handler import (
     get_connector_handler
 )
 from backend.non_functional_block.rbac.rbac_wrapper import RbacManagerWrapper
-
+from backend.non_functional_block.rbac.access_required import api_access_required
 
 class DZCompliEazeChatBot(DzChatBot):
     """Class representing the chatbot functionality."""
@@ -75,7 +75,6 @@ class DZCompliEazeChatBot(DzChatBot):
         self.upload_cfg = toml.load(self.cfg['UPLOAD_PIPELINE_CONFIG'])
         self.meter = meter
         self.auth_handler = auth_handler
-        self.chat_history = DZChatHistory(cfg=self.cfg, app=app, session=self.session)
         self.license_manage = LicenseManager(config=config, session=self.session)
         self.connector = get_connector_handler(config=self.upload_cfg)
         self.processor = DocumentDataProcessor(chunk_size=self.upload_cfg['CHUNK_SIZE'], chunk_overlap=self.upload_cfg['CHUNK_OVERLAP'], connector=self.connector)
@@ -97,7 +96,7 @@ class DZCompliEazeChatBot(DzChatBot):
         self.edge_creator = RegulatorEdgeCreator(graph_db=self.graph_db)
         self.node_resolver = node_resolver_handler(config=self.upload_cfg, text_db=self.text_db)
         self.prompt_factory = prompt_factory_handler(config=self.upload_cfg)
-        self.prompt_processor = prompt_processor_handler(config=self.upload_cfg, generator=self.generator, prompts=self.prompt_factory.get_prompts(), connector=self.connector)
+        self.prompt_processor = prompt_processor_handler(config=self.upload_cfg, generator=self.generator, prompts=self.prompt_factory.get_prompts(), connector=self.connector,statedb_manager=self.statedb_manager)
         self.data_loader = data_loader_handler(config=self.upload_cfg,
                                           statedb_manager=self.statedb_manager,
                                           embedding_model=self.embedding_model,
@@ -128,6 +127,8 @@ class DZCompliEazeChatBot(DzChatBot):
             text_db=self.text_db,
             license_manage=self.license_manage
         )
+    
+        self.chat_history = DZChatHistory(cfg=self.cfg, app=app, session=self.session, circular_obj =self.commands.get("circular"))
         self.register_command_routes()
 
         # Initialize an agent
@@ -270,7 +271,7 @@ class DZCompliEazeChatBot(DzChatBot):
             self.auth_handler.login_required(self.get_pdf),
             # self.get_pdf
         )
-        self.app.route("/upload_doc", methods=["POST","GET"])(self.upload_docs)
+        self.app.route("/upload_doc", methods=["POST","GET"])(api_access_required()(self.upload_docs))
         self.app.route("/get_topic", methods=["POST"])(self.topic_list)
         self.app.route("/get_regulator")(self.get_regulator)
 
@@ -893,7 +894,7 @@ class DZCompliEazeChatBot(DzChatBot):
         data = request.json
         self.session["topics"] = data["regulators"]
         regulator_list = self.session["topics"]
-        self.session["mode"] = "question"
+        # self.session["mode"] = "question"
 
         if regulator_list is None or len(regulator_list) == 0:
             regulator_list = ["rbi"]

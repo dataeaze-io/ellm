@@ -25,6 +25,7 @@ def access_required():
                 command = f.__name__.lower()
             print(f"Function being checked: {command}", flush=True)
             print("In decorator...", flush=True)
+            session["command"] = command
 
             access_result = rbac_manager.check_access(command)
 

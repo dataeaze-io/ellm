@@ -10,6 +10,9 @@ from tenacity import (
     stop_after_attempt,
     wait_random_exponential,
 )
+import base64
+import httpx
+from langchain_core.messages import HumanMessage
 
 
 
@@ -62,20 +65,56 @@ class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
                          temperature=temperature,
                          max_tokens=max_tokens)
 
-    @retry(wait=wait_random_exponential(min=1, max=60), stop=stop_after_attempt(10))
-    def generate_response(self:DzAzureChatOpenAI, input_text:str) -> str:
+    @retry(wait=wait_random_exponential(min=1, max=60), stop=stop_after_attempt(1))
+    def generate_response(self:DzAzureChatOpenAI, input_text:str, 
+                          input_image_url:str=None, input_image_data=None) -> str:
         """Generate a response for the input text using the Azure Chat OpenAI model.
 
         Args:
         ----
             input_text (str): The input text for which response needs to be generated.
+            input_image_url (str): The input image url for which response needs to be generated.
+            input_image_data (str): The input image data for which response needs to be generated
 
         Returns:
         -------
             str: The generated response from the Azure Chat OpenAI model.
 
+        
         """
-        return self.invoke(input_text).content
+        if input_text is None:
+            raise ValueError("Input text can not be None, Provide a valid s string input")
+        elif input_image_url is None and input_image_data is None: 
+            return self.invoke(input_text).content
+        elif input_image_url is not None and input_image_data is None:
+            image_data = base64.b64encode(httpx.get(input_image_url).content).decode("utf-8")
+            message = HumanMessage(
+                content=[
+                    {"type": "text", "text":input_text },
+                    {
+                        "type": "image_url",
+                        "image_url": {"url": f"data:image/jpeg;base64,{image_data}"},
+                    },
+                ]
+            )
+            return self.invoke([message]).content
+        elif input_image_url is None and input_image_data is not None:
+            message = HumanMessage(
+                content=[
+                    {"type": "text", "text":input_text},
+                    {
+                        "type": "image_url",
+                        "image_url": {"url": f"data:image/jpeg;base64,{input_image_data}"},
+                    },
+                ]
+            )
+            return self.invoke([message]).content
+        elif input_image_url is None and input_image_data is not None:
+            print("you can either specify input_image_data or input_image_url, but not both.", flush=True)
+            return None
+        else:
+            print("Invalid condition reached", flush=True)
+            return None
 
     def test_connection(self:DzAzureChatOpenAI) -> bool:
         """Test the connection to the Azure Chat OpenAI model.
@@ -86,8 +125,3 @@ class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
 
         """
         return bool(self.invoke("What is aws?"))
-
-
-
-
-
