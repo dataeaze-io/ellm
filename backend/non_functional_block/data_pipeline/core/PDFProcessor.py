@@ -64,7 +64,7 @@ class ScannedDocumentTextExtractor:
             # Extract the text from the response
             extracted_text = response 
             # extracted_texts.append((idx + 1, extracted_text))
-            page = Document(page_content=extracted_text)
+            page = Document(page_content=extracted_text, metadata={'page':idx})
             extracted_texts.append(page)
 
         return extracted_texts
