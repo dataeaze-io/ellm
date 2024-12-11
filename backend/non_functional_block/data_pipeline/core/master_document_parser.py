@@ -140,11 +140,12 @@ class MasterDocumentParser():
         latest_index = 0 
         for item in result:
             header = item['header']
-            index_string = item['text']
+            index_string_original = item['text']
             # Replace matched characters with an empty string
-            index_string = re.sub(r'[^\x00-\x7F]+', '', index_string).lower().rstrip('.').replace('"', "").replace("'", "")
+            index_string = re.sub(r'[^\x00-\x7F]+', '', index_string_original).lower().rstrip('.').replace('"', "").replace("'", "")
             index = text_result.find(index_string)
             count = 0
+            item['offset'] = 0
             while index == -1:
                 end_prompt = self.recreation_prompt.format(header=header, header_string=index_string, text_result=text_result[latest_index:])
                 
@@ -162,11 +163,12 @@ class MasterDocumentParser():
                     index = text_result.find(index_string)
                     item['header'] = new_header
                     item['text'] = new_text
+                    item['offset'] = len(index_string_original)
                 except Exception:
                     count += 1
                 if count > 9:
                     index = latest_index
-
+                    item['offset'] = 0
             # print(index, "Verify index")
             latest_index = index
 
@@ -251,13 +253,16 @@ class MasterDocumentParser():
                 for i in tqdm(range(len(result_items))):
                     start = result_items[i]['text']
                     start = re.sub(r'[^\x00-\x7F]+', '', start).lower().rstrip('.').replace('"', "").replace("'", "")
+                    start_offset = len(result_items[i]['header']) + result_items[i]['offset']
                     try:
                         end = result_items[i+1]['text']
                         end = re.sub(r'[^\x00-\x7F]+', '', end).lower().rstrip('.').replace('"', "").replace("'", "")
+                        end_offset = len(result_items[i+1]['header']) + result_items[i+1]['offset']
                     except IndexError:
                         end = None
+                        end_offset = 0
 
-                    extracted_text, previous_index = self.extract_text_block(start, end, all_text, previous_index, start_offset=100, end_offset=50)
+                    extracted_text, previous_index = self.extract_text_block(start, end, all_text, previous_index, start_offset=start_offset, end_offset=end_offset)
 
                     if len(extracted_text) > 30000:
                         result = self.extract_string_match(extracted_text)
@@ -266,13 +271,16 @@ class MasterDocumentParser():
                         for j in tqdm(range(len(result_items2))):
                             start2 = result_items2[j]['text']
                             start2 = re.sub(r'[^\x00-\x7F]+', '', start2).lower().rstrip('.').replace('"', "").replace("'", "")
+                            start_offset2 = len(result_items2[i]['header']) + result_items2[i]['offset']
                             try:
                                 end2 = result_items2[j+1]['text']
                                 end2 = re.sub(r'[^\x00-\x7F]+', '', end2).lower().rstrip('.').replace('"', "").replace("'", "")
+                                end_offset2 = len(result_items2[i+1]['header']) + result_items2[i+1]['offset']
                             except IndexError:
                                 end2 = None
+                                end_offset2 = 0
 
-                            extracted_text2, previous_index2 = self.extract_text_block(start2, end2, extracted_text, previous_index2, start_offset=100, end_offset=50)
+                            extracted_text2, previous_index2 = self.extract_text_block(start2, end2, extracted_text, previous_index2, start_offset=start_offset2, end_offset=end_offset2)
                             all_sections.append({'chapter_name': result_items2[j]['header'], 'text': extracted_text2})
                     else:
                         all_sections.append({'chapter_name': result_items[i]['header'], 'text': extracted_text})
