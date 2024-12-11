@@ -26,6 +26,7 @@ from backend.core.handler import (
     relationaldb_handler,
     vectordb_handler,
     workflow_handler,
+    userdb_handler
 )
 from backend.functional_blocks.rag_handler import DZRAGHandler
 from backend.non_functional_block.chat_history.llm_chat_history import DZChatHistory
@@ -40,6 +41,9 @@ from backend.non_functional_block.data_pipeline.core.handler import (
     prompt_factory_handler,
     get_connector_handler
 )
+from backend.non_functional_block.browse.browse_wrapper import (
+    DZDocumentBrowse,
+)
 from backend.non_functional_block.rbac.rbac_wrapper import RbacManagerWrapper
 from backend.non_functional_block.rbac.access_required import api_access_required
 
@@ -53,6 +57,7 @@ class DZCompliEazeChatBot(DzChatBot):
         app: Flask,
         meter: object,
         auth_handler: object,
+        audit:str
     ) -> None:
         """Initialize the DZChatBot.
 
@@ -74,6 +79,7 @@ class DZCompliEazeChatBot(DzChatBot):
         self.cfg = config
         self.upload_cfg = toml.load(self.cfg['UPLOAD_PIPELINE_CONFIG'])
         self.meter = meter
+        self.audit = audit
         self.auth_handler = auth_handler
         self.license_manage = LicenseManager(config=config, session=self.session)
         self.connector = get_connector_handler(config=self.upload_cfg)
@@ -87,7 +93,8 @@ class DZCompliEazeChatBot(DzChatBot):
 
 
         self.text_db = relationaldb_handler(config=self.cfg)
-        
+        self.user_db = userdb_handler(config=self.cfg)
+        self.chat_history = DZChatHistory(user_db=self.user_db, app=app, session=self.session,cfg=self.cfg)
         self.statedb_manager = DocumentStatedbManager(text_db=self.text_db, processor=self.processor, config_data_ingestion=self.upload_cfg, connector=self.connector)
         self.rag = DZRAGHandler(
             cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db,
@@ -111,8 +118,14 @@ class DZCompliEazeChatBot(DzChatBot):
         self.rbac_manager = RbacManagerWrapper(
             app = self.app,
             session=self.session,
-            cfg=self.cfg
+            cfg=self.cfg,
+            user_db=self.user_db
         )
+        # self.audit = DZLLMAuditManager(user_db=self.user_db,cfg=self.cfg,session=session)
+        self.browse = DZDocumentBrowse(cfg=self.cfg,
+                                       app=self.app,
+                                        session=session,
+                                        audit=self.audit)
 
         self.register_commands(
             auth_handler=self.auth_handler,
@@ -125,7 +138,8 @@ class DZCompliEazeChatBot(DzChatBot):
             cfg=self.cfg,
             app=self.app,
             text_db=self.text_db,
-            license_manage=self.license_manage
+            license_manage=self.license_manage,
+            audit=self.audit,
         )
     
         self.chat_history = DZChatHistory(cfg=self.cfg, app=app, session=self.session, circular_obj =self.commands.get("circular"))
@@ -231,6 +245,7 @@ class DZCompliEazeChatBot(DzChatBot):
                             cfg=self.cfg,
                             generator=self.generator,
                             text_db=self.text_db,
+                            audit = self.audit
                         ),
                         route_name,
                     )
@@ -264,9 +279,7 @@ class DZCompliEazeChatBot(DzChatBot):
             None
 
         """
-        self.app.route("/get_response", methods=["GET", "POST"])(self.license_manage.license_validator(
-            self.auth_handler.login_required(self.get_response)
-        ))
+        self.app.route("/get_response", methods=["GET", "POST"])(self.auth_handler.login_required(self.get_response))
         self.app.route("/pdf/<id>", methods=["GET"])(
             self.auth_handler.login_required(self.get_pdf),
             # self.get_pdf
@@ -434,6 +447,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 pdf_path = f"{self.cfg['DOMAIN']}pdf/{pdf_id}"
                 checklist_creation_date = results[0]["meta"].get("checklist_timestamp","No Date")
                 res = command.response_jsonify((auditors_checklist, subject, pdf_path, checklist_creation_date))
+                self.audit.audit_access({"document_id":pdf_id,"subject":subject})
                 return res, 200
             else:
                 response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","taskID":task_id})
@@ -707,6 +721,7 @@ class DZCompliEazeChatBot(DzChatBot):
                     text_db=self.text_db,
                     # rag_isg=self.rag_isg,
                     embedding_model=self.embedding_model,
+                    audit =self.audit
                 )
 
             elif self.session["mode"] == "circularqa":
@@ -722,6 +737,7 @@ class DZCompliEazeChatBot(DzChatBot):
                     meter=self.meter,
                     text_db=self.text_db,
                     graph_db=self.graph_db,
+                    audit = self.audit
                 )
 
             elif self.cfg["AGENT"]["ENABLED"].lower() == "true":
@@ -740,6 +756,7 @@ class DZCompliEazeChatBot(DzChatBot):
                     embedding_model=self.embedding_model,
                     meter=self.meter,
                     text_db=self.text_db,
+                    audit = self.audit
                 )
 
             else:
@@ -754,6 +771,7 @@ class DZCompliEazeChatBot(DzChatBot):
                     embedding_model=self.embedding_model,
                     meter=self.meter,
                     text_db=self.text_db,
+                    audit = self.audit
                 )
 
             return response
