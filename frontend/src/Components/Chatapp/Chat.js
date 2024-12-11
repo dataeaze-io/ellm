@@ -2743,7 +2743,6 @@ const ChatUI = () => {
   }, []);
 
   const controllerRefSend = useRef(null);
-  const [lastMessage, setLastMessage] = useState({ question: "", answer: "" });
 
   const handleSendMessage = async (message = null) => {
     const originalMessage =
