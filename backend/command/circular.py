@@ -77,6 +77,7 @@ class Circular(DZCommand):
                 # if len(user_input) > 2:
                 #     context_date = user_input[2].replace(".","-").replace("/","-")
             self.session["qa_context_circular"] = context_document
+            self.session["mode"] = "circularqa"
 
             context_document = context_document.replace(" ","").strip()
             if context_date is not None:
@@ -100,7 +101,8 @@ class Circular(DZCommand):
             if len(metadatas) < 1:
                 metadatas =  self.text_db.execute_query(f"""SELECT d.meta,d.regulator FROM docmeta d WHERE (d.meta->>'norm_subject' = '{context_document}' OR REPLACE(d.meta->>'subject', ' ', '') LIKE '%{context_document}') AND regulator IN ('{regulators}');""")
             pdf_id = metadatas[0]["meta"]["id"]
-            self.build_vector_DB(circular_id=pdf_id, text_db=self.text_db)
+            self.session["document_id"] = pdf_id            
+            self.build_vector_DB(circular_id=pdf_id)
             pdf_path = f"{domain}/pdf/{pdf_id!s}"
             circular_number = metadatas[0]["meta"]["table_circular_number"]
             subject = metadatas[0]["meta"]["subject"]
@@ -159,10 +161,10 @@ class Circular(DZCommand):
                         },
                     )
 
-    def build_vector_DB(self: "Circular", circular_id, text_db) -> None:
-        self.session["mode"] = "circularqa"
+    def build_vector_DB(self: "Circular", circular_id) -> None:
         print("circular_id",str(circular_id),flush=True)
         regulator_name = self.text_db.execute_query(f"""select regulator from docmeta where id = '{circular_id}'""")[0]['regulator']
+        self.session["regulator"] = regulator_name
         results = self.text_db.execute_query(f"""SELECT id FROM doctext WHERE id LIKE '{str(circular_id)}-%-%';""")
         doc_ids = [i['id'] for i in results]
         print(doc_ids,flush=True)
@@ -196,6 +198,8 @@ class Circular(DZCommand):
 
         """
         self.cfg = kwargs["cfg"]
+        self.text_db = kwargs.get("text_db")
+        self.session = kwargs["session"]
         self.action = kwargs["action"]
         self.changes = kwargs["changes"]
         self.references = kwargs["references"]

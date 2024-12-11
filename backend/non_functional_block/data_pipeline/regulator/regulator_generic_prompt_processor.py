@@ -6,7 +6,6 @@ import json
 from datetime import datetime
 from backend.non_functional_block.data_pipeline.core.checklist_processor import ChecklistProcessor 
 from backend.non_functional_block.data_pipeline.core.checklist_rephrase import ChecklistRephraseProcessor
-import ast
 
 class RegulatorGenericPromptProcessor(DZPromptProcessor):
     def __init__(self, config, generator, prompts, connector, statedb_manager) -> None:
@@ -43,6 +42,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         for section in all_sections:
             extracted_text = section['text']
             chapter_name = section['chapter_name']
+            extracted_text = chapter_name + "\n" + extracted_text
             final_prompt = section_wise_prompt.format(context=extracted_text)
 
             # response_content = self.generator.invoke(final_prompt).content
@@ -165,15 +165,13 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         return json_obj
 
     def __load_summary_response(self, response, metadata):
-        response=json.dumps(response)
-        summary_obj = json.loads(response)
+        summary_obj=json.loads(response)
         correct_circ_num = metadata.get('circular_number', None)
         if correct_circ_num is None:
             correct_circ_num = metadata.get("subject", "N/A")
         json_obj = self._process_circular_number_response(correct_circ_num)
         # json_obj["table_circular_number"] = correct_circ_num
         # norm_number = correct_circ_num.replace(" ", "")
-        summary_obj = ast.literal_eval(summary_obj)
         json_obj['summary'] = summary_obj['summary']
         # json_obj["norm_number"] = norm_number
         return json_obj

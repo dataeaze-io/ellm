@@ -13,7 +13,7 @@ from pytz import timezone
 chat_id_query = """SELECT MAX(chat_id) FROM chat_history; """
 chat_update_query = """
                         UPDATE chat_history
-                        SET message = '{message}', update_date = '{update_date}'
+                        SET message = '{message}', update_date = '{update_date}',mode='{mode}',qa_context = '{qa_context}',doc_id = '{doc_id}'
                         WHERE chat_id = {chat_id};
                     """
 chat_update_query_new = """
@@ -34,11 +34,14 @@ get_chat_for_user_query = """SELECT chat_id, chatname FROM
 
 
 save_chat_new_query = """
-            INSERT INTO chat_history (username, chatname, message, creation_date, update_date)
-            VALUES ('{username}', '{chatname}', '{message}', '{creation_date}', '{update_date}')
-            RETURNING chat_id;
-            """
+    INSERT INTO chat_history (username, chatname, message, creation_date, update_date, mode, qa_context, doc_id)
+    VALUES ('{username}', '{chatname}', '{message}', '{creation_date}', '{update_date}', '{mode}', '{qa_context}', '{doc_id}')
+    RETURNING chat_id;
+"""
 
+set_mode_in_session_query = """SELECT mode,qa_context, doc_id FROM chat_history WHERE
+        chat_id = {chat_id} AND chatname = '{chatname}' AND username = '{username}'; """
+        
 
 
 
@@ -142,7 +145,10 @@ class DZChatHistoryHandler:
     def create_chat(self: "DZChatHistoryHandler",
                 username: str,
                 message: Union[str, Dict],
-                chatname: str) -> int:
+                chatname: str,
+                mode:str,
+                qa_context:str,
+                doc_id:str) -> int:
         """
         Create a new chat entry in the database.
         
@@ -180,7 +186,10 @@ class DZChatHistoryHandler:
                 chatname=chatname_formatted,
                 message=message_json,  # Escape JSON string for SQL
                 creation_date=creation_date,
-                update_date=creation_date
+                update_date=creation_date,
+                mode=mode,
+                qa_context=qa_context,
+                doc_id=doc_id
             )
             
             result = self.db_manager.execute_query(query)
@@ -193,7 +202,10 @@ class DZChatHistoryHandler:
      
     def update_chat(self: "DZChatHistoryHandler",
                     chat_id: int,
-                    message: str) -> int:
+                    message: str,
+                    mode:str,
+                    qa_context:str,
+                    doc_id:str) -> int:
         """Update an existing chat record.
 
         Parameters
@@ -221,7 +233,10 @@ class DZChatHistoryHandler:
             print("message : ",message_json,flush=True)
             chat_meta_query = chat_update_query.format(message=message_json,
                                                      update_date=update_date,
-                                                     chat_id=chat_id)
+                                                     chat_id=chat_id,
+                                                     mode=mode,
+                                                     qa_context=qa_context,
+                                                     doc_id = doc_id)
             result = self.db_manager.execute_query(chat_meta_query)
             print("result...",result,flush=True)
             if result:
@@ -566,3 +581,38 @@ class DZChatHistoryHandler:
         return bool(result)
         
 
+
+        
+    def set_mode_in_session(self, chat_id: str, chatname: str, username: str) -> dict:
+        """
+        Retrieves and sets the mode, QA context, and document ID for a session from the database.
+
+        This method constructs a query using the provided chat details, executes it via the database manager, 
+        and extracts relevant values (`mode`, `qa_context`, and `doc_id`) from the result. These values are 
+        then returned in a dictionary for further processing.
+
+        Args:
+            self: The instance of the class containing the database manager.
+            chat_id (str): The unique identifier for the chat session.
+            chatname (str): The name of the chat.
+            username (str): The email or username associated with the session.
+
+        Returns:
+            dict: A dictionary containing:
+                - "mode" (str): The mode of the session.
+                - "qa_context" (Optional[str]): The QA context for the session, or `None` if not available.
+                - "doc_id" (Optional[str]): The document ID associated with the session, or `None` if not available.
+
+        Side Effects:
+            - Prints the raw query result to the standard output with flushing.
+        """
+        query = set_mode_in_session_query.format(chat_id=chat_id,chatname=chatname,username=username)
+        result = self.db_manager.execute_query(query)
+        print(result,flush=True)
+        result_dict = {
+            "mode": result[0][0],        # mode value from the first row
+            "qa_context": result[0][1],  # qa_context value from the first row
+            "doc_id": result[0][2]       # doc_id value from the first row
+        }
+        return result_dict
+        
