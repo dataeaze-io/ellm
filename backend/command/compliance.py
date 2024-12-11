@@ -58,7 +58,14 @@ class Compliance(DZCommand):
         """
         try:
             self.text_db = kwargs["text_db"]
+            self.audit = kwargs["audit"]
             session = kwargs["session"]
+            regulator = session.get("topics") or ["rbi"]  # Default to 'rbi'
+            if isinstance(regulator, list):
+                regulator = regulator[0].lower() if regulator else "rbi"
+            else:
+                regulator = regulator.lower()
+            self.audit.audit_access({"regulator":regulator})
 
             if session is None:
                 regulator_list = ["rbi"]
