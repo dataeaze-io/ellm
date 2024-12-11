@@ -6,14 +6,20 @@ import json
 import os
 import fitz
 import shutil
-from langchain.document_loaders import PyPDFLoader
 
 from backend.non_functional_block.data_pipeline.core.abstract_connector import AbstractConnector
+from backend.core.handler import generator_handler
+from backend.non_functional_block.data_pipeline.core.PDFProcessor import PDFProcessor
+from dynaconf import Dynaconf
 
 class LocalstoreConnector(AbstractConnector):
     def __init__(self,config):
         self.config = config
-        
+        self.app_platform_config = Dynaconf(settings_files=[self.config["DATA_INGESTION"]["CONFIG_FILE"], self.config["DATA_INGESTION"]["SECRET_CONFIG_FILE"]])
+
+        self.generator = generator_handler(config=self.app_platform_config)
+        self.pdf_processor = PDFProcessor(self.generator, temp_image_dir=self.config['LOCALSTORE']["TEMP_IMAGE_DIR"])
+
         self.destination_folder_path = self.config['LOCALSTORE']['DESTINATION_FOLDER_PATH']
         csv_file_name = self.config[self.config["DESTINATION_TYPE"]]["CSV_FILE_NAME"]
         self.csv_file_name = self.ensure_csv_extension(csv_file_name)
@@ -43,7 +49,9 @@ class LocalstoreConnector(AbstractConnector):
         return Path(path).exists()
     
     def read_csv(self):
-        return pd.read_csv(self.csv_file_path)
+        df = pd.read_csv(self.csv_file_path)
+        df=df.fillna('NA')
+        return df
     
     def get_pdf_first_page(self, file_path):
         print("in first",file_path)
@@ -115,8 +123,7 @@ class LocalstoreConnector(AbstractConnector):
     def read_pdf_pages(self, file_path: str):
         if not os.path.exists(file_path):
             raise FileNotFoundError
-        pdf_loader = PyPDFLoader(file_path)
-        pages = pdf_loader.load()
+        pages = self.pdf_processor.process_pdf(pdf_path=file_path)
         return pages
     
     def get_pdf_as_binary(self, pdf_path: str):
