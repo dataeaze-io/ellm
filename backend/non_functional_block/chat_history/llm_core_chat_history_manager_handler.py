@@ -456,7 +456,7 @@ class DZChatHistoryHandler:
             )
             
             # Execute the query and return the result
-            result = self.db_manager.execute_query(chat_questions_query)
+            result = self.user_db.execute_query(chat_questions_query)
             return bool(result)
         except Exception as e:
             print(f"Error in store_like_feedback: {e}", flush=True)
@@ -491,7 +491,7 @@ class DZChatHistoryHandler:
             audit_steps_id=audit_steps_id,
             creation_date=creation_date,
         )
-        result = self.db_manager.execute_query(query)
+        result = self.user_db.execute_query(query)
         return bool(result)
     
     def store_dislike_feedback(self: "DZChatHistoryHandler", 
@@ -537,7 +537,7 @@ class DZChatHistoryHandler:
                 creation_date=creation_date,
             )
             # Execute the query and return the result
-            result = self.db_manager.execute_query(chat_questions_query)
+            result = self.user_db.execute_query(chat_questions_query)
             return bool(result)
         except Exception:
             print(f"Error in store_dislike_feedback", flush=True)
@@ -577,7 +577,7 @@ class DZChatHistoryHandler:
             audit_steps_id=audit_steps_id,
             creation_date=creation_date,
         )
-        result = self.db_manager.execute_query(query)
+        result = self.user_db.execute_query(query)
         return bool(result)
         
 
@@ -607,7 +607,7 @@ class DZChatHistoryHandler:
             - Prints the raw query result to the standard output with flushing.
         """
         query = set_mode_in_session_query.format(chat_id=chat_id,chatname=chatname,username=username)
-        result = self.db_manager.execute_query(query)
+        result = self.user_db.execute_query(query)
         print(result,flush=True)
         result_dict = {
             "mode": result[0][0],        # mode value from the first row
