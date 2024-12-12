@@ -3727,7 +3727,7 @@ const ChatUI = () => {
     setLoading(true);
     setResponseData([]);
     setMessages([]);
-    
+    let shouldCallRegulatorFetch = false;
     if (index >= 0 && index < chatHistory.length) {
       const selectedChat = chatHistory[index];
       const chatId = selectedChat.id;
@@ -3779,6 +3779,10 @@ const ChatUI = () => {
             
                 const Component = UIComponentFactory(content_type);
                 const transformedContent = Component.transform(dataItem);
+
+                if (content_type === "DzCircularUiComponent") {
+                  shouldCallRegulatorFetch = true;
+                }
             
                 return {
                   content,
@@ -3830,6 +3834,11 @@ const ChatUI = () => {
     setChatPlaceholder(placeholderText);
     setLoading(false);
     // await fetchTopics();
+    if (shouldCallRegulatorFetch) {
+      await RegulatorfetchRegulator();
+    } else {
+      await fetchRegulator();
+    }
     await RegulatorfetchRegulator();
   };
   useEffect(() => {
