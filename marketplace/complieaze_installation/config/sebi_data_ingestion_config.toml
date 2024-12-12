@@ -1,0 +1,49 @@
+REGULATOR = 'SEBI'
+
+CUSTOM_REGULATOR = 'False'
+
+INCREMENTAL = "True"
+PAGES = "1"
+
+CHROME_DRIVER_PATH = '/home/azureuser/chromedriver-linux64/chromedriver'
+
+DESTINATION_TYPE = 'LOCALSTORE'
+
+MERGE_COLUMNS = ['subject','date']
+
+[REGULATOR_DOC_TYPE] 
+acts = 'https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=1&ssid=1&smid=0'
+regulations = 'https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=1&ssid=3&smid=0'
+master_circulars = 'https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=1&ssid=6&smid=0'
+circulars = 'https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=1&ssid=7&smid=0'
+
+[LOCALSTORE]
+DESTINATION_FOLDER_PATH = '/home/azureuser/data/sebi_data'
+CSV_FILE_NAME = 'metadata.csv'
+PDF_FOLDER_NAME = 'landing_folder'
+PROCESSED_PDF_FOLDER = 'destination_folder'
+MASTER_PDF_SECTION_NAME = 'master_section'
+EMBEDDING_FOLDER = 'sebi_embeddings'
+TEXTDB_BLOB_NAME = 'textdb.sql'
+GRAPHDB_BLOB_NAME = 'graph_data.csv'
+
+[AZURESTORE]
+CONNECTION_STRING= ''
+DESTINATION_FOLDER_PATH= ''
+CSV_FILE_NAME= 'metadata.csv'
+PDF_FOLDER_NAME= 'landing_folder'
+PROCESSED_PDF_FOLDER= 'destination_folder'
+MASTER_PDF_SECTION_NAME = 'master_section'
+EMBEDDING_FOLDER = ""
+TEXTDB_BLOB_NAME = ""
+GRAPHDB_BLOB_NAME = ""
+
+
+[PROMPTS]
+TEXTDB = ["circular_number","action_summary", "create_checklist_prompt"]
+GRAPHDB = ["kgraph"]
+
+[DATA_INGESTION]
+CONFIG_FILE = "/home/azureuser/config/azure_config.toml"
+SECRET_CONFIG_FILE = "/home/azureuser/config/.secrets.toml"
+

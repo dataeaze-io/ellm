@@ -1,0 +1,403 @@
+﻿COMPLIEAZE_FRONTEND_STATIC_FOLDER = "/frontend/build"
+
+PLATFORM = 'AZURE'
+DOMAIN = ''
+GRAPH_DB = "NEO4J"
+TOKEN = "Microsoft"
+
+SUPER_ADMIN_EMAIL = ["pawan.patil@dataeaze.io","saurabh.daptardar@dataeaze.io"]
+
+LOBS_LIST = [""]
+
+OPERATIONS_LIST = ["action","changes","compliance", "references","question","circularqa","upload_doc","circular","browse_document"]
+
+UPLOAD_PIPELINE_CONFIG = "/home/azureuser/config/upload_ingestion_config.toml"
+
+[AUTHENTICATION]
+AUTHORIZED_REDIRECT_URI = ""
+
+[AUTHENTICATION.GOOGLE]
+AUTHENTICATION_TYPE = "google"
+AUTHENTICATION_CLASS_NAME = "DzGoogleAuth"
+GOOGLE_CLIENT_ID = ""
+REDIRECT_URI = ""
+ACCESS_TOKEN_URL = ""
+AUTHORIZED_REDIRECT_URI=""
+
+[AUTHENTICATION.MICROSOFT]
+ACCESS_TOKEN_URL = ""
+AUTHORIZE_URL = ""
+REVOKE_ENDPOINT = ""
+AUTHENTICATION_TYPE = "microsoft"
+MICROSOFT_CONSUMER_KEY = ""
+BASE_URL = "https://graph.microsoft.com/v1.0/"
+USER_INFO = "https://graph.microsoft.com/v1.0/"
+REDIRECT_URI = ""
+ERROR_REDIRECT_URI = ""
+
+[SMTP]
+SMTP_EMAIL = "avhadvaishnavi2024"         
+SMTP_HOST = "smtp.gmail.com"    
+SMTP_PASSWORD = "uxci ouzk trih nihs" 
+SMTP_PORT = 587                                                   
+
+[LICENSE]
+REGION = "ap-south-1"
+AUDIENCE = "6a31f516-a826-44cf-be02-a8b61350c492"
+DISCOVERY_URL = "https://login.microsoftonline.com/e4ca7ce8-c04d-4047-b712-020b9ab3fb1c/v2.0/.well-known/openid-configuration"
+ROLEARN = 'arn:aws:iam::255884561253:role/development_ELLM_Complieaze_DE097_DE071_DE038'
+LICENSEARN = 'arn:aws:license-manager::255884561253:license:l-81782bf1482f4fbfa80b44ced8b68157'
+BENEFICIERY = "user"
+PRODUCT = 'dzcomplieaze'
+ISSUERKEY = "aws:255884561253:bhushan.akolkar:issuer-fingerprint"
+
+[AGENT]
+ENABLED = "True"
+WORKFLOW = "singleagent" 
+WORKFLOW_IMPLEMENTATION = "react" 
+
+[URL]
+DOCUMENTS_URL ="http://localhost:80/test"
+
+[RDBMS.USER]
+RDBMS_NAME = 'postgresql'
+USERNAME = 'postgres'
+HOST = ''
+PORT = '5432'
+DATABASE_NAME = "user_textdb"
+
+[RDBMS.TEXTDB]
+CLASS_NAME = "CompliDataBase"
+RDBMS_NAME = 'postgresql'
+USERNAME = 'postgres'
+HOST = ''
+PORT = '5432'
+DATABASE_NAME = 'combinedb'
+
+[GENERATOR]
+MODEL_API = "AzureChatOpenAI"
+MODEL_ID = ""
+AZURE_DEPLOYMENT = 'gpt4o-chat' 
+AZURE_ENDPOINT = '' 
+OPENAI_API_VERSION = "2023-05-15"
+TEMPERATURE = 0.01
+MAX_TOKENS = 500
+
+[EMBEDDING]
+MODEL_API = 'AzureOpenAIEmbeddings'
+AZURE_DEPLOYMENT ='text-embedding-3-small' 
+AZURE_ENDPOINT = '' 
+OPENAI_API_VERSION = "2023-05-15"
+
+[VECTOR]
+VECTOR_STORE_API = 'AzureSearch'
+AZURE_SEARCH_ENDPOINT=''
+INDEX_NAME = ["rbi_index"]
+RETRIEVE_NO_CHUNKS = 4
+BULK_SIZE = 2000
+
+[NEO4J_GRAPH]
+GRAPH_DATABASE_API = "Neo4jGraph"
+USERNAME = "neo4j"
+URL = "neo4j://localhost:7687"
+
+[CONTACTUS]
+EMAIL_SEND = "krishna.sharma@dataeaze.io"
+EMAIL_SMTP_PORT = "587"
+EMAIL_SMTP_SERVER = "smtp.gmail.com"
+
+EMAIL_USER = "contactus@dataeaze.io"
+
+[TEMPLATES]
+CHAT_TEMPLATE = """Consider the context and chat history provided below to answer the question at the end.\n\nContext: {context}\n\nChat History: {chat_history}\n\nQuestion: {question}\nAnswer:"""
+
+CHECKLIST_TEMPLATE = """Please create a checklist based on the text below. Keep only the points that are in the checklist. The checklist should be a HTML form.\n\ntext: {text}\n\nChecklist:\n"""
+
+RAG_TEMPLATE = """Use the following pieces of contexts to answer the question at the end. Please use only the context to answer the question. Each context has a Date associated with it, if multiple contexts have relevant information consider the latest information with respect to the date. At the end of your response add a 'Most relevant context' section with the titles and page numbers of all the contexts that contain relevant information. Don't try to make up an answer.
+
+Context: 
+{context}
+
+Question: 
+{question}
+
+Your Answer:
+"""
+
+RAG_TEMPLATE_LLAMA3 = """<|begin_of_text|><|start_header_id|>system<|end_header_id|>
+You are an expert at answering user query based on the context provided. Use only the context to answer the question. Don't try to make up an answer. Please output the answer in HTML.\n
+<|eot_id|><|start_header_id|>user<|end_header_id|>
+Context: 
+{context} \n
+Question:
+{question} \n
+<|eot_id|><|start_header_id|>assistant<|end_header_id|>"""
+
+AGENT_PROMPT_TEMPLATE = """
+From the given tools make use of the correct tool to answer the user query.
+When using the search_insights tool, do not switch to another tool during iterations no matter what.
+changes_insight tool, reference_insight tool and action_insight tool should only be chosen if the query contains a valid document identifier.
+
+user_input:
+{user_query}
+"""
+
+HELP_MESSAGE = """You can interact with me using commands as well as using natural language. Below is a brief overview with some interesting examples of how you can do the same
+
+1.  **/question**
+    
+    > Description: Get an answer to your query resolved along with appropriate references  
+    > Syntax: /question <user_query>  
+    > Example: /question How often should IRRBB guidelines be reviewed?  
+    > Natural Language example: How often should IRBB guidelines be reviewed?
+    
+2.  **/references**
+    
+    > Description: Get an interactive graph showing the references made by a particular circular  
+    > Syntax: /references <circular_number>  
+    > Example: /references DoR.RET.REC.59/12.01.001/2023-24  
+    > Natural Language example: What are the circulars referred by circular DoR.RET.REC.59/12.01.001/2023-24
+    
+3.  **/changes**
+    
+    > Description: Get an interactive graph showing the changes made by a particular circular  
+    > Syntax: /changes <circular_number>  
+    > Example: /changes DoR.RET.REC.59/12.01.001/2023-24  
+    > Natural Language example: What are the changes made by circular DoR.RET.REC.59/12.01.001/2023-24
+    
+4.  **/action**
+    
+    > Description: Get a table showing the action items present in particular circular  
+    > Syntax: /action <circular_number>  
+    > Example: /action DoR.RET.REC.59/12.01.001/2023-24  
+    > Natural Language example: What are action items mentioned in the circular DoR.RET.REC.59/12.01.001/2023-24
+    
+5.  **/compliance**
+    
+    > Description: Get an interactive table showing all the RBI circulars  
+    > Syntax: /compliance  
+    > Example: /compliance  
+    > Natural Language examples:  
+    > 1. List all the RBI circulars from last month  
+    > 2. List all the RBI circulars from first quarter of 2023
+    
+6.  **/circular**
+    
+    > Description: Get the important information about a circular, an AI generated summary along with three buttons to access the references, changes and actions related to that circular.  
+    > Syntax: /circular <circular_number>  
+    > Example: /circular DoR.REG/LIC.No.72/16.05.000/2023-24  
+    > Natural language example: Natural language support for this command is still under development
+"""
+
+
+INVITE_USER_MESSAGE = """
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invitation Email</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            line-height: 1.5;
+            color: #172B4D;
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: white;
+        }
+        .container {
+            background-color: #fff;
+            max-width: 100%;
+            margin: 0 auto;
+        }
+        .logo {
+            text-align: center;
+            margin-bottom: -3px;
+            font-size: 36px;
+            font-weight: bold;
+        }
+        .content {
+            border-top: 1px solid #DFE1E6;
+            border-bottom: 1px solid #DFE1E6;
+            padding: 11px 0;
+            margin: 20px 0;
+        }
+        .content p, .content ul {
+            margin: 16px 0;
+        }
+        .btn-container {
+            display: inline-block;
+            background-color: #0052CC;
+            border-radius: 3px;
+            padding: 8px 16px;
+            cursor: pointer;
+            margin: 20px 0;
+        }
+        .btn-container a {
+            text-decoration: none;
+            color: white;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        .footer {
+            text-align: center;
+            color: #5E6C84;
+            font-size: 14px;
+            margin-top: 30px;
+        }
+        ul {
+            padding-left: 20px;
+            margin: 0;
+        }
+        li {
+            margin-bottom: 8px;
+        }
+        strong {
+            color: #172B4D;
+        }
+        .logo-link {
+            margin-top: -14px;
+        }
+        .logo-image {
+            width: 100px; 
+            height: auto;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">
+            <span style="color: rgb(63, 155, 161);">Compli</span><span style="color: rgb(0, 0, 0);">eaze</span>
+        </div>
+
+        <div class="content">
+            <p>Hello {{invitee_name}},</p>
+
+            <p>We are glad to welcome you to Complieaze!<br>
+            <strong>{{invitee_name}} &lt;{{invitee_email}}&gt;</strong> is invited to join Complieaze, a GenAI assistant designed to make regulatory compliance easy.</p>
+
+            <p>With Complieaze, you can:</p>
+            <ul>
+                <li>Save time in searching regulatory compliance documents by 80%</li>
+                <li>Get a 360-degree summary of a given compliance document</li>
+                <li>Access and analyze thousands of compliance circulars and documents</li>
+            </ul>
+
+            <div class="btn-container">
+                <a href="{{invitation_link}}">LOGIN</a>
+            </div>
+
+            <p>Best regards,<br>The Complieaze Team</p>
+            <div class="logo-link">
+                <a href="https://www.dataeaze.io/">
+                    <img src="https://www.dataeaze.io/wp-content/uploads/2023/03/dataease-logo.png" alt="CompliEaze Logo" class="logo-image">
+                </a>
+            </div>
+           
+        </div>
+    </div>
+</body>
+</html>
+"""
+
+# HELP_MESSAGE = """
+#     <div>
+#       Hi, I am Complieaze ��. These are some commands that you can use to control how I should respond to you.<br /><br />
+#
+#       <strong>Command to switch the mode</strong><br />
+#       <br />
+#       <div class="button-card">
+#         <div class="button-card-content">
+#           <button>/question</button>
+#           <p>Response with reference documents</p>
+#         </div>
+#       </div>
+#       <div class="button-card">
+#         <div class="button-card-content">
+#           <button>/chat</button>
+#           <p>Response only</p>
+#         </div>
+#       </div>
+#       <div class="button-card">
+#         <div class="button-card-content">
+#           <button>/compliance</button>
+#           <p> Response, reference document, citation & knowledge graph.</p>
+#         </div>
+#       </div>
+#       <br />
+#
+#       <strong>Helper commands</strong><br />
+#        <br />
+#       <div class="button-card">
+#         <div class="button-card-content">
+#           <button>/checklist</button>
+#           <p>Create a checklist based on the response.</p>
+#         </div>
+#       </div>
+#       <div class="button-card">
+#         <div class="button-card-content">
+#           <button>/new</button>
+#           <p>Clear all the responses and enter search mode</p>
+#         </div>
+#       </div>
+#       <br />
+#
+#       <strong>Topic commands</strong><br />
+#       Use the below commands for a refined search mode (Better accuracy):<br />
+#        <div class="button-container">
+#       <div class="button-card">
+#         <div class="button-card-content">
+#           <button>@Accounting Standards</button>
+#         </div>
+#       </div>
+#       <div class="button-card">
+#         <div class="button-card-content">
+#           <button>@Asset Liability Management</button>
+#         </div>
+#       </div>
+#       <div class="button-card">
+#         <div class="button-card-content">
+#           <button>@Financial statements</button>
+#         </div>
+#       </div>
+#       <div class="button-card">
+#         <div class="button-card-content">
+#           <button>@Credit card</button>
+#         </div>
+#       </div>
+#       <div class="button-card">
+#         <div class="button-card-content">
+#           <button>@global</button>
+#         </div>
+#       </div>
+#       <div class="button-card">
+#         <div class="button-card-content">
+#           <button>@sebi</button>
+#         </div>
+#       </div>
+#       <div class="button-card">
+#         <div class="button-card-content">
+#           <button>@payments</button>
+#         </div>
+#       </div>
+#     </div>
+#      </div>
+#
+# """
+
+EXPLANATION_PROMPT = """
+## Instructions
+From the circulars below, explain the changes Circular 1 makes to Circular 2 in bullet points. Do not talk about the changes made to other circulars. Mention the Circulars by their actual name (Circular number) when talking about them instead of Circular 1 and Circular 2. Please give the output in html format.
+
+## Circular 1:
+
+{circular1}
+
+## Circular 2:
+
+{circular2}
+
+"""

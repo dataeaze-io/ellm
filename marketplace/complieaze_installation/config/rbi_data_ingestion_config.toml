@@ -1,0 +1,47 @@
+REGULATOR = 'RBI'
+
+CUSTOM_REGULATOR = 'False'
+
+INCREMENTAL = "True"
+PAGES = "1"
+
+CHROME_DRIVER_PATH = '/home/azureuser/chromedriver-linux64/chromedriver'
+
+DESTINATION_TYPE = 'LOCALSTORE'
+
+MERGE_COLUMNS = ['subject','date']
+
+[REGULATOR_DOC_TYPE] 
+master_directions = 'https://website.rbi.org.in/web/rbi/notifications/master-directions'
+master_circulars = 'https://website.rbi.org.in/web/rbi/notifications/master-circulars'
+circulars = 'https://website.rbi.org.in/web/rbi/notifications/rbi-circulars'
+
+[LOCALSTORE]
+DESTINATION_FOLDER_PATH='/home/azureuser/data/rbi_data'
+CSV_FILE_NAME='metadata.csv'
+PDF_FOLDER_NAME='landing_folder'
+PROCESSED_PDF_FOLDER='destination_folder'
+MASTER_PDF_SECTION_NAME = 'master_section'
+EMBEDDING_FOLDER = 'rbi_embeddings'
+TEXTDB_BLOB_NAME = 'textdb.sql'
+GRAPHDB_BLOB_NAME = 'graph_data.csv'
+
+[AZURESTORE]
+CONNECTION_STRING= ''
+DESTINATION_FOLDER_PATH= ''
+CSV_FILE_NAME= 'metadata.csv'
+PDF_FOLDER_NAME= 'landing_folder'
+PROCESSED_PDF_FOLDER= 'destination_folder'
+MASTER_PDF_SECTION_NAME = 'master_section'
+EMBEDDING_FOLDER = ""
+TEXTDB_BLOB_NAME = ""
+GRAPHDB_BLOB_NAME = ""
+
+
+[PROMPTS]
+TEXTDB = ["circular_number","action_summary", "create_checklist_prompt"]
+GRAPHDB = ["kgraph"]
+
+[DATA_INGESTION]
+CONFIG_FILE = "/home/azureuser/config/azure_config.toml"
+SECRET_CONFIG_FILE = "/home/azureuser/config/.secrets.toml"
