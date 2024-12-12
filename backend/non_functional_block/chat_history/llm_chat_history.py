@@ -83,6 +83,7 @@ class DZChatHistory:
 
             # Return response
             if result:
+                session["mode"] = "question"
                 return jsonify({"message": "Chat saved successfully"}), 200
             else:
                 return {"error": "Failed to save chat."}, 500
@@ -138,6 +139,13 @@ class DZChatHistory:
                 result = self.chat_handler.get_specific_chats1(username, chatname)
             else:
                 result = self.chat_handler.get_specific_chats(username, chat_id, chatname)
+            session_result = self.chat_handler.set_mode_in_session(chat_id,chatname,username)
+            self.session["mode"] = session_result["mode"]
+        
+            if session_result["mode"]  == 'circularqa':
+                if session_result["qa_context"] and session_result["doc_id"]:
+                    self.session["qa_context_circular"] = session_result["qa_context"]
+                    self.circular_obj.build_vector_DB(session_result["doc_id"])
             return jsonify(result)
         except KeyError:
             return {"error": "An error occurred in get message"}, 400
@@ -157,8 +165,6 @@ class DZChatHistory:
 
             self.session["chatname"] = chat_name
             self.session["chatid"] = chat_id
-            self.set_mode_in_session()
-
         except KeyError:
             return {"error": "An error occurred in set chatname"}, 400
         else:
