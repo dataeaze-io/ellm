@@ -86,6 +86,7 @@ class DZChatHistory:
 
             # Return response
             if result:
+                session["mode"] = "question"
                 return jsonify({"message": "Chat saved successfully"}), 200
             else:
                 return {"error": "Failed to save chat."}, 500
@@ -141,6 +142,13 @@ class DZChatHistory:
                 result = self.chat_handler.get_specific_chats1(username, chatname)
             else:
                 result = self.chat_handler.get_specific_chats(username, chat_id, chatname)
+            session_result = self.chat_handler.set_mode_in_session(chat_id,chatname,username)
+            self.session["mode"] = session_result["mode"]
+        
+            if session_result["mode"]  == 'circularqa':
+                if session_result["qa_context"] and session_result["doc_id"]:
+                    self.session["qa_context_circular"] = session_result["qa_context"]
+                    self.circular_obj.build_vector_DB(session_result["doc_id"])
             return jsonify(result)
         except KeyError:
             return {"error": "An error occurred in get message"}, 400
@@ -160,8 +168,6 @@ class DZChatHistory:
 
             self.session["chatname"] = chat_name
             self.session["chatid"] = chat_id
-            self.set_mode_in_session()
-
         except KeyError:
             return {"error": "An error occurred in set chatname"}, 400
         except KeyError:
@@ -170,40 +176,6 @@ class DZChatHistory:
             return {
                 "message": "Chat name received and session variable set successfully",
             }, 200
-            
-    def set_mode_in_session(self: "DZChatHistory"):
-        """
-        Set the operational mode and session parameters for the chat based on the provided session details.
-
-        This method retrieves the current chat mode, context, and document ID from the chat handler and updates 
-        the session variables accordingly. If the mode is 'circularqa' and the required context and document ID 
-        are present, it triggers the building of a vector database for the document.
-
-        Args:
-            self (DZChatHistory): The instance of the DZChatHistory class with access to the current session and chat handler.
-
-        Side Effects:
-            - Updates the `self.session` dictionary with new keys such as `qa_context_circular` and `mode`.
-            - Calls the `build_vector_DB` method of the `self.circular_obj` object if conditions are met.
-
-        Returns:
-            None
-        """
-
-        chatname = self.session["chatname"] 
-        chat_id = self.session["chatid"]
-        username = self.session["email"]
-        result = self.chat_handler.set_mode_in_session(chat_id,chatname,username)
-        
-        if result["mode"]  == 'circularqa':
-            if result["qa_context"] and result["doc_id"]:
-                self.session["qa_context_circular"] = result["qa_context"]
-                self.session["mode"] = result["mode"]
-                
-                # Call build_vector_DB with the extracted values if conditions are met
-                self.circular_obj.build_vector_DB(result["doc_id"])
-        
-        return None
     
     def store_like_feedback(self:"DZChatHistory") -> None:
         """
