@@ -1,0 +1,17 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "resources": [
+    {
+      "type": "Microsoft.Resources/deploymentScripts",
+      "apiVersion": "2021-04-01",
+      "name": "createAppRegistrationScript",  // Added the 'name' property
+      "location": "[resourceGroup().location]",
+      "properties": {
+        "azCliVersion": "2.0",
+        "scriptContent": "[concat('az ad app create --display-name \"MyApp\" --identifier-uris \"http://localhost:5000\" --reply-urls \"http://localhost:5000\"')]",
+        "timeout": "PT1H"
+      }
+    }
+  ]
+}
