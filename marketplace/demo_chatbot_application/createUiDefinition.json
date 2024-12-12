@@ -1,0 +1,81 @@
+{
+    "$schema": "https://schema.management.azure.com/schemas/0.1.2-preview/CreateUIDefinition.MultiVm.json#",
+    "handler": "Microsoft.Azure.CreateUIDef",
+    "version": "0.1.2-preview",
+    "parameters": {
+        "basics": [
+            {}
+        ],
+        "steps": [
+			{
+                "name": "vmParameters",
+                "label": "VM Parameters",
+                "elements": [
+                    {
+                        "name": "vmSection",
+                        "type": "Microsoft.Common.Section",
+                        "label": "Customize your VM",
+                        "elements": [
+                            {
+                                "name": "vmSize",
+                                "type": "Microsoft.Compute.SizeSelector",
+                                "label": "Size",
+                                "toolTip": "",
+                                "recommendedSizes": [
+                                    "Standard_D1",
+                                    "Standard_D2",
+                                    "Standard_D3"
+                                ],
+                                "constraints": {
+                                    "allowedSizes": []
+                                },
+                                "options": {
+                                    "hideDiskTypeFilter": false
+                                },
+                                "osPlatform": "Windows",
+                                "imageReference": {
+                                    "publisher": "MicrosoftWindowsServer",
+                                    "offer": "WindowsServer",
+                                    "sku": "2012-R2-Datacenter"
+                                },
+                                "count": 2,
+                                "visible": true
+                            }
+                        ],
+                        "visible": true
+                    },
+                    {
+                        "name": "adminUsername",
+                        "type": "Microsoft.Compute.UserNameTextBox",
+                        "label": "Admin Username",
+                        "defaultValue": "",
+                        "toolTip": "",
+                        "constraints": {
+                            "required": true,
+                            "regex": "^[a-z0-9A-Z]{1,30}$",
+                            "validationMessage": "Only alphanumeric characters are allowed, and the value must be 1-30 characters long."
+                        },
+                        "osPlatform": "Windows",
+                        "visible": true
+                    },
+                    {
+                        "name": "vmPassword",
+                        "type": "Microsoft.Common.PasswordBox",
+                        "label": "VM Password",
+                        "constraints": {
+                          "required": true,
+                          "regex": "^(?=.*[A-Z])(?=.*[a-z])(?=.*\\d)(?=.*[@$!%*?&]).{8,}$",
+                          "validationMessage": "The password must contain at least 8 characters, one uppercase letter, one lowercase letter, one number, and one special character."
+                        }
+                      }
+                ]
+            }
+        ],
+        "outputs": {
+			"vmSize": "[steps('vmParameters').vmSection.vmSize]",
+            "vmUsername": "[steps('vmParameters').adminUsername]",
+            "vmPassword": "[steps('vmParameters').vmPassword]",
+            "location": "[location()]"
+        }
+    }
+}
