@@ -1,0 +1,228 @@
+{
+    "$schema": "https://schema.management.azure.com/schemas/0.1.2-preview/CreateUIDefinition.MultiVm.json#",
+    "handler": "Microsoft.Azure.CreateUIDef",
+    "version": "0.1.2-preview",
+    "parameters": {
+        "basics": [{}],
+        "steps": [
+            {
+                "name": "vmParameters",
+                "label": "VM Parameters",
+                "elements": [
+                    {
+                        "name": "vmSection",
+                        "type": "Microsoft.Common.Section",
+                        "label": "Customize your VM",
+                        "elements": [
+                            {
+                                "name": "vmName",
+                                "type": "Microsoft.Common.TextBox",
+                                "label": "VM Name",
+                                "placeholder": "",
+                                "defaultValue": "complieaze-app",
+                                "toolTip": "Use only allowed characters",
+                                "visible": true
+                            },
+                            {
+                                "name": "vmSize",
+                                "type": "Microsoft.Compute.SizeSelector",
+                                "label": "Size",
+                                "recommendedSizes": [
+                                    "Standard_D4s_v3"
+                                ],
+                                "osPlatform": "Linux",
+                                "count": 2,
+                                "visible": true
+                            },
+                            {
+                                "name": "dnsName",
+                                "type": "Microsoft.Common.TextBox",
+                                "label": "DNS",
+                                "placeholder": "DNS to access the complieaze app",
+                                "defaultValue": "",
+                                "visible": true
+                            }
+                        ],
+                        "visible": true
+                    }
+                ]
+            },
+            {
+                "name": "openaiName",
+                "label": "Open AI Service",
+                "elements": [
+                    {
+                        "name": "aisearch_service_name",
+                        "type": "Microsoft.Common.TextBox",
+                        "label": "OpenAI Service Name",
+                        "defaultValue": "[concat(steps('vmParameters').vmSection.vmName, '-openai')]",
+                        "toolTip": "Use only allowed characters",
+                        "visible": true
+                    },
+                    {
+                        "name": "openaiRegion",
+                        "type": "Microsoft.Common.DropDown",
+                        "label": "Open AI Region",
+                        "defaultValue": "East US",
+                        "constraints": {
+                            "allowedValues": [
+                                { "label": "East US", "value": "eastus" },
+                                { "label": "East US 2", "value": "eastus2" },
+                                { "label": "West US", "value": "westus" },
+                                { "label": "Central US", "value": "centralus" },
+                                { "label": "West India", "value": "westindia" },
+                                { "label": "South India", "value": "southindia" },
+                                { "label": "Central India", "value": "centralindia" }
+                            ],
+                            "required": true
+                        },
+                        "visible": true
+                    }
+                ]
+            },
+            {
+                "name": "azureaiName",
+                "label": "AzureAI Search Service",
+                "elements": [
+                    {
+                        "name": "aisearch_service_name",
+                        "type": "Microsoft.Common.TextBox",
+                        "label": "Azure AI Service Name",
+                        "defaultValue": "[concat(steps('vmParameters').vmSection.vmName, '-aisearch')]",
+                        "toolTip": "Use only allowed characters",
+                        "visible": true
+                    },
+                    {
+                        "name": "azureaiRegion",
+                        "type": "Microsoft.Common.DropDown",
+                        "label": "Azure AI Region",
+                        "defaultValue": "East US",
+                        "constraints": {
+                            "allowedValues": [
+                                { "label": "East US", "value": "eastus" },
+                                { "label": "East US 2", "value": "eastus2" },
+                                { "label": "West US", "value": "westus" },
+                                { "label": "Central US", "value": "centralus" },
+                                { "label": "West India", "value": "westindia" },
+                                { "label": "South India", "value": "southindia" },
+                                { "label": "Central India", "value": "centralindia" }
+                            ],
+                            "required": true
+                        },
+                        "visible": true
+                    },
+                    {
+                        "name": "azureaiSku",
+                        "type": "Microsoft.Common.DropDown",
+                        "label": "SKU",
+                        "defaultValue": "basic",
+                        "constraints": {
+                            "allowedValues": [
+                                { "label": "basic", "value": "basic" },
+                                { "label": "standard_s0", "value": "standard_s0" },
+                                { "label": "standard_s1", "value": "standard_s1" }
+                            ],
+                            "required": true
+                        },
+                        "visible": true
+                    }
+                ]
+            },
+            {
+                "name": "postgresName",
+                "label": "Postgres DB Service (Flexible)",
+                "elements": [
+                    {
+                        "name": "postgres_service_name",
+                        "type": "Microsoft.Common.TextBox",
+                        "label": "Postgres Service Name",
+                        "defaultValue": "[concat(steps('vmParameters').vmSection.vmName, '-postgresdb')]",
+                        "toolTip": "Use only allowed characters",
+                        "visible": true
+                    },
+                    {
+                        "name": "postgresRegion",
+                        "type": "Microsoft.Common.DropDown",
+                        "label": "PostgresDB Region",
+                        "defaultValue": "East US",
+                        "constraints": {
+                            "allowedValues": [
+                                { "label": "East US", "value": "eastus" },
+                                { "label": "East US 2", "value": "eastus2" },
+                                { "label": "West US", "value": "westus" },
+                                { "label": "Central US", "value": "centralus" },
+                                { "label": "West India", "value": "westindia" },
+                                { "label": "South India", "value": "southindia" },
+                                { "label": "Central India", "value": "centralindia" }
+                            ],
+                            "required": true
+                        },
+                        "visible": true
+                    }
+                ]
+            },
+            {
+                "name": "app_registration_credentials",
+                "label": "Microsoft Service Principal Credentials",
+                "elements": [
+                    {
+                        "name": "tenantId",
+                        "type": "Microsoft.Common.TextBox",
+                        "label": "Tenant ID",
+                        "placeholder": "",
+                        "defaultValue": "",
+                        "toolTip": "Use only allowed characters",
+                        "visible": true
+                    },
+                    {
+                        "name": "clientId",
+                        "type": "Microsoft.Common.TextBox",
+                        "label": "Client ID",
+                        "placeholder": "",
+                        "defaultValue": "",
+                        "toolTip": "Use only allowed characters",
+                        "visible": true
+                    },
+                    {
+                        "name": "secretKey",
+                        "type": "Microsoft.Common.TextBox",
+                        "label": "Secret Key",
+                        "placeholder": "",
+                        "defaultValue": "",
+                        "toolTip": "Use only allowed characters",
+                        "visible": true
+                    },
+                    {
+                        "name": "emailId",
+                        "type": "Microsoft.Common.TextBox",
+                        "label": "Email ID (Super Admin)",
+                        "placeholder": "",
+                        "defaultValue": "",
+                        "toolTip": "Use only allowed characters",
+                        "visible": true
+                    }
+                ]
+            }
+        ],
+        "outputs": {
+            "vmName": "[steps('vmParameters').vmSection.vmName]",
+            "vmSize": "[steps('vmParameters').vmSection.vmSize]",
+            "location": "[location()]",
+            "dnsName": "[steps('vmParameters').vmSection.dnsName]",
+            "openaiName": "[steps('openaiName').aisearch_service_name]",
+            "openaiRegion": "[steps('openaiName').openaiRegion]",
+            "azureaiName": "[steps('azureaiName').aisearch_service_name]",
+            "azureaiRegion": "[steps('azureaiName').azureaiRegion]",
+            "azureaiSku": "[steps('azureaiName').azureaiSku]",
+            "postgresName": "[steps('postgresName').postgres_service_name]",
+            "postgresRegion": "[steps('postgresName').postgresRegion]",
+            "tenantId": "[steps('app_registration_credentials').tenantId]",
+            "clientId": "[steps('app_registration_credentials').clientId]",
+            "secretKey": "[steps('app_registration_credentials').secretKey]",
+            "emailId": "[steps('app_registration_credentials').emailId]"
+        },
+        "protectedSettings": {
+            "secretKey": "[steps('app_registration_credentials').secretKey]"
+        }
+    }
+}

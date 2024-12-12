@@ -1,0 +1,44 @@
+REGULATOR = 'CUSTOM'
+
+CUSTOM_REGULATOR = "True"
+
+INCREMENTAL = "True"
+PAGES = "1"
+CHROME_DRIVER_PATH = ''
+DESTINATION_TYPE = 'LOCALSTORE'
+
+MERGE_COLUMNS = ['subject','date']
+
+CHUNK_SIZE = 500
+CHUNK_OVERLAP = 50
+
+[REGULATOR_DOC_TYPE] 
+master_directions = ''
+master_circulars = ''
+circulars = ''
+
+[LOCALSTORE]
+DESTINATION_FOLDER_PATH = '/home/azureuser/data/upload_data'
+CSV_FILE_NAME = 'metadata.csv'
+PDF_FOLDER_NAME = 'landing_folder'
+PROCESSED_PDF_FOLDER = 'destination_folder'
+MASTER_PDF_SECTION_NAME = 'master_section'
+EMBEDDING_FOLDER = "embedding"
+
+[AZURESTORE]
+CONNECTION_STRING= ''
+DESTINATION_FOLDER_PATH= 'uploaddoc'
+CSV_FILE_NAME= 'metadata.csv'
+PDF_FOLDER_NAME= 'landing_folder'
+PROCESSED_PDF_FOLDER= 'destination_folder'
+MASTER_PDF_SECTION_NAME = 'master_section'
+EMBEDDING_FOLDER = "embedding"
+
+
+[PROMPTS]
+TEXTDB = ["create_checklist_prompt","summary_prompt"]
+GRAPHDB = ["kgraph"]
+
+[DATA_INGESTION]
+CONFIG_FILE = "/home/azureuser/config/azure_config.toml"
+SECRET_CONFIG_FILE = "/home/azureuser/config/.secrets.toml"
