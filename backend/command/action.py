@@ -237,65 +237,65 @@ class Action(DZCommand):
                         "content":{"asstresponse": "No action items found [2]"},
                         },
                         )
-    def convert_to_html(self, checklist_json):
+    # def convert_to_html(self, checklist_json):
 
-        if isinstance(checklist_json, list):
-            chapter_dict = {}
+    #     if isinstance(checklist_json, list):
+    #         chapter_dict = {}
 
-            # Iterate through the checklist_json and store chapters with the longest checklist
-            for chapter in checklist_json:
-                if chapter["checklist"]:  # Check if the checklist is not empty
-                    chapter_name = chapter["chapter_name"]
-                    if chapter_name not in chapter_dict or len(chapter["checklist"]) > len(chapter_dict[chapter_name]["checklist"]):
-                        chapter_dict[chapter_name] = chapter
+    #         # Iterate through the checklist_json and store chapters with the longest checklist
+    #         for chapter in checklist_json:
+    #             if chapter["checklist"]:  # Check if the checklist is not empty
+    #                 chapter_name = chapter["chapter_name"]
+    #                 if chapter_name not in chapter_dict or len(chapter["checklist"]) > len(chapter_dict[chapter_name]["checklist"]):
+    #                     chapter_dict[chapter_name] = chapter
 
-            # Generate HTML content
-            html_content = "<html><head><style>"
-            html_content += "body { font-family: Arial, sans-serif; }"
-            html_content += ".chapter { margin-top: 20px; }"
-            html_content += ".chapter h2 { color: #2e6c80; text-align: center; }"
-            html_content += ".chapter ul { margin: 0; padding: 0; list-style-type: none; }"
-            html_content += ".chapter li { margin: 5px 0; line-height: 1.5;}"
-            html_content += "</style></head><body>"
-            all_empty = all(not chapter["checklist"] for chapter in chapter_dict.values())
+    #         # Generate HTML content
+    #         html_content = "<html><head><style>"
+    #         html_content += "body { font-family: Arial, sans-serif; }"
+    #         html_content += ".chapter { margin-top: 20px; }"
+    #         html_content += ".chapter h2 { color: #2e6c80; text-align: center; }"
+    #         html_content += ".chapter ul { margin: 0; padding: 0; list-style-type: none; }"
+    #         html_content += ".chapter li { margin: 5px 0; line-height: 1.5;}"
+    #         html_content += "</style></head><body>"
+    #         all_empty = all(not chapter["checklist"] for chapter in chapter_dict.values())
 
-            if all_empty:
-                # Display message if no checklists are available in any chapter
-                html_content += "<h3>No checklist items generated</h3>"
-            else:
-                for chapter_name, chapter in chapter_dict.items():
-                    html_content += '<div class="chapter">'
-                    html_content += f"<h2>{chapter_name.upper()}</h2><ul>"
+    #         if all_empty:
+    #             # Display message if no checklists are available in any chapter
+    #             html_content += "<h3>No checklist items generated</h3>"
+    #         else:
+    #             for chapter_name, chapter in chapter_dict.items():
+    #                 html_content += '<div class="chapter">'
+    #                 html_content += f"<h2>{chapter_name.upper()}</h2><ul>"
 
-                    for item in chapter["checklist"]:
-                        short_title = item["short_title"]
-                        action_item = item["action_item"]
-                        html_content += f"<li><strong>{short_title}</strong>: {action_item}</li>"  # <input type="checkbox">
+    #                 for item in chapter["checklist"]:
+    #                     short_title = item["short_title"]
+    #                     action_item = item["action_item"]
+    #                     html_content += f"<li><strong>{short_title}</strong>: {action_item}</li>"  # <input type="checkbox">
 
-                    html_content += "</ul></div>"
+    #                 html_content += "</ul></div>"
 
-            html_content += "</body></html>"
+    #         html_content += "</body></html>"
 
-            return html_content
-        else:
-            action = checklist_json[0]
-            deadline = checklist_json[2]
-            circu_num = checklist_json[4]
-            html_content = "<html><head><style>"
-            html_content += "body { font-family: Arial, sans-serif; }"
-            html_content += ".chapter { margin-top: 20px; }"
-            html_content += ".chapter h2 { color: #2e6c80; text-align: center; }"
-            html_content += ".chapter ul { margin: 0; padding: 0; list-style-type: none; }"
-            html_content += ".chapter li { white-space: pre-wrap; margin: 5px 0; line-height: 1.5;}"
-            html_content += "</style></head><body>"
-            html_content += '<div class="chapter">'
-            html_content += f"<h2>{circu_num}</h2><ul>"
-            html_content += f"<li>{action}</li>"
-            html_content += f"<li><strong>Deadline:</strong> {deadline}</li>"
-            html_content += "</ul></div>"
-            html_content += "</body></html>"
+    #         return html_content
+    #     else:
+    #         action = checklist_json[0]
+    #         deadline = checklist_json[2]
+    #         circu_num = checklist_json[4]
+    #         html_content = "<html><head><style>"
+    #         html_content += "body { font-family: Arial, sans-serif; }"
+    #         html_content += ".chapter { margin-top: 20px; }"
+    #         html_content += ".chapter h2 { color: #2e6c80; text-align: center; }"
+    #         html_content += ".chapter ul { margin: 0; padding: 0; list-style-type: none; }"
+    #         html_content += ".chapter li { white-space: pre-wrap; margin: 5px 0; line-height: 1.5;}"
+    #         html_content += "</style></head><body>"
+    #         html_content += '<div class="chapter">'
+    #         html_content += f"<h2>{circu_num}</h2><ul>"
+    #         html_content += f"<li>{action}</li>"
+    #         html_content += f"<li><strong>Deadline:</strong> {deadline}</li>"
+    #         html_content += "</ul></div>"
+    #         html_content += "</body></html>"
 
-            return html_content
+    #         return html_content
     def response_jsonify(self,assistant_response):
         """Formats the response data into a JSON format.
 
@@ -310,7 +310,7 @@ class Action(DZCommand):
             previous deadline, and new deadline information.
 
         """
-        html_content = self.convert_to_html(assistant_response[0])
+        # html_content = self.convert_to_html(assistant_response[0])
 
 
         if isinstance(assistant_response[0], list):
@@ -323,7 +323,7 @@ class Action(DZCommand):
             return jsonify({
                 "content_type": "DzAuditorUiComponent",
                 "content":{
-                    "asstresponse": html_content,
+                    "asstresponse": "Rendered in frontend now",
                     "title": assistant_response[1],
                     "pdf_path": assistant_response[2],
                     'json_output': json_output,
