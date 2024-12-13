@@ -264,9 +264,11 @@ class DZCompliEazeChatBot(DzChatBot):
             None
 
         """
-        self.app.route("/get_response", methods=["GET", "POST"])(self.license_manage.license_validator(
-            self.auth_handler.login_required(self.get_response)
-        ))
+        # self.app.route("/get_response", methods=["GET", "POST"])(self.license_manage.license_validator(
+        #     self.auth_handler.login_required(self.get_response)
+        # ))
+        
+        self.app.route("/get_response", methods=["GET", "POST"])(self.auth_handler.login_required(self.get_response))
         self.app.route("/pdf/<id>", methods=["GET"])(
             self.auth_handler.login_required(self.get_pdf),
             # self.get_pdf
@@ -894,8 +896,8 @@ class DZCompliEazeChatBot(DzChatBot):
         data = request.json
         self.session["topics"] = data["regulators"]
         regulator_list = self.session["topics"]
-        # self.session["mode"] = "question"
-
+        if 'is_regulator_change' in data:
+            self.session["mode"] = "question"
         if regulator_list is None or len(regulator_list) == 0:
             regulator_list = ["rbi"]
             self.session["topics"] = ["RBI"]
