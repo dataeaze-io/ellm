@@ -894,8 +894,8 @@ class DZCompliEazeChatBot(DzChatBot):
         data = request.json
         self.session["topics"] = data["regulators"]
         regulator_list = self.session["topics"]
-        # self.session["mode"] = "question"
-
+        if 'is_regulator_change' in data:
+            self.session["mode"] = "question"
         if regulator_list is None or len(regulator_list) == 0:
             regulator_list = ["rbi"]
             self.session["topics"] = ["RBI"]
