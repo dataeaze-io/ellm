@@ -745,6 +745,7 @@ const ChatUI = () => {
       const payloadRegulators = selectedRegulator.map((regulator) => regulator);
       const response = await axios.post("/get_topic", {
         regulators: payloadRegulators,
+        is_regulator_change:true
       });
     } catch (error) {
       console.error("Error fetching topics data:", error);
