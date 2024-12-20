@@ -103,7 +103,7 @@ const ChatUI = () => {
   const [pdfmodalOpen, setpdfModalOpen] = useState(false);
   const [selectedPdfUrl, setSelectedPdfUrl] = useState("");
   const [showMore, setShowMore] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [totalDataCount, setTotalDataCount] = useState(0);
   const [noDataMessage, setNoDataMessage] = useState("");
@@ -187,17 +187,24 @@ const ChatUI = () => {
     setSelectedOption("Context");
     setBrowseInputText("");
   };
-  useEffect(() => {
-    setTotalDataCount(apiResponse.length);
-  }, [apiResponse]);
 
   const controllerRefBrowse = useRef(null);
+  const handlePaginationChange = debounce((model) => {
+    console.log("Pagination model changed:", model);
+    const { page, pageSize } = model;
+    setCurrentPage(page);
+    setRowsPerPage(pageSize);
+    handleBrowseSubmit(page, pageSize);
+  }, 300);
 
   const handleBrowseSubmit = async () => {
+    console.log("getting called");
     controllerRefBrowse.current = new AbortController();
     const signal = controllerRefBrowse.current.signal;
-
-    const payload = {};
+    const payload = {
+      pageSize: rowsPerPage,
+      currentPage: currentPage + 1,
+    };
     if (selectedTopic) payload.topic = selectedTopic;
     if (startDate) payload.startDate = format(startDate, "dd-MM-yyyy");
     if (endDate) payload.endDate = format(endDate, "dd-MM-yyyy");
@@ -208,15 +215,84 @@ const ChatUI = () => {
       }
       payload[selectedOption.toLowerCase().replace(/ /g, "_")] = inputText;
     }
-
     setBrowseLoading(true);
     setApiResponse([]);
     setNoDataMessage("");
-
     try {
       const response = await axios.post("/browse_document", payload, { signal });
       const responseData = response.data;
+  
+      // Extract total_count from the first object in the response
+      if (Array.isArray(responseData) && responseData.length > 0) {
+        const { total_count } = responseData[0];
+        setTotalDataCount(total_count || 0); // Set total_count or default to 0 if undefined
+      }
+  
+      if (
+        Array.isArray(responseData) &&
+        responseData.length === 1 &&
+        typeof responseData[0] === "string" &&
+        responseData[0].includes("No documents found matching the search criteria.")
+      ) {
+        setNoDataMessage("No documents found matching the search criteria.");
+        setApiResponse([]);
+      } else if (
+        typeof responseData === "string" &&
+        responseData.includes("No documents found matching the search criteria.")
+      ) {
+        setNoDataMessage("No documents found matching the search criteria.");
+        setApiResponse([]);
+      } else if (Array.isArray(responseData) && responseData.length === 0) {
+        setNoDataMessage("No documents found matching the search criteria.");
+      } else if (responseData.status === 403) {
+        toast.error("You don’t have access to this regulator.");
+      } else {
+        setApiResponse(responseData);
+      }
+    } catch (error) {
+      if (error.name === "CanceledError") {
+        console.log("Request canceled");
+      } else {
+        console.error("Error submitting browse data:", error);
+        setNoDataMessage("An error occurred while searching for documents.");
+      }
+    } finally {
+      setBrowseLoading(false);
+    }
+  };
 
+  const handleBrowseSubmit1 = async () => {
+    setCurrentPage(0);
+    console.log("getting called");
+    controllerRefBrowse.current = new AbortController();
+    const signal = controllerRefBrowse.current.signal;
+    const payload = {
+      pageSize: rowsPerPage,
+      currentPage: currentPage + 1,
+    };
+    if (selectedTopic) payload.topic = selectedTopic;
+    if (startDate) payload.startDate = format(startDate, "dd-MM-yyyy");
+    if (endDate) payload.endDate = format(endDate, "dd-MM-yyyy");
+    if (selectedOption && browseInputText) {
+      let inputText = browseInputText;
+      if (selectedOption.toLowerCase().replace(/ /g, "_") === "circular_number") {
+        inputText = inputText.replace(/\\n/g, "\n");
+      }
+      payload[selectedOption.toLowerCase().replace(/ /g, "_")] = inputText;
+    }
+    setBrowseLoading(true);
+    setApiResponse([]);
+    setNoDataMessage("");
+    try {
+      const response = await axios.post("/browse_document", payload, { signal });
+      const responseData = response.data;
+  
+      // Extract total_count from the first object in the response
+      if (Array.isArray(responseData) && responseData.length > 0) {
+        const { total_count } = responseData[0];
+        setTotalDataCount(total_count || 0); // Set total_count or default to 0 if undefined
+      }
+  
       if (
         Array.isArray(responseData) &&
         responseData.length === 1 &&
@@ -798,6 +874,7 @@ const ChatUI = () => {
     };
 
   const handleSubmit = async () => {
+    setCurrentPage(0);
     setFormLoading(true);
     try {
       await fetchTopics();
@@ -5208,7 +5285,7 @@ const ChatUI = () => {
                         </button>
                       )}
                       <button
-                        onClick={handleBrowseSubmit}
+                        onClick={handleBrowseSubmit1}
                         className="submitt-button"
                       >
                         Submit
@@ -5285,13 +5362,23 @@ const ChatUI = () => {
                             })}
                           pageSize={rowsPerPage}
                           pagination={true}
+                          paginationMode="server"
                           rowsPerPageOptions={[10, 20, 50, 100]}
                           rowCount={totalDataCount}
                           getRowId={(row) => row.serialNumber}
-                          onPageChange={(params) => setCurrentPage(params.page)}
-                          onPageSizeChange={(params) =>
-                            setRowsPerPage(params.pageSize)
-                          }
+                          page={currentPage}
+                          paginationModel={{ page: currentPage, pageSize: rowsPerPage }}
+                          onPaginationModelChange={(model) => {
+                            handlePaginationChange(model); // Call the unified handler
+                          }}
+                            onPageChange={(newPage) => {
+                            console.log("Page changed to:", newPage);
+                            setCurrentPage(newPage);
+                          }}
+                            onPageSizeChange={(newPageSize) => {
+                              setRowsPerPage(newPageSize);
+                              setCurrentPage(0); // Reset to first page on page size change
+                            }}
                           // onRowClick={(params) => { }}
                           components={{
                             Toolbar: () => (
