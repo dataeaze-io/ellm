@@ -306,7 +306,7 @@ class RegulatorPromptFactory(DzPromptFactory):
         self.join_summary_prompt = PromptTemplate(
             input_variables=["context"],
             template= """
-                I am providing you summaries created from parts of the same document.
+                I am providing you summaries created from different parts of the same document.
                 Please generate a short consise summary from the given summaries that can encapsulate all the information and respond in the following json format. 
                 Wrap the JSON response in ```
                 
