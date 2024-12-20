@@ -307,7 +307,7 @@ class RegulatorPromptFactory(DzPromptFactory):
             input_variables=["context"],
             template= """
                 I am providing you summaries created from parts of the same document.
-                Please generate a short consise summary from the given summaries that can encapulate all the information and respond in the following json format. 
+                Please generate a short consise summary from the given summaries that can encapsulate all the information and respond in the following json format. 
                 Wrap the JSON response in ```
                 
                 JSON FORMAT
