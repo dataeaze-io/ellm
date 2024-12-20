@@ -45,16 +45,26 @@ set_mode_in_session_query = """SELECT mode,qa_context, doc_id FROM chat_history 
 
 
 
+# store_like_feedback_query = """
+#             INSERT INTO like_feedback 
+#             (username,question, answer, is_answer_returned, feedback, feedback_details, creation_date)
+#             VALUES ('{username}','{question}', '{answer}', {is_answer_returned}, '{feedback}', '{feedback_details}', '{creation_date}');
+#         """
+
+# store_dislike_feedback_query = """
+#     INSERT INTO dislike_feedback (username,question, answer, is_answer_returned, feedback, feedback_category, feedback_details, rating, correct_response, creation_date)
+#     VALUES ('{username}','{question}', '{answer}'::json, {is_answer_returned}, '{feedback}', '{feedback_category}', '{feedback_details}', {rating}, '{correct_response}', '{creation_date}');
+# """
 store_like_feedback_query = """
             INSERT INTO like_feedback 
-            (username,question, answer, is_answer_returned, feedback, feedback_details, creation_date)
-            VALUES ('{username}','{question}', '{answer}', {is_answer_returned}, '{feedback}', '{feedback_details}', '{creation_date}');
+            (username, question, answer, is_answer_returned, feedback, feedback_details, creation_date)
+            VALUES (:username, :question, :answer, :is_answer_returned, :feedback, :feedback_details, :creation_date)
         """
-
 store_dislike_feedback_query = """
-    INSERT INTO dislike_feedback (username,question, answer, is_answer_returned, feedback, feedback_category, feedback_details, rating, correct_response, creation_date)
-    VALUES ('{username}','{question}', '{answer}'::json, {is_answer_returned}, '{feedback}', '{feedback_category}', '{feedback_details}', {rating}, '{correct_response}', '{creation_date}');
-"""
+                INSERT INTO dislike_feedback 
+                (username, question, answer, is_answer_returned, feedback, feedback_category, feedback_details, rating, correct_response, creation_date)
+                VALUES (:username, :question, :answer, :is_answer_returned, :feedback, :feedback_category, :feedback_details, :rating, :correct_response, :creation_date)
+            """
 
 checklist_like_feedback_query = """
         INSERT INTO checklist_like_feedback (
@@ -575,21 +585,20 @@ class DZChatHistoryHandler:
         try:
             creation_date = datetime.now(timezone("Asia/Kolkata"))
             is_answer_returned = bool(answer)
-            answer_json = json.dumps(answer) if isinstance(answer, (dict, list)) else answer 
-            
-            # Format the query with provided data
-            chat_questions_query = store_like_feedback_query.format(
-                username=username,
-                question=question,
-                answer=answer_json,
-                is_answer_returned=is_answer_returned,
-                feedback=feedback,
-                feedback_details=feedback_details,
-                creation_date=creation_date,
-            )
-            
-            # Execute the query and return the result
-            result = self.db_manager.execute_query(chat_questions_query)
+            answer_json = json.dumps(answer) if isinstance(answer, (dict, list)) else answer
+
+            data = {
+            "username": username,
+            "question": question,
+            "answer": answer_json,
+            "is_answer_returned": is_answer_returned,
+            "feedback": feedback,
+            "feedback_details": feedback_details,
+            "creation_date": creation_date
+             }
+
+            # Execute the query with parameters
+            result = self.db_manager.execute_query(store_like_feedback_query, data)
             return bool(result)
         except Exception as e:
             print(f"Error in store_like_feedback: {e}", flush=True)
@@ -655,22 +664,22 @@ class DZChatHistoryHandler:
             creation_date = datetime.now(timezone("Asia/Kolkata"))
             is_answer_returned = bool(answer)
             answer_json = json.dumps(answer) if isinstance(answer, (dict, list)) else answer
-            
-            # Format the query with provided data
-            chat_questions_query = store_dislike_feedback_query.format(
-                username=username,
-                question=question,
-                answer=answer_json,
-                is_answer_returned=is_answer_returned,
-                feedback=feedback,
-                feedback_category=feedback_category,
-                feedback_details=feedback_details,
-                rating=rating,
-                correct_response=correct_response,
-                creation_date=creation_date,
-            )
-            # Execute the query and return the result
-            result = self.db_manager.execute_query(chat_questions_query)
+            # Data dictionary
+            data = {
+                "username": username,
+                "question": question,
+                "answer": answer_json,
+                "is_answer_returned": is_answer_returned,
+                "feedback": feedback,
+                "feedback_category": feedback_category,
+                "feedback_details": feedback_details,
+                "rating": rating,
+                "correct_response": correct_response,
+                "creation_date": creation_date
+            }
+
+            # Execute the query with parameters
+            result = self.db_manager.execute_query(store_dislike_feedback_query, data)
             return bool(result)
         except Exception:
             print("Error in store_dislike_feedback", flush=True)
