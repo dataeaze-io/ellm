@@ -65,7 +65,7 @@ class Compliance(DZCommand):
                 regulator = regulator[0].lower() if regulator else "rbi"
             else:
                 regulator = regulator.lower()
-            self.audit.audit_access({"regulator":regulator})
+            self.audit.audit_access({"regulator":regulator},use_function_name_as_class_name=False)
 
             if session is None:
                 regulator_list = ["rbi"]

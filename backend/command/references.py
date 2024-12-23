@@ -179,7 +179,7 @@ class References(DZCommand):
                         record["ReferredSubject"] if record["ReferredSubject"] else "No alternative title"
                     )
                     document_id = record.get("document_id", "")
-                    self.audit.audit_access({"document_id":document_id,"subject":record["CircularSubject"]})
+                    self.audit.audit_access({"document_id":document_id,"subject":record["CircularSubject"]},use_function_name_as_class_name=False)
                     cur_path = f"{domain}/pdf/{document_id!s}" if document_id else None
 
                     current_document = {

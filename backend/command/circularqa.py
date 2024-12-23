@@ -72,7 +72,7 @@ class Circularqa(DZCommand):
             metadatas_subset = session["metadatas_subset"]
             document_id=session["circularqa_id"]
             subject= session["subject"]
-            self.audit.audit_access({"document_id":document_id,"subject":subject})
+            self.audit.audit_access({"document_id":document_id,"subject":subject},use_function_name_as_class_name=False)
             text_embedding_pairs = zip(texts_subset, text_embeddings_subset)
             if self.vectordb is not None:
                 del self.vectordb

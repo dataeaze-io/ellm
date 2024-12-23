@@ -108,7 +108,7 @@ class Circular(DZCommand):
             circular_number = metadatas[0]["meta"]["table_circular_number"]
             subject = metadatas[0]["meta"]["subject"]
             self.session["subject"]=subject
-            self.audit.audit_access({"document_id":pdf_id,"subject":subject})
+            self.audit.audit_access({"document_id":pdf_id,"subject":subject},use_function_name_as_class_name=False)
             date = metadatas[0]["meta"]["date"]
             regulator  = metadatas[0]["regulator"]
             regulator = regulator.upper()
