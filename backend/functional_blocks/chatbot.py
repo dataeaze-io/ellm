@@ -94,7 +94,6 @@ class DZCompliEazeChatBot(DzChatBot):
 
         self.text_db = relationaldb_handler(config=self.cfg)
         self.user_db = userdb_handler(config=self.cfg)
-        self.chat_history = DZChatHistory(user_db=self.user_db, app=app, session=self.session,cfg=self.cfg)
         self.statedb_manager = DocumentStatedbManager(text_db=self.text_db, processor=self.processor, config_data_ingestion=self.upload_cfg, connector=self.connector)
         self.rag = DZRAGHandler(
             cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db,
@@ -142,7 +141,7 @@ class DZCompliEazeChatBot(DzChatBot):
             audit=self.audit,
         )
     
-        self.chat_history = DZChatHistory(cfg=self.cfg, app=app, session=self.session, circular_obj =self.commands.get("circular"))
+        self.chat_history = DZChatHistory(cfg=self.cfg, user_db=self.user_db, app=app, session=self.session, circular_obj =self.commands.get("circular"))
         self.register_command_routes()
 
         # Initialize an agent
