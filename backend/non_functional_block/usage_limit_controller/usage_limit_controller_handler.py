@@ -1,7 +1,6 @@
 """class for usage limit controller handler."""
 
 from dynaconf import Dynaconf
-import urllib.parse
 
 get_plan_query = """
             SELECT pm.plan_id, pm.plan_name,
