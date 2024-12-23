@@ -2,7 +2,6 @@
 
 import urllib.parse
 
-from backend.functional_blocks.state_db_manager import DZStateDBManager
 from dynaconf import Dynaconf
 
 audit_insert_query ="""
@@ -25,7 +24,7 @@ first_login_date_ts)VALUES ('{login_type}',
 class DZLLMAuditManagerHandler:
     """Handles auditing operations for user actions and logins."""
 
-    def __init__(self: "DZLLMAuditManagerHandler", cfg: Dynaconf) -> None:
+    def __init__(self: "DZLLMAuditManagerHandler", cfg: Dynaconf,user_db: str,session:dict) -> None:
         """Initialize the LLMAuditManagerHandler.
 
         Parameters
@@ -34,17 +33,8 @@ class DZLLMAuditManagerHandler:
             Configuration dictionary containing RDBMS information.
 
         """
-        rdbms_name = cfg["RDBMS.USER"]["RDBMS_NAME"]
-        username = cfg["RDBMS.USER"]["USERNAME"]
-        password = cfg["RDBMS_PASSWORD"]["USER_PASSWORD"]
-        host = cfg["RDBMS.USER"]["HOST"]
-        database_name = cfg["RDBMS.USER"]["DATABASE_NAME"]
-        encoded_password = urllib.parse.quote_plus(password)
-        self.RDBMS_USER_MANAGEMENT_URL = f"{rdbms_name}://{username}:{encoded_password}@{host}"
-        self.RDBMS_USER_MANAGEMENT_DB = database_name
-
-        self.db_manager = DZStateDBManager(self.RDBMS_USER_MANAGEMENT_URL,
-                                           self.RDBMS_USER_MANAGEMENT_DB)
+        self.user_db=user_db
+        self.session=session
 
     def record_audit_event(self: "DZLLMAuditManagerHandler",user_id: str,
                            action: str, action_ts: str,
@@ -77,7 +67,7 @@ class DZLLMAuditManagerHandler:
                                                 action_details=action_details,
                                                 creation_ts=creation_ts,
                                                 update_ts=update_ts)
-        self.db_manager.execute_query(insert_query)
+        self.user_db.execute_query(insert_query)
 
     def record_user_login(self: "DZLLMAuditManagerHandler",
                           login_type: str, login_username: str,
@@ -95,10 +85,10 @@ class DZLLMAuditManagerHandler:
 
         """
         check_query = audit_select_query.format(login_username=login_username)
-        existing_user = self.db_manager.execute_query(check_query)
+        existing_user = self.user_db.execute_query(check_query)
 
         if not existing_user:
             insert_query = audit_record_insert_query.format(login_type=login_type,
                                                             login_username=login_username,
                                                             login_date_ts=login_date_ts)
-            self.db_manager.execute_query(insert_query)
+            self.user_db.execute_query(insert_query)
