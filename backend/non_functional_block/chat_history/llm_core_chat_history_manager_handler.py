@@ -2,7 +2,6 @@
 
 import json
 import ast
-import urllib.parse
 from datetime import datetime
 from typing import Union,Dict
 
@@ -531,7 +530,7 @@ class DZChatHistoryHandler:
             result = self.user_db.execute_query(chat_questions_query)
             return bool(result)
         except Exception:
-            print(f"Error in store_dislike_feedback", flush=True)
+            print("Error in store_dislike_feedback", flush=True)
             return False
     def store_checklist_dislike_feedback(self,doc_id,username, question, section, 
                         recommended_checklist_point,recommended_audit_steps, feedback, feedback_category, correct_response,feedback_details, rating,checklist_id,audit_steps_id):

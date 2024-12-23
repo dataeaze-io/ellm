@@ -9,7 +9,6 @@ from dateutil.relativedelta import (
     relativedelta,
 )
 from pytz import timezone
-import urllib.parse
 
 if TYPE_CHECKING:
     from dynaconf import Dynaconf

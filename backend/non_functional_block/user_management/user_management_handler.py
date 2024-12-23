@@ -4,7 +4,6 @@ from datetime import datetime
 
 from dynaconf import Dynaconf
 from pytz import timezone
-import urllib.parse
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 import smtplib

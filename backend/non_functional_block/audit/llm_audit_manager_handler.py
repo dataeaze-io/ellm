@@ -1,6 +1,5 @@
 """Module description: LLMAuditManagerHandler."""
 
-import urllib.parse
 
 from dynaconf import Dynaconf
 
