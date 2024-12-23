@@ -228,7 +228,7 @@ class DZChatHistoryHandler:
                                                      mode=mode,
                                                      qa_context=qa_context,
                                                      doc_id = doc_id)
-            result = self.db_manager.execute_query(chat_meta_query)
+            result = self.user_db.execute_query(chat_meta_query)
             print("result...",result,flush=True)
             if result:
                 return result
