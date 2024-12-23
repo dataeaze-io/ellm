@@ -84,7 +84,7 @@ class DzComplieaze(DZApplication):
                                      user_db=self.user_db,)
         
         
-        self.audit = DZLLMAuditManager(user_db=self.user_db,cfg=self.cfg,session=session)
+        self.audit = DZLLMAuditManager(user_db=self.user_db,cfg=self.cfg,session=session,app=self.app)
         
         self.user_management = DZUserManagement(cfg=self.cfg,
                                                  app=self.app,
