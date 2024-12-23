@@ -192,7 +192,7 @@ class DZDocumentBrowse:
             topics = [i.replace(" ", "_").lower() for i in topics]
             print(topics,flush=True)
             regulator_list = ", ".join(f"'{topic.lower()}'" for topic in topics)
-            self.audit.audit_access({"regulators":topics})
+            self.audit.audit_access({"regulators":topics}, use_function_name_as_class_name=True)
             if not data:
                 documents= self.handler.all_documents(regulator_list)
             else:
