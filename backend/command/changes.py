@@ -181,7 +181,6 @@ class Changes(DZCommand):
                     )
                     
                     document_id = record.get("document_id", "")
-                    self.audit.audit_access({"document_id":document_id, "subject":record["CircularName"]},use_function_name_as_class_name=False)
                     cur_path = f"{domain}/pdf/{document_id!s}" if document_id else None
                     
                     current_document = {
@@ -214,6 +213,7 @@ class Changes(DZCommand):
                 
                 result_json["circular"].append(current_document)
                 result = json.dumps(result_json)
+                self.audit.audit_access({"document_id":document_id, "subject":record["CircularName"]},use_function_name_as_class_name=False)
                 print(f"Final result: {result}", flush=True)
 
                 return jsonify(
