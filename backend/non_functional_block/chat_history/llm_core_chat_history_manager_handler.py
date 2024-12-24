@@ -43,16 +43,26 @@ set_mode_in_session_query = """SELECT mode,qa_context, doc_id FROM chat_history 
 
 
 
+# store_like_feedback_query = """
+#             INSERT INTO like_feedback 
+#             (username,question, answer, is_answer_returned, feedback, feedback_details, creation_date)
+#             VALUES ('{username}','{question}', '{answer}', {is_answer_returned}, '{feedback}', '{feedback_details}', '{creation_date}');
+#         """
+
+# store_dislike_feedback_query = """
+#     INSERT INTO dislike_feedback (username,question, answer, is_answer_returned, feedback, feedback_category, feedback_details, rating, correct_response, creation_date)
+#     VALUES ('{username}','{question}', '{answer}'::json, {is_answer_returned}, '{feedback}', '{feedback_category}', '{feedback_details}', {rating}, '{correct_response}', '{creation_date}');
+# """
 store_like_feedback_query = """
             INSERT INTO like_feedback 
-            (username,question, answer, is_answer_returned, feedback, feedback_details, creation_date)
-            VALUES ('{username}','{question}', '{answer}', {is_answer_returned}, '{feedback}', '{feedback_details}', '{creation_date}');
+            (username, question, answer, is_answer_returned, feedback, feedback_details, creation_date)
+            VALUES (:username, :question, :answer, :is_answer_returned, :feedback, :feedback_details, :creation_date)
         """
-
 store_dislike_feedback_query = """
-    INSERT INTO dislike_feedback (username,question, answer, is_answer_returned, feedback, feedback_category, feedback_details, rating, correct_response, creation_date)
-    VALUES ('{username}','{question}', '{answer}'::json, {is_answer_returned}, '{feedback}', '{feedback_category}', '{feedback_details}', {rating}, '{correct_response}', '{creation_date}');
-"""
+                INSERT INTO dislike_feedback 
+                (username, question, answer, is_answer_returned, feedback, feedback_category, feedback_details, rating, correct_response, creation_date)
+                VALUES (:username, :question, :answer, :is_answer_returned, :feedback, :feedback_category, :feedback_details, :rating, :correct_response, :creation_date)
+            """
 
 checklist_like_feedback_query = """
         INSERT INTO checklist_like_feedback (
@@ -114,6 +124,139 @@ VALUES (
     '{creation_date}'
 );
 """         
+show_feedbacks_query = """WITH latest_feedbacks AS (
+    SELECT 
+        'like' AS feedback_type, 
+        clf.doc_id,
+        clf.section, 
+        clf.feedback, 
+        NULL AS feedback_category, 
+        NULL AS correct_response, 
+        clf.feedback_details,
+        NULL AS rating,
+        clf.audit_steps_id AS audit_steps_id, 
+        clf.checklist_id AS checklist_id,
+        ROW_NUMBER() OVER (PARTITION BY clf.doc_id, clf.audit_steps_id, clf.checklist_id ORDER BY clf.id DESC) AS rn
+    FROM checklist_like_feedback clf
+    WHERE clf.username = '{username}' AND clf.doc_id = '{doc_id}'
+    
+    UNION ALL
+    
+    SELECT 
+        'dislike' AS feedback_type, 
+        cdf.doc_id, 
+        cdf.section, 
+        cdf.feedback, 
+        cdf.feedback_category,
+        cdf.correct_response,
+        cdf.feedback_details,
+        cdf.rating, 
+        cdf.audit_steps_id AS audit_steps_id, 
+        cdf.checklist_id AS checklist_id,
+        ROW_NUMBER() OVER (PARTITION BY cdf.doc_id, cdf.audit_steps_id, cdf.checklist_id ORDER BY cdf.id DESC) AS rn
+    FROM checklist_dislike_feedback cdf
+    WHERE cdf.username = '{username}' AND cdf.doc_id = '{doc_id}'
+)
+SELECT 
+    feedback_type, doc_id, section, feedback, feedback_category, 
+    correct_response, feedback_details, rating, audit_steps_id, checklist_id
+FROM latest_feedbacks
+WHERE rn = 1;
+"""
+
+show_checklist_point_feedbacks_query ="""
+WITH combined_feedbacks AS (
+    SELECT 
+        'like' AS feedback_type, 
+        feedback, 
+        NULL AS feedback_category, 
+        NULL AS correct_response, 
+        feedback_details,
+        NULL AS rating, 
+        ROW_NUMBER() OVER (
+            PARTITION BY doc_id, audit_steps_id, checklist_id 
+            ORDER BY creation_date DESC
+        ) AS rn
+    FROM checklist_like_feedback
+    WHERE username = '{username}' 
+      AND doc_id = '{doc_id}' 
+      AND checklist_id = '{checklist_id}'
+
+    UNION ALL
+
+    SELECT 
+        'dislike' AS feedback_type, 
+        feedback, 
+        feedback_category, 
+        correct_response, 
+        feedback_details,
+        rating, 
+        ROW_NUMBER() OVER (
+            PARTITION BY doc_id, audit_steps_id, checklist_id 
+            ORDER BY creation_date DESC
+        ) AS rn
+    FROM checklist_dislike_feedback
+    WHERE username = '{username}' 
+      AND doc_id = '{doc_id}' 
+      AND checklist_id = '{checklist_id}'
+)
+SELECT 
+    feedback_type, 
+    feedback, 
+    feedback_category, 
+    correct_response, 
+    feedback_details, 
+    rating
+FROM combined_feedbacks
+WHERE rn = 1;
+
+"""
+
+show_audit_steps_feedbacks_query = """WITH combined_feedbacks AS (
+    SELECT 
+        'like' AS feedback_type, 
+        feedback, 
+        NULL AS feedback_category, 
+        NULL AS correct_response, 
+        feedback_details,
+        NULL AS rating, 
+        ROW_NUMBER() OVER (
+            PARTITION BY doc_id, audit_steps_id 
+            ORDER BY creation_date DESC
+        ) AS rn
+    FROM checklist_like_feedback
+    WHERE username = '{username}' 
+      AND doc_id = '{doc_id}' 
+      AND audit_steps_id = '{audit_steps_id}'
+
+    UNION ALL
+
+    SELECT 
+        'dislike' AS feedback_type, 
+        feedback, 
+        feedback_category, 
+        correct_response, 
+        feedback_details,
+        rating, 
+        ROW_NUMBER() OVER (
+            PARTITION BY doc_id, audit_steps_id 
+            ORDER BY creation_date DESC
+        ) AS rn
+    FROM checklist_dislike_feedback
+    WHERE username = '{username}' 
+      AND doc_id = '{doc_id}' 
+      AND audit_steps_id = '{audit_steps_id}'
+)
+SELECT 
+    feedback_type, 
+    feedback, 
+    feedback_category, 
+    correct_response, 
+    feedback_details, 
+    rating
+FROM combined_feedbacks
+WHERE rn = 1;
+"""
 
 
 class DZChatHistoryHandler:
@@ -432,21 +575,20 @@ class DZChatHistoryHandler:
         try:
             creation_date = datetime.now(timezone("Asia/Kolkata"))
             is_answer_returned = bool(answer)
-            answer_json = json.dumps(answer) if isinstance(answer, (dict, list)) else answer 
-            
-            # Format the query with provided data
-            chat_questions_query = store_like_feedback_query.format(
-                username=username,
-                question=question,
-                answer=answer_json,
-                is_answer_returned=is_answer_returned,
-                feedback=feedback,
-                feedback_details=feedback_details,
-                creation_date=creation_date,
-            )
-            
-            # Execute the query and return the result
-            result = self.user_db.execute_query(chat_questions_query)
+            answer_json = json.dumps(answer) if isinstance(answer, (dict, list)) else answer
+
+            data = {
+            "username": username,
+            "question": question,
+            "answer": answer_json,
+            "is_answer_returned": is_answer_returned,
+            "feedback": feedback,
+            "feedback_details": feedback_details,
+            "creation_date": creation_date
+             }
+
+            # Execute the query with parameters
+            result = self.db_manager.execute_query(store_like_feedback_query, data)
             return bool(result)
         except Exception as e:
             print(f"Error in store_like_feedback: {e}", flush=True)
@@ -512,22 +654,22 @@ class DZChatHistoryHandler:
             creation_date = datetime.now(timezone("Asia/Kolkata"))
             is_answer_returned = bool(answer)
             answer_json = json.dumps(answer) if isinstance(answer, (dict, list)) else answer
-            
-            # Format the query with provided data
-            chat_questions_query = store_dislike_feedback_query.format(
-                username=username,
-                question=question,
-                answer=answer_json,
-                is_answer_returned=is_answer_returned,
-                feedback=feedback,
-                feedback_category=feedback_category,
-                feedback_details=feedback_details,
-                rating=rating,
-                correct_response=correct_response,
-                creation_date=creation_date,
-            )
-            # Execute the query and return the result
-            result = self.user_db.execute_query(chat_questions_query)
+            # Data dictionary
+            data = {
+                "username": username,
+                "question": question,
+                "answer": answer_json,
+                "is_answer_returned": is_answer_returned,
+                "feedback": feedback,
+                "feedback_category": feedback_category,
+                "feedback_details": feedback_details,
+                "rating": rating,
+                "correct_response": correct_response,
+                "creation_date": creation_date
+            }
+
+            # Execute the query with parameters
+            result = self.db_manager.execute_query(store_dislike_feedback_query, data)
             return bool(result)
         except Exception:
             print("Error in store_dislike_feedback", flush=True)
@@ -605,4 +747,77 @@ class DZChatHistoryHandler:
             "doc_id": result[0][2]       # doc_id value from the first row
         }
         return result_dict
-        
+    
+    def show_checklist_feedbacks(self: "DZChatHistoryHandler", username: str, doc_id: str) -> list[dict]:
+        """
+        Fetch feedback for a checklist associated with a specific document and user.
+
+        Args:
+            username (str): The username of the user requesting feedback.
+            doc_id (str): The document ID for which feedback is being retrieved.
+
+        Returns:
+            list[dict]: A list of feedback entries as dictionaries.
+
+        Raises:
+            ValueError: If the query execution fails or an unexpected error occurs.
+        """
+        try:
+            query = show_feedbacks_query.format(username=username, doc_id=doc_id)
+            result = self.db_manager.execute_query(query=query)
+            if isinstance(result, list):
+                # If result is a list of Row objects, convert each Row to a dictionary
+                checklist_feedbacks = [r._asdict() for r in result]
+            return checklist_feedbacks
+        except Exception:
+            print("Error in show_checklist_feedbacks", flush=True)
+    
+    def show_checklist_point_feedbacks(self: "DZChatHistoryHandler",username: str, doc_id: str, checklist_id: str) -> list[dict]:
+        """
+        Fetch feedback for a specific checklist point.
+
+        Args:
+            username (str): The username of the user requesting feedback.
+            doc_id (str): The document ID associated with the feedback.
+            checklist_id (str): The ID of the checklist point for which feedback is being retrieved.
+
+        Returns:
+            list[dict]: A list of feedback entries as dictionaries.
+
+        Raises:
+            ValueError: If the query execution fails or an unexpected error occurs.
+        """
+        try:
+            query = show_checklist_point_feedbacks_query.format(username=username, doc_id=doc_id,checklist_id=checklist_id)
+            result = self.db_manager.execute_query(query=query)
+            if isinstance(result, list):
+                # If result is a list of Row objects, convert each Row to a dictionary
+                checklist_feedbacks = [r._asdict() for r in result]
+            return checklist_feedbacks
+        except Exception:
+            print("Error in show_checklist_point_feedbacks", flush=True)
+    
+    def show_audit_steps_feedbacks(self: "DZChatHistoryHandler",username: str, doc_id: str, audit_steps_id: str) -> list[dict]:
+        """
+        Fetch feedback for specific audit steps.
+
+        Args:
+            username (str): The username of the user requesting feedback.
+            doc_id (str): The document ID associated with the feedback.
+            audit_steps_id (str): The ID of the audit step for which feedback is being retrieved.
+
+        Returns:
+            list[dict]: A list of feedback entries as dictionaries.
+
+        Raises:
+            ValueError: If the query execution fails or an unexpected error occurs.
+        """
+        try:
+            query = show_audit_steps_feedbacks_query.format(username=username, doc_id=doc_id,audit_steps_id=audit_steps_id)
+            result = self.db_manager.execute_query(query=query)
+            if isinstance(result, list):
+                # If result is a list of Row objects, convert each Row to a dictionary
+                checklist_feedbacks = [r._asdict() for r in result]
+            return checklist_feedbacks
+        except Exception:
+            print("Error in show_audit_steps_feedbacks", flush=True)
