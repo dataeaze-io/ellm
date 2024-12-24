@@ -11,7 +11,7 @@ from flask import Flask, jsonify, request, session
 class DZChatHistory:
     """Class representing chat history functionality."""
 
-    def __init__(self: "DZChatHistory", cfg: Dynaconf,
+    def __init__(self: "DZChatHistory",cfg: Dynaconf, user_db: str,
                  app: Flask, session: session,circular_obj) -> None:
         """Initialize the DZChatHistory class.
 
@@ -31,9 +31,10 @@ class DZChatHistory:
         """
         self.session = session
         self.app = app
+        self.user_db=user_db
         self.checklist_command = cfg["CHECKLIST_COMMAND"]
         self.circular_obj = circular_obj
-        self.chat_handler = DZChatHistoryHandler(cfg=cfg)
+        self.chat_handler = DZChatHistoryHandler(user_db=self.user_db,cfg=cfg)
         self.register_routes()
 
     def register_routes(self: "DZChatHistory") -> None:

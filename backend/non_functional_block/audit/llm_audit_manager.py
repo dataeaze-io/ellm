@@ -12,7 +12,7 @@ from pytz import timezone
 class DZLLMAuditManager:
     """Class for managing audit events."""
 
-    def __init__(self: "DZLLMAuditManager", cfg: Dynaconf) -> None:
+    def __init__(self: "DZLLMAuditManager", user_db: str,cfg: Dynaconf,session:dict,app) -> None:
         """Initialize an instance of LLMAuditManagerWrapper.
 
         Parameters
@@ -21,7 +21,10 @@ class DZLLMAuditManager:
             Configuration settings for the audit manager.
 
         """
-        self.audit = DZLLMAuditManagerHandler(cfg=cfg)
+        self.user_db= user_db
+        self.session=session
+        self.audit = DZLLMAuditManagerHandler(user_db=self.user_db,cfg=cfg,session=self.session)
+        self.app=app
 
     def record_audit_event(self: "DZLLMAuditManager",
                            user_id: str, action: str,

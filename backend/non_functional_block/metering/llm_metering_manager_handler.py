@@ -5,12 +5,10 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
-from backend.functional_blocks.state_db_manager import DZStateDBManager
 from dateutil.relativedelta import (
     relativedelta,
 )
 from pytz import timezone
-import urllib.parse
 
 if TYPE_CHECKING:
     from dynaconf import Dynaconf
@@ -42,7 +40,7 @@ VALUES ('{login_user_id}', '{timestamp}', {input_tokens}, {output_tokens},
 class DZLLMMeteringManagerHandler:
     """Handler for LLMMeteringManager."""
 
-    def __init__(self: DZLLMMeteringManagerHandler, cfg: Dynaconf) -> None:
+    def __init__(self: DZLLMMeteringManagerHandler, cfg: Dynaconf,user_db: str) -> None:
         """Initialize an instance of LLMMeteringManagerHandler.
 
         Parameters
@@ -51,17 +49,9 @@ class DZLLMMeteringManagerHandler:
             The configuration object containing RDBMS settings.
 
         """
-        rdbms_name = cfg["RDBMS.USER"]["RDBMS_NAME"]
-        username = cfg["RDBMS.USER"]["USERNAME"]
-        password = cfg["RDBMS_PASSWORD"]["USER_PASSWORD"]
-        host = cfg["RDBMS.USER"]["HOST"]
-        database_name = cfg["RDBMS.USER"]["DATABASE_NAME"]
-        encoded_password = urllib.parse.quote_plus(password)
-        self.RDBMS_USER_MANAGEMENT_URL = f"{rdbms_name}://{username}:{encoded_password}@{host}"
-        self.RDBMS_USER_MANAGEMENT_DB = database_name
-
-        self.db_manager = DZStateDBManager(self.RDBMS_USER_MANAGEMENT_URL,\
-            self.RDBMS_USER_MANAGEMENT_DB)
+    
+        self.user_db=user_db
+        self.cfg = cfg
 
     def get_counts(self: DZLLMMeteringManagerHandler, login_user_id: str,\
         timestamp: str) -> list:
@@ -82,7 +72,7 @@ class DZLLMMeteringManagerHandler:
         """
         select_query = select_counts_query.format(login_user_id=login_user_id,\
             timestamp=timestamp)
-        result = self.db_manager.execute_query(select_query)
+        result = self.user_db.execute_query(select_query)
 
         # Should be zero if not available
         default_result = [0, 0, 0]
@@ -130,7 +120,7 @@ class DZLLMMeteringManagerHandler:
                                                     new_questions=new_questions,
                                                     login_user_id=login_user_id,
                                                     timestamp=timestamp)
-            self.db_manager.execute_query(update_query)
+            self.user_db.execute_query(update_query)
         else:
             # insert new row
             insert_query = insert_counts_query.format(login_user_id=login_user_id,
@@ -138,7 +128,7 @@ class DZLLMMeteringManagerHandler:
                                                     input_tokens=input_tokens,
                                                     output_tokens=output_tokens,
                                                     questions=questions)
-            self.db_manager.execute_query(insert_query)
+            self.user_db.execute_query(insert_query)
 
         return "Success"
 
@@ -159,7 +149,7 @@ class DZLLMMeteringManagerHandler:
 
         """
         get_tokens = get_counts_query.format(username=username)
-        return self.db_manager.execute_query(get_tokens)
+        return self.user_db.execute_query(get_tokens)
 
 
     def get_tokens_count_for_user_in_timerange(self: DZLLMMeteringManagerHandler,
@@ -204,6 +194,6 @@ class DZLLMMeteringManagerHandler:
             select_query = (get_counts_query_in_timerange
                             .format(username=username, start_date=start_date_str))
 
-            return self.db_manager.execute_query(select_query)
+            return self.user_db.execute_query(select_query)
 
         return None
