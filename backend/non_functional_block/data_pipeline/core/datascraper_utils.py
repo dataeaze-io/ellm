@@ -13,9 +13,9 @@ from selenium.webdriver.chrome.service import Service
 
 import hashlib
 import logging
-logging.basicConfig(level=logging.INFO)
-import time
 from tenacity import retry, stop_after_attempt, wait_random_exponential
+logging.basicConfig(level=logging.INFO)
+
 
 
 @retry(stop=stop_after_attempt(12), wait=wait_random_exponential(multiplier=1, max=10))
@@ -26,7 +26,7 @@ def fetch_url(url):
     print("Trying to fetch the URL...")
     try:
         response = requests.get(url, headers=headers, timeout=10)
-    except:
+    except Exception:
         raise Exception
     return response
 # def download_pdf_from_url(url: str, pdf_save_location: str, connector) -> bool:
