@@ -15,7 +15,8 @@ class DZUsageLimitController:
     def __init__(self: "DZUsageLimitController",
                  session: session,
                  app:Flask,
-                 cfg: Dynaconf) -> None:
+                 cfg: Dynaconf,
+                 user_db:str) -> None:
         """Initialize the instance.
 
         Parameters
@@ -30,7 +31,9 @@ class DZUsageLimitController:
         """
         self.app = app
         self.session=session
-        self.usage_limit_controller =DZUsageLimitControllerHandler(cfg)
+        self.user_db=user_db
+        self.cfg = cfg
+        self.usage_limit_controller =DZUsageLimitControllerHandler(user_db=self.user_db,cfg = self.cfg)
         self.register_routes()
 
     def register_routes(self: "DZUsageLimitController") -> None:

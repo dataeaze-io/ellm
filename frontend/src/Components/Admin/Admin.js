@@ -888,6 +888,21 @@ const handleAddOrEditRegulator = async () => {
 const toggleUserProfileDropdown = () => {
   setIsUserProfileDropdownOpen(!isUserProfileDropdownOpen);
 };
+
+const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+
+  useEffect(() => {
+    // Fetch super admin status
+    axios
+      .get("/rbac/is_super_admin")
+      .then((response) => {
+        setIsSuperAdmin(response.data.is_super_admin);
+      })
+      .catch((error) => {
+        console.error("Error fetching super admin status:", error);
+      });
+  }, []);
+  
 const handleUserOptionClick = async (option) => {
   switch (option) {
     case 'Logout':
@@ -931,6 +946,9 @@ const handleUserOptionClick = async (option) => {
     
     case 'Admin':
       window.location.href = '/admin';
+      break;
+    case 'Audit Dashboard':
+      window.location.href = '/audit-dashboard';
       break;
 
     case 'Browse':
@@ -1272,6 +1290,11 @@ const renderTableContent = () => {
                       <div onClick={() => handleUserOptionClick("Prompt")}>
                         Prompt
                       </div>
+                      {isSuperAdmin && (
+                      <div onClick={() => handleUserOptionClick("Audit Dashboard")}>
+                        Audit Dashboard
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
