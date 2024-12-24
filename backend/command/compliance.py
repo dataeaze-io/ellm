@@ -58,7 +58,7 @@ class Compliance(DZCommand):
         """
         try:
             self.text_db = kwargs["text_db"]
-            self.audit = kwargs["audit"]
+            # self.audit = kwargs["audit"]
             session = kwargs["session"]
             regulator = session.get("topics") or ["rbi"]  # Default to 'rbi'
             if isinstance(regulator, list):
@@ -217,4 +217,5 @@ class Compliance(DZCommand):
             None
 
         """
+        self.audit = kwargs["audit"]
         super().__init__(*args, **kwargs)

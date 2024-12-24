@@ -91,7 +91,7 @@ class Changes(DZCommand):
         try:
             session = kwargs["session"]
             self.text_db = kwargs["text_db"]
-            self.audit = kwargs["audit"]
+            # self.audit = kwargs["audit"]
             cfg = kwargs["cfg"]
             domain = cfg.get('DOMAIN')
 
