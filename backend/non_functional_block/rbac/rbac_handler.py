@@ -252,7 +252,7 @@ class RBACManager:
         if role_exist:
             return {"error": "Duplicate role entry. Role must be unique."}
         operation = operation.split(",") if isinstance(operation, str) else operation
-        if 'upload_doc' in operation:
+        if 'upload_docs' in operation:
             permission = ['read', 'write']
         else:
             permission = ['read']
@@ -300,7 +300,7 @@ class RBACManager:
         # Ensure permission and operation are lists
         operation = operation.split(",") if isinstance(operation, str) else operation
         
-        if 'upload_doc' in operation:
+        if 'upload_docs' in operation:
             permission = ['read', 'write']
         else:
             permission = ['read']
