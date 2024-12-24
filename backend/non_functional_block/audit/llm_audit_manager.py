@@ -7,8 +7,7 @@ from backend.non_functional_block.audit.llm_audit_manager_handler import (
 )
 from dynaconf import Dynaconf
 from pytz import timezone
-from flask import Flask, jsonify, request, session
-from datetime import datetime, timedelta
+from flask import jsonify, request
 
 class DZLLMAuditManager:
     """Class for managing audit events."""
@@ -222,7 +221,7 @@ class DZLLMAuditManager:
             return jsonify(response)
 
         except Exception:
-            print(f"Error occurred in get_users_audit", flush=True)
+            print("Error occurred in get_users_audit", flush=True)
             return jsonify({"error in get_users_audit"}), 500
 
 
@@ -277,5 +276,5 @@ class DZLLMAuditManager:
             return jsonify(response)
 
         except Exception:
-            print(f"Error occurred while fetching audit log", flush=True)
+            print("Error occurred while fetching audit log", flush=True)
             return jsonify({"Error occurred while fetching audit log"}), 500
