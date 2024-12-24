@@ -2,6 +2,10 @@
 
 
 from dynaconf import Dynaconf
+import traceback
+import inspect
+import json
+from typing import List, Tuple, Dict, Any
 
 audit_insert_query ="""
 INSERT INTO user_actions_audit (user_id, action,
@@ -18,6 +22,56 @@ INSERT INTO unique_users (login_type, login_username,
 first_login_date_ts)VALUES ('{login_type}',
 '{login_username}', '{login_date_ts}')
 """
+audit_query = """
+    INSERT INTO user_audit (username, regulator, command, parameter,timestamp)
+    VALUES ('{username}', '{regulator}', '{command}','{parameter}', NOW())
+"""
+get_user_audit_query = """
+            WITH total_logs AS (
+                SELECT COUNT(*) AS total_count
+                FROM user_audit {where_clause}
+            )
+            SELECT ua.*, tl.total_count
+            FROM user_audit ua, total_logs tl
+            {where_clause}
+            ORDER BY ua.timestamp DESC
+            LIMIT {per_page} OFFSET {offset};
+        """
+get_top_user_query = """SELECT username, 
+                   COUNT(command) AS command_count,
+                   ARRAY_AGG(DISTINCT regulator) AS regulators
+            FROM user_audit
+            {where_clause}
+            GROUP BY username
+            ORDER BY command_count DESC
+            LIMIT 5;"""
+get_counts_query = """
+            SELECT 
+                COUNT(DISTINCT command) AS command_count,
+                COUNT(DISTINCT regulator) AS regulator_count,
+                COUNT(DISTINCT username) AS user_count
+            FROM user_audit
+            {where_clause};
+        """
+get_command_usage_query = """
+            SELECT 
+                command,
+                COUNT(*) AS usage_count
+            FROM user_audit
+            {where_clause}
+            GROUP BY command
+            ORDER BY usage_count DESC;
+        """
+get_regulator_usage_query = """
+            SELECT 
+                regulator,
+                COUNT(*) AS usage_count
+            FROM user_audit
+            {where_clause}
+            GROUP BY regulator
+            ORDER BY usage_count DESC;
+        """
+total_log_count_query = """select count(*) from user_audit;"""
 
 
 class DZLLMAuditManagerHandler:
@@ -91,3 +145,198 @@ class DZLLMAuditManagerHandler:
                                                             login_username=login_username,
                                                             login_date_ts=login_date_ts)
             self.user_db.execute_query(insert_query)
+            
+    def audit_access(self: "DZLLMAuditManagerHandler", parameter: Any, use_function_name_as_class_name: bool = False) -> bool:
+        """
+        Log the user's access attempt to the audit table.
+
+        Args:
+            parameter (Any): The parameter to log in the audit table.
+            use_function_name_as_class_name (bool): If True, use the function name as the class name.
+
+        Returns:
+            bool: True if the audit logging is successful, False otherwise.
+        """
+        try:
+            # Convert parameter to string if needed
+            if not isinstance(parameter, str):
+                try:
+                    parameter_str = json.dumps(parameter)
+                except Exception as e:
+                    print(f"Failed to convert parameter to JSON: {e}", flush=True)
+                    parameter_str = str(parameter)
+            else:
+                parameter_str = parameter
+
+            # Get username from session
+            username = self.session.get("email")
+            if not username:
+                print("Username is empty", flush=True)
+                return False
+            print(f"Username: {username}", flush=True)
+
+            # Get regulator from session, defaulting to 'rbi'
+            regulator = self.session.get("topics") or ["rbi"]
+            if isinstance(regulator, list):
+                regulator = regulator[0].lower() if regulator else "rbi"
+            else:
+                regulator = regulator.lower()
+
+            if not regulator:
+                print("Regulator is not available.", flush=True)
+                return False
+
+            caller_frame = inspect.stack()[2]
+            class_name = None
+            caller_name = caller_frame.function  # Function name from the stack
+
+            # Determine the class name if available
+            if "self" in caller_frame.frame.f_locals:
+                class_name = type(caller_frame.frame.f_locals["self"]).__name__.lower()
+
+            # Logic to use function name or class name
+            caller_identifier = (
+                caller_name if use_function_name_as_class_name else class_name
+            )
+
+            print(f"Caller Identifier: {caller_identifier}", flush=True)
+
+            # Construct the audit query
+            query = audit_query.format(
+                username=username,
+                regulator=regulator,
+                command=caller_identifier,
+                parameter=parameter_str,
+            )
+            result = self.user_db.execute_query(query)
+            return result  # Return the result of the audit log
+        except Exception:
+            error_message = "Failed to audit access"
+            print(error_message, flush=True)
+            print("Traceback:", traceback.format_exc(), flush=True)
+            return False
+
+    def get_users_audit(self: "DZLLMAuditManagerHandler", where_clause: str, per_page: int, offset: int) -> Tuple[List[Dict[str, Any]], int]:
+        """
+        Fetch user audit logs with pagination.
+
+        Args:
+            where_clause (str): SQL WHERE clause to filter logs.
+            per_page (int): Number of logs per page.
+            offset (int): Offset for pagination.
+
+        Returns:
+            Tuple[List[Dict[str, Any]], int]: A list of audit log dictionaries and the total count of logs.
+        """
+        query = get_user_audit_query.format(where_clause=where_clause,per_page=per_page,offset=offset)
+        # Execute the query
+        result = self.user_db.execute_query(query)
+
+        if isinstance(result, list):
+            # Convert query result rows to dictionaries
+            user_audit_data = [r._asdict() for r in result]
+            # Extract total count (assuming it's the same for all rows)
+            total_count = user_audit_data[0]['total_count'] if user_audit_data else 0
+        else:
+            user_audit_data = []
+            total_count = 0
+
+        print(user_audit_data, flush=True)
+        print(f"Total count: {total_count}", flush=True)
+        return user_audit_data, total_count
+
+    def get_top_users(self: "DZLLMAuditManagerHandler", where_clause: str) -> List[Dict[str, Any]]:
+        """
+        Fetch the top 5 users based on command usage.
+
+        Args:
+            where_clause (str): SQL WHERE clause to filter logs.
+
+        Returns:
+            List[Dict[str, Any]]: A list of dictionaries containing top users and their command usage.
+        """
+        query = get_top_user_query.format(where_clause=where_clause)
+        result = self.user_db.execute_query(query)
+        if isinstance(result, list):
+            # If result is a list of Row objects, convert each Row to a dictionary
+            top_users = [r._asdict() for r in result]
+        else:
+            top_users = []
+        return top_users
+
+    def get_audit_counts(self: "DZLLMAuditManagerHandler", where_clause: str) -> List[Dict[str, int]]:
+        """
+        Fetch counts of commands, regulators, and users from the audit table.
+
+        Args:
+            where_clause (str): SQL WHERE clause to filter logs.
+
+        Returns:
+            List[Dict[str, int]]: A list containing a dictionary with counts of commands, regulators, and users.
+        """
+        query = get_counts_query.format(where_clause=where_clause)
+        result = self.user_db.execute_query(query)
+
+        if isinstance(result, list) and result:
+            audit_counts = [r._asdict() for r in result]
+        else:
+            audit_counts = [{"command_count": 0, "regulator_count": 0, "user_count": 0}]
+        return audit_counts
+
+    def get_command_usage(self: "DZLLMAuditManagerHandler", where_clause: str) -> List[Dict[str, Any]]:
+        """
+        Fetch command usage statistics from the audit table.
+
+        Args:
+            where_clause (str): SQL WHERE clause to filter logs.
+
+        Returns:
+            List[Dict[str, Any]]: A list of dictionaries containing commands and their usage counts.
+        """
+        # Execute the query
+        query = get_command_usage_query.format(where_clause=where_clause)
+        result = self.user_db.execute_query(query)   
+
+        if isinstance(result, list) and result:
+            command_usage = [r._asdict() for r in result]
+        else:
+            command_usage = []  # Return an empty list if no results are found
+        return command_usage
+
+    def get_regulator_usage(self: "DZLLMAuditManagerHandler", where_clause: str) -> List[Dict[str, Any]]:
+        """
+        Fetch regulator usage statistics from the audit table.
+
+        Args:
+            where_clause (str): SQL WHERE clause to filter logs.
+
+        Returns:
+            List[Dict[str, Any]]: A list of dictionaries containing regulators and their usage counts.
+        """
+        # Execute the query
+        query = get_regulator_usage_query.format(where_clause=where_clause)
+        result = self.user_db.execute_query(query) 
+
+        if isinstance(result, list):
+            # If result is a list of Row objects, convert each Row to a dictionary
+            regulator_wise_usage = [r._asdict() for r in result]
+        else:
+            regulator_wise_usage = []
+        return regulator_wise_usage
+
+    def total_log_count(self: "DZLLMAuditManagerHandler") -> int:
+        """
+        Fetch the total number of logs in the audit table.
+
+        Returns:
+            int: Total number of logs.
+        """
+        result = self.user_db.execute_query(total_log_count_query) 
+        return result
+
+
+
+
+
+        
+        
