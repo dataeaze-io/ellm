@@ -61,6 +61,7 @@ class Circularqa(DZCommand):
 
             cfg = kwargs["cfg"]
             self.text_db = kwargs["text_db"]
+            self.audit = kwargs["audit"]
             graph_db = kwargs["graph_db"]
             adv_texts = DZAdvancedRetrieval(self.text_db, graph_db)
             embedding_model = kwargs["embedding_model"]
@@ -69,6 +70,9 @@ class Circularqa(DZCommand):
             print("text subset...",texts_subset,flush=True)
             text_embeddings_subset = session["text_embeddings_subset"]
             metadatas_subset = session["metadatas_subset"]
+            document_id=session["circularqa_id"]
+            subject= session["subject"]
+            self.audit.audit_access({"document_id":document_id,"subject":subject},use_function_name_as_class_name=False)
             text_embedding_pairs = zip(texts_subset, text_embeddings_subset)
             if self.vectordb is not None:
                 del self.vectordb

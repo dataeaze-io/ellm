@@ -91,6 +91,7 @@ class Changes(DZCommand):
         try:
             session = kwargs["session"]
             self.text_db = kwargs["text_db"]
+            self.audit = kwargs["audit"]
             cfg = kwargs["cfg"]
             domain = cfg.get('DOMAIN')
 
@@ -180,6 +181,7 @@ class Changes(DZCommand):
                     )
                     
                     document_id = record.get("document_id", "")
+                    self.audit.audit_access({"document_id":document_id, "subject":record["CircularName"]},use_function_name_as_class_name=False)
                     cur_path = f"{domain}/pdf/{document_id!s}" if document_id else None
                     
                     current_document = {
@@ -264,6 +266,7 @@ class Changes(DZCommand):
         self.graph_db = kwargs.get("graph_db")
         self.generator = kwargs.get("generator")
         self.text_db = kwargs.get("text_db")
+        self.audit = kwargs["audit"]
         with contextlib.suppress(Exception):
             self.add_endpoint(rule=rule, methods=methods, view_func=self.run, **kwargs)
         # pass

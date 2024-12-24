@@ -4181,6 +4181,10 @@ const ChatUI = () => {
         window.location.href = "/admin";
         break;
 
+      case 'Audit Dashboard':
+        window.location.href = '/audit-dashboard';
+        break;
+
       case "Browse":
         setIsDarkMode(false);
         break;
@@ -4799,6 +4803,11 @@ const ChatUI = () => {
                     {isSuperAdmin && (
                       <div onClick={() => handleUserOptionClick("Admin")}>
                         Admin
+                      </div>
+                    )}
+                    {isSuperAdmin && (
+                      <div onClick={() => handleUserOptionClick("Audit Dashboard")}>
+                        Audit Dashboard
                       </div>
                     )}
                   </div>
