@@ -535,7 +535,7 @@ class RbacManagerWrapper:
                 self.session['is_super_admin'] = False
 
         except Exception:
-            print(f"Error while setting super admin status", flush=True)
+            print("Error while setting super admin status", flush=True)
             self.session['is_super_admin'] = False
     
    
