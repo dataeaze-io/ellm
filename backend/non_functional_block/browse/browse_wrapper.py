@@ -13,7 +13,8 @@ class DZDocumentBrowse:
     def __init__(self: "DZDocumentBrowse",
                  session: session,
                  app: Flask,
-                 cfg: Dynaconf) -> None:
+                 cfg: Dynaconf,
+                 audit:str) -> None:
         """Initialize DZDocumentBrowse.
 
         Parameters
@@ -29,6 +30,7 @@ class DZDocumentBrowse:
         """
         self.app = app
         self.session=session
+        self.audit=audit
         self.handler = LLMDocumentBrowseHandler(cfg=cfg)
         self.register_routes()
 
@@ -190,6 +192,7 @@ class DZDocumentBrowse:
             topics = [i.replace(" ", "_").lower() for i in topics]
             print(topics,flush=True)
             regulator_list = ", ".join(f"'{topic.lower()}'" for topic in topics)
+            self.audit.audit_access({"regulators":topics}, use_function_name_as_class_name=True)
             if not data:
                 documents= self.handler.all_documents(regulator_list)
             else:

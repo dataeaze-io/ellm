@@ -137,6 +137,8 @@ const ChatUI = () => {
   const [lastMessage, setLastMessage] = useState({ question: "", answer: "" });
   const [expandedRows, setExpandedRows] = useState({});
   const [correctResponse, setCorrectResponse] = useState([]);
+  const [ishistoryLoading, sethistoryLoading] = useState(false);
+  const [ContentType, setContentType] = useState([]);
 
   const openPdfInModal = (pdfUrl) => {
     setSelectedPdfUrl(pdfUrl);
@@ -745,6 +747,7 @@ const ChatUI = () => {
       const payloadRegulators = selectedRegulator.map((regulator) => regulator);
       const response = await axios.post("/get_topic", {
         regulators: payloadRegulators,
+        is_regulator_change:true
       });
     } catch (error) {
       console.error("Error fetching topics data:", error);
@@ -1954,9 +1957,25 @@ const ChatUI = () => {
     setFeedbackFormVisible(type === "like");
     setDislikeFormVisible(type === "dislike");
   };
-  const handleFeedback1 = (id, type, value, fieldType, document_id, Section) => {
-    console.log("Clicked:", { id, type, value, fieldType });
-
+  const handleFeedback1 = (
+    id,
+    type,
+    value,
+    fieldType,
+    document_id,
+    Section,
+    feedback_category_checklist,
+    feedback_details_checklist,
+    feedback_category_audit,
+    feedback_details_audit,
+    correct_response_checklist,
+    rating_checklist,
+    correct_response_audit,
+    rating_audit
+  ) => {
+    console.log("Clicked:", { id, type, value, fieldType, feedback_category_checklist, feedback_details_checklist, feedback_category_audit, feedback_details_audit });
+  
+    // Update messages
     setMessages((prevMessages) => {
       const updatedMessages = prevMessages.map((message) =>
         message.id === id
@@ -1966,31 +1985,84 @@ const ChatUI = () => {
       console.log("Updated Messages:", updatedMessages);
       return updatedMessages;
     });
-
+  
+    // Prepare feedback data
     const feedbackData = {
       document_id,
       type,
       [fieldType]: value,
-      ...(fieldType === "AuditSteps"
-        ? { steps_id: id }
-        : { action_id: id }),
-      Section
+      ...(fieldType === "AuditSteps" ? { steps_id: id } : { action_id: id }),
+      Section,
     };
-
+  
     setSelectedFeedback(feedbackData);
-
     console.log("Selected Feedback:", feedbackData);
-
+  
+    // Handle forms and text for like and dislike
     if (type === "like") {
       setFeedbackFormVisible(true);
       setDislikeFormVisible(false);
     } else if (type === "dislike") {
       setFeedbackFormVisible(false);
+      if (fieldType === "AuditSteps") {
+        setDislikeOption(feedback_category_audit);
+        setDislikeDetails(feedback_details_audit);
+        setCorrectResponse(correct_response_audit);
+        setRating(rating_audit);
+      } else if (fieldType === "ChecklistPoint") {
+        setDislikeOption(feedback_category_checklist);
+        setDislikeDetails(feedback_details_checklist);
+        setCorrectResponse(correct_response_checklist);
+        setRating(rating_checklist);
+      }
       setDislikeFormVisible(true);
     }
+  
+    // Prepare the payload: send only one key, checklist_id or audit_steps_id
+    const payload = {
+      doc_id: document_id,
+      ...(fieldType === "ChecklistPoint" ? { checklist_id: id } : { audit_steps_id: id }),
+    };
+  
+    // API Call to fetch feedback (called every time, for both like and dislike)
+    fetch("/show_instant_checklist_feedback", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error("Failed to fetch feedback data");
+        }
+        return response.json();
+      })
+      .then((responseData) => {
+        console.log("API Response:", responseData);
+  
+        // Extract values from API response for both feedback types
+        const dislikeFeedback = responseData.find((item) => item.feedback_type === "dislike");
+        const likeFeedback = responseData.find((item) => item.feedback_type === "like");
+  
+        if (dislikeFeedback) {
+          setDislikeOption(dislikeFeedback.feedback_category);
+          setDislikeDetails(dislikeFeedback.feedback_details);
+          setRating(dislikeFeedback.rating);
+          console.log("Updated Dislike Option:", dislikeFeedback.feedback_category);
+          console.log("Updated Dislike Details:", dislikeFeedback.feedback_details);
+          console.log("Updated Rating:", dislikeFeedback.rating);
+        }
+  
+        if (likeFeedback) {
+          setFeedbackText(likeFeedback.feedback_details);
+          console.log("Updated Like Feedback Details:", likeFeedback.feedback_details);
+        }
+      })
+      .catch((error) => {
+        console.error("Error fetching feedback data:", error);
+      });
   };
-
-
 
   const [thumbsUpClicked, setThumbsUpClicked] = useState(false);
   const [thumbsDownClicked, setThumbsDownClicked] = useState(false);
@@ -2269,23 +2341,109 @@ const ChatUI = () => {
         const sanitizedasstResponse = DOMPurify.sanitize(asstResponse);
         let botResponse = {};
 
-        // Prepare checklist data for DataGrid
-        const checklistRows = json_response.checklist.flatMap((chapter, chapterIndex) =>
-          chapter.checklist.map((item, itemIndex) => ({
-            id: `${chapterIndex}-${itemIndex}`,
-            Chapter: chapter.chapter_name,
-            Clause: item.text_span,
-            Action_id: item.unique_action_id || 1,
-            Step_id: item.steps_id || 1,
-            ChecklistPoint: item.short_title,
-            AuditSteps: item.steps.join(", "),
-          }))
-        );
+
+       // Step 1: Call the /show_checklist_feedback API
+    let checklistFeedback = {};
+    try {
+      const sessionToken = document.cookie.replace(
+        /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
+        "$1"
+      );
+      const response = await fetch("/show_checklist_feedback", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": sessionToken,
+        },
+        body: JSON.stringify({ doc_id: document_id }),
+      });
+    
+      if (!response.ok) {
+        throw new Error("Failed to fetch checklist feedback");
+      }
+    
+      // Console the raw response before converting to JSON
+      console.log("Raw API response:", response);
+    
+      checklistFeedback = await response.json();
+    
+      // Console the parsed JSON response
+      console.log("Parsed checklist feedback:", checklistFeedback);
+    
+    } catch (error) {
+      console.error("Error in fetching checklist feedback:", error);
+    }
+    const rows = checklistFeedback.map((feedback) => ({
+      
+      feedback_details: feedback.feedback_details,
+      feedback_category: feedback.feedback_category,
+     
+    }));
+    // Console the final feedbackMap for additional debugging
+    const feedbackMap = checklistFeedback.reduce((acc, feedback) => {
+      if (feedback.audit_steps_id) {
+        acc[feedback.audit_steps_id] = {
+          type: feedback.feedback_type,
+          category: feedback.feedback_category,
+          details: feedback.feedback_details ,
+          correctResponse: feedback.correct_response,
+          Rating: feedback.rating
+        };
+      }
+      if (feedback.checklist_id) {
+        acc[feedback.checklist_id] = {
+          type: feedback.feedback_type,
+          category: feedback.feedback_category,
+          details: feedback.feedback_details,
+          correctResponse: feedback.correct_response,
+          Rating: feedback.rating
+        };
+      }
+      return acc;
+    }, {});
+    
+    console.log("Feedback Map:", feedbackMap);
+    
+    const checklistRows = json_response.checklist.flatMap((chapter, chapterIndex) =>
+      chapter.checklist.map((item, itemIndex) => {
+        const actionId = item.unique_action_id || null;
+        const stepId = item.steps_id || null;
+    
+        const feedbackChecklist = feedbackMap[actionId] || {};
+        const feedbackAuditStep = feedbackMap[stepId] || {};
+        console.log("feedback checklist",feedbackChecklist)
+        return {
+          id: `${chapterIndex}-${itemIndex}`,
+          Chapter: chapter.chapter_name,
+          Clause: item.text_span,
+          Action: item.action_item,
+          Action_id: actionId,
+          Step_id: stepId,
+          ChecklistPoint: item.short_title,
+          AuditSteps: item.steps.join(", "),
+          feedback_category_checklist: feedbackChecklist.category || null,
+          feedback_details_checklist: feedbackChecklist.details || null,
+          feedback_category_audit: feedbackAuditStep.category || null,
+          feedback_details_audit: feedbackAuditStep.details || null,
+          correct_response_checklist: feedbackChecklist.correctResponse || null,
+          rating_checklist: feedbackChecklist.Rating || null,
+          correct_response_audit: feedbackAuditStep.correctResponse || null,
+          rating_audit: feedbackAuditStep.Rating || null,
+          liked: feedbackChecklist.type === "like",
+          disliked: feedbackChecklist.type === "dislike",
+          auditStepLiked: feedbackAuditStep.type === "like",
+          auditStepDisliked: feedbackAuditStep.type === "dislike",
+        };
+      })
+    );
+    
+
+    
 
         const checklistColumns = [
           {
             field: "Chapter",
-            headerName: "Title",
+            headerName: "Section",
             flex: 2,
             width: 200,
             renderCell: (params) => (
@@ -2332,7 +2490,7 @@ const ChatUI = () => {
             width: 300,
             renderCell: (params) => (
               <div
-                title={params.value}
+              title={`${params.row.ChecklistPoint}: ${params.row.Action}`}
                 style={{
                   whiteSpace: "normal",
                   overflowWrap: "break-word",
@@ -2340,16 +2498,17 @@ const ChatUI = () => {
                   textOverflow: "ellipsis",
                 }}
               >
-                {params.value.length > 100
-                  ? `${params.value.slice(0, 100)}...`
-                  : params.value}
+               {`${params.row.ChecklistPoint}: ${params.row.Action}`.length > 100
+        ? `${params.row.ChecklistPoint.slice(0, 50)}: ${params.row.Action.slice(0, 50)}...`
+        : `${params.row.ChecklistPoint}: ${params.row.Action}`}
                 <div className="message-actions">
                   <button
                     className={`icon-button ${params.row.liked ? "thumbs-up-active" : ""
                       }`}
-                    onClick={() =>
-                      handleFeedback1(params.row.Action_id, "like", params.value, "ChecklistPoint", document_id, params.row.Chapter)
-                    }
+                      onClick={() =>{
+                        params.row.liked = true;
+                        handleFeedback1(params.row.Action_id, "like", params.value, "ChecklistPoint", document_id, params.row.Chapter, params.row.feedback_category_checklist,params.row.feedback_details_checklist,params.row.feedback_category_audit,params.row.feedback_details_audit,params.row.correct_response_checklist,params.row.rating_checklist,params.row.correct_response_audit,params.row.rating_audit)
+                      }}
                   >
                     <ThumbsUp
                       className="w-4 h-4 text-gray-500 thumbs-up-icon"
@@ -2360,9 +2519,13 @@ const ChatUI = () => {
                   <button
                     className={`icon-button ml-2 ${params.row.disliked ? "thumbs-down-active" : ""
                       }`}
-                    onClick={() =>
-                      handleFeedback1(params.row.Action_id, "dislike", params.value, "ChecklistPoint", document_id, params.row.Chapter)
-                    }
+                      onClick={() =>{
+    
+                        params.row.disliked = true; 
+                        // params.row.liked = false; 
+                        
+                        handleFeedback1(params.row.Action_id, "dislike", params.value, "ChecklistPoint", document_id, params.row.Chapter,params.row.feedback_category_checklist,params.row.feedback_details_checklist,params.row.feedback_category_audit,params.row.feedback_details_audit,params.row.correct_response_checklist,params.row.rating_checklist,params.row.correct_response_audit,params.row.rating_audit)
+                      }}
                   >
                     <ThumbsDown
                       className="w-4 h-4 text-gray-500 thumbs-down-icon"
@@ -2396,29 +2559,36 @@ const ChatUI = () => {
                     : params.value}
                 <div className="message-actions">
                   <button
-                    className={`icon-button ${params.row.liked ? "thumbs-up-active" : ""
+                    className={`icon-button ${params.row.auditStepLiked ? "thumbs-up-active" : ""
                       }`}
-                    onClick={() =>
-                      handleFeedback1(params.row.Step_id, "like", params.value, "AuditSteps", document_id, params.row.Chapter)
-                    }
+                      onClick={() =>{
+                        params.row.auditStepLiked = true; 
+                        // params.row.auditStepDisliked = false; 
+                      
+                        handleFeedback1(params.row.Step_id, "like", params.value, "AuditSteps", document_id, params.row.Chapter,params.row.feedback_category_checklist,params.row.feedback_details_checklist,params.row.feedback_category_audit,params.row.feedback_details_audit,params.row.correct_response_checklist,params.row.rating_checklist,params.row.correct_response_audit,params.row.rating_audit)
+                      }}
                   >
                     <ThumbsUp
                       className="w-4 h-4 text-gray-500 thumbs-up-icon"
-                      fill={params.row.liked ? "#2EBDD1" : "none"}
-                      stroke={params.row.liked ? "#2EBDD1" : "#000"}
+                      fill={params.row.auditStepLiked ? "#2EBDD1" : "none"}
+                      stroke={params.row.auditStepLiked ? "#2EBDD1" : "#000"}
                     />
                   </button>
                   <button
-                    className={`icon-button ml-2 ${params.row.disliked ? "thumbs-down-active" : ""
+                    className={`icon-button ml-2 ${params.row.auditStepDisliked ? "thumbs-down-active" : ""
                       }`}
-                    onClick={() =>
-                      handleFeedback1(params.row.Step_id, "dislike", params.value, "AuditSteps", document_id, params.row.Chapter)
-                    }
+                      onClick={() =>
+                        {
+                          params.row.auditStepDisliked = true; 
+                          // params.row.auditStepLiked = false; 
+                        
+                          handleFeedback1(params.row.Step_id, "dislike", params.value, "AuditSteps", document_id, params.row.Chapter,params.row.feedback_category_checklist,params.row.feedback_details_checklist,params.row.feedback_category_audit,params.row.feedback_details_audit,params.row.correct_response_checklist,params.row.rating_checklist,params.row.correct_response_audit,params.row.rating_audit)
+                        }}
                   >
                     <ThumbsDown
                       className="w-4 h-4 text-gray-500 thumbs-down-icon"
-                      fill={params.row.disliked ? "#2EBDD1" : "none"}
-                      stroke={params.row.disliked ? "#2EBDD1" : "#000"}
+                      fill={params.row.auditStepDisliked ? "#2EBDD1" : "none"}
+                      stroke={params.row.auditStepDisliked ? "#2EBDD1" : "#000"}
                     />
                   </button>
                 </div>
@@ -2903,7 +3073,11 @@ const ChatUI = () => {
     useEffect(() => {
   }, [chatApiResponse]);
 
+  useEffect(() => {
+  }, [ContentType]);
+
   function UIComponentFactory(content_type) {
+    setContentType(content_type)
     switch (content_type) {
       case "DzTableUiComponent":
         return new DzTableUiComponent();
@@ -3724,9 +3898,10 @@ const ChatUI = () => {
 
   const handleChatHistoryClick = async (index) => {
     setActiveChatIndex(index);
-    setLoading(true);
     setResponseData([]);
     setMessages([]);
+    sethistoryLoading(true);
+    setchatApiResponse([]);
     let shouldCallRegulatorFetch = false;
     if (index >= 0 && index < chatHistory.length) {
       const selectedChat = chatHistory[index];
@@ -3832,14 +4007,13 @@ const ChatUI = () => {
     }
   
     setChatPlaceholder(placeholderText);
-    setLoading(false);
     // await fetchTopics();
     if (shouldCallRegulatorFetch) {
       await RegulatorfetchRegulator();
     } else {
       await fetchRegulator();
     }
-    await RegulatorfetchRegulator();
+    sethistoryLoading(false);
   };
   useEffect(() => {
     console.log("selectedRegulator after state update:", selectedRegulator);
@@ -4005,6 +4179,10 @@ const ChatUI = () => {
 
       case "Admin":
         window.location.href = "/admin";
+        break;
+
+      case 'Audit Dashboard':
+        window.location.href = '/audit-dashboard';
         break;
 
       case "Browse":
@@ -4388,7 +4566,7 @@ const ChatUI = () => {
       )}
       <div
         className={`chat-container ${isDarkMode ? "dark-mode" : "light-mode"} ${
-          isSavingChat ? "saving" : ""
+          isSavingChat || ishistoryLoading ? "saving" : ""
         }`}
       >
         {isMobileMenuOpen && (
@@ -4516,7 +4694,7 @@ const ChatUI = () => {
           <div
             className={`chat-content ${
               isDarkMode ? "dark-mode" : "light-mode"
-            } ${isSavingChat ? "saving" : ""} ${
+            } ${isSavingChat || ishistoryLoading ? "saving" : ""} ${
               isDarkMode ? "chat-content-browse" : "chat-content"
             }`}
           >
@@ -4625,6 +4803,11 @@ const ChatUI = () => {
                     {isSuperAdmin && (
                       <div onClick={() => handleUserOptionClick("Admin")}>
                         Admin
+                      </div>
+                    )}
+                    {isSuperAdmin && (
+                      <div onClick={() => handleUserOptionClick("Audit Dashboard")}>
+                        Audit Dashboard
                       </div>
                     )}
                   </div>
@@ -4765,6 +4948,8 @@ const ChatUI = () => {
                             }`}
                           />
                         )}
+                        {ContentType !== 'DzAuditorUiComponent' && (
+                          <div>
                         {!message.isUser && (
                           <div className="message-actions">
                             <button
@@ -4797,6 +4982,8 @@ const ChatUI = () => {
                             </button>
                           </div>
                         )}
+                        </div>
+                      )}
 
                         {/* Conditional rendering of the feedback modal */}
                         {/* {feedbackFormVisible && ( */}
@@ -4921,6 +5108,11 @@ const ChatUI = () => {
                         Cancel
                       </button>
                     </div>
+                  )}
+                   {ishistoryLoading && (
+                    <div className="loader-containerr">
+                    <div className="loaderr"></div>
+                  </div>
                   )}
                   <div className="input-box-container">
                     <div className="input-content">

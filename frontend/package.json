@@ -19,9 +19,11 @@
     "d3-color": ">=3.1.0",
     "dompurify": "^3.1.6",
     "ejs": "^3.1.10",
+    "file-saver": "^2.0.5",
     "graphviz-react": "^1.2.5",
     "gridjs-react": "^6.0.1",
-    "lucide-react": "^0.468.0",
+    "html2pdf.js": "^0.10.2",
+    "lucide-react": "^0.469.0",
     "micromatch": "^4.0.8",
     "nth-check": ">=2.1.1",
     "papaparse": "^5.4.1",
@@ -45,11 +47,13 @@
     "react-scripts": "5.0.1",
     "react-select": "^5.8.1",
     "react-toastify": "^10.0.5",
+    "recharts": "^2.15.0",
     "vis-network": "^9.1.9",
     "viz.js": "^2.1.2",
     "web-vitals": "^2.1.4",
     "webpack-dev-middleware": "^5.3.4",
-    "ws": "^8.17.1"
+    "ws": "^8.17.1",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "d3-color": ">=3.1.0",

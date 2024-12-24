@@ -13,7 +13,7 @@ class RbacManagerWrapper:
         cfg (Dynaconf): Configuration object containing RBAC rules, roles, and other settings.
         rbac_handler (RBACManager): Handles the core RBAC logic, such as adding roles, ACL rules, etc.
     """
-    def __init__(self, app, session: dict, cfg: Dynaconf):
+    def __init__(self, app, session: dict, cfg:Dynaconf,user_db: str):
         """
         Initializes the RBACManagerWrapper with a Flask app, session, and configuration.
         Registers all RBAC routes on the provided Flask app.
@@ -26,7 +26,9 @@ class RbacManagerWrapper:
         self.app = app
         self.session = session
         self.cfg = cfg
-        self.rbac_handler = RBACManager(session=session, cfg=cfg)
+        self.user_db=user_db
+        self.rbac_handler = RBACManager(session=session, user_db=self.user_db,cfg=self.cfg)
+        self.app.before_request(self.set_super_admin_status)
         self.register_routes()
 
     def register_routes(self:"RbacManagerWrapper"):
@@ -518,5 +520,22 @@ class RbacManagerWrapper:
         
         # Returning the flat list of regulators
         return jsonify(result), 200
+    
+    def set_super_admin_status(self:"RbacManagerWrapper"):
+        """
+        Checks if the user is a super admin and updates the session accordingly.
+        """
+        try:
+            super_admin_result = self.rbac_handler.check_super_admin()
+
+            # Update the session with super admin status
+            if super_admin_result and super_admin_result[0][0] > 0:
+                self.session['is_super_admin'] = True
+            else:
+                self.session['is_super_admin'] = False
+
+        except Exception:
+            print("Error while setting super admin status", flush=True)
+            self.session['is_super_admin'] = False
     
    

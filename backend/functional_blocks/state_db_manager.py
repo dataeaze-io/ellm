@@ -28,7 +28,9 @@ class DZStateDBManager:
 
     """
 
-    def __init__(self: DZStateDBManager, db_url: str, db_name: str) -> None:
+    def __init__(self:"DZStateDBManager",
+        database_link: str = None,
+    ) -> None:
         """Initialize the DZStateDBManager instance.
 
         Args:
@@ -40,8 +42,7 @@ class DZStateDBManager:
 
         """
         # Read configuration for database connection
-        self.db_url = db_url
-        self.db_name = db_name
+        self.db_url = database_link        
         self.engine = None
         self.Session = None
 
@@ -55,32 +56,76 @@ class DZStateDBManager:
         """
         # SQLAlchemy engine creation
         try:
-            self.engine = create_engine(self.db_url + "/" + self.db_name)
+            self.engine = create_engine(self.db_url)
             self.Session = sessionmaker(bind=self.engine)
         except KeyError:
             logging.exception("Error creating connection")
 
-    def execute_query(self: DZStateDBManager, query: str) -> int | list[tuple] | None:
+    # def execute_query(self: DZStateDBManager, query: str) -> int | list[tuple] | None:
+    #     """Execute a SQL query on the database.
+
+    #     Args:
+    #     ----
+    #         query : str
+    #             The SQL query to execute.
+
+    #     Returns:
+    #     -------
+    #         Optional[int | list[tuple]]:
+    #         The result of the query. If the query is an INSERT, UPDATE,
+    #         or DELETE, return the count of affected rows. If the query
+    #         is a SELECT, return a list of rows.
+
+    #     """
+    #     try:
+    #         if self.Session is None:
+    #             self.create_connection()
+    #         session = self.Session()
+    #         result_set = session.execute(text(query))
+    #         if any(qtype in query.upper() for qtype in ["INSERT", "UPDATE", "DELETE"]):
+    #             session.commit()
+    #             return result_set.rowcount
+    #         if "SELECT" in query.upper():
+    #             return result_set.fetchall()
+    #     except KeyError:
+    #         if session:
+    #             session.rollback()
+    #         logging.exception("Error executing query")
+    #     finally:
+    #         if session:
+                # session.close()
+            
+    def execute_query(
+        self: "DZStateDBManager",
+        query: str,
+        params: tuple = None  # Added params with default value
+    ) -> int | list[tuple] | None:
         """Execute a SQL query on the database.
 
         Args:
         ----
             query : str
                 The SQL query to execute.
+            params : tuple, optional
+                The parameters to pass to the SQL query.
 
         Returns:
         -------
             Optional[int | list[tuple]]:
-            The result of the query. If the query is an INSERT, UPDATE,
-            or DELETE, return the count of affected rows. If the query
-            is a SELECT, return a list of rows.
-
+                The result of the query. If the query is an INSERT, UPDATE,
+                or DELETE, return the count of affected rows. If the query
+                is a SELECT, return a list of rows.
         """
+        session = None
         try:
             if self.Session is None:
                 self.create_connection()
             session = self.Session()
-            result_set = session.execute(text(query))
+            if params:
+                result_set = session.execute(text(query), params)
+            else:
+                result_set = session.execute(text(query))
+            
             if any(qtype in query.upper() for qtype in ["INSERT", "UPDATE", "DELETE"]):
                 session.commit()
                 return result_set.rowcount
@@ -90,6 +135,10 @@ class DZStateDBManager:
             if session:
                 session.rollback()
             logging.exception("Error executing query")
+        except Exception as e:
+            if session:
+                session.rollback()
+            logging.exception(f"Unexpected error: {e}")
         finally:
             if session:
                 session.close()
