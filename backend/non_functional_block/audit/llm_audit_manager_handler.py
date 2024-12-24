@@ -228,8 +228,9 @@ class DZLLMAuditManagerHandler:
         Returns:
             Tuple[List[Dict[str, Any]], int]: A list of audit log dictionaries and the total count of logs.
         """
+        query = get_user_audit_query.format(where_clause=where_clause,per_page=per_page,offset=offset)
         # Execute the query
-        result = self.user_db.execute_query(get_user_audit_query)
+        result = self.user_db.execute_query(query)
 
         if isinstance(result, list):
             # Convert query result rows to dictionaries
