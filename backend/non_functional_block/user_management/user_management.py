@@ -17,7 +17,8 @@ class DZUserManagement:
     def __init__(self: "DZUserManagement",
                  cfg: Dynaconf,
                  app: Flask,
-                 session: session       
+                 session: session,
+                 user_db:str     
                  ) -> None:
         """Initialize the UserManagementWrapper with a UserManagementHandler instance.
 
@@ -34,9 +35,10 @@ class DZUserManagement:
         self.app = app
         self.session=session
         self.cfg = cfg
-        self.handler = DZUserManagementHandler(cfg=cfg,session=session)
+        self.user_db=user_db
+        self.handler = DZUserManagementHandler(cfg=self.cfg, session=session, user_db=self.user_db)
         self.register_routes()
-        self.rbac_handler = RBACManager(session=session,cfg=cfg)
+        self.rbac_handler = RBACManager(session=session,user_db=self.user_db,cfg=self.cfg)
         
     def register_routes(self: "DZUserManagement") -> None:
         """Register routes for handling API endpoints."""

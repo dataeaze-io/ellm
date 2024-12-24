@@ -13,7 +13,8 @@ class DZDocumentBrowse:
     def __init__(self: "DZDocumentBrowse",
                  session: session,
                  app: Flask,
-                 cfg: Dynaconf) -> None:
+                 cfg: Dynaconf,
+                 audit:str) -> None:
         """Initialize DZDocumentBrowse.
 
         Parameters
