@@ -13,7 +13,8 @@ class DZDocumentBrowse:
     def __init__(self: "DZDocumentBrowse",
                  session: session,
                  app: Flask,
-                 cfg: Dynaconf) -> None:
+                 cfg: Dynaconf,
+                 audit:str) -> None:
         """Initialize DZDocumentBrowse.
 
         Parameters
@@ -29,6 +30,7 @@ class DZDocumentBrowse:
         """
         self.app = app
         self.session=session
+        self.audit=audit
         self.handler = LLMDocumentBrowseHandler(cfg=cfg)
         self.register_routes()
 
