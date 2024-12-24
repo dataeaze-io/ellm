@@ -20,8 +20,8 @@ class Getqueryschema(BaseModel):
 class SystemDateTool(BaseTool):
     """Tool used to return system's current date in dd-mm-yyyy format."""
 
-    name = "SystemDateTool"
-    description = "Tool used to return system's current date in dd-mm-yyyy format."
+    name : str = "SystemDateTool"
+    description : str = "Tool used to return system's current date in dd-mm-yyyy format."
 
     def _run(self, query: Optional[str] = None):
         today = date.today()
@@ -31,8 +31,8 @@ class SystemDateTool(BaseTool):
 class ChangesInsightTool(BaseTool):
     """Tool that returns a JSON-formatted string containing information about changes in circulars."""
 
-    name = "changes_insight"
-    description = "Provides information about changes in circulars"
+    name: str = "changes_insight"
+    description: str = "Provides information about changes in circulars"
     args_schema: Type[GetCircularnumber] = GetCircularnumber
     # app: Any = Field(None)
     generator: Any = Field(None)
@@ -76,8 +76,8 @@ class ChangesInsightTool(BaseTool):
 class ActionsTool(BaseTool):
     """Tool that returns a JSON-formatted string containing the action prescribed by the circulars."""
 
-    name = "action_insight"
-    description = "Provides information about the actions in circulars"
+    name :str = "action_insight"
+    description : str = "Provides information about the actions in circulars"
     args_schema: Type[GetCircularnumber] = GetCircularnumber
     # app: Any = Field(None)
     commands: Dict[str, DZCommand] = []
@@ -113,8 +113,8 @@ class ActionsTool(BaseTool):
 class ReferenceInsightTool(BaseTool):
     """Tool that returns a JSON-formatted string containing information about circular references."""
 
-    name = "reference_insight"
-    description = "Provides information about the references made by a circular"
+    name :str = "reference_insight"
+    description: str= "Provides information about the references made by a circular"
 
     args_schema: Type[GetCircularnumber] = GetCircularnumber
     # app: Any = Field(None)
@@ -154,8 +154,8 @@ class ReferenceInsightTool(BaseTool):
 class SearchInsightTool(BaseTool):
     """Tool that returns a JSON-formatted string containing information about a generic user query."""
 
-    name = "search_insight"
-    description = "Use this tool when the user asks a question regarding compliance/banking or a generic query that cant be answered by other tools."
+    name : str = "search_insight"
+    description : str = "Use this tool when the user asks a question regarding compliance/banking or a generic query that cant be answered by other tools."
     args_schema: Type[Getqueryschema] = Getqueryschema
     # app: Any = Field(None)
     commands: Dict[str, DZCommand] = []
@@ -252,8 +252,8 @@ class ListCircularsTool(BaseTool):
     Do no mention any variable name to the list. Do no mention the box brackets '[]'.Just return the dates in the following format: <date1>,<date2>.
     """
 
-    name = "list_circulars"
-    description = """
+    name :str = "list_circulars"
+    description : str= """
   Tool that is used when the user wants a list of circulars according to date. If the user enters a date range, pass it as a list to the tool. Remember to return the dates in the format:%d-%m-%Y
   If a relative date is mentioned, use the system_date_tool to get the system's current date. Now using the current date infer the start and end date required for the list_circulars tool.
   For example, if the user mentions 'last week' or 'last month' use the system_date_tool first to understand current date and then identify what the start date and end date is.
