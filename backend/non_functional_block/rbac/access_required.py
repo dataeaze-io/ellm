@@ -3,6 +3,9 @@ import functools
 from flask import session, jsonify, request
 from dynaconf import Dynaconf
 import re
+from backend.core.handler import (
+    userdb_handler
+)
 
 # Load configuration files
 config_file = "config/azure_config.toml"
@@ -11,8 +14,9 @@ secret_config_file = "config/.secrets.toml"
 secret_config_file = re.sub(r'[^a-zA-Z0-9\-_.\/]', '', secret_config_file)
 
 cfg = Dynaconf(settings_files=[config_file, secret_config_file])
+user_db = userdb_handler(config=cfg)
 
-rbac_manager = RBACManager(session=session, cfg=cfg)
+rbac_manager = RBACManager(session=session, user_db=user_db,cfg=cfg)
 
 def access_required():
     """Decorator to enforce access control."""
