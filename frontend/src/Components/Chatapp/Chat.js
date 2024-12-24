@@ -137,6 +137,7 @@ const ChatUI = () => {
   const [lastMessage, setLastMessage] = useState({ question: "", answer: "" });
   const [expandedRows, setExpandedRows] = useState({});
   const [correctResponse, setCorrectResponse] = useState([]);
+  const [ishistoryLoading, sethistoryLoading] = useState(false);
 
   const openPdfInModal = (pdfUrl) => {
     setSelectedPdfUrl(pdfUrl);
@@ -3725,9 +3726,10 @@ const ChatUI = () => {
 
   const handleChatHistoryClick = async (index) => {
     setActiveChatIndex(index);
-    setLoading(true);
     setResponseData([]);
     setMessages([]);
+    sethistoryLoading(true);
+    setchatApiResponse([]);
     let shouldCallRegulatorFetch = false;
     if (index >= 0 && index < chatHistory.length) {
       const selectedChat = chatHistory[index];
@@ -3833,14 +3835,13 @@ const ChatUI = () => {
     }
   
     setChatPlaceholder(placeholderText);
-    setLoading(false);
     // await fetchTopics();
     if (shouldCallRegulatorFetch) {
       await RegulatorfetchRegulator();
     } else {
       await fetchRegulator();
     }
-    await RegulatorfetchRegulator();
+    sethistoryLoading(false);
   };
   useEffect(() => {
     console.log("selectedRegulator after state update:", selectedRegulator);
@@ -4389,7 +4390,7 @@ const ChatUI = () => {
       )}
       <div
         className={`chat-container ${isDarkMode ? "dark-mode" : "light-mode"} ${
-          isSavingChat ? "saving" : ""
+          isSavingChat || ishistoryLoading ? "saving" : ""
         }`}
       >
         {isMobileMenuOpen && (
@@ -4517,7 +4518,7 @@ const ChatUI = () => {
           <div
             className={`chat-content ${
               isDarkMode ? "dark-mode" : "light-mode"
-            } ${isSavingChat ? "saving" : ""} ${
+            } ${isSavingChat || ishistoryLoading ? "saving" : ""} ${
               isDarkMode ? "chat-content-browse" : "chat-content"
             }`}
           >
@@ -4922,6 +4923,11 @@ const ChatUI = () => {
                         Cancel
                       </button>
                     </div>
+                  )}
+                   {ishistoryLoading && (
+                    <div className="loader-containerr">
+                    <div className="loaderr"></div>
+                  </div>
                   )}
                   <div className="input-box-container">
                     <div className="input-content">
