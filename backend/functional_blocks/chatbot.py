@@ -157,6 +157,7 @@ class DZCompliEazeChatBot(DzChatBot):
             cfg=self.cfg,
             embedding_model=self.embedding_model,
             meter=self.meter,
+            audit=self.audit
         )
 
     def register_commands(self: "DZCompliEazeChatBot", **kwargs: Mapping) -> None:
@@ -665,6 +666,7 @@ class DZCompliEazeChatBot(DzChatBot):
                     cfg=self.cfg,
                     embedding_model=self.embedding_model,
                     meter=self.meter,
+                    audit = self.audit
                 )
             except Exception as e:
                 return f"error getting in new session: {e!s}"
@@ -939,6 +941,7 @@ class DZCompliEazeChatBot(DzChatBot):
             cfg=self.cfg,
             embedding_model=self.embedding_model,
             meter=self.meter,
+            audit = self.audit
         )
 
         return jsonify(message="session variable set")
