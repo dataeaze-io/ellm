@@ -99,7 +99,7 @@ class Action(DZCommand):
             self.text_db = kwargs["text_db"]
             cfg = kwargs["cfg"]
             domain = cfg["DOMAIN"]
-            self.audit = kwargs["audit"]
+            # self.audit = kwargs["audit"]
             # print("actions...",circular_number,context_date,flush=True)
 
 

@@ -181,7 +181,7 @@ class DZCompliEazeChatBot(DzChatBot):
             ),
             "chat": command_handler("chat"),
             "checklist": command_handler("checklist"),
-            "compliance": command_handler("compliance"),
+            "compliance": command_handler("compliance", **kwargs),
             "help": command_handler("help"),
             "info": command_handler("info"),
             "new": command_handler("new"),
