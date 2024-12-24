@@ -17,19 +17,15 @@ from backend.non_functional_block.usage_limit_controller.usage_limit_controller 
 from backend.non_functional_block.user_management.user_management import (
     DZUserManagement,
 )
-from backend.non_functional_block.browse.browse_wrapper import (
-    DZDocumentBrowse,
-)
-# from backend.non_functional_block.rbac.rbac_handler import (
-#     RBACHandler,
-# )
 
 from dynaconf import Dynaconf
 from flask import Flask, jsonify, request, send_file, session
 from flask_session import Session 
 from werkzeug.middleware.proxy_fix import ProxyFix
 from backend.core.contactus import ContactUs
-
+from backend.core.handler import (
+    userdb_handler
+)
 class DzComplieaze(DZApplication):
     """Custom Flask application class for DZComplieaze."""
 
@@ -81,16 +77,19 @@ class DzComplieaze(DZApplication):
         self.import_name = import_name
         self.config_file = config_file
         self.secret_config_file = secret_config_file
-        
+        self.user_db = userdb_handler(config=self.cfg)
         meter = DZLLMMeteringManager(cfg=self.cfg,
                                      app = self.app,
-                                     session=session)
+                                     session=session,
+                                     user_db=self.user_db,)
         
-        self.audit = DZLLMAuditManager(cfg=self.cfg)
+        
+        self.audit = DZLLMAuditManager(user_db=self.user_db,cfg=self.cfg,session=session,app=self.app)
         
         self.user_management = DZUserManagement(cfg=self.cfg,
                                                  app=self.app,
-                                                 session=session)
+                                                 session=session,
+                                                 user_db=self.user_db)
         self.authorize_google = authentication_handler(cfg=self.cfg,
                                                  app=self.app, audit = self.audit,
                                                  user_management=self.user_management,
@@ -105,14 +104,13 @@ class DzComplieaze(DZApplication):
                                             session=session,
                                             app=self.app,
                                             meter=meter,
-                                            auth_handler = self.authorize_microsoft)
+                                            auth_handler = self.authorize_microsoft,
+                                            audit=self.audit)
         self.usage_limit_control = (DZUsageLimitController
                                     (session=session,
                                      app=self.app,
-                                     cfg=self.cfg))
-        self.browse = DZDocumentBrowse(cfg=self.cfg,
-                                       app=self.app,
-                                        session=session)
+                                     cfg=self.cfg,
+                                     user_db=self.user_db))
         self.app_configuration()
 
         self.register_routes()
