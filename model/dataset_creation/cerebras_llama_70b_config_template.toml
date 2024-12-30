@@ -1,0 +1,31 @@
+[LLM_PROVIDER]
+
+model = "llama-3.3-70b"
+base_url = "https://api.cerebras.ai/v1/chat/completions"
+temperature = 0.01
+max_completion_tokens = -1
+seed = 0
+top_p = 1
+stream = false
+api_keys = []
+
+[LLM_PROVIDER.RATE_LIMITS.REQUESTS]
+
+minute = 30
+hour = 900
+day =  14400
+
+[LLM_PROVIDER.RATE_LIMITS.TOKENS]
+
+minute = 60000
+hour = 1000000
+day = 1000000
+
+[HF_DATASET]
+
+name = ""
+token = ""
+
+[CHECKPOINTS]
+
+folder = ""
