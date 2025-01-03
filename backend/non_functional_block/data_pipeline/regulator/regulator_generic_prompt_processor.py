@@ -102,10 +102,18 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                     json_obj = self._process_circular_number_response(response=response)
                     return (json_obj,)
                 elif prompt_name == "summary_prompt":
+                    all_summaries = []
                     prompt_template = self._get_text_prompt(prompt_name)
-                    pdf_text = self.statedb_manager.get_file_text(doc_id = metadata['id'])
-                    response = self._generate_json(pdf_text, prompt_template)
-                    json_obj = self.__load_summary_response(response, metadata)
+                    all_text = self.master_parser.process_long_pdf_in_chunks(doc_id = metadata['id'])
+                    for pdf_text in all_text:
+                        response = self._generate_json(pdf_text, prompt_template)
+                        json_obj = self.__load_summary_response(response, metadata)
+                        all_summaries.append(json_obj['summary'])
+                    if len(all_text) > 1:
+                        summaries_concatenated = "\n".join(all_summaries)
+                        join_summary_prompt_template = self._get_text_prompt("join_summary_prompt")
+                        response = self._generate_json(summaries_concatenated, join_summary_prompt_template)
+                        json_obj = self.__load_summary_response(response, metadata)
                     return (json_obj,)
 
             elif str(metadata["regulator_document_type"]) in ["circulars","notifications"]:

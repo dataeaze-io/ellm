@@ -1,0 +1,20 @@
+.audit-summary-card {
+    background-color: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    padding: 1rem;
+    text-align: center;
+  }
+  
+  .audit-summary-card-title {
+    font-size: 16px;
+    color: #555;
+    margin-bottom: 0.5rem;
+  }
+  
+  .audit-summary-card-value {
+    font-size: 24px;
+    font-weight: bold;
+    color: #007bff;
+  }
+  

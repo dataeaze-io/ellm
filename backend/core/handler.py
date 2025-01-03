@@ -160,6 +160,63 @@ def relationaldb_handler(config:dict) -> object:
         logging.exception("Exception in relationaldb_handler")
         handle_gracefully(e)
         return False
+    
+    
+def userdb_handler(config: dict) -> object:
+    """Initialize and return a relational database handler.
+
+    Args:
+    ----
+        config (dict): Config file for inputs.
+
+    Returns:
+    -------
+        obj: An instance of the relational database handler class.
+
+    Raises:
+    ------
+        Exception: If an error occurs during initialization.
+    """
+    try:
+        # Extract database connection parameters from the config
+        user_database_name = str(config["RDBMS"]["USER"]["CLASS_NAME"])
+        rdbms_name = str(config["RDBMS"]["USER"]["RDBMS_NAME"])
+        username = str(config["RDBMS"]["USER"]["USERNAME"])
+        password = str(config["RDBMS_PASSWORD"]["USER_PASSWORD"])
+        host = str(config["RDBMS"]["USER"]["HOST"])
+        port = int(config["RDBMS"]["USER"]["PORT"])
+        database_name = str(config["RDBMS"]["USER"]["DATABASE_NAME"])
+
+        # Encode the password for use in the connection string
+        encoded_password = urllib.parse.quote_plus(password)
+
+        # Construct the database connection URL
+        user_database_link = f"{rdbms_name}://{username}:{encoded_password}@{host}:{port}/{database_name}"
+
+        # Define the full import path to the module containing the database handler class
+        full_import_path = "backend.functional_blocks.state_db_manager"
+
+        # Dynamically import the class specified by user_database_name
+        userdb_class = getattr(importlib.import_module(full_import_path), user_database_name)
+
+        # Return an instance of the class with the constructed connection URL
+        return userdb_class(user_database_link)
+
+    except KeyError as e:
+        # Handle missing keys in the config
+        logging.exception(f"Missing key in configuration: {e}")
+        handle_gracefully(e)
+        return False
+    except AttributeError as e:
+        # Handle the case when the class cannot be found in the module
+        logging.exception(f"Class not found in module: {e}")
+        handle_gracefully(e)
+        return False
+    except Exception as e:
+        # Log and handle any other exceptions that occur
+        logging.exception("Exception in relationaldb_handler")
+        handle_gracefully(e)
+        return False
 
 def command_handler(mode: str, **kwargs: dict) -> object:
     """Initialize and return a command handler.

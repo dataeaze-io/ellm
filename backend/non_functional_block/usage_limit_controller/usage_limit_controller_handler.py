@@ -1,8 +1,6 @@
 """class for usage limit controller handler."""
 
-from backend.functional_blocks.state_db_manager import DZStateDBManager
 from dynaconf import Dynaconf
-import urllib.parse
 
 get_plan_query = """
             SELECT pm.plan_id, pm.plan_name,
@@ -54,7 +52,7 @@ plan_reached_limits_query = """
 class DZUsageLimitControllerHandler:
     """class of DZUsageLimitControllerHandler."""
 
-    def __init__(self: "DZUsageLimitControllerHandler",cfg: Dynaconf) -> None:
+    def __init__(self: "DZUsageLimitControllerHandler",user_db: str,cfg: Dynaconf) -> None:
         """Initialize a UsageLimitControllerHandler object.
 
         Parameters
@@ -68,7 +66,7 @@ class DZUsageLimitControllerHandler:
                 The URL for accessing the RDBMS user management system.
             RDBMS_USER_MANAGEMENT_DB : str
                 The name of the database used for user management.
-            db_manager: DZStateDBManager
+            user_db: DZStateDBManager
                 The database manager object for
                 interacting with the user management database.
 
@@ -77,17 +75,10 @@ class DZUsageLimitControllerHandler:
             None
 
         """
-        rdbms_name = cfg["RDBMS.USER"]["RDBMS_NAME"]
-        username = cfg["RDBMS.USER"]["USERNAME"]
-        password = cfg["RDBMS_PASSWORD"]["USER_PASSWORD"]
-        host = cfg["RDBMS.USER"]["HOST"]
-        database_name = cfg["RDBMS.USER"]["DATABASE_NAME"]
-        encoded_password = urllib.parse.quote_plus(password)
-        self.RDBMS_USER_MANAGEMENT_URL = f"{rdbms_name}://{username}:{encoded_password}@{host}"
-        self.RDBMS_USER_MANAGEMENT_DB = database_name
 
-        self.db_manager = DZStateDBManager(self.RDBMS_USER_MANAGEMENT_URL,
-                                           self.RDBMS_USER_MANAGEMENT_DB)
+        self.user_db=user_db
+        self.cfg = cfg
+
 
     def get_plans_list(self: "DZUsageLimitControllerHandler") -> list:
         """Retrieve a list of plans from the database.
@@ -98,7 +89,7 @@ class DZUsageLimitControllerHandler:
             A list of dictionaries representing plans.
 
         """
-        results = self.db_manager.execute_query(get_plan_query)
+        results = self.user_db.execute_query(get_plan_query)
         return [dict(row._asdict()) for row in results]
 
     def upsert_user_plan(self: "DZUsageLimitControllerHandler",
@@ -120,14 +111,14 @@ class DZUsageLimitControllerHandler:
         """
         # Check if the plan exists
         plan_exists_query = upsert_plan_exist_query.format(plan_id=plan_id)
-        plan_exists = self.db_manager.execute_query(plan_exists_query)
+        plan_exists = self.user_db.execute_query(plan_exists_query)
 
         if not plan_exists:
             error_message = (
                 f"Plan ID {plan_id} does not exist in cfg_plans_master")
             raise ValueError(error_message)
         upsert_query = upsert_plan_upsert_query.format(user_id=user_id, plan_id=plan_id)
-        self.db_manager.execute_query(upsert_query)
+        self.user_db.execute_query(upsert_query)
 
 
     def get_user_current_plan(self: "DZUsageLimitControllerHandler",
@@ -147,7 +138,7 @@ class DZUsageLimitControllerHandler:
         """
         # Get current plan_id for given user_id
         sql_query = get_user_current_plan_query.format(user_id=user_id)
-        results = self.db_manager.execute_query(sql_query)
+        results = self.user_db.execute_query(sql_query)
         return  [dict(row._asdict()) for row in results]
 
     def get_user_plan_usage(self: "DZUsageLimitControllerHandler",
@@ -172,7 +163,7 @@ class DZUsageLimitControllerHandler:
             metric_name = user_plan[0].get("limiting_kpi", None)
             sql_query = get_user_plan_usage_query.format(metric_name=metric_name,
                                                          user_id = user_id)
-            metric_usage_value = self.db_manager.execute_query(sql_query)
+            metric_usage_value = self.user_db.execute_query(sql_query)
             plan_usage = {
                  "metric_name": metric_name,
                  "metric_usage_value":
@@ -209,9 +200,9 @@ class DZUsageLimitControllerHandler:
         if user_plan:
             # Get metric values from Metering module without using parameterized query
             sql_query = check_plan_limit_reached_query.format(user_id=user_id)
-            metric_usage_value = self.db_manager.execute_query(sql_query)[0][0]
+            metric_usage_value = self.user_db.execute_query(sql_query)[0][0]
             plan_limits_query = plan_reached_limits_query.format(user_id=user_id)
-            total_limit_kpi_value = (self.db_manager.
+            total_limit_kpi_value = (self.user_db.
                                      execute_query(plan_limits_query)
                                      [0][0])
             return metric_usage_value >= total_limit_kpi_value
