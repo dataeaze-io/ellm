@@ -44,7 +44,7 @@ class Circular(DZCommand):
         try:
             # pdf_folder_path = cfg["DATA"]["RBI_PDFS_PATH"]
             self.text_db = kwargs["text_db"]
-            self.audit = kwargs["audit"]
+            # self.audit = kwargs["audit"]
             # self.cfg = kwargs["cfg"]
             self.session = kwargs["session"]
             if self.session is None:
@@ -210,6 +210,7 @@ class Circular(DZCommand):
         self.app = kwargs["app"]
         self.vector_db = kwargs.get("vector_db", None)
         self.session = kwargs["session"]
+        self.audit = kwargs["audit"]
 
 
         super().__init__(*args, **kwargs)

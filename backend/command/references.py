@@ -99,7 +99,7 @@ class References(DZCommand):
             self.graph_db = kwargs["graph_db"]
             session = kwargs["session"]
             self.text_db = kwargs["text_db"]
-            self.audit = kwargs["audit"]
+            # self.audit = kwargs["audit"]
             # cfg = kwargs["cfg"]
             domain = self.cfg["DOMAIN"]
             with contextlib.suppress(Exception):
@@ -268,5 +268,6 @@ class References(DZCommand):
         """
         self.cfg = kwargs["cfg"]
         self.app = kwargs["app"]
+        self.audit = kwargs["audit"]
         super().__init__(*args, **kwargs)
         self.add_endpoint(rule=rule, methods=methods, view_func=self.run, **kwargs)
