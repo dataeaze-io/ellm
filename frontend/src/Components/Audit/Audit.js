@@ -258,9 +258,9 @@ function Audit() {
   }, []);
 
   if (loading) return (
-    <div className="loader-container">
-      <div className="loader">
-        <div className="loader-circle"></div>
+    <div className="audit-loader-container">
+      <div className="audit-loader">
+        <div className="audit-loader-circle"></div>
         <span>Loading...</span>
       </div>
     </div>
