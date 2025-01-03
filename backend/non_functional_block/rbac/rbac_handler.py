@@ -409,16 +409,28 @@ class RBACManager:
         Returns:
             bool: True if the user is a super admin, False otherwise.
         """
-        
-        username = self.session.get("email", "UNKNOWN")
+        try:
+            username = self.session.get("email", "UNKNOWN")
 
-        # Validate the username
-        if not username:
-            print("Username is empty, returning False", flush=True)
+            # Validate the username
+            if not username:
+                print("Username is empty, returning False", flush=True)
+                return False
+                
+            # Make sure self.user_db is properly initialized
+            if not hasattr(self, 'user_db') or self.user_db is None:
+                print("Database connection not initialized", flush=True)
+                return False
+
+            query = super_admin_check_query.format(username=username)
+            result = self.user_db.execute_query(query)
+            
+            # Return True if result indicates super admin, False otherwise
+            return bool(result and result[0][0] > 0)
+            
+        except Exception as e:
+            print(f"Error checking super admin status: {str(e)}", flush=True)
             return False
-        query = super_admin_check_query.format(username=username)        
-        result = self.user_db.execute_query(query)
-        return result
 
 
     def get_super_admins(self: "RBACManager") -> list[dict]:
