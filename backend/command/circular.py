@@ -44,6 +44,7 @@ class Circular(DZCommand):
         try:
             # pdf_folder_path = cfg["DATA"]["RBI_PDFS_PATH"]
             self.text_db = kwargs["text_db"]
+            # self.audit = kwargs["audit"]
             # self.cfg = kwargs["cfg"]
             self.session = kwargs["session"]
             if self.session is None:
@@ -106,6 +107,8 @@ class Circular(DZCommand):
             pdf_path = f"{domain}/pdf/{pdf_id!s}"
             circular_number = metadatas[0]["meta"]["table_circular_number"]
             subject = metadatas[0]["meta"]["subject"]
+            self.session["subject"]=subject
+            self.audit.audit_access({"document_id":pdf_id,"subject":subject},use_function_name_as_class_name=False)
             date = metadatas[0]["meta"]["date"]
             regulator  = metadatas[0]["regulator"]
             regulator = regulator.upper()
@@ -172,6 +175,7 @@ class Circular(DZCommand):
             subset_embeddings,subset_text,subset_metadata  = self.vector_db.get_sub_dataset(doc_ids= doc_ids,regulator_name=regulator_name)
             self.session["metadatas_subset"] = subset_metadata
             self.session["texts_subset"] = subset_text
+            self.session["circularqa_id"] = circular_id
             print("text subset in session...",self.session["texts_subset"],flush=True)
             self.session["text_embeddings_subset"] = subset_embeddings
             
@@ -205,6 +209,8 @@ class Circular(DZCommand):
         self.references = kwargs["references"]
         self.app = kwargs["app"]
         self.vector_db = kwargs.get("vector_db", None)
+        self.session = kwargs["session"]
+        self.audit = kwargs["audit"]
 
 
         super().__init__(*args, **kwargs)

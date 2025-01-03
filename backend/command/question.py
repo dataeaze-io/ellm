@@ -53,7 +53,9 @@ class Question(DZCommand):
 
             session = kwargs["session"]
             self.text_db = kwargs["text_db"]
+            # self.audit = kwargs["audit"]
             session = kwargs["session"]
+            self.audit.audit_access({"question":question},use_function_name_as_class_name=False)
             
 
             if session is None:
@@ -352,5 +354,6 @@ class Question(DZCommand):
         None
 
         """
+        self.audit = kwargs["audit"]
         super().__init__(*args, **kwargs)
         self.add_endpoint(rule=rule, methods=methods, view_func=self.run, **kwargs)
