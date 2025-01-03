@@ -112,8 +112,16 @@ class DZRAGHandler:
             if self.cfg["GENERATOR"]["MODEL_ID"].startswith("meta.llama3"):
                 user_input = (str(self.cfg["TEMPLATES"]["RAG_TEMPLATE_LLAMA3"]).format(context=context, question=question))
                 print(user_input, flush = True)
+            system_prompt = self.cfg["TEMPLATES"]["SYSTEM_PROMPT_RAG"]
+            final_prompt = [
+                            (
+                                "system",
+                                system_prompt,
+                            ),
+                            ("human", user_input),
+                        ]
             start = time.time()
-            response = self.generator.generate_response(user_input)
+            response = self.generator.generate_response(final_prompt)
             end = time.time()
             print(f"Time taken to generate response: {end - start}", flush=True)
             return chunk_ids, response
