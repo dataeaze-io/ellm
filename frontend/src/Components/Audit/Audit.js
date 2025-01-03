@@ -257,7 +257,14 @@ function Audit() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (loading) return <div className="loading">Loading...</div>;
+  if (loading) return (
+    <div className="loader-container">
+      <div className="loader">
+        <div className="loader-circle"></div>
+        <span>Loading...</span>
+      </div>
+    </div>
+  );  
   if (error) return <div className="error">Error: {error}</div>;
 
   const auditCounts = data.audit_counts ? data.audit_counts[0] : { user_count: 0, command_count: 0, regulator_count: 0 };
@@ -509,7 +516,7 @@ function Audit() {
               <TopFiveUsers data={data.top_users} />
             </div>
             <div className="audit-chart-column">
-              <CommandWiseUsage commandUsage={data.command_usage} />
+              <CommandWiseUsage commandUsage={data.command_usage} user_count={user_count} />
             </div>
             <div className="audit-chart-column">
               <RegulatorWiseUsage regulatorUsage={data.regulator_usage} />
