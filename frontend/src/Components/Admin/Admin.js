@@ -307,6 +307,7 @@ const fetchlobs = async () => {
     setIsEditMode(false);
     setUserType('addUser');
     setIsAddUserOpen(true);
+    setSelectedLOBs([]);
 };
 
 const handleSuperAdminClick = () => {
@@ -365,11 +366,13 @@ const handleAddOrEditUser = async () => {
       ? {
           email_id: email,
           user_id: selectedUserId ,
+          lob:selectedLOBs,
           role: role,
           regulators: formattedRegulators,  
         }
       : {
           email_id: email,
+          lob:selectedLOBs,
           role: role,
           regulators: formattedRegulators,  
 
@@ -1182,6 +1185,7 @@ const renderTableContent = () => {
         <tr key={index}>
           <td>{fullName}</td>
           <td>{user.user_name}</td>
+          <td>{user.lob}</td>
           <td>{user.invitation_status}</td>
           <td>{user.creation_ts}</td>
           <td>
@@ -1449,6 +1453,16 @@ const renderTableContent = () => {
                                   <i className="fas fa-arrow-down"></i>
                                 </span>
                               </th>
+                              <th
+                                style={{ padding: '8px 10px', width: '15%' }} /* Reduced width */
+                                onClick={() => handleSort('lob')}
+                              >
+                                LOB
+                                  <span className={`sort-icons ${sortConfig.key === 'lob' && sortConfig.direction}`}>
+                                  <i className="fas fa-arrow-up"></i>
+                                  <i className="fas fa-arrow-down"></i>
+                                </span>
+                              </th>
                               <th onClick={() => handleSort('invitation_status')}>
                                 Invitation Status
                                 <span className={`sort-icons ${sortConfig.key === 'invitation_status' && sortConfig.direction}`}>
@@ -1674,6 +1688,15 @@ const renderTableContent = () => {
         value={email} 
         onChange={(e) => setEmail(e.target.value)} 
       />
+      <div style={{ marginBottom: '20px' }}>
+      <label>Select LOB:</label>
+      <MultiSelectDropdown
+        optionsList={lobList} 
+        selectedOptions={selectedLOBs}
+        onSelectionChange={handleLOBSelect}
+        placeholder="Select LOB"
+      />
+      </div>
        <label>Role:</label>
   <select
         className="acl-dropdown"
