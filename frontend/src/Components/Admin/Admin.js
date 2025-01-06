@@ -55,7 +55,17 @@ const LOB = ['LOB 1', 'LOB 2', 'LOB 3', 'LOB 4', 'LOB 5'];
 
   const fetchUsers = async () => {
     try {
-      const response = await fetch('/users_list');
+      const response = await fetch('/users_list', {
+        method: 'POST', // Use POST method
+        headers: {
+          'Content-Type': 'application/json', // Ensure the backend knows to expect JSON
+        },
+        body: JSON.stringify({}), // Add any required data here, or keep it empty if not needed
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP error! Status: ${response.status}`);
+      }
+
       const data = await response.json();
       const formattedUserList = data.map((email) => ({
         id: email,
