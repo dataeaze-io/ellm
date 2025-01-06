@@ -205,7 +205,6 @@ class DZUserManagementHandler:
         # Construct the WHERE clause
         where_clause = "WHERE " + " AND ".join(filters) if filters else ""
         query  = get_user_list_with_lob_query.format(where_clause=where_clause)
-        print(query,flush=True)
         return  [row[0] for row in
                 self.user_db.execute_query(query)]
        
@@ -306,7 +305,6 @@ class DZUserManagementHandler:
 
                     # Delete the ACL rule associated with the username
                     acl_result = self.rbac_handler.delete_acl_rule_by_username(username)
-                    print("acl_result", acl_result, flush=True)
 
                     if result and acl_result:
                         return {"message": "User deleted successfully"}
