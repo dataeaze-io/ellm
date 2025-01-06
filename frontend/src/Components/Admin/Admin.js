@@ -1150,6 +1150,7 @@ const renderTableContent = () => {
     ).map((acl, index) => (
       <tr key={index}>
         <td>{acl.username}</td>
+        <td>{acl.lob || ''}</td>
         <td>
           {/* <div className="chips-container">
             {acl.regulator.map((regulator, i) => (
@@ -1219,6 +1220,7 @@ const renderTableContent = () => {
     ).map((superadmin, index) =>(
         <tr key={index}>
           <td>{superadmin.username}</td>
+          <td>{superadmin.lob || ''}</td>
           <td>
             <div className="action-buttons">
               {/* <button className="edit-button" onClick={() => handleEditSuperAdmin(superadmin)} disabled={true}>
@@ -1418,7 +1420,16 @@ const renderTableContent = () => {
                               <i className="fas fa-arrow-down"></i>
                             </span>
                           </th>
-                          {currentView === 'ACL' && (
+                          {(currentView === 'Super Admins' || currentView === 'ACL') && (
+                          <th onClick={() => handleSort('lob')}>
+                            LOB
+                            <span className={`sort-icons ${sortConfig.key === 'lob' && sortConfig.direction}`}>
+                              <i className="fas fa-arrow-up"></i>
+                              <i className="fas fa-arrow-down"></i>
+                            </span>
+                          </th>
+                        )}
+                            {currentView === 'ACL' && (
                             <th onClick={() => handleSort('regulators')}>
                               Regulator
                               <span className={`sort-icons ${sortConfig.key === 'regulators' && sortConfig.direction}`}>
