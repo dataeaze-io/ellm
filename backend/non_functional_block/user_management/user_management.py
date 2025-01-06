@@ -102,17 +102,21 @@ class DZUserManagement:
             return jsonify({"error": "Error creating user"}), 500
     
     def invite_user(self):
-        data = request.get_json()
-        invitee_email = data.get("email_id")
-        firstname = "-"
-        lastname = "-"
-        invitation_status  = "Pending"
-        role = data.get("role")
-        regulator = data.get("regulators")
-        lob = data.get("lob")
-        self.rbac_handler.add_acl_rule(invitee_email, role, regulator)
-        result = self.handler.invite_user(invitee_email,firstname,lastname,invitation_status,lob)
-        return jsonify(result)
+        try:
+            data = request.get_json()
+            invitee_email = data.get("email_id")
+            firstname = "-"
+            lastname = "-"
+            invitation_status  = "Pending"
+            role = data.get("role")
+            regulator = data.get("regulators")
+            lob = data.get("lob")
+            lob_string = ','.join(lob)
+            self.rbac_handler.add_acl_rule(invitee_email, role, regulator,lob_string)
+            result = self.handler.invite_user(invitee_email,firstname,lastname,invitation_status,lob_string)
+            return jsonify(result)
+        except KeyError:
+            return jsonify({"error": "Error inviting user"}), 500
     
     def update_user_status(self: "DZUserManagement",
                        username: str,
