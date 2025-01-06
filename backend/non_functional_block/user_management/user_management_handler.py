@@ -126,7 +126,7 @@ class DZUserManagementHandler:
                                                     lastname=lastname,
                                                     creation_datetime=creation_datetime,
                                                     invitation_status=invitation_status,
-                                                    lob_string=lob)
+                                                    lob=lob)
             result = self.user_db.execute_query(insert_query)
             if result:
                 return {"status": "created"}
@@ -383,15 +383,14 @@ class DZUserManagementHandler:
             # Get current datetime
             created_at = datetime.now(timezone("Asia/Kolkata")).strftime("%Y-%m-%d %H:%M:%S")
             inviter_email = self.session.get("email", "UNKNOWN") 
-            lob_string = ','.join(lob)     
-            self.create_user(invitee_email,firstname,lastname,invitation_status,lob_string)
+            self.create_user(invitee_email,firstname,lastname,invitation_status,lob)
             
             # Insert the invitation into the database
             insert_query = insert_invitation_query.format(
                 invitee_email=invitee_email,
                 inviter_email=inviter_email,
                 created_at=created_at,
-                lob=lob_string
+                lob=lob
             )
             self.user_db.execute_query(insert_query)
 
