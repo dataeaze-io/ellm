@@ -36,3 +36,4 @@ folder = ""
 credentials = ""
 bucket_name = ""
 region = ""
+watch_freq = 5
