@@ -23,9 +23,16 @@ day = 1000000
 
 [HF_DATASET]
 
+shard = 0
 name = ""
 token = ""
 
 [CHECKPOINTS]
 
 folder = ""
+
+[GCS]
+
+credentials = ""
+bucket_name = ""
+region = ""
