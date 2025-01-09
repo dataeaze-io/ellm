@@ -16,6 +16,7 @@ import "./DetailedLogsTable.css";
 
 const columns = [
   { id: "username", label: "User", minWidth: 170 },
+  { id: "lob", label: "LOB", minWidth: 170 },
   { id: "command", label: "Command", minWidth: 170 },
   { id: "regulator", label: "Regulator", minWidth: 170 },
   { id: "details", label: "Details", minWidth: 170 },
@@ -30,7 +31,6 @@ export default function DetailedLogsTable({
   onPageChange,
   onRowsPerPageChange,
 }) {
-  console.log("DetailedLogsTable Props:", { logs, totalCount, page, rowsPerPage });
 
   const getDisplayName = (command) => {
     return command === "action" ? "checklist" : command;
@@ -39,13 +39,13 @@ export default function DetailedLogsTable({
   // Prepare rows for display
   const rows = logs.map((log) => ({
     username: log.username,
+    lob: log.lob,
     command: getDisplayName(log.command),
     regulator: log.regulator,
     details: formatDetails(log.parameter),
     timestamp: log.timestamp,
   }));
 
-  console.log("Rows to Display:", rows);
 
   // Function to format details for display
   function formatDetails(parameter) {
@@ -82,13 +82,12 @@ export default function DetailedLogsTable({
     customRowsPerPageOptions = [totalCount];
   }
 
-  console.log("Custom Rows Per Page Options:", customRowsPerPageOptions);
-
   // Export to Excel function
   const exportToExcel = () => {
     // Prepare the data for export
     const exportData = logs.map((log) => ({
       User: log.username,
+      LOB:log.lob,
       Command: log.command,
       Regulator: log.regulator,
       Details: log.parameter ? JSON.stringify(log.parameter, null, 2) : "N/A",

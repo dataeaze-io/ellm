@@ -5,8 +5,8 @@ from dynaconf import Dynaconf
 import traceback
 
 get_acl_rule_query = """SELECT * FROM acl_rule;"""
-add_acl_rule_query = """INSERT INTO acl_rule (username, role, regulator)
-                        VALUES ('{username}', '{role_str}', '{regulator_str}');"""
+add_acl_rule_query = """INSERT INTO acl_rule (username, role, regulator,lob)
+                        VALUES ('{username}', '{role_str}', '{regulator_str}','{lob}');"""
 update_acl_rule_query = """UPDATE acl_rule
                             SET regulator = (
                                 SELECT ARRAY(
@@ -54,7 +54,7 @@ edit_regulator_query = """
 
 
 get_super_admins_query = """
-                    SELECT acl_id, username
+                    SELECT acl_id, username,lob
                     FROM acl_rule
                     WHERE 'Super Admin' = ANY(role);
                 """
@@ -94,7 +94,14 @@ check_duplicate_role_query = """ SELECT role_id
 check_duplicate_regulator_query = """
     SELECT regulator_id FROM regulators 
 WHERE LOWER(regulator) = LOWER('{regulator}');
-"""                            
+"""         
+
+lob_query = """
+SELECT lob 
+FROM acl_rule 
+WHERE LOWER(username) = LOWER('{username}');
+"""
+                   
 class RBACManager:
     def __init__(self:"RBACManager", session: dict, user_db: str,cfg: Dynaconf):
         self.session = session
@@ -123,7 +130,7 @@ class RBACManager:
             }
         return None
     
-    def add_acl_rule(self: "RBACManager", username: str, role: str | list[str], regulator: str | list[str]) -> dict:
+    def add_acl_rule(self: "RBACManager", username: str, role: str | list[str], regulator: str | list[str],lob) -> dict:
         """Add a new ACL rule.
 
         Args:
@@ -153,7 +160,7 @@ class RBACManager:
             query = update_acl_rule_query.format(username=username, role_str=role_str, regulator_str=regulator_str)
             result = self.user_db.execute_query(query)
         else:
-            query = add_acl_rule_query.format(username=username, role_str=role_str, regulator_str=regulator_str)
+            query = add_acl_rule_query.format(username=username, role_str=role_str, regulator_str=regulator_str,lob=lob)
             result = self.user_db.execute_query(query)
         
         return result
@@ -409,16 +416,28 @@ class RBACManager:
         Returns:
             bool: True if the user is a super admin, False otherwise.
         """
-        
-        username = self.session.get("email", "UNKNOWN")
+        try:
+            username = self.session.get("email", "UNKNOWN")
 
-        # Validate the username
-        if not username:
-            print("Username is empty, returning False", flush=True)
+            # Validate the username
+            if not username:
+                print("Username is empty, returning False", flush=True)
+                return False
+                
+            # Make sure self.user_db is properly initialized
+            if not hasattr(self, 'user_db') or self.user_db is None:
+                print("Database connection not initialized", flush=True)
+                return False
+
+            query = super_admin_check_query.format(username=username)
+            result = self.user_db.execute_query(query)
+            
+            # Return True if result indicates super admin, False otherwise
+            return bool(result and result[0][0] > 0)
+            
+        except Exception as e:
+            print(f"Error checking super admin status: {str(e)}", flush=True)
             return False
-        query = super_admin_check_query.format(username=username)        
-        result = self.user_db.execute_query(query)
-        return result
 
 
     def get_super_admins(self: "RBACManager") -> list[dict]:
@@ -457,11 +476,13 @@ class RBACManager:
         if result and result[0][0] > 0:  # Assuming result contains the count
             print("11111111111111111")
             return {"message": f"User '{username}' is already a Super Admin."}
-        
+
+        query = lob_query.format(username=username)
+        lob_result = self.user_db.execute_query(query)        
         # Add the user as a Super Admin
         role = "Super Admin"
         regulator = "Full Access"
-        add_result = self.add_acl_rule(username, role, regulator)
+        add_result = self.add_acl_rule(username, role, regulator,lob_result[0][0])
         
         return {"message": f"User '{username}' has been successfully added as a Super Admin.", "result": add_result}
     
