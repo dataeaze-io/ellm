@@ -4,7 +4,6 @@ from google.cloud import storage
 import schedule
 from dynaconf import Dynaconf
 import sys
-import json
 from argparse import ArgumentParser
 from functools import partial
 # define arg parser
