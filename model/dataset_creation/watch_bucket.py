@@ -14,7 +14,7 @@ def list_and_read_json_files(bucket_name, storage_client, folder_name):
     all_ids = []
     blobs = storage_client.list_blobs(bucket_name, prefix = folder_name)
     for blob in blobs:
-        if blob.name.endswith(".json") and blob.name.startswith("results"):  # Filter JSON files
+        if blob.name.endswith(".json"):  # Filter JSON files
             content = blob.download_as_text()
             try:
                 data = json.loads(content)
