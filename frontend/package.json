@@ -30,7 +30,7 @@
     "path-to-regexp": "^8.1.0",
     "plotly.js": "^2.33.0",
     "popoto": "^4.0.4",
-    "postcss": ">=8.4.47",
+    "postcss": ">=8.5.0",
     "primeicons": "^7.0.0",
     "primereact": "^10.8.4",
     "react": "^18.2.0",
@@ -59,7 +59,7 @@
     "d3-color": ">=3.1.0",
     "nth-check": ">=2.1.1",
     "pdfjs-dist": "^3.11.174",
-    "postcss": ">=8.4.47",
+    "postcss": ">=8.5.0",
     "react-scripts": "5.0.1",
     "rollup": "^2.79.2",
     "webpack": "^5.95.0"
