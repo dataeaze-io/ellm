@@ -1,0 +1,535 @@
+import json
+import multiprocessing
+import os
+import re
+import time
+import traceback
+from collections import defaultdict
+from datetime import datetime
+from itertools import chain
+
+import datasets
+import pytz
+import requests
+import torch
+from torch.utils.data import DataLoader
+from tqdm import tqdm
+from transformers import (
+    AutoConfig,
+    AutoModelForCausalLM,
+    AutoTokenizer,
+    default_data_collator,
+)
+
+
+# timer class
+class LocalTimer:
+    def __init__(self, device: torch.device):
+        if device.type == "cpu":
+            self.synchronize = lambda: torch.cpu.synchronize(device=device)
+        elif device.type == "cuda":
+            self.synchronize = lambda: torch.cuda.synchronize(device=device)
+        self.measurements = []
+        self.start_time = None
+
+    def __enter__(self):
+        self.synchronize()
+        self.start_time = time.perf_counter()
+        return self
+
+    def __exit__(self, type, value, traceback):
+        if traceback is None:
+            self.synchronize()
+            end_time = time.perf_counter()
+            self.measurements.append(end_time - self.start_time)
+        self.start_time = None
+
+    def avg_elapsed_ms(self):
+        return 1000 * (sum(self.measurements) / len(self.measurements))
+
+    def reset(self):
+        self.measurements = []
+        self.start_time = None
+
+
+# generator class
+class Generator:
+    def __init__(
+        self,
+        api_key,
+        model,
+        base_url,
+        temperature,
+        max_completion_tokens,
+        seed,
+        top_p,
+        stream=False,
+    ):
+        self.limits = {
+            "requests": {"minute": (30 - 5), "hour": (900 - 5), "day": 14400},
+            "tokens": {
+                "minute": (60000 - 4000),
+                "hour": (1000000 - 4000),
+                "day": 1000000,
+            },
+        }
+        self.usage = defaultdict(
+            lambda: defaultdict(int)
+        )  # usage["requests"]["minute"]
+        self.last_reset_time = {
+            "minute": time.time(),
+            "hour": time.time(),
+            "day": time.time(),
+        }
+        self.api_key = api_key
+        self.model = model
+        self.base_url = base_url
+        self.temperature = temperature
+        self.max_completion_tokens = max_completion_tokens
+        self.seed = seed
+        self.top_p = top_p
+        self.stream = stream
+        self.tokens = 0
+        self.discontinue = False
+
+    def reset_counters(self):
+        current_time = time.time()
+        for period, interval in [("minute", 60), ("hour", 3600), ("day", 86400)]:
+            if current_time - self.last_reset_time[period] >= interval:
+                self.usage["requests"][period] = 0
+                self.usage["tokens"][period] = 0
+                self.last_reset_time[period] = current_time
+        print("Counters reset for all periods.")
+
+    def wait_for_reset(self, period, limit_type):
+        current_time = time.time()
+        interval = {"minute": 60, "hour": 3600, "day": 86400}[period]
+        time_to_wait = interval - (current_time - self.last_reset_time[period])
+        if time_to_wait > 0:
+            print(
+                f"{limit_type.capitalize()} limit exceeded for {period}. Waiting for {time_to_wait:.2f} seconds to reset..."
+            )
+            while time_to_wait > 0:
+                print(f"Time remaining for {period} reset: {time_to_wait:.2f} seconds")
+                time.sleep(min(60, time_to_wait))
+                time_to_wait = interval - (time.time() - self.last_reset_time[period])
+        print(f"{period.capitalize()} {limit_type} limit has been reset.")
+        self.reset_counters()
+
+    def check_and_update_usage(self, tokens_used):
+        for period in ["minute", "hour", "day"]:
+            period_usage_requests = self.usage["requests"][period]
+            period_limit_requests = self.limits["requests"][period]
+            period_usage_tokens = self.usage["tokens"][period]
+            period_limit_tokens = self.limits["tokens"][period]
+
+            if period_usage_requests >= period_limit_requests:
+                if period in ["hour", "day"]:
+                    self.discontinue = True
+                    return
+                self.wait_for_reset(period, "request")
+
+            if (period_usage_tokens + tokens_used) > period_limit_tokens:
+                if period in ["hour", "day"]:
+                    self.discontinue = True
+                    return
+                self.wait_for_reset(period, "token")
+
+            self.usage["requests"][period] += 1
+            self.usage["tokens"][period] += tokens_used
+
+        print(f"Usage so far for node with api key: {self.api_key}")
+        for period in ["minute", "hour", "day"]:
+            print(f"{period.capitalize()}:", end=" ")
+            print(f"Tokens: {self.usage['tokens'][period]}", end=" ")
+            print(f"Requests: {self.usage['requests'][period]}", end="\n")
+
+    def generate(self, messages: list = None, tokens: int = None, id: str = None):
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + self.api_key,
+        }
+
+        json_data = {
+            "model": self.model,
+            "stream": self.stream,
+            "messages": messages,
+            "temperature": self.temperature,
+            "max_completion_tokens": self.max_completion_tokens,
+            "seed": self.seed,
+            "top_p": self.top_p,
+        }
+
+        # self.check_and_update_usage(tokens_used = tokens)
+        if not self.discontinue:
+            response = requests.post(self.base_url, headers=headers, json=json_data)
+        else:
+            print("Hour/Day limit reached, discontinuing ....")
+            return None
+
+        if response.status_code == 200:
+            tokens_used = response.json()["usage"]["total_tokens"]
+            self.check_and_update_usage(tokens_used=tokens_used)
+            res = response.json()["choices"][0]["message"]["content"]
+            dic = dict(role="assistant", content=res)
+            messages.append(dic)
+            indian_timezone = pytz.timezone("Asia/Kolkata")
+            indian_time = datetime.now(indian_timezone)
+            timestamp = indian_time.strftime("%Y%m%d%H%M%S")
+            return dic["content"]
+            # return dict(id = id, messages = messages, status_code = response.status_code, ip = self.ip, timestamp = timestamp)
+        else:
+            indian_timezone = pytz.timezone("Asia/Kolkata")
+            indian_time = datetime.now(indian_timezone)
+            timestamp = indian_time.strftime("%Y%m%d%H%M%S")
+            dic = dict(
+                id=id,
+                status_code=response.status_code,
+                reason=response.reason,
+                timestamp=timestamp,
+            )
+            return None
+
+
+class LazyDecoder(json.JSONDecoder):
+    def decode(self, s, **kwargs):
+        regex_replacements = [
+            (re.compile(r"([^\\])\\([^\\])"), r"\1\\\\\2"),
+            (re.compile(r",(\s*])"), r"\1"),
+            (re.compile(r"\$\\pm([0-9]+)\\ \\%\$"), r"±\1 %"),
+            (re.compile(r"\$±([0-9]+) %\$"), r"±\1 %"),
+        ]
+        for regex, replacement in regex_replacements:
+            s = regex.sub(replacement, s)
+        return super().decode(s, **kwargs)
+
+
+def extract_json(output):
+    """Extract JSON content from model output enclosed in code blocks."""
+    start_markers = ["```json", "```"]
+    end_marker = "```"
+
+    for start_marker in start_markers:
+        start_index = output.lower().find(start_marker)
+        if start_index != -1:
+            start_index += len(start_marker)
+            content_after_start = output[start_index:]
+            end_index = content_after_start.find(end_marker)
+            if end_index != -1:
+                return content_after_start[:end_index].strip()
+    return output
+
+
+def evaluate_checklist(
+    generator,
+    gold_checklist: list[dict],
+    pred_checklist: list[dict],
+    judge_prompt,
+    output_file_path,
+):
+    """Compare gold and predicted results, compute metrics, and save judgments."""
+
+    tp, fp, tn, fn = 0, 0, 0, 0
+    all_judgements = []
+    # for answer in gold_result:
+    gold_checklist_points = [action["action_item"] for action in gold_checklist]
+
+    # Check if chapter_name exists in llm_dict
+    pred_checklist_points = [action["action_item"] for action in pred_checklist]
+
+    # Handle different cases
+    if not gold_checklist_points and not pred_checklist_points:
+        tn += 1
+    elif not gold_checklist_points and pred_checklist_points:
+        fp += len(pred_checklist_points)
+    elif gold_checklist_points and not pred_checklist_points:
+        fn += len(gold_checklist_points)
+    elif gold_checklist_points and pred_checklist_points:
+        for item in gold_checklist_points:
+            messages = [
+                {
+                    "role": "system",
+                    "content": judge_prompt,
+                },
+                {
+                    "role": "user",
+                    "content": "Expert checklist item:\n"
+                    + item
+                    + "\n\nGenerated checklist:\n"
+                    + "\n".join(pred_checklist_points),
+                },
+            ]
+            try:
+                response = generator.generate(messages)
+                # import code; code.interact(local = locals(), banner="Inside `evaluate_checklist`")
+                if response:
+                    json_response = json.loads(
+                        extract_json(response), cls=LazyDecoder, strict=False
+                    )
+                if json_response.get("status").strip().lower() == "covered":
+                    tp += 1
+                else:
+                    fn += 1
+            except Exception as e:
+                reason = traceback.format_exc()
+                print(f"Failed with error: {e}")
+                # import code; code.interact(local = locals(), banner="Inside `evaluate_checklist`")
+                json_response = {
+                    "status": "FAILED",
+                    "expert_point": item,
+                    "reason": reason,
+                }
+            all_judgements.append(json_response)
+    with open(output_file_path, "w") as file:
+        json.dump(all_judgements, file, indent=4)
+
+    return {"tp": tp, "fp": fp, "tn": tn, "fn": fn, "all_judgements": all_judgements}
+
+
+# generator = object
+# gold_result = [{}]  # should be a list of jsons with keys chapter_name and checklist.
+# llm_result = [{}]  # should be a list of jsons with keys chapter_name and checklist.
+judge_prompt = """
+Compare an checklist point created by an expert with a generated checklist and identify if the generated checklist captures the same information. If it does, provide a structured JSON output that captures this information along with the reasoning.
+
+Guidelines for Comparison
+
+Content Equivalence: Ensure the expert checklist points is covered in the generated checklist, either as individual points, combined points, or split across multiple points.
+Information Retention: Make sure the content of the expert checklist item is somehow conveyed in the generated checklist, but do not assume any information is already understood or obvious.
+Reasoning for Coverage: Provide a clear reasoning to understand if the generated checklist matches the expert checklist, including any additional information or context that supports the match.
+
+
+OUTPUT FORMAT 
+```
+{
+"expert_point": "The expert checklist point.",
+"generated_point": "The generated checklist point.",
+"reasoning": "The reasoning steps explaining how you determined if the generated checklist point contains the expert point.",
+"status": "Covered" or "Not Covered"
+}
+```
+"""
+
+
+# output_file_path = "test_func.json"
+# results = evaluate_results(
+#     generator, gold_result, llm_result, judge_prompt, output_file_path
+# )
+def tokenize_function_infer(examples, tokenizer):
+    tokenizer.pad_token = tokenizer.eos_token
+    # messages = examples["messages"]
+    # messages = [i[0:2] for i in messages]
+    chat_text = tokenizer.apply_chat_template(
+        conversation=examples,
+        tokenize=True,
+        add_generation_prompt=True,
+        padding=True,
+        return_tensors="pt",
+    )
+    # return tokenizer(return_tensors = "pt", truncation=True, padding = True,max_length= 4)
+    return chat_text
+
+
+def get_pred_checklists(messages, tokenizer, model):
+    input_messages = [j[0:2] for j in messages]
+    input_tokenized = tokenize_function_infer(input_messages, tokenizer)
+    model_responses = model.generate(
+        input_tokenized.to(model.device), max_new_tokens=2048
+    )
+    start_ind = input_tokenized.shape[1]
+    out = model_responses[:, start_ind:]
+    responses_decoded = tokenizer.batch_decode(out, skip_special_tokens=True)
+    pred_checklists = []
+    for i in responses_decoded:
+        try:
+            pred_checklist = extract_json(i)
+            pred_checklist = json.loads(pred_checklist, cls=LazyDecoder, strict=False)
+            pred_checklist = pred_checklist["checklist"]
+            pred_checklists.append(pred_checklist)
+        except Exception as e:
+            print(f"pred checklist invalid: {e}")
+            pred_checklists.append(None)
+    return pred_checklists
+
+
+def get_gold_checklists(messages):
+    gold_checklists = []
+    for j in messages:
+        try:
+            gold_answer = j[2]
+            gold_checklist = gold_answer["content"]
+            gold_checklist = extract_json(gold_checklist)
+            gold_checklist = json.loads(gold_checklist, cls=LazyDecoder, strict=False)
+            gold_checklist = gold_checklist["checklist"]
+            gold_checklists.append(gold_checklist)
+        except Exception as e:
+            print(e)
+            gold_checklists.append(None)
+    return gold_checklists
+
+
+def evaluate_loss(
+    config: AutoConfig,
+    model: AutoModelForCausalLM,
+    eval_dataset: datasets.Dataset,
+    tokenizer: AutoTokenizer,
+    logger,
+    args,
+):
+    logger.info("Evaluating the loss")
+    model.eval()
+    total_loss = 0
+    eval_data = _load_and_preprocess_dataset(args, eval_dataset, config, tokenizer)
+    eval_loader = DataLoader(
+        dataset=eval_data,
+        batch_size=args.batch_size,
+        shuffle=True,
+        drop_last=True,
+        collate_fn=default_data_collator,
+    )
+    batches = iter(eval_loader)
+    pbar = tqdm(total=len(eval_loader))
+
+    for i_step in range(len(eval_loader)):
+        batch = next(batches)
+        batch = {k: v.to(model.device) for k, v in batch.items()}
+        with torch.no_grad():
+            outputs = model(**batch)
+        loss = outputs.loss.item()
+        total_loss += loss
+        pbar.update(1)
+
+    avg_loss = total_loss / len(eval_loader)
+
+    return {"eval/loss": avg_loss}
+
+
+def evaluate_checklists(
+    config: AutoConfig,
+    model: AutoModelForCausalLM,
+    eval_dataset: datasets.Dataset,
+    tokenizer: AutoTokenizer,
+    logger,
+    args,
+):
+    logger.info("Evaluating the metrics")
+    model.eval()
+    tps = 0
+    tns = 0
+    fps = 0
+    fns = 0
+    invalid = 0
+    generator = Generator(
+        model=args.model,
+        api_key=os.environ["LLM_PROVIDER_KEY"],
+        base_url=args.base_url,
+        temperature=args.temperature,
+        max_completion_tokens=args.max_completion_tokens,
+        seed=args.seed,
+        top_p=args.top_p,
+    )
+    bs = args.eval_batch_size
+    pbar = tqdm(total=len(eval_dataset), desc="Evaluation")
+    for i in range(0, len(eval_dataset), bs):
+        batch = eval_dataset[i : i + bs]
+        messages = batch["messages"]
+        gold_checklists = get_gold_checklists(messages)
+        pred_checklists = get_pred_checklists(
+            messages, model=model, tokenizer=tokenizer
+        )
+        # model_responses = pipe(input_messages, max_new_tokens = 2048)
+        # model_generations = [i["generated_text"][2] for i in model_responses]
+        # # print(input_messages)
+        for gold_checklist, pred_checklist in zip(gold_checklists, pred_checklists):
+            if gold_checklist is not None and pred_checklist is not None:
+                report = evaluate_checklist(
+                    generator=generator,
+                    pred_checklist=gold_checklist,
+                    gold_checklist=pred_checklist,
+                    judge_prompt=judge_prompt,
+                    output_file_path="test.json",
+                )
+                tps += report["tp"]
+                tns += report["tn"]
+                fps += report["fp"]
+                fns += report["fn"]
+
+            else:
+                invalid += 1
+        pbar.update(bs)
+
+    precision = tps / (tps + fps)
+    recall = tps / (tps + fns)
+    f1 = (2 * precision * recall) / (precision + recall)
+    final_report = {
+        "eval/fps": fps,
+        "eval/tps": tps,
+        "eval/tns": tns,
+        "eval/fns": fns,
+        "eval/f1": f1,
+        "eval/precision": precision,
+        "eval/recall": recall,
+        "eval/invalid": invalid,
+    }
+
+    return final_report
+
+
+def _load_and_preprocess_dataset(args, data, config, tokenizer):
+    column_names = data.column_names
+    conversation_column_name = (
+        "messages" if "messages" in column_names else column_names[0]
+    )
+
+    # tokenize the dataset
+    def tokenize_function(examples):
+        return tokenizer(
+            tokenizer.apply_chat_template(
+                conversation=examples[conversation_column_name], tokenize=False
+            )
+        )
+
+    tokenized_datasets = data.map(
+        tokenize_function,
+        batched=True,
+        remove_columns=column_names,  # remove all the columns from the dataset just keep the tokenized data
+        num_proc=multiprocessing.cpu_count(),
+        load_from_cache_file=True,
+        desc="Tokenizing the dataset",
+    )
+
+    seq_length = (
+        args.seq_length or tokenizer.model_max_length
+    )  # if seq_length provided stick to that or else take from config
+    if seq_length > config.max_position_embeddings:
+        seq_length = min(1024, config.max_position_embeddings)
+
+    # pack the dataset
+    def group_texts(
+        examples,
+    ):  # map function for packing the examples to the seq_length
+        concatenated_examples = {k: list(chain(*examples[k])) for k in examples.keys()}
+        total_length = len(concatenated_examples[list(examples.keys())[0]])
+        if (
+            total_length > seq_length
+        ):  # we divide the examples in the equal lens of seq_len and discard the remainder
+            total_length = (total_length // seq_length) * seq_length
+
+        result = {
+            k: [t[i : i + seq_length] for i in range(0, total_length, seq_length)]
+            for k, t in concatenated_examples.items()
+        }
+        result["labels"] = result[
+            "input_ids"
+        ].copy()  # setting the labels as inputs -> causal language modelling
+        return result
+
+    lm_datasets = tokenized_datasets.map(
+        group_texts,
+        batched=True,
+        num_proc=multiprocessing.cpu_count(),
+        load_from_cache_file=True,
+        desc="Packing the tokenized dataset",
+    )
+
+    return lm_datasets
