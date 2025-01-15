@@ -138,11 +138,11 @@ class Generator:
             self.usage["requests"][period] += 1
             self.usage["tokens"][period] += tokens_used
 
-        print(f"Usage so far for node with api key: {self.api_key}")
-        for period in ["minute", "hour", "day"]:
-            print(f"{period.capitalize()}:", end=" ")
-            print(f"Tokens: {self.usage['tokens'][period]}", end=" ")
-            print(f"Requests: {self.usage['requests'][period]}", end="\n")
+        # print(f"Usage so far for node with api key: {self.api_key}")
+        # for period in ["minute", "hour", "day"]:
+        #     print(f"{period.capitalize()}:", end=" ")
+        #     print(f"Tokens: {self.usage['tokens'][period]}", end=" ")
+        #     print(f"Requests: {self.usage['requests'][period]}", end="\n")
 
     def generate(self, messages: list = None, tokens: int = None, id: str = None):
         headers = {
@@ -266,10 +266,15 @@ def evaluate_checklist(
                     json_response = json.loads(
                         extract_json(response), cls=LazyDecoder, strict=False
                     )
-                if json_response.get("status").strip().lower() == "covered":
-                    tp += 1
+                    if json_response.get("status").strip().lower() == "covered":
+                        tp += 1
+                    else:
+                        fn += 1
                 else:
-                    fn += 1
+                    json_response = {
+                    "status": "FAILED",
+                    "expert_point": item,
+                    "reason": "api failed"}
             except Exception as e:
                 reason = traceback.format_exc()
                 print(f"Failed with error: {e}")
@@ -453,9 +458,9 @@ def evaluate_checklists(
                 tns += report["tn"]
                 fps += report["fp"]
                 fns += report["fn"]
-
             else:
                 invalid += 1
+        print(f"batch: {i} | tps: {tps} | fps:{fps} | tns: {tns} | fns: {fns} | invalid: {invalid}")
         pbar.update(bs)
 
     precision = tps / (tps + fps)
