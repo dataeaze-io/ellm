@@ -50,6 +50,7 @@ def main(LOGGER, args):
     # load the model
     config = AutoConfig.from_pretrained(args.model_name, use_cache=True)
     model = AutoModelForCausalLM.from_pretrained(args.model_name, torch_dtype=dtype, device_map="auto")
+    model = torch.compile(model)
 
     # load the tokenizer
     tokenizer = AutoTokenizer.from_pretrained(args.model_name)
@@ -76,11 +77,11 @@ def main(LOGGER, args):
     # load the dataset
     dataset = datasets.load_dataset(args.dataset_name, trust_remote_code=True)
     train_data = dataset["train"]
-    train_data = train_data.select(range(4000)) # debugging
+    # train_data = train_data.select(range(4000)) # debugging
     val_data = dataset["eval"]
-    val_data = val_data.select(range(400)) # debugging
+    # val_data = val_data.select(range(400)) # debugging
     test_data = dataset["test"]
-    test_data = test_data.select(range(10)) # debugging
+    # test_data = test_data.select(range(10)) # debugging
 
     # pre-process the train data
     LOGGER.info(f"num_datapoints before pre-processing: {len(train_data)}")
