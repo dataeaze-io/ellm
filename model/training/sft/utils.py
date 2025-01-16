@@ -455,7 +455,7 @@ def evaluate_checklists(
         pred_time = t3 - t2
         judge_time = t4 - t3
         time_per_step = t4 - t1
-        logger.info(f"step: {i} | tps: {tps} | fps:{fps} | tns: {tns} | fns: {fns} | invalid: {invalid} | pred_time: {pred_time:.2f} | judge_time {judge_time:.2f} | time_per_step: {time_per_step:.2f}")
+        logger.info(f"step: {i//bs} | tps: {tps} | fps:{fps} | tns: {tns} | fns: {fns} | invalid: {invalid} | pred_time: {pred_time:.2f} | judge_time {judge_time:.2f} | time_per_step: {time_per_step:.2f}")
         # pbar.update(bs)
     try:
         precision = tps / (tps + fps)
