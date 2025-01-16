@@ -99,21 +99,19 @@ class Generator:
                 self.usage["requests"][period] = 0
                 self.usage["tokens"][period] = 0
                 self.last_reset_time[period] = current_time
-        print("Counters reset for all periods.")
+        # print("Counters reset for all periods.")
 
     def wait_for_reset(self, period, limit_type):
         current_time = time.time()
         interval = {"minute": 60, "hour": 3600, "day": 86400}[period]
         time_to_wait = interval - (current_time - self.last_reset_time[period])
         if time_to_wait > 0:
-            print(
-                f"{limit_type.capitalize()} limit exceeded for {period}. Waiting for {time_to_wait:.2f} seconds to reset..."
-            )
+            # print( f"{limit_type.capitalize()} limit exceeded for {period}. Waiting for {time_to_wait:.2f} seconds to reset...")
             while time_to_wait > 0:
-                print(f"Time remaining for {period} reset: {time_to_wait:.2f} seconds")
+                # print(f"Time remaining for {period} reset: {time_to_wait:.2f} seconds")
                 time.sleep(min(60, time_to_wait))
                 time_to_wait = interval - (time.time() - self.last_reset_time[period])
-        print(f"{period.capitalize()} {limit_type} limit has been reset.")
+        # print(f"{period.capitalize()} {limit_type} limit has been reset.")
         self.reset_counters()
 
     def check_and_update_usage(self, tokens_used):
@@ -164,7 +162,7 @@ class Generator:
         if not self.discontinue:
             response = requests.post(self.base_url, headers=headers, json=json_data)
         else:
-            print("Hour/Day limit reached, discontinuing ....")
+            # print("Hour/Day limit reached, discontinuing ....")
             return None
 
         if response.status_code == 200:
@@ -277,7 +275,7 @@ def evaluate_checklist(
                     "reason": "api failed"}
             except Exception as e:
                 reason = traceback.format_exc()
-                print(f"Failed with error: {e}")
+                # print(f"Failed with error: {e}")
                 # import code; code.interact(local = locals(), banner="Inside `evaluate_checklist`")
                 json_response = {
                     "status": "FAILED",
@@ -336,11 +334,10 @@ def tokenize_function_infer(examples, tokenizer):
 
 
 def get_pred_checklists(messages, tokenizer, model):
+    tokenizer.pad_token_id = tokenizer.eos_token_id
     input_messages = [j[0:2] for j in messages]
     input_tokenized = tokenize_function_infer(input_messages, tokenizer)
-    model_responses = model.generate(
-        input_tokenized.to(model.device), max_new_tokens=2048
-    )
+    model_responses = model.generate(input_tokenized.to(model.device), max_new_tokens=2048)
     start_ind = input_tokenized.shape[1]
     out = model_responses[:, start_ind:]
     responses_decoded = tokenizer.batch_decode(out, skip_special_tokens=True)
@@ -352,7 +349,7 @@ def get_pred_checklists(messages, tokenizer, model):
             pred_checklist = pred_checklist["checklist"]
             pred_checklists.append(pred_checklist)
         except Exception as e:
-            print(f"pred checklist invalid: {e}")
+            # print(f"pred checklist invalid: {e}")
             pred_checklists.append(None)
     return pred_checklists
 
@@ -368,41 +365,37 @@ def get_gold_checklists(messages):
             gold_checklist = gold_checklist["checklist"]
             gold_checklists.append(gold_checklist)
         except Exception as e:
-            print(e)
+            # print(e)
             gold_checklists.append(None)
     return gold_checklists
 
 
-def evaluate_loss(
-    config: AutoConfig,
-    model: AutoModelForCausalLM,
-    eval_dataset: datasets.Dataset,
-    tokenizer: AutoTokenizer,
-    logger,
-    args,
-):
-    logger.info("Evaluating the loss")
+def evaluate_loss(config: AutoConfig, model: AutoModelForCausalLM, eval_dataset: datasets.Dataset, tokenizer: AutoTokenizer, logger, args,):
     model.eval()
     total_loss = 0
     eval_data = _load_and_preprocess_dataset(args, eval_dataset, config, tokenizer)
-    eval_loader = DataLoader(
-        dataset=eval_data,
-        batch_size=args.batch_size,
-        shuffle=True,
-        drop_last=True,
-        collate_fn=default_data_collator,
-    )
+    eval_loader = DataLoader(dataset=eval_data, batch_size=args.batch_size, shuffle=True, drop_last=True, collate_fn=default_data_collator)
     batches = iter(eval_loader)
-    pbar = tqdm(total=len(eval_loader))
+    # pbar = tqdm(total=len(eval_loader))
 
+    logger.info(f"num_datapoints: {len(eval_dataset)} | batch_size: {args.batch_size} | num_steps: {len(eval_loader)}")
+    log_loss = 0
     for i_step in range(len(eval_loader)):
+        t1 = time.perf_counter()
         batch = next(batches)
         batch = {k: v.to(model.device) for k, v in batch.items()}
         with torch.no_grad():
             outputs = model(**batch)
         loss = outputs.loss.item()
         total_loss += loss
-        pbar.update(1)
+        log_loss += loss
+        # pbar.update(1)
+        t2 = time.perf_counter()
+        time_per_step = t2 - t1
+        if i_step % args.log_freq == 0:
+            avg_log_loss = log_loss / args.log_freq
+            logger.info(f"step: {i_step} | loss: {avg_log_loss:.4f} | time_per_step: {time_per_step:.2f}")
+            log_loss = 0
 
     avg_loss = total_loss / len(eval_loader)
 
@@ -417,7 +410,6 @@ def evaluate_checklists(
     logger,
     args,
 ):
-    logger.info("Evaluating the metrics")
     model.eval()
     tps = 0
     tns = 0
@@ -434,17 +426,16 @@ def evaluate_checklists(
         top_p=args.top_p,
     )
     bs = args.eval_batch_size
-    pbar = tqdm(total=len(eval_dataset), desc="Evaluation")
+    # pbar = tqdm(total=len(eval_dataset), desc="Evaluation")
+    logger.info(f"num_datapoints: {len(eval_dataset)} | batch_size: {bs} | num_steps: {len(eval_dataset) // bs}")
     for i in range(0, len(eval_dataset), bs):
+        t1 = time.perf_counter()
         batch = eval_dataset[i : i + bs]
-        messages = batch["messages"]
+        messages = batch["messages"] 
         gold_checklists = get_gold_checklists(messages)
-        pred_checklists = get_pred_checklists(
-            messages, model=model, tokenizer=tokenizer
-        )
-        # model_responses = pipe(input_messages, max_new_tokens = 2048)
-        # model_generations = [i["generated_text"][2] for i in model_responses]
-        # # print(input_messages)
+        t2 = time.perf_counter()
+        pred_checklists = get_pred_checklists(messages, model=model, tokenizer=tokenizer)
+        t3 = time.perf_counter()
         for gold_checklist, pred_checklist in zip(gold_checklists, pred_checklists):
             if gold_checklist is not None and pred_checklist is not None:
                 report = evaluate_checklist(
@@ -460,12 +451,25 @@ def evaluate_checklists(
                 fns += report["fn"]
             else:
                 invalid += 1
-        print(f"batch: {i} | tps: {tps} | fps:{fps} | tns: {tns} | fns: {fns} | invalid: {invalid}")
-        pbar.update(bs)
-
-    precision = tps / (tps + fps)
-    recall = tps / (tps + fns)
-    f1 = (2 * precision * recall) / (precision + recall)
+        t4 = time.perf_counter()
+        pred_time = t3 - t2
+        judge_time = t4 - t3
+        time_per_step = t4 - t1
+        logger.info(f"step: {i} | tps: {tps} | fps:{fps} | tns: {tns} | fns: {fns} | invalid: {invalid} | pred_time: {pred_time:.2f} | judge_time {judge_time:.2f} | time_per_step: {time_per_step:.2f}")
+        # pbar.update(bs)
+    try:
+        precision = tps / (tps + fps)
+    except:
+        precision = 0
+    
+    try:
+        recall = tps / (tps + fns)
+    except:
+        recall = 0
+    try:
+        f1 = (2 * precision * recall) / (precision + recall)
+    except:
+        f1 = 0
     final_report = {
         "eval/fps": fps,
         "eval/tps": tps,
