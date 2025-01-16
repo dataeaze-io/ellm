@@ -33,9 +33,10 @@ def main(LOGGER, args):
     if not os.environ.get("LLM_PROVIDER_KEY", None):
         LOGGER.critical( "llm provider api key not found in the environment, exiting.....")
         sys.exit(0)
-    if not os.environ.get("WANDB_KEY", None):
-        LOGGER.critical("wandb key not found in the environment, exiting.....")
-        sys.exit(0)
+    if args.log_wandb:
+        if not os.environ.get("WANDB_KEY", None):
+            LOGGER.critical("wandb key not found in the environment, exiting.....")
+            sys.exit(0)
     if not os.environ.get("HF_TOKEN", None):
         LOGGER.critical("huggingface token not found in the environment, exiting.....")
         sys.exit(0)
@@ -109,20 +110,21 @@ def main(LOGGER, args):
     state = {"epoch": 0, "global_step": 0, "epoch_step": 0, "running_loss": 0}
 
     # setup the wandb logging
-    wandb.login(key=os.environ.get("WANDB_KEY"), relogin=True)
-    wandb.init(
-        project=args.save_dir,
-        entity=args.wandb_entity,
-        dir=exp_dir,
-        name=args.experiment_name,
-        id=args.experiment_name,
-        save_code=True,
-        config={
-            "args": vars(args),
-            "training_data_size": len(train_data),
-            "num_batches": len(train_loader),
-        },
-    )
+    if args.log_wandb:
+        wandb.login(key=os.environ.get("WANDB_KEY"), relogin=True)
+        wandb.init(
+            project=args.save_dir,
+            entity=args.wandb_entity,
+            dir=exp_dir,
+            name=args.experiment_name,
+            id=args.experiment_name,
+            save_code=True,
+            config={
+                "args": vars(args),
+                "training_data_size": len(train_data),
+                "num_batches": len(train_loader),
+            },
+        )
 
     # create objects of timer classes to time different aspects of the training loop
     timers = {k: LocalTimer(device=device) for k in ["data", "forward", "backward", "update"]}
@@ -165,7 +167,8 @@ def main(LOGGER, args):
 
                 info_str = f"epoch: {info['train/epoch']} | step: {info['train/global_step']} | loss: {info['train/loss']:.4f} | lr: {info['train/learning_rate']:.7f} | tok_per_sec: {info['time/tok_per_s']:.1f} | time_per_step: {info['time/total']:.1f}"
                 LOGGER.info(info_str)
-                wandb.log(info, step=state["global_step"])
+                if args.log_wandb:
+                    wandb.log(info, step=state["global_step"])
 
                 state["running_loss"] = 0
                 for t in timers.values():
@@ -181,7 +184,8 @@ def main(LOGGER, args):
                     logger=LOGGER,
                     args=args,
                 )
-                wandb.log(loss_report, step=state["global_step"])
+                if args.log_wandb:
+                    wandb.log(loss_report, step=state["global_step"])
 
                 LOGGER.info("Evaluating metrics.......")
                 metrics_report = evaluate_checklists(
@@ -192,7 +196,8 @@ def main(LOGGER, args):
                     logger=LOGGER,
                     args=args,
                 )
-                wandb.log(metrics_report, step=state["global_step"])
+                if args.log_wandb:
+                    wandb.log(metrics_report, step=state["global_step"])
 
                 LOGGER.info("Evaluation complete")
                 eval_log_str = f"loss: {loss_report['eval/loss']:.4f} | invalids : {metrics_report['eval/invalid']} | f1 : {metrics_report['eval/f1']:.4f} | recall : {metrics_report['eval/recall']:.4f} | precison : {metrics_report['eval/precision']:.4f} | fns : {metrics_report['eval/fns']} | fps : {metrics_report['eval/fps']} | tps : {metrics_report['eval/tps']} | tns : {metrics_report['eval/tns']}"
@@ -257,9 +262,8 @@ def _get_parser():
     parser.add_argument("--alpha", type=int, default=16)
     parser.add_argument("--lora-dropout", type=float, default=0.0)
     parser.add_argument("--wandb-entity", type=str, required = True)
-    parser.add_argument(
-        "--lora", action="store_true", help="pass this flag for lora fine tuning"
-    )
+    parser.add_argument("--log-wandb", action = "store_true")
+    parser.add_argument( "--lora", action="store_true", help="pass this flag for lora fine tuning")
     return parser
 
 
