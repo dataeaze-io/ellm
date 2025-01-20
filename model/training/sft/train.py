@@ -42,7 +42,8 @@ def main(LOGGER, args):
         sys.exit(0)
 
     dtype = torch.bfloat16
-    device = torch.device("cuda")
+    device_type = "cuda"
+    device = torch.device(device_type)
 
     # set the seeds
     torch.manual_seed(args.seed)
@@ -141,7 +142,11 @@ def main(LOGGER, args):
                 batch = next(batches)
                 batch = {k: v.to(device) for k, v in batch.items()}
             with timers["forward"]:
-                outputs = model(**batch)
+                if args.bf16:
+                    with torch.autocast(device_type = device_type, dtype = torch.bfloat16):
+                        outputs = model(**batch)
+                else:
+                    outputs = model(**batch)
             with timers["backward"]:
                 optimizer.zero_grad(set_to_none=True)
                 outputs.loss.backward()
@@ -305,6 +310,7 @@ def _get_parser():
     parser.add_argument( "--eval-metrics", action="store_true", help="pass this flag to enable metrics evaluation")
     parser.add_argument("--save-strategy", type = str, default = "eval_loss")
     parser.add_argument("--attn_imp", type = str, default = "sdpa", help = "attention implementation to use")
+    parser.add_argument("--bf16", action = "stor_true", help = "bf16 for mixed precision training")
     return parser
 
 

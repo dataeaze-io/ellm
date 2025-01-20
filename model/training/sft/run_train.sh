@@ -1,7 +1,7 @@
 HF_TOKEN="" \
 WANDB_KEY="" \
 LLM_PROVIDER_KEY="" \
-python train.py --lora --log-wandb \
+python train.py --lora --log-wandb --bf16 \
 --dataset-name dataset_to_use_in_conversation_format \
 --model-name hf_model_name_you_want_to_finetune \
 --save-dir your_save_directory \
