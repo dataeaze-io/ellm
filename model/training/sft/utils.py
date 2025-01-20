@@ -142,7 +142,7 @@ class Generator:
         #     print(f"Tokens: {self.usage['tokens'][period]}", end=" ")
         #     print(f"Requests: {self.usage['requests'][period]}", end="\n")
 
-    def generate(self, messages: list = None, tokens: int = None, id: str = None):
+    def generate(self, messages: list):
         headers = {
             "Content-Type": "application/json",
             "Authorization": "Bearer " + self.api_key,
@@ -174,7 +174,7 @@ class Generator:
             indian_timezone = pytz.timezone("Asia/Kolkata")
             indian_time = datetime.now(indian_timezone)
             timestamp = indian_time.strftime("%Y%m%d%H%M%S")
-            return dic["content"]
+            return dic["content"], tokens_used
             # return dict(id = id, messages = messages, status_code = response.status_code, ip = self.ip, timestamp = timestamp)
         else:
             indian_timezone = pytz.timezone("Asia/Kolkata")
@@ -186,7 +186,7 @@ class Generator:
                 reason=response.reason,
                 timestamp=timestamp,
             )
-            return None
+            return None, None
 
 
 class LazyDecoder(json.JSONDecoder):
@@ -227,7 +227,7 @@ def evaluate_checklist(
 ):
     """Compare gold and predicted results, compute metrics, and save judgments."""
 
-    tp, fp, tn, fn = 0, 0, 0, 0
+    tp, fp, tn, fn, toks = 0, 0, 0, 0, 0
     all_judgements = []
     # for answer in gold_result:
     gold_checklist_points = [action["action_item"] for action in gold_checklist]
@@ -258,9 +258,9 @@ def evaluate_checklist(
                 },
             ]
             try:
-                response = generator.generate(messages)
+                response, tokens = generator.generate(messages)
                 # import code; code.interact(local = locals(), banner="Inside `evaluate_checklist`")
-                if response:
+                if response and tokens:
                     json_response = json.loads(
                         extract_json(response), cls=LazyDecoder, strict=False
                     )
@@ -268,6 +268,7 @@ def evaluate_checklist(
                         tp += 1
                     else:
                         fn += 1
+                    toks += tokens
                 else:
                     json_response = {
                     "status": "FAILED",
@@ -283,10 +284,10 @@ def evaluate_checklist(
                     "reason": reason,
                 }
             all_judgements.append(json_response)
-    with open(output_file_path, "w") as file:
-        json.dump(all_judgements, file, indent=4)
+    # with open(output_file_path, "w") as file:
+    #     json.dump(all_judgements, file, indent=4)
 
-    return {"tp": tp, "fp": fp, "tn": tn, "fn": fn, "all_judgements": all_judgements}
+    return {"tp": tp, "fp": fp, "tn": tn, "fn": fn, "all_judgements": all_judgements, "tokens_used" : toks}
 
 
 # generator = object
@@ -318,6 +319,39 @@ OUTPUT FORMAT
 # results = evaluate_results(
 #     generator, gold_result, llm_result, judge_prompt, output_file_path
 # )
+def get_section_text_from_new_prompt(user_prompt):
+    section_text_start = user_prompt.find("### TEXT:")
+    section_text = user_prompt[section_text_start+12:]
+    return section_text
+
+def format_messages_regllm(section_text, tokenizer):
+    system_prompt = """You are an expert at creating an audit checklist from a section of a compliance document released by a regulator.\nAn audit checklist is a tool used during the conduct of an audit. Defined broadly, audit is an inspection or a systematic, independent and documented review of an organisation's activities, or management systems.\nA process audit checklist is a list of questions that you can use to evaluate performance across departments and at an organizational level to determine whether processes are functioning effectively.\nGenerate a comprehensive process audit checklist from the given text. Ensure each action item is clear and concise, capturing critical details necessary for auditing processes. If the given chapters/sections do not contain ANY audit-relevant information or actionable items, return an empty list.\nExtract only actions relevant to an auditor. Duties to be performed by Governments are not relevant to an auditor. Extract each action item as a seperate entry in the list. You can return an empty list if you do not find any actions as specified. The action items should be phrased from the perspective of an auditor.\n## Format instructions:\nYour response should contain only the json adhering to the schema given below:\n{\n"$schema": "http://json-schema.org/draft-07/schema#",\n"type": "object",\n"checklist": {\n  "type": "array",\n  "properties": {\n    "action_item": {\n      "type": "string"\n    },\n    "short_title": {\n      "type": "string"\n    }\n  }\n}\n}\nYour response should strictly contain only the json without any preamble or epilogue."""
+    user_prompt = "Section text:\n{text}"
+    user_prompt = user_prompt.format(text = section_text)
+    messages = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": user_prompt},
+        ]
+    return messages
+    # inps = tokenizer.decode(tokenizer.apply_chat_template(messages, add_generation_prompt = True))
+
+def tokenize_function_infer_regllm(examples, tokenizer):
+    tokenizer.pad_token = tokenizer.eos_token
+    user_prompts = [i[1]["content"] for i in examples]
+    section_texts = [get_section_text_from_new_prompt(i) for i in user_prompts]
+    regllm_examples = [format_messages_regllm(i, tokenizer) for i in section_texts]
+    # messages = examples["messages"]
+    # messages = [i[0:2] for i in messages]
+    chat_text = tokenizer.apply_chat_template(
+        conversation=regllm_examples,
+        tokenize=True,
+        add_generation_prompt=True,
+        padding=True,
+        return_tensors="pt",
+    )
+    # return tokenizer(return_tensors = "pt", truncation=True, padding = True,max_length= 4)
+    return chat_text
+
 def tokenize_function_infer(examples, tokenizer):
     tokenizer.pad_token = tokenizer.eos_token
     # messages = examples["messages"]
@@ -333,10 +367,13 @@ def tokenize_function_infer(examples, tokenizer):
     return chat_text
 
 
-def get_pred_checklists(messages, tokenizer, model):
+def get_pred_checklists(messages, tokenizer, model, regllm:bool = False):
     tokenizer.pad_token_id = tokenizer.eos_token_id
     input_messages = [j[0:2] for j in messages]
-    input_tokenized = tokenize_function_infer(input_messages, tokenizer)
+    if regllm:
+        input_tokenized = tokenize_function_infer_regllm(input_messages, tokenizer)
+    else:
+        input_tokenized = tokenize_function_infer(input_messages, tokenizer)
     model_responses = model.generate(input_tokenized.to(model.device), max_new_tokens=2048)
     start_ind = input_tokenized.shape[1]
     out = model_responses[:, start_ind:]
@@ -349,7 +386,7 @@ def get_pred_checklists(messages, tokenizer, model):
             pred_checklist = pred_checklist["checklist"]
             pred_checklists.append(pred_checklist)
         except Exception as e:
-            # print(f"pred checklist invalid: {e}")
+            print(f"pred checklist invalid: {e}")
             pred_checklists.append(None)
     return pred_checklists
 
