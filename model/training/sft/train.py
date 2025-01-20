@@ -50,7 +50,10 @@ def main(LOGGER, args):
 
     # load the model
     config = AutoConfig.from_pretrained(args.model_name, use_cache=True)
-    model = AutoModelForCausalLM.from_pretrained(args.model_name, torch_dtype=dtype, device_map="auto")
+    if args.attn_imp == "flash":
+        model = AutoModelForCausalLM.from_pretrained(args.model_name, torch_dtype=dtype, device_map="auto", attn_implementation="flash_attention_2")
+    elif args.attn_imp == "sdpa":
+        AutoModelForCausalLM.from_pretrained(args.model_name, torch_dtype=dtype, device_map="auto")
     model = torch.compile(model)
 
     # load the tokenizer
@@ -301,6 +304,7 @@ def _get_parser():
     parser.add_argument( "--lora", action="store_true", help="pass this flag for lora fine tuning")
     parser.add_argument( "--eval-metrics", action="store_true", help="pass this flag to enable metrics evaluation")
     parser.add_argument("--save-strategy", type = str, default = "eval_loss")
+    parser.add_argument("--attn_imp", type = str, default = "sdpa", help = "attention implementation to use")
     return parser
 
 
