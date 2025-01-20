@@ -52,7 +52,7 @@ azure_config["AUTHENTICATION"]["MICROSOFT"]["ERROR_REDIRECT_URI"] = f"{dns_name}
 # RDBMS.USER and RDBMS.TEXTDB HOST
 azure_config["RDBMS"]["USER"]["HOST"] = postgres_host
 azure_config["RDBMS"]["TEXTDB"]["HOST"] = postgres_host
-
+    
 # AZURE_ENDPOINT for GENERATOR and EMBEDDING
 azure_config["GENERATOR"]["AZURE_ENDPOINT"] = azure_endpoint
 azure_config["EMBEDDING"]["AZURE_ENDPOINT"] = azure_endpoint
