@@ -448,7 +448,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 auditors_checklist = results[0]['meta']['auditor_checklist']
                 pdf_path = f"{self.cfg['DOMAIN']}pdf/{pdf_id}"
                 checklist_creation_date = results[0]["meta"].get("checklist_timestamp","No Date")
-                res = command.response_jsonify((auditors_checklist, subject, pdf_path, checklist_creation_date))
+                res = command.response_jsonify((auditors_checklist, subject, pdf_path, checklist_creation_date, pdf_id))
                 self.audit.audit_access({"document_id":pdf_id,"subject":subject},use_function_name_as_class_name=True)
                 return res, 200
             else:
