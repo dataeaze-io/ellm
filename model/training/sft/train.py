@@ -54,7 +54,7 @@ def main(LOGGER, args):
     if args.attn_imp == "flash":
         model = AutoModelForCausalLM.from_pretrained(args.model_name, torch_dtype=dtype, device_map="auto", attn_implementation="flash_attention_2")
     elif args.attn_imp == "sdpa":
-        AutoModelForCausalLM.from_pretrained(args.model_name, torch_dtype=dtype, device_map="auto")
+        model = AutoModelForCausalLM.from_pretrained(args.model_name, torch_dtype=dtype, device_map="auto")
     model = torch.compile(model)
 
     # load the tokenizer
