@@ -22,4 +22,5 @@ python train.py --lora --log-wandb \
 --alpha your_lora_alpha \
 --lora-dropout your_lora_dropout \
 --wandb-entity your_entity \
---save-strategy all
+--save-strategy your_save_strategy \
+--attn-imp your_flash_attn_implementation 
