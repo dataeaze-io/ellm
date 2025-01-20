@@ -309,8 +309,8 @@ def _get_parser():
     parser.add_argument( "--lora", action="store_true", help="pass this flag for lora fine tuning")
     parser.add_argument( "--eval-metrics", action="store_true", help="pass this flag to enable metrics evaluation")
     parser.add_argument("--save-strategy", type = str, default = "eval_loss")
-    parser.add_argument("--attn_imp", type = str, default = "sdpa", help = "attention implementation to use")
-    parser.add_argument("--bf16", action = "stor_true", help = "bf16 for mixed precision training")
+    parser.add_argument("--attn-imp", type = str, default = "sdpa", help = "attention implementation to use")
+    parser.add_argument("--bf16", action = "store_true", help = "bf16 for mixed precision training")
     return parser
 
 
