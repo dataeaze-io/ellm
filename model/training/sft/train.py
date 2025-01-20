@@ -187,44 +187,79 @@ def main(LOGGER, args):
                 if args.log_wandb:
                     wandb.log(loss_report, step=state["global_step"])
 
-                LOGGER.info("Evaluating metrics.......")
-                metrics_report = evaluate_checklists(
-                    config=config,
-                    model=model,
-                    eval_dataset=test_data,
-                    tokenizer=tokenizer,
-                    logger=LOGGER,
-                    args=args,
-                )
-                if args.log_wandb:
-                    wandb.log(metrics_report, step=state["global_step"])
+                if args.eval_metrics:
+                    LOGGER.info("Evaluating metrics.......")
+                    metrics_report = evaluate_checklists(
+                        config=config,
+                        model=model,
+                        eval_dataset=test_data,
+                        tokenizer=tokenizer,
+                        logger=LOGGER,
+                        args=args,
+                    )
+                    if args.log_wandb:
+                        wandb.log(metrics_report, step=state["global_step"])
 
                 LOGGER.info("Evaluation complete")
-                eval_log_str = f"loss: {loss_report['eval/loss']:.4f} | invalids : {metrics_report['eval/invalid']} | f1 : {metrics_report['eval/f1']:.4f} | recall : {metrics_report['eval/recall']:.4f} | precison : {metrics_report['eval/precision']:.4f} | fns : {metrics_report['eval/fns']} | fps : {metrics_report['eval/fps']} | tps : {metrics_report['eval/tps']} | tns : {metrics_report['eval/tns']}"
-                LOGGER.info(eval_log_str)
-                macro_avg_f1_score = metrics_report["eval/f1"]
-                state.setdefault("f1_scores", [])
-                state.setdefault("eval_losses", [])
-                if len(state["f1_scores"]) > 1:
-                    max_f1 = max(state["f1_scores"])
-                    if macro_avg_f1_score > max_f1:
-                        LOGGER.info(f"Saving best model with f1 {macro_avg_f1_score}")
-                        model_name = "best_model"
-                        save_path = str(
-                            args.save_dir
-                            / Path(args.experiment_name)
-                            / Path(model_name)
-                        )
-                        model.save_pretrained(save_path)
-                        with open(save_path / Path("state.json"), mode="w") as f:
-                            f.write(json.dumps(state, indent=1))
+                eval_loss = loss_report["eval/loss"] 
 
-                state["f1_scores"].append(macro_avg_f1_score)
-                state["eval_losses"].append(loss_report["eval/loss"])
+                if args.eval_metrics:
+                    eval_log_str = f"loss: {eval_loss:.4f} | invalids : {metrics_report['eval/invalid']} | f1 : {metrics_report['eval/f1']:.4f} | recall : {metrics_report['eval/recall']:.4f} | precison : {metrics_report['eval/precision']:.4f} | fns : {metrics_report['eval/fns']} | fps : {metrics_report['eval/fps']} | tps : {metrics_report['eval/tps']} | tns : {metrics_report['eval/tns']}"
+                else:
+                    eval_log_str = f"loss: {eval_loss:.4f}"
+                LOGGER.info(eval_log_str)
+                if args.eval_metrics:
+                    macro_avg_f1_score = metrics_report["eval/f1"]
+                    state.setdefault("f1_scores", [])
+                state.setdefault("eval_losses", [])
+                
+                if args.save_strategy == "loss":
+                    if len(state["eval_losses"]) > 1:
+                        min_loss = min(state["eval_losses"])
+                        if eval_loss < min_loss:
+                            LOGGER.info(f"Saving best model with eval loss {eval_loss}")
+                            model_name = "best_model"
+                            save_path = str(
+                                args.save_dir
+                                / Path(args.experiment_name)
+                                / Path(model_name)
+                            )
+                            model.save_pretrained(save_path)
+                            with open(save_path / Path("state.json"), mode="w") as f:
+                                f.write(json.dumps(state, indent=1))
+
+                elif args.save_strategy == "f1":
+                   if len(state["f1_scores"]) > 1:
+                        max_f1 = max(state["f1_scores"])
+                        if macro_avg_f1_score > max_f1:
+                            LOGGER.info(f"Saving best model with f1 {macro_avg_f1_score}")
+                            model_name = "best_model"
+                            save_path = str(
+                                args.save_dir
+                                / Path(args.experiment_name)
+                                / Path(model_name)
+                            )
+                            model.save_pretrained(save_path)
+                            with open(save_path / Path("state.json"), mode="w") as f:
+                                f.write(json.dumps(state, indent=1)) 
+                
+                elif args.save_strategy == "all":
+                   model_name = f"model_{state['global_step']}"
+                   save_path = str(args.save_dir / Path(args.experiment_name) / Path(model_name))
+                   model.save_pretrained(save_path)
+                   with open(save_path / Path("state.json"), mode="w") as f:
+                       f.write(json.dumps(state, indent=1))  
+
+                if args.eval_metrics:
+                    state["f1_scores"].append(macro_avg_f1_score)
+                state["eval_losses"].append(eval_loss)
 
                 model_name = "latest_model"
                 save_path = str( args.save_dir / Path(args.experiment_name) / Path(model_name))
-                LOGGER.info(f"Saving latest model with f1 {macro_avg_f1_score}")
+                if args.eval_metrics:
+                    LOGGER.info(f"Saving latest model with f1 {macro_avg_f1_score} and loss {eval_loss}")
+                else:
+                    LOGGER.info(f"Saving latest model with loss {eval_loss}")
                 model.save_pretrained(save_path)
                 with open(save_path / Path("state.json"), mode="w") as f:
                     f.write(json.dumps(state, indent=1))
@@ -264,6 +299,8 @@ def _get_parser():
     parser.add_argument("--wandb-entity", type=str, required = True)
     parser.add_argument("--log-wandb", action = "store_true")
     parser.add_argument( "--lora", action="store_true", help="pass this flag for lora fine tuning")
+    parser.add_argument( "--eval-metrics", action="store_true", help="pass this flag to enable metrics evaluation")
+    parser.add_argument("--save-strategy", type = str, default = "eval_loss")
     return parser
 
 

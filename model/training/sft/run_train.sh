@@ -21,4 +21,5 @@ python train.py --lora --log-wandb \
 --rank your_lora_rank \
 --alpha your_lora_alpha \
 --lora-dropout your_lora_dropout \
---wandb-entity your_entity
+--wandb-entity your_entity \
+--save-strategy all
