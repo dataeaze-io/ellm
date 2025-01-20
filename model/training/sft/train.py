@@ -277,8 +277,8 @@ def main(LOGGER, args):
             state["epoch_step"] += 1
             # pbar.update(1)
 
-    state["epoch_step"] = 0
-    state["epoch"] += 1
+        state["epoch_step"] = 0
+        state["epoch"] += 1
 
 
 def _get_parser():
