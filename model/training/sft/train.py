@@ -330,14 +330,19 @@ if __name__ == "__main__":
     stdout_formatter = logging.Formatter("%(message)s")
     file_formatter = logging.Formatter("%(asctime)s:%(levelname)s:%(message)s")
     stream_handler = logging.StreamHandler()
-    stream_handler.setFormatter(stdout_formatter)
-    file_handler = logging.FileHandler(f"{timestamp}.log")
-    file_handler.setFormatter(file_formatter)
+    stream_handler.setFormatter(stdout_formatter) 
     LOGGER.addHandler(stream_handler)
-    LOGGER.addHandler(file_handler)
+    
 
     parser = _get_parser()
     args = parser.parse_args()
+    save_path = Path(f"{args.save_dir}/{timestamp}")
+    save_path.mkdir(exist_ok=True, parents=True)
+    log_save_path = save_path / Path(f"{timestamp}.log")
+    file_handler = logging.FileHandler(str(log_save_path))
+    file_handler.setFormatter(file_formatter)
+    LOGGER.addHandler(file_handler)
+
     args.experiment_name = timestamp
     for i, j in vars(args).items():
         print(f"{i} ---> {j}")
