@@ -21,6 +21,8 @@ from transformers import (
     default_data_collator,
 )
 
+from litellm import completion
+import litellm
 
 # timer class
 class LocalTimer:
@@ -51,6 +53,30 @@ class LocalTimer:
         self.measurements = []
         self.start_time = None
 
+
+
+# azure generator 
+class LiteLLMGenerator:
+    def __init__(self,model, api_base, api_version, api_key):
+        self.model = model
+        self.api_base = api_base
+        self.api_version = api_version 
+        self.api_key = api_key 
+    def generate(self, messages):
+        response = litellm.completion(
+            model = self.model,
+            api_base = self.api_base, 
+            api_version = self.api_version,
+            api_key = self.api_key,
+            messages = messages
+        )
+        try:
+            tokens_used = response.json()["usage"]["total_tokens"]
+            res = response.json()["choices"][0]["message"]["content"]
+            return res, tokens_used
+            # return dict(id = id, messages = messages, status_code = response.status_code, ip = self.ip, timestamp = timestamp)
+        except:
+            return None, None
 
 # generator class
 class Generator:
