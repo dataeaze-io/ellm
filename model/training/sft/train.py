@@ -70,7 +70,7 @@ def main(LOGGER, args):
             r=args.rank,
             lora_alpha=args.alpha,
             lora_dropout=args.lora_dropout,
-            target_modules="all-linear",
+            target_modules= args.lora_modules,
         )
 
         model = get_peft_model(model, peft_config)  # get model with lora adapters
@@ -301,12 +301,19 @@ def _get_parser():
     parser.add_argument("--max-completion-tokens", default=2048, type=int)
     parser.add_argument("--top-p", default=1, type=int)
     parser.add_argument("--eval-batch-size", type=int, required=True)
-    parser.add_argument("--rank", type=int, default=16)
-    parser.add_argument("--alpha", type=int, default=16)
-    parser.add_argument("--lora-dropout", type=float, default=0.0)
     parser.add_argument("--wandb-entity", type=str, required = True)
     parser.add_argument("--log-wandb", action = "store_true")
     parser.add_argument( "--lora", action="store_true", help="pass this flag for lora fine tuning")
+    parser.add_argument("--rank", type=int, default=16)
+    parser.add_argument("--alpha", type=int, default=16)
+    parser.add_argument("--lora-dropout", type=float, default=0.0)
+    parser.add_argument(
+        '--lora-modules',  
+        nargs='+',  
+        type=str,   
+        help='A list of weights to apply lora and train',
+        default= [ "o_proj", "k_proj", "v_proj", "q_proj", "down_proj", "up_proj", "gate_proj" ]
+    )
     parser.add_argument( "--eval-metrics", action="store_true", help="pass this flag to enable metrics evaluation")
     parser.add_argument("--save-strategy", type = str, default = "eval_loss")
     parser.add_argument("--attn-imp", type = str, default = "sdpa", help = "attention implementation to use")
