@@ -21,7 +21,7 @@ python train.py --lora --log-wandb --bf16 \
 --rank your_lora_rank \
 --alpha your_lora_alpha \
 --lora-dropout your_lora_dropout \
---lora-modulrs space_seperated_param_names \
+--lora-modules space_seperated_param_names \
 --wandb-entity your_entity \
 --save-strategy your_save_strategy \
 --attn-imp your_flash_attn_implementation 
