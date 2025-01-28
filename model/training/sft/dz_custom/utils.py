@@ -9,6 +9,7 @@ from datetime import datetime
 from itertools import chain
 
 import datasets
+from typing import Union
 import pytz
 import requests
 import torch
@@ -247,28 +248,31 @@ def extract_json(output):
 def evaluate_checklist(
     generator,
     gold_checklist: list[dict],
-    pred_checklist: list[dict],
+    pred_checklist: Union[list[dict], None],
     judge_prompt,
     output_file_path,
 ):
     """Compare gold and predicted results, compute metrics, and save judgments."""
 
-    tp, fp, tn, fn, toks = 0, 0, 0, 0, 0
-    all_judgements = []
-    # for answer in gold_result:
-    gold_checklist_points = [action["action_item"] for action in gold_checklist]
+    if pred_checklist is None: 
+        return None
 
-    # Check if chapter_name exists in llm_dict
+    pred_len = len(pred_checklist)
+    gold_len = len(gold_checklist)
+    tp, fp, tn, fn, toks = 0, 0, 0, 0, 0
+
+    all_judgements = []
+    gold_checklist_points = [action["action_item"] for action in gold_checklist]
     pred_checklist_points = [action["action_item"] for action in pred_checklist]
 
     # Handle different cases
-    if not gold_checklist_points and not pred_checklist_points:
+    if gold_len == 0 and pred_len == 0:
         tn += 1
-    elif not gold_checklist_points and pred_checklist_points:
+    elif gold_len == 0 and pred_len != 0:
         fp += len(pred_checklist_points)
-    elif gold_checklist_points and not pred_checklist_points:
+    elif gold_len != 0  and pred_len == 0:
         fn += len(gold_checklist_points)
-    elif gold_checklist_points and pred_checklist_points:
+    elif gold_len !=0 and pred_len != 0:
         for item in gold_checklist_points:
             messages = [
                 {
@@ -393,14 +397,14 @@ def tokenize_function_infer(examples, tokenizer):
     return chat_text
 
 
-def get_pred_checklists(messages, tokenizer, model, regllm:bool = False):
+def get_pred_checklists(messages, tokenizer, model, regllm:bool = False, max_tokens:int = 2048):
     tokenizer.pad_token_id = tokenizer.eos_token_id
     input_messages = [j[0:2] for j in messages]
     if regllm:
         input_tokenized = tokenize_function_infer_regllm(input_messages, tokenizer)
     else:
         input_tokenized = tokenize_function_infer(input_messages, tokenizer)
-    model_responses = model.generate(input_tokenized.to(model.device), max_new_tokens=2048)
+    model_responses = model.generate(input_tokenized.to(model.device), max_new_tokens=max_tokens)
     start_ind = input_tokenized.shape[1]
     out = model_responses[:, start_ind:]
     responses_decoded = tokenizer.batch_decode(out, skip_special_tokens=True)
