@@ -103,7 +103,7 @@ def main(LOGGER, args):
 
     # setup lr scheduler
     total_training_steps = args.num_epochs * len(train_loader)
-    warmup_steps = int(total_training_steps * 0.10)
+    warmup_steps = int(total_training_steps * args.lr_warmup_ratio)
     lr_scheduler = get_cosine_schedule_with_warmup(optimizer=optimizer, num_training_steps=total_training_steps, num_warmup_steps=warmup_steps)
 
     # set the exepriment directory
@@ -324,6 +324,7 @@ def _get_parser():
     parser.add_argument("--bf16", action = "store_true", help = "bf16 for mixed precision training")
     parser.add_argument("--max-grad-norm", type = float, help = "max norm for gradient clipping")
     parser.add_argument("--weight-decay", type = float, help = "weight decay rate")
+    parser.add_argument("--lr-warmup-ratio", type = float, help = "learning rate warmup ratio")
     return parser
 
 
