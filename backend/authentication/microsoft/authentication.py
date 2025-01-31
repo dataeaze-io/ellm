@@ -173,7 +173,7 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
             #redirect_uri = self.cfg["AUTHENTICATION"]["AUTHORIZED_REDIRECT_URI"]
             return redirect(self.redirect_uri)
         except Exception as e:
-            return f"Error: {str(e)}. Please try refreshing the page."
+            return redirect(url_for("login_microsoft"))
     
     def check_invitation_and_redirect(self) -> str:
         """Check if the user is invited and redirect accordingly.
