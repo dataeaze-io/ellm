@@ -26,4 +26,5 @@ python train.py --lora --log-wandb --bf16 \
 --save-strategy your_save_strategy \
 --max-grad-norm your_max_grad_norm_for_gradient_clipping \
 --weight-decay your_weight_decay_rate \ 
+--lr-warmup-ratio learning_rate_warmup_ratio \
 --attn-imp your_flash_attn_implementation 
