@@ -24,4 +24,5 @@ python train.py --lora --log-wandb --bf16 \
 --lora-modules space_seperated_param_names \
 --wandb-entity your_entity \
 --save-strategy your_save_strategy \
+--max-grad-norm your_max_grad_norm_for_gradient_clipping \
 --attn-imp your_flash_attn_implementation 
