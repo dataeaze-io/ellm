@@ -21,6 +21,7 @@ from transformers import (
     get_cosine_schedule_with_warmup,
 )
 from utils import (
+    get_optimizer,
     LocalTimer,
     _load_and_preprocess_dataset,
     evaluate_checklists,
@@ -98,7 +99,7 @@ def main(LOGGER, args):
     LOGGER.info(f"batch_size: {args.batch_size} | num_batches: {len(train_loader)} | num_epochs: {args.num_epochs}")
 
     # pytorch optimizer
-    optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr)
+    optimizer = get_optimizer(logger = LOGGER, model = model, learning_rate=args.lr, device = device, weight_decay = args.weight_decay)
 
     # setup lr scheduler
     total_training_steps = args.num_epochs * len(train_loader)
@@ -322,6 +323,7 @@ def _get_parser():
     parser.add_argument("--attn-imp", type = str, default = "sdpa", help = "attention implementation to use")
     parser.add_argument("--bf16", action = "store_true", help = "bf16 for mixed precision training")
     parser.add_argument("--max-grad-norm", type = float, help = "max norm for gradient clipping")
+    parser.add_argument("--weight-decay", type = float, help = "weight decay rate")
     return parser
 
 
