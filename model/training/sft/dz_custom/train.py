@@ -111,7 +111,7 @@ def main(LOGGER, args):
     LOGGER.info(f"Saving the experiment to {exp_dir}")
 
     # setting up the experiment state
-    state = {"epoch": 0, "global_step": 0, "epoch_step": 0, "running_loss": 0}
+    state = {"epoch": 0, "global_step": 0, "epoch_step": 0, "running_loss": 0, "grad_norm": 0}
 
     # setup the wandb logging
     if args.log_wandb:
@@ -150,10 +150,11 @@ def main(LOGGER, args):
             with timers["backward"]:
                 optimizer.zero_grad(set_to_none=True)
                 outputs.loss.backward()
+            norm = torch.nn.utils.clip_grad_norm_(model.parameters(), args.max_grad_norm)  
             with timers["update"]:
                 optimizer.step()
                 lr_scheduler.step()
-
+            state["grad_norm"] += norm 
             state["running_loss"] += outputs.loss.item()
 
             if state["global_step"] % args.log_freq == 0 and state["global_step"] != 0:
@@ -163,6 +164,7 @@ def main(LOGGER, args):
                     "train/global_step": state["global_step"],
                     "train/learning_rate": lr_scheduler.get_last_lr()[0],
                     "train/loss": state["running_loss"] / args.log_freq,
+                    "train/grad_norm": state["grad_norm"] / args.log_freq,
                     "train/epoch": state["epoch"],
                     "train/epoch_progress": state["epoch_step"] / len(train_loader),
                     "time/tok_per_s": 1000 * tok_per_step / ms_per_step,
@@ -173,12 +175,13 @@ def main(LOGGER, args):
                     },
                 }
 
-                info_str = f"epoch: {info['train/epoch']} | step: {info['train/global_step']} | loss: {info['train/loss']:.4f} | lr: {info['train/learning_rate']:.7f} | tok_per_sec: {info['time/tok_per_s']:.1f} | time_per_step: {info['time/total']:.1f}"
+                info_str = f"epoch: {info['train/epoch']} | step: {info['train/global_step']} | loss: {info['train/loss']:.4f} | lr: {info['train/learning_rate']:.7f} | tok_per_sec: {info['time/tok_per_s']:.1f} | time_per_step: {info['time/total']:.1f} | norm: {info['train/grad_norm']:.4f}"
                 LOGGER.info(info_str)
                 if args.log_wandb:
                     wandb.log(info, step=state["global_step"])
 
                 state["running_loss"] = 0
+                state["grad_norm"] = 0
                 for t in timers.values():
                     t.reset()
 
@@ -318,6 +321,7 @@ def _get_parser():
     parser.add_argument("--save-strategy", type = str, default = "eval_loss")
     parser.add_argument("--attn-imp", type = str, default = "sdpa", help = "attention implementation to use")
     parser.add_argument("--bf16", action = "store_true", help = "bf16 for mixed precision training")
+    parser.add_argument("--max-grad-norm", type = float, help = "max norm for gradient clipping")
     return parser
 
 
