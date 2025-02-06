@@ -6,6 +6,8 @@ from datetime import datetime
 from typing import Mapping
 import hashlib
 import os
+import pandas as pd
+from io import BytesIO
 from dynaconf import Dynaconf
 from flask import Flask, Response, jsonify, request, send_file, session
 from flask_swagger_ui import get_swaggerui_blueprint
@@ -16,6 +18,7 @@ import uuid
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 import pytz
+from pathlib import Path
 
 from backend.core.chatbot import DzChatBot
 from backend.core.handler import (
@@ -38,7 +41,8 @@ from backend.non_functional_block.data_pipeline.core.handler import (
     data_loader_handler, prompt_processor_handler,
     node_resolver_handler,
     prompt_factory_handler,
-    get_connector_handler
+    get_connector_handler,
+    get_file_processor_handler
 )
 from backend.non_functional_block.rbac.rbac_wrapper import RbacManagerWrapper
 from backend.non_functional_block.rbac.access_required import api_access_required
@@ -77,7 +81,8 @@ class DZCompliEazeChatBot(DzChatBot):
         self.auth_handler = auth_handler
         self.license_manage = LicenseManager(config=config, session=self.session)
         self.connector = get_connector_handler(config=self.upload_cfg)
-        self.processor = DocumentDataProcessor(chunk_size=self.upload_cfg['CHUNK_SIZE'], chunk_overlap=self.upload_cfg['CHUNK_OVERLAP'], connector=self.connector)
+        self.processor = get_file_processor_handler(file_type='pdf', chunk_size=self.upload_cfg['CHUNK_SIZE'], chunk_overlap=self.upload_cfg['CHUNK_OVERLAP'], connector=self.connector)
+        # self.processor = DocumentDataProcessor(chunk_size=self.upload_cfg['CHUNK_SIZE'], chunk_overlap=self.upload_cfg['CHUNK_OVERLAP'], connector=self.connector)
         self.generator = generator_handler(config=self.cfg)
         self.embedding_model = embedding_handler(config=self.cfg)
         self.vector_db = vectordb_handler(
@@ -274,6 +279,8 @@ class DZCompliEazeChatBot(DzChatBot):
         self.app.route("/upload_doc", methods=["POST","GET"])(api_access_required()(self.upload_docs))
         self.app.route("/get_topic", methods=["POST"])(self.topic_list)
         self.app.route("/get_regulator")(self.get_regulator)
+        self.app.route("/upload_doc/get_excel_sheetname", methods=["POST",'GET'])(self.get_excel_sheetname)
+        self.app.route("/upload_doc/get_excel_sheet_columns", methods=["POST",'GET'])(self.get_excel_sheet_columns)
 
         self.app.route("/check_status")(self.check_status)
         self.app.route("/download_excel", methods=["POST"])(self.download_excel)
@@ -286,20 +293,21 @@ class DZCompliEazeChatBot(DzChatBot):
 
 
 
-    def process_document(self, file_content, pdf_id, subject, date, command, task_id, user_name, custom_regulator_name):
+    def process_document(self, file_content, pdf_id, subject, date, command, task_id, user_name, custom_regulator_name, file_info,file_extension):
         try:
             destination_folder = self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["DESTINATION_FOLDER_PATH"] + "/" + self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"]
-            file_path = [os.path.join(destination_folder, f"{pdf_id}.pdf")]
+            file_path = [os.path.join(destination_folder, f"{pdf_id}"+f"{file_extension}")]
             self.connector.save_pdf(file_content, file_path[0])
             ist_timezone = pytz.timezone('Asia/Kolkata')
             current_time_ist = datetime.now(ist_timezone)
             checklist_timestamp = current_time_ist.strftime('%d-%m-%Y %H:%M:%S')
             metadata = [{"id": pdf_id, "subject": subject, "date": date, "regulator_document_type": "upload_doc", "document_uploader": user_name, "checklist_timestamp": checklist_timestamp}]
+            if file_info is not None:
+                metadata[0].update(file_info)
             self.text_db.update_upload_status(task_id,"processing",metadata[0])
             if self.upload_cfg["DESTINATION_TYPE"] == "AZURESTORE":
                 file_path = [self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"] + "/" + pdf_id + ".pdf"]
-
-            self.data_loader.run(file_path, metadata, custom_regulator_name)
+            self.data_loader.run(files_to_be_processed=file_path, metas_to_be_processed=metadata, custom_regulator_name=custom_regulator_name, file_info=file_info)
             # existing_query = """SELECT * from docmeta where id=:pdfid"""
             # params = {'pdfid': pdf_id}
             status = {"status":"completed"}
@@ -391,7 +399,7 @@ class DZCompliEazeChatBot(DzChatBot):
             #     date = date_obj.strftime('%d-%m-%Y')
             print("setdate:-", date,type(date),len(date), flush=True)
             
-            if 'files' not in request.files:
+            if 'file' not in request.files:
                 return jsonify(
                         {
                             "content_type": "DzTextUiComponent",
@@ -399,7 +407,7 @@ class DZCompliEazeChatBot(DzChatBot):
                             },
                             ), 400
             
-            file = request.files['files']
+            file = request.files['file']
             
             if file.filename == '':
                 return jsonify(
@@ -409,18 +417,28 @@ class DZCompliEazeChatBot(DzChatBot):
                             },
                             ), 400
             
-            if not file.filename.lower().endswith('.pdf'):
+            if not file.filename.lower().endswith(('.pdf', '.xls', '.xlsx')):
                 return jsonify(
                         {
                             "content_type": "DzTextUiComponent",
-                            "content":{"asstresponse": "Only PDF files are allowed"},
+                            "content":{"asstresponse": "Only PDF, EXCEL files are allowed"},
                             },
                             ), 400
             
+            if file.filename.lower().endswith(('.xls', '.xlsx')):
+                self.statedb_manager.processor = get_file_processor_handler(file_type='excel', connector=self.connector)
+                file_info = request.form.get("file_info")
+                file_info=json.loads(file_info)
+                upload_type = request.form.get("documentType")
+                file_info.update({"upload_type":str(upload_type)})
+                print("file_info",file_info,flush=True)
+            else:
+                file_info=None
             file_content = file.read()
             hash_object = hashlib.sha256()
             hash_object.update(file_content)
             pdf_id = hash_object.hexdigest()
+            file_extension = Path(file.filename.lower()).suffix
             file.seek(0)  # Reset the file pointer to the beginning
             task_id = str(uuid.uuid4())
             existing_query = """SELECT * from docmeta where id=:pdfid"""
@@ -439,7 +457,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","taskID":task_id})
                 # response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","pdf_id":pdf_id})
                 self.text_db.create_upload_entry(task_id,"accepted",{'id':pdf_id})
-                process_thread = Thread(target=self.process_document, args=(file_content, pdf_id, subject, date, command, task_id, user_name, custom_regulator_name))
+                process_thread = Thread(target=self.process_document, args=(file_content, pdf_id, subject, date, command, task_id, user_name, custom_regulator_name, file_info, file_extension))
                 process_thread.start()
                 
                 return response, 202
@@ -450,15 +468,66 @@ class DZCompliEazeChatBot(DzChatBot):
                             "content":{"asstresponse": "Unknown Exception, please try again later."},
                             },
                             ), 400
+        
+    def get_excel_sheetname(self):
+        if 'file' not in request.files:
+            return jsonify({'error': 'No file part in the request'}), 400
+
+        file = request.files['file']
+
+        if file.filename == '':
+            return jsonify({'error': 'No file selected'}), 400
+
+        try:
+            # Read the uploaded file into a Pandas ExcelFile object
+            excel_file = pd.ExcelFile(BytesIO(file.read()))
+
+            # Get the sheet names
+            sheet_names = excel_file.sheet_names
+
+            return jsonify({'sheet_names': sheet_names}), 200
+        except Exception as e:
+            return jsonify({'error': str(e)}), 500
     
+    def get_excel_sheet_columns(self):
+        # Check if a file is included in the request
+        if 'file' not in request.files:
+            return jsonify({'error': 'No file part in the request'}), 400
+
+        file = request.files['file']
+
+        if file.filename == '':
+            return jsonify({'error': 'No file selected'}), 400
+
+        # Check if a sheet name is provided
+        sheet_name = request.form.get('sheet_name')
+        if not sheet_name:
+            return jsonify({'error': 'No sheet_name provided'}), 400
+
+        try:
+            # Read the uploaded Excel file into a DataFrame
+            excel_file = pd.ExcelFile(BytesIO(file.read()))
+            
+            # Ensure the sheet exists
+            if sheet_name not in excel_file.sheet_names:
+                return jsonify({'error': f'Sheet "{sheet_name}" not found in the file'}), 400
+
+            # Load the specified sheet
+            df = pd.read_excel(excel_file, sheet_name=sheet_name)
+
+            # Get the column list
+            columns = df.columns.tolist()
+
+            return jsonify({'columns': columns}), 200
+        except Exception as e:
+            return jsonify({'error': str(e)}), 500
 
 
     def download_excel(self: "DZCompliEazeChatBot"):
-
         json_output = request.json["json_output"]
+        subject=request.json["title"]
         data = json_output['checklist']
         checklist_date = json_output['checklist_date']
-        subject=request.json["title"]
         all_data = []
         try:
             # Process the data
@@ -878,6 +947,13 @@ class DZCompliEazeChatBot(DzChatBot):
 
     def get_pdf(self, id):
         try:
+            check_file_query = f"SELECT meta FROM docmeta where id ='{id}';"
+            resp = self.text_db.execute_query(check_file_query)
+            mime_type = 'application/pdf'
+
+            if resp[0].get('meta', {}).get('upload_type', '').lower() in ['rcm', 'excel']:
+                mime_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
             pdf_query = f"SELECT id,content FROM docdata where id = '{id}';"
             res = self.text_db.execute_query(pdf_query)
             pdf_content = res[0]["content"]
@@ -887,7 +963,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 500,
             )
         pdf_bytes = bytes(pdf_content)
-        return Response(pdf_bytes, mimetype="application/pdf")
+        return Response(pdf_bytes, mimetype=mime_type)
 
     def topic_list(self) -> None:
         """Session regulator list from user input."""
