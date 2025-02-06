@@ -1,5 +1,4 @@
 from typing import List
-from pathlib import Path
 from langchain_core.documents import Document
 
 from backend.non_functional_block.data_pipeline.core.dataprocessor import \
