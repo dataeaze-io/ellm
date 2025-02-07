@@ -7,7 +7,6 @@ from psycopg2 import sql
 from psycopg2.extensions import ISOLATION_LEVEL_AUTOCOMMIT
 from urllib.parse import urlparse
 from datetime import datetime
-from sqlalchemy import UniqueConstraint
 
 from pathlib import Path
 
