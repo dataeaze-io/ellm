@@ -11,6 +11,7 @@ from backend.non_functional_block.data_pipeline.core.abstract_connector import A
 from backend.core.handler import generator_handler
 from backend.non_functional_block.data_pipeline.core.PDFProcessor import PDFProcessor
 from dynaconf import Dynaconf
+from docx import Document
 
 class LocalstoreConnector(AbstractConnector):
     def __init__(self,config):
@@ -80,6 +81,20 @@ class LocalstoreConnector(AbstractConnector):
         finally:
             doc.close()
         return full_text
+    
+    def get_word_text(self,file_path: str) -> str:
+        """
+        Extract text from a .docx file and return it as a string.
+        """
+        try:
+            doc = Document(file_path)
+            full_text = []
+            for para in doc.paragraphs:
+                full_text.append(para.text)
+            return "\n".join(full_text)
+        except Exception as e:
+            print("An error occurred while extracting text from the Word file:", e)
+            return ""
     
     def save_csv(self, df,mode='w',header=True):
         df.to_csv(self.csv_file_path, mode=mode, header=header, index=False)
