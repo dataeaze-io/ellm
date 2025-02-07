@@ -1,24 +1,24 @@
-import os
-import json
-import base64
-import importlib
-from pdf2image import convert_from_path
 from bs4 import BeautifulSoup
-from docx import Document
 import mammoth
-import logging
 from backend.core.clause_extraction import ClauseExtractor
-import re
-import numpy as np
-from backend.non_functional_block.doc_comparator.comparedoc_prompts import CompareDocPrompts
-from langchain.docstore.document import Document
 
 class DOCXClauseExtractor(ClauseExtractor):
     def __init__(self, generator, file_path, temp_image_dir=None):
         super().__init__(generator, file_path)
         self.temp_image_dir = temp_image_dir
         
-    def extract_clauses(self):
+    def extract_clauses(self:"DOCXClauseExtractor") -> tuple:
+        """
+        Extracts clauses and their corresponding headings from a DOCX file.
+
+        This method converts the DOCX file to HTML, extracts sections and clauses, 
+        and returns the clause content along with their respective headings.
+
+        Returns:
+            tuple: A tuple containing:
+                - clauses_list (list): A list of extracted clause contents.
+                - clauses_headings (list): A list of corresponding section headings for the clauses.
+        """
         clauses_list, clauses_headings = [], []
         html_content = self.docx_to_html()
         sections = self.extract_sections_and_clauses(html_content) 
@@ -30,12 +30,20 @@ class DOCXClauseExtractor(ClauseExtractor):
         
         return clauses_list, clauses_headings
 
-    def docx_to_html(self):
+    def docx_to_html(self:"DOCXClauseExtractor") -> str:
+        """
+        Converts the DOCX file into an HTML string.
+
+        This method reads the DOCX file and uses Mammoth to convert its contents into HTML format.
+
+        Returns:
+            str: The HTML representation of the DOCX file's content.
+        """
         with open(self.file_path, "rb") as docx_file:
             result = mammoth.convert_to_html(docx_file)
             return result.value
     
-    def extract_table_content(self,table_element):
+    def extract_table_content(self:"DOCXClauseExtractor",table_element:str) -> list:
         """
         Extract the content from a <table> element.
         
@@ -50,7 +58,7 @@ class DOCXClauseExtractor(ClauseExtractor):
                 rows.append(cells)
         return rows
 
-    def extract_sections_and_clauses(self, html_content, heading_tags=None, clause_tags=None):
+    def extract_sections_and_clauses(self:"DOCXClauseExtractor", html_content:str, heading_tags=None, clause_tags=None) -> list:
         """
         Extract sections and clauses from HTML content.
         
