@@ -1,0 +1,23 @@
+[CREDENTIALS]
+
+HF_TOKEN = ""
+
+[MODELS]
+
+base-model = ""
+checklist-model = ""
+audit-model = ""
+span-model = ""
+
+[GENERATION_CONFIG]
+
+temperature = 
+max-model-len = 
+seed = 
+top_p = 
+stream = 
+
+[SERVE_CONFIG]
+
+HOST =  
+PORT =  
