@@ -8,7 +8,6 @@ import json
 import re
 from concurrent.futures import ThreadPoolExecutor
 import os
-import requests
 import logging
 from collections import Counter
 import multiprocessing
@@ -18,8 +17,6 @@ import io
 from typing import List, Tuple
 from rapidfuzz import process, fuzz
 import numpy as np
-from bs4 import BeautifulSoup
-import mammoth
 from backend.core.handler import (
     clause_extractor_handler
 )
@@ -54,7 +51,7 @@ class Comparedoc(DZCommand):
         self.num_cores = multiprocessing.cpu_count()
             
     @time_logger  
-    def run(self: "CompareDocPrompts",**kwargs: Mapping) -> jsonify:
+    def run(self: "Comparedoc",**kwargs: Mapping) -> jsonify:
         """
         Method to get the result of Comparission of the Documents.
         """
@@ -67,11 +64,8 @@ class Comparedoc(DZCommand):
         self.domain = self.cfg["DOMAIN"]
         self.session = kwargs["session"]
         self.text_db = kwargs["text_db"]
-        user_input = kwargs["user_input"]
         self.audit = kwargs["audit"]
         files = kwargs["files"]
-        self.section_extraction_url = self.cfg["SECTION_EXTRACTION_URL"]
-        s1_time = time.time()  - time.time() 
         result_dir = self.upload_cfg['LOCALSTORE']["DOCCOMPARE_FOLDER_RESULT"]
         os.makedirs(result_dir, exist_ok=True)
         # Extract paths using regex
@@ -114,7 +108,6 @@ class Comparedoc(DZCommand):
         Agreement_list, Agreement_headings = handler2.extract_clauses()
     
         batch_size = 2
-        max_tokens_similarity = 4096
         start_time = time.time() 
         system_prompt_similarity = self.prompt.system_prompt_similarity
         matched_pairs_rapidfuzz, matched_rera_indices_rapidfuzz, matched_agreement_indices_rapidfuzz, unmatched_rera, unmatched_agreement = self.get_response_list_rapidfuzz_cdist(
@@ -136,9 +129,6 @@ class Comparedoc(DZCommand):
         matching_list, matched_ids = self.get_response_list(unmatched_rera,unmatched_agreement,system_prompt_similarity,batch_size)
         s4 = time.time() 
         matched_in_agreement= [0]*len(matching_list)
-        
-        unmatched_rera_indices = [idx for idx, rera in enumerate(RERA_list) if rera in unmatched_rera]
-        unmatched_agreement_indices = [idx for idx, agr in enumerate(Agreement_list) if agr in unmatched_agreement]
         
         df = self.doc_get_df(matching_list, matched_in_agreement)
         df = self.add_status(df)
@@ -234,7 +224,7 @@ class Comparedoc(DZCommand):
         return jsonify(structure_response), 200 
     
     
-    def make_hashable(self,item):
+    def make_hashable(self:"Comparedoc",item):
         """
         Recursively convert lists and dicts to hashable types.
         - Lists become tuples.
@@ -247,7 +237,23 @@ class Comparedoc(DZCommand):
         else:
             return item
         
-    def add_heading_to_df(self,df, clause_to_heading, agreement_clause_to_heading):        
+    def add_heading_to_df(self:"Comparedoc", df: pd.DataFrame, clause_to_heading: dict, agreement_clause_to_heading: dict) -> pd.DataFrame:
+        """
+        Adds a 'Heading' column to the given DataFrame by mapping clause and agreement values to headings.
+
+        Parameters:
+        - df (pd.DataFrame): The input DataFrame containing 'Template' and 'Agreement' columns.
+        - clause_to_heading (dict): A dictionary mapping clause identifiers to their respective headings.
+        - agreement_clause_to_heading (dict): A dictionary mapping agreement identifiers to their respective headings.
+
+        Returns:
+        - pd.DataFrame: The updated DataFrame with an added 'Heading' column.
+
+        Notes:
+        - The function first attempts to retrieve the heading using the 'Agreement' column.
+        - If the agreement heading differs from the clause heading, the agreement heading is used.
+        - If no valid heading is found, the 'Heading' column is set to None.
+        """        
         def get_heading(row):
             # Create keys using a helper (adjust as needed)
             clause_key = self.make_hashable(row['Template'])
@@ -273,7 +279,24 @@ class Comparedoc(DZCommand):
         df.loc[df['Heading'].isna() | (df['Heading'] == ''), 'Heading'] = None
         return df
     
-    def process_dataframe(self,df,clause_to_heading,agreement_clause_to_heading):        
+    def process_dataframe(
+        self: "Comparedoc", 
+        df: pd.DataFrame, 
+        clause_to_heading: dict, 
+        agreement_clause_to_heading: dict
+    ) -> pd.DataFrame:
+        """
+        Processes a DataFrame by filling missing headings using provided mappings.
+
+        Args:
+            self (Comparedoc): Instance of the Comparedoc class.
+            df (pd.DataFrame): The DataFrame to process.
+            clause_to_heading (dict): A dictionary mapping clauses to headings.
+            agreement_clause_to_heading (dict): A dictionary mapping agreement clauses to headings.
+
+        Returns:
+            pd.DataFrame: The processed DataFrame with updated headings.
+        """
         # Fill missing headings using our mapping (which now calls make_hashable)
         df = self.add_heading_to_df(df, clause_to_heading,agreement_clause_to_heading)
         
@@ -287,7 +310,8 @@ class Comparedoc(DZCommand):
             df.update(df_with_new_headings)
         return df
     
-    def doc_get_df(self,matching_list, matched_in_agreement):
+    @time_logger 
+    def doc_get_df(self: "Comparedoc",matching_list:list, matched_in_agreement:list) -> pd.DataFrame:
         """
         Creates a DataFrame from the matching list and adds page numbers.
         
@@ -300,113 +324,18 @@ class Comparedoc(DZCommand):
         """
         df = pd.DataFrame(matching_list, columns=['Template', 'Agreement'])
         return df
-    
-    def docx_to_html(self,docx_path):
-        """Convert DOCX file to HTML using Mammoth."""
-        with open(docx_path, "rb") as docx_file:
-            result = mammoth.convert_to_html(docx_file)
-            html = result.value  # Extract HTML content
-        return html
-
-    def extract_sections_and_clauses(self, html_content, heading_tags=None, clause_tags=None):
-        """
-        Extract sections and clauses from HTML content.
-        
-        Sections are determined by the specified heading tags, and clauses are determined
-        by the specified clause tags. For list elements (e.g. <ul> or <ol>), the function 
-        extracts individual list items. It also checks for tables and extracts their content.
-        
-        Parameters:
-            html_content (str): The HTML content to process.
-            heading_tags (list, optional): List of heading tags to treat as section markers.
-                Defaults to ['h1', 'h2', 'h3', 'h4'].
-            clause_tags (dict, optional): A dictionary mapping HTML tag names to a clause type.
-                Defaults to {'p': 'paragraph', 'ul': 'list_item', 'ol': 'list_item'}.
-        
-        Returns:
-            list: A list of sections. Each section is a dictionary with:
-                - "section_heading": The text of the heading.
-                - "clauses": A list of clause dictionaries, each with:
-                    - "clause_id": A unique clause identifier.
-                    - "type": The type of clause (e.g., "paragraph", "list_item", "table").
-                    - "content": The text or structured content of the clause.
-        """
-        # Use default tags if none provided
-        if heading_tags is None:
-            heading_tags = ['h1', 'h2', 'h3', 'h4']
-        if clause_tags is None:
-            clause_tags = {'p': 'paragraph', 'ul': 'list_item', 'ol': 'list_item'}
-
-        soup = BeautifulSoup(html_content, 'html.parser')
-        sections_list = []
-        clause_number = 1
-
-        # Find all heading elements in document order
-        headings = soup.find_all(heading_tags)
-
-        for heading in headings:
-            section_heading = heading.get_text(strip=True)
-            clauses = []
-
-            # Process only immediate siblings after the heading until the next heading is reached.
-            next_element = heading.find_next_sibling()
-            while next_element and (next_element.name not in heading_tags):
-                # Skip elements that are inside a table (except the table itself)
-                if next_element.name != "table" and next_element.find_parent("table"):
-                    next_element = next_element.find_next_sibling()
-                    continue
-
-                # Process clause tags
-                if next_element.name in clause_tags:
-                    # If it's a list, process only its immediate <li> children.
-                    if next_element.name in ['ul', 'ol']:
-                        list_items = next_element.find_all('li', recursive=False)
-                        for li in list_items:
-                            item_text = li.get_text(strip=True)
-                            # Check for duplicate clause text in the same section
-                            if item_text and not any(c["content"] == item_text for c in clauses):
-                                clause = {
-                                    "clause_id": f"clause_{clause_number}",
-                                    "type": clause_tags[next_element.name],
-                                    "content": item_text
-                                }
-                                clauses.append(clause)
-                                clause_number += 1
-                    else:
-                        text = next_element.get_text(strip=True)
-                        if text and not any(c["content"] == text for c in clauses):
-                            clause = {
-                                "clause_id": f"clause_{clause_number}",
-                                "type": clause_tags[next_element.name],
-                                "content": text
-                            }
-                            clauses.append(clause)
-                            clause_number += 1
-
-                # Process table elements separately
-                elif next_element.name == "table":
-                    table_data = self.extract_table_content(next_element)
-                    if table_data and not any(c.get("content") == table_data for c in clauses):
-                        clause = {
-                            "clause_id": f"clause_{clause_number}",
-                            "type": "table",
-                            "content": table_data
-                        }
-                        clauses.append(clause)
-                        clause_number += 1
-
-                next_element = next_element.find_next_sibling()
-
-            if clauses:
-                sections_list.append({
-                    "section_heading": section_heading,
-                    "clauses": clauses
-                })
-
-        return sections_list
         
     @time_logger 
-    def process_status(self, row):
+    def process_status(self:"Comparedoc", row:dict) -> str:
+        """
+        Extracts and processes the "similarity" value from a JSON block inside a given DataFrame row.
+
+        Args:
+            row (dict): A dictionary representing a row from a DataFrame. The row must contain a column with an empty string ('') as the key.
+
+        Returns:
+            str: The "similarity" value extracted from the JSON block if found; otherwise, an empty string.
+        """
         pattern = r"```json(.*?)```" 
         if '' not in row:
             print("Missing column '' in DataFrame row:", row)
@@ -424,30 +353,8 @@ class Comparedoc(DZCommand):
             print(f"Unexpected error for element: {matches[:10]}. Error: {e}")
         
         return ""
-    
-    @time_logger 
-     # Helper function to write section content to a JSON file
-    def write_section(self,file_path, section, file_number):
-        try:
-            if section is None:
-                logging.warning(f"Section {file_number} is None. Skipping writing to {file_path}.")
-                return
-
-            # Ensure the directory exists; create it if it doesn't
-            os.makedirs(os.path.dirname(file_path), exist_ok=True)
-
-            # Write the section content to the JSON file
-            with open(file_path, 'w', encoding='utf-8') as f:
-                json.dump(section, f, ensure_ascii=False, indent=4)
-
-            logging.info(f"Successfully wrote Section {file_number} to {file_path}")
-
-        except TypeError as te:
-            logging.error(f"TypeError while writing to {file_path}: {te}")
-        except Exception as e:
-            logging.error(f"Failed to write to {file_path}: {e}")
             
-    def extract_similarity(self,text):
+    def extract_similarity(self:"Comparedoc",text:str) -> str:
         """
         Extracts the similarity value from the provided text.
         It looks for a pattern like:
@@ -461,7 +368,7 @@ class Comparedoc(DZCommand):
         return None
     
     @time_logger 
-    def get_status_from_model_parallel(self, df):
+    def get_status_from_model_parallel(self:"Comparedoc", df:pd.DataFrame) -> pd.DataFrame:
         """
         Processes the DataFrame to add similarity status in parallel.
         
@@ -486,7 +393,22 @@ class Comparedoc(DZCommand):
         return df
 
     @time_logger 
-    def get_diff_from_model_parallel(self, df):
+    def get_diff_from_model_parallel(self:"Comparedoc", df:pd.DataFrame) -> pd.DataFrame:
+        """
+        Processes a DataFrame to compute differences between 'Template' and 'Agreement' texts 
+        for rows where 'Similarity' is 'similar', using a parallel execution approach.
+
+        Args:
+            self (Comparedoc): The instance of the Comparedoc class.
+            df (pd.DataFrame): A DataFrame containing the following columns:
+                - 'Template' (str): The template text.
+                - 'Agreement' (str): The agreement text.
+                - 'Similarity' (str, optional): A similarity indicator, expected to be 'similar' for comparison.
+
+        Returns:
+            pd.DataFrame: The input DataFrame with an additional 'Difference' column containing 
+            the computed differences for applicable rows.
+        """
         def process_row(row):
             template_text = row['Template']
             agreement_text = row['Agreement']
@@ -505,7 +427,18 @@ class Comparedoc(DZCommand):
         return df
 
     @time_logger 
-    def Gen_response_highlights(self,system_prompt,template_text, agreement_text):
+    def Gen_response_highlights(self:"Comparedoc",system_prompt:str,template_text:str, agreement_text:str) -> str:
+        """
+        Generates response highlights based on the provided system prompt, template text, and agreement text.
+        
+        Args:
+            system_prompt (str): The system-generated prompt for response generation.
+            template_text (str): The template text to compare.
+            agreement_text (str): The agreement text to compare.
+        
+        Returns:
+            str: The generated response highlights.
+        """
         messages = [
                         ( "system", system_prompt ),
                         ("human", f"SENTENCE 1 : {template_text} \n\n SENTENCE 2 : {agreement_text}"),
@@ -514,7 +447,16 @@ class Comparedoc(DZCommand):
         return  response
 
     @time_logger 
-    def get_highlight_from_model_parallel(self, df):
+    def get_highlight_from_model_parallel(self:"Comparedoc", df:pd.DataFrame) -> pd.DataFrame:
+        """
+        Processes a DataFrame in parallel to generate highlights based on template and agreement similarity.
+        
+        Args:
+            df (DataFrame): Input DataFrame containing 'Template', 'Agreement', and 'Similarity' columns.
+        
+        Returns:
+            DataFrame: Updated DataFrame with a new column 'highlights'.
+        """
         def process_row(row):
             # template_text, agreement_text, similarity = row['Template'], row['Agreement'], row["Similarity"]
             template_text = row['Template']
@@ -532,7 +474,17 @@ class Comparedoc(DZCommand):
         return df
     
     @time_logger 
-    def Gen_heading(self,system_prompt,text):
+    def Gen_heading(self:"Comparedoc",system_prompt:str,text:str) -> str:
+        """
+        Generates a heading based on the given system prompt and input text.
+        
+        Args:
+            system_prompt (str): The system-generated prompt for heading generation.
+            text (str): The input text for heading extraction.
+        
+        Returns:
+            str: The generated heading.
+        """
         try:
             messages=[
                         ("system",  system_prompt ),
@@ -544,7 +496,16 @@ class Comparedoc(DZCommand):
             print(f"Gen_heading exception: {text}, Error: {e}", flush=True)
 
     @time_logger 
-    def get_heading_from_model_parallel(self, df):
+    def get_heading_from_model_parallel(self:"Comparedoc", df:pd.DataFrame) -> pd.DataFrame:
+        """
+        Processes a DataFrame in parallel to generate headings for each row.
+        
+        Args:
+            df (DataFrame): Input DataFrame containing 'Template' and 'Agreement' columns.
+        
+        Returns:
+            DataFrame: Updated DataFrame with a new column 'Heading'.
+        """
         def process_row(row):
             text = row['Template'] 
             if row["Similarity"] == "Additional":
@@ -558,7 +519,16 @@ class Comparedoc(DZCommand):
         return df
     
     @time_logger 
-    def get_bullets_from_model_parallel(self, df):
+    def get_bullets_from_model_parallel(self:"Comparedoc", df:pd.DataFrame) -> pd.DataFrame:
+        """
+        Processes a DataFrame in parallel to extract bullet points from differences.
+        
+        Args:
+            df (DataFrame): Input DataFrame containing 'Difference' column.
+        
+        Returns:
+            DataFrame: Updated DataFrame with a new column 'Bullets'.
+        """
         def process_row(row):
             text = row['Difference']
             if not text:
@@ -571,7 +541,16 @@ class Comparedoc(DZCommand):
         return df
 
     @time_logger 
-    def process_heading(self, row):
+    def process_heading(self:"Comparedoc", row) -> str:
+        """
+        Extracts the heading from a JSON block in the 'Heading' column.
+        
+        Args:
+            row (Series): A row from the DataFrame containing the 'Heading' field.
+        
+        Returns:
+            str: Extracted heading if found, otherwise an empty string.
+        """
         pattern = r"```json(.*?)```" 
         matches = re.findall(pattern, row['Heading'], re.DOTALL)
         try:
@@ -588,50 +567,89 @@ class Comparedoc(DZCommand):
         return ""
 
     @time_logger 
-    def add_status(self,df):
+    def add_status(self:"Comparedoc",df:pd.DataFrame) -> pd.DataFrame:
+        """
+        Adds a status column to the DataFrame by processing it in parallel.
+        
+        Args:
+            df (DataFrame): The input DataFrame.
+        
+        Returns:
+            DataFrame: Updated DataFrame with status information.
+        """
         df = self.get_status_from_model_parallel(df)
         return df
 
     @time_logger 
-    def add_diff_highlight_col(self, df):
+    def add_diff_highlight_col(self:"Comparedoc", df:pd.DataFrame) -> pd.DataFrame:
+        """
+        Adds a difference highlight column to the given DataFrame.
+
+        Args:
+            df (pd.DataFrame): Input DataFrame containing document comparison data.
+        
+        Returns:
+            pd.DataFrame: DataFrame with added difference highlight column.
+        """
         df = self.get_diff_from_model_parallel(df)
         df = self.get_highlight_from_model_parallel(df)
         return df
 
     @time_logger 
-    def add_heading(self, df):
+    def add_heading(self:"Comparedoc", df:pd.DataFrame) -> pd.DataFrame:
+        """
+        Adds headings to the given DataFrame.
+
+        Args:
+            df (pd.DataFrame): Input DataFrame containing document text.
+        
+        Returns:
+            pd.DataFrame: DataFrame with extracted headings.
+        """
         df = self.get_heading_from_model_parallel( df)
         df['Heading'] = df.apply(self.process_heading, axis=1)
         return df
 
     @time_logger 
-    def add_bullets(self, df):
+    def add_bullets(self:"Comparedoc", df:pd.DataFrame) -> pd.DataFrame:
+        """
+        Adds bullet points to the given DataFrame.
+
+        Args:
+            df (pd.DataFrame): Input DataFrame containing differences.
+        
+        Returns:
+            pd.DataFrame: DataFrame with extracted bullet points.
+        """
         df = self.get_bullets_from_model_parallel( df)
         return df
     
     @time_logger 	    
-    def process_agreement_rem(self,matched_in_agreement,Agreement_list,page_idx_agreement):
+    def process_agreement_rem(self:"Comparedoc",
+                              matched_in_agreement: List[int], 
+                             Agreement_list: List[str], 
+                             page_idx_agreement: List[int]) -> List[Tuple[str, str, str, str, int]]:
+        """
+        Processes the agreement list to identify and return absent items.
+
+        Args:
+            matched_in_agreement (list): List of indices that are matched in the agreement.
+            Agreement_list (list): List of agreement items.
+            page_idx_agreement (list): List of page indices corresponding to the agreement items.
+
+        Returns:
+            list: List of tuples representing absent items in the format 
+                  ("", Agreement_list[i], "Additional", "", page_idx_agreement[i]).
+        """
         matched = set(matched_in_agreement)
         absent = []
         for i in range(len(Agreement_list)):
             if i not in matched:
                 absent.append(("",Agreement_list[i],"Additional","",page_idx_agreement[i]))
         return absent
-    	
-    @time_logger     
-    def sections(self,url,file_path):
-        with open(file_path, "rb") as file:
-            files = {"file": file}
-            try:
-                response = requests.post(url, files=files)
-                print(response.status_code)  # Should be 200 if successful
-                print(response.json())  
-                return response.json()
-            except requests.exceptions.RequestException as e:
-                print(f"Request failed: {e}")
 
     @time_logger 
-    def process_response(self, response):
+    def process_response(self:"Comparedoc", response:str) -> str:
         """
         Processes the response to extract the relevant JSON content.
         
@@ -661,7 +679,7 @@ class Comparedoc(DZCommand):
         return ""
     
     @time_logger 
-    def process_response_id(self, response):
+    def process_response_id(self:"Comparedoc", response:str) -> str:
         """
         Processes the response to extract the relevant JSON content.
         
@@ -689,47 +707,8 @@ class Comparedoc(DZCommand):
             print(f"Unexpected error for response: {response[:10]}. Error: {e}")
         
         return ""
-    
-    
-    @time_logger 
-    def det_data_from_json(self, file_path_1, file_path_2):
-        with open(file_path_1, 'r') as file:
-            data1 = json.load(file)
-        
-        with open(file_path_2, 'r') as file:
-            data2 = json.load(file)
-    
-        return data1, data2
-    
-    @time_logger  
-    def get_list_from_json(self, data):
-        result_list = []
-        page_idx = []
-        i = 0
-        while i < len(data):
-            item = data[i]
-            
-            if item["type"] != "text":
-                i += 1
-            elif "text_level" in item and item["text_level"] == 1 and i + 1 < len(data):
-                # Append current text to the next element's text
-                combined_text = item["text"]  # + data[i + 1]["text"]
-                if data[i + 1]["type"] == "text":
-                    combined_text += data[i + 1]["text"]
-                    result_list.append(combined_text.strip())
-                    page_num = item["page_idx"]
-                    page_idx.append(page_num)
-                    i += 2  # Skip the next element as it's already combined
-                else:
-                    i += 1
-            else:
-                result_list.append(item["text"].strip())
-                page_num = item["page_idx"]
-                page_idx.append(page_num)
-                i += 1
-        return result_list, page_idx
 
-    def normalize_text(self,text: str) -> str:
+    def normalize_text(self:"Comparedoc",text: str) -> str:
         """
         Normalizes the input text by:
         1. Converting to lowercase for case-insensitive matching.
@@ -744,7 +723,7 @@ class Comparedoc(DZCommand):
         text = re.sub(r'\s+', '', text)  # Remove all spaces
         return text.strip()
     
-    def get_clause_text(self,clause) -> str:
+    def get_clause_text(self:"Comparedoc",clause:str) -> str:
         """
         Converts a clause into a single string.
         - If the clause is already a string, returns it.
@@ -766,7 +745,7 @@ class Comparedoc(DZCommand):
         else:
             return str(clause)
     
-    def normalize_clause(self,clause) -> str:
+    def normalize_clause(self:"Comparedoc",clause:str) -> str:
         """
         Converts the clause (string or table data) to a single string and normalizes it.
         """
@@ -775,7 +754,7 @@ class Comparedoc(DZCommand):
         return normalize_text
 
     def get_response_list_rapidfuzz_cdist(
-            self,
+            self:"Comparedoc",
             RERA_list: List[str],
             Agreement_list: List[str],
             batch_size: int = 100
@@ -827,28 +806,19 @@ class Comparedoc(DZCommand):
                 if idx not in matched_agreement_set
             ] 
             return matches, matched_rera_indices, matched_agreement_indices, unmatched_rera, unmatched_agreement
+
+    @time_logger 
+    def Gen_response_similarity_batch(self:"Comparedoc",system_prompt:str, batch_data:List[Tuple[str, str]]) -> List[str]:
+        """
+        Generates similarity responses in batch mode.
+
+        Args:
+            system_prompt (str): System prompt for the AI model.
+            batch_data (List[Tuple[str, str]]): List of tuples containing (draft_text, agreement_text).
         
-    @time_logger 
-    def get_list_and_page_idx(self, data, start=4, end=16):
-        list_, page_idx = self.get_list_from_json(data)
-        combined_ = [list(pair) for pair in zip(list_, page_idx)]
-        # combined_ = [s for s in combined_ if len(s[0]) >= 70]
-        combined_ = [s for s in combined_ if isinstance(s[0], tuple) or len(s[0]) >= 70]
-
-        if not combined_:
-            return [], []
-
-        filtered_list, page_idx = map(list, zip(*combined_))
-
-        # Corrected the variable name from _list to filtered_list
-        #filtered_list = filtered_list[start:end]
-        #page_idx = page_idx[start:end]
-        unique_types = {type(item).__name__ for item in filtered_list}
-        return list(filtered_list), list(page_idx)
-        # return filtered_list, page_idx
-
-    @time_logger 
-    def Gen_response_similarity_batch(self,system_prompt, batch_data):
+        Returns:
+            List[str]: List of generated responses.
+        """
         try:
             results = []
             for draft_text, agreement_text in batch_data:
@@ -864,7 +834,7 @@ class Comparedoc(DZCommand):
             print(f"SENTENCE 1 : {agreement_text} \n\n SENTENCE 2 : {draft_text}" , flush=True )
     
     @time_logger 
-    def Gen_response_batch_parallel(self, system_prompt, batch_data):
+    def Gen_response_batch_parallel(self:"Comparedoc", system_prompt:str, batch_data:List[Tuple[str, str]]) -> List[str]:
         """
         Generates responses in parallel for a batch of data.
         
@@ -885,7 +855,16 @@ class Comparedoc(DZCommand):
         return responses
 
     @time_logger 
-    def process_response_closest(self, response):
+    def process_response_closest(self:"Comparedoc", response:str) -> str:
+        """
+        Extracts the closest match from a JSON response.
+
+        Args:
+            response (str): Response text containing JSON data.
+        
+        Returns:
+            Union[str, int]: Closest match string or -1 if extraction fails.
+        """
         pattern = r"```json(.*?)```" 
         matches = re.findall(pattern, response, re.DOTALL)
         try:
@@ -902,7 +881,7 @@ class Comparedoc(DZCommand):
         return -1
     
     @time_logger 
-    def Gen_response_safe(self, system_prompt, batch_data, max_retries=3):
+    def Gen_response_safe(self:"Comparedoc", system_prompt:str, batch_data, max_retries=3):
         """
         Safely generates a response, retrying upon failure.
         
@@ -941,7 +920,7 @@ class Comparedoc(DZCommand):
         return ["", -1]
 
     @time_logger 
-    def get_response_list(self, RERA_list, Agreement_list, system_prompt_similarity, batch_size):
+    def get_response_list(self:"Comparedoc", RERA_list:list, Agreement_list:list, system_prompt_similarity:str, batch_size) -> List[Tuple[str, str]]:
         """
         Generates a list of tuples containing templates and their corresponding agreement responses.
         
@@ -995,37 +974,23 @@ class Comparedoc(DZCommand):
 
         print("response_list1...", response_list1, flush=True)
         return response_list1, idx_list
-    
+
     @time_logger 
-    def get_df(self, matching_list, page_idx_template, matched_in_agreement, page_idx_agreement):
+    def Gen_status(self:"Comparedoc", system_prompt:str, template_text:str, agreement_text:str) -> str:
         """
-        Creates a DataFrame from the matching list and adds page numbers.
-        
+        Generates a response comparing two sentences and logs the output.
+
         Args:
-            matching_list (List[Tuple[str, str]]): List of tuples containing (Template, Agreement).
-            page_idx_template (List[int]): List of page indices for templates.
-            matched_in_agreement (List[int]): List of matched indices in agreement.
-            page_idx_agreement (List[int]): List of page indices for agreements.
-        
+            system_prompt (str): The system instruction for guiding the response generation.
+            template_text (str): The reference sentence (template) for comparison.
+            agreement_text (str): The sentence from the agreement document to be compared.
+
         Returns:
-            pd.DataFrame: The constructed DataFrame.
+            str: The generated response comparing the two sentences.
+
+        Logs:
+            - Logs the input sentences and generated response to 'output_log.txt'.
         """
-        df = pd.DataFrame(matching_list, columns=['Template', 'Agreement'])
-        df['Page Num Template'] = page_idx_template
-
-        agreement_page_num = []
-        for ele in matched_in_agreement:
-            if ele == -1:
-                agreement_page_num.append("")
-            else:
-                agreement_page_num.append(page_idx_agreement[ele])
-
-        df['Page Num Agreement'] = agreement_page_num
-
-        return df
-
-    @time_logger 
-    def Gen_status(self, system_prompt, template_text, agreement_text):
         messages = [
             ("system", system_prompt),
             ("human", f"SENTENCE 1 : {template_text} \n\n SENTENCE 2 : {agreement_text}"),
@@ -1047,7 +1012,19 @@ class Comparedoc(DZCommand):
         return response
 
     @time_logger 
-    def Gen_response_diff(self, system_prompt, template_text, agreement_text):
+    def Gen_response_diff(self:"Comparedoc", system_prompt:str, template_text:str, agreement_text:str) -> str:
+        """
+        Generates a response comparing two text sentences using an AI-based generator.
+
+        Args:
+            system_prompt (str): The system instruction for guiding the response generation.
+            template_text (str): The reference sentence (template) for comparison.
+            agreement_text (str): The sentence from the agreement document to be compared.
+
+        Returns:
+            str: The generated response comparing the two sentences.
+
+        """
         messages = [
             ("system", system_prompt),
             ("human", f"SENTENCE 1 : {template_text} \n\n SENTENCE 2 : {agreement_text}"),
@@ -1056,7 +1033,18 @@ class Comparedoc(DZCommand):
         return response
     
     @time_logger  
-    def Gen_bullets(self, system_prompt, text):
+    def Gen_bullets(self:"Comparedoc", system_prompt, text):
+        """
+        Generates bullet points summarizing the given text using an AI-based generator.
+
+        Args:
+            system_prompt (str): The system instruction for guiding the response generation.
+            text (str): The input text to be summarized into bullet points.
+
+        Returns:
+            str: The generated response containing bullet-pointed summaries.
+
+        """
         messages = [
             ("system", system_prompt),
             ("human", text)
@@ -1064,7 +1052,7 @@ class Comparedoc(DZCommand):
         response = self.generator.generate_response(messages)
         return response
     
-    def generate_excel_base64(self, df12: pd.DataFrame, doc1_name: str, doc2_name: str) -> str:
+    def generate_excel_base64(self:"Comparedoc", df12: pd.DataFrame, doc1_name: str, doc2_name: str) -> str:
         """
         Generates a base64-encoded Excel file from the provided DataFrame with standardized status mappings.
         Applies merged cells for the same `section_name`, moves `section_name` to the first column,
@@ -1152,7 +1140,7 @@ class Comparedoc(DZCommand):
             logging.error(f"Error in generate_excel_base64: {e}")
             raise e
     
-    def map_status(self, status: str) -> str:
+    def map_status(self:"Comparedoc", status: str) -> str:
         """
         Maps the raw status to the standardized status using STATUS_MAPPING.
 
@@ -1166,7 +1154,7 @@ class Comparedoc(DZCommand):
             return STATUS_MAPPING.get(status.upper(), "UNKNOWN")
         return "UNKNOWN"
     
-    def compute_cdist_scores_rowwise(self,df):
+    def compute_cdist_scores_rowwise(self:"Comparedoc",df:pd.DataFrame) -> pd.DataFrame:
         """
         Computes a row-by-row fuzzy score (Template i vs Agreement i)
         using process.cdist, assigning a score of 0 where no match is found
@@ -1215,7 +1203,35 @@ class Comparedoc(DZCommand):
         return df
     
     @time_logger 
-    def response_structure(self, result, doc1_id, doc2_id, doc1_name, doc2_name,excel_base64):
+    def response_structure(self:"Comparedoc", result:list, doc1_id:str, doc2_id:str, doc1_name:str, doc2_name:str,excel_base64:dict) -> dict:
+        """
+        Constructs a structured response for document comparison results.
+
+        Args:
+            result (list): A list of dictionaries containing comparison details between two documents.
+            doc1_id (str): The unique identifier for the first document.
+            doc2_id (str): The unique identifier for the second document.
+            doc1_name (str): The name of the first document.
+            doc2_name (str): The name of the second document.
+            excel_base64 (str): The base64-encoded string representation of the Excel file containing comparison results.
+
+        Returns:
+            dict: A dictionary containing structured comparison results, including:
+                - `status` (str): Status of the comparison (always "SUCCESS").
+                - `content` (dict): Contains document details and comparison data:
+                    - `doc_1_id` (str): ID of the first document.
+                    - `doc_2_id` (str): ID of the second document.
+                    - `doc_1_name` (str): Name of the first document.
+                    - `doc_2_name` (str): Name of the second document.
+                    - `total_status_counts` (dict): Count of occurrences for each comparison status (e.g., EXACT_MATCHING, PARTIAL_MATCHING, etc.).
+                    - `comparison_result_sections` (list): A list of sections with clause-level comparison details.
+                    - `excel_file` (str): Base64-encoded Excel file data.
+                - `content_type` (str): Specifies the UI component type ("DzCompareUiComponent").
+
+        Raises:
+            ValueError: If page numbers are missing from the comparison result.
+
+        """
         sections_dict = {}
         total_status_counter = Counter() 
         print("result from...........",result,flush=True)

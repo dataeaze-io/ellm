@@ -1,17 +1,10 @@
 import os
 import json
 import base64
-import importlib
 from pdf2image import convert_from_path
-from bs4 import BeautifulSoup
-from docx import Document
-import mammoth
-import logging
 from backend.core.clause_extraction import ClauseExtractor
 import re
-import numpy as np
 from backend.non_functional_block.doc_comparator.comparedoc_prompts import CompareDocPrompts
-from langchain.docstore.document import Document
 
 class PDFClauseExtractor(ClauseExtractor):
     def __init__(self, generator, file_path, temp_image_dir):
@@ -23,7 +16,7 @@ class PDFClauseExtractor(ClauseExtractor):
         self.pdf_path = file_path
 
     @staticmethod
-    def encode_image(image_path):
+    def encode_image(image_path:str) -> str:
         """
         Encode an image file to a base64 string.
 
@@ -33,13 +26,13 @@ class PDFClauseExtractor(ClauseExtractor):
         with open(image_path, "rb") as image_file:
             return base64.b64encode(image_file.read()).decode('utf-8')
 
-    def convert_pdf_to_images(self):
+    def convert_pdf_to_images(self:"PDFClauseExtractor") -> None:
         """
         Convert each page of the PDF document into an image.
         """
         self.images = convert_from_path(self.pdf_path)
         
-    def extract_clauses_from_images(self):
+    def extract_clauses_from_images(self:"PDFClauseExtractor") -> list:
         """
         Extract clauses from each image using Azure OpenAI.
 
@@ -94,14 +87,14 @@ class PDFClauseExtractor(ClauseExtractor):
 
         return extracted_clause_list,extracted_heading_list
     
-    def cleanup(self):
+    def cleanup(self:"PDFClauseExtractor") -> None:
         """
         Remove the temporary images directory and its contents.
         """
         import shutil
         shutil.rmtree(self.temp_image_dir)
 
-    def extract_clauses(self):
+    def extract_clauses(self:"PDFClauseExtractor") -> list:
         """
         Process a PDF using the scanned document loader for clause extraction.
 
