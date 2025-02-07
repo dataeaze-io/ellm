@@ -42,12 +42,15 @@ class DzChatOpenAI(AbstractGenrator,MixinTestConnection,ChatOpenAI):
         model_name = config["GENERATOR"]["MODEL_NAME"]
         temperature = config["GENERATOR"]["TEMPERATURE"]
         max_tokens = config["GENERATOR"]["MAX_TOKENS"]
+        base_url = config["GENERATOR"]["BASE_URL"]
         super().__init__(openai_api_key=open_ai_key,
                          model_name=model_name,
                          temperature=temperature,
-                         max_tokens=max_tokens)
+                         max_tokens=max_tokens,
+                         base_url = base_url
+                         )
 
-    def generate_response(self: DzChatOpenAI, input_text: str) -> str:
+    def generate_response(self: DzChatOpenAI, input_text: str = '', messages:list = []) -> str:
         """Generate a response for the input text using the OpenAI Chat model.
 
         Args:
@@ -59,7 +62,12 @@ class DzChatOpenAI(AbstractGenrator,MixinTestConnection,ChatOpenAI):
             str: The generated response from the OpenAI Chat model.
 
         """
-        return self.predict(input_text)
+        if isinstance(messages, list) and len(messages) != 0:
+            return self.invoke(messages).content
+        elif isinstance(input_text, str) and len(input_text) != 0:
+            return self.invoke(input_text)
+        else:
+            raise NotImplementedError("You should pass either messages or input_text")
 
     def test_connection(self: DzChatOpenAI) -> bool:
         """Test the connection to the OpenAI Chat model.
