@@ -2480,24 +2480,46 @@ const ChatUI = () => {
     }, {});
     
     console.log("Feedback Map:", feedbackMap);
+    const dynamicColumnKeys = new Set();
+    json_response.checklist.forEach((chapter) => {
+      chapter.checklist.forEach((item) => {
+        if (item.dynamic_rows) {
+          Object.keys(item.dynamic_rows).forEach((key) => dynamicColumnKeys.add(key));
+        }
+      });
+    });
     
-    const checklistRows = json_response.checklist.flatMap((chapter, chapterIndex) =>
+    // Log extracted dynamic column names
+    console.log("Extracted Dynamic Column Keys:", Array.from(dynamicColumnKeys));
+
+        const checklistRows = json_response.checklist.flatMap((chapter, chapterIndex) =>
       chapter.checklist.map((item, itemIndex) => {
         const actionId = item.unique_action_id || null;
-        const stepId = item.steps_id || null;
-    
+        const stepId = item.steps_id || null;   
         const feedbackChecklist = feedbackMap[actionId] || {};
         const feedbackAuditStep = feedbackMap[stepId] || {};
         console.log("feedback checklist",feedbackChecklist)
+
+         const dynamicValues = {};
+    if (item.dynamic_rows) {
+      Object.entries(item.dynamic_rows).forEach(([key, value]) => {
+        dynamicValues[key] = value || null;
+      });
+    }
+
         return {
-          id: `${chapterIndex}-${itemIndex}`,
-          Chapter: chapter.chapter_name,
-          Clause: item.text_span,
+            id: `${chapterIndex}-${itemIndex}`,
+            Chapter: chapter.chapter_name,
+          Clause: item.text_span || null,
           Action: item.action_item,
+          Attributes_tested: item.attributes_tested|| null,
+          Control: item.control|| null,
+          Risk_Description: item.risk_description|| null,
+          Test_Performed: item.test_performed|| null,
           Action_id: actionId,
           Step_id: stepId,
-          ChecklistPoint: item.short_title,
-          AuditSteps: item.steps.join(", "),
+            ChecklistPoint: item.short_title,
+            AuditSteps: item.steps.join(", "),
           feedback_category_checklist: feedbackChecklist.category || null,
           feedback_details_checklist: feedbackChecklist.details || null,
           feedback_category_audit: feedbackAuditStep.category || null,
@@ -2510,12 +2532,13 @@ const ChatUI = () => {
           disliked: feedbackChecklist.type === "dislike",
           auditStepLiked: feedbackAuditStep.type === "like",
           auditStepDisliked: feedbackAuditStep.type === "dislike",
+          ...dynamicValues,
         };
       })
     );
     
-
-    
+    const data = checklistRows;
+    console.log("data", data)
 
         const checklistColumns = [
           {
@@ -2539,6 +2562,108 @@ const ChatUI = () => {
               </div>
             ),
           },
+          ...(data.some((item) => item.Attributes_tested !== null)
+          ? [
+              {
+                field: "Attributes_tested",
+                headerName: "Attributes tested",
+                flex: 3,
+                width: 300,
+                renderCell: (params) => (
+                  <div
+                    title={params.value}
+                    style={{
+                      whiteSpace: "normal",
+                      overflowWrap: "break-word",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {params.value?.length > 100
+                      ? `${params.value.slice(0, 100)}...`
+                      : params.value}
+                  </div>
+                ),
+              },
+            ]
+          : []),
+        ...(data.some((item) => item.Control !== null)
+          ? [
+              {
+                field: "Control",
+                headerName: "Control",
+                flex: 3,
+                width: 300,
+                renderCell: (params) => (
+                  <div
+                    title={params.value}
+                    style={{
+                      whiteSpace: "normal",
+                      overflowWrap: "break-word",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {params.value?.length > 100
+                      ? `${params.value.slice(0, 100)}...`
+                      : params.value}
+                  </div>
+                ),
+              },
+            ]
+          : []),
+        ...(data.some((item) => item.Risk_Description !== null)
+          ? [
+              {
+                field: "Risk_Description",
+                headerName: "Risk Description",
+                flex: 3,
+                width: 300,
+                renderCell: (params) => (
+                  <div
+                    title={params.value}
+                    style={{
+                      whiteSpace: "normal",
+                      overflowWrap: "break-word",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {params.value?.length > 100
+                      ? `${params.value.slice(0, 100)}...`
+                      : params.value}
+                  </div>
+                ),
+              },
+            ]
+          : []),
+        ...(data.some((item) => item.Test_Performed !== null)
+          ? [
+              {
+                field: "Test_Performed",
+                headerName: "Test Performed",
+                flex: 3,
+                width: 300,
+                renderCell: (params) => (
+                  <div
+                    title={params.value}
+                    style={{
+                      whiteSpace: "normal",
+                      overflowWrap: "break-word",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {params.value?.length > 100
+                      ? `${params.value.slice(0, 100)}...`
+                      : params.value}
+                  </div>
+                ),
+              },
+            ]
+          : []),
+        ...(data.some((item) => item.Clause !== null)
+          ? [
           {
             field: "Clause",
             headerName: "Clause/Sub Clause of Regulation",
@@ -2554,12 +2679,14 @@ const ChatUI = () => {
                   textOverflow: "ellipsis",
                 }}
               >
-                {params.value.length > 100
+                    {params.value?.length > 100
                   ? `${params.value.slice(0, 100)}...`
                   : params.value}
               </div>
             ),
           },
+            ]
+          : []),
           {
             field: "ChecklistPoint",
             headerName: "Recommended CHECKLIST POINT",
@@ -2654,7 +2781,7 @@ const ChatUI = () => {
                   <button
                     className={`icon-button ml-2 ${params.row.auditStepDisliked ? "thumbs-down-active" : ""
                       }`}
-                      onClick={() =>
+                    onClick={() =>
                         {
                           params.row.auditStepDisliked = true; 
                           // params.row.auditStepLiked = false; 
@@ -2672,12 +2799,32 @@ const ChatUI = () => {
               </div>
             ),
           },
+           // Add dynamic columns
+  ...Array.from(dynamicColumnKeys).map((key) => ({
+    field: key,
+    headerName: key.replace(/_/g, " "), // Format header name
+    flex: 3,
+    width: 300,
+    renderCell: (params) => (
+      <div
+        title={params.value}
+        style={{
+          whiteSpace: "normal",
+          overflowWrap: "break-word",
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+        }}
+      >
+        {params.value?.length > 100 ? `${params.value.slice(0, 100)}...` : params.value}
+      </div>
+    ),
+  })),
         ];
 
         // const getRowHeight = (params) => {
         //   return this.state.expandedRows[params.id] ? "auto" : 150; // Expanded or collapsed row height
         // };
-
+        console.log("Final Columns:", checklistColumns);
         botResponse = {
           text: (
             <div className="question-container" style={{ position: "relative" }}>
@@ -2743,6 +2890,7 @@ const ChatUI = () => {
       }
     }
   }
+
 
   const [selectedFiles, setSelectedFiles] = useState([]);
   const handleIconClick = () => {

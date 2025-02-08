@@ -21,10 +21,9 @@ class RegulatorDataLoader(DocumentDataLoader):
                          )
 
 
-    def run(self, files_to_be_processed, metas_to_be_processed, custom_regulator_name=None, modify_textdb=False):
+    def run(self, files_to_be_processed, metas_to_be_processed, custom_regulator_name=None, modify_textdb=False, file_info=None):
         try:
-            
-            super().run(files_to_be_processed, metas_to_be_processed, custom_regulator_name, modify_textdb)
+            super().run(files_to_be_processed, metas_to_be_processed, custom_regulator_name, modify_textdb, file_info)
             if self.data_ingestion_config["INGEST_ONLY_TEXTDB"].strip().lower() != "true":
                 for file, metadata in tqdm(
                         zip(files_to_be_processed, metas_to_be_processed),
@@ -40,6 +39,9 @@ class RegulatorDataLoader(DocumentDataLoader):
                                     f.write(metadata['id']+'\n')
                                 continue
 
+                            if file_info is not None:
+                                metadata.update(file_info)
+
                         # Processing for TEXTDB prompts
                             for prompt_name in self.data_ingestion_config["PROMPTS"]["TEXTDB"]:
                                 # try:
@@ -50,7 +52,7 @@ class RegulatorDataLoader(DocumentDataLoader):
                                         if str(metadata["regulator_document_type"]) not in self.data_ingestion_config["REGULATOR_DOC_PROCESS_PROMPT"]:#["master_directions", "circulars", "master_circulars","notifications","upload_doc"]:
                                             break
                                         elif str(metadata["regulator_document_type"]) in self.data_ingestion_config["REGULATOR_DOC_PROCESS_PROMPT"] and prompt_name in self.data_ingestion_config["PROMPTS"]["TEXTDB"]:
-                                            meta = self.prompt_processor.process_text_prompt(file_text=file_text, metadata=metadata, prompt_name=prompt_name)
+                                            meta = self.prompt_processor.process_text_prompt(file_text=file_text, metadata=metadata, prompt_name=prompt_name,file_info=file_info)
                                             if meta is not None:
                                                 if self.data_ingestion_config["CUSTOM_REGULATOR"].strip().lower() == "true" and custom_regulator_name is not None:
                                                     for entry in meta:
