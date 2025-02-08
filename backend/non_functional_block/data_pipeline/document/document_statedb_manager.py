@@ -52,7 +52,7 @@ class DocumentStatedbManager():
 
 
 
-    def insert_data(self, file_path: str, metadata: Dict[str, str], regulator: str):
+    def insert_data(self, file_path: str, metadata: Dict[str, str], regulator: str, file_info=None):
         try:
             regulator = regulator.lower()
             # Validate that metadata contains a valid "id"
@@ -65,7 +65,10 @@ class DocumentStatedbManager():
 
             # Read the pages of the PDF file
             try:
-                pages = self.processor.read_file_pages(file_path=file_path)
+                if file_info is not None:
+                    pages = self.processor.read_file_pages(file_path=file_path, file_info=file_info)
+                else:
+                    pages = self.processor.read_file_pages(file_path=file_path)
             except FileNotFoundError:
                 raise FileNotFoundError(f"The file at {file_path} was not found.")
             except Exception as e:

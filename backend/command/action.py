@@ -320,8 +320,25 @@ class Action(DZCommand):
                         "checklist_date":assistant_response[3]}
         else:
             json_output = None
+        doc_id = assistant_response[4]
+        check_file_query = f"SELECT meta FROM docmeta where id ='{doc_id}';"
+        resp = self.text_db.execute_query(check_file_query)
 
         try:
+            if resp[0].get('meta', {}).get('upload_type', '').lower() in ['rcm', 'excel']:
+                upload_type = 'excel'
+                return jsonify({
+                    "content_type": "DzAuditorUiComponent",
+                    "content":{
+                        "asstresponse": html_content,
+                        "title": assistant_response[1],
+                        "pdf_path": assistant_response[2],
+                        'json_output': json_output,
+                        'document_id' :assistant_response[4],
+                        'upload_type':upload_type
+
+                        },
+                    })
             return jsonify({
                 "content_type": "DzAuditorUiComponent",
                 "content":{
