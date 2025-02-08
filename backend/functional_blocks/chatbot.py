@@ -738,10 +738,7 @@ class DZCompliEazeChatBot(DzChatBot):
                     document2 = request.files['file2']
                     doc1_name = document1.filename
                     doc2_name = document2.filename
-                    start_time = time.time()
                     upload_status, doc1_id, doc2_id, document1_path, document2_path = self.upload_file(document1, document2, doc1_name, doc2_name)
-                    total_time_elapsed = time.time() - start_time
-                    print(f"total_time_elapsed : {total_time_elapsed:.2f} seconds ")
                     
                     print(f"Upload Status: {upload_status}", flush=True)
                     print(f"Document 1 ID: {doc1_id}", flush=True)
