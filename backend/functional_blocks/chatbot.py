@@ -21,6 +21,7 @@ from typing import Union
 import logging
 import mimetypes
 from typing import Optional, Tuple
+import re
 
 from backend.core.chatbot import DzChatBot
 from backend.core.handler import (
@@ -1110,6 +1111,7 @@ class DZCompliEazeChatBot(DzChatBot):
     ) -> Tuple[str, Optional[object]]:
         """
         Processes a single document: saves it if new, retrieves existing binary if already uploaded.
+        Includes path sanitization to prevent path traversal attacks.
 
         Args:
             doc_id (str): Unique SHA256 hash of the document.
@@ -1125,9 +1127,17 @@ class DZCompliEazeChatBot(DzChatBot):
                 - Database entry for the document if it's newly added, otherwise None.
 
         Raises:
-            ValueError: If the document type is unsupported.
+            ValueError: If the document type is unsupported or if path validation fails.
+            SecurityError: If attempted path traversal is detected.
         """
-        existing_binary = self.get_existing_binary(doc_id)
+        # Validate and sanitize inputs
+        if not self._is_valid_doc_id(doc_id):
+            raise ValueError("Invalid document ID format")
+        
+        # Ensure folder_path is absolute and normalized
+        folder_path = os.path.abspath(folder_path)
+        
+        # Validate file extension
         file_extension = self._get_file_extension(content)
         is_pdf = file_extension.lower() == '.pdf'
         is_word = file_extension.lower() in ['.doc', '.docx']
@@ -1135,48 +1145,59 @@ class DZCompliEazeChatBot(DzChatBot):
         if not is_pdf and not is_word:
             raise ValueError(f"Unsupported file type for {doc_name}: {file_extension}")
 
+        # Construct and validate the final path
+        safe_filename = f"{self._sanitize_filename(doc_id)}{file_extension}"
+        document_path = os.path.join(folder_path, safe_filename)
+        
+        # Verify the final path is within the allowed directory
+        if not self._is_path_safe(document_path, folder_path):
+            raise SecurityError("Invalid file path detected")
+
+        existing_binary = self.get_existing_binary(doc_id)
+
         if existing_binary:
-            # Save the existing binary content to the appropriate file type
-            document_path = os.path.join(folder_path, f"{doc_id}{file_extension}")
-            with open(document_path, 'wb') as f:
-                f.write(existing_binary)
+            # Save the existing binary content using secure file operations
+            self._secure_write_file(document_path, existing_binary)
             logging.info(f"{doc_name} exists. Saved to {document_path}")
-            return document_path, None  # No need to insert into DB
+            return document_path, None
 
         else:
-            # Determine the file extension based on content
+            # Handle new document
             if isinstance(content, bytes):
                 mime_type, _ = mimetypes.guess_type(doc_name)
                 if mime_type:
                     file_extension = mimetypes.guess_extension(mime_type)
                 else:
-                    # Fallback or handle accordingly
                     file_extension = '.pdf' if is_pdf else '.docx'
             elif isinstance(content, str):
                 _, file_extension = os.path.splitext(doc_name)
                 if not file_extension:
                     file_extension = '.pdf' if is_pdf else '.docx'
 
-            document_path = os.path.join(folder_path, f"{doc_id}{file_extension}")
+            # Update path with potentially new extension
+            safe_filename = f"{self._sanitize_filename(doc_id)}{file_extension}"
+            document_path = os.path.join(folder_path, safe_filename)
+            
+            # Verify path again after extension update
+            if not self._is_path_safe(document_path, folder_path):
+                raise SecurityError("Invalid file path detected")
 
-            # Save the document based on its type
+            # Save the document based on its type using secure operations
             if is_pdf:
                 self.connector.save_pdf(content, document_path)
                 logging.info(f"{doc_name} saved as PDF to {document_path}")
             elif is_word:
-                self.connector.save_word(content, document_path)  # Assuming you have a method to save Word docs
+                self.connector.save_word(content, document_path)
                 logging.info(f"{doc_name} saved as Word document to {document_path}")
 
-            # Read the binary content from the saved file
-            with open(document_path, 'rb') as f:
-                document_binary = f.read()
+            # Read the binary content securely
+            document_binary = self._secure_read_file(document_path)
 
+            # Process text content
             if is_pdf:
-                # For PDFs, optionally convert and extract text
                 document_text = self.connector.get_pdf_text(document_path)
             elif is_word:
-                # For Word documents, you might want to extract text differently or skip
-                document_text = self.connector.get_word_text(document_path)  # Assuming you have this method
+                document_text = self.connector.get_word_text(document_path)
 
             # Prepare data for insertion
             doc_row = dict(
@@ -1192,6 +1213,41 @@ class DZCompliEazeChatBot(DzChatBot):
             doc_data = self.text_db.DocCompare(**doc_row)
 
             return document_path, doc_data
+
+    def _is_valid_doc_id(self, doc_id: str) -> bool:
+        """Validate document ID format (assume SHA256 hash)."""
+        return bool(re.match(r'^[a-fA-F0-9]{64}$', doc_id))
+
+    def _sanitize_filename(self, filename: str) -> str:
+        """Remove any potentially dangerous characters from filename."""
+        return re.sub(r'[^a-zA-Z0-9\-_]', '', filename)
+
+    def _is_path_safe(self, file_path: str, base_dir: str) -> bool:
+        """
+        Verify that the file_path is within the allowed base_dir.
+        """
+        # Normalize paths
+        file_path = os.path.abspath(file_path)
+        base_dir = os.path.abspath(base_dir)
+        
+        # Check if the file_path is within base_dir
+        return os.path.commonprefix([file_path, base_dir]) == base_dir
+
+    def _secure_write_file(self, file_path: str, content: bytes) -> None:
+        """Securely write binary content to a file."""
+        # Ensure directory exists
+        os.makedirs(os.path.dirname(file_path), exist_ok=True)
+        
+        # Write with secure permissions
+        with open(file_path, 'wb') as f:
+            f.write(content)
+        # Set restrictive permissions
+        os.chmod(file_path, 0o640)
+
+    def _secure_read_file(self, file_path: str) -> bytes:
+        """Securely read binary content from a file."""
+        with open(file_path, 'rb') as f:
+            return f.read()
     
     def _get_file_extension(self: "DZCompliEazeChatBot", content: Union[str, bytes]) -> str:
         """
