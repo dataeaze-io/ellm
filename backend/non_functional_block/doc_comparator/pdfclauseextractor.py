@@ -40,8 +40,6 @@ class PDFClauseExtractor(ClauseExtractor):
         """
         extracted_clause_list = []
         extracted_heading_list = []    
-
-        print("in extract_clauses_from_images",flush=True)
         for idx, page_image in enumerate(self.images):
             # Save the page image as a JPEG file
             image_filename = f"page_{idx + 1}.jpg"
