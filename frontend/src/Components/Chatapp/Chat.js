@@ -2269,23 +2269,132 @@ const ChatUI = () => {
         const sanitizedasstResponse = DOMPurify.sanitize(asstResponse);
         let botResponse = {};
 
-        // Prepare checklist data for DataGrid
+
+       // Step 1: Call the /show_checklist_feedback API
+    let checklistFeedback = {};
+    try {
+      const sessionToken = document.cookie.replace(
+        /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
+        "$1"
+      );
+      const response = await fetch("/show_checklist_feedback", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": sessionToken,
+        },
+        body: JSON.stringify({ doc_id: document_id }),
+      });
+    
+      if (!response.ok) {
+        throw new Error("Failed to fetch checklist feedback");
+      }
+    
+      // Console the raw response before converting to JSON
+      console.log("Raw API response:", response);
+    
+      checklistFeedback = await response.json();
+    
+      // Console the parsed JSON response
+      console.log("Parsed checklist feedback:", checklistFeedback);
+    
+    } catch (error) {
+      console.error("Error in fetching checklist feedback:", error);
+    }
+    const rows = checklistFeedback.map((feedback) => ({
+      
+      feedback_details: feedback.feedback_details,
+      feedback_category: feedback.feedback_category,
+     
+    }));
+    // Console the final feedbackMap for additional debugging
+    const feedbackMap = checklistFeedback.reduce((acc, feedback) => {
+      if (feedback.audit_steps_id) {
+        acc[feedback.audit_steps_id] = {
+          type: feedback.feedback_type,
+          category: feedback.feedback_category,
+          details: feedback.feedback_details ,
+          correctResponse: feedback.correct_response,
+          Rating: feedback.rating
+        };
+      }
+      if (feedback.checklist_id) {
+        acc[feedback.checklist_id] = {
+          type: feedback.feedback_type,
+          category: feedback.feedback_category,
+          details: feedback.feedback_details,
+          correctResponse: feedback.correct_response,
+          Rating: feedback.rating
+        };
+      }
+      return acc;
+    }, {});
+    
+    console.log("Feedback Map:", feedbackMap);
+    const dynamicColumnKeys = new Set();
+    json_response.checklist.forEach((chapter) => {
+      chapter.checklist.forEach((item) => {
+        if (item.dynamic_rows) {
+          Object.keys(item.dynamic_rows).forEach((key) => dynamicColumnKeys.add(key));
+        }
+      });
+    });
+    
+    // Log extracted dynamic column names
+    console.log("Extracted Dynamic Column Keys:", Array.from(dynamicColumnKeys));
+
         const checklistRows = json_response.checklist.flatMap((chapter, chapterIndex) =>
-          chapter.checklist.map((item, itemIndex) => ({
+      chapter.checklist.map((item, itemIndex) => {
+        const actionId = item.unique_action_id || null;
+        const stepId = item.steps_id || null;   
+        const feedbackChecklist = feedbackMap[actionId] || {};
+        const feedbackAuditStep = feedbackMap[stepId] || {};
+        console.log("feedback checklist",feedbackChecklist)
+
+         const dynamicValues = {};
+    if (item.dynamic_rows) {
+      Object.entries(item.dynamic_rows).forEach(([key, value]) => {
+        dynamicValues[key] = value || null;
+      });
+    }
+
+        return {
             id: `${chapterIndex}-${itemIndex}`,
             Chapter: chapter.chapter_name,
-            Clause: item.text_span,
-            Action_id: item.unique_action_id || 1,
-            Step_id: item.steps_id || 1,
+          Clause: item.text_span || null,
+          Action: item.action_item,
+          Attributes_tested: item.attributes_tested|| null,
+          Control: item.control|| null,
+          Risk_Description: item.risk_description|| null,
+          Test_Performed: item.test_performed|| null,
+          Action_id: actionId,
+          Step_id: stepId,
             ChecklistPoint: item.short_title,
             AuditSteps: item.steps.join(", "),
-          }))
-        );
+          feedback_category_checklist: feedbackChecklist.category || null,
+          feedback_details_checklist: feedbackChecklist.details || null,
+          feedback_category_audit: feedbackAuditStep.category || null,
+          feedback_details_audit: feedbackAuditStep.details || null,
+          correct_response_checklist: feedbackChecklist.correctResponse || null,
+          rating_checklist: feedbackChecklist.Rating || null,
+          correct_response_audit: feedbackAuditStep.correctResponse || null,
+          rating_audit: feedbackAuditStep.Rating || null,
+          liked: feedbackChecklist.type === "like",
+          disliked: feedbackChecklist.type === "dislike",
+          auditStepLiked: feedbackAuditStep.type === "like",
+          auditStepDisliked: feedbackAuditStep.type === "dislike",
+          ...dynamicValues,
+        };
+      })
+    );
+    
+    const data = checklistRows;
+    console.log("data", data)
 
         const checklistColumns = [
           {
             field: "Chapter",
-            headerName: "Title",
+            headerName: "Section",
             flex: 2,
             width: 200,
             renderCell: (params) => (
@@ -2304,6 +2413,108 @@ const ChatUI = () => {
               </div>
             ),
           },
+          ...(data.some((item) => item.Attributes_tested !== null)
+          ? [
+              {
+                field: "Attributes_tested",
+                headerName: "Attributes tested",
+                flex: 3,
+                width: 300,
+                renderCell: (params) => (
+                  <div
+                    title={params.value}
+                    style={{
+                      whiteSpace: "normal",
+                      overflowWrap: "break-word",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {params.value?.length > 100
+                      ? `${params.value.slice(0, 100)}...`
+                      : params.value}
+                  </div>
+                ),
+              },
+            ]
+          : []),
+        ...(data.some((item) => item.Control !== null)
+          ? [
+              {
+                field: "Control",
+                headerName: "Control",
+                flex: 3,
+                width: 300,
+                renderCell: (params) => (
+                  <div
+                    title={params.value}
+                    style={{
+                      whiteSpace: "normal",
+                      overflowWrap: "break-word",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {params.value?.length > 100
+                      ? `${params.value.slice(0, 100)}...`
+                      : params.value}
+                  </div>
+                ),
+              },
+            ]
+          : []),
+        ...(data.some((item) => item.Risk_Description !== null)
+          ? [
+              {
+                field: "Risk_Description",
+                headerName: "Risk Description",
+                flex: 3,
+                width: 300,
+                renderCell: (params) => (
+                  <div
+                    title={params.value}
+                    style={{
+                      whiteSpace: "normal",
+                      overflowWrap: "break-word",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {params.value?.length > 100
+                      ? `${params.value.slice(0, 100)}...`
+                      : params.value}
+                  </div>
+                ),
+              },
+            ]
+          : []),
+        ...(data.some((item) => item.Test_Performed !== null)
+          ? [
+              {
+                field: "Test_Performed",
+                headerName: "Test Performed",
+                flex: 3,
+                width: 300,
+                renderCell: (params) => (
+                  <div
+                    title={params.value}
+                    style={{
+                      whiteSpace: "normal",
+                      overflowWrap: "break-word",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {params.value?.length > 100
+                      ? `${params.value.slice(0, 100)}...`
+                      : params.value}
+                  </div>
+                ),
+              },
+            ]
+          : []),
+        ...(data.some((item) => item.Clause !== null)
+          ? [
           {
             field: "Clause",
             headerName: "Clause/Sub Clause of Regulation",
@@ -2319,12 +2530,14 @@ const ChatUI = () => {
                   textOverflow: "ellipsis",
                 }}
               >
-                {params.value.length > 100
+                    {params.value?.length > 100
                   ? `${params.value.slice(0, 100)}...`
                   : params.value}
               </div>
             ),
           },
+            ]
+          : []),
           {
             field: "ChecklistPoint",
             headerName: "Recommended CHECKLIST POINT",
@@ -2332,7 +2545,7 @@ const ChatUI = () => {
             width: 300,
             renderCell: (params) => (
               <div
-                title={params.value}
+              title={`${params.row.ChecklistPoint}: ${params.row.Action}`}
                 style={{
                   whiteSpace: "normal",
                   overflowWrap: "break-word",
@@ -2340,16 +2553,17 @@ const ChatUI = () => {
                   textOverflow: "ellipsis",
                 }}
               >
-                {params.value.length > 100
-                  ? `${params.value.slice(0, 100)}...`
-                  : params.value}
+               {`${params.row.ChecklistPoint}: ${params.row.Action}`.length > 100
+        ? `${params.row.ChecklistPoint.slice(0, 50)}: ${params.row.Action.slice(0, 50)}...`
+        : `${params.row.ChecklistPoint}: ${params.row.Action}`}
                 <div className="message-actions">
                   <button
                     className={`icon-button ${params.row.liked ? "thumbs-up-active" : ""
                       }`}
-                    onClick={() =>
-                      handleFeedback1(params.row.Action_id, "like", params.value, "ChecklistPoint", document_id, params.row.Chapter)
-                    }
+                      onClick={() =>{
+                        params.row.liked = true;
+                        handleFeedback1(params.row.Action_id, "like", params.value, "ChecklistPoint", document_id, params.row.Chapter, params.row.feedback_category_checklist,params.row.feedback_details_checklist,params.row.feedback_category_audit,params.row.feedback_details_audit,params.row.correct_response_checklist,params.row.rating_checklist,params.row.correct_response_audit,params.row.rating_audit)
+                      }}
                   >
                     <ThumbsUp
                       className="w-4 h-4 text-gray-500 thumbs-up-icon"
@@ -2360,9 +2574,13 @@ const ChatUI = () => {
                   <button
                     className={`icon-button ml-2 ${params.row.disliked ? "thumbs-down-active" : ""
                       }`}
-                    onClick={() =>
-                      handleFeedback1(params.row.Action_id, "dislike", params.value, "ChecklistPoint", document_id, params.row.Chapter)
-                    }
+                      onClick={() =>{
+    
+                        params.row.disliked = true; 
+                        // params.row.liked = false; 
+                        
+                        handleFeedback1(params.row.Action_id, "dislike", params.value, "ChecklistPoint", document_id, params.row.Chapter,params.row.feedback_category_checklist,params.row.feedback_details_checklist,params.row.feedback_category_audit,params.row.feedback_details_audit,params.row.correct_response_checklist,params.row.rating_checklist,params.row.correct_response_audit,params.row.rating_audit)
+                      }}
                   >
                     <ThumbsDown
                       className="w-4 h-4 text-gray-500 thumbs-down-icon"
@@ -2396,41 +2614,68 @@ const ChatUI = () => {
                     : params.value}
                 <div className="message-actions">
                   <button
-                    className={`icon-button ${params.row.liked ? "thumbs-up-active" : ""
+                    className={`icon-button ${params.row.auditStepLiked ? "thumbs-up-active" : ""
                       }`}
-                    onClick={() =>
-                      handleFeedback1(params.row.Step_id, "like", params.value, "AuditSteps", document_id, params.row.Chapter)
-                    }
+                      onClick={() =>{
+                        params.row.auditStepLiked = true; 
+                        // params.row.auditStepDisliked = false; 
+                      
+                        handleFeedback1(params.row.Step_id, "like", params.value, "AuditSteps", document_id, params.row.Chapter,params.row.feedback_category_checklist,params.row.feedback_details_checklist,params.row.feedback_category_audit,params.row.feedback_details_audit,params.row.correct_response_checklist,params.row.rating_checklist,params.row.correct_response_audit,params.row.rating_audit)
+                      }}
                   >
                     <ThumbsUp
                       className="w-4 h-4 text-gray-500 thumbs-up-icon"
-                      fill={params.row.liked ? "#2EBDD1" : "none"}
-                      stroke={params.row.liked ? "#2EBDD1" : "#000"}
+                      fill={params.row.auditStepLiked ? "#2EBDD1" : "none"}
+                      stroke={params.row.auditStepLiked ? "#2EBDD1" : "#000"}
                     />
                   </button>
                   <button
-                    className={`icon-button ml-2 ${params.row.disliked ? "thumbs-down-active" : ""
+                    className={`icon-button ml-2 ${params.row.auditStepDisliked ? "thumbs-down-active" : ""
                       }`}
                     onClick={() =>
-                      handleFeedback1(params.row.Step_id, "dislike", params.value, "AuditSteps", document_id, params.row.Chapter)
-                    }
+                        {
+                          params.row.auditStepDisliked = true; 
+                          // params.row.auditStepLiked = false; 
+                        
+                          handleFeedback1(params.row.Step_id, "dislike", params.value, "AuditSteps", document_id, params.row.Chapter,params.row.feedback_category_checklist,params.row.feedback_details_checklist,params.row.feedback_category_audit,params.row.feedback_details_audit,params.row.correct_response_checklist,params.row.rating_checklist,params.row.correct_response_audit,params.row.rating_audit)
+                        }}
                   >
                     <ThumbsDown
                       className="w-4 h-4 text-gray-500 thumbs-down-icon"
-                      fill={params.row.disliked ? "#2EBDD1" : "none"}
-                      stroke={params.row.disliked ? "#2EBDD1" : "#000"}
+                      fill={params.row.auditStepDisliked ? "#2EBDD1" : "none"}
+                      stroke={params.row.auditStepDisliked ? "#2EBDD1" : "#000"}
                     />
                   </button>
                 </div>
               </div>
             ),
           },
+           // Add dynamic columns
+  ...Array.from(dynamicColumnKeys).map((key) => ({
+    field: key,
+    headerName: key.replace(/_/g, " "), // Format header name
+    flex: 3,
+    width: 300,
+    renderCell: (params) => (
+      <div
+        title={params.value}
+        style={{
+          whiteSpace: "normal",
+          overflowWrap: "break-word",
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+        }}
+      >
+        {params.value?.length > 100 ? `${params.value.slice(0, 100)}...` : params.value}
+      </div>
+    ),
+  })),
         ];
 
         // const getRowHeight = (params) => {
         //   return this.state.expandedRows[params.id] ? "auto" : 150; // Expanded or collapsed row height
         // };
-
+        console.log("Final Columns:", checklistColumns);
         botResponse = {
           text: (
             <div className="question-container" style={{ position: "relative" }}>
@@ -2496,6 +2741,7 @@ const ChatUI = () => {
       }
     }
   }
+
 
   const [selectedFiles, setSelectedFiles] = useState([]);
   const handleIconClick = () => {
