@@ -37,17 +37,20 @@ class ClauseComparator:
         def process_row(row):
             template_text = row['Template']
             agreement_text = row['Agreement']
-            result_text = self.Gen_status(self.prompt.system_prompt_status, template_text, agreement_text)
+            result_text = self.gen_status(self.prompt.system_prompt_status, template_text, agreement_text)
             sim_value = self.extract_similarity(result_text)
             return sim_value
 
         with ThreadPoolExecutor(max_workers=self.num_cores) as executor:
             differences = list(executor.map(process_row, [row for _, row in df.iterrows()]))
         df["Similarity"] = differences
-        df.loc[df["Similarity"].str.lower() == "different", "Agreement"] = ""
+        if "Similarity" in df.columns:
+            df["Similarity"] = df["Similarity"].fillna("").astype(str).str.lower()
+        else:
+            raise KeyError("The column 'Similarity' does not exist in the DataFrame.")
         return df
     
-    def Gen_status(self:"ClauseComparator", system_prompt:str, template_text:str, agreement_text:str) -> str:
+    def gen_status(self:"ClauseComparator", system_prompt:str, template_text:str, agreement_text:str) -> str:
         """
         Generates a response comparing two sentences and logs the output.
 
@@ -138,14 +141,14 @@ class ClauseComparator:
             similarity = (row.get('Similarity') or "").strip().lower()
             if not agreement_text or similarity != "similar":
                 return ""
-            return self.Gen_response_diff( self.prompt.system_prompt_diff, template_text, agreement_text)
+            return self.gen_response_diff( self.prompt.system_prompt_diff, template_text, agreement_text)
         
         with ThreadPoolExecutor(max_workers=self.num_cores) as executor:
             differences = list(executor.map(process_row, [row for _, row in df.iterrows()]))
         df['Difference'] = differences
         return df
     
-    def Gen_response_diff(self:"ClauseComparator", system_prompt:str, template_text:str, agreement_text:str) -> str:
+    def gen_response_diff(self:"ClauseComparator", system_prompt:str, template_text:str, agreement_text:str) -> str:
         """
         Generates a response comparing two text sentences using an AI-based generator.
 
@@ -184,14 +187,14 @@ class ClauseComparator:
             # if len(agreement_text) == 0 or similarity != "similar":
             if not agreement_text or similarity != "similar":
                 return ""
-            return self.Gen_response_highlights(self.prompt.system_prompt_highlight,template_text, agreement_text)
+            return self.gen_response_highlights(self.prompt.system_prompt_highlight,template_text, agreement_text)
     
         with ThreadPoolExecutor(max_workers=self.num_cores) as executor:
             differences = list(executor.map(process_row, [row for _, row in df.iterrows()]))
         df['highlights'] = differences
         return df
     
-    def Gen_response_highlights(self:"ClauseComparator",system_prompt:str,template_text:str, agreement_text:str) -> str:
+    def gen_response_highlights(self:"ClauseComparator",system_prompt:str,template_text:str, agreement_text:str) -> str:
         """
         Generates response highlights based on the provided system prompt, template text, and agreement text.
         
@@ -238,13 +241,13 @@ class ClauseComparator:
             if not text:
             # if len(text) ==0 :
                 return ""
-            return self.Gen_bullets(self.prompt.system_prompt_bullets,text)
+            return self.gen_bullets(self.prompt.system_prompt_bullets,text)
         with ThreadPoolExecutor(max_workers=self.num_cores) as executor:
             differences = list(executor.map(process_row, [row for _, row in df.iterrows()]))
         df['Bullets'] = differences
         return df
     
-    def Gen_bullets(self:"ClauseComparator", system_prompt, text):
+    def gen_bullets(self:"ClauseComparator", system_prompt, text):
         """
         Generates bullet points summarizing the given text using an AI-based generator.
 

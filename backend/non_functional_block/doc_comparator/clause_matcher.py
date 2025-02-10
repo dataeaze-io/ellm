@@ -152,7 +152,7 @@ class ClauseMatcher:
                     batch.append((RERA_list[i + k], agreement_text))
 
             # Generate responses for the current batch
-            response_gen_ = self.Gen_response_batch_parallel(self.prompt.system_prompt_similarity, batch)
+            response_gen_ = self.gen_response_batch_parallel(self.prompt.system_prompt_similarity, batch)
             # Initialize temporary lists
             temp_responses = []
             temp_matched_ids = []
@@ -179,7 +179,7 @@ class ClauseMatcher:
         df = self.doc_get_df(response_list1, matched_in_agreement)
         return response_list1, idx_list,df
     
-    def Gen_response_batch_parallel(self:"ClauseMatcher", system_prompt:str, batch_data:List[Tuple[str, str]]) -> List[str]:
+    def gen_response_batch_parallel(self:"ClauseMatcher", system_prompt:str, batch_data:List[Tuple[str, str]]) -> List[str]:
         """
         Generates responses in parallel for a batch of data.
         
@@ -193,13 +193,13 @@ class ClauseMatcher:
         with ThreadPoolExecutor() as executor:
             responses = list(
                 executor.map(
-                    lambda pair: self.Gen_response_safe(system_prompt, [pair], max_retries=3),
+                    lambda pair: self.gen_response_safe(system_prompt, [pair], max_retries=3),
                     batch_data,
                 )
             )
         return responses
     
-    def Gen_response_safe(self:"ClauseMatcher", system_prompt:str, batch_data, max_retries=3):
+    def gen_response_safe(self:"ClauseMatcher", system_prompt:str, batch_data, max_retries=3):
         """
         Safely generates a response, retrying upon failure.
         
@@ -213,7 +213,7 @@ class ClauseMatcher:
         """
         retries = 0
         while retries < max_retries:
-            response_gen = self.Gen_response_similarity_batch(system_prompt, batch_data)
+            response_gen = self.gen_response_similarity_batch(system_prompt, batch_data)
             
             if not response_gen:
                 retries += 1
@@ -237,7 +237,7 @@ class ClauseMatcher:
         
         return ["", -1]
     
-    def Gen_response_similarity_batch(self:"ClauseMatcher",system_prompt:str, batch_data:List[Tuple[str, str]]) -> List[str]:
+    def gen_response_similarity_batch(self:"ClauseMatcher",system_prompt:str, batch_data:List[Tuple[str, str]]) -> List[str]:
         """
         Generates similarity responses in batch mode.
 
