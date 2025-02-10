@@ -71,12 +71,11 @@ class PDFClauseExtractor(ClauseExtractor):
                 # Extract all Clause_Text fields and append them
                 if "Clauses" in data and isinstance(data["Clauses"], list):
                     for clause in data["Clauses"]:
-                        if "Clause_Text" in clause:
-                            single_clause= clause["Clause_Text"]
-                            extracted_clause_list.append(single_clause)
-                        if "Clause_Title" in clause:
-                            single_heading = clause["Clause_Title"]
-                            extracted_heading_list.append(single_heading)
+                        if "Clause_Text" in clause and clause["Clause_Text"].strip():
+                            extracted_clause_list.append(clause["Clause_Text"])
+                        if "Clause_Title" in clause and clause["Clause_Title"].strip():
+                            extracted_heading_list.append(clause["Clause_Title"])
+                            
 
             except json.JSONDecodeError:
                 # If the content is not valid JSON, you can handle the error accordingly
