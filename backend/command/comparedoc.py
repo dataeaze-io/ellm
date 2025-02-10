@@ -142,33 +142,39 @@ class Comparedoc(DZCommand):
             # Apply STATUS_MAPPING to the 'status' column
             df12['status'] = df12['status'].apply(self.map_status)
 
-            # Rename columns for Excel
+            # Create a copy of the DataFrame to avoid modifying the original
+            df_excel = df12.copy()
+
+            # First, identify all unique columns and their new names
             excel_columns = {
-                'doc1_clause': f'{doc1_name}',
-                'doc2_clause': f'{doc2_name}',
-                'doc1_page': f'{doc1_name} Page No',
-                'doc2_page': f'{doc2_name} Page No',
+                'doc1_clause': f'Document 1 ({doc1_name})',
+                'doc2_clause': f'Document 2 ({doc2_name})',
                 'status': 'Status',
                 'section_name': 'Section Name',
                 'Difference': 'Difference',
                 'bullets': 'Bullets',
-                'score': 'Score'
+                'score': 'Score',
+                'highlights': 'Highlights'
             }
-            df_excel = df12.rename(columns=excel_columns)
 
-            # Move 'Section Name' to the first column
-            cols = ['Section Name'] + [col for col in df_excel.columns if col != 'Section Name']
-            df_excel = df_excel[cols]
+            # Rename only the columns that exist in the DataFrame
+            existing_columns = {col: excel_columns[col] for col in df12.columns if col in excel_columns}
+            df_excel = df_excel.rename(columns=existing_columns)
+
+            # Move 'Section Name' to the first column if it exists
+            if 'Section Name' in df_excel.columns:
+                cols = ['Section Name'] + [col for col in df_excel.columns if col != 'Section Name']
+                df_excel = df_excel[cols]
 
             # Sort DataFrame by 'Section Name' for proper merging
             df_excel.sort_values(by='Section Name', inplace=True)
 
-            logging.debug(f"Columns in df_excel after renaming and reordering: {df_excel.columns.tolist()}")
+            print(f"Columns in df_excel after renaming and reordering: {df_excel.columns.tolist()}", flush=True)
 
             # Export DataFrame to Excel with merged cells and extra header rows
             excel_buffer = io.BytesIO()
             with pd.ExcelWriter(excel_buffer, engine='xlsxwriter') as writer:
-                df_excel.to_excel(writer, index=False, startrow=2, sheet_name='Comparison')  # Start at row 2 to add extra rows
+                df_excel.to_excel(writer, index=False, startrow=2, sheet_name='Comparison')
 
                 # Get workbook and worksheet objects
                 workbook = writer.book
@@ -183,7 +189,7 @@ class Comparedoc(DZCommand):
                 worksheet.write(1, 0, f'Document 2: {doc2_name}', doc_format)
 
                 # Identify sections to merge
-                section_column_index = df_excel.columns.get_loc('Section Name')  # Get column index
+                section_column_index = df_excel.columns.get_loc('Section Name')
                 row_start = 3  # Adjusted for additional rows before headers
                 prev_section = None
 
@@ -197,8 +203,10 @@ class Comparedoc(DZCommand):
                         section_rows = df_excel[df_excel['Section Name'] == current_section].shape[0]
 
                         if section_rows > 1:
-                            worksheet.merge_range(row_start, section_column_index, row_start + section_rows - 1,
-                                                section_column_index, current_section, merge_format)
+                            worksheet.merge_range(row_start, section_column_index, 
+                                            row_start + section_rows - 1,
+                                            section_column_index, 
+                                            current_section, merge_format)
 
                         row_start += section_rows
                         prev_section = current_section
