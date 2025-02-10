@@ -139,7 +139,7 @@ class AddHeader():
             text = row['Template'] 
             if row["Similarity"] == "Additional":
                 text = row['Agreement'] 
-            return  self.Gen_heading(self.prompt.system_prompt_heading,text)
+            return  self.gen_heading(self.prompt.system_prompt_heading,text)
 
         with ThreadPoolExecutor(max_workers=self.num_cores) as executor:
             differences = list(executor.map(process_row, [row for _, row in df.iterrows()]))
@@ -172,7 +172,7 @@ class AddHeader():
         
         return ""
     
-    def Gen_heading(self:"AddHeader",system_prompt:str,text:str) -> str:
+    def gen_heading(self:"AddHeader",system_prompt:str,text:str) -> str:
         """
         Generates a heading based on the given system prompt and input text.
         
