@@ -55,6 +55,8 @@ import PopupForm from "./PopupForm";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import MultiSelectDropdown from '../Admin/Multiselectdropdown';
+import CompareDocumentComponent from "./compare_doc"
+
 
 import {
   ThumbsUp,
@@ -139,6 +141,14 @@ const ChatUI = () => {
   const [correctResponse, setCorrectResponse] = useState([]);
   const [ishistoryLoading, sethistoryLoading] = useState(false);
   const [ContentType, setContentType] = useState([]);
+  const [fileUploadVisible, setFileUploadVisible] = useState(false);
+  const [compareButtonVisible, setCompareButtonVisible] = useState(false);
+  const [file1, setFile1] = useState(null);
+  const [file2, setFile2] = useState(null);
+  const [file1Name, setFile1Name] = useState("");
+  const [file2Name, setFile2Name] = useState("");
+  const [files, setFiles] = useState([]);
+  const [comparisonResponse, setComparisonResponse] = useState([]); 
 
   const openPdfInModal = (pdfUrl) => {
     setSelectedPdfUrl(pdfUrl);
@@ -728,6 +738,50 @@ const ChatUI = () => {
                     }
                   >
                     /circular DoR.REG/LIC.No.72/16.05.000/2023-24
+                  </span>
+                </li>
+                <li>
+                  <strong>Natural Language example:</strong> Natural language
+                  support for this command is still under development
+                </li>
+              </ul>
+            </span>
+          </button>
+          <button className="box">
+            <img
+              src="/circular-icon.png"
+              alt="Question Icon"
+              className="icon"
+            />
+            <h4>Compare Doc</h4>
+            <img src="/info.png" alt="Info Icon" className="info-icon" />
+            <span className="header-tooltip-compare">
+              <ul>
+                <li>
+                  <strong>Description:</strong> 
+                </li>
+                <li>
+                  {/* <strong>Syntax:</strong> /circular &lt;circular_number&gt; */}
+                  <strong>Syntax:</strong>{" "}
+                  <span
+                    className="clickable-link"
+                    onClick={() => setInputText("/comparedoc")}
+                    style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                  >
+                    /comparedoc
+                  </span>
+                </li>
+                <li>
+                  <strong>Example:</strong>
+                  <span
+                    className="clickable-link"
+                    onClick={() =>
+                      handleSendMessage(
+                        "/comparedoc"
+                      )
+                    }
+                  >
+                    /comparedoc
                   </span>
                 </li>
                 <li>
@@ -1557,6 +1611,54 @@ const ChatUI = () => {
       }
     }
   }
+
+  class DzCompareUiComponent extends DzUiComponent {
+    constructor() {
+      super();
+      this.state = {
+        comparisonResult: null,
+      };
+  
+      // Bind the transform method to the current instance of the class
+      this.transform = this.transform.bind(this);
+    }
+  
+    async transform(res) {
+      console.log(res);
+      try {
+        const content = res.content;
+        const comparisonResult = res;
+        setMessages((prevMessages) => [
+          ...prevMessages,
+          {
+            text: (
+              <CompareDocumentComponent comparisonResult={comparisonResult} />
+            ),
+          },
+        ]);
+  
+        // this.setState({ comparisonResult }); 
+      } catch (error) {
+        console.error("Error in transforming comparison UI component:", error);
+      }
+    }
+  
+    render() {
+      const { comparisonResult } = this.state;
+  
+      return (
+        <div>
+          {comparisonResult ? (
+            <CompareDocumentComponent comparisonResult={comparisonResult} />
+          ) : (
+            <p>Loading...</p>
+          )}
+        </div>
+      );
+    }
+  }
+  
+
   class DzReferencesUiComponent extends DzUiComponent {
     constructor() {
       super();
@@ -2169,6 +2271,27 @@ const ChatUI = () => {
     setRating(0);
   };
   const [isExpanded, setIsExpanded] = useState(false);
+
+  const handleFileUpload = (e, fileIndex) => {
+    const file = e.target.files[0];
+  
+    if (!file) return; // Ensure a file is selected
+  
+    setFiles((prevFiles) => {
+      const updatedFiles = [...prevFiles];
+      updatedFiles[fileIndex] = file.name; 
+      return updatedFiles;
+    });
+  
+    // Update file1 and file2 based on the fileIndex
+    if (fileIndex === 0) {
+      setFile1(file);
+      setFile1Name(file.name);
+    } else if (fileIndex === 1) {
+      setFile2(file);
+      setFile2Name(file.name);
+    }
+  };
 
   const handleTextClick = () => {
     console.log("expand called");
@@ -3032,7 +3155,19 @@ const ChatUI = () => {
         }
   
         setUserMessage(originalMessage);
-  
+        if (textToSend.startsWith("/comparedoc")) {
+            setFileUploadVisible(true);
+            setCompareButtonVisible(true);
+            setUserMessage(originalMessage);
+            setInputText("");
+            setMessages((prevMessages) => [
+                ...prevMessages,
+                { text: originalMessage, isUser: true },
+            ]);
+            return; 
+        }
+        setUserMessage(originalMessage);
+
         if (originalMessage !== "") {
             const userMessage = { text: originalMessage, isUser: true };
             setMessages((prevMessages) => [...prevMessages, userMessage]);
@@ -3147,6 +3282,66 @@ const ChatUI = () => {
         setLoading(false);
     }
   };
+
+  const handleCompareDocuments = async (file1, file2) => {
+    if (!file1 || !file2) {
+      alert("Please upload both files to proceed!");
+      return;
+    }
+    setComparisonResponse([]);
+    setLoading(true);
+    const sessionToken = document.cookie.replace(
+        /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
+        "$1"
+    );
+  
+    const formData = new FormData();
+    formData.append("file1", file1);
+    formData.append("file2", file2);
+    formData.append("user_input", userMessage);  
+  
+    try {
+        const response = await fetch("/get_response", {
+            method: "POST",
+            headers: {
+                "X-CSRF-Token": sessionToken,
+            },
+            body: formData,
+        });
+  
+        if (response.ok) {
+            const Response_body = await response.json();
+            // Handle the response (e.g., display the comparison results)
+            const content = Response_body["content"];
+            const comparisonResult = content.comparison_result_sections;
+            const userQuestion = `${userMessage} (File 1: ${file1Name}, File 2: ${file2Name})`;
+            // Set the new comparison result in state
+            setComparisonResponse(comparisonResult);
+            const content_type = Response_body["content_type"];
+            const displayRegulator = regulator === "CUSTOM" ? "INTERNAL GUIDELINES" : regulator;
+            const Component = UIComponentFactory(content_type);
+            Component.transform(Response_body);
+            const newResponse = {
+                content,
+                content_type,
+                Regulator: displayRegulator,
+                user_question: userQuestion,
+            };
+            setchatApiResponse((prevResponses) => [
+                ...prevResponses,
+                newResponse,
+            ]);
+        } else {
+            console.error("Failed to compare documents:", response.statusText);
+            setLoading(false);
+        }
+    } catch (error) {
+        console.error("Error comparing documents:", error);
+        setLoading(false);
+    }
+    setLoading(false);
+  };
+  
     useEffect(() => {
   }, [chatApiResponse]);
 
@@ -3176,6 +3371,9 @@ const ChatUI = () => {
         break;
       case "DzAuditorUiComponent":
         return new DzAuditorUiComponent();
+        break;
+      case "DzCompareUiComponent":
+        return new DzCompareUiComponent();
         break;
       default:
         return new DzSearchUiComponent();
@@ -3975,6 +4173,7 @@ const ChatUI = () => {
 
   const handleChatHistoryClick = async (index) => {
     setActiveChatIndex(index);
+    setFileUploadVisible(false)
     setResponseData([]);
     setMessages([]);
     sethistoryLoading(true);
@@ -5018,6 +5217,78 @@ const ChatUI = () => {
                             )}
                           </div>
                         </div>
+                        {fileUploadVisible && message.isUser && typeof message.text === "string" && message.text.startsWith("/comparedoc") && (
+                        <>
+                          <div className="file-upload">
+                            <div className="file-upload-container">
+                        <h3>Select File 1</h3>
+                        <div className="file-box">
+                          <input
+                            type="file"
+                            id="file1"
+                            className="file-input"
+                            onChange={(e) => {
+                              handleFileUpload(e, 0);
+                              setFile1Name(e.target.files[0]?.name || ""); // Set file1 name
+                            }}
+                            style={{ display: "none" }} // Hide the default input
+                          />
+                          <label htmlFor="file1" className="file-label">
+                            <span>Choose a file or drag and drop it here</span>
+                            <button
+                              type="button"
+                              className="upload-btn"
+                              onClick={() => document.getElementById("file1").click()}
+                            >
+                              Select File
+                            </button>
+                          </label>
+                        </div>
+                        {/* Display File 1 Name */}
+                        {file1Name && <p className="file-name">Selected File: {file1Name}</p>}
+                      </div>
+
+                      <div className="file-upload-container">
+                        <h3>Select File 2</h3>
+                        <div className="file-box">
+                          <input
+                            type="file"
+                            id="file2"
+                            className="file-input"
+                            onChange={(e) => {
+                              handleFileUpload(e, 1);
+                              setFile2Name(e.target.files[0]?.name || ""); // Set file2 name
+                            }}
+                            style={{ display: "none" }} // Hide the default input
+                          />
+                          <label htmlFor="file2" className="file-label">
+                            <span>Choose a file or drag and drop it here</span>
+                            <button
+                              type="button"
+                              className="upload-btn"
+                              onClick={() => document.getElementById("file2").click()}
+                            >
+                              Select File
+                            </button>
+                          </label>
+                        </div>
+                        {/* Display File 2 Name */}
+                        {file2Name && <p className="file-name">Selected File: {file2Name}</p>}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="compare-button"
+                      onClick={() => handleCompareDocuments(file1, file2)}
+                    >
+                      Compare Documents
+                    </button>
+                  </>
+                )}
+
+
+
                         {message.isUser ? null : (
                           <hr
                             className={`message-divider ${
