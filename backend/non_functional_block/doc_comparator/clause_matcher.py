@@ -59,70 +59,94 @@ class ClauseMatcher:
         return normalize_text
     
     def rapidfuzz_match_clauses(
-            self:"ClauseMatcher",
-            RERA_list: List[str],
-            Agreement_list: List[str],
-            RERA_headings,
-            Agreement_headings
-        ) -> Tuple[List[Tuple[str, str]], List[int], List[int], List[str], List[str]]:
-            """
-            Uses RapidFuzz's cdist for batch processing to find matches efficiently,
-            with normalization to handle case-insensitive and spacing issues.
-            """
-            # Normalize text for consistent comparison
-            normalized_rera_list = [self.normalize_clause(rera) for rera in RERA_list]
-            normalized_agreement_list = [self.normalize_clause(agreement) for agreement in Agreement_list]
-            batch_size=100
-            matches = []
-            matched_rera_indices = []
-            matched_agreement_indices = []
-            matched_agreement_set = set()
+        self: "ClauseMatcher",
+        RERA_list: List[str],
+        Agreement_list: List[str],
+        RERA_headings: List[str],
+        Agreement_headings: List[str]
+    ) -> Tuple[pd.DataFrame, List[str], List[str]]:
+        """
+        Uses RapidFuzz's cdist for batch processing to find matches efficiently,
+        with normalization to handle case-insensitive and spacing issues.
+        Matches clauses even if headings are not available.
+        """
+        # Normalize text for consistent comparison
+        normalized_rera_list = [self.normalize_clause(rera) for rera in RERA_list]
+        normalized_agreement_list = [self.normalize_clause(agreement) for agreement in Agreement_list]
+        batch_size = 100
+        matches = []
+        matched_rera_indices = []
+        matched_agreement_indices = []
+        matched_agreement_set = set()
+        matched_headings = []  # Store headings separately
+        
+        # Process in batches
+        for i in range(0, len(normalized_rera_list), batch_size):
+            batch = normalized_rera_list[i:i + batch_size]
+            # Calculate similarity matrix for current batch
+            similarity_matrix = process.cdist(
+                queries=batch,
+                choices=normalized_agreement_list,
+                scorer=fuzz.token_sort_ratio,
+                workers=-1
+            )
             
-            # Process in batches
-            for i in range(0, len(normalized_rera_list), batch_size):
-                batch = normalized_rera_list[i:i + batch_size]
-                # Calculate similarity matrix for current batch
-                similarity_matrix = process.cdist(
-                    queries=batch,
-                    choices=normalized_agreement_list,
-                    scorer=fuzz.token_sort_ratio,
-                    workers=-1
-                )
+            # Find best matches for current batch
+            for batch_idx, scores in enumerate(similarity_matrix):
+                rera_idx = i + batch_idx
+                best_match_idx = np.argmax(scores)
+                best_match_score = scores[best_match_idx]
+                similarity_threshold = 100 
                 
-                # Find best matches for current batch
-                for batch_idx, scores in enumerate(similarity_matrix):
-                    rera_idx = i + batch_idx
-                    best_match_idx = np.argmax(scores)
-                    best_match_score = scores[best_match_idx]
-                    similarity_threshold = 95  # Adjust threshold to handle partial matches
-                    if best_match_score >= similarity_threshold:
-                        # Append the original strings, not normalized ones
+                if best_match_score >= similarity_threshold:
+                    # Add the clause match regardless of heading availability
+                    if rera_idx < len(RERA_list) and best_match_idx < len(Agreement_list):
                         matches.append((RERA_list[rera_idx], Agreement_list[best_match_idx]))
                         matched_rera_indices.append(rera_idx)
                         matched_agreement_indices.append(best_match_idx)
                         matched_agreement_set.add(best_match_idx)
-            
-            # Get unmatched items
-            unmatched_rera = [
-                rera for idx, rera in enumerate(RERA_list)
-                if idx not in matched_rera_indices
-            ]
-            unmatched_agreement = [
-                agreement for idx, agreement in enumerate(Agreement_list)
-                if idx not in matched_agreement_set
-            ] 
-            df_exact_matching = pd.DataFrame(matches, columns=['Template', 'Agreement'])
-
-            df_exact_matching['Similarity'] = 'exact'
-            df_exact_matching['Difference'] = 'No difference'
-            df_exact_matching['highlights'] = df_exact_matching['Template']  # Highlight is the template itself
-            df_exact_matching['score'] = 100
-            df_exact_matching["Bullets"]   ="No differences between Template text and Agreement text."
-            # if is_doccx:
-            df_exact_matching['Heading'] = [RERA_headings[idx] for idx in matched_rera_indices]
-            df_exact_matching = df_exact_matching[['Heading', 'Template', 'Agreement', 'Similarity', 'Difference', 'highlights', 'score', 'Bullets']]
-
-            return df_exact_matching,unmatched_rera, unmatched_agreement
+                        
+                        # Try to get heading if available, otherwise use None
+                        try:
+                            if rera_idx < len(RERA_headings):
+                                matched_headings.append(RERA_headings[rera_idx])
+                            else:
+                                matched_headings.append(None)
+                        except (IndexError, TypeError):
+                            matched_headings.append(None)
+        
+        # Get unmatched items
+        unmatched_rera = [
+            rera for idx, rera in enumerate(RERA_list)
+            if idx not in matched_rera_indices
+        ]
+        unmatched_agreement = [
+            agreement for idx, agreement in enumerate(Agreement_list)
+            if idx not in matched_agreement_set
+        ]
+        
+        # Create DataFrame with matches
+        df_exact_matching = pd.DataFrame(matches, columns=['Template', 'Agreement'])
+        df_exact_matching['Similarity'] = 'exact'
+        df_exact_matching['Difference'] = 'No difference'
+        df_exact_matching['highlights'] = df_exact_matching['Template']
+        df_exact_matching['score'] = 100
+        df_exact_matching["Bullets"] = "No differences between Template text and Agreement text."
+        
+        # Add headings only where they exist
+        if any(h is not None for h in matched_headings):
+            df_exact_matching['Heading'] = matched_headings
+            # Ensure consistent column order with heading
+            columns = ['Heading', 'Template', 'Agreement', 'Similarity', 
+                    'Difference', 'highlights', 'score', 'Bullets']
+        else:
+            # Skip heading column if no valid headings exist
+            columns = ['Template', 'Agreement', 'Similarity', 
+                    'Difference', 'highlights', 'score', 'Bullets']
+        
+        df_exact_matching = df_exact_matching[columns]
+        
+        return df_exact_matching, unmatched_rera, unmatched_agreement
         
         
     def model_clause_matcher(self:"ClauseMatcher", RERA_list:list, Agreement_list:list) -> List[Tuple[str, str]]:
