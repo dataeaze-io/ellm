@@ -6,6 +6,7 @@ import psycopg2
 from psycopg2 import sql
 from psycopg2.extensions import ISOLATION_LEVEL_AUTOCOMMIT
 from urllib.parse import urlparse
+from datetime import datetime
 
 from pathlib import Path
 
@@ -79,6 +80,16 @@ class CompliDataBase(DzTextDB):
         vector_db_logs: Dict = Field(default={}, sa_column=Column("vector_db_logs", JSON))
         meta: List[Dict] = Field(default={}, sa_column=Column("meta", JSON))
         regulator: str
+        __table_args__ = {"extend_existing": True}
+        
+    class DocCompare(SQLModel, table=True):
+        document_id: str = Field(default=None, primary_key=True, max_length=64)
+        document_name: str = Field(nullable=False, max_length=255)
+        binarycontent: Optional[bytes]  # Store PDF as binary data
+        uploaded_at: datetime = Field(default_factory=datetime.utcnow)
+        uploader_name: Optional[str]  # Optional text field for uploader name
+        textcontent: str
+        
         __table_args__ = {"extend_existing": True}
 
     def __init__(

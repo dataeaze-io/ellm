@@ -1,0 +1,267 @@
+from backend.non_functional_block.doc_comparator.comparedoc_prompts import CompareDocPrompts
+import pandas as pd
+import re
+from concurrent.futures import ThreadPoolExecutor
+import multiprocessing
+
+class ClauseComparator:
+    def __init__(self, generator):
+        self.generator = generator
+        self.prompt = CompareDocPrompts()
+        self.num_cores = multiprocessing.cpu_count()
+        
+    def add_status(self:"ClauseComparator",df:pd.DataFrame) -> pd.DataFrame:
+        """
+        Adds a status column to the DataFrame by processing it in parallel.
+        
+        Args:
+            df (DataFrame): The input DataFrame.
+        
+        Returns:
+            DataFrame: Updated DataFrame with status information.
+        """
+        df = self.get_status_from_model_parallel(df)
+        return df
+    
+    def get_status_from_model_parallel(self:"ClauseComparator", df:pd.DataFrame) -> pd.DataFrame:
+        """
+        Processes the DataFrame to add similarity status in parallel.
+        
+        Args:
+            df (pd.DataFrame): The DataFrame containing 'Template' and 'Agreement' columns.
+            max_workers (int, optional): The maximum number of worker threads. Defaults to 4.
+        
+        Returns:
+            pd.DataFrame: The DataFrame with the 'Similarity' column added.
+        """
+        def process_row(row):
+            template_text = row['Template']
+            agreement_text = row['Agreement']
+            result_text = self.gen_status(self.prompt.system_prompt_status, template_text, agreement_text)
+            sim_value = self.extract_similarity(result_text)
+            return sim_value
+
+        with ThreadPoolExecutor(max_workers=self.num_cores) as executor:
+            differences = list(executor.map(process_row, [row for _, row in df.iterrows()]))
+        df["Similarity"] = differences
+        if "Similarity" in df.columns:
+            df["Similarity"] = df["Similarity"].fillna("").astype(str).str.lower()
+        else:
+            raise KeyError("The column 'Similarity' does not exist in the DataFrame.")
+        return df
+    
+    def gen_status(self:"ClauseComparator", system_prompt:str, template_text:str, agreement_text:str) -> str:
+        """
+        Generates a response comparing two sentences and logs the output.
+
+        Args:
+            system_prompt (str): The system instruction for guiding the response generation.
+            template_text (str): The reference sentence (template) for comparison.
+            agreement_text (str): The sentence from the agreement document to be compared.
+
+        Returns:
+            str: The generated response comparing the two sentences.
+
+        Logs:
+            - Logs the input sentences and generated response to 'output_log.txt'.
+        """
+        messages = [
+            ("system", system_prompt),
+            ("human", f"SENTENCE 1 : {template_text} \n\n SENTENCE 2 : {agreement_text}"),
+        ]
+        response = self.generator.generate_response(messages)
+        return response
+    
+    def extract_similarity(self:"ClauseComparator",text:str) -> str:
+        """
+        Extracts the similarity value from the provided text.
+        It looks for a pattern like:
+        "similarity" : "Exact"  or  "similarity" : Different
+        and returns the captured value.
+        """
+        pattern = r'"similarity"\s*:\s*"?(\w+)"?'
+        match = re.search(pattern, text)
+        if match:
+            return match.group(1)
+        return None
+    
+    def get_differences(self:"ClauseComparator",df:pd.DataFrame,matched_ids,unmatched_agreement) -> pd.DataFrame:
+        status_df = self.add_status(df)
+        concat_df = self.get_absent_clause(status_df,matched_ids,unmatched_agreement)
+        highlight_df = self.add_diff_highlight_col(concat_df)
+        bullet_df = self.add_bullets(highlight_df)
+        return bullet_df
+        
+        
+    def get_absent_clause(self:"ClauseComparator",df:pd.DataFrame,matched_ids,unmatched_agreement):
+        absent_clauses = [
+                element
+                for i, element in enumerate(unmatched_agreement)
+                if (i not in matched_ids or element not in df['Agreement'].tolist())
+            ]
+            
+        absent = [ ("", ele,"Additional","",0) for ele in absent_clauses ]
+        df_ab  = pd.DataFrame( absent, columns = ['Template', 'Agreement', 'Similarity','Page Num Template','Page Num Agreement'])
+        df = pd.concat([df, df_ab], ignore_index=True)
+        return df
+    
+    def add_diff_highlight_col(self:"ClauseComparator", df:pd.DataFrame) -> pd.DataFrame:
+        """
+        Adds a difference highlight column to the given DataFrame.
+
+        Args:
+            df (pd.DataFrame): Input DataFrame containing document comparison data.
+        
+        Returns:
+            pd.DataFrame: DataFrame with added difference highlight column.
+        """
+        df = self.get_diff_from_model_parallel(df)
+        df = self.get_highlight_from_model_parallel(df)
+        return df
+    
+    def get_diff_from_model_parallel(self:"ClauseComparator", df:pd.DataFrame) -> pd.DataFrame:
+        """
+        Processes a DataFrame to compute differences between 'Template' and 'Agreement' texts 
+        for rows where 'Similarity' is 'similar', using a parallel execution approach.
+
+        Args:
+            self (Comparedoc): The instance of the Comparedoc class.
+            df (pd.DataFrame): A DataFrame containing the following columns:
+                - 'Template' (str): The template text.
+                - 'Agreement' (str): The agreement text.
+                - 'Similarity' (str, optional): A similarity indicator, expected to be 'similar' for comparison.
+
+        Returns:
+            pd.DataFrame: The input DataFrame with an additional 'Difference' column containing 
+            the computed differences for applicable rows.
+        """
+        def process_row(row):
+            template_text = row['Template']
+            agreement_text = row['Agreement']
+            similarity = (row.get('Similarity') or "").strip().lower()
+            if not agreement_text or similarity != "similar":
+                return ""
+            return self.gen_response_diff( self.prompt.system_prompt_diff, template_text, agreement_text)
+        
+        with ThreadPoolExecutor(max_workers=self.num_cores) as executor:
+            differences = list(executor.map(process_row, [row for _, row in df.iterrows()]))
+        df['Difference'] = differences
+        return df
+    
+    def gen_response_diff(self:"ClauseComparator", system_prompt:str, template_text:str, agreement_text:str) -> str:
+        """
+        Generates a response comparing two text sentences using an AI-based generator.
+
+        Args:
+            system_prompt (str): The system instruction for guiding the response generation.
+            template_text (str): The reference sentence (template) for comparison.
+            agreement_text (str): The sentence from the agreement document to be compared.
+
+        Returns:
+            str: The generated response comparing the two sentences.
+
+        """
+        messages = [
+            ("system", system_prompt),
+            ("human", f"SENTENCE 1 : {template_text} \n\n SENTENCE 2 : {agreement_text}"),
+        ]
+        response = self.generator.generate_response(messages)
+        return response
+    
+    def get_highlight_from_model_parallel(self:"ClauseComparator", df:pd.DataFrame) -> pd.DataFrame:
+        """
+        Processes a DataFrame in parallel to generate highlights based on template and agreement similarity.
+        
+        Args:
+            df (DataFrame): Input DataFrame containing 'Template', 'Agreement', and 'Similarity' columns.
+        
+        Returns:
+            DataFrame: Updated DataFrame with a new column 'highlights'.
+        """
+        def process_row(row):
+            # template_text, agreement_text, similarity = row['Template'], row['Agreement'], row["Similarity"]
+            template_text = row['Template']
+            agreement_text = row['Agreement']
+            similarity = (row.get('Similarity') or "").strip().lower()
+            
+            # if len(agreement_text) == 0 or similarity != "similar":
+            if not agreement_text or similarity != "similar":
+                return ""
+            return self.gen_response_highlights(self.prompt.system_prompt_highlight,template_text, agreement_text)
+    
+        with ThreadPoolExecutor(max_workers=self.num_cores) as executor:
+            differences = list(executor.map(process_row, [row for _, row in df.iterrows()]))
+        df['highlights'] = differences
+        return df
+    
+    def gen_response_highlights(self:"ClauseComparator",system_prompt:str,template_text:str, agreement_text:str) -> str:
+        """
+        Generates response highlights based on the provided system prompt, template text, and agreement text.
+        
+        Args:
+            system_prompt (str): The system-generated prompt for response generation.
+            template_text (str): The template text to compare.
+            agreement_text (str): The agreement text to compare.
+        
+        Returns:
+            str: The generated response highlights.
+        """
+        messages = [
+                        ( "system", system_prompt ),
+                        ("human", f"SENTENCE 1 : {template_text} \n\n SENTENCE 2 : {agreement_text}"),
+                    ]
+        response = self.generator.generate_response(messages)
+        return  response
+    
+    def add_bullets(self:"ClauseComparator", df:pd.DataFrame) -> pd.DataFrame:
+        """
+        Adds bullet points to the given DataFrame.
+
+        Args:
+            df (pd.DataFrame): Input DataFrame containing differences.
+        
+        Returns:
+            pd.DataFrame: DataFrame with extracted bullet points.
+        """
+        df = self.get_bullets_from_model_parallel( df)
+        return df
+    
+    def get_bullets_from_model_parallel(self:"ClauseComparator", df:pd.DataFrame) -> pd.DataFrame:
+        """
+        Processes a DataFrame in parallel to extract bullet points from differences.
+        
+        Args:
+            df (DataFrame): Input DataFrame containing 'Difference' column.
+        
+        Returns:
+            DataFrame: Updated DataFrame with a new column 'Bullets'.
+        """
+        def process_row(row):
+            text = row['Difference']
+            if not text:
+            # if len(text) ==0 :
+                return ""
+            return self.gen_bullets(self.prompt.system_prompt_bullets,text)
+        with ThreadPoolExecutor(max_workers=self.num_cores) as executor:
+            differences = list(executor.map(process_row, [row for _, row in df.iterrows()]))
+        df['Bullets'] = differences
+        return df
+    
+    def gen_bullets(self:"ClauseComparator", system_prompt, text):
+        """
+        Generates bullet points summarizing the given text using an AI-based generator.
+
+        Args:
+            system_prompt (str): The system instruction for guiding the response generation.
+            text (str): The input text to be summarized into bullet points.
+
+        Returns:
+            str: The generated response containing bullet-pointed summaries.
+
+        """
+        messages = [
+            ("system", system_prompt),
+            ("human", text)
+        ]
+        response = self.generator.generate_response(messages)
+        return response
