@@ -2539,13 +2539,13 @@ const ChatUI = () => {
     
     const data = checklistRows;
     console.log("data", data)
-
+    const visibleColumnCount = 4;
         const checklistColumns = [
           {
             field: "Chapter",
             headerName: "Section",
             flex: 2,
-            width: 200,
+            minWidth: 200,
             renderCell: (params) => (
               <div
                 title={params.value}
@@ -2568,7 +2568,7 @@ const ChatUI = () => {
                 field: "Attributes_tested",
                 headerName: "Attributes tested",
                 flex: 3,
-                width: 300,
+                minWidth: 300,
                 renderCell: (params) => (
                   <div
                     title={params.value}
@@ -2593,7 +2593,7 @@ const ChatUI = () => {
                 field: "Control",
                 headerName: "Control",
                 flex: 3,
-                width: 300,
+                minWidth: 300,
                 renderCell: (params) => (
                   <div
                     title={params.value}
@@ -2618,7 +2618,7 @@ const ChatUI = () => {
                 field: "Risk_Description",
                 headerName: "Risk Description",
                 flex: 3,
-                width: 300,
+                minWidth: 300,
                 renderCell: (params) => (
                   <div
                     title={params.value}
@@ -2643,7 +2643,7 @@ const ChatUI = () => {
                 field: "Test_Performed",
                 headerName: "Test Performed",
                 flex: 3,
-                width: 300,
+                minWidth: 300,
                 renderCell: (params) => (
                   <div
                     title={params.value}
@@ -2668,7 +2668,7 @@ const ChatUI = () => {
             field: "Clause",
             headerName: "Clause/Sub Clause of Regulation",
             flex: 3,
-            width: 300,
+                minWidth: 300,
             renderCell: (params) => (
               <div
                 title={params.value}
@@ -2691,7 +2691,7 @@ const ChatUI = () => {
             field: "ChecklistPoint",
             headerName: "Recommended CHECKLIST POINT",
             flex: 3,
-            width: 300,
+            minWidth: 300,
             renderCell: (params) => (
               <div
               title={`${params.row.ChecklistPoint}: ${params.row.Action}`}
@@ -2745,7 +2745,7 @@ const ChatUI = () => {
             field: "AuditSteps",
             headerName: "Recommended AUDIT STEPS",
             flex: 3,
-            width: 300,
+            minWidth: 300,
             renderCell: (params) => (
               <div
                 title={params.value}
@@ -2804,7 +2804,7 @@ const ChatUI = () => {
     field: key,
     headerName: key.replace(/_/g, " "), // Format header name
     flex: 3,
-    width: 300,
+    minWidth: 300,
     renderCell: (params) => (
       <div
         title={params.value}
@@ -2863,10 +2863,13 @@ const ChatUI = () => {
                   </div>
                 )}
               </div>
+              <div style={{ width: "100%", overflowX: "auto" }}>
               <DataGrid
                 rows={checklistRows}
                 columns={checklistColumns}
                 pageSize={20}
+                autoHeight
+                disableColumnResize
                 pagination
                 rowsPerPageOptions={[20, 50, 100]}
                 getRowHeight={() => 150}
@@ -2877,8 +2880,12 @@ const ChatUI = () => {
                     </div>
                   ),
                 }}
+                sx={{
+                  "& .MuiDataGrid-columnHeaders": { backgroundColor: "#f4f4f4" }, 
+                  "& .MuiDataGrid-root": { minWidth: "1000px" }, 
+                }}
               />
-
+            </div>
             </div>
           ),
         };
