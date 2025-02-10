@@ -140,6 +140,14 @@ class LocalstoreConnector(AbstractConnector):
             raise FileNotFoundError
         pages = self.pdf_processor.process_pdf(pdf_path=file_path)
         return pages
+
+    def read_excel_pages(self, file_path, file_info):
+        pages=[]
+        df = pd.read_excel(file_path, sheet_name=file_info["sheet_name"]) 
+        rows_as_json = [json.dumps(row) for row in df.to_dict(orient='records')]
+        for i, value in enumerate(rows_as_json):
+            pages.append(Document(page_content=value,metadata={'page':i}))
+        return pages
     
     def get_pdf_as_binary(self, pdf_path: str):
         with open(pdf_path, "rb") as file:
