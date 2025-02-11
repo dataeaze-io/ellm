@@ -11,7 +11,7 @@ from backend.non_functional_block.data_pipeline.core.abstract_connector import A
 from backend.core.handler import generator_handler
 from backend.non_functional_block.data_pipeline.core.PDFProcessor import PDFProcessor
 from dynaconf import Dynaconf
-from docx import Document
+from langchain_core.documents import Document
 
 class LocalstoreConnector(AbstractConnector):
     def __init__(self,config):

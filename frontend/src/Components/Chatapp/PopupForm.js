@@ -7,6 +7,8 @@ import Select from "react-select";
 import './PopupForm.css';
 import axios from 'axios';
 import MultiSelectDropdown from '../Admin/Multiselectdropdown';
+import { toast } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 const PopupForm = ({ isOpen, onClose, onSubmit }) => {
   const [subject, setSubject] = useState('');
@@ -19,6 +21,7 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
   const [errors, setErrors] = useState({ subject: false, file: false, documentType: false });
   const [fileSizeError, setFileSizeError] = useState(false);
   const [tooltipDateVisible, setTooltipDateVisible] = useState(false); 
+  const [tooltipTypeVisible, setTooltipTypeVisible] = useState(false); 
   const [tooltipFileVisible, setTooltipFileVisible] = useState(false);
   const [tooltipRegulatorVisible, setTooltipRegulatorVisible] = useState(false);
   const [regulators, setRegulators] = useState([]);
@@ -26,7 +29,7 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
   const [columns, setColumns] = useState([]);
   const [selectedColumns, setSelectedColumns] = useState([]);
   const [excelFile, setExcelFile] = useState(null);
-
+  const [isUploadDisabled, setIsUploadDisabled] = useState(false);
   const fileInputRef = useRef(null);
 
   useEffect(() => {
@@ -97,10 +100,13 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
         const options = columns.map((col) => ({ value: col, label: col }));
         console.log(options)
         setColumns(columns);
+        setIsUploadDisabled(false); 
         console.log(columns)
       })
       .catch((error) => {
         console.error("Error fetching columns:", error);
+        toast.error(error.response?.data?.error || "Failed to fetch columns. Please try again.");
+        setIsUploadDisabled(true);
       });
   };
 
@@ -244,8 +250,17 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
           </div>
 
           <div className="form-group">
-            <label>
+            <label className="type-label">
               Document Type <span className="required-asterisk">*</span>
+              <FontAwesomeIcon
+                icon={faInfoCircle}
+                className="info-icon"
+                onMouseEnter={() => setTooltipTypeVisible(true)}
+                onMouseLeave={() => setTooltipTypeVisible(false)}
+              />
+              {tooltipTypeVisible && (
+                <div className="type-tooltip">Select PDF for regulator and excel for RCM</div>
+              )}
             </label>
             <select
               value={documentType}
@@ -255,7 +270,7 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
             >
               <option value="">-- Select Document Type --</option>
               <option value="Regulator">Regulator</option>
-              <option value="RCM">RCM</option>
+              <option value="RCM">RCM (excel)</option>
             </select>
             {errors.documentType && <span className="error-text">Document type is required.</span>}
           </div>
@@ -314,13 +329,13 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
       Select Columns <span className="required-asterisk">*</span>
     </label>
     <MultiSelectDropdown
-        optionsList={columns} // Pass column names as options
+        optionsList={columns} 
         placeholder="-- Select Columns --"
         onSelectionChange={(selectedOptions) => {
-          setSelectedColumns(selectedOptions); // Update selected columns
-          handleColumnChange(selectedOptions); // Trigger any additional logic
+          setSelectedColumns(selectedOptions); 
+          handleColumnChange(selectedOptions); 
         }}
-        selectedOptions={selectedColumns} // Initially no columns are selected
+        selectedOptions={selectedColumns} 
       />
 
     {/* {!selectedColumns.length && <span className="error-text">Please select at least one column.</span>} */}
@@ -328,7 +343,11 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
 )}
 
 
-          <button type="submit" className="popup-submit-button">
+          <button 
+          type="submit" 
+           disabled={isUploadDisabled} 
+           style={{ backgroundColor: isUploadDisabled ? "#ccc" : "#3f9ba1", cursor: isUploadDisabled ? "not-allowed" : "pointer" }} 
+           className="popup-submit-button">
             Upload
           </button>
         </form>
