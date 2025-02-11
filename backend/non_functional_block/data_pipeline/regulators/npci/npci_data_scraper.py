@@ -1,8 +1,9 @@
-import requests
-import time
 import pandas as pd
-from bs4 import BeautifulSoup 
-from backend.non_functional_block.data_pipeline.core.abstract_datascraper import AbstractDataScraper
+import requests
+from backend.non_functional_block.data_pipeline.core.abstract_datascraper import (
+    AbstractDataScraper,
+)
+from bs4 import BeautifulSoup
 from tenacity import retry, stop_after_attempt, wait_random_exponential
 
 
@@ -23,7 +24,8 @@ class NpciDataScraper(AbstractDataScraper):
         }
         try:
             response = requests.get(url, headers=headers, timeout=10)
-        except:
+        except Exception as e:
+            print(f"Error in fetchin url inside npci data scraper: {e}")
             raise Exception
         return response
 
@@ -34,12 +36,11 @@ class NpciDataScraper(AbstractDataScraper):
             soup = BeautifulSoup(response.content, 'html.parser')
             html = soup.find("div", class_="col-sm-9")
         except Exception:
-            print(f"Failed to fetch the URL after retries.")
+            print("Failed to fetch the URL after retries.")
             html = None
         return html
 
     def __scrape_all_data(self, html):
-        titles=[]
         pdf_links=[]
         for i in self.year_list:
             doc_2024 = html.find("div", class_="hideDD", id=f"year{i}")
@@ -102,5 +103,7 @@ class NpciDataScraper(AbstractDataScraper):
             df = df[df["pdf_link"] != "NA"]
         else:
             df = pd.DataFrame(columns=self.metadata_column)
+        return df
+
         return df
 
