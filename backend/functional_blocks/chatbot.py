@@ -95,7 +95,7 @@ class DZCompliEazeChatBot(DzChatBot):
         self.connector = get_connector_handler(config=self.upload_cfg)
         self.processor = get_file_processor_handler(file_type='pdf', chunk_size=self.upload_cfg['CHUNK_SIZE'], chunk_overlap=self.upload_cfg['CHUNK_OVERLAP'], connector=self.connector)
         # self.processor = DocumentDataProcessor(chunk_size=self.upload_cfg['CHUNK_SIZE'], chunk_overlap=self.upload_cfg['CHUNK_OVERLAP'], connector=self.connector)
-        self.generator = generator_handler(config=self.cfg)
+        
         self.embedding_model = embedding_handler(config=self.cfg)
         self.vector_db = vectordb_handler(
             config=self.cfg, embedding=self.embedding_model,
@@ -104,6 +104,7 @@ class DZCompliEazeChatBot(DzChatBot):
 
 
         self.text_db = relationaldb_handler(config=self.cfg)
+        self.generator = generator_handler(config=self.cfg, text_db=self.text_db)
         self.user_db = userdb_handler(config=self.cfg)
         self.statedb_manager = DocumentStatedbManager(text_db=self.text_db, processor=self.processor, config_data_ingestion=self.upload_cfg, connector=self.connector)
         self.rag = DZRAGHandler(
