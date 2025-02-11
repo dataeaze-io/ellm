@@ -86,8 +86,12 @@ class RbacManagerWrapper:
             Response: A JSON response containing the list of public regulators or a 404 error if not found.
         """
         public_regulators = self.cfg["PUBLIC_REGULATORS"]
+        username = self.session.get("email")
+        reader_access_regulators = [row['regulator'] for row in self.rbac_handler.get_reader_access_regulators(username) or []]
+        reader_access_regulators = [item for sublist in reader_access_regulators for item in sublist] 
         if public_regulators:
-            return jsonify(public_regulators)
+            combined_regulators = list(set(public_regulators + reader_access_regulators))
+            return jsonify(combined_regulators)
 
     def get_operations(self:"RbacManagerWrapper"):
         """
