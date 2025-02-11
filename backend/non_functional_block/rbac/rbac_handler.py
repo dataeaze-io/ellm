@@ -101,7 +101,14 @@ SELECT lob
 FROM acl_rule 
 WHERE LOWER(username) = LOWER('{username}');
 """
-                   
+
+get_reader_access_regulators = """
+SELECT DISTINCT regulator 
+FROM acl_rule 
+WHERE LOWER(username) = LOWER('{username}') 
+AND 'Regulator Reader' = ANY(role);
+""" 
+                  
 class RBACManager:
     def __init__(self:"RBACManager", session: dict, user_db: str,cfg: Dynaconf):
         self.session = session
@@ -130,7 +137,7 @@ class RBACManager:
             }
         return None
     
-    def add_acl_rule(self: "RBACManager", username: str, role: str | list[str], regulator: str | list[str],lob) -> dict:
+    def add_acl_rule(self: "RBACManager", username: str, role: str | list[str], regulator: str | list[str],lob=None) -> dict:
         """Add a new ACL rule.
 
         Args:
@@ -687,3 +694,8 @@ class RBACManager:
             print("Traceback:", traceback.format_exc(), flush=True)
             return False
         
+    def get_reader_access_regulators(self,username):
+        query = get_reader_access_regulators.format(username=username)
+        acl_regulator = self.user_db.execute_query(query)
+        result = [row._asdict() if hasattr(row, '_asdict') else dict(row) for row in acl_regulator]
+        return result

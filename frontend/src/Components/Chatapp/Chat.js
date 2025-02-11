@@ -1159,9 +1159,12 @@ const ChatUI = () => {
       setChatPlaceholder(placeholderText);
     }
   };
-  const regulatorArray = regulator.split(",").map((reg) => reg.trim());
+  const regulatorArray = regulator.split(",").map((reg) => reg.trim().toLowerCase());
 
-  const hasRegulatorInList = !regulatorArray.every((reg) => publicregulatorList.includes(reg));
+  const hasRegulatorInList = !regulatorArray.every((reg) =>
+    publicregulatorList.some((pubReg) => pubReg.toLowerCase() === reg)
+  );
+  
   const apiResponseColumns = [
     {
       field: "serialNumber",
