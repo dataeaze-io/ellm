@@ -542,6 +542,9 @@ class DZCompliEazeChatBot(DzChatBot):
             # Get the column list
             columns = df.columns.tolist()
 
+            if any(str(col).startswith("Unnamed") for col in columns):
+                return jsonify({'error': 'Invalid format: Some columns are unnamed. Ensure the first row contains headers.'}), 400
+
             return jsonify({'columns': columns}), 200
         except Exception as e:
             return jsonify({'error': str(e)}), 500
