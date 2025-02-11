@@ -137,7 +137,7 @@ class RBACManager:
             }
         return None
     
-    def add_acl_rule(self: "RBACManager", username: str, role: str | list[str], regulator: str | list[str],lob) -> dict:
+    def add_acl_rule(self: "RBACManager", username: str, role: str | list[str], regulator: str | list[str],lob=None) -> dict:
         """Add a new ACL rule.
 
         Args:
