@@ -9,7 +9,7 @@ import urllib.parse
 logging.basicConfig(level=logging.INFO)
 
 
-def generator_handler(config: dict) -> object:
+def generator_handler(config: dict, model_name: str) -> object:
     """Initialize and return a generator.
 
     Args:
@@ -23,11 +23,13 @@ def generator_handler(config: dict) -> object:
     """
     try:
         generator_name = "Dz" + str(config["GENERATOR"]["MODEL_API"])
-        full_import_path = \
+        full_import_path = (
             f"backend.app_platform.{config['PLATFORM'].lower()}.generator"
-        generator_class = getattr\
-            (importlib.import_module(full_import_path), generator_name)
-        return generator_class(config)
+        )
+        generator_class = getattr(
+            importlib.import_module(full_import_path), generator_name
+        )
+        return generator_class(config=config, model_name=model_name)
     except Exception as e:
         logging.exception("Exception in generator_handler")
         handle_gracefully(e)
