@@ -12,9 +12,11 @@ from tenacity import (
 )
 import base64
 import httpx
+from sqlmodel import Session
+
 from langchain_core.messages import HumanMessage
 
-
+from pydantic.v1 import PrivateAttr
 
 
 class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
@@ -45,7 +47,9 @@ class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
 
     """
 
-    def __init__(self:DzAzureChatOpenAI,config: dict) -> None:
+    _text_db: any = PrivateAttr(default=None)
+
+    def __init__(self:DzAzureChatOpenAI,config: dict, text_db) -> None:
 
         platform_name:str  = str(config["PLATFORM"])
 
@@ -64,6 +68,8 @@ class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
                          openai_api_version=openai_api_version,
                          temperature=temperature,
                          max_tokens=max_tokens)
+        
+        self._text_db=text_db
 
     @retry(wait=wait_random_exponential(min=1, max=60), stop=stop_after_attempt(10))
     def generate_response(self:DzAzureChatOpenAI, input_text:str, 
@@ -85,7 +91,21 @@ class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
         if input_text is None:
             raise ValueError("Input text can not be None, Provide a valid s string input")
         elif input_image_url is None and input_image_data is None: 
-            return self.invoke(input_text).content
+            response = self.invoke(input_text)
+            
+            if self._text_db is not None:
+                doc_row = dict(input= response.response_metadata.get('token_usage',{}).get('prompt_tokens',0),
+                    output= response.response_metadata.get('token_usage',{}).get('completion_tokens',0))
+                
+                doctoken = self._text_db.DocToken(**doc_row)
+                with Session(self._text_db.engine) as session:
+                    session.add(doctoken)
+                    session.commit()
+            else:
+                print("No database connection found", flush=True)
+
+            
+            return response.content
         elif input_image_url is not None and input_image_data is None:
             image_data = base64.b64encode(httpx.get(input_image_url).content).decode("utf-8")
             message = HumanMessage(
@@ -97,7 +117,20 @@ class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
                     },
                 ]
             )
-            return self.invoke([message]).content
+
+            response = self.invoke([message])
+            
+            if self._text_db is not None:
+                doc_row = dict(input= response.response_metadata.get('token_usage',{}).get('prompt_tokens',0),
+                    output= response.response_metadata.get('token_usage',{}).get('completion_tokens',0))
+                
+                doctoken = self._text_db.DocToken(**doc_row)
+                with Session(self._text_db.engine) as session:
+                    session.add(doctoken)
+                    session.commit()
+            else:
+                print("No database connection found", flush=True)
+            return response.content
         elif input_image_url is None and input_image_data is not None:
             message = HumanMessage(
                 content=[
@@ -108,7 +141,21 @@ class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
                     },
                 ]
             )
-            return self.invoke([message]).content
+
+            response = self.invoke([message])
+            
+            if self._text_db is not None:
+                doc_row = dict(input= response.response_metadata.get('token_usage',{}).get('prompt_tokens',0),
+                    output= response.response_metadata.get('token_usage',{}).get('completion_tokens',0))
+                
+                doctoken = self._text_db.DocToken(**doc_row)
+                with Session(self._text_db.engine) as session:
+                    session.add(doctoken)
+                    session.commit()
+            else:
+                print("No database connection found", flush=True)
+
+            return response.content
         elif input_image_url is None and input_image_data is not None:
             print("you can either specify input_image_data or input_image_url, but not both.", flush=True)
             return None
