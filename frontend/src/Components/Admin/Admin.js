@@ -80,7 +80,7 @@ const LOB = ['LOB 1', 'LOB 2', 'LOB 3', 'LOB 4', 'LOB 5'];
   
   const fetchRoles = async () => {
     try {
-      const response = await fetch('rbac/get_roles');
+      const response = await fetch('/rbac/get_roles');
       const data = await response.json();
       setRolesList(data);
     } catch (err) {
@@ -91,7 +91,7 @@ const LOB = ['LOB 1', 'LOB 2', 'LOB 3', 'LOB 4', 'LOB 5'];
  
   const fetchRegulators = async () => {
     try {
-      const response = await fetch('rbac/get_regulators');
+      const response = await fetch('/rbac/get_regulators');
       const data = await response.json();
       const regulatorsOnly = data.map(item => item.regulator);
   
