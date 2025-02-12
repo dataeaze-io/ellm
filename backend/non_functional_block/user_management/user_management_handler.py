@@ -197,8 +197,7 @@ class DZUserManagementHandler:
         """
         if lobs:
             # Create a list of `LOWER` statements for the `lobs` filter
-            lobs_filter = ", ".join(f"LOWER('{lob}')" for lob in lobs)
-            filters = [f"LOWER(lob) IN ({lobs_filter})"]
+            filters =  [f"LOWER(lob) LIKE '%{lob.lower()}%'" for lob in lobs]
         else:
             filters = []
 
