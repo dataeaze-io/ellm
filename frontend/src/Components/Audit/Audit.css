@@ -348,19 +348,6 @@ input[type="date"] {
   background-color: #0056b3;
 }
 
-/* Logo */
-.complieaze-logo {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
-  background: white;
-  padding: 10px;
-  border: none;
-  margin-right: 1rem;
-  flex-shrink: 0;
-}
-
 .complieaze-logo .logo {
   font-size: 24px;
   font-weight: bold;
