@@ -1,8 +1,15 @@
+
 #!/bin/bash
+
+# Exit on any error
+#set -e
+# Enable debugging output
+set -x
 
 sudo apt update -y
 sudo apt install postgresql-client -y
 sudo apt install unzip -y
+
 
 openaiEndpoint=$1
 openaiKey=$2
@@ -16,7 +23,6 @@ tenant_id=$9
 email_id=${10}
 
 CONFIG_FILE="/home/azureuser/config.toml"
-LOG_FILE="/home/azureuser/log.txt"
 
 
 # Write TOML formatted content to the file
@@ -32,15 +38,12 @@ echo "clinet_secret_key = \"$clinet_secret_key\"" >> "$CONFIG_FILE"
 echo "tenant_id = \"$tenant_id\"" >> "$CONFIG_FILE"
 echo "email_id = \"$email_id\"" >> "$CONFIG_FILE"
 
-echo "Config_file - done" >> "$LOG_FILE"
 
-complieaze_installation_SAS_URL="https://enterprisellmstorage.blob.core.windows.net/complieaze-installation/complieaze_installation.zip?sp=r&st=2024-11-29T10:07:32Z&se=2025-02-01T18:07:32Z&spr=https&sv=2022-11-02&sr=b&sig=FbgOVdxlAZSG4T%2Bjb0gZkxGfToaxmDazonkLESzJ4pk%3D"
-exe_SAS_URL="https://enterprisellmstorage.blob.core.windows.net/complieaze-installation/exe.zip?sp=r&st=2024-11-25T15:02:42Z&se=2025-01-31T23:02:42Z&spr=https&sv=2022-11-02&sr=b&sig=mhqG4AdhEEhCpcwsi2Zgm43kY5Y3n4nirBnEI0DmW8I%3D"
+complieaze_installation_SAS_URL="https://enterprisellmstorage.blob.core.windows.net/complieaze-installation/complieaze_installation.zip?sp=r&st=2025-01-10T12:40:34Z&se=2025-12-30T20:40:34Z&spr=https&sv=2022-11-02&sr=b&sig=Q9XSUhN4Kb0HuuMHHssa8p7y9o5swkpNhmAvmh9ntvo%3D"
+exe_SAS_URL="https://enterprisellmstorage.blob.core.windows.net/complieaze-installation/exe.zip?sp=r&st=2025-01-10T12:31:51Z&se=2025-12-30T20:31:51Z&spr=https&sv=2022-11-02&sr=b&sig=IYHA9mnVqf%2FwHJxVRO%2BYuYLog689AW5EqU9lGiOYDgY%3D"
 
-echo "Zip file (complieaze installation / exe) - done" >> "$LOG_FILE"
 
 echo "Downloading... complieaze_installation files"
-# # Download image using wget or curl
 sudo -u azureuser wget -O "/home/azureuser/complieaze_installation.zip" $complieaze_installation_SAS_URL
 
 echo "Downloading... exe"
@@ -58,45 +61,72 @@ sudo -u azureuser mv /home/azureuser/exe/*  /home/azureuser/
 sudo -u azureuser rm -r /home/azureuser/complieaze_installation
 sudo -u azureuser rm -r /home/azureuser/exe
 
-echo "installing neo4j...."
-sudo bash /home/azureuser/scripts/install_neo4j.sh
+# Make scripts executable
+find /home/azureuser/scripts/ -type f -exec chmod +x {} \;
 
-echo "Neo4j - done" >> "$LOG_FILE"
 
-echo "installing conda..."
-sudo /home/azureuser/scripts/install_conda.sh
+# Neo4j installation
+echo "Installing Neo4j..."
+NEO4J_LOG="/home/azureuser/neo4j_install.txt"
+if ! sudo bash /home/azureuser/scripts/install_neo4j.sh 2>&1 | tee -a "$NEO4J_LOG"; then
+    echo "Neo4j installation failed. Log: $NEO4J_LOG" | tee -a "$NEO4J_LOG"
+    exit 1
+fi
+echo "Neo4j - done. Log: $NEO4J_LOG"
 
-echo "Conda installation - done" >> "$LOG_FILE"
+# Conda installation
+echo "Installing Conda..."
+CONDA_LOG="/home/azureuser/conda_install.txt"
+sudo -u azureuser bash /home/azureuser/scripts/install_conda.sh 2>&1 | tee -a "$CONDA_LOG"
+echo "Conda installation - done. Log: $CONDA_LOG"
 
-echo "running python files..."
-sudo -u azureuser /home/azureuser/scripts/run_python_file.sh
 
-echo "ssl certification installation..."
-sudo -u azureuser /home/azureuser/scripts/ssl_certificate_script.sh
+# Running Python files
+echo "Running python files..."
+PYTHON_LOG="/home/azureuser/run_python_file.txt"
+sudo -u azureuser bash /home/azureuser/scripts/run_python_file.sh 2>&1 | tee -a "$PYTHON_LOG"
+echo "Python scripts executed. Log: $PYTHON_LOG"
 
-echo "SSL certificate - done" >> "$LOG_FILE"
 
+
+# SSL certification installation
+echo "SSL certification installation..."
+SSL_LOG="/home/azureuser/ssl_certificate.txt"
+sudo -u azureuser /home/azureuser/scripts/ssl_certificate_script.sh 2>&1 | tee -a "$SSL_LOG"
+echo "SSL certificate - done. Log: $SSL_LOG"
+
+# Chrome setup
 echo "Chrome setup..."
-sudo -u azureuser /home/azureuser/scripts/install_chrome.sh
+CHROME_LOG="/home/azureuser/chrome_setup.txt"
+sudo -u azureuser /home/azureuser/scripts/install_chrome.sh 2>&1 | tee -a "$CHROME_LOG"
+echo "Chrome setup - done. Log: $CHROME_LOG"
 
-echo "Chrome_setup - done" >> "$LOG_FILE"
+# Database update
+echo "Updating databases..."
+DB_UPDATE_LOG="/home/azureuser/database_update.txt"
+sudo bash /home/azureuser/scripts/database_update.sh 2>&1 | tee -a "$DB_UPDATE_LOG"
+echo "Database update - done. Log: $DB_UPDATE_LOG"
 
-echo "Update databases..."
-sudo /home/azureuser/scripts/database_update.sh
+# Running Complieaze Webapp
+echo "Running Complieaze webapp..."
+COMPLIEAZE_LOG="/home/azureuser/complieaze_service.txt"
+sudo bash /home/azureuser/scripts/setup_complieaze_service.sh 2>&1 | tee -a "$COMPLIEAZE_LOG"
+echo "Complieaze service - done. Log: $COMPLIEAZE_LOG"
 
-echo "updating database - done" >> "$LOG_FILE"
-
-echo "Running complieaze-webapp"
-sudo /home/azureuser/scripts/setup_complieaze_service.sh
-
-echo "Complieaze service - done" >> "$LOG_FILE"
-
-echo "setting cron job for pipeline"
-sudo /home/azureuser/scripts/cron_job_setup.sh
-
-echo "Cron job - done" >> "$LOG_FILE"
+# Setting up cron job for the pipeline
+echo "Setting up cron job for the pipeline..."
+CRON_JOB_LOG="/home/azureuser/cron_job_setup.txt"
+sudo bash /home/azureuser/scripts/cron_job_setup.sh 2>&1 | tee -a "$CRON_JOB_LOG"
+echo "Cron job - done. Log: $CRON_JOB_LOG"
 
 
+
+
+# SSL renew script
+echo "Setting up cron job for the pipeline..."
+CRON_JOB_LOG="/home/azureuser/ssl_renew.txt"
+sudo bash /home/azureuser/scripts/ssl_renew_script.sh 2>&1 | tee -a "$SSL_RENEW_LOG"
+echo "Cron job - done. Log: $SSL_RENEW_LOG"
 
 
 

@@ -1,3 +1,4 @@
+
 #!/bin/bash
 
 # Update package list
@@ -7,7 +8,7 @@ sudo apt update
 sudo apt install -y openjdk-17-jdk
 
 # Download Neo4j package
-wget -O "/home/azureuser/neo4j-community-5.24.2-unix.tar.gz" "https://enterprisellmstorage.blob.core.windows.net/complieaze-installation/neo4j-community-5.24.2-unix.tar.gz?sp=r&st=2024-11-17T06:16:00Z&se=2025-02-01T14:16:00Z&spr=https&sv=2022-11-02&sr=b&sig=tY1kV5NTonejr7LXyK2bEjdfr63GdBNKC9%2F7L%2Ba1%2Fzc%3D"
+wget -O "/home/azureuser/neo4j-community-5.24.2-unix.tar.gz" "https://enterprisellmstorage.blob.core.windows.net/complieaze-installation/neo4j-community-5.24.2-unix.tar.gz?sp=r&st=2025-01-10T12:27:13Z&se=2025-12-30T20:27:13Z&spr=https&sv=2022-11-02&sr=b&sig=jZJsdU1rTJNvqthmW%2FrakkRzFgBPfaARQa94%2F6Jd3lw%3D"
 
 # Extract the downloaded tarball
 sudo tar -xzf /home/azureuser/neo4j-community-5.24.2-unix.tar.gz -C /opt/
@@ -42,11 +43,7 @@ else
     done
 fi
 
-# Change Neo4j password
-# /opt/neo4j/bin/cypher-shell -u neo4j -p neo4j --change-password <<< $'Password@123\nPassword@123'
-# /opt/neo4j/bin/cypher-shell -u neo4j -p neo4j --database=system "ALTER CURRENT USER SET PASSWORD FROM 'neo4j' TO 'Password@123';"
-
-Stop Neo4j
+# Stop Neo4j
 sudo -u neo4j /opt/neo4j/bin/neo4j stop
 
 # Create a system service for Neo4j
@@ -86,7 +83,35 @@ for i in {1..30}; do
     sleep 2
 done
 
-# Ensure the service is running
-# sudo systemctl status neo4j
+# Add /opt/neo4j/bin to the system PATH if not already present
+if ! grep -q "/opt/neo4j/bin" ~/.bashrc; then
+    echo "Adding /opt/neo4j/bin to system PATH..."
+    echo 'export PATH=$PATH:/opt/neo4j/bin' >> ~/.bashrc
+    echo "PATH updated in .bashrc"
+fi
 
+# Source the updated .bashrc
+echo "Sourcing ~/.bashrc..."
+source ~/.bashrc
+echo "PATH after sourcing: $PATH"
+
+# Change Neo4j password
+echo "Changing Neo4j default password..."
 /opt/neo4j/bin/cypher-shell -u neo4j -p neo4j --database=system "ALTER CURRENT USER SET PASSWORD FROM 'neo4j' TO 'Password@123';"
+if [ $? -eq 0 ]; then
+    echo "Password changed successfully."
+else
+    echo "Failed to change Neo4j password. Please check logs or retry manually."
+fi
+
+echo "Neo4j installation and setup completed!"
+
+
+
+
+
+
+
+
+
+

@@ -85,7 +85,8 @@ MAX_TOKENS = 500
 
 [EMBEDDING]
 MODEL_API = 'AzureOpenAIEmbeddings'
-AZURE_DEPLOYMENT ='text-embedding-3-small' 
+# AZURE_DEPLOYMENT ='text-embedding-3-small'
+AZURE_DEPLOYMENT = 'embedding-model'
 AZURE_ENDPOINT = '' 
 OPENAI_API_VERSION = "2023-05-15"
 
