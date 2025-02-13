@@ -22,6 +22,25 @@ clinet_secret_key=$8
 tenant_id=$9
 email_id=${10}
 
+
+# Check if required values are passed
+if [[ -z "$openaiEndpoint" || -z "$openaiKey" || -z "$azureSearchEndpoint" || -z "$azureSearchKey" || -z "$postgresHost" || -z "$dns_name" || -z "$client_id" || -z "$clinet_secret_key" || -z "$tenant_id" || -z "$email_id" ]]; then
+    echo "Error: One or more required parameters are missing. Exiting installation."
+    echo "Parameters received:"
+    echo "openaiEndpoint: $openaiEndpoint"
+    echo "openaiKey: $openaiKey"
+    echo "azureSearchEndpoint: $azureSearchEndpoint"
+    echo "azureSearchKey: $azureSearchKey"
+    echo "postgresHost: $postgresHost"
+    echo "dns_name: $dns_name"
+    echo "client_id: $client_id"
+    echo "clinet_secret_key: $clinet_secret_key"
+    echo "tenant_id: $tenant_id"
+    echo "email_id: $email_id"
+    exit 1
+fi
+
+
 CONFIG_FILE="/home/azureuser/config.toml"
 
 
