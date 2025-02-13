@@ -85,7 +85,21 @@ def get_data_processor_handler(config, **kwargs)->object:
             handle_gracefully(e)
             return False
     
-    
+
+def get_file_processor_handler(file_type, **kwargs)->object:  
+        try:
+            full_import_path = \
+                f"backend.non_functional_block.data_pipeline.file_processor.{file_type.lower()}_processor"
+            
+            file_processor_class_name = f"{file_type.capitalize()}Processor"
+            file_processor_class = getattr\
+                (importlib.import_module(full_import_path), file_processor_class_name)
+            return file_processor_class(**kwargs)
+        except Exception as e:
+            logging.exception("Exception in get_connector:")
+            handle_gracefully(e)
+            return False
+         
 def handle_gracefully(e: Exception) -> None:
     """Handle exceptions gracefully by logging them."""
     logging.exception("Exception in rbmbs_validator:%s",e)

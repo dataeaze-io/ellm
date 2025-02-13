@@ -348,19 +348,6 @@ input[type="date"] {
   background-color: #0056b3;
 }
 
-/* Logo */
-.complieaze-logo {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
-  background: white;
-  padding: 10px;
-  border: none;
-  margin-right: 1rem;
-  flex-shrink: 0;
-}
-
 .complieaze-logo .logo {
   font-size: 24px;
   font-weight: bold;
@@ -407,7 +394,7 @@ input[type="date"] {
   color: #555;
 }
 
-.loader-container {
+.audit-loader-container {
   position: fixed; 
   top: 0;
   left: 0;
@@ -421,14 +408,14 @@ input[type="date"] {
   background: rgba(255, 255, 255, 0.9); 
 }
 
-.loader {
+.audit-loader {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
 }
 
-.loader-circle {
+.audit-loader-circle {
   animation: spin 2s linear infinite;
   border: 5px solid #f3f3f3;
   border-radius: 50%;

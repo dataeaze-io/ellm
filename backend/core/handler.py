@@ -5,11 +5,12 @@ import importlib
 import logging
 
 import pandas as pd
+import os
 import urllib.parse
 logging.basicConfig(level=logging.INFO)
 
 
-def generator_handler(config: dict) -> object:
+def generator_handler(config: dict, text_db=None) -> object:
     """Initialize and return a generator.
 
     Args:
@@ -27,7 +28,7 @@ def generator_handler(config: dict) -> object:
             f"backend.app_platform.{config['PLATFORM'].lower()}.generator"
         generator_class = getattr\
             (importlib.import_module(full_import_path), generator_name)
-        return generator_class(config)
+        return generator_class(config, text_db)
     except Exception as e:
         logging.exception("Exception in generator_handler")
         handle_gracefully(e)
@@ -273,3 +274,26 @@ def workflow_handler(**kwargs):
     workflow_class =  getattr\
         (importlib.import_module(full_import_path),workflow_class_name)
     return workflow_class(**kwargs)
+
+def clause_extractor_handler(file_path, generator, temp_image_dir):
+    """
+    Returns an instance of the appropriate ClauseExtractor subclass based on file type.
+    """
+    file_ext = os.path.splitext(file_path)[1].lower()
+    
+    try:
+        if file_ext == ".pdf":
+            extractor_module = "backend.non_functional_block.doc_comparator.pdfclauseextractor"
+            extractor_class_name = "PDFClauseExtractor"
+        elif file_ext == ".docx":
+            extractor_module = "backend.non_functional_block.doc_comparator.docxclauseextractor"
+            extractor_class_name = "DOCXClauseExtractor"
+        else:
+            raise ValueError("Unsupported file type. Only .pdf or .docx supported.")
+        
+        module = importlib.import_module(extractor_module)
+        extractor_class = getattr(module, extractor_class_name)
+        return extractor_class(generator, file_path, temp_image_dir)
+    except Exception as e:
+        logging.error(f"Error creating clause extractor: {str(e)}")
+        raise

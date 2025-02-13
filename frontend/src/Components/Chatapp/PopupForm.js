@@ -1,28 +1,41 @@
-import React, { useState, useEffect,useRef} from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faTimes, faInfoCircle } from '@fortawesome/free-solid-svg-icons'; 
+import { faTimes, faInfoCircle } from '@fortawesome/free-solid-svg-icons';
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
+import Select from "react-select";
 import './PopupForm.css';
-import axios from 'axios';  
+import axios from 'axios';
+import MultiSelectDropdown from '../Admin/Multiselectdropdown';
+import { toast } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 const PopupForm = ({ isOpen, onClose, onSubmit }) => {
   const [subject, setSubject] = useState('');
-  const [date, setDate] = useState(null); 
+  const [date, setDate] = useState(null);
   const [file, setFile] = useState(null);
+  const [documentType, setDocumentType] = useState('');
+  const [sheetname, setSheetnames] = useState([]);
+  const [selectedSheetName, setSelectedSheetName] = useState('');
   const [tooltipVisible, setTooltipVisible] = useState(false);
-  const [errors, setErrors] = useState({ subject: false, file: false });
-  const [fileSizeError, setFileSizeError] = useState(false); 
+  const [errors, setErrors] = useState({ subject: false, file: false, documentType: false });
+  const [fileSizeError, setFileSizeError] = useState(false);
   const [tooltipDateVisible, setTooltipDateVisible] = useState(false); 
+  const [tooltipTypeVisible, setTooltipTypeVisible] = useState(false); 
   const [tooltipFileVisible, setTooltipFileVisible] = useState(false);
   const [tooltipRegulatorVisible, setTooltipRegulatorVisible] = useState(false);
-  const [regulators, setRegulators] = useState([]); 
-  const [selectedRegulator, setSelectedRegulator] = useState(''); 
-  
+  const [regulators, setRegulators] = useState([]);
+  const [selectedRegulator, setSelectedRegulator] = useState('');
+  const [columns, setColumns] = useState([]);
+  const [selectedColumns, setSelectedColumns] = useState([]);
+  const [excelFile, setExcelFile] = useState(null);
+  const [isUploadDisabled, setIsUploadDisabled] = useState(false);
+  const fileInputRef = useRef(null);
+
   useEffect(() => {
     const fetchRegulators = async () => {
       try {
-        const response = await axios.get('/rbac/permitted_regulators'); 
+        const response = await axios.get('/rbac/permitted_regulators');
         setRegulators(response.data.regulators);
       } catch (error) {
         console.error('Error fetching regulators', error);
@@ -31,36 +44,80 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
     
     fetchRegulators();
   }, []);
-  const fileInputRef = useRef(null);
-  const handleFileChange = (e) => {
+
+  const handleFileChange = async (e) => {
     const selectedFile = e.target.files[0];
+    setExcelFile(selectedFile);
+    setFile(null);
+    setSheetnames([]);
+    setSelectedSheetName('');
+
     setErrors({ ...errors, file: false, fileType: false });
-    setFileSizeError(false); 
+    setFileSizeError(false);
 
     if (selectedFile) {
       const fileType = selectedFile.type;
-      const fileSizeInMB = selectedFile.size / (1024 * 1024); 
-      if (fileType !== 'application/pdf') {
-        setFile(null); 
-        setErrors({ ...errors, fileType: true }); 
-      } 
-      // else if (fileSizeInMB > 5) { 
-      //   setFile(null); 
-      //   setFileSizeError(true); 
-      // } 
-      else {
-        setFile(selectedFile); 
+      const fileSizeInMB = selectedFile.size / (1024 * 1024);
+
+      if (documentType === 'Regulator' && fileType !== 'application/pdf') {
+        setErrors({ ...errors, fileType: true });
+      } else if (documentType === 'RCM' && fileType !== 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
+        setErrors({ ...errors, fileType: true });
+      } else if (fileSizeInMB > 5) {
+        setFileSizeError(true);
+      } else {
+        setFile(selectedFile);
+        if (documentType === 'RCM') {
+          // Fetch column names if RCM file is uploaded
+          try {
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+            const response = await axios.post('/upload_doc/get_excel_sheetname', formData, {
+              headers: { 'Content-Type': 'multipart/form-data' },
+            });
+            setSheetnames(response.data.sheet_names);
+          } catch (error) {
+            console.error('Error fetching columns', error);
+          }
+        }
       }
-    } else {
-      setFile(null); 
     }
   };
-  
+
+  const handleSheetNameChange = (selectedOption) => {
+    setSelectedSheetName(selectedOption.value);
+
+    const formData = new FormData();
+    formData.append("file", excelFile);
+    formData.append("sheet_name", selectedOption.value);
+
+    // Call API to get columns
+    axios
+      .post("/upload_doc/get_excel_sheet_columns", formData)
+      .then((response) => {
+        const columns = response.data.columns; 
+        console.log(columns)
+        const options = columns.map((col) => ({ value: col, label: col }));
+        console.log(options)
+        setColumns(columns);
+        setIsUploadDisabled(false); 
+        console.log(columns)
+      })
+      .catch((error) => {
+        console.error("Error fetching columns:", error);
+        toast.error(error.response?.data?.error || "Failed to fetch columns. Please try again.");
+        setIsUploadDisabled(true);
+      });
+  };
+
+  const handleColumnChange = (selectedOptions) => {
+    setSelectedColumns(selectedOptions);
+  };
+
   const handleDateChange = (selectedDate) => {
     setDate(selectedDate);
   };
-
-  const handleClose = () => {
+    const handleClose = () => {
     fileInputRef.current.value = '';
     setFile(null);
     setSubject('');
@@ -70,38 +127,47 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
   };
   const handleSubmit = (event) => {
     event.preventDefault();
-  
+
     const newErrors = {
       subject: subject.trim() === '',
       file: file === null,
+      documentType: documentType === '',
       regulator: selectedRegulator === '',
     };
-  
+
     setErrors(newErrors);
-    if (newErrors.subject || newErrors.file || newErrors.regulator || fileSizeError) {
-      return;
-    }
+    if (Object.values(newErrors).some((error) => error) || fileSizeError) return;
 
     const formattedDate = date
       ? `${String(date.getDate()).padStart(2, '0')}-${String(date.getMonth() + 1).padStart(2, '0')}-${date.getFullYear()}`
       : '';
-  
+
     const formData = new FormData();
     formData.append('subject', subject);
-    formData.append('date', formattedDate);  
+    formData.append('date', formattedDate);
     formData.append('regulator', selectedRegulator);
-    formData.append('files', file);
-    
-    console.log(formData);
-    onSubmit(formData);
+    formData.append('documentType', documentType);
+    formData.append('file', file);
+    if (documentType === 'RCM') {
+      const fileInfo = {
+        sheet_name: selectedSheetName,
+        column_list: selectedColumns, // Ensure this is an array of selected column names
+      };
+      formData.append('file_info', JSON.stringify(fileInfo)); // Convert fileInfo to a JSON string
+    }
   
+    console.log('FormData:', formData);
+    onSubmit(formData);
+
     setSubject('');
     setDate(null);
     setFile(null);
     setSelectedRegulator('');
+    setDocumentType('');
+    setSheetnames([]);
+    setSelectedSheetName('');
     onClose();
   };
-  
 
   if (!isOpen) return null;
 
@@ -111,32 +177,29 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
         <h2>Upload Document</h2>
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label className="subject-label">
+            <label>
               Subject <span className="required-asterisk">*</span>
               <FontAwesomeIcon
                 icon={faInfoCircle}
-                className="info-icon"
                 onMouseEnter={() => setTooltipVisible(true)}
                 onMouseLeave={() => setTooltipVisible(false)}
+                className="info-icon"
               />
-              {tooltipVisible && (
-                <div className="tooltip">Unique subject name that can be used to retrieve the same document later</div>
-              )}
+              {tooltipVisible && <div className="tooltip">Unique subject name for retrieving the document later</div>}
             </label>
             <input
               type="text"
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
-              required
               className={`input-field ${errors.subject ? 'input-error' : ''}`}
+              required
             />
             {errors.subject && <span className="error-text">Subject is required.</span>}
           </div>
-
-          <div className="form-group">
-            <label className="regulator-label">
-              Regulator <span className="required-asterisk">*</span>
-              <FontAwesomeIcon
+                    <div className="form-group">
+         <label className="regulator-label">
+            Regulator <span className="required-asterisk">*</span>
+               <FontAwesomeIcon
                 icon={faInfoCircle}
                 className="info-icon"
                 onMouseEnter={() => setTooltipRegulatorVisible(true)}
@@ -187,53 +250,111 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
           </div>
 
           <div className="form-group">
-            <label className="upload-file-label">
-              Select Document <span className="required-asterisk">*</span>
+            <label className="type-label">
+              Document Type <span className="required-asterisk">*</span>
               <FontAwesomeIcon
                 icon={faInfoCircle}
                 className="info-icon"
-                onMouseEnter={() => setTooltipFileVisible(true)}
-                onMouseLeave={() => setTooltipFileVisible(false)}
+                onMouseEnter={() => setTooltipTypeVisible(true)}
+                onMouseLeave={() => setTooltipTypeVisible(false)}
               />
-              {tooltipFileVisible && (
-                <div className="file-tooltip">Select the document file you wish to upload</div>
+              {tooltipTypeVisible && (
+                <div className="type-tooltip">Select PDF for regulator and excel for RCM</div>
               )}
             </label>
-            <div className='selected-files'>
-            <input
-            ref={fileInputRef}
-              type="file"
-              accept=".pdf" 
-              onChange={handleFileChange}
+            <select
+              value={documentType}
+              onChange={(e) => setDocumentType(e.target.value)}
+              className={`input-field ${errors.documentType ? 'input-error' : ''}`}
               required
-              className={`input-field ${errors.file ? 'input-error' : ''}`}
-            />
-          {file && (
-              <div className="selected-file-text" title={file.name}>Selected file:
-                {file.name.length > 40 ? `${file.name.slice(0, 40)}...` : file.name}
-                <div className="tooltip-file">{file.name}</div>
-              </div>
-            )}
-            {errors.file && <span className="error-text">File is required.</span>}
-            {errors.fileType && <span className="error-text">Only PDF files are allowed.</span>}
-            </div>
+            >
+              <option value="">-- Select Document Type --</option>
+              <option value="Regulator">Regulator</option>
+              <option value="RCM">RCM (excel)</option>
+            </select>
+            {errors.documentType && <span className="error-text">Document type is required.</span>}
           </div>
 
-          <button type="submit" className="popup-submit-button">
+          {documentType && (
+            <div className="form-group">
+              <label>
+                {documentType === 'Regulator' ? 'Upload PDF' : 'Upload Excel'} <span className="required-asterisk">*</span>
+              </label>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept={documentType === 'Regulator' ? '.pdf' : '.xlsx'}
+                onChange={handleFileChange}
+                className={`input-field ${errors.file ? 'input-error' : ''}`}
+                required
+              />
+              {errors.fileType && (
+                <span className="error-text">
+                  {documentType === 'Regulator' ? 'Only PDF files are allowed.' : 'Only Excel files are allowed.'}
+                </span>
+              )}
+              {fileSizeError && <span className="error-text">File size should not exceed 5MB.</span>}
+            </div>
+          )}
+
+          {documentType === 'RCM' && sheetname.length > 0 && (
+            <div className="form-group">
+              <label>
+                Select SheetName <span className="required-asterisk">*</span>
+              </label>
+              <select
+                value={selectedSheetName}
+                onChange={(e) => {
+                  const selectedOption = { value: e.target.value }; 
+                  // setSelectedSheetName(selectedOption); 
+                  handleSheetNameChange(selectedOption); 
+                }}
+                className="input-field"
+                required
+              >
+                <option value="">-- Select SheetName --</option>
+                {sheetname.map((sheetName, index) => (
+                  <option key={index} value={sheetName}>
+                    {sheetName}
+                  </option>
+                ))}
+              </select>
+              {/* {!selectedSheetName && <span className="error-text">Please select a column.</span>} */}
+            </div>
+          )}
+
+{selectedSheetName && columns.length > 0 && (
+  <div className="form-group">
+    <label>
+      Select Columns <span className="required-asterisk">*</span>
+    </label>
+    <MultiSelectDropdown
+        optionsList={columns} 
+        placeholder="-- Select Columns --"
+        onSelectionChange={(selectedOptions) => {
+          setSelectedColumns(selectedOptions); 
+          handleColumnChange(selectedOptions); 
+        }}
+        selectedOptions={selectedColumns} 
+      />
+
+    {/* {!selectedColumns.length && <span className="error-text">Please select at least one column.</span>} */}
+  </div>
+)}
+
+
+          <button 
+          type="submit" 
+           disabled={isUploadDisabled} 
+           style={{ backgroundColor: isUploadDisabled ? "#ccc" : "#3f9ba1", cursor: isUploadDisabled ? "not-allowed" : "pointer" }} 
+           className="popup-submit-button">
             Upload
           </button>
         </form>
-        <FontAwesomeIcon
-          icon={faTimes}
-          className="close-icon"
-          onClick={handleClose}
-        />
+        <FontAwesomeIcon icon={faTimes} onClick={onClose} className="close-icon" />
       </div>
     </div>
   );
 };
 
 export default PopupForm;
-
-
-
