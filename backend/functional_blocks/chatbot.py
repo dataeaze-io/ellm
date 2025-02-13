@@ -41,7 +41,6 @@ from backend.functional_blocks.rag_handler import DZRAGHandler
 from backend.non_functional_block.chat_history.llm_chat_history import DZChatHistory
 from backend.license_manager.license_manager import LicenseManager
 from backend.non_functional_block.data_pipeline.document.document_statedb_manager import DocumentStatedbManager
-from backend.non_functional_block.data_pipeline.document.document_dataprocessor import DocumentDataProcessor
 from backend.non_functional_block.data_pipeline.regulator.regulator_node_creator import RegulatorNodeCreator
 from backend.non_functional_block.data_pipeline.regulator.regulator_edge_creator import RegulatorEdgeCreator
 from backend.non_functional_block.data_pipeline.core.handler import (
