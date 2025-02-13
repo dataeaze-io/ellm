@@ -5791,17 +5791,22 @@ const ChatUI = () => {
                     )}
                     
                     {isUserProfileDropdownOpen && (
-                      <div className="user-profile-dropdown">
-                        <div onClick={() => handleUserOptionClick("Logout")}>
-                          Logout
-                        </div>
-                        {isSuperAdmin && (
-                          <div onClick={() => handleUserOptionClick("Admin")}>
-                            Admin
-                          </div>
-                        )}
+                  <div className="user-profile-dropdown">
+                    <div onClick={() => handleUserOptionClick("Logout")}>
+                      Logout
+                    </div>
+                    {isSuperAdmin && (
+                      <div onClick={() => handleUserOptionClick("Admin")}>
+                        Admin
                       </div>
                     )}
+                    {isSuperAdmin && (
+                      <div onClick={() => handleUserOptionClick("Audit Dashboard")}>
+                        Audit Dashboard
+                      </div>
+                    )}
+                  </div>
+                )}
                   </div>
 
                 </div>
