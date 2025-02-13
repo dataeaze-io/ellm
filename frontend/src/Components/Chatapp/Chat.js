@@ -4815,8 +4815,6 @@ const ChatUI = () => {
             {/* Conditionally render "Count of Documents" section */}
             <div className="section">
               <h4>Count of Documents</h4>
-              {regulatorArray.some((reg) => publicregulatorList.includes(reg)) ? (
-                <>
                   <div className="table-row1">
                     <div className="metadata-pair-count">
                       <span className="key">Circulars:</span>
@@ -4857,13 +4855,10 @@ const ChatUI = () => {
                       <span className="value">{renderCountValue("Rules")}</span>
                     </div>
                   </div>
-                </>
-              ) : (
                 <div className="metadata-pair-count">
                   <span className="key">Upload Document:</span>
                   <span className="value">{renderCountValue("Upload_Doc")}</span>
                 </div>
-              )}
             </div>
   
             {/* Latest Circular section remains unchanged */}

@@ -1500,7 +1500,7 @@ border-width: 1px 1px 1px 1px;
 border-style: solid;
 border-color: var(--gray, #E6EBF0);
 position: relative;
-width: 85vw;
+width: 82vw;
 /* height: 92vh; */
 display: flex;
 flex-direction: column;
