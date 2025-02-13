@@ -46,6 +46,21 @@ fi
 # Stop Neo4j
 sudo -u neo4j /opt/neo4j/bin/neo4j stop
 
+
+
+# Read tenant_id from config.toml
+CONFIG_FILE="/home/azureuser/config.toml"
+TENANT_ID=$(grep 'tenant_id' "$CONFIG_FILE" | cut -d '"' -f2)
+
+if [[ -z "$TENANT_ID" ]]; then
+    echo "Error: tenant_id is missing in the config.toml file. Exiting Neo4j setup."
+    exit 1
+fi
+
+echo "tenant_id (used as Neo4j password): $TENANT_ID"
+
+
+
 # Create a system service for Neo4j
 cat << EOF | sudo tee /etc/systemd/system/neo4j.service
 [Unit]
@@ -97,7 +112,7 @@ echo "PATH after sourcing: $PATH"
 
 # Change Neo4j password
 echo "Changing Neo4j default password..."
-/opt/neo4j/bin/cypher-shell -u neo4j -p neo4j --database=system "ALTER CURRENT USER SET PASSWORD FROM 'neo4j' TO '';"
+/opt/neo4j/bin/cypher-shell -u neo4j -p neo4j --database=system "ALTER CURRENT USER SET PASSWORD FROM 'neo4j' TO '$TENANT_ID';"
 if [ $? -eq 0 ]; then
     echo "Password changed successfully."
 else
@@ -105,6 +120,17 @@ else
 fi
 
 echo "Neo4j installation and setup completed!"
+
+
+
+
+
+
+
+
+
+
+
 
 
 
