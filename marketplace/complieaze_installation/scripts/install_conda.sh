@@ -5,6 +5,23 @@ set -e
 # Enable debugging output
 set -x
 
+# Change ownership and permissions for azureuser
+sudo chown -R azureuser:azureuser /home/azureuser
+sudo chmod -R u+rwx /home/azureuser
+
+# Check if the .conda directory exists; if not, create it
+if [ ! -d "/home/azureuser/.conda" ]; then
+    echo "Creating missing .conda directory."
+    mkdir -p /home/azureuser/.conda
+fi
+
+# Ensure correct permissions for Conda config files
+sudo chown -R azureuser:azureuser /home/azureuser/.conda
+sudo chmod -R u+rwx /home/azureuser/.conda
+
+# Ensure proper permissions for custom script download directory
+sudo chmod -R 777 /var/lib/waagent/custom-script/download/0
+
 # Define variables
 USER_HOME="/home/azureuser"
 CONDA_DIR="$USER_HOME/miniconda3"
@@ -18,52 +35,73 @@ LOG_FILE="$USER_HOME/conda_install.log"
 # Start logging
 exec > >(tee -a $LOG_FILE) 2>&1
 
-# Create a directory for Miniconda
+# Download and install Miniconda
 mkdir -p $CONDA_DIR
-
-# Download the Miniconda installer script
 wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh -O $INSTALLER
-
-# Install Miniconda silently (-b for batch mode, -u to update, -p to specify installation path)
 bash $INSTALLER -b -u -p $CONDA_DIR
-
-# Remove the installer script
 rm $INSTALLER
 
-# Add Conda to PATH explicitly for this script
+# Add Conda to PATH for the current session
 export PATH="$CONDA_DIR/bin:$PATH"
 
-# Ensure Conda is initialized for non-interactive shells
-$CONDA_BIN init --all || echo "Conda initialization skipped for some shells."
+# Source Conda initialization script for the current shell session
+source $CONDA_DIR/etc/profile.d/conda.sh
 
-# Reload shell configuration to apply changes
-source $USER_HOME/.bashrc || echo "Sourcing .bashrc failed."
+# Initialize Conda for the shell session (this configures Conda for the user)
+conda init bash || echo "Skipping shell initialization errors."
 
-# Create the Conda environment
-$CONDA_BIN create -n $ENV_NAME python=3.8 -y || {
+# Create Conda environment
+conda create -n $ENV_NAME python=3.8 -y || {
     echo "Failed to create Conda environment $ENV_NAME. Check logs.";
     exit 1;
 }
 
-# Check if environment.yml exists and update the environment
+# Check for environment.yml and update environment
 if [ -f $ENV_FILE ]; then
     echo "Found environment.yml. Updating environment..."
-    $CONDA_BIN env update -n $ENV_NAME -f $ENV_FILE || {
+    conda env update -n $ENV_NAME -f $ENV_FILE || {
         echo "Failed to update Conda environment using $ENV_FILE.";
         exit 1;
     }
 else
-    echo "No environment.yml file found at $ENV_FILE. Skipping environment update."
+    echo "No environment.yml file found. Skipping environment update."
 fi
 
-# Install additional Python packages using pip
-$CONDA_BIN run -n $ENV_NAME $PIP_BIN install langchain==0.2.7 || echo "Failed to install langchain."
-$CONDA_BIN run -n $ENV_NAME $PIP_BIN install langchain-community==0.2.6 || echo "Failed to install langchain-community."
-$CONDA_BIN run -n $ENV_NAME $PIP_BIN install langchain-core==0.2.10 || echo "Failed to install langchain-core."
-$CONDA_BIN run -n $ENV_NAME $PIP_BIN install langchain-openai==0.0.5 || echo "Failed to install langchain-openai."
+# Install additional Python packages independently
+conda run -n $ENV_NAME $PIP_BIN install langchain==0.2.7 || {
+    echo "Failed to install langchain.";
+}
 
-# Print confirmation message
-echo "Miniconda installation completed, and the '$ENV_NAME' environment has been created with the specified packages."
+conda run -n $ENV_NAME $PIP_BIN install langchain-community==0.2.6 || {
+    echo "Failed to install langchain-community.";
+}
 
-# Log success message to a file
-echo "Script completed successfully at $(date)"
+conda run -n $ENV_NAME $PIP_BIN install langchain-core==0.2.10 || {
+    echo "Failed to install langchain-core.";
+}
+
+conda run -n $ENV_NAME $PIP_BIN install langchain-openai==0.0.5 || {
+    echo "Failed to install langchain-openai.";
+}
+
+echo "Miniconda installation completed successfully."
+
+conda install -c conda-forge mamba -y
+eval "$(mamba shell hook --shell bash)"  # Adjust shell type if you're using a different shell
+mamba activate bot
+pip list
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
