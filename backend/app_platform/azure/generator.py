@@ -49,7 +49,7 @@ class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
 
     _text_db: any = PrivateAttr(default=None)
 
-    def __init__(self:DzAzureChatOpenAI,config: dict, text_db) -> None:
+    def __init__(self:DzAzureChatOpenAI,config: dict, text_db=None) -> None:
 
         platform_name:str  = str(config["PLATFORM"])
 

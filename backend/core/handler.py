@@ -10,7 +10,7 @@ import urllib.parse
 logging.basicConfig(level=logging.INFO)
 
 
-def generator_handler(config: dict, text_db) -> object:
+def generator_handler(config: dict, text_db=None) -> object:
     """Initialize and return a generator.
 
     Args:
