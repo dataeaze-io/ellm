@@ -1,7 +1,5 @@
 from backend.core.workflow import DzWorkflow
-from backend.functional_blocks.workflows.multiagent.langgraph.lang_graph import (
-    app as graph,
-)
+from backend.functional_blocks.workflows.multiagent.langgraph.lang_graph import DzGraph
 from flask import jsonify
 
 
@@ -32,10 +30,9 @@ class DzLanggraph(DzWorkflow):
         self.embedding_model = embedding_model
         self.meter = meter
         self.metadata_df = metadata_df
-        self.graph = graph
+        self.graph = DzGraph(generator=generator).get_graph()
 
     def execute(self, user_query):
-        # print(self.graph)
         out = self.graph.invoke({"user_query": user_query})
         print("*" * 50)
         print(out, flush=True)
