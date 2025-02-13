@@ -163,9 +163,6 @@ class DZLLMAuditManager:
             bool: True if audit logging is successful, False otherwise.
         """
         try:
-            # Debugging extracted values
-            print(f"Inside audit_access:{parameter}", flush=True)
-
             # Call the actual audit_access method with the flag
             return self.audit.audit_access(parameter, use_function_name_as_class_name)
         except Exception as e:
@@ -188,6 +185,7 @@ class DZLLMAuditManager:
             username_filter = data.get("username", None)
             command_filter = data.get("command", None)
             regulator_filter = data.get("regulator", None)
+            lob_filter = data.get("lob",None)
             page = data.get("page", 1)
             per_page = data.get("per_page", 10)
 
@@ -206,6 +204,9 @@ class DZLLMAuditManager:
             if regulator_filter:
                 regulators = ", ".join(f"LOWER('{reg}')" for reg in regulator_filter)
                 filters.append(f"LOWER(regulator) IN ({regulators})")
+            if lob_filter:
+                lobs = ", ".join(f"LOWER('{lob}')" for lob in lob_filter)
+                filters.append(f"LOWER(lob) IN ({lobs})")
 
             where_clause = "WHERE " + " AND ".join(filters) if filters else ""
 
@@ -240,6 +241,7 @@ class DZLLMAuditManager:
             username_filter = data.get("username", [])
             command_filter = data.get("command", [])
             regulator_filter = data.get("regulator", [])
+            lob_filter = data.get("lob",None)
 
             # Construct WHERE clause
             filters = []
@@ -256,6 +258,9 @@ class DZLLMAuditManager:
             if regulator_filter:
                 regulators = ", ".join(f"LOWER('{reg}')" for reg in regulator_filter)
                 filters.append(f"LOWER(regulator) IN ({regulators})")
+            if lob_filter:
+                lobs = ", ".join(f"LOWER('{lob}')" for lob in lob_filter)
+                filters.append(f"LOWER(lob) IN ({lobs})")
 
             where_clause = "WHERE " + " AND ".join(filters) if filters else ""
 

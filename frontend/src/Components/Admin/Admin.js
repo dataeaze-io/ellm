@@ -55,7 +55,17 @@ const LOB = ['LOB 1', 'LOB 2', 'LOB 3', 'LOB 4', 'LOB 5'];
 
   const fetchUsers = async () => {
     try {
-      const response = await fetch('/users_list');
+      const response = await fetch('/users_list', {
+        method: 'POST', // Use POST method
+        headers: {
+          'Content-Type': 'application/json', // Ensure the backend knows to expect JSON
+        },
+        body: JSON.stringify({}), // Add any required data here, or keep it empty if not needed
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP error! Status: ${response.status}`);
+      }
+
       const data = await response.json();
       const formattedUserList = data.map((email) => ({
         id: email,
@@ -70,7 +80,7 @@ const LOB = ['LOB 1', 'LOB 2', 'LOB 3', 'LOB 4', 'LOB 5'];
   
   const fetchRoles = async () => {
     try {
-      const response = await fetch('rbac/get_roles');
+      const response = await fetch('/rbac/get_roles');
       const data = await response.json();
       setRolesList(data);
     } catch (err) {
@@ -81,7 +91,7 @@ const LOB = ['LOB 1', 'LOB 2', 'LOB 3', 'LOB 4', 'LOB 5'];
  
   const fetchRegulators = async () => {
     try {
-      const response = await fetch('rbac/get_regulators');
+      const response = await fetch('/rbac/get_regulators');
       const data = await response.json();
       const regulatorsOnly = data.map(item => item.regulator);
   
@@ -307,6 +317,7 @@ const fetchlobs = async () => {
     setIsEditMode(false);
     setUserType('addUser');
     setIsAddUserOpen(true);
+    setSelectedLOBs([]);
 };
 
 const handleSuperAdminClick = () => {
@@ -365,11 +376,13 @@ const handleAddOrEditUser = async () => {
       ? {
           email_id: email,
           user_id: selectedUserId ,
+          lob:selectedLOBs,
           role: role,
           regulators: formattedRegulators,  
         }
       : {
           email_id: email,
+          lob:selectedLOBs,
           role: role,
           regulators: formattedRegulators,  
 
@@ -1137,6 +1150,7 @@ const renderTableContent = () => {
     ).map((acl, index) => (
       <tr key={index}>
         <td>{acl.username}</td>
+        <td>{acl.lob || ''}</td>
         <td>
           {/* <div className="chips-container">
             {acl.regulator.map((regulator, i) => (
@@ -1182,6 +1196,7 @@ const renderTableContent = () => {
         <tr key={index}>
           <td>{fullName}</td>
           <td>{user.user_name}</td>
+          <td>{user.lob}</td>
           <td>{user.invitation_status}</td>
           <td>{user.creation_ts}</td>
           <td>
@@ -1205,6 +1220,7 @@ const renderTableContent = () => {
     ).map((superadmin, index) =>(
         <tr key={index}>
           <td>{superadmin.username}</td>
+          <td>{superadmin.lob || ''}</td>
           <td>
             <div className="action-buttons">
               {/* <button className="edit-button" onClick={() => handleEditSuperAdmin(superadmin)} disabled={true}>
@@ -1404,7 +1420,16 @@ const renderTableContent = () => {
                               <i className="fas fa-arrow-down"></i>
                             </span>
                           </th>
-                          {currentView === 'ACL' && (
+                          {(currentView === 'Super Admins' || currentView === 'ACL') && (
+                          <th onClick={() => handleSort('lob')}>
+                            LOB
+                            <span className={`sort-icons ${sortConfig.key === 'lob' && sortConfig.direction}`}>
+                              <i className="fas fa-arrow-up"></i>
+                              <i className="fas fa-arrow-down"></i>
+                            </span>
+                          </th>
+                        )}
+                            {currentView === 'ACL' && (
                             <th onClick={() => handleSort('regulators')}>
                               Regulator
                               <span className={`sort-icons ${sortConfig.key === 'regulators' && sortConfig.direction}`}>
@@ -1445,6 +1470,16 @@ const renderTableContent = () => {
                               <th onClick={() => handleSort('email')}>
                                 Email
                                 <span className={`sort-icons ${sortConfig.key === 'email' && sortConfig.direction}`}>
+                                  <i className="fas fa-arrow-up"></i>
+                                  <i className="fas fa-arrow-down"></i>
+                                </span>
+                              </th>
+                              <th
+                                style={{ padding: '8px 10px', width: '15%' }} /* Reduced width */
+                                onClick={() => handleSort('lob')}
+                              >
+                                LOB
+                                  <span className={`sort-icons ${sortConfig.key === 'lob' && sortConfig.direction}`}>
                                   <i className="fas fa-arrow-up"></i>
                                   <i className="fas fa-arrow-down"></i>
                                 </span>
@@ -1674,6 +1709,15 @@ const renderTableContent = () => {
         value={email} 
         onChange={(e) => setEmail(e.target.value)} 
       />
+      <div style={{ marginBottom: '20px' }}>
+      <label>Select LOB:</label>
+      <MultiSelectDropdown
+        optionsList={lobList} 
+        selectedOptions={selectedLOBs}
+        onSelectionChange={handleLOBSelect}
+        placeholder="Select LOB"
+      />
+      </div>
        <label>Role:</label>
   <select
         className="acl-dropdown"

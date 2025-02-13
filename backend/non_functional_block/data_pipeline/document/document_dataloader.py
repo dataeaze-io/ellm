@@ -29,7 +29,7 @@ class DocumentDataLoader(DzDataLoader):
         connector.initialize_checkpoint_file("embedding_checkpoint.txt")
 
     
-    def run(self, files_to_be_processed, metas_to_be_processed, custom_regulator_name=None, modify_textdb=False):
+    def run(self, files_to_be_processed, metas_to_be_processed, custom_regulator_name=None, modify_textdb=False, file_info = None):
         for file, metadata in tqdm(
                     zip(files_to_be_processed, metas_to_be_processed),
                     total=len(files_to_be_processed),
@@ -39,7 +39,7 @@ class DocumentDataLoader(DzDataLoader):
                 if modify_textdb:
                     continue
                 if self.data_ingestion_config["CUSTOM_REGULATOR"].strip().lower() == "true":
-                    self.__update_textdb(file ,metadata, custom_regulator_name)  ## this method inserts into text_db not update
+                    self.__update_textdb(file ,metadata, custom_regulator_name, file_info)  ## this method inserts into text_db not update
                     self.__update_vectordb(doc_id = metadata["id"], regulator=custom_regulator_name)## this method inserts into vector_db not update
                 else:
                     if self.data_ingestion_config["INGEST_ONLY_TEXTDB"].strip().lower() == "true":
@@ -49,10 +49,10 @@ class DocumentDataLoader(DzDataLoader):
                         self.__update_vectordb(doc_id = metadata["id"], regulator=self.data_ingestion_config["REGULATOR"])
 
 
-    def __update_textdb(self, file ,metadata, regulator):
+    def __update_textdb(self, file ,metadata, regulator, file_info=None):
         if self.statedb_manager.check_file_ingested(doc_id=metadata['id']):
             return
-        self.statedb_manager.insert_data(file ,metadata, regulator)
+        self.statedb_manager.insert_data(file ,metadata, regulator, file_info)
 
     def __update_vectordb(self, doc_id, regulator):
         if self.connector.is_doc_id_processed(str(doc_id), "embedding_checkpoint.txt"):

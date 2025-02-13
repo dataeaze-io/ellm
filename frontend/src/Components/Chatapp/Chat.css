@@ -1500,7 +1500,7 @@ border-width: 1px 1px 1px 1px;
 border-style: solid;
 border-color: var(--gray, #E6EBF0);
 position: relative;
-width: 85vw;
+width: 82vw;
 /* height: 92vh; */
 display: flex;
 flex-direction: column;
@@ -1630,7 +1630,7 @@ margin-right: 80px;
 background-color: #fff;
 height: 92vh;
 display: flex;
-overflow: auto;
+overflow: hidden;
 flex-direction: column;
 margin: 10px;
 }
@@ -1677,6 +1677,30 @@ font-size: 20px;
 
 } */
 
+
+.file-upload{
+  display: flex;
+  width: 50%;
+  align-self: center;
+  gap: 15px;
+}
+.compare-button {
+  width: 20%;
+  align-self: center;
+  padding: 12px;
+  background-color: #3f9ba1;
+  color: #ffffff;
+  font-weight: 500;
+  line-height: 20px;
+  font-family: 'Manrope', sans-serif; 
+  border: none;
+  border-radius: 40px;
+  cursor: pointer;
+  font-size: 14px;
+  margin-top: 20px;
+  transition: background-color 0.3s ease;
+}
+
 .user-message {
 color: #100f0f;
 background-color: transparent;
@@ -1684,8 +1708,9 @@ font-size: 16px;
 padding: 4px 8px;
 border-radius: 10px;
 display: flex;
+flex-direction: column;
 width: 100%;
-max-width: 1000px;
+max-width: 1000%;
 align-self: flex-start;
 }
 
@@ -1696,7 +1721,7 @@ font-size: 16px;
 padding: 4px 50px;
 border-radius: 10px;
 /* display: flex; */
-width: 100%;
+width: 98%;
 max-width: 100%;
 align-self: flex-start;
 }
@@ -1758,10 +1783,11 @@ margin-right: 5px;
 display: flex;
 align-items: flex-start;
 margin-right: 10px;
+width: 100%;
 }
 .bot-text {
 max-width: 100%;
-width: 82%;
+width: 88%;
 overflow: hidden;
 text-overflow: ellipsis;
 margin-top: 5px;
@@ -1997,10 +2023,28 @@ box-shadow: 0 0 5px rgba(0, 0, 0, 0.2);
 width: 300px; 
 }
 
+.header-tooltip-compare {
+  display: none; 
+  position: absolute; 
+  right: 0;
+  top:100%;
+  /* transform: translateX(-50%); */
+  background-color: white; 
+  color: black; 
+  padding: 8px;
+  border-radius: 4px;
+  /* white-space: nowrap; */
+  z-index: 1000;
+  box-shadow: 0 0 5px rgba(0, 0, 0, 0.2);
+  width: 300px; 
+  }
 
 .box:hover .header-tooltip {
 display: block;
 }
+.box:hover .header-tooltip-compare {
+  display: block;
+  }
 
 .box h4 {
 margin: 0; 

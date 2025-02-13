@@ -1,0 +1,84 @@
+cluster_name: checklist-data-creation
+max_workers: <desired-workers>
+upscaling_speed: 1.0
+idle_timeout_minutes: <idle-timeout-desired>
+provider:
+    type: gcp
+    region: <your-region>
+    availability_zone: <your-region>
+    project_id: <your-project-id>
+auth:
+    ssh_user: ubuntu
+available_node_types:
+    ray_head_default:
+        resources: {"CPU": 1}
+        node_config:
+            machineType: e2-medium 
+            disks:
+              - boot: true
+                autoDelete: true
+                type: PERSISTENT
+                initializeParams:
+                  diskSizeGb: 50
+                  sourceImage: projects/deeplearning-platform-release/global/images/common-cpu-v20240922
+
+    ray_worker_small:
+        min_workers: <desired-workers>
+        max_workers: <desired-workers>
+        resources: {"CPU": 1}
+        node_config:
+            machineType: e2-medium
+            disks:
+              - boot: true
+                autoDelete: true
+                type: PERSISTENT
+                initializeParams:
+                  diskSizeGb: 50
+                  sourceImage: projects/deeplearning-platform-release/global/images/common-cpu-v20240922
+            scheduling:
+              - preemptible: true
+            serviceAccounts:
+            - email: ray-autoscaler-sa-v1@<your-project-id>.iam.gserviceaccount.com
+              scopes:
+              - https://www.googleapis.com/auth/cloud-platform
+head_node_type: ray_head_default
+file_mounts: {}
+cluster_synced_files: []
+file_mounts_sync_continuously: False
+rsync_exclude:
+    - "**/.git"
+    - "**/.git/**"
+rsync_filter:
+    - ".gitignore"
+
+initialization_commands: []
+setup_commands: []
+
+# Custom commands that will be run on the head node after common setup.
+head_setup_commands:
+    - pip install google-api-python-client
+    - pip install datasets
+    - pip install dynaconf
+    - pip install schedule
+
+worker_setup_commands: []
+head_start_ray_commands:
+    - ray stop
+    - >-
+      ray start
+      --head
+      --verbose
+      --port=6379
+      --dashboard-host 0.0.0.0
+      --num-cpus=1
+      --object-manager-port=8076
+      --autoscaling-config=~/ray_bootstrap_config.yaml
+
+# Command to start ray on worker nodes. You don't need to change this.
+worker_start_ray_commands:
+    - ray stop
+    - >-
+      ray start
+      --address=$RAY_HEAD_IP:6379
+      --object-manager-port=8076
+      --num-cpus=1

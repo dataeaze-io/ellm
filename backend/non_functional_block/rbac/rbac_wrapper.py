@@ -86,8 +86,12 @@ class RbacManagerWrapper:
             Response: A JSON response containing the list of public regulators or a 404 error if not found.
         """
         public_regulators = self.cfg["PUBLIC_REGULATORS"]
+        username = self.session.get("email")
+        reader_access_regulators = [row['regulator'] for row in self.rbac_handler.get_reader_access_regulators(username) or []]
+        reader_access_regulators = [item for sublist in reader_access_regulators for item in sublist] 
         if public_regulators:
-            return jsonify(public_regulators)
+            combined_regulators = list(set(public_regulators + reader_access_regulators))
+            return jsonify(combined_regulators)
 
     def get_operations(self:"RbacManagerWrapper"):
         """
@@ -395,7 +399,7 @@ class RbacManagerWrapper:
         super_admin_result = self.rbac_handler.check_super_admin()
         
         # Access the count value correctly from the tuple
-        if super_admin_result and super_admin_result[0][0] > 0:
+        if super_admin_result:
             return jsonify({'message': 'User is a super admin', 'is_super_admin': True}), 200
         else:
             return jsonify({'message': 'User is not a super admin', 'is_super_admin': False}), 200
@@ -527,12 +531,7 @@ class RbacManagerWrapper:
         """
         try:
             super_admin_result = self.rbac_handler.check_super_admin()
-
-            # Update the session with super admin status
-            if super_admin_result and super_admin_result[0][0] > 0:
-                self.session['is_super_admin'] = True
-            else:
-                self.session['is_super_admin'] = False
+            self.session['is_super_admin'] = super_admin_result
 
         except Exception:
             print("Error while setting super admin status", flush=True)

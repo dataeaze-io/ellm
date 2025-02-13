@@ -1,0 +1,31 @@
+[LLM_PROVIDER]
+
+model = "llama-3.3-70b-versatile"
+base_url = "https://api.groq.com/openai/v1/chat/completions"
+temperature = 0.01
+max_completion_tokens = -1
+seed = 0
+top_p = 1
+stream = false
+api_keys = []
+
+[LLM_PROVIDER.RATE_LIMITS.REQUESTS]
+
+minute = 30
+hour = 515
+day =  1000	
+
+[LLM_PROVIDER.RATE_LIMITS.TOKENS]
+
+minute = 6000	
+hour = 53000
+day = 100000
+
+[HF_DATASET]
+
+name = ""
+token = ""
+
+[CHECKPOINTS]
+
+folder = ""

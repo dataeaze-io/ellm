@@ -55,6 +55,8 @@ import PopupForm from "./PopupForm";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import MultiSelectDropdown from '../Admin/Multiselectdropdown';
+import CompareDocumentComponent from "./compare_doc"
+
 
 import {
   ThumbsUp,
@@ -139,6 +141,14 @@ const ChatUI = () => {
   const [correctResponse, setCorrectResponse] = useState([]);
   const [ishistoryLoading, sethistoryLoading] = useState(false);
   const [ContentType, setContentType] = useState([]);
+  const [fileUploadVisible, setFileUploadVisible] = useState(false);
+  const [compareButtonVisible, setCompareButtonVisible] = useState(false);
+  const [file1, setFile1] = useState(null);
+  const [file2, setFile2] = useState(null);
+  const [file1Name, setFile1Name] = useState("");
+  const [file2Name, setFile2Name] = useState("");
+  const [files, setFiles] = useState([]);
+  const [comparisonResponse, setComparisonResponse] = useState([]); 
 
   const openPdfInModal = (pdfUrl) => {
     setSelectedPdfUrl(pdfUrl);
@@ -737,6 +747,50 @@ const ChatUI = () => {
               </ul>
             </span>
           </button>
+          <button className="box">
+            <img
+              src="/circular-icon.png"
+              alt="Question Icon"
+              className="icon"
+            />
+            <h4>Compare Doc</h4>
+            <img src="/info.png" alt="Info Icon" className="info-icon" />
+            <span className="header-tooltip-compare">
+              <ul>
+                <li>
+                  <strong>Description:</strong> 
+                </li>
+                <li>
+                  {/* <strong>Syntax:</strong> /circular &lt;circular_number&gt; */}
+                  <strong>Syntax:</strong>{" "}
+                  <span
+                    className="clickable-link"
+                    onClick={() => setInputText("/comparedoc")}
+                    style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                  >
+                    /comparedoc
+                  </span>
+                </li>
+                <li>
+                  <strong>Example:</strong>
+                  <span
+                    className="clickable-link"
+                    onClick={() =>
+                      handleSendMessage(
+                        "/comparedoc"
+                      )
+                    }
+                  >
+                    /comparedoc
+                  </span>
+                </li>
+                <li>
+                  <strong>Natural Language example:</strong> Natural language
+                  support for this command is still under development
+                </li>
+              </ul>
+            </span>
+          </button>
         </div>
       </div>
     );
@@ -1105,9 +1159,12 @@ const ChatUI = () => {
       setChatPlaceholder(placeholderText);
     }
   };
-  const regulatorArray = regulator.split(",").map((reg) => reg.trim());
+  const regulatorArray = regulator.split(",").map((reg) => reg.trim().toLowerCase());
 
-  const hasRegulatorInList = !regulatorArray.every((reg) => publicregulatorList.includes(reg));
+  const hasRegulatorInList = !regulatorArray.every((reg) =>
+    publicregulatorList.some((pubReg) => pubReg.toLowerCase() === reg)
+  );
+  
   const apiResponseColumns = [
     {
       field: "serialNumber",
@@ -1557,6 +1614,54 @@ const ChatUI = () => {
       }
     }
   }
+
+  class DzCompareUiComponent extends DzUiComponent {
+    constructor() {
+      super();
+      this.state = {
+        comparisonResult: null,
+      };
+  
+      // Bind the transform method to the current instance of the class
+      this.transform = this.transform.bind(this);
+    }
+  
+    async transform(res) {
+      console.log(res);
+      try {
+        const content = res.content;
+        const comparisonResult = res;
+        setMessages((prevMessages) => [
+          ...prevMessages,
+          {
+            text: (
+              <CompareDocumentComponent comparisonResult={comparisonResult} />
+            ),
+          },
+        ]);
+  
+        // this.setState({ comparisonResult }); 
+      } catch (error) {
+        console.error("Error in transforming comparison UI component:", error);
+      }
+    }
+  
+    render() {
+      const { comparisonResult } = this.state;
+  
+      return (
+        <div>
+          {comparisonResult ? (
+            <CompareDocumentComponent comparisonResult={comparisonResult} />
+          ) : (
+            <p>Loading...</p>
+          )}
+        </div>
+      );
+    }
+  }
+  
+
   class DzReferencesUiComponent extends DzUiComponent {
     constructor() {
       super();
@@ -2170,6 +2275,27 @@ const ChatUI = () => {
   };
   const [isExpanded, setIsExpanded] = useState(false);
 
+  const handleFileUpload = (e, fileIndex) => {
+    const file = e.target.files[0];
+  
+    if (!file) return; // Ensure a file is selected
+  
+    setFiles((prevFiles) => {
+      const updatedFiles = [...prevFiles];
+      updatedFiles[fileIndex] = file.name; 
+      return updatedFiles;
+    });
+  
+    // Update file1 and file2 based on the fileIndex
+    if (fileIndex === 0) {
+      setFile1(file);
+      setFile1Name(file.name);
+    } else if (fileIndex === 1) {
+      setFile2(file);
+      setFile2Name(file.name);
+    }
+  };
+
   const handleTextClick = () => {
     console.log("expand called");
     console.log(isExpanded);
@@ -2480,24 +2606,46 @@ const ChatUI = () => {
     }, {});
     
     console.log("Feedback Map:", feedbackMap);
+    const dynamicColumnKeys = new Set();
+    json_response.checklist.forEach((chapter) => {
+      chapter.checklist.forEach((item) => {
+        if (item.dynamic_rows) {
+          Object.keys(item.dynamic_rows).forEach((key) => dynamicColumnKeys.add(key));
+        }
+      });
+    });
     
-    const checklistRows = json_response.checklist.flatMap((chapter, chapterIndex) =>
+    // Log extracted dynamic column names
+    console.log("Extracted Dynamic Column Keys:", Array.from(dynamicColumnKeys));
+
+        const checklistRows = json_response.checklist.flatMap((chapter, chapterIndex) =>
       chapter.checklist.map((item, itemIndex) => {
         const actionId = item.unique_action_id || null;
-        const stepId = item.steps_id || null;
-    
+        const stepId = item.steps_id || null;   
         const feedbackChecklist = feedbackMap[actionId] || {};
         const feedbackAuditStep = feedbackMap[stepId] || {};
         console.log("feedback checklist",feedbackChecklist)
+
+         const dynamicValues = {};
+    if (item.dynamic_rows) {
+      Object.entries(item.dynamic_rows).forEach(([key, value]) => {
+        dynamicValues[key] = value || null;
+      });
+    }
+
         return {
-          id: `${chapterIndex}-${itemIndex}`,
-          Chapter: chapter.chapter_name,
-          Clause: item.text_span,
+            id: `${chapterIndex}-${itemIndex}`,
+            Chapter: chapter.chapter_name,
+          Clause: item.text_span || null,
           Action: item.action_item,
+          Attributes_tested: item.attributes_tested|| null,
+          Control: item.control|| null,
+          Risk_Description: item.risk_description|| null,
+          Test_Performed: item.test_performed|| null,
           Action_id: actionId,
           Step_id: stepId,
-          ChecklistPoint: item.short_title,
-          AuditSteps: item.steps.join(", "),
+            ChecklistPoint: item.short_title,
+            AuditSteps: item.steps.join(", "),
           feedback_category_checklist: feedbackChecklist.category || null,
           feedback_details_checklist: feedbackChecklist.details || null,
           feedback_category_audit: feedbackAuditStep.category || null,
@@ -2510,19 +2658,20 @@ const ChatUI = () => {
           disliked: feedbackChecklist.type === "dislike",
           auditStepLiked: feedbackAuditStep.type === "like",
           auditStepDisliked: feedbackAuditStep.type === "dislike",
+          ...dynamicValues,
         };
       })
     );
     
-
-    
-
+    const data = checklistRows;
+    console.log("data", data)
+    const visibleColumnCount = 4;
         const checklistColumns = [
           {
             field: "Chapter",
             headerName: "Section",
             flex: 2,
-            width: 200,
+            minWidth: 200,
             renderCell: (params) => (
               <div
                 title={params.value}
@@ -2539,11 +2688,113 @@ const ChatUI = () => {
               </div>
             ),
           },
+          ...(data.some((item) => item.Attributes_tested !== null)
+          ? [
+              {
+                field: "Attributes_tested",
+                headerName: "Attributes tested",
+                flex: 3,
+                minWidth: 300,
+                renderCell: (params) => (
+                  <div
+                    title={params.value}
+                    style={{
+                      whiteSpace: "normal",
+                      overflowWrap: "break-word",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {params.value?.length > 100
+                      ? `${params.value.slice(0, 100)}...`
+                      : params.value}
+                  </div>
+                ),
+              },
+            ]
+          : []),
+        ...(data.some((item) => item.Control !== null)
+          ? [
+              {
+                field: "Control",
+                headerName: "Control",
+                flex: 3,
+                minWidth: 300,
+                renderCell: (params) => (
+                  <div
+                    title={params.value}
+                    style={{
+                      whiteSpace: "normal",
+                      overflowWrap: "break-word",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {params.value?.length > 100
+                      ? `${params.value.slice(0, 100)}...`
+                      : params.value}
+                  </div>
+                ),
+              },
+            ]
+          : []),
+        ...(data.some((item) => item.Risk_Description !== null)
+          ? [
+              {
+                field: "Risk_Description",
+                headerName: "Risk Description",
+                flex: 3,
+                minWidth: 300,
+                renderCell: (params) => (
+                  <div
+                    title={params.value}
+                    style={{
+                      whiteSpace: "normal",
+                      overflowWrap: "break-word",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {params.value?.length > 100
+                      ? `${params.value.slice(0, 100)}...`
+                      : params.value}
+                  </div>
+                ),
+              },
+            ]
+          : []),
+        ...(data.some((item) => item.Test_Performed !== null)
+          ? [
+              {
+                field: "Test_Performed",
+                headerName: "Test Performed",
+                flex: 3,
+                minWidth: 300,
+                renderCell: (params) => (
+                  <div
+                    title={params.value}
+                    style={{
+                      whiteSpace: "normal",
+                      overflowWrap: "break-word",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {params.value?.length > 100
+                      ? `${params.value.slice(0, 100)}...`
+                      : params.value}
+                  </div>
+                ),
+              },
+            ]
+          : []),
+        ...(data.some((item) => item.Clause !== null)
+          ? [
           {
             field: "Clause",
             headerName: "Clause/Sub Clause of Regulation",
             flex: 3,
-            width: 300,
+                minWidth: 300,
             renderCell: (params) => (
               <div
                 title={params.value}
@@ -2554,17 +2805,19 @@ const ChatUI = () => {
                   textOverflow: "ellipsis",
                 }}
               >
-                {params.value.length > 100
+                    {params.value?.length > 100
                   ? `${params.value.slice(0, 100)}...`
                   : params.value}
               </div>
             ),
           },
+            ]
+          : []),
           {
             field: "ChecklistPoint",
             headerName: "Recommended CHECKLIST POINT",
             flex: 3,
-            width: 300,
+            minWidth: 300,
             renderCell: (params) => (
               <div
               title={`${params.row.ChecklistPoint}: ${params.row.Action}`}
@@ -2618,7 +2871,7 @@ const ChatUI = () => {
             field: "AuditSteps",
             headerName: "Recommended AUDIT STEPS",
             flex: 3,
-            width: 300,
+            minWidth: 300,
             renderCell: (params) => (
               <div
                 title={params.value}
@@ -2654,7 +2907,7 @@ const ChatUI = () => {
                   <button
                     className={`icon-button ml-2 ${params.row.auditStepDisliked ? "thumbs-down-active" : ""
                       }`}
-                      onClick={() =>
+                    onClick={() =>
                         {
                           params.row.auditStepDisliked = true; 
                           // params.row.auditStepLiked = false; 
@@ -2672,12 +2925,32 @@ const ChatUI = () => {
               </div>
             ),
           },
+           // Add dynamic columns
+  ...Array.from(dynamicColumnKeys).map((key) => ({
+    field: key,
+    headerName: key.replace(/_/g, " "), // Format header name
+    flex: 3,
+    minWidth: 300,
+    renderCell: (params) => (
+      <div
+        title={params.value}
+        style={{
+          whiteSpace: "normal",
+          overflowWrap: "break-word",
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+        }}
+      >
+        {params.value?.length > 100 ? `${params.value.slice(0, 100)}...` : params.value}
+      </div>
+    ),
+  })),
         ];
 
         // const getRowHeight = (params) => {
         //   return this.state.expandedRows[params.id] ? "auto" : 150; // Expanded or collapsed row height
         // };
-
+        console.log("Final Columns:", checklistColumns);
         botResponse = {
           text: (
             <div className="question-container" style={{ position: "relative" }}>
@@ -2716,10 +2989,13 @@ const ChatUI = () => {
                   </div>
                 )}
               </div>
+              <div style={{ width: "100%", overflowX: "auto" }}>
               <DataGrid
                 rows={checklistRows}
                 columns={checklistColumns}
                 pageSize={20}
+                autoHeight
+                disableColumnResize
                 pagination
                 rowsPerPageOptions={[20, 50, 100]}
                 getRowHeight={() => 150}
@@ -2730,8 +3006,12 @@ const ChatUI = () => {
                     </div>
                   ),
                 }}
+                sx={{
+                  "& .MuiDataGrid-columnHeaders": { backgroundColor: "#f4f4f4" }, 
+                  "& .MuiDataGrid-root": { minWidth: "1000px" }, 
+                }}
               />
-
+            </div>
             </div>
           ),
         };
@@ -2743,6 +3023,7 @@ const ChatUI = () => {
       }
     }
   }
+
 
   const [selectedFiles, setSelectedFiles] = useState([]);
   const handleIconClick = () => {
@@ -3032,7 +3313,19 @@ const ChatUI = () => {
         }
   
         setUserMessage(originalMessage);
-  
+        if (textToSend.startsWith("/comparedoc")) {
+            setFileUploadVisible(true);
+            setCompareButtonVisible(true);
+            setUserMessage(originalMessage);
+            setInputText("");
+            setMessages((prevMessages) => [
+                ...prevMessages,
+                { text: originalMessage, isUser: true },
+            ]);
+            return; 
+        }
+        setUserMessage(originalMessage);
+
         if (originalMessage !== "") {
             const userMessage = { text: originalMessage, isUser: true };
             setMessages((prevMessages) => [...prevMessages, userMessage]);
@@ -3147,6 +3440,66 @@ const ChatUI = () => {
         setLoading(false);
     }
   };
+
+  const handleCompareDocuments = async (file1, file2) => {
+    if (!file1 || !file2) {
+      alert("Please upload both files to proceed!");
+      return;
+    }
+    setComparisonResponse([]);
+    setLoading(true);
+    const sessionToken = document.cookie.replace(
+        /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
+        "$1"
+    );
+  
+    const formData = new FormData();
+    formData.append("file1", file1);
+    formData.append("file2", file2);
+    formData.append("user_input", userMessage);  
+  
+    try {
+        const response = await fetch("/get_response", {
+            method: "POST",
+            headers: {
+                "X-CSRF-Token": sessionToken,
+            },
+            body: formData,
+        });
+  
+        if (response.ok) {
+            const Response_body = await response.json();
+            // Handle the response (e.g., display the comparison results)
+            const content = Response_body["content"];
+            const comparisonResult = content.comparison_result_sections;
+            const userQuestion = `${userMessage} (File 1: ${file1Name}, File 2: ${file2Name})`;
+            // Set the new comparison result in state
+            setComparisonResponse(comparisonResult);
+            const content_type = Response_body["content_type"];
+            const displayRegulator = regulator === "CUSTOM" ? "INTERNAL GUIDELINES" : regulator;
+            const Component = UIComponentFactory(content_type);
+            Component.transform(Response_body);
+            const newResponse = {
+                content,
+                content_type,
+                Regulator: displayRegulator,
+                user_question: userQuestion,
+            };
+            setchatApiResponse((prevResponses) => [
+                ...prevResponses,
+                newResponse,
+            ]);
+        } else {
+            console.error("Failed to compare documents:", response.statusText);
+            setLoading(false);
+        }
+    } catch (error) {
+        console.error("Error comparing documents:", error);
+        setLoading(false);
+    }
+    setLoading(false);
+  };
+  
     useEffect(() => {
   }, [chatApiResponse]);
 
@@ -3176,6 +3529,9 @@ const ChatUI = () => {
         break;
       case "DzAuditorUiComponent":
         return new DzAuditorUiComponent();
+        break;
+      case "DzCompareUiComponent":
+        return new DzCompareUiComponent();
         break;
       default:
         return new DzSearchUiComponent();
@@ -3975,6 +4331,7 @@ const ChatUI = () => {
 
   const handleChatHistoryClick = async (index) => {
     setActiveChatIndex(index);
+    setFileUploadVisible(false)
     setResponseData([]);
     setMessages([]);
     sethistoryLoading(true);
@@ -4458,8 +4815,6 @@ const ChatUI = () => {
             {/* Conditionally render "Count of Documents" section */}
             <div className="section">
               <h4>Count of Documents</h4>
-              {regulatorArray.some((reg) => publicregulatorList.includes(reg)) ? (
-                <>
                   <div className="table-row1">
                     <div className="metadata-pair-count">
                       <span className="key">Circulars:</span>
@@ -4500,13 +4855,10 @@ const ChatUI = () => {
                       <span className="value">{renderCountValue("Rules")}</span>
                     </div>
                   </div>
-                </>
-              ) : (
                 <div className="metadata-pair-count">
                   <span className="key">Upload Document:</span>
                   <span className="value">{renderCountValue("Upload_Doc")}</span>
                 </div>
-              )}
             </div>
   
             {/* Latest Circular section remains unchanged */}
@@ -5018,6 +5370,78 @@ const ChatUI = () => {
                             )}
                           </div>
                         </div>
+                        {fileUploadVisible && message.isUser && typeof message.text === "string" && message.text.startsWith("/comparedoc") && (
+                        <>
+                          <div className="file-upload">
+                            <div className="file-upload-container">
+                        <h3>Select File 1</h3>
+                        <div className="file-box">
+                          <input
+                            type="file"
+                            id="file1"
+                            className="file-input"
+                            onChange={(e) => {
+                              handleFileUpload(e, 0);
+                              setFile1Name(e.target.files[0]?.name || ""); // Set file1 name
+                            }}
+                            style={{ display: "none" }} // Hide the default input
+                          />
+                          <label htmlFor="file1" className="file-label">
+                            <span>Choose a file or drag and drop it here</span>
+                            <button
+                              type="button"
+                              className="upload-btn"
+                              onClick={() => document.getElementById("file1").click()}
+                            >
+                              Select File
+                            </button>
+                          </label>
+                        </div>
+                        {/* Display File 1 Name */}
+                        {file1Name && <p className="file-name">Selected File: {file1Name}</p>}
+                      </div>
+
+                      <div className="file-upload-container">
+                        <h3>Select File 2</h3>
+                        <div className="file-box">
+                          <input
+                            type="file"
+                            id="file2"
+                            className="file-input"
+                            onChange={(e) => {
+                              handleFileUpload(e, 1);
+                              setFile2Name(e.target.files[0]?.name || ""); // Set file2 name
+                            }}
+                            style={{ display: "none" }} // Hide the default input
+                          />
+                          <label htmlFor="file2" className="file-label">
+                            <span>Choose a file or drag and drop it here</span>
+                            <button
+                              type="button"
+                              className="upload-btn"
+                              onClick={() => document.getElementById("file2").click()}
+                            >
+                              Select File
+                            </button>
+                          </label>
+                        </div>
+                        {/* Display File 2 Name */}
+                        {file2Name && <p className="file-name">Selected File: {file2Name}</p>}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="compare-button"
+                      onClick={() => handleCompareDocuments(file1, file2)}
+                    >
+                      Compare Documents
+                    </button>
+                  </>
+                )}
+
+
+
                         {message.isUser ? null : (
                           <hr
                             className={`message-divider ${
@@ -5367,17 +5791,22 @@ const ChatUI = () => {
                     )}
                     
                     {isUserProfileDropdownOpen && (
-                      <div className="user-profile-dropdown">
-                        <div onClick={() => handleUserOptionClick("Logout")}>
-                          Logout
-                        </div>
-                        {isSuperAdmin && (
-                          <div onClick={() => handleUserOptionClick("Admin")}>
-                            Admin
-                          </div>
-                        )}
+                  <div className="user-profile-dropdown">
+                    <div onClick={() => handleUserOptionClick("Logout")}>
+                      Logout
+                    </div>
+                    {isSuperAdmin && (
+                      <div onClick={() => handleUserOptionClick("Admin")}>
+                        Admin
                       </div>
                     )}
+                    {isSuperAdmin && (
+                      <div onClick={() => handleUserOptionClick("Audit Dashboard")}>
+                        Audit Dashboard
+                      </div>
+                    )}
+                  </div>
+                )}
                   </div>
 
                 </div>
