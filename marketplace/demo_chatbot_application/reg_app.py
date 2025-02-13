@@ -5,8 +5,8 @@
 # # Replace with your Azure Active Directory (AAD) tenant ID and Subscription ID
 # # tenant_id = os.getenv("AZURE_TENANT_ID")
 # # subscription_id = os.getenv("AZURE_SUBSCRIPTION_ID")
-# subscription_id = '838c3968-215b-4059-88d6-a04de20ce595'
-# tenant_id = 'e4ca7ce8-c04d-4047-b712-020b9ab3fb1c'
+# subscription_id = ''
+# tenant_id = ''
 
 # #from azure.common.credentials import ServicePrincipalCredentials
 # from azure.graphrbac import GraphRbacManagementClient
@@ -92,10 +92,10 @@
 from msal import ConfidentialClientApplication
 
 # Azure Service Principal details
-TENANT_ID = "e4ca7ce8-c04d-4047-b712-020b9ab3fb1c"
-CLIENT_ID = "42c49cb6-4bde-48e3-87d6-794568ca58b0"
-CLIENT_SECRET = "8T-8Q~sVIBn56elR9NogPPIympaUd-seqg~1BcKU"
-REDIRECT_URI = "https://localhost:5000/microsoft/authorize"
+TENANT_ID = ""
+CLIENT_ID = ""
+CLIENT_SECRET = ""
+REDIRECT_URI = ""
 
 # MSAL application instance
 app = ConfidentialClientApplication(
