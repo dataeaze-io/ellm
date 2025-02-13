@@ -108,12 +108,12 @@ def upload_to_gcp(json_data, destination_blob_name, storage_client, bucket, fold
 
 checkpoint_foldername= cfg.checkpoints.folder 
 checkpoint_folderpath = Path(checkpoint_foldername)
-checkpoint_folderpath.mkdir(parents=True, exist_ok=True)
+
 
 all_processed_ids = list_and_read_json_files(bucket_name=bucket_name, storage_client=storage_client, folder_name = folder_name)
         
-checkpoint_filepath = checkpoint_folderpath / f"results_{timestamp}.jsonl"
-failed_ids_filepath = checkpoint_folderpath / f"failed_{timestamp}.jsonl"
+checkpoint_filepath = checkpoint_folderpath / f"results_{timestamp}.json"
+failed_ids_filepath = checkpoint_folderpath / f"failed_{timestamp}.json"
 
 print(f"Length of dataset: {len(dataset)}")
 dataset = dataset.filter(lambda x: x['id'] not in all_processed_ids) # filter already processed ids
@@ -335,8 +335,8 @@ results = {}
 # results_lis = []
 failed_requests = {}
 # failed_requests_lis = []
-gcs_checkpoint_name = checkpoint_filepath.stem + ".json"
-gcs_failed_name = failed_ids_filepath.stem + ".json"
+gcs_checkpoint_name = checkpoint_filepath
+gcs_failed_name = failed_ids_filepath
 
 for i in tqdm(all_object_ids, total=len(all_object_ids)):
     try:
@@ -349,9 +349,7 @@ for i in tqdm(all_object_ids, total=len(all_object_ids)):
             results.setdefault(id, {})
             results[id] = dict(id = id, messages=messages, ip=ip, timestamp=timestamp)
             curr_datapoint = json.dumps(results[id]) 
-            with open(str(checkpoint_filepath), "a") as f:
-                f.write(curr_datapoint + "\n")
-                f.flush()
+
             # results_lis.append(curr_datapoint)
 
             if len(results) % 10 == 0:
@@ -362,9 +360,7 @@ for i in tqdm(all_object_ids, total=len(all_object_ids)):
             failed_requests.setdefault(id, {})
             failed_requests[id] = dict(id = id, ip=ip, reason=reason, timestamp=timestamp)
             curr_failed_datapoint = json.dumps(failed_requests[id]) 
-            with open(str(failed_ids_filepath), "a") as f:
-                f.write(curr_failed_datapoint + "\n")
-                f.flush()
+
             # failed_requests_lis.append(curr_failed_datapoint)
 
             # if len(failed_requests) % 100 == 0:
