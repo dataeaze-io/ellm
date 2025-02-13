@@ -97,7 +97,7 @@ echo "PATH after sourcing: $PATH"
 
 # Change Neo4j password
 echo "Changing Neo4j default password..."
-/opt/neo4j/bin/cypher-shell -u neo4j -p neo4j --database=system "ALTER CURRENT USER SET PASSWORD FROM 'neo4j' TO 'Password@123';"
+/opt/neo4j/bin/cypher-shell -u neo4j -p neo4j --database=system "ALTER CURRENT USER SET PASSWORD FROM 'neo4j' TO '';"
 if [ $? -eq 0 ]; then
     echo "Password changed successfully."
 else
