@@ -52,6 +52,8 @@ const [lobList, setLobList] = useState([]);
 const [selectedRegulators, setSelectedRegulators] = useState([]);
 const [searchTerm, setSearchTerm] = useState(''); 
 const LOB = ['LOB 1', 'LOB 2', 'LOB 3', 'LOB 4', 'LOB 5'];
+const [usedCount, setUsedCount] = useState(0);
+const [totalCount, setTotalCount] = useState(0);
 
   const fetchUsers = async () => {
     try {
@@ -93,7 +95,9 @@ const LOB = ['LOB 1', 'LOB 2', 'LOB 3', 'LOB 4', 'LOB 5'];
     try {
       const response = await fetch('/rbac/get_regulators');
       const data = await response.json();
-      const regulatorsOnly = data.map(item => item.regulator);
+      setUsedCount(data.existing_regulator_count);
+      setTotalCount(parseInt(data.regulator_limit, 10));
+      const regulatorsOnly = data.regulators.map(item => item.regulator);
   
       if (currentView === 'User Management' && regulatorsOnly.includes('RBI')) {
         setSelectedRegulators(['RBI']);
@@ -166,8 +170,9 @@ const fetchlobs = async () => {
 
         const response = await fetch(endpoint);
         const data = await response.json();
+        const regulatordata = Array.isArray(data) ? data : data?.regulators;
 
-        if (!data.length) {
+        if (!Array.isArray(data) && !Array.isArray(regulatordata)) {
             setError(true);
             return;
         }
@@ -177,7 +182,7 @@ const fetchlobs = async () => {
                 setRoles(data);
                 break;
             case 'Regulators':
-                setRegulators(data);
+                setRegulators(regulatordata || []);
                 break;
             case 'ACL':
                 setAcls(data);
@@ -230,6 +235,11 @@ const fetchlobs = async () => {
   };
 
   const handleAddRegulatorClick = () => {
+    if (usedCount >= totalCount) {
+      toast.error(`Regulator add limit exceeded.`);
+      return;
+    }
+    toast.info(`${usedCount} Regulators added out of ${totalCount}`);
     setRegulatorTitle('');
     setIsEditMode(false); 
     setRegulatorDescription('');
@@ -1379,8 +1389,8 @@ const renderTableContent = () => {
     />
 
               {currentView === 'Roles' && <button className='add-role-button'onClick={handleAddRoleClick}>Add Role</button>}
-              {currentView === 'Regulators' && <button className='add-role-button' onClick={handleAddRegulatorClick}>Add Regulator</button>}
-              {currentView === 'ACL' && <button className='add-role-button' onClick={handleAddACLClick}>Add Access(ACL)</button>}
+              {currentView === 'Regulators' && <button className='add-role-button' onClick={handleAddRegulatorClick} disabled={usedCount >= totalCount} 
+              title={usedCount >= totalCount ? "Regulator add limit exceeded" : ""}>Add Regulator</button>}              {currentView === 'ACL' && <button className='add-role-button' onClick={handleAddACLClick}>Add Access(ACL)</button>}
               {currentView === 'User Management' && <button className='add-role-button' onClick={handleAddUserClick}>Add User</button>}
               {currentView === 'Super Admins' && <button className='add-role-button' onClick={handleSuperAdminClick}>Add Super Admin</button>}
               {currentView === 'Generate Token' && <button className='add-role-button' onClick={handleGenerateToken}>Generate Token</button>}
