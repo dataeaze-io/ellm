@@ -1939,7 +1939,7 @@ const ChatUI = () => {
               circulars: <br />
               <ul>
                 <li>
-                  /action -- What are the action items mentioned in the
+                  /checklist -- What are the checklist items mentioned in the
                   circular?
                 </li>
                 <li>
