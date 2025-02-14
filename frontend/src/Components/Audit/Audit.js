@@ -157,14 +157,24 @@ function Audit() {
         throw new Error("Failed to fetch filter options");
       }
 
-      const [regulators, commands, lobs] = await Promise.all([
+      const [regulatorData, commands, lobs] = await Promise.all([
         regulatorResponse.json(),
         commandResponse.json(),
         lobResponse.json(),
       ]);
 
-      setRegulatorsList(regulators.map(item => ({ value: item.regulator, label: item.regulator })));
-      setOperationsList(commands.map(op => ({ value: op, label: op === "action" ? "checklist" : op })));
+      const regulators = regulatorData.regulators.map(item => ({
+        value: item.regulator,
+        label: item.regulator,
+      }));
+      const transformedCommands = commands.map(op => ({
+        value: op,
+        label: op === "action" ? "checklist" :
+               op === "compliance" ? "browse" : op
+      }));
+
+      setRegulatorsList(regulators);
+      setOperationsList(transformedCommands);
       setLobList(lobs.map(lob => ({ value: lob, label: lob })));
       await fetchUserList();
     } catch (err) {
@@ -222,6 +232,17 @@ function Audit() {
     return payload;
   };
 
+  const transformCommandName = (command) => {
+    switch (command?.toLowerCase()) {
+      case 'action':
+        return 'checklist';
+      case 'compliance':
+        return 'browse';
+      default:
+        return command;
+    }
+  };
+
   const fetchLogs = async (currentPage, currentPerPage, additionalFilters = {}) => {
     setLoading(true);
     setError(null);
@@ -240,7 +261,15 @@ function Audit() {
       }
 
       const result = await response.json();
-      setData(result);
+      const transformedResult = {
+        ...result,
+        command_usage: result.command_usage?.map(item => ({
+          ...item,
+          command: transformCommandName(item.command)
+        }))
+      };
+      
+      setData(transformedResult);
 
       // Fetch user audit log with the same payload
       const userAuditResponse = await fetch("/get_users_audit", {
@@ -254,7 +283,13 @@ function Audit() {
       }
 
       const userAuditResult = await userAuditResponse.json();
-      setLogs(userAuditResult.data || []);
+      const transformedLogs = userAuditResult.data?.map(log => ({
+        ...log,
+        command: transformCommandName(log.command)
+      })) || [];
+
+      setLogs(transformedLogs);
+      
       setTotalCount(userAuditResult.total_count || 0);
     } catch (err) {
       setError(err.message || "An error occurred while fetching logs");

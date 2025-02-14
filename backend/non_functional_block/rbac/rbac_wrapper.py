@@ -303,15 +303,24 @@ class RbacManagerWrapper:
         else:
             return jsonify({"message": "Failed to update Role"}), 200
     
-    def get_regulators(self:"RbacManagerWrapper"):
+    def get_regulators(self: "RbacManagerWrapper"):
         """
         Retrieve all regulators.
 
         Returns:
-            A JSON response containing the regulators and a 200 status code.
+            A JSON response containing the regulators, existing regulator count, 
+            regulator limit, and a 200 status code.
         """
-        result = self.rbac_handler.get_regulators()
-        return jsonify(result), 200
+        try:
+            regulators, existing_regulator_count, limit_regulator_count = self.rbac_handler.get_regulators()
+            response = {
+                "regulators": regulators,
+                "existing_regulator_count": existing_regulator_count,
+                "regulator_limit": limit_regulator_count
+            }
+            return jsonify(response), 200
+        except Exception as e:
+            return jsonify({"error": str(e)}), 500
     
     def add_regulator(self:"RbacManagerWrapper"):
         """

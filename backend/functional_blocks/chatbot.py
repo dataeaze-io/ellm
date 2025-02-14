@@ -1260,13 +1260,9 @@ class DZCompliEazeChatBot(DzChatBot):
             if not self._is_path_safe(document_path, folder_path):
                 print("Invalid file path detected")
 
-            # Save the document based on its type using secure operations
-            if is_pdf:
-                self.connector.save_pdf(content, document_path)
-                logging.info(f"{doc_name} saved as PDF to {document_path}")
-            elif is_word:
-                self.connector.save_word(content, document_path)
-                logging.info(f"{doc_name} saved as Word document to {document_path}")
+            self.connector.save_pdf(content, document_path)
+            logging.info(f"{doc_name} saved as PDF to {document_path}")
+        
 
             # Read the binary content securely
             document_binary = self._secure_read_file(document_path)

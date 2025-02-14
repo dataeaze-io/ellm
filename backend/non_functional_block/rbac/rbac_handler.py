@@ -108,11 +108,16 @@ FROM acl_rule
 WHERE LOWER(username) = LOWER('{username}') 
 AND 'Regulator Reader' = ANY(role);
 """ 
+
+existing_regulator_count_query = """
+SELECT COUNT(*) FROM regulators;
+"""
                   
 class RBACManager:
     def __init__(self:"RBACManager", session: dict, user_db: str,cfg: Dynaconf):
         self.session = session
         self.user_db = user_db
+        self.cfg = cfg
        
     
     def get_user_firstname(self:"RBACManager"):
@@ -339,7 +344,10 @@ class RBACManager:
         try:
             result = self.user_db.execute_query(get_regulators_query)
             regulators = [row._asdict() if hasattr(row, '_asdict') else dict(row) for row in result]
-            return regulators
+            existing_regulator_count_result = self.user_db.execute_query(existing_regulator_count_query)
+            existing_regulator_count = existing_regulator_count_result[0][0] if existing_regulator_count_result else 0
+            limit_regulator_count = self.cfg["REGULATOR_LIMIT"]
+            return regulators,existing_regulator_count,limit_regulator_count
         except Exception:
             return []
 
