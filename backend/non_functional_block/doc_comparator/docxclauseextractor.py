@@ -19,7 +19,7 @@ class DOCXClauseExtractor(ClauseExtractor):
                 - clauses_list (list): A list of extracted clause contents.
                 - clauses_headings (list): A list of corresponding section headings for the clauses.
         """
-        clauses_list, clauses_headings = [], []
+        clauses_list, clauses_headings, clauses_ids = [], [], []
         html_content = self.docx_to_html()
         sections = self.extract_sections_and_clauses(html_content) 
         for section in sections:
@@ -27,8 +27,9 @@ class DOCXClauseExtractor(ClauseExtractor):
             for clause in section['clauses']:
                 clauses_list.append(clause['content'])
                 clauses_headings.append(heading)
+                clauses_ids.append(clause['clause_id'])
         
-        return clauses_list, clauses_headings
+        return clauses_list, clauses_headings, clauses_ids
 
     def docx_to_html(self:"DOCXClauseExtractor") -> str:
         """
@@ -150,7 +151,8 @@ class DOCXClauseExtractor(ClauseExtractor):
             if clauses:
                 sections_list.append({
                     "section_heading": section_heading,
-                    "clauses": clauses
+                    "clauses": clauses,
+                    "clause_id" : clause_number
                 })
 
         return sections_list

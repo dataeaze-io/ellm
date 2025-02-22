@@ -38,8 +38,8 @@ class PDFClauseExtractor(ClauseExtractor):
 
         :return: A list containing the Clause_Text strings from all pages.
         """
-        extracted_clause_list = []
-        extracted_heading_list = []    
+        clauses_list, clauses_headings, clauses_ids = [], [], []
+        clause_number = 1 
         for idx, page_image in enumerate(self.images):
             # Save the page image as a JPEG file
             image_filename = f"page_{idx + 1}.jpg"
@@ -72,9 +72,13 @@ class PDFClauseExtractor(ClauseExtractor):
                 if "Clauses" in data and isinstance(data["Clauses"], list):
                     for clause in data["Clauses"]:
                         if "Clause_Text" in clause and clause["Clause_Text"].strip():
-                            extracted_clause_list.append(clause["Clause_Text"])
-                        if "Clause_Title" in clause and clause["Clause_Title"].strip():
-                            extracted_heading_list.append(clause["Clause_Title"])
+                            clause_id = f"clause_{clause_number}"
+                            clauses_list.append(clause["Clause_Text"])
+                            # Use Clause_Title as heading if available, otherwise an empty string
+                            heading = clause["Clause_Title"] if ("Clause_Title" in clause and clause["Clause_Title"].strip()) else ""
+                            clauses_headings.append(heading)
+                            clauses_ids.append(clause_id)
+                            clause_number += 1
                             
 
             except json.JSONDecodeError:
@@ -82,7 +86,7 @@ class PDFClauseExtractor(ClauseExtractor):
                 print(f"Warning: Failed to parse JSON on page {idx + 1}.")
                 continue
 
-        return extracted_clause_list,extracted_heading_list
+        return clauses_list, clauses_headings, clauses_ids
     
     def cleanup(self:"PDFClauseExtractor") -> None:
         """
@@ -100,7 +104,7 @@ class PDFClauseExtractor(ClauseExtractor):
         """
         print("Processing PDF with ScannedDocumentClauseExtractor",flush=True)
         self.convert_pdf_to_images()
-        extracted_clause_list, extracted_heading_list = self.extract_clauses_from_images()
+        clauses_list, clauses_headings,clauses_ids = self.extract_clauses_from_images()
         self.cleanup()
-        return extracted_clause_list, extracted_heading_list
+        return clauses_list, clauses_headings, clauses_ids
 
