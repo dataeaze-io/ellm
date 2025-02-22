@@ -7,7 +7,7 @@ class IrdaiPromptFactory(RegulatorPromptFactory):
         self.circular_number_subject_date_prompt = PromptTemplate(
                 input_variables=["context"],
                 template="""
-                The following text is a circular from NPCI. Could you read it and provide the following information in a JSON markdown? 
+                The following text is a circular from IRDAI. Could you read it and provide the following information in a JSON markdown? 
                 Wrap the JSON response in ```
                 1. `subject`: subject of the circular.(if applicable)
                 2. `date`: The date of the circular in the format dd-mm-yyyy(if applicable).
