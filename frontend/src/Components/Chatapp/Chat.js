@@ -2490,7 +2490,7 @@ const ChatUI = () => {
         console.error("Error:", error);
       }
     };
-    handleDownload = async (jsonResponse, title) => {
+    handleDownload = async (jsonResponse, title,uploadType) => {
       try {
         const sessionToken = document.cookie.replace(
           /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
@@ -2509,6 +2509,7 @@ const ChatUI = () => {
           body: JSON.stringify({
             json_output: jsonResponse,
             title: sanitizedTitle,
+            upload_type : uploadType,
           }),
         });
 
@@ -2538,6 +2539,7 @@ const ChatUI = () => {
         const document_id = content["document_id"];
         const title = content["title"];
         const pdf_path = content["pdf_path"];
+        const uploadType = content["upload_type"];
         const json_response = content["json_output"];
         const content_type = res["content_type"];
         const sanitizedPdfPath = DOMPurify.sanitize(pdf_path);
@@ -2981,7 +2983,7 @@ const ChatUI = () => {
                         border: "none",
                         cursor: "pointer",
                       }}
-                      onClick={() => this.handleDownload(json_response, title)}
+                      onClick={() => this.handleDownload(json_response, title, uploadType)}
                       title="Download file"
                     >
                       <img src="/download_checklist.png" alt="download" />
