@@ -63,7 +63,8 @@ class ClauseMatcher:
         RERA_list: List[str],
         Agreement_list: List[str],
         RERA_headings: List[str],
-        Agreement_headings: List[str]
+        Agreement_headings: List[str],
+        clause_id: List[str]
     ) -> Tuple[pd.DataFrame, List[str], List[str]]:
         """
         Uses RapidFuzz's cdist for batch processing to find matches efficiently,
@@ -79,6 +80,7 @@ class ClauseMatcher:
         matched_agreement_indices = []
         matched_agreement_set = set()
         matched_headings = []  # Store headings separately
+        matched_clause_ids = []
         
         # Process in batches
         for i in range(0, len(normalized_rera_list), batch_size):
@@ -114,12 +116,21 @@ class ClauseMatcher:
                                 matched_headings.append(None)
                         except (IndexError, TypeError):
                             matched_headings.append(None)
+                            
+                        try:
+                            if rera_idx < len(clause_id):
+                                matched_clause_ids.append(clause_id[rera_idx])
+                            else:
+                                matched_clause_ids.append(None)
+                        except (IndexError, TypeError):
+                            matched_clause_ids.append(None)
         
         # Get unmatched items
         unmatched_rera = [
-            rera for idx, rera in enumerate(RERA_list)
+            (rera, clause_id[idx]) for idx, rera in enumerate(RERA_list)
             if idx not in matched_rera_indices
         ]
+        
         unmatched_agreement = [
             agreement for idx, agreement in enumerate(Agreement_list)
             if idx not in matched_agreement_set
@@ -132,16 +143,17 @@ class ClauseMatcher:
         df_exact_matching['highlights'] = df_exact_matching['Template']
         df_exact_matching['score'] = 100
         df_exact_matching["Bullets"] = "No differences between Template text and Agreement text."
+        df_exact_matching['clause_id'] = matched_clause_ids
         
         # Add headings only where they exist
         if any(h is not None for h in matched_headings):
             df_exact_matching['Heading'] = matched_headings
             # Ensure consistent column order with heading
-            columns = ['Heading', 'Template', 'Agreement', 'Similarity', 
+            columns = ['clause_id','Heading', 'Template', 'Agreement', 'Similarity', 
                     'Difference', 'highlights', 'score', 'Bullets']
         else:
             # Skip heading column if no valid headings exist
-            columns = ['Template', 'Agreement', 'Similarity', 
+            columns = ['clause_id','Template', 'Agreement', 'Similarity', 
                     'Difference', 'highlights', 'score', 'Bullets']
         
         df_exact_matching = df_exact_matching[columns]
@@ -161,19 +173,22 @@ class ClauseMatcher:
         
         Returns:
             List[Tuple[str, str]], List[int]: List of tuples with (Template, Agreement Response) and matched IDs.
-        """
+        """        
+        clause_text_list = [clause_text for clause_text, clause_id in RERA_list]
+        clause_id_list = [clause_id for clause_text, clause_id in RERA_list]
         # Aggregate all agreement texts into a single dictionary
         batch_size = 2
         agreement_text = {index: value for index, value in enumerate(Agreement_list)}
 
         response_list1 = []
         idx_list = []
-        for i in range(0, len(RERA_list), batch_size):
+        
+        for i in range(0, len(clause_text_list), batch_size):
             batch = []
             for k in range(batch_size):
-                if i + k < len(RERA_list):
+                if i + k < len(clause_text_list):
                     # Correctly pair each RERA_list item with the aggregated agreement_text
-                    batch.append((RERA_list[i + k], agreement_text))
+                    batch.append((clause_text_list[i + k], agreement_text))
 
             # Generate responses for the current batch
             response_gen_ = self.gen_response_batch_parallel(self.prompt.system_prompt_similarity, batch)
@@ -196,11 +211,11 @@ class ClauseMatcher:
 
             # Append valid responses to the main list
             for j, response in enumerate(temp_responses):
-                template = RERA_list[i + j]
+                template = clause_text_list[i + j]
                 response_list1.append((template, response))
             idx_list.extend(temp_matched_ids)
         matched_in_agreement= [0]*len(response_list1) 
-        df = self.doc_get_df(response_list1, matched_in_agreement)
+        df = self.doc_get_df(response_list1, matched_in_agreement, clause_id_list)
         return response_list1, idx_list,df
     
     def gen_response_batch_parallel(self:"ClauseMatcher", system_prompt:str, batch_data:List[Tuple[str, str]]) -> List[str]:
@@ -344,7 +359,7 @@ class ClauseMatcher:
         
         return ""
     
-    def doc_get_df(self: "ClauseMatcher",matching_list:list, matched_in_agreement:list) -> pd.DataFrame:
+    def doc_get_df(self: "ClauseMatcher",matching_list:list, matched_in_agreement:list,clause_id_list: list) -> pd.DataFrame:
         """
         Creates a DataFrame from the matching list and adds page numbers.
         
@@ -356,6 +371,7 @@ class ClauseMatcher:
             pd.DataFrame: The constructed DataFrame.
         """
         df = pd.DataFrame(matching_list, columns=['Template', 'Agreement'])
+        df['clause_id'] = clause_id_list 
         return df
     
     def compute_cdist_scores_rowwise(self:"ClauseMatcher",df:pd.DataFrame) -> pd.DataFrame:
