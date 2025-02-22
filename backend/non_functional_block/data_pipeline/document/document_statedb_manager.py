@@ -39,6 +39,19 @@ class DocumentStatedbManager():
         else:
             return text[0]['text']
         
+    def get_first_two_page_text(self, doc_id):
+        doc_text=""
+        try:
+            for i in range(2):
+                query_template = """select text from doctext where id ='{doc_id}-{i}';"""
+                query = query_template.format(doc_id=doc_id, i=i)
+                text = self.text_db.execute_query(query)
+                doc_text+=text[0]['text']
+        except Exception:
+            print("Error occured while getting first two page text as file contain one page}")
+        return doc_text
+
+        
     def check_file_ingested(self, doc_id):
         query_template = """select id from docmeta where id ='{doc_id}';"""
         query = query_template.format(doc_id=doc_id)
