@@ -2490,7 +2490,7 @@ const ChatUI = () => {
         console.error("Error:", error);
       }
     };
-    handleDownload = async (jsonResponse, title) => {
+    handleDownload = async (jsonResponse, title,uploadType) => {
       try {
         const sessionToken = document.cookie.replace(
           /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
@@ -2509,6 +2509,7 @@ const ChatUI = () => {
           body: JSON.stringify({
             json_output: jsonResponse,
             title: sanitizedTitle,
+            upload_type : uploadType,
           }),
         });
 
@@ -2538,6 +2539,7 @@ const ChatUI = () => {
         const document_id = content["document_id"];
         const title = content["title"];
         const pdf_path = content["pdf_path"];
+        const uploadType = content["upload_type"];
         const json_response = content["json_output"];
         const content_type = res["content_type"];
         const sanitizedPdfPath = DOMPurify.sanitize(pdf_path);
@@ -2981,7 +2983,7 @@ const ChatUI = () => {
                         border: "none",
                         cursor: "pointer",
                       }}
-                      onClick={() => this.handleDownload(json_response, title)}
+                      onClick={() => this.handleDownload(json_response, title, uploadType)}
                       title="Download file"
                     >
                       <img src="/download_checklist.png" alt="download" />
@@ -3448,6 +3450,10 @@ const ChatUI = () => {
     }
     setComparisonResponse([]);
     setLoading(true);
+
+    controllerRefSend.current = new AbortController();
+    const signal = controllerRefSend.current.signal;
+
     const sessionToken = document.cookie.replace(
         /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
         "$1"
@@ -3465,6 +3471,7 @@ const ChatUI = () => {
                 "X-CSRF-Token": sessionToken,
             },
             body: formData,
+            signal,
         });
   
         if (response.ok) {
@@ -3473,7 +3480,7 @@ const ChatUI = () => {
             const content = Response_body["content"];
             const comparisonResult = content.comparison_result_sections;
             const userQuestion = `${userMessage} (File 1: ${file1Name}, File 2: ${file2Name})`;
-            // Set the new comparison result in state
+
             setComparisonResponse(comparisonResult);
             const content_type = Response_body["content_type"];
             const displayRegulator = regulator === "CUSTOM" ? "INTERNAL GUIDELINES" : regulator;
@@ -3485,20 +3492,59 @@ const ChatUI = () => {
                 Regulator: displayRegulator,
                 user_question: userQuestion,
             };
-            setchatApiResponse((prevResponses) => [
-                ...prevResponses,
-                newResponse,
-            ]);
+
+            setchatApiResponse((prevResponses) => [...prevResponses, newResponse]);
+
+        } else if (response.status === 401) {
+            setIsSavingChat(false);
+            const errorResponse = await response.json();
+
+            if (window.confirm("Session expired. Please log in again. Click OK to log out.")) {
+                setIsSavingChat(true);
+                const authTypeResponse = await fetch("/logout_type", {
+                    method: "POST",
+                    credentials: "include",
+                });
+
+                if (!authTypeResponse.ok) {
+                    throw new Error("Failed to get authentication type");
+                }
+
+                const authTypeData = await authTypeResponse.json();
+                const authType = authTypeData.authentication_type;
+                let logoutUrl;
+
+                if (authType === "Microsoft") {
+                    logoutUrl = "/microsoft/logout";
+                } else if (authType === "Google") {
+                    logoutUrl = "/google/logout";
+                } else {
+                    throw new Error("Unknown authentication type");
+                }
+
+                const logoutResponse = await fetch(logoutUrl, {
+                    method: "GET",
+                    credentials: "include",
+                });
+
+                if (logoutResponse.ok) {
+                    window.location.href = "/";
+                } else {
+                    console.error("Logout failed:", logoutResponse);
+                }
+                
+                setIsSavingChat(false);
+            }
         } else {
             console.error("Failed to compare documents:", response.statusText);
-            setLoading(false);
         }
     } catch (error) {
         console.error("Error comparing documents:", error);
+    } finally {
         setLoading(false);
     }
-    setLoading(false);
-  };
+};
+
   
     useEffect(() => {
   }, [chatApiResponse]);
