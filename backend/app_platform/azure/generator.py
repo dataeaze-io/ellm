@@ -49,14 +49,18 @@ class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
 
     _text_db: any = PrivateAttr(default=None)
 
-    def __init__(self:DzAzureChatOpenAI,config: dict, text_db=None) -> None:
+    def __init__(self:DzAzureChatOpenAI,config: dict, text_db=None, model_name: str = "") -> None:
 
         platform_name:str  = str(config["PLATFORM"])
 
         azure_endpoint:str = str(config["GENERATOR"]["AZURE_ENDPOINT"])
         azure_key:str = str(config[platform_name]["AZURE_KEY"])
 
-        azure_deployment:str = str(config["GENERATOR"]["AZURE_DEPLOYMENT"])
+
+        if model_name != "":
+            azure_deployment = model_name
+        else:
+            azure_deployment = str(config["GENERATOR"]["AZURE_DEPLOYMENT"])
         openai_api_version:str = str(config["GENERATOR"]["OPENAI_API_VERSION"])
         temperature:float = float(config["GENERATOR"]["TEMPERATURE"])
         max_tokens:int = int(config["GENERATOR"]["MAX_TOKENS"])

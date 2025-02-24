@@ -34,7 +34,7 @@ class DzChatOpenAI(AbstractGenrator,MixinTestConnection,ChatOpenAI):
 
     """
 
-    def __init__(self: DzChatOpenAI,config: dict) -> None:
+    def __init__( self: DzChatOpenAI, config: dict, model_name: str = "") -> None:
 
         platform_name  = config["PLATFORM"]
 
@@ -42,10 +42,18 @@ class DzChatOpenAI(AbstractGenrator,MixinTestConnection,ChatOpenAI):
         model_name = config["GENERATOR"]["MODEL_NAME"]
         temperature = config["GENERATOR"]["TEMPERATURE"]
         max_tokens = config["GENERATOR"]["MAX_TOKENS"]
-        super().__init__(openai_api_key=open_ai_key,
-                         model_name=model_name,
-                         temperature=temperature,
-                         max_tokens=max_tokens)
+        base_url = config["GENERATOR"]["BASE_URL"]
+        if model_name != "":
+            pass
+        else:
+            model_name = config["GENERATOR"]["MODEL_NAME"]
+        super().__init__(
+            openai_api_key=open_ai_key,
+            model_name=model_name,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            base_url=base_url,
+        )
 
     def generate_response(self: DzChatOpenAI, input_text: str) -> str:
         """Generate a response for the input text using the OpenAI Chat model.
