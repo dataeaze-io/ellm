@@ -77,7 +77,7 @@ class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
 
     @retry(wait=wait_random_exponential(min=1, max=60), stop=stop_after_attempt(10))
     def generate_response(self:DzAzureChatOpenAI, input_text:str, 
-                          input_image_url:str=None, input_image_data=None) -> str:
+                          input_image_url:str=None, input_image_data=None, with_metadata: bool = False,) -> str:
         """Generate a response for the input text using the Azure Chat OpenAI model.
 
         Args:
@@ -108,8 +108,10 @@ class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
             else:
                 print("No database connection found", flush=True)
 
-            
-            return response.content
+            if with_metadata:
+                return response
+            else:
+                return response.content
         elif input_image_url is not None and input_image_data is None:
             image_data = base64.b64encode(httpx.get(input_image_url).content).decode("utf-8")
             message = HumanMessage(
@@ -134,7 +136,12 @@ class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
                     session.commit()
             else:
                 print("No database connection found", flush=True)
-            return response.content
+
+            if with_metadata:
+                return response
+            else:
+                return response.content
+
         elif input_image_url is None and input_image_data is not None:
             message = HumanMessage(
                 content=[
@@ -159,7 +166,10 @@ class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
             else:
                 print("No database connection found", flush=True)
 
-            return response.content
+            if with_metadata:
+                return response
+            else:
+                return response.content
         elif input_image_url is None and input_image_data is not None:
             print("you can either specify input_image_data or input_image_url, but not both.", flush=True)
             return None

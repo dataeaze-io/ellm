@@ -55,7 +55,9 @@ class DzChatOpenAI(AbstractGenrator,MixinTestConnection,ChatOpenAI):
             base_url=base_url,
         )
 
-    def generate_response(self: DzChatOpenAI, input_text: str) -> str:
+    def generate_response(
+        self: DzChatOpenAI, input_text: str = "", with_metadata: bool = False,
+    ) -> str:
         """Generate a response for the input text using the OpenAI Chat model.
 
         Args:
@@ -67,7 +69,15 @@ class DzChatOpenAI(AbstractGenrator,MixinTestConnection,ChatOpenAI):
             str: The generated response from the OpenAI Chat model.
 
         """
-        return self.predict(input_text)
+        if len(input_text) != 0:
+            res = self.invoke(input_text)
+        else:
+            raise NotImplementedError("You should pass either messages or input_text")
+        
+        if with_metadata:
+            return res  
+
+        return res.content
 
     def test_connection(self: DzChatOpenAI) -> bool:
         """Test the connection to the OpenAI Chat model.
