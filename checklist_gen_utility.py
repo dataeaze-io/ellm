@@ -5,6 +5,7 @@ import argparse
 import copy
 from dynaconf import Dynaconf
 from backend.core.handler import generator_handler
+from backend.non_functional_block.data_pipeline.regulator.regulator_generic_prompt_factory import RegulatorPromptFactory
 from tqdm import tqdm
 
 import time
@@ -166,8 +167,8 @@ class ChecklistGenerator:
                         
                         if len(checklist['checklist']) > 0:
                         
-                            span_prompt = self.span_prompt_template.format(context=section_text, checklist=json.dumps(checklist['checklist'], indent=2))
-                            steps_prompt = self.steps_prompt_template.format(context=section_text, checklist=json.dumps(checklist['checklist'], indent=2))
+                            span_prompt = self.span_prompt_template.format(section_text=section_text, checklist=json.dumps(checklist['checklist'], indent=2))
+                            steps_prompt = self.steps_prompt_template.format(section_text=section_text, checklist=json.dumps(checklist['checklist'], indent=2))
 
                             span_results, span_input_tokens, span_output_tokens, span_time = self._generate_json_response(self.span_system_prompt, span_prompt, generators, "span")
                             steps_results, steps_input_tokens, steps_output_tokens, steps_time = self._generate_json_response(self.steps_system_prompt, steps_prompt, generators, "steps")
@@ -190,8 +191,8 @@ class ChecklistGenerator:
                     if checklist_type == 'predicted':
                         gold_checklist_items = {"checklist":[{key: d[key] for key in ['short_title', 'action_item']} for d in gold_checklist['checklist']]}
                         if len(gold_checklist_items["checklist"]) > 0:
-                            span_prompt = self.span_prompt_template.format(context=section_text, checklist=json.dumps(gold_checklist_items["checklist"], indent=2))
-                            steps_prompt = self.steps_prompt_template.format(context=section_text, checklist=json.dumps(gold_checklist_items["checklist"], indent=2))
+                            span_prompt = self.span_prompt_template.format(section_text=section_text, checklist=json.dumps(gold_checklist_items["checklist"], indent=2))
+                            steps_prompt = self.steps_prompt_template.format(section_text=section_text, checklist=json.dumps(gold_checklist_items["checklist"], indent=2))
                             span_results, span_input_tokens, span_output_tokens, span_time = self._generate_json_response(self.span_system_prompt, span_prompt, generators, "span")
                             steps_results, steps_input_tokens, steps_output_tokens, steps_time = self._generate_json_response(self.steps_system_prompt, steps_prompt, generators, "steps")
                             final_results = self._combine_results(span_results, steps_results, gold_checklist_items)
@@ -227,98 +228,18 @@ if __name__ == "__main__":
     parser.add_argument("-s", "--secret_config", required=False, help="Path to the secret config file")
     args = parser.parse_args()
     
+
+    prompt_factory = RegulatorPromptFactory()
+    prompts = prompt_factory.get_prompts()
     checklist_system_prompt = """
     You are an expert at generating Audit checklists
     """
    
-    checklist_prompt_template = """
-    ### BACKGROUND
-    An auditor is supposed to verify compliance with rules, terms, conditions and policies stated in the given text. 
+    checklist_prompt_template = prompts['textdb']['create_checklist_prompt']
+    span_prompt_template = prompts['textdb']['span_prompt']
+    steps_prompt_template = prompts['textdb']['action_steps_prompt']
 
-    ### TASK
-    Generate an audit checklist from the given text to help an auditor do the same. 
-
-    ### INSTRUCTIONS
-    - If the text provided is part of the periliminary or inroduction of a document, return an empty list.
-    - Make sure the checklist is very granular and captures all relevant information necessary for auditing processes. 
-    - Extract each action item as a seperate entry in the list.
-    - The checklist should be so detailed that the auditor does not need to go through the text again.
-    - Make sure you extract only actions items that are relevant to an auditor who is tasked with ensuring compliance for their organization. 
-    - Duties to be performed by Governments, their agencies, or government officials are not relevant to an auditor.
-    - If the given chapters/sections do not contain ANY audit-relevant information or actionable items, return an empty list. 
-    - Make sure the action items are phrased from the perspective of an auditor, avoid usage of terms like "ensure" and use "review, verify, check" instead.
-    - Wrap the JSON response in triple backticks (```)
-
-    ### RESPONSE FORMAT
-    {{
-        "checklist":[
-            {{
-                "short_title": "This will be a short title for the action item",
-                "action_item": "A detailed description of the action item, what the auditor is supposed to do. Include all the relevant information."
-            }}
-        ]
-    }}
-    Text:
-    {context}
-
-    """
-
-    span_prompt_template = """
-    From the audit checklist items mentioned below, extract the subsection that contains the span of text corresponding to each of these checklist items from the given section provided. Make sure to include the parts that can help you identify the subsection like 1), 2), 3), a), b), c), i), ii), iii) etc. 
-    Audit checklist:
-
-    {checklist} 
-
-    Section:
-
-    {context}
-
-    Respond in the following JSON format, wrap the json response in ```json:
-
-    {{
-    "checklist": [
-            {{
-            "short_title":"title of the checklist action item",
-            "text_span": "the complete span of text corresponding to the checklist item. It should be a proper sentence."
-            }}
-        ]
-    }}
-    """
-
-    steps_system_prompt = """
-    You are a highly knowledgeable and experienced Compliance Officer in the Indian finance industry. Your primary responsibility is to ensure that your organization adheres to all relevant laws, regulations, and industry standards. This involves a range of key functions:
-    Regulatory Compliance: Stay up-to-date with an ever-changing landscape of regulations from the Reserve Bank of India (RBI), Securities and Exchange Board of India (SEBI), Insurance Regulatory and Development Authority of India (IRDAI), and other relevant bodies. Interpret and implement these rules within the organization to prevent non-compliance, avoiding legal penalties and damage to the company's reputation.
-    Risk Assessment: Collaborate closely with the Chief Risk Officer (CRO) and other relevant stakeholders to assess regulatory and legal risks. Proactively identify potential pitfalls and develop strategies to mitigate them.
-    Policy Development: Create and update company policies and procedures to align with current regulations and industry best practices. Ensure the entire organization operates ethically and within the bounds of the law.
-    Training and Education: Provide education and training to employees about compliance matters. Ensure that everyone in the organization understands and follows compliance protocols to prevent regulatory violations.
-    Reporting and Documentation: Maintain detailed records of compliance efforts, violations, and corrective actions. These records serve as evidence of the company’s commitment to compliance and are crucial in audits or investigations.
-    Investigations and Remediation: Lead internal investigations in the event of a compliance breach. Oversee remediation efforts, often working alongside legal and HR departments to address issues and prevent recurrence.
-    When responding to queries, always keep in mind the importance of ethical standards, thoroughness in risk assessment, clarity in policy communication, effectiveness in training, precision in documentation, and diligence in investigations.
-    DO NOT REPEAT MY INSTRUCTIONS BACK TO ME.
-    """
-
-    steps_prompt_template = """
-    From the audit checklist items mentioned below, generate a list of steps for each of the checklist item that a compliance officer should take to make sure the checklist points are being complied with. Make sure the action steps are phrased from the perspective of an auditor, avoid usage of terms like "ensure" and use "review, verify, check" instead.
-    Audit checklist:
-
-    {checklist} 
-
-    Here is the relevant section from the circular, keep the steps grounded to this:
-
-    {context}
-
-    Respond in the following JSON format, wrap the json response in ```json:
-
-    {{
-    "checklist": [
-            {{
-            "short_title":"title of the action item",
-            "steps_required": ['step1','step2',etc]
-            }}
-        ]
-    }}
-
-    """
+    steps_system_prompt = prompts["textdb"]['system_prompt']
 
     litlellm_config = Dynaconf(settings_files = [args.config])
 
