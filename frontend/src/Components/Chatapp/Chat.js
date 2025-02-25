@@ -2361,7 +2361,7 @@ const ChatUI = () => {
   };
 
   const handleDislikeSubmit = async () => {
-    if (!dislikeOption || !dislikeDetails.trim()) {
+    if (!dislikeOption) {
       alert("Please select a feedback option and provide details before submitting.");
       return; 
     }
@@ -5584,7 +5584,7 @@ const ChatUI = () => {
                               </select>
 
                               <label className="label-feed" htmlFor="dislike-details">
-                                Please provide details: <span className="required">*</span>
+                                Please provide details:
                               </label>
                               <textarea
                                 id="dislike-details"
