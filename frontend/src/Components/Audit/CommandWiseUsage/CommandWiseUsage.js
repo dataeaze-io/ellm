@@ -23,7 +23,7 @@ const getDisplayName = (command) => {
   return command === "action" ? "Checklist" : command.charAt(0).toUpperCase() + command.slice(1);
 };
 
-const CommandWiseUsage = ({ commandUsage, user_count }) => {
+const CommandWiseUsage = ({ commandUsage, user_count, excelBase64 }) => {
   const data =
     commandUsage.length > 0
       ? commandUsage
@@ -44,64 +44,16 @@ const CommandWiseUsage = ({ commandUsage, user_count }) => {
 
   // Function to handle Excel download
   const handleDownload = () => {
-    // Prepare data for the first sheet (Command Usage)
-    const excelData = data.map((item) => ({
-      Command: getDisplayName(item.command),
-      "Usage Count": item.usage_count,
-    }));
-
-    // Prepare data for the second sheet (Short Summary)
-    const summaryData = [
-      { Description: "Total Users accessed the application", Value: user_count },
-      {
-        Description: "Total Checklists generated",
-        Value:
-          data.find((item) => item.command === "action")?.usage_count || 0,
-      },
-      {
-        Description: "Total Documents browsed",
-        Value:
-          data.find((item) => item.command === "browse")?.usage_count || 0,
-      },
-      {
-        Description: "Total Changes in documents referred to",
-        Value:
-          data.find((item) => item.command === "changes")?.usage_count || 0,
-      },
-      {
-        Description: "Total References in documents referred to",
-        Value:
-          data.find((item) => item.command === "reference")?.usage_count || 0,
-      },
-      {
-        Description: "Total Documents uploaded",
-        Value:
-          data.find((item) => item.command === "upload_docs")?.usage_count ||
-          0,
-      },
-    ];
-
-    // Create worksheets
-    const worksheet1 = XLSX.utils.json_to_sheet(excelData);
-    const worksheet2 = XLSX.utils.json_to_sheet(summaryData);
-
-    // Create a new workbook and append the worksheets
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet1, "Command Usage");
-    XLSX.utils.book_append_sheet(workbook, worksheet2, "Short Summary");
-
-    // Generate buffer
-    const excelBuffer = XLSX.write(workbook, {
-      bookType: "xlsx",
-      type: "array",
-    });
-
-    // Create a blob and trigger download
-    const dataBlob = new Blob([excelBuffer], {
-      type:
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;charset=UTF-8",
-    });
-    saveAs(dataBlob, "command_usage.xlsx");
+    if (!excelBase64) {
+      alert("No file data available for download.");
+      return;
+    }
+    const link = document.createElement("a");
+    link.href = `data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,${excelBase64}`;
+    link.download = "command_usage.xlsx";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   return (
