@@ -97,13 +97,19 @@ class Comparedoc(DZCommand):
             Agreement_list, Agreement_headings, _ = [], [], []
 
             self.audit.audit_access(
-                    {
-                        "document_id": [doc1_id, doc2_id],  # Include both document IDs as a list
-                        "subject": f"{doc1_name}, {doc2_name}",  # Include both document names
-                    },
-                    use_function_name_as_class_name=False
-                )
-            
+                {
+                    "document_id": [
+                        {"document1_id": doc1_id},
+                        {"document2_id": doc2_id}
+                    ],  
+                    "subject": [
+                        {"document1_name": doc1_name},
+                        {"document2_name": doc2_name}
+                    ]
+                },
+                use_function_name_as_class_name=False
+            )
+                        
             handler1 = clause_extractor_handler(file1, self.generator, result_dir)
             RERA_list, RERA_headings, clause_id = handler1.extract_clauses()
 
