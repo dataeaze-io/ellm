@@ -223,63 +223,68 @@ class ClauseMatcher:
         df = self.doc_get_df(response_list1, matched_in_agreement, clause_id_list)
         return response_list1, idx_list,df
     
-    def convert_clauses_to_documents(self, clauses: List[str]) -> List[Document]:
+    def convert_clauses_to_documents(self, clause_texts: List[str]) -> List[Document]:
         """
         Converts a list of clause texts into Document objects.
         
         Args:
-            clauses (List[str]): List of clause texts.
+            clause_texts (List[str]): List of clause texts.
         
         Returns:
             List[Document]: List of Document objects with metadata.
         """
-        documents = []
+        document_list = []
         
-        for idx, clause_text in enumerate(clauses, start=1):            
-            if clause_text:
+        for index, text in enumerate(clause_texts, start=1):
+            print("Processing Clause:", text, flush=True)
+            
+            if text:
                 document = Document(
-                    page_content=clause_text,
-                    metadata={"id": idx}
+                    page_content=text,
+                    metadata={"clause_id": index}
                 )
-                documents.append(document)
+                document_list.append(document)
         
-        print("Number of sub_clauses to be added to index:", len(documents), flush=True)
-        return documents
+        print("Total sub-clauses added to index:", len(document_list), flush=True)
+        return document_list
 
-    def retrieval_clause_matcher(self, RERA_list: List[Tuple[str, str]], Agreement_list: List[str]) -> Tuple[List[Tuple[str, str]], List[int], object]:
+    def match_retrieval_clauses(self, template_clauses: List[Tuple[str, str]], agreement_clauses: List[str]) -> Tuple[List[Tuple[str, str]], List[int], object]:
         """
-        Matches clauses from the Agreement list to the RERA list using similarity search.
+        Matches clauses from the agreement list to the template list using similarity search.
         
         Args:
-            RERA_list (List[Tuple[str, str]]): List of template strings and IDs.
-            Agreement_list (List[str]): List of agreement clause texts.
+            template_clauses (List[Tuple[str, str]]): List of template clause texts and IDs.
+            agreement_clauses (List[str]): List of agreement clause texts.
         
         Returns:
             Tuple[List[Tuple[str, str]], List[int], object]: Matched responses, corresponding indices, and DataFrame.
-        """        
-        documents = self.convert_clauses_to_documents(Agreement_list)
+        """
+        print("Agreement Clauses:", agreement_clauses, flush=True)
+        
+        documents = self.convert_clauses_to_documents(agreement_clauses)
         self.vector_store.add_documents(documents=documents)
         
-        clause_id_list = [clause_id for _, clause_id in RERA_list]
+        template_clause_ids = [clause_id for _, clause_id in template_clauses]
         
-        response_list1 = []
-        idx_list = []
+        matched_responses = []
+        matched_indices = []
         
-        for query_text in RERA_list:
-            docs = self.vector_store.similarity_search(query_text[0], k=1)
+        for clause_text, clause_id in template_clauses:
+            print("Processing Query Clause:", clause_text, flush=True)
+            matched_documents = self.vector_store.similarity_search(clause_text, k=1)
             
-            if docs:
-                best_match = docs[0]
-                response_list1.append((query_text, best_match.page_content))
-                idx_list.append(best_match.metadata["id"])
+            if matched_documents:
+                best_match = matched_documents[0]
+                matched_responses.append((clause_text, best_match.page_content))
+                matched_indices.append(best_match.metadata["clause_id"])
             else:
-                print("No match found.")
+                print("No matching clause found.")
         
-        matched_in_agreement = [0] * len(response_list1)
-        df = self.doc_get_df(response_list1, matched_in_agreement, clause_id_list)
+        matched_flags = [0] * len(matched_responses)
+        response_dataframe = self.doc_get_df(matched_responses, matched_flags, template_clause_ids)
         
-        print("Response:", response_list1, flush=True)
-        return response_list1, idx_list, df
+        print("Matched Responses:", matched_responses, flush=True)
+        return matched_responses, matched_indices, response_dataframe
     
     def gen_response_batch_parallel(self:"ClauseMatcher", system_prompt:str, batch_data:List[Tuple[str, str]]) -> List[str]:
         """

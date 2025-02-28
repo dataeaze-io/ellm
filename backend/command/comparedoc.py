@@ -117,7 +117,7 @@ class Comparedoc(DZCommand):
                 Agreement_headings=Agreement_headings,
                 clause_id = clause_id
             )
-            matching_list, matched_ids,df = self.matcher.retrieval_clause_matcher(unmatched_rera,unmatched_agreement)
+            matching_list, matched_ids,df = self.matcher.match_retrieval_clauses(unmatched_rera,unmatched_agreement)
             df = self.comparator.get_differences(df,matched_ids,unmatched_agreement)
             df = self.matcher.compute_cdist_scores_rowwise(df)
             df2 = pd.concat([df, df_exact_matching], ignore_index=True)
