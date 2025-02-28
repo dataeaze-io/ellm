@@ -7,11 +7,16 @@ from typing import List, Tuple
 from rapidfuzz import process, fuzz
 import numpy as np
 from backend.non_functional_block.doc_comparator.comparedoc_prompts import CompareDocPrompts
+from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_core.vectorstores import InMemoryVectorStore
+from langchain_core.documents import Document
 
 class ClauseMatcher:
     def __init__(self,generator):
         self.generator = generator
         self.prompt = CompareDocPrompts()
+        self.embeddings = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
+        self.vector_store = InMemoryVectorStore(self.embeddings)
     
     def normalize_text(self:"ClauseMatcher",text: str) -> str:
         """
@@ -217,6 +222,64 @@ class ClauseMatcher:
         matched_in_agreement= [0]*len(response_list1) 
         df = self.doc_get_df(response_list1, matched_in_agreement, clause_id_list)
         return response_list1, idx_list,df
+    
+    def convert_clauses_to_documents(self, clauses: List[str]) -> List[Document]:
+        """
+        Converts a list of clause texts into Document objects.
+        
+        Args:
+            clauses (List[str]): List of clause texts.
+        
+        Returns:
+            List[Document]: List of Document objects with metadata.
+        """
+        documents = []
+        
+        for idx, clause_text in enumerate(clauses, start=1):            
+            if clause_text:
+                document = Document(
+                    page_content=clause_text,
+                    metadata={"id": idx}
+                )
+                documents.append(document)
+        
+        print("Number of sub_clauses to be added to index:", len(documents), flush=True)
+        return documents
+
+    def retrieval_clause_matcher(self, RERA_list: List[Tuple[str, str]], Agreement_list: List[str]) -> Tuple[List[Tuple[str, str]], List[int], object]:
+        """
+        Matches clauses from the Agreement list to the RERA list using similarity search.
+        
+        Args:
+            RERA_list (List[Tuple[str, str]]): List of template strings and IDs.
+            Agreement_list (List[str]): List of agreement clause texts.
+        
+        Returns:
+            Tuple[List[Tuple[str, str]], List[int], object]: Matched responses, corresponding indices, and DataFrame.
+        """        
+        documents = self.convert_clauses_to_documents(Agreement_list)
+        self.vector_store.add_documents(documents=documents)
+        
+        clause_id_list = [clause_id for _, clause_id in RERA_list]
+        
+        response_list1 = []
+        idx_list = []
+        
+        for query_text in RERA_list:
+            docs = self.vector_store.similarity_search(query_text[0], k=1)
+            
+            if docs:
+                best_match = docs[0]
+                response_list1.append((query_text, best_match.page_content))
+                idx_list.append(best_match.metadata["id"])
+            else:
+                print("No match found.")
+        
+        matched_in_agreement = [0] * len(response_list1)
+        df = self.doc_get_df(response_list1, matched_in_agreement, clause_id_list)
+        
+        print("Response:", response_list1, flush=True)
+        return response_list1, idx_list, df
     
     def gen_response_batch_parallel(self:"ClauseMatcher", system_prompt:str, batch_data:List[Tuple[str, str]]) -> List[str]:
         """
