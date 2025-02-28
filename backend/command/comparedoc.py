@@ -20,7 +20,7 @@ STATUS_MAPPING = {
     "EXACT_MATCHING" : "EXACT_MATCHING",
     "SIMILAR": "PARTIAL_MATCHING",
     "PARTIAL_MATCHING": "PARTIAL_MATCHING",
-    "PARTIAL": "PARTIAL MATCHING",
+    "PARTIAL": "PARTIAL_MATCHING",
     "MISSING": "MISSING",
     "NOT PRESENT": "MISSING",
     "NEW": "NEW",
@@ -184,13 +184,16 @@ class Comparedoc(DZCommand):
                 'section_name': 'Section Name',
                 'Difference': 'Difference',
                 'bullets': 'Bullets',
-                'score': 'Score',
+                'score': 'Score',  # This is lowercase in the original DataFrame
                 'highlights': 'Highlights'
             }
 
             # Only rename columns that actually exist in df_excel
             existing_columns = {col: excel_columns[col] for col in df_excel.columns if col in excel_columns}
             df_excel = df_excel.rename(columns=existing_columns)
+            
+            # Print column names for debugging
+            print(f"DataFrame columns after rename: {df_excel.columns.tolist()}", flush=True)
         
             # 4. Move 'Section Name' to the first column if it exists
             if 'Section Name' in df_excel.columns:
@@ -241,54 +244,242 @@ class Comparedoc(DZCommand):
                 df_excel.sort_values(by="Section Name", inplace=True)
 
             print(f"Columns in df_excel after renaming and reordering: {df_excel.columns.tolist()}", flush=True)
-            df_excel.drop(columns=["clause_id",'doc1_page','doc2_page'],inplace=True)
+            
+            # Drop unnecessary columns
+            columns_to_drop = ["clause_id", 'doc1_page', 'doc2_page']
+            df_excel = df_excel.drop(columns=[col for col in columns_to_drop if col in df_excel.columns], errors='ignore')
+            
+            # Convert complex data types (lists, dicts) to strings
+            for column in df_excel.columns:
+                df_excel[column] = df_excel[column].apply(
+                    lambda x: str(x) if isinstance(x, (list, dict, tuple)) else x
+                )
+            
             # 7. Export DataFrame to Excel with merged cells and extra header rows
             excel_buffer = io.BytesIO()
-            with pd.ExcelWriter(excel_buffer, engine='xlsxwriter') as writer:
+            with pd.ExcelWriter(excel_buffer, engine='xlsxwriter', engine_kwargs={'options': {'strings_to_urls': False}}) as writer:
+                # Write the DataFrame to Excel
                 df_excel.to_excel(writer, index=False, startrow=2, sheet_name='Comparison')
 
                 # Get workbook and worksheet objects
                 workbook = writer.book
                 worksheet = writer.sheets['Comparison']
-
+                
+                # Define column widths based on content type (adjust as needed)
+                column_widths = {
+                    'Section Name': 25,
+                    f'Document 1 ({doc1_name})': 60,
+                    f'Document 2 ({doc2_name})': 60,
+                    'Status': 15,
+                    'Difference': 40,
+                    'Bullets': 40,
+                    'Score': 10,
+                    'Highlights': 40
+                }
+                
                 # Define formatting
                 merge_format = workbook.add_format({
                     'align': 'center',
                     'valign': 'vcenter',
                     'bold': True,
+                    'border': 1,
+                    'text_wrap': True
+                })
+                
+                doc_format = workbook.add_format({
+                    'bold': True, 
+                    'font_size': 12
+                })
+                
+                # Define header format
+                header_format = workbook.add_format({
+                    'bold': True,
+                    'border': 1,
+                    'bg_color': '#D9E1F2',
+                    'text_wrap': True,
+                    'valign': 'top',
+                    'align': 'center'
+                })
+                
+                # Define cell format for text data - IMPROVED: ensure text_wrap is always True
+                text_format = workbook.add_format({
+                    'text_wrap': True,
+                    'valign': 'top',
+                    'align': 'left',
                     'border': 1
                 })
-                doc_format = workbook.add_format({'bold': True, 'font_size': 12})
+                
+                # Define cell format for numeric data
+                number_format = workbook.add_format({
+                    'valign': 'top',
+                    'align': 'center',
+                    'border': 1
+                })
+                
+                # Define status format - IMPROVED: ensure text_wrap is always True and font size is appropriate
+                status_format = workbook.add_format({
+                    'valign': 'top',
+                    'align': 'center',
+                    'border': 1,
+                    'text_wrap': True
+                })
 
                 # 8. Add document names as additional rows before headers
-                worksheet.write(0, 0, f'Document 1: {doc1_name}', doc_format)
-                worksheet.write(1, 0, f'Document 2: {doc2_name}', doc_format)
-
-                # 9. Merge cells for consecutive identical 'Section Name' values
+                # Make these cells span the entire width
+                num_columns = len(df_excel.columns)
+                worksheet.merge_range(0, 0, 0, num_columns-1, f'Document 1: {doc1_name}', doc_format)
+                worksheet.merge_range(1, 0, 1, num_columns-1, f'Document 2: {doc2_name}', doc_format)
+                
+                # 9. Set column widths and apply formatting to header row
+                for col_idx, column in enumerate(df_excel.columns):
+                    # Set column width
+                    if column in column_widths:
+                        worksheet.set_column(col_idx, col_idx, column_widths[column])
+                    else:
+                        worksheet.set_column(col_idx, col_idx, 20)  # Default width
+                    
+                    # Apply header formatting
+                    worksheet.write(2, col_idx, column, header_format)
+                
+                # IMPROVED: Better row height calculation based on actual content
+                # 10. Format all data cells and set custom row heights
+                for row_idx in range(len(df_excel)):
+                    excel_row = row_idx + 3  # Adjust for header and document name rows
+                    max_lines = 1  # Track max number of lines for row height calculation
+                    
+                    # PRE-ANALYZE ROW TO DETERMINE HEIGHT NEEDED
+                    for col_idx, column in enumerate(df_excel.columns):
+                        cell_value = df_excel.iloc[row_idx][column]
+                        
+                        # Convert any complex types to strings to prevent write errors
+                        if not isinstance(cell_value, (str, int, float, bool)) and cell_value is not None:
+                            cell_value = str(cell_value)
+                        
+                        # Count approximate lines for row height calculation
+                        if isinstance(cell_value, str):
+                            # Get column width
+                            col_width = column_widths.get(column, 20)
+                            # Estimate characters per line based on column width
+                            chars_per_line = col_width * 1.0  # IMPROVED: More conservative estimate
+                            
+                            # Count explicit newlines (add 1 because n newlines create n+1 lines)
+                            explicit_newlines = cell_value.count('\n') + 1
+                            
+                            # Estimate wrapped lines (character count / chars per line)
+                            # Ensure we don't divide by zero
+                            if chars_per_line > 0:
+                                wrapped_lines = max(1, len(cell_value) / chars_per_line)
+                            else:
+                                wrapped_lines = len(cell_value) / 20  # Fallback
+                            
+                            # Use the maximum of explicit newlines and wrapped lines
+                            estimated_lines = max(explicit_newlines, wrapped_lines)
+                            
+                            # Update max_lines if this cell has more lines
+                            max_lines = max(max_lines, estimated_lines)
+                            
+                            # IMPROVED: Add extra allowance for long text
+                            if len(cell_value) > 500:  # For very long text
+                                max_lines = max(max_lines * 1.2, max_lines + 2)
+                    
+                    # APPLY CELL FORMATTING AND WRITE DATA
+                    for col_idx, column in enumerate(df_excel.columns):
+                        cell_value = df_excel.iloc[row_idx][column]
+                        
+                        # Handle complex types
+                        if not isinstance(cell_value, (str, int, float, bool)) and cell_value is not None:
+                            cell_value = str(cell_value)
+                        
+                        # Apply appropriate formatting based on column type
+                        if pd.isna(cell_value):
+                            # Handle NaN values
+                            worksheet.write_blank(excel_row, col_idx, None, text_format)
+                        # FIX: Check column name with case-insensitive comparison to handle both 'Score' and 'score'
+                        elif column.lower() == 'score' and isinstance(cell_value, (int, float, str)):
+                            # Try to convert to float first to handle string numbers
+                            try:
+                                num_value = float(cell_value)
+                                worksheet.write_number(excel_row, col_idx, num_value, number_format)
+                            except (ValueError, TypeError):
+                                # If conversion fails, write as string
+                                worksheet.write_string(excel_row, col_idx, str(cell_value), text_format)
+                        elif isinstance(cell_value, (int, float)):
+                            worksheet.write_number(excel_row, col_idx, float(cell_value), number_format)
+                        elif column == 'Status':
+                            # IMPROVED: Ensure status values are fully visible
+                            worksheet.write_string(excel_row, col_idx, str(cell_value), status_format)
+                        else:
+                            worksheet.write_string(excel_row, col_idx, str(cell_value), text_format)
+                    
+                    # IMPROVED: Set row height calculation with better scaling factor and minimum height
+                    # 18 points per line, minimum 30, maximum 600 (increased from 400)
+                    row_height = min(max(30, max_lines * 18), 600)
+                    
+                    # IMPROVED: Add padding for rows with very long text to ensure visibility
+                    if max_lines > 10:
+                        row_height += 20  # Add extra padding for very tall rows
+                    
+                    worksheet.set_row(excel_row, row_height)
+                
+                # 11. Merge cells for consecutive identical 'Section Name' values
                 if "Section Name" in df_excel.columns:
                     section_column_index = df_excel.columns.get_loc('Section Name')
-                    row_start = 3  # Adjust for two extra rows + header row
-                    prev_section = None
-
-                    for row in range(len(df_excel)):
-                        current_section = df_excel.iloc[row]['Section Name']
-                        if current_section == prev_section:
-                            continue
-                        else:
-                            # Find how many rows this section spans
-                            section_rows = df_excel[df_excel['Section Name'] == current_section].shape[0]
-                            if section_rows > 1:
+                    
+                    # Group by section name to identify rows to merge
+                    current_row = 3  # Start after headers
+                    current_section = None
+                    merge_start = None
+                    
+                    for row_idx in range(len(df_excel)):
+                        section_name = df_excel.iloc[row_idx]['Section Name']
+                        
+                        # Handle NaN values
+                        if pd.isna(section_name):
+                            section_name = ""
+                        
+                        # Convert to string if not already
+                        if not isinstance(section_name, str):
+                            section_name = str(section_name)
+                        
+                        if section_name != current_section:
+                            # End previous merge if there was one
+                            if current_section is not None and merge_start is not None and merge_start < current_row - 1:
                                 worksheet.merge_range(
-                                    row_start,
-                                    section_column_index,
-                                    row_start + section_rows - 1,
-                                    section_column_index,
-                                    current_section,
+                                    merge_start, 
+                                    section_column_index, 
+                                    current_row - 1, 
+                                    section_column_index, 
+                                    current_section, 
                                     merge_format
                                 )
-                            row_start += section_rows
-                            prev_section = current_section
-            # 10. Encode Excel file to base64
+                            elif current_section is not None:
+                                # Single row section - no merge needed but still format it
+                                worksheet.write(merge_start, section_column_index, current_section, merge_format)
+                            
+                            # Start new section
+                            current_section = section_name
+                            merge_start = current_row
+                        
+                        current_row += 1
+                    
+                    # Handle the last section
+                    if current_section is not None and merge_start is not None and merge_start < current_row - 1:
+                        worksheet.merge_range(
+                            merge_start, 
+                            section_column_index, 
+                            current_row - 1, 
+                            section_column_index, 
+                            current_section, 
+                            merge_format
+                        )
+                    elif current_section is not None:
+                        # Single row section - no merge needed but still format it
+                        worksheet.write(merge_start, section_column_index, current_section, merge_format)
+                
+                # Apply freeze panes to keep headers visible when scrolling
+                worksheet.freeze_panes(3, 0)  # Freeze the first 3 rows (doc names + header)
+                    
+            # 12. Encode Excel file to base64
             excel_base64 = base64.b64encode(excel_buffer.getvalue()).decode('utf-8')
             logging.info("Excel file successfully encoded to base64.")
             return excel_base64
