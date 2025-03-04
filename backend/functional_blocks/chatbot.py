@@ -57,6 +57,7 @@ from backend.non_functional_block.browse.browse_wrapper import (
 )
 from backend.non_functional_block.rbac.rbac_wrapper import RbacManagerWrapper
 from backend.non_functional_block.rbac.access_required import api_access_required
+from backend.non_functional_block.doc_comparator.doc_compare_wrapper import CompareDocWrapper
 
 class DZCompliEazeChatBot(DzChatBot):
     """Class representing the chatbot functionality."""
@@ -156,6 +157,7 @@ class DZCompliEazeChatBot(DzChatBot):
     
         self.chat_history = DZChatHistory(cfg=self.cfg, user_db=self.user_db, app=app, session=self.session, circular_obj =self.commands.get("circular"))
         self.register_command_routes()
+        self.doc_compare_wrapper = CompareDocWrapper(session=self.session, app=self.app, cfg=self.cfg, text_db=self.text_db,comparedoc_obj =self.commands.get("comparedoc"))
 
         # Initialize an agent
         self.agent_worflow = workflow_handler(
@@ -1267,40 +1269,72 @@ class DZCompliEazeChatBot(DzChatBot):
 
     def get_pdf(self, id):
         try:
+            # First check if this ID exists in docmeta
             check_file_query = f"SELECT meta FROM docmeta where id ='{id}';"
             resp = self.text_db.execute_query(check_file_query)
             mime_type = 'application/pdf'
 
-            if resp[0].get('meta', {}).get('upload_type', '').lower() in ['rcm', 'excel']:
+            if resp and len(resp) > 0 and resp[0].get('meta', {}).get('upload_type', '').lower() in ['rcm', 'excel']:
                 mime_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
-            pdf_query = f"SELECT id,content FROM docdata where id = '{id}';"
+            # Try to get from docdata first
+            pdf_query = f"SELECT id, content FROM docdata where id = '{id}';"
             res = self.text_db.execute_query(pdf_query)
             
             pdf_content = None
-            if res and "content" in res[0]:
+            if res and len(res) > 0 and "content" in res[0]:
                 pdf_content = res[0]["content"]
+                logging.info(f"Found content in docdata for id: {id}")
             else:
-                # If not found in docdata, query the doccompare table for binarycontent
-                compare_query = f"SELECT document_id, binarycontent FROM doccompare WHERE document_id = '{id}';"
+                logging.info(f"Content not found in docdata for id: {id}, checking doccompare")
+                
+                # Try direct access to doccompare table
+                # Check if the document exists first
+                check_doc_query = f"SELECT document_id FROM doccompare WHERE document_id = '{id}';"
+                doc_exists = self.text_db.execute_query(check_doc_query)
+                
+                if not doc_exists or len(doc_exists) == 0:
+                    logging.warning(f"Document ID {id} not found in doccompare table")
+                    return (
+                        jsonify({"message": f"Document ID {id} not found in our database."}),
+                        404,
+                    )
+                
+                # Now fetch the binary content
+                compare_query = f"SELECT binarycontent FROM doccompare WHERE document_id = '{id}';"
+                logging.info(f"Executing query: {compare_query}")
                 compare_res = self.text_db.execute_query(compare_query)
                 
-                if compare_res and "binarycontent" in compare_res[0]:
-                    pdf_content = compare_res[0]["binarycontent"]
+                if compare_res and len(compare_res) > 0:
+                    if "binarycontent" in compare_res[0]:
+                        pdf_content = compare_res[0]["binarycontent"]
+                        logging.info(f"Found binary content for id: {id}")
+                    else:
+                        logging.warning(f"binarycontent field not found in result. Fields: {list(compare_res[0].keys())}")
+                else:
+                    logging.warning(f"No results returned from doccompare query for id: {id}")
             
             if not pdf_content:
-                # If still not found, return an error response
+                logging.warning(f"No PDF content found for id: {id}")
                 return (
                     jsonify({"message": "Sorry, we do not have the requested PDF in our database."}),
                     404,
                 )
 
             # Convert the content to bytes and return the PDF as a response
-            pdf_bytes = bytes(pdf_content)
-            return Response(pdf_bytes, mimetype=mime_type)
+            try:
+                pdf_bytes = bytes(pdf_content)
+                logging.info(f"Successfully converted content to bytes for id: {id}")
+                return Response(pdf_bytes, mimetype=mime_type)
+            except Exception as byte_error:
+                logging.error(f"Error converting content to bytes: {str(byte_error)}")
+                return (
+                    jsonify({"message": f"Error processing document: {str(byte_error)}"}),
+                    500,
+                )
 
         except Exception as e:
-            # Handle unexpected errors
+            logging.error(f"Error in get_pdf for id {id}: {str(e)}", exc_info=True)
             return (
                 jsonify({"message": f"An error occurred: {str(e)}"}),
                 500,
