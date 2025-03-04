@@ -387,7 +387,7 @@ class DZLLMAuditManager:
             })
 
             if report_type == "audit_logs":
-                df = pd.DataFrame(data)
+                df = pd.DataFrame(data, dtype=object)
 
                 # Function to format "Details" column dynamically with excluded keys
                 def format_details(parameter):
@@ -472,7 +472,7 @@ class DZLLMAuditManager:
                         "Usage Count": item.get("usage_count", 0)
                     })
                 
-                commands_df = pd.DataFrame(command_data)
+                commands_df = pd.DataFrame(command_data, dtype=object)
                 
                 # Create a sheet for command usage count
                 commands_df.to_excel(writer, index=False, sheet_name="Command Usage", startrow=2)
