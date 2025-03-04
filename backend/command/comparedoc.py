@@ -8,6 +8,8 @@ import logging
 from collections import Counter
 import base64
 import io 
+import uuid
+from threading import Thread
 from backend.core.handler import (
     clause_extractor_handler
 )
@@ -15,6 +17,8 @@ from backend.utils.timer import Timer
 from backend.non_functional_block.doc_comparator.clause_matcher import ClauseMatcher
 from backend.non_functional_block.doc_comparator.clause_comparator import ClauseComparator
 from backend.non_functional_block.doc_comparator.clause_heading import AddHeader
+from backend.non_functional_block.doc_comparator.doc_compare_handler import CompareDocHandler
+
 STATUS_MAPPING = {
     "EXACT": "EXACT_MATCHING",
     "EXACT_MATCHING" : "EXACT_MATCHING",
@@ -55,61 +59,89 @@ class Comparedoc(DZCommand):
             
     def run(self: "Comparedoc",**kwargs: Mapping) -> jsonify:
         """
-        Method to get the result of Comparission of the Documents.
+        Initiates document comparison and returns the response.
         """
-        with Timer("Comparedoc.run"):
-            self.generator = kwargs["generator"]
-            self.upload_cfg=kwargs["upload_cfg"]
-            self.cfg  = kwargs["cfg"]
-            # self.doc_compare_folder_path =self.upload_cfg['LOCALSTORE']['DOCCOMPARE_FOLDER']
-            self.domain = self.cfg["DOMAIN"]
-            self.session = kwargs["session"]
-            self.text_db = kwargs["text_db"]
-            self.audit = kwargs["audit"]
-            files = kwargs["files"]
-            result_dir = self.upload_cfg['LOCALSTORE']["DOCCOMPARE_FOLDER_RESULT"]
-            os.makedirs(result_dir, exist_ok=True)
-            self.matcher = ClauseMatcher(generator=self.generator)
-            self.comparator = ClauseComparator(generator=self.generator)
-            self.heading = AddHeader(generator=self.generator)
-            # Extract paths using regex
-            match = re.match(
-                r"Document 1 Path: (.*), Document 2 Path: (.*), doc1_id:(.*),doc2_id:(.*),doc1_name:(.*),doc2_name:(.*)", files
-            )     
-            if match:
-                file1 = match.group(1)  # First capture group
-                file2 = match.group(2)  # Second capture group
-                doc1_id= match.group(3)
-                doc2_id = match.group(4)
-                doc1_name = match.group(5)
-                doc2_name = match.group(6)
+        try:
+            with Timer("Comparedoc.run"):
+                self.generator = kwargs["generator"]
+                self.upload_cfg=kwargs["upload_cfg"]
+                self.cfg  = kwargs["cfg"]
+                # self.doc_compare_folder_path =self.upload_cfg['LOCALSTORE']['DOCCOMPARE_FOLDER']
+                self.domain = self.cfg["DOMAIN"]
+                self.session = kwargs["session"]
+                username = self.session.get("email", None)  
+                lob = self.session.get("topics")
+                if not lob:
+                    lob = "RBI"
+                self.text_db = kwargs["text_db"]
+                self.audit = kwargs["audit"]
+                files = kwargs["files"]
+                result_dir = self.upload_cfg['LOCALSTORE']["DOCCOMPARE_FOLDER_RESULT"]
+                os.makedirs(result_dir, exist_ok=True)
+                self.matcher = ClauseMatcher(generator=self.generator)
+                self.comparator = ClauseComparator(generator=self.generator)
+                self.heading = AddHeader(generator=self.generator)
+                self.handler = CompareDocHandler(text_db=self.text_db,comparedoc_obj=self)
+                # Extract paths using regex
+                match = re.match(
+                    r"Document 1 Path: (.*), Document 2 Path: (.*), doc1_id:(.*),doc2_id:(.*),doc1_name:(.*),doc2_name:(.*)", files
+                )     
+                if match:
+                    file1 = match.group(1)  # First capture group
+                    file2 = match.group(2)  # Second capture group
+                    doc1_id= match.group(3)
+                    doc2_id = match.group(4)
+                    doc1_name = match.group(5)
+                    doc2_name = match.group(6)
+                    
+                    # Print the extracted paths
+                    print(f"Extracted Document 1 Path: {file1}")
+                    print(f"Extracted Document 2 Path: {file2}")
+                else:
+                    print("Invalid user_input format. Could not extract document paths.")
                 
-                # Print the extracted paths
-                print(f"Extracted Document 1 Path: {file1}")
-                print(f"Extracted Document 2 Path: {file2}")
-            else:
-                print("Invalid user_input format. Could not extract document paths.")
-            
-            doc1_name =  os.path.splitext(doc1_name)[0]
-            doc2_name =  os.path.splitext(doc2_name)[0]
-            
-            RERA_list, RERA_headings, clause_id = [], [], []
-            Agreement_list, Agreement_headings, _ = [], [], []
+                doc1_name =  os.path.splitext(doc1_name)[0]
+                doc2_name =  os.path.splitext(doc2_name)[0]
+                self.audit.audit_access(
+                        {
+                            "document_id": [doc1_id, doc2_id],  # Include both document IDs as a list
+                            "subject": f"{doc1_name}, {doc2_name}",  # Include both document names
+                        },
+                        use_function_name_as_class_name=False
+                    )
+                
+                existing_result = self.handler.get_result(doc1_id,doc2_id)
+                print("existing result:",existing_result,flush=True)
+                if existing_result:
+                    print("Comparison result found in the database. Returning existing result.",flush=True)
+                    return jsonify(existing_result), 200
+                
+                task_id = str(uuid.uuid4())
+                logging.info(f"Created new comparison task with ID: {task_id}")
+                logging.info("Comparison result not found in the database. Proceeding with comparison.")
+                result = {}
+                logging.info(f"LOB Value: {lob}")
+                self.text_db.create_comparedoc_entry(task_id,username,lob,doc1_name,doc2_name,doc1_id, doc2_id,result,'Processing')
+                logging.info(f"Created new comparison task with ID: {task_id}")
+                
+                response = jsonify({"message": "Document comparison accepted. You will be notified when the processing is complete.","taskID":task_id})
+                process_thread = Thread(
+                target=self.process_comparison,
+                args=(username,lob, file1, file2, doc1_id, doc2_id, doc1_name, doc2_name, result_dir, task_id)
+                )
+                process_thread.start()
+                logging.info(f"Background thread started for task: {task_id}")
 
-            self.audit.audit_access(
-                {
-                    "document_id": [
-                        {"document1_id": doc1_id},
-                        {"document2_id": doc2_id}
-                    ],  
-                    "subject": [
-                        {"document1_name": doc1_name},
-                        {"document2_name": doc2_name}
-                    ]
-                },
-                use_function_name_as_class_name=False
-            )
-                        
+                return response, 202
+        except Exception:
+            logging.error("Error in document comparison run method")
+            return jsonify({"error": "An unexpected error occurred."}), 500
+        
+    def process_comparison(self: "Comparedoc", username:str,lob:str,file1: str, file2: str, doc1_id: str, doc2_id: str, doc1_name: str, doc2_name: str, result_dir: str, task_id: str) -> None:
+        """
+        Process the comparison of two documents in the background.
+        """
+        try:
             handler1 = clause_extractor_handler(file1, self.generator, result_dir)
             RERA_list, RERA_headings, clause_id = handler1.extract_clauses()
 
@@ -157,19 +189,13 @@ class Comparedoc(DZCommand):
                 by="clause_id",
                 key=lambda col: col.apply(self.parse_clause_num)
             ).reset_index(drop=True)
-            try:
-                excel_base64 = self.generate_excel_base64(df12, doc1_name, doc2_name)
-                logging.info("Excel base64 successfully generated.")
-            except Exception as e:
-                logging.error(f"Failed to generate Excel base64: {e}")
-                return jsonify({"status": "FAILURE", "message": "Excel generation failed."}), 500
-            json_result = df12.to_dict(orient='records')
-            structure_response = self.response_structure(json_result,doc1_id,doc2_id,doc1_name,doc2_name,excel_base64=excel_base64 )
-            if structure_response.get("status") == "FAILURE":
-                    return jsonify(structure_response), 400  # Or an appropriate error code
 
-            return jsonify(structure_response), 200 
-
+            self.text_db.update_comparedoc_status(task_id,username,lob,doc1_name,doc2_name,doc1_id, doc2_id, df12.to_json(),'completed')
+            logging.info(f"Background comparison processing complete for task_id: {task_id}")
+        except Exception as e:
+            logging.error(f"Error in background comparison processing: {str(e)}")
+            self.text_db.update_comparedoc_status(task_id, username, lob, doc1_name, doc2_name, doc1_id, doc2_id, {}, 'failed')
+        
     def generate_excel_base64(self: "Comparedoc", df12: pd.DataFrame, doc1_name: str, doc2_name: str) -> str:
         """
         Generates a base64-encoded Excel file from the provided DataFrame.
@@ -466,16 +492,6 @@ class Comparedoc(DZCommand):
         sections_dict = {}
         total_status_counter = Counter() 
         for i, item in enumerate(result):
-            doc1_page = item.get("doc1_page")
-            doc2_page = item.get("doc2_page")
-            
-            # Validate page numbers
-            if doc1_page is None or doc2_page is None:
-                raise ValueError("Page numbers are missing in the comparison result.")
-
-            doc1_url = f"{self.domain}/pdf/{doc1_id}#page={doc1_page}"
-            doc2_url = f"{self.domain}/pdf/{doc2_id}#page={doc2_page}"
-            
             section_name = item.get("section_name", f"section{i+1}")
 
             # Initialize the section in sections_dict if not already present
@@ -508,11 +524,7 @@ class Comparedoc(DZCommand):
             clause_dict = {
                 "Id": str(i),
                 "doc1_clause": item.get("doc1_clause", ""),
-                "doc1_page": str(doc1_page),
-                "doc1_url": doc1_url,
                 "doc2_clause": item.get("doc2_clause", ""),
-                "doc2_page": str(doc2_page),
-                "doc2_url": doc2_url,
                 "status": mapped_status,
                 "bullets": item.get("Bullets",""),
                 "score" : item.get("score","")
