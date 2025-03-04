@@ -23,7 +23,6 @@ class DOCXClauseExtractor(ClauseExtractor):
         try:
             clauses_list, clauses_headings, clauses_ids = [], [], []
             html_content = self.docx_to_html()
-            print("html_content:",html_content,flush=True)
             sections = self.extract_sections_and_clauses(html_content) 
             for section in sections:
                 heading = section['section_heading']
