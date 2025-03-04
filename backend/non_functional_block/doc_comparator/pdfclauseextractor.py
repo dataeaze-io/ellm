@@ -54,7 +54,9 @@ class PDFClauseExtractor(ClauseExtractor):
 
             # Make a call to the generator, passing clause-extraction prompts
             response = self.generator.generate_response(input_text=input_text, input_image_data=base64_image)
-
+            if response is None:
+                print(f"Warning: Received None response for page {idx + 1}")
+                continue
             # Remove the "json" prefix if it exists
             cleaned_content = response.strip().replace("json", "").strip()
             cleaned_content = cleaned_content.strip().replace("```", "")#.strip()
@@ -71,11 +73,15 @@ class PDFClauseExtractor(ClauseExtractor):
                 # Extract all Clause_Text fields and append them
                 if "Clauses" in data and isinstance(data["Clauses"], list):
                     for clause in data["Clauses"]:
-                        if "Clause_Text" in clause and clause["Clause_Text"].strip():
+                        # Check if Clause_Text exists, is not None, and has content
+                        if "Clause_Text" in clause and clause["Clause_Text"] is not None and clause["Clause_Text"].strip():
                             clause_id = f"clause_{clause_number}"
                             clauses_list.append(clause["Clause_Text"])
+                            
                             # Use Clause_Title as heading if available, otherwise an empty string
-                            heading = clause["Clause_Title"] if ("Clause_Title" in clause and clause["Clause_Title"].strip()) else ""
+                            heading = ""
+                            if "Clause_Title" in clause and clause["Clause_Title"] is not None and clause["Clause_Title"].strip():
+                                heading = clause["Clause_Title"]
                             clauses_headings.append(heading)
                             clauses_ids.append(clause_id)
                             clause_number += 1

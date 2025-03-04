@@ -1741,8 +1741,8 @@ const ChatUI = () => {
                     <thead>
                       <tr>
                         <th>Sr. Number</th>
-                        <th>PDF Name</th>
-                        <th>Page Number</th>
+                        <th>FILE Name</th>
+                        <th>Page/Row Number</th>
                         <th>Date</th>
                         <th>Download</th>
                       </tr>
@@ -2553,7 +2553,7 @@ const ChatUI = () => {
   };
 
   const handleDislikeSubmit = async () => {
-    if (!dislikeOption || !dislikeDetails.trim()) {
+    if (!dislikeOption) {
       alert("Please select a feedback option and provide details before submitting.");
       return; 
     }
@@ -3263,80 +3263,144 @@ const ChatUI = () => {
       isProcessing = false;
     }
   };
+  // const handleFormSubmit = async (formData) => {
+  //   setLoading(true);
+  //   setBrowseLoading(true);
+    
+  //   try {
+  //     // Log formData to verify its structure
+  //     for (var pair of formData.entries()) {
+  //       console.log(pair[0], pair[1]);
+  //     }
+  
+  
+  //     const response = await fetch("/upload_doc", {
+  //       method: "POST",
+  //       body: formData,
+  //     });
+  
+  //     // Check if the response is not JSON
+  //     const contentType = response.headers.get("content-type");
+  //     if (!contentType || !contentType.includes("application/json")) {
+  //       const errorText = await response.text(); // Get the HTML or text error response
+  //       console.error("Server returned an HTML error response:", errorText);
+  //       throw new Error("Unexpected server response. Please try again.");
+  //     }
+  
+  //     // Handle response based on status
+  //     if (response.status === 202) {
+  //       alert("Upload accepted, processing will complete soon.");
+  //       const responseData = await response.json();
+  //       const taskID = responseData.taskID;
+  
+  //       // Start polling to check for completion
+  //       await handleBrowseSubmit();
+  //       pollStatus(taskID);
+  
+  //     } else if (response.status === 200) {
+  //       alert("Upload accepted, processing will complete soon.");
+  //       const responseData = await response.json();
+  //       const content_type = responseData["content_type"];
+  //       const content = responseData["content"];
+  //       const title = content["title"];
+  //       const dzAuditorComponent = UIComponentFactory(content_type);
+  //       dzAuditorComponent.transform(responseData);
+  //       alert(
+  //         `Document ${title} already exists in the database. Switch to prompt window to see the results.`
+  //       );
+  
+  //     } else if (response.status === 403) {
+  //       toast.error("You don’t have access to this regulator.");
+  
+  //     } else {
+  //       const responseData = await response.json();
+  //       const content_type = responseData["content_type"];
+  //       const dzAuditorComponent = UIComponentFactory(content_type);
+  //       dzAuditorComponent.transform(responseData);
+  //       alert("Error processing data");
+  //       await handleBrowseSubmit();
+  //     }
+  
+  //   } catch (error) {
+  //     // Log the full error for debugging purposes
+  //     console.error("Error in submission:", error);
+  
+  //     // User-friendly alert for unexpected server responses or network issues
+  //     if (error instanceof TypeError) {
+  //       alert("Network error. Please check your internet connection.");
+  //     } else {
+  //       alert(`Error submitting data: ${error.message}`);
+  //     }
+  
+  //   } finally {
+  //     setLoading(false);
+  //     setBrowseLoading(false);
+  //   }
+  // };
   const handleFormSubmit = async (formData) => {
     setLoading(true);
     setBrowseLoading(true);
-    
+
     try {
-      // Log formData to verify its structure
-      for (var pair of formData.entries()) {
-        console.log(pair[0], pair[1]);
-      }
-  
-  
-      const response = await fetch("/upload_doc", {
-        method: "POST",
-        body: formData,
-      });
-  
-      // Check if the response is not JSON
-      const contentType = response.headers.get("content-type");
-      if (!contentType || !contentType.includes("application/json")) {
-        const errorText = await response.text(); // Get the HTML or text error response
-        console.error("Server returned an HTML error response:", errorText);
-        throw new Error("Unexpected server response. Please try again.");
-      }
-  
-      // Handle response based on status
-      if (response.status === 202) {
-        alert("Upload accepted, processing will complete soon.");
-        const responseData = await response.json();
-        const taskID = responseData.taskID;
-  
-        // Start polling to check for completion
-        await handleBrowseSubmit();
-        pollStatus(taskID);
-  
-      } else if (response.status === 200) {
-        alert("Upload accepted, processing will complete soon.");
-        const responseData = await response.json();
-        const content_type = responseData["content_type"];
-        const content = responseData["content"];
-        const title = content["title"];
-        const dzAuditorComponent = UIComponentFactory(content_type);
-        dzAuditorComponent.transform(responseData);
-        alert(
-          `Document ${title} already exists in the database. Switch to prompt window to see the results.`
-        );
-  
-      } else if (response.status === 403) {
-        toast.error("You don’t have access to this regulator.");
-  
-      } else {
-        const responseData = await response.json();
-        const content_type = responseData["content_type"];
-        const dzAuditorComponent = UIComponentFactory(content_type);
-        dzAuditorComponent.transform(responseData);
-        alert("Error processing data");
-        await handleBrowseSubmit();
-      }
-  
+        formData.append("selected Regulator", regulator); 
+
+        for (var pair of formData.entries()) {
+            console.log(pair[0], pair[1]);
+        }
+
+        const response = await fetch("/upload_doc", {
+            method: "POST",
+            body: formData,
+        });
+
+        const contentType = response.headers.get("content-type");
+        if (!contentType || !contentType.includes("application/json")) {
+            const errorText = await response.text();
+            console.error("Server returned an HTML error response:", errorText);
+            throw new Error("Unexpected server response. Please try again.");
+        }
+
+        if (response.status === 202) {
+            alert("Upload accepted, processing will complete soon.");
+            const responseData = await response.json();
+            const taskID = responseData.taskID;
+
+            await handleBrowseSubmit();
+            pollStatus(taskID);
+        } else if (response.status === 200) {
+            alert("Upload accepted, processing will complete soon.");
+            const responseData = await response.json();
+            const content_type = responseData["content_type"];
+            const content = responseData["content"];
+            const title = content["title"];
+            const dzAuditorComponent = UIComponentFactory(content_type);
+            dzAuditorComponent.transform(responseData);
+            alert(
+                `Document ${title} already exists in the database. Switch to prompt window to see the results.`
+            );
+        } else if (response.status === 403) {
+            toast.error("You don’t have access to this regulator.");
+        } else {
+            const responseData = await response.json();
+            const content_type = responseData["content_type"];
+            const dzAuditorComponent = UIComponentFactory(content_type);
+            dzAuditorComponent.transform(responseData);
+            alert("Error processing data");
+            await handleBrowseSubmit();
+        }
     } catch (error) {
-      // Log the full error for debugging purposes
-      console.error("Error in submission:", error);
-  
-      // User-friendly alert for unexpected server responses or network issues
-      if (error instanceof TypeError) {
-        alert("Network error. Please check your internet connection.");
-      } else {
-        alert(`Error submitting data: ${error.message}`);
-      }
-  
+        console.error("Error in submission:", error);
+
+        if (error instanceof TypeError) {
+            alert("Network error. Please check your internet connection.");
+        } else {
+            alert(`Error submitting data: ${error.message}`);
+        }
     } finally {
-      setLoading(false);
-      setBrowseLoading(false);
+        setLoading(false);
+        setBrowseLoading(false);
     }
-  };
+};
   
   
   // const handleFormSubmit = async (formData) => {
@@ -5891,7 +5955,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                               </select>
 
                               <label className="label-feed" htmlFor="dislike-details">
-                                Please provide details: <span className="required">*</span>
+                                Please provide details:
                               </label>
                               <textarea
                                 id="dislike-details"

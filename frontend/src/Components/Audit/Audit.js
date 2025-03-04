@@ -45,6 +45,7 @@ function Audit() {
   const [perPage, setPerPage] = useState(10);
   const [totalCount, setTotalCount] = useState(0);
   const dropdownRef = useRef(null);
+  const [excelBase64, setExcelBase64] = useState("");
 
   // Format Date Utility Function
   function formatDate(date) {
@@ -268,8 +269,12 @@ function Audit() {
           command: transformCommandName(item.command)
         }))
       };
+      const excelBase64 = result.excel_base64 || null;
       
-      setData(transformedResult);
+      setData({
+          ...transformedResult,
+          excelBase64, 
+      });
 
       // Fetch user audit log with the same payload
       const userAuditResponse = await fetch("/get_users_audit", {
@@ -291,6 +296,8 @@ function Audit() {
       setLogs(transformedLogs);
       
       setTotalCount(userAuditResult.total_count || 0);
+      setExcelBase64(userAuditResult.excel_base64 || "");
+
     } catch (err) {
       setError(err.message || "An error occurred while fetching logs");
     } finally {
@@ -629,7 +636,7 @@ function Audit() {
               <TopFiveUsers data={data.top_users} />
             </div>
             <div className="audit-chart-column">
-              <CommandWiseUsage commandUsage={data.command_usage} user_count={user_count} />
+              <CommandWiseUsage commandUsage={data.command_usage} user_count={user_count} excelBase64={data.excelBase64} />
             </div>
             <div className="audit-chart-column">
               <RegulatorWiseUsage regulatorUsage={data.regulator_usage} />
@@ -643,6 +650,7 @@ function Audit() {
               rowsPerPage={perPage}
               onPageChange={handleChangePage}
               onRowsPerPageChange={handleChangeRowsPerPage}
+              excelBase64={excelBase64}
             />
           </div>
         </div>

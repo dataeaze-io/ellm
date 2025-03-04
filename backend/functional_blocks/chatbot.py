@@ -19,6 +19,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 import pytz
+import random
 from sqlmodel import Session
 from typing import Union
 import logging
@@ -302,6 +303,7 @@ class DZCompliEazeChatBot(DzChatBot):
             self.auth_handler.login_required(self.get_pdf),
             # self.get_pdf
         )
+        self.app.route("/upload_doc/upload_file_type", methods=["POST"])(self.upload_file_type)
         self.app.route("/upload_doc", methods=["POST","GET"])(api_access_required()(self.upload_docs))
         self.app.route("/get_topic", methods=["POST"])(self.topic_list)
         self.app.route("/get_regulator")(self.get_regulator)
@@ -452,11 +454,17 @@ class DZCompliEazeChatBot(DzChatBot):
                             ), 400
             
             if file.filename.lower().endswith(('.xls', '.xlsx')):
+                custom_regulator_name = request.form.get("selected Regulator", "")
+                custom_regulator = [i.replace(" ", "_").lower() for i in custom_regulator_name.split(",")]
+                prefixed_values = [item for item in custom_regulator if item != "internal_guidelines" and item.endswith("internal_guidelines")]
+                selected_value = random.choice(prefixed_values) if prefixed_values else "internal_guidelines"
+                custom_regulator_name = selected_value#custom_regulator_name.replace(" ", "_").lower()
                 self.statedb_manager.processor = get_file_processor_handler(file_type='excel', connector=self.connector)
                 file_info = request.form.get("file_info")
                 file_info=json.loads(file_info)
-                upload_type = request.form.get("documentType")
+                upload_type = "excel"#request.form.get("documentType")
                 file_info.update({"upload_type":str(upload_type)})
+                file_info.update({"header_row_no":int(file_info['header'])-1})
                 print("file_info",file_info,flush=True)
             else:
                 file_info=None
@@ -526,10 +534,20 @@ class DZCompliEazeChatBot(DzChatBot):
         if file.filename == '':
             return jsonify({'error': 'No file selected'}), 400
 
-        # Check if a sheet name is provided
+        # Check if sheet_name is provided
         sheet_name = request.form.get('sheet_name')
         if not sheet_name:
             return jsonify({'error': 'No sheet_name provided'}), 400
+
+        # Check if row_header_no is provided and valid
+        row_header_no = request.form.get('header')
+        if not row_header_no:
+            return jsonify({'error': 'No header provided'}), 400
+        
+        try:
+            row_header_no = int(row_header_no) - 1
+        except ValueError:
+            return jsonify({'error': 'header must be an integer'}), 400
 
         try:
             # Read the uploaded Excel file into a DataFrame
@@ -539,18 +557,55 @@ class DZCompliEazeChatBot(DzChatBot):
             if sheet_name not in excel_file.sheet_names:
                 return jsonify({'error': f'Sheet "{sheet_name}" not found in the file'}), 400
 
-            # Load the specified sheet
-            df = pd.read_excel(excel_file, sheet_name=sheet_name)
+            # Read the sheet without setting a header
+            df = pd.read_excel(excel_file, sheet_name=sheet_name, header=None)
+            
+            # Ensure the row_header_no is within valid range
+            if row_header_no >= len(df):
+                return jsonify({'error': 'Invalid header: Exceeds total number of rows'}), 400
 
+            # Extract column names from the specified row
+            df.columns = df.iloc[row_header_no].astype(str)
+            df = df[row_header_no + 1:].reset_index(drop=True)  # Remove the header row from data
+            
             # Get the column list
             columns = df.columns.tolist()
-
+            
+            # Check if all columns are "nan"
+            if all(col.lower() == "nan" for col in columns):
+                return jsonify({'error': 'Invalid header row: Please select a correct header row to get column names.'}), 400
+            
             if any(str(col).startswith("Unnamed") for col in columns):
-                return jsonify({'error': 'Invalid format: Some columns are unnamed. Ensure the first row contains headers.'}), 400
+                return jsonify({'error': 'Invalid format: Some columns are unnamed. Ensure the specified header row contains valid column names.'}), 400
 
             return jsonify({'columns': columns}), 200
         except Exception as e:
             return jsonify({'error': str(e)}), 500
+        
+    def upload_file_type(self):
+        if 'file' not in request.files:
+            return jsonify({'error': 'No file part'}), 400
+
+        file = request.files['file']
+
+        if file.filename == '':
+            return jsonify({'error': 'No selected file'}), 400
+
+        # Get the MIME type from the uploaded file
+        file_mime_type = file.mimetype
+
+        allowed_mime_types = {
+            'application/pdf': 'pdf',
+            'application/vnd.ms-excel': 'excel',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'excel'
+        }
+
+        file_type = allowed_mime_types.get(file_mime_type)
+
+        if file_type:
+            return jsonify({'file_type': file_type}), 200
+        else:
+            return jsonify({'error': 'Invalid file type'}), 400
         
 
     def __download_rcm_excel(self, data, checklist_date, subject):
@@ -580,7 +635,7 @@ class DZCompliEazeChatBot(DzChatBot):
         # Define styles
         bold_font = Font(bold=True, size=12)
         large_bold_font = Font(bold=True, size=14)
-        wrap_alignment = Alignment(wrap_text=True, vertical="center", horizontal="left")
+        wrap_alignment = Alignment(wrap_text=True, vertical="top", horizontal="left")  # Top alignment for text
         thin_border = Border(left=Side(style="thin"), right=Side(style="thin"),
                             top=Side(style="thin"), bottom=Side(style="thin"))
         header_fill = PatternFill(start_color="E6E6E6", end_color="E6E6E6", fill_type="solid")
@@ -606,18 +661,32 @@ class DZCompliEazeChatBot(DzChatBot):
                                         top=Side(style="thin") if row_index == row_offset else None,
                                         bottom=Side(style="thin") if row_index == row_offset + len(file_details) - 1 else None)
 
-        # Extract dynamic headers
-        all_headers = list(all_data[0].keys())
-
-        # Ensure proper column order
-        fixed_headers = ["Section/Title"]
-        dynamic_headers = [h for h in all_headers if h not in fixed_headers + ["Recommended CHECKLIST POINT", "Recommended AUDIT STEPS"]]
-        ordered_headers = fixed_headers + dynamic_headers + ["Recommended CHECKLIST POINT", "Recommended AUDIT STEPS"]
+        # Extract headers if data exists
+        if all_data:
+            all_headers = list(all_data[0].keys())
+            
+            # Dynamically determine column order
+            # If specific columns exist, prioritize them, otherwise use all available columns
+            first_columns = ["Section/Title"]
+            last_columns = ["Recommended CHECKLIST POINT", "Recommended AUDIT STEPS"]
+            
+            # Filter existing first columns
+            existing_first = [h for h in first_columns if h in all_headers]
+            # Filter existing last columns
+            existing_last = [h for h in last_columns if h in all_headers]
+            # Get middle columns (all other columns that aren't in first or last)
+            middle_columns = [h for h in all_headers if h not in existing_first + existing_last]
+            
+            # Create final ordered headers
+            ordered_headers = existing_first + middle_columns + existing_last
+        else:
+            # Fallback for empty data
+            ordered_headers = ["Section/Title", "Recommended CHECKLIST POINT", "Recommended AUDIT STEPS"]
 
         # Adjust header row position after file details
         header_start_row = row_offset + len(file_details)
 
-        # Write headers once (Fixed duplicate issue)
+        # Write headers
         for col_idx, header in enumerate(ordered_headers, start=1):
             cell = ws.cell(row=header_start_row, column=col_idx, value=header)
             cell.font = bold_font
@@ -628,9 +697,53 @@ class DZCompliEazeChatBot(DzChatBot):
         # Write data rows
         row_index = header_start_row + 1
         section_tracker = {}
+        
+        # Default row height for data rows (minimum height to ensure text visibility)
+        default_row_height = 60
+        
+        # Determine column widths based on content type
+        # This dictionary maps column names to their width - will be updated dynamically
+        column_widths = {}
+        
+        # Calculate approximate content length for each column to determine widths
+        for header in ordered_headers:
+            # Set initial width based on header length
+            header_length = len(str(header))
+            column_widths[header] = max(20, header_length * 1.2)  # Base width on header length, minimum 20
+            
+            # Analyze content in this column to estimate width needed
+            if all_data:
+                max_content_length = 0
+                for row_data in all_data:
+                    content = str(row_data.get(header, ""))
+                    # For multi-line content, get the longest line
+                    if "\n" in content:
+                        longest_line = max(content.split("\n"), key=len)
+                        content_length = len(longest_line)
+                    else:
+                        content_length = len(content)
+                    max_content_length = max(max_content_length, content_length)
+                
+                # Adjust column width based on content
+                # Limit width to reasonable maximum while ensuring text is visible
+                if max_content_length > 0:
+                    # Scale factor: characters to column width units (approximate)
+                    # For columns with shorter text, use more width per character
+                    if max_content_length < 20:
+                        scale_factor = 1.5
+                    elif max_content_length < 50:
+                        scale_factor = 1.2
+                    else:
+                        scale_factor = 1.0
+                    
+                    estimated_width = min(100, max(20, max_content_length * scale_factor))
+                    column_widths[header] = max(column_widths[header], estimated_width)
 
+        # Process all data rows
         for row_data in all_data:
-            row_values = []
+            # Set row height
+            ws.row_dimensions[row_index].height = default_row_height
+            
             section_title = row_data.get("Section/Title", "")
 
             # Track the first occurrence of each section title
@@ -639,35 +752,44 @@ class DZCompliEazeChatBot(DzChatBot):
             else:
                 section_tracker[section_title] = {"start_row": row_index, "count": 1}
 
-            for header in ordered_headers:
+            # Write each cell in the row
+            for col_idx, header in enumerate(ordered_headers, start=1):
                 value = row_data.get(header, "")  # Default empty if missing
                 if isinstance(value, list):
                     value = "\n".join(value)
-                row_values.append(value)
+                    
+                cell = ws.cell(row=row_index, column=col_idx, value=value)
+                cell.alignment = wrap_alignment
+                cell.border = thin_border
+                
+                # Adjust row height based on text content if needed
+                if value and "\n" in str(value):
+                    lines = str(value).count("\n") + 1
+                    needed_height = max(default_row_height, lines * 15)  # 15 points per line approx
+                    if needed_height > ws.row_dimensions[row_index].height:
+                        ws.row_dimensions[row_index].height = needed_height
+            
+            row_index += 1
 
-            ws.append(row_values)
-            row_index += 1  # Move to next row
+        # Merge "Section/Title" column for duplicate values if it exists in the headers
+        if "Section/Title" in ordered_headers:
+            section_col_idx = ordered_headers.index("Section/Title") + 1
+            for section, data in section_tracker.items():
+                if data["count"] > 1:  # If multiple occurrences, merge cells
+                    start_row = data["start_row"]
+                    end_row = start_row + data["count"] - 1
+                    ws.merge_cells(start_row=start_row, start_column=section_col_idx, 
+                                end_row=end_row, end_column=section_col_idx)
 
-        # Merge "Section/Title" column for duplicate values
-        for section, data in section_tracker.items():
-            if data["count"] > 1:  # If multiple occurrences, merge cells
-                start_row = data["start_row"]
-                end_row = start_row + data["count"] - 1
-                ws.merge_cells(start_row=start_row, start_column=1, end_row=end_row, end_column=1)
+                    # Center align the merged cell
+                    merged_cell = ws.cell(row=start_row, column=section_col_idx)
+                    merged_cell.alignment = Alignment(vertical="center", horizontal="center")
 
-                # Center align the merged cell
-                merged_cell = ws.cell(row=start_row, column=1)
-                merged_cell.alignment = Alignment(vertical="center", horizontal="center")
-
-        # Auto-adjust column width
-        ws.column_dimensions["A"].width = 40  # First column has fixed width
-
-        # Get all column letters dynamically, skipping the first column
-        num_columns = len(all_headers)
-
-        for col_idx in range(2, num_columns + 1):  # Start from second column
+        # Apply column widths based on calculated values
+        for col_idx, header in enumerate(ordered_headers, start=1):
             col_letter = get_column_letter(col_idx)
-            ws.column_dimensions[col_letter].width = 60  # Set width for remaining columns
+            width = column_widths.get(header, 30)  # Default to 30 if not calculated
+            ws.column_dimensions[col_letter].width = width
 
         return wb
 

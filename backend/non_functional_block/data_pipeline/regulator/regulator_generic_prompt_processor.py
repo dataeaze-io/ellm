@@ -105,7 +105,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                                     data1.update(preprocessed_text_span)
                                     combined_checklist['checklist'].append(data1)
                     
-                        final_checklist.append({'chapter_name':f'{i}'+'_row','checklist':combined_checklist['checklist']})
+                        final_checklist.append({'chapter_name':f'{int(i)+1}'+'_row','checklist':combined_checklist['checklist']})
                     return ({"auditor_checklist":final_checklist},)
                 elif prompt_name == "create_checklist_prompt":
                     print("in create_checklist_prompt", metadata['id'],flush=True)
