@@ -98,7 +98,7 @@ class CompareDocWrapper:
             if not data:
                 return jsonify({"error": "Invalid request", "status": 400}), 400
 
-            task_id = data.get('task_id')
+            task_id = data.get('taskID')
             status_info = self.handler.comparedoc_check_status(task_id)
 
             if not status_info:  # If the query returns an empty list or None
