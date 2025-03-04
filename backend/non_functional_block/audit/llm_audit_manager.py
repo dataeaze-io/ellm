@@ -234,8 +234,8 @@ class DZLLMAuditManager:
                         else:
                             log["parameter"]["Document URL"] = [f"{self.domain}/pdf/{doc_id}" for doc_id in doc_info.get("document_id", [])]
 
-            excel_base64 = self.generate_excel_base64(user_audit,report_type="audit_logs")
-            # Prepare response
+            excel_base64 = self.generate_excel_base64(user_audit, report_type="audit_logs")
+
             response = {
                 "data": user_audit if user_audit else [],
                 "total_count": total_count if user_audit else 0,
@@ -245,7 +245,10 @@ class DZLLMAuditManager:
 
         except Exception:
             print("Error occurred in get_users_audit", flush=True)
-            return jsonify({"error in get_users_audit"}), 500
+            # Return a proper JSON object rather than a set
+            return jsonify({"error": "error in get_users_audit"}), 500
+
+
 
 
     def get_audit_log(self: "DZLLMAuditManager"):
@@ -308,17 +311,13 @@ class DZLLMAuditManager:
             print("Error occurred while fetching audit log", flush=True)
             return jsonify({"Error occurred while fetching audit log"}), 500
 
-    def generate_excel_base64(self, data, report_type,user_count=None):
+    def generate_excel_base64(self, data, report_type, user_count=None):
         """
-        Generate an Excel file from data and return it as a base64 string with proper formatting.
-
+        Generate an Excel file from data and return it as a base64 string.
         Args:
             data (list): List of dictionaries containing audit log data.
-            summary_data (list): Summary data to be added in a separate section (Optional).
-            report_type (str): Type of report to adjust column formatting.
-                            - "audit_logs" -> Audit logs with Details formatted dynamically.
-                            - "command_usage" -> Command usage report with summary.
-
+            report_type (str): Type of report ("audit_logs" or "command_usage").
+            user_count (int, optional): Total number of users (used in command_usage report).
         Returns:
             str: Base64 encoded Excel file.
         """
@@ -393,39 +392,24 @@ class DZLLMAuditManager:
                 # Function to format "Details" column dynamically with excluded keys
                 def format_details(parameter):
                     if isinstance(parameter, dict):
-                        # Filter out document URLs and mask sensitive values
-                        filtered_params = {}
-                        for key, value in parameter.items():
-                            # Skip document URLs
-                            if 'document_url' in key.lower() or 'url' in key.lower():
-                                continue
-                            
-                            # Don't show asterisks for keys
-                            filtered_params[key] = value
-                        
+                        filtered_params = {key: value for key, value in parameter.items() 
+                                        if 'document_url' not in key.lower() and 'url' not in key.lower()}
                         return "\n".join([f"{key}: {value}" for key, value in filtered_params.items()])
                     return ""
 
                 # Pre-process the data
                 df["Details"] = df["parameter"].apply(format_details)
-                
-                # Drop unnecessary columns
                 df.drop(columns=["id", "total_count", "parameter"], inplace=True)
                 
                 # Rename 'timestamp' column to a more descriptive name
                 df.rename(columns={"timestamp": "Date & Time"}, inplace=True)
-                
-                # Convert timestamp strings to datetime objects for proper formatting
+
+                # Convert "Date & Time" to datetime and remove timezone info
                 if "Date & Time" in df.columns:
-                    # Try to standardize timestamp format if it's a string
-                    try:
-                        # For timestamps that are already datetime objects
-                        if not pd.api.types.is_datetime64_any_dtype(df["Date & Time"]):
-                            # First clean the timestamp data - remove any milliseconds or timezone info
-                            df["Date & Time"] = df["Date & Time"].astype(str).str.replace(r'\.\d+|\+\d{2}:\d{2}', '', regex=True)
-                            df["Date & Time"] = pd.to_datetime(df["Date & Time"], errors='coerce')
-                    except Exception as e:
-                        print(f"Error converting timestamps: {e}")
+                    df["Date & Time"] = pd.to_datetime(df["Date & Time"], errors='coerce')
+                    df["Date & Time"] = df["Date & Time"].apply(
+                        lambda x: x.replace(tzinfo=None) if pd.notnull(x) and isinstance(x, pd.Timestamp) and x.tzinfo is not None else x
+                    )
 
                 # Add a space between title and headers by starting data at row 3 (index 2)
                 df.to_excel(writer, index=False, sheet_name="Audit Logs", startrow=2)
@@ -436,109 +420,48 @@ class DZLLMAuditManager:
                 column_count = len(df.columns)
                 last_col_letter = chr(65 + column_count - 1)
                 worksheet.merge_range(f"A1:{last_col_letter}1", "Audit Logs Report", title_format)
-                
-                # Set row height for title and headers for better visibility
-                worksheet.set_row(0, 30)  # Title row height increased
-                worksheet.set_row(1, 10)  # Empty row for separation
-                worksheet.set_row(2, 20)  # Header row height
-                
-                # Apply formatting to header - using row 2 (index)
+                worksheet.set_row(0, 30)
+                worksheet.set_row(1, 10)
+                worksheet.set_row(2, 20)
+
+                # Write header cells
                 for col_num, value in enumerate(df.columns):
                     worksheet.write(2, col_num, value, header_format)
 
-                # Find column indices for special formatting
                 details_col_index = df.columns.get_loc("Details") if "Details" in df.columns else -1
                 timestamp_col_index = df.columns.get_loc("Date & Time") if "Date & Time" in df.columns else -1
-                
-                # Auto adjust column width with custom sizing for each column type
+
+                # Auto adjust column widths and write data rows with formatting
                 for col_num, column in enumerate(df.columns):
                     if column == "Details":
-                        # Make Details column much wider
                         worksheet.set_column(col_num, col_num, 70, details_format)
                     elif column == "Date & Time":
-                        # Timestamp column with custom format and width
                         worksheet.set_column(col_num, col_num, 25, timestamp_format)
                     elif column == "username":
                         worksheet.set_column(col_num, col_num, 30, cell_format)
                     else:
-                        # For other columns, calculate width based on content
                         column_values = df[column].astype(str)
-                        column_lengths = [len(str(value)) for value in column_values]
-                        column_lengths.append(len(column))
-                        column_width = max(max(column_lengths) + 2, 12)  # Minimum width of 12
+                        column_width = max(max(column_values.map(len).max() + 2, len(column) + 2), 12)
                         worksheet.set_column(col_num, col_num, column_width, cell_format)
-                
-                # Set row height for data rows to accommodate wrapped text
+
+                # Write each data row with the appropriate formatting
                 for row_num in range(len(df)):
-                    # Set a taller row height for data rows (about 3 lines of text)
-                    worksheet.set_row(row_num + 3, 60)  # +3 accounts for title, gap, and header rows
-                    
-                    # Manually write each cell with appropriate formatting
+                    worksheet.set_row(row_num + 3, 60)
                     for col_num, column in enumerate(df.columns):
                         cell_value = df.iloc[row_num, col_num]
-                        
-                        # Apply specific formatting based on column type
                         if col_num == details_col_index:
-                            # Details column with wrap formatting
                             worksheet.write(row_num + 3, col_num, cell_value, details_format)
                         elif col_num == timestamp_col_index:
-                            # Date & Time column with timestamp formatting
-                            # Check if it's a datetime object
                             if isinstance(cell_value, pd.Timestamp):
                                 worksheet.write_datetime(row_num + 3, col_num, cell_value.to_pydatetime(), timestamp_format)
                             else:
-                                # If not a datetime, write as string but still with timestamp formatting
                                 worksheet.write(row_num + 3, col_num, str(cell_value), timestamp_format)
                         else:
-                            # Standard cell format for other columns
                             worksheet.write(row_num + 3, col_num, cell_value, cell_format)
-                
-                # Add alternating row colors for better readability
-                for row_num in range(len(df)):
-                    if row_num % 2 == 1:  # Odd rows
-                        # Get the row
-                        for col_num in range(len(df.columns)):
-                            # Get the current cell value
-                            cell_value = df.iloc[row_num, col_num]
-                            
-                            # Create formats with background color
-                            if col_num == details_col_index:
-                                alt_format = workbook.add_format({
-                                    "text_wrap": True,
-                                    "valign": "top",
-                                    "border": 1,
-                                    "border_color": "#D0D7E5",
-                                    "bg_color": "#F2F2F2",
-                                    "indent": 1
-                                })
-                                worksheet.write(row_num + 3, col_num, cell_value, alt_format)
-                            elif col_num == timestamp_col_index:
-                                alt_timestamp_format = workbook.add_format({
-                                    "valign": "top",
-                                    "align": "center",
-                                    "border": 1,
-                                    "border_color": "#D0D7E5",
-                                    "bg_color": "#F2F2F2",
-                                    "num_format": "yyyy-mm-dd hh:mm:ss"
-                                })
-                                
-                                if isinstance(cell_value, pd.Timestamp):
-                                    worksheet.write_datetime(row_num + 3, col_num, cell_value.to_pydatetime(), alt_timestamp_format)
-                                else:
-                                    worksheet.write(row_num + 3, col_num, str(cell_value), alt_timestamp_format)
-                            else:
-                                alt_format = workbook.add_format({
-                                    "text_wrap": True,
-                                    "valign": "top",
-                                    "border": 1,
-                                    "border_color": "#D0D7E5",
-                                    "bg_color": "#F2F2F2"
-                                })
-                                worksheet.write(row_num + 3, col_num, cell_value, alt_format)
-                
-                # Add freeze panes to keep headers visible when scrolling
-                worksheet.freeze_panes(3, 0)  # Freeze first three rows (title, gap, headers)
 
+                # Optionally add alternating row colors and freeze panes as needed
+                worksheet.freeze_panes(3, 0)
+                
             elif report_type == "command_usage":
                 # Process command usage data
                 # Create a new dataframe with the required columns
