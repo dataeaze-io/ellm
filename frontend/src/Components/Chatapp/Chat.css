@@ -1491,6 +1491,21 @@ display: flex;
 align-items: center;
 }
 
+.complete-button{
+  padding: 5px 10px;
+  background-color: #4CAF50;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.compare_button{
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+    gap: 10px;
+}
+
 .delete-button i {
 margin-right: 4px;
 }

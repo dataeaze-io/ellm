@@ -149,7 +149,9 @@ const ChatUI = () => {
   const [file2Name, setFile2Name] = useState("");
   const [files, setFiles] = useState([]);
   const [comparisonResponse, setComparisonResponse] = useState([]); 
-
+  const [CompareErrorMessage, setCompareErrorMessage] = useState(null);
+  const [resultData, setResultData] = useState([]);
+  
   const openPdfInModal = (pdfUrl) => {
     setSelectedPdfUrl(pdfUrl);
     setpdfModalOpen(true);
@@ -483,7 +485,8 @@ const ChatUI = () => {
     return (
       <div className="containerr">
         <div className="row1">
-          <button className="box">
+          <button className="box"
+          onClick={() => handleSendMessage("/question How often should IRRBB guidelines be reviewed?")}>
             <img
               src="/question-icon.png"
               alt="Question Icon"
@@ -502,8 +505,8 @@ const ChatUI = () => {
                   <strong>Syntax:</strong>{" "}
                   <span
                     className="clickable-link"
-                    onClick={() => setInputText("/question")}
-                    style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                    // onClick={() => setInputText("/question")}
+                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
                   >
                     /question
                   </span>
@@ -514,11 +517,11 @@ const ChatUI = () => {
                   <strong>Example:</strong>{" "}
                   <span
                     className="clickable-link"
-                    onClick={() =>
-                      handleSendMessage(
-                        "/question How often should IRRBB guidelines be reviewed?"
-                      )
-                    }
+                    // onClick={() =>
+                    //   handleSendMessage(
+                    //     "/question How often should IRRBB guidelines be reviewed?"
+                    //   )
+                    // }
                   >
                     /question How often should IRRBB guidelines be reviewed?
                   </span>
@@ -530,7 +533,9 @@ const ChatUI = () => {
               </ul>
             </span>
           </button>
-          <button className="box">
+          <button className="box"
+          onClick={() => handleSendMessage("/references DoR.RET.REC.59/12.01.001/2023-24")}>
+
             <img
               src="/references-icon.png"
               alt="Question Icon"
@@ -549,8 +554,8 @@ const ChatUI = () => {
                   <strong>Syntax:</strong>{" "}
                   <span
                     className="clickable-link"
-                    onClick={() => setInputText("/references")}
-                    style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                    // onClick={() => setInputText("/references")}
+                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
                   >
                     /references
                   </span>
@@ -560,11 +565,11 @@ const ChatUI = () => {
                   <strong>Example:</strong>
                   <span
                     className="clickable-link"
-                    onClick={() =>
-                      handleSendMessage(
-                        "/references DoR.RET.REC.59/12.01.001/2023-24"
-                      )
-                    }
+                    // onClick={() =>
+                    //   handleSendMessage(
+                    //     "/references DoR.RET.REC.59/12.01.001/2023-24"
+                    //   )
+                    // }
                   >
                     /references DoR.RET.REC.59/12.01.001/2023-24
                   </span>
@@ -577,7 +582,9 @@ const ChatUI = () => {
               </ul>
             </span>
           </button>
-          <button className="box">
+          <button className="box"
+          onClick={() => handleSendMessage("/changes A.P. (DIR Series) Circular No. 13")}>
+
             <img src="/changes-icon.png" alt="Question Icon" className="icon" />
             <h4>Changes</h4>
             <img src="/info.png" alt="Info Icon" className="info-icon" />
@@ -592,8 +599,8 @@ const ChatUI = () => {
                   <strong>Syntax:</strong>{" "}
                   <span
                     className="clickable-link"
-                    onClick={() => setInputText("/changes")}
-                    style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                    // onClick={() => setInputText("/changes")}
+                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
                   >
                     /changes
                   </span>
@@ -604,11 +611,11 @@ const ChatUI = () => {
                   <strong>Example:</strong>
                   <span
                     className="clickable-link"
-                    onClick={() =>
-                      handleSendMessage(
-                        "/changes A.P. (DIR Series) Circular No. 13"
-                      )
-                    }
+                    // onClick={() =>
+                    //   handleSendMessage(
+                    //     "/changes A.P. (DIR Series) Circular No. 13"
+                    //   )
+                    // }
                   >
                     /changes A.P. (DIR Series) Circular No. 13
                   </span>
@@ -620,7 +627,9 @@ const ChatUI = () => {
               </ul>
             </span>
           </button>
-          <button className="box">
+          <button className="box"
+          onClick={() => handleSendMessage("/checklist DoR.RET.REC.59/12.01.001/2023-24")}>
+
             <img src="/action-icon.png" alt="Question Icon" className="icon" />
             <h4>Checklist</h4>
             <img src="/info.png" alt="Info Icon" className="info-icon" />
@@ -635,8 +644,8 @@ const ChatUI = () => {
                   <strong>Syntax:</strong>{" "}
                   <span
                     className="clickable-link"
-                    onClick={() => setInputText("/checklist")}
-                    style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                    // onClick={() => setInputText("/checklist")}
+                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
                   >
                     /checklist
                   </span>
@@ -647,11 +656,11 @@ const ChatUI = () => {
                   <strong>Example:</strong>
                   <span
                     className="clickable-link"
-                    onClick={() =>
-                      handleSendMessage(
-                        "/checklist DoR.RET.REC.59/12.01.001/2023-24"
-                      )
-                    }
+                    // onClick={() =>
+                    //   handleSendMessage(
+                    //     "/checklist DoR.RET.REC.59/12.01.001/2023-24"
+                    //   )
+                    // }
                   >
                     /checklist DoR.RET.REC.59/12.01.001/2023-24
                   </span>
@@ -664,7 +673,9 @@ const ChatUI = () => {
               </ul>
             </span>
           </button>
-          <button className="box">
+          <button className="box"
+            onClick={() => handleSendMessage("/browse")}>
+
             <img
               src="/compliance-icon.png"
               alt="Question Icon"
@@ -685,7 +696,7 @@ const ChatUI = () => {
                   <strong>Example:</strong>
                   <span
                     className="clickable-link"
-                    onClick={() => handleSendMessage("/browse")}
+                    // onClick={() => handleSendMessage("/browse")}
                   >
                     /browse
                   </span>
@@ -698,7 +709,9 @@ const ChatUI = () => {
               </ul>
             </span>
           </button>
-          <button className="box">
+          <button className="box"
+            onClick={() => handleSendMessage("/circular DoR.REG/LIC.No.72/16.05.000/2023-24")}>
+
             <img
               src="/circular-icon.png"
               alt="Question Icon"
@@ -719,8 +732,8 @@ const ChatUI = () => {
                   <strong>Syntax:</strong>{" "}
                   <span
                     className="clickable-link"
-                    onClick={() => setInputText("/circular")}
-                    style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                    // onClick={() => setInputText("/circular")}
+                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
                   >
                     /circular
                   </span>
@@ -731,11 +744,11 @@ const ChatUI = () => {
                   <strong>Example:</strong>
                   <span
                     className="clickable-link"
-                    onClick={() =>
-                      handleSendMessage(
-                        "/circular DoR.REG/LIC.No.72/16.05.000/2023-24"
-                      )
-                    }
+                    // onClick={() =>
+                    //   handleSendMessage(
+                    //     "/circular DoR.REG/LIC.No.72/16.05.000/2023-24"
+                    //   )
+                    // }
                   >
                     /circular DoR.REG/LIC.No.72/16.05.000/2023-24
                   </span>
@@ -747,7 +760,9 @@ const ChatUI = () => {
               </ul>
             </span>
           </button>
-          <button className="box">
+          <button className="box"
+            onClick={() => handleSendMessage("/comparedoc")}>
+
             <img
               src="/circular-icon.png"
               alt="Question Icon"
@@ -765,8 +780,8 @@ const ChatUI = () => {
                   <strong>Syntax:</strong>{" "}
                   <span
                     className="clickable-link"
-                    onClick={() => setInputText("/comparedoc")}
-                    style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                    // onClick={() => setInputText("/comparedoc")}
+                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
                   >
                     /comparedoc
                   </span>
@@ -775,11 +790,11 @@ const ChatUI = () => {
                   <strong>Example:</strong>
                   <span
                     className="clickable-link"
-                    onClick={() =>
-                      handleSendMessage(
-                        "/comparedoc"
-                      )
-                    }
+                    // onClick={() =>
+                    //   handleSendMessage(
+                    //     "/comparedoc"
+                    //   )
+                    // }
                   >
                     /comparedoc
                   </span>
@@ -1827,6 +1842,114 @@ const ChatUI = () => {
   const handlepdfClick = (pdfUrl) => {
     openPdfInModal(pdfUrl);
   };
+
+  class DzCompareTableUiComponent extends DzUiComponent {
+    constructor() {
+      super();
+    }
+  
+    async fetchData() {
+      setLoading(true);
+      setCompareErrorMessage("");
+  
+      try {
+        const response = await fetch("/browse_comparedoc_result");
+        if (!response.ok) {
+          throw new Error(`HTTP error! Status: ${response.status}`);
+        }
+  
+        const data = await response.json();
+        if (!data.result || data.result.length === 0) {
+          setResultData([]);
+          setCompareErrorMessage("No result found.");
+        } else {
+          this.transform(data.result);
+        }
+      } catch (error) {
+        console.error("Error fetching results:", error);
+        setCompareErrorMessage("Error fetching results. Please try again.");
+      } finally {
+        setLoading(false);
+      }
+    }
+  
+    transform(data) {
+      const compareTableData = data.map((item, index) => ({
+        id: index + 1,
+        doc1_name: item.doc1_name,
+        doc1_url: item.doc1_url,
+        doc2_name: item.doc2_name,
+        doc2_url: item.doc2_url,
+        lob: item.lob,
+        username: item.username,
+        date: item.date,
+        status: item.status,
+        doc1_id: item.doc1_id,
+        doc2_id: item.doc2_id,
+      }));
+  
+      const columns = [
+        {
+          field: "doc1_name",
+          headerName: "Doc1 Name",
+          width: 150,
+          renderCell: (params) => (
+            <a href={params.row.doc1_url} target="_blank" rel="noopener noreferrer" className="doc-link">
+              {params.value}
+            </a>
+          ),
+        },
+        {
+          field: "doc2_name",
+          headerName: "Doc2 Name",
+          width: 150,
+          renderCell: (params) => (
+            <a href={params.row.doc2_url} target="_blank" rel="noopener noreferrer" className="doc-link">
+              {params.value}
+            </a>
+          ),
+        },
+        { field: "lob", headerName: "LOB", width: 100 },
+        { field: "username", headerName: "Username", width: 250 },
+        { field: "date", headerName: "Date", width: 200 },
+        {
+          field: "status",
+          headerName: "Status",
+          width: 150,
+          renderCell: (params) => {
+            const { doc1_id, doc2_id, status } = params.row;
+            return status === "completed" ? (
+              <button className="complete-button" onClick={() => handleCompareDocuments(doc1_id, doc2_id)}>
+                Complete
+              </button>
+            ) : (
+              status
+            );
+          },
+        },
+      ];
+  
+      let botResponse = {
+        text: (
+          <div>
+      
+            <div style={{ height: "auto", width: "max-content",alignSelf: "center" }}>
+              <DataGrid
+                rows={compareTableData}
+                columns={columns}
+                pageSize={20}
+                pagination={true}
+                rowsPerPageOptions={[20, 50, 100]}
+              />
+            </div>
+          </div>
+        ),
+        isTable: true,
+      };
+      setMessages((prevMessages) => [...prevMessages, botResponse]);
+    }
+  }
+
   class DzTableUiComponent extends DzUiComponent {
     constructor() {
       super();
@@ -2295,6 +2418,75 @@ const ChatUI = () => {
       setFile2Name(file.name);
     }
   };
+
+  const fetchComparedDocResults = () => {
+    const compareComponent = new DzCompareTableUiComponent();
+    compareComponent.fetchData();
+  };
+  
+  const columns = [
+    
+    {
+      field: "doc1_name",
+      headerName: "Doc1 Name",
+      width: 150,
+      renderCell: (params) => (
+        <a
+          href={params.row.doc1_url}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ color: "#1976d2", textDecoration: "none", cursor: "pointer" }}
+        >
+          {params.value}
+        </a>
+      ),
+    },
+    {
+      field: "doc2_name",
+      headerName: "Doc2 Name",
+      width: 150,
+      renderCell: (params) => (
+        <a
+          href={params.row.doc2_url}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ color: "#1976d2", textDecoration: "none", cursor: "pointer" }}
+        >
+          {params.value}
+        </a>
+      ),
+    },
+    { field: "lob", headerName: "LOB", width: 100 },
+    { field: "username", headerName: "Username", width: 250 },
+    { field: "date", headerName: "Date", width: 200 },
+    {
+      field: "status",
+      headerName: "Status",
+      width: 150,
+      renderCell: (params) => {
+        const { doc1_id, doc2_id, status } = params.row;
+  
+        return status === "completed" ? (
+          <button
+            onClick={() => handleCompareDocuments(doc1_id, doc2_id)}
+            style={{
+              padding: "5px 10px",
+              backgroundColor: "#4CAF50",
+              color: "white",
+              border: "none",
+              borderRadius: "5px",
+              cursor: "pointer",
+            }}
+          >
+            Complete
+          </button>
+        ) : (
+          status
+        );
+      },
+    },
+  ];
+  
 
   const handleTextClick = () => {
     console.log("expand called");
@@ -3320,6 +3512,10 @@ const ChatUI = () => {
             setCompareButtonVisible(true);
             setUserMessage(originalMessage);
             setInputText("");
+            setFile1(null);
+            setFile1Name("");
+            setFile2(null);
+            setFile2Name("");
             setMessages((prevMessages) => [
                 ...prevMessages,
                 { text: originalMessage, isUser: true },
@@ -3443,10 +3639,10 @@ const ChatUI = () => {
     }
   };
 
-  const handleCompareDocuments = async (file1, file2) => {
+  const handleCompareDocuments1 = async (file1, file2) => {
     if (!file1 || !file2) {
-      alert("Please upload both files to proceed!");
-      return;
+      toast.error("Please upload both files to proceed!");
+        return;
     }
     setComparisonResponse([]);
     setLoading(true);
@@ -3476,65 +3672,67 @@ const ChatUI = () => {
   
         if (response.ok) {
             const Response_body = await response.json();
-            // Handle the response (e.g., display the comparison results)
-            const content = Response_body["content"];
-            const comparisonResult = content.comparison_result_sections;
-            const userQuestion = `${userMessage} (File 1: ${file1Name}, File 2: ${file2Name})`;
 
-            setComparisonResponse(comparisonResult);
-            const content_type = Response_body["content_type"];
-            const displayRegulator = regulator === "CUSTOM" ? "INTERNAL GUIDELINES" : regulator;
-            const Component = UIComponentFactory(content_type);
-            Component.transform(Response_body);
-            const newResponse = {
-                content,
-                content_type,
-                Regulator: displayRegulator,
-                user_question: userQuestion,
-            };
+            if (Response_body.taskID) {
+                toast.info(Response_body.message);
+                pollComparisonStatus(Response_body.taskID);
+            } else {
+                const content = Response_body["content"];
+                const comparisonResult = content.comparison_result_sections;
+                const userQuestion = `${userMessage} (File 1: ${file1Name}, File 2: ${file2Name})`;
 
-            setchatApiResponse((prevResponses) => [...prevResponses, newResponse]);
+                setComparisonResponse(comparisonResult);
 
-        } else if (response.status === 401) {
-            setIsSavingChat(false);
-            const errorResponse = await response.json();
+                const content_type = Response_body["content_type"];
+                const displayRegulator = regulator === "CUSTOM" ? "INTERNAL GUIDELINES" : regulator;
+                const Component = UIComponentFactory(content_type);
+                Component.transform(Response_body);
 
-            if (window.confirm("Session expired. Please log in again. Click OK to log out.")) {
-                setIsSavingChat(true);
-                const authTypeResponse = await fetch("/logout_type", {
-                    method: "POST",
-                    credentials: "include",
-                });
+                const newResponse = {
+                    content,
+                    content_type,
+                    Regulator: displayRegulator,
+                    user_question: userQuestion,
+                };
 
-                if (!authTypeResponse.ok) {
-                    throw new Error("Failed to get authentication type");
-                }
-
-                const authTypeData = await authTypeResponse.json();
-                const authType = authTypeData.authentication_type;
-                let logoutUrl;
-
-                if (authType === "Microsoft") {
-                    logoutUrl = "/microsoft/logout";
-                } else if (authType === "Google") {
-                    logoutUrl = "/google/logout";
-                } else {
-                    throw new Error("Unknown authentication type");
-                }
-
-                const logoutResponse = await fetch(logoutUrl, {
-                    method: "GET",
-                    credentials: "include",
-                });
-
-                if (logoutResponse.ok) {
-                    window.location.href = "/";
-                } else {
-                    console.error("Logout failed:", logoutResponse);
-                }
-                
-                setIsSavingChat(false);
+                setchatApiResponse((prevResponses) => [...prevResponses, newResponse]);
             }
+        } else if (response.status === 401) {
+          setIsSavingChat(false);
+          const errorResponse = await response.json();
+
+          if (window.confirm("Session expired. Please log in again. Click OK to log out.")) {
+              setIsSavingChat(true);
+              const authTypeResponse = await fetch("/logout_type", {
+                  method: "POST",
+                  credentials: "include",
+              });
+              if (!authTypeResponse.ok) {
+                  throw new Error("Failed to get authentication type");
+              }
+
+              const authTypeData = await authTypeResponse.json();
+              const authType = authTypeData.authentication_type;
+              let logoutUrl;
+              if (authType === "Microsoft") {
+                  logoutUrl = "/microsoft/logout";
+              } else if (authType === "Google") {
+                  logoutUrl = "/google/logout";
+              } else {
+                  throw new Error("Unknown authentication type");
+              }
+
+              const logoutResponse = await fetch(logoutUrl, {
+                  method: "GET",
+                  credentials: "include",
+              });
+              if (logoutResponse.ok) {
+                  window.location.href = "/";
+              } else {
+                  console.error("Logout failed:", logoutResponse);
+              }
+              setIsSavingChat(false);
+          }
         } else {
             console.error("Failed to compare documents:", response.statusText);
         }
@@ -3545,6 +3743,106 @@ const ChatUI = () => {
     }
 };
 
+
+const pollComparisonStatus = (taskID) => {
+  const checkStatus = async () => {
+      try {
+          const response = await fetch("/comparedoc_check_status", {
+              method: "POST",
+              headers: {
+                  "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ taskID }),
+          });
+
+          if (response.ok) {
+              const result = await response.json();
+
+              if (result.content?.asstresponse === "Document comparison processing completed") {
+                  toast.success(result.content.asstresponse);
+                  clearInterval(statusInterval);
+              }
+          } else {
+              toast.error("Document comparison failed!");
+              clearInterval(statusInterval);
+          }
+      } catch (error) {
+          toast.error("Error checking comparison status!");
+          console.error("Error checking comparison status:", error);
+          clearInterval(statusInterval);
+      }
+  };
+
+  const statusInterval = setInterval(checkStatus, 10000);
+};
+
+
+
+const handleCompareDocuments = async (doc1Id, doc2Id) => {
+  if (!doc1Id || !doc2Id) {
+      alert("Missing document IDs. Cannot proceed.");
+      return;
+  }
+
+  setComparisonResponse([]);
+  setLoading(true);
+
+  controllerRefSend.current = new AbortController();
+  const signal = controllerRefSend.current.signal;
+
+  const sessionToken = document.cookie.replace(
+      /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
+      "$1"
+  );
+
+  const payload = {
+      doc1_id: doc1Id,
+      doc2_id: doc2Id,
+      user_input: userMessage,
+  };
+
+  try {
+      const response = await fetch("/get_comparedoc_result", { 
+          method: "POST",
+          headers: {
+              "Content-Type": "application/json",
+              "X-CSRF-Token": sessionToken,
+          },
+          body: JSON.stringify(payload),
+          signal,
+      });
+
+      if (response.ok) {
+          const Response_body = await response.json();
+          const content = Response_body["content"];
+          const comparisonResult = content.comparison_result_sections;
+          const userQuestion = `${userMessage} (Doc1 ID: ${doc1Id}, Doc2 ID: ${doc2Id})`;
+
+          setComparisonResponse(comparisonResult);
+
+          const content_type = Response_body["content_type"];
+          const displayRegulator = regulator === "CUSTOM" ? "INTERNAL GUIDELINES" : regulator;
+          const Component = UIComponentFactory(content_type);
+          Component.transform(Response_body);
+
+          const newResponse = {
+              content,
+              content_type,
+              Regulator: displayRegulator,
+              user_question: userQuestion,
+          };
+
+          setchatApiResponse((prevResponses) => [...prevResponses, newResponse]);
+
+      } else {
+          console.error("Failed to compare documents:", response.statusText);
+      }
+  } catch (error) {
+      console.error("Error comparing documents:", error);
+  } finally {
+      setLoading(false);
+  }
+};
   
     useEffect(() => {
   }, [chatApiResponse]);
@@ -5475,14 +5773,23 @@ const ChatUI = () => {
                         {file2Name && <p className="file-name">Selected File: {file2Name}</p>}
                       </div>
                     </div>
-
+                    <div className="compare_button">
                     <button
                       type="button"
                       className="compare-button"
-                      onClick={() => handleCompareDocuments(file1, file2)}
+                      onClick={() => handleCompareDocuments1(file1, file2)}
                     >
                       Compare Documents
                     </button>
+                    <button
+                      type="button"
+                      className="compare-button"
+                      onClick={fetchComparedDocResults}
+                    >
+                      Show Result
+                    </button>
+                    </div>
+                    {CompareErrorMessage && <p className="error-message">{CompareErrorMessage}</p>}
                   </>
                 )}
 
