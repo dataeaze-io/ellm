@@ -583,17 +583,24 @@ class DZCompliEazeChatBot(DzChatBot):
     def upload_file_type(self):
         if 'file' not in request.files:
             return jsonify({'error': 'No file part'}), 400
-        
+
         file = request.files['file']
-        
+
         if file.filename == '':
             return jsonify({'error': 'No selected file'}), 400
 
-        filename = file.filename
-        
-        if '.' in filename and filename.rsplit('.', 1)[1].lower() in {'pdf', 'xls', 'xlsx'}:
-            file_ext = file.filename.rsplit('.', 1)[1].lower()
-            file_type = 'pdf' if file_ext == 'pdf' else 'excel'
+        # Get the MIME type from the uploaded file
+        file_mime_type = file.mimetype
+
+        allowed_mime_types = {
+            'application/pdf': 'pdf',
+            'application/vnd.ms-excel': 'excel',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'excel'
+        }
+
+        file_type = allowed_mime_types.get(file_mime_type)
+
+        if file_type:
             return jsonify({'file_type': file_type}), 200
         else:
             return jsonify({'error': 'Invalid file type'}), 400
