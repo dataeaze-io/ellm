@@ -19,6 +19,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 import pytz
+import random
 from sqlmodel import Session
 from typing import Union
 import logging
@@ -300,6 +301,7 @@ class DZCompliEazeChatBot(DzChatBot):
             self.auth_handler.login_required(self.get_pdf),
             # self.get_pdf
         )
+        self.app.route("/upload_doc/upload_file_type", methods=["POST"])(self.upload_file_type)
         self.app.route("/upload_doc", methods=["POST","GET"])(api_access_required()(self.upload_docs))
         self.app.route("/get_topic", methods=["POST"])(self.topic_list)
         self.app.route("/get_regulator")(self.get_regulator)
@@ -450,11 +452,17 @@ class DZCompliEazeChatBot(DzChatBot):
                             ), 400
             
             if file.filename.lower().endswith(('.xls', '.xlsx')):
+                custom_regulator_name = request.form.get("selected Regulator", "")
+                custom_regulator = [i.replace(" ", "_").lower() for i in custom_regulator_name.split(",")]
+                prefixed_values = [item for item in custom_regulator if item != "internal_guidelines" and item.endswith("internal_guidelines")]
+                selected_value = random.choice(prefixed_values) if prefixed_values else "internal_guidelines"
+                custom_regulator_name = selected_value#custom_regulator_name.replace(" ", "_").lower()
                 self.statedb_manager.processor = get_file_processor_handler(file_type='excel', connector=self.connector)
                 file_info = request.form.get("file_info")
                 file_info=json.loads(file_info)
-                upload_type = request.form.get("documentType")
+                upload_type = "excel"#request.form.get("documentType")
                 file_info.update({"upload_type":str(upload_type)})
+                file_info.update({"header_row_no":int(file_info['header'])-1})
                 print("file_info",file_info,flush=True)
             else:
                 file_info=None
@@ -524,10 +532,20 @@ class DZCompliEazeChatBot(DzChatBot):
         if file.filename == '':
             return jsonify({'error': 'No file selected'}), 400
 
-        # Check if a sheet name is provided
+        # Check if sheet_name is provided
         sheet_name = request.form.get('sheet_name')
         if not sheet_name:
             return jsonify({'error': 'No sheet_name provided'}), 400
+
+        # Check if row_header_no is provided and valid
+        row_header_no = request.form.get('header')
+        if not row_header_no:
+            return jsonify({'error': 'No header provided'}), 400
+        
+        try:
+            row_header_no = int(row_header_no) - 1
+        except ValueError:
+            return jsonify({'error': 'header must be an integer'}), 400
 
         try:
             # Read the uploaded Excel file into a DataFrame
@@ -537,18 +555,55 @@ class DZCompliEazeChatBot(DzChatBot):
             if sheet_name not in excel_file.sheet_names:
                 return jsonify({'error': f'Sheet "{sheet_name}" not found in the file'}), 400
 
-            # Load the specified sheet
-            df = pd.read_excel(excel_file, sheet_name=sheet_name)
+            # Read the sheet without setting a header
+            df = pd.read_excel(excel_file, sheet_name=sheet_name, header=None)
+            
+            # Ensure the row_header_no is within valid range
+            if row_header_no >= len(df):
+                return jsonify({'error': 'Invalid header: Exceeds total number of rows'}), 400
 
+            # Extract column names from the specified row
+            df.columns = df.iloc[row_header_no].astype(str)
+            df = df[row_header_no + 1:].reset_index(drop=True)  # Remove the header row from data
+            
             # Get the column list
             columns = df.columns.tolist()
-
+            
+            # Check if all columns are "nan"
+            if all(col.lower() == "nan" for col in columns):
+                return jsonify({'error': 'Invalid header row: Please select a correct header row to get column names.'}), 400
+            
             if any(str(col).startswith("Unnamed") for col in columns):
-                return jsonify({'error': 'Invalid format: Some columns are unnamed. Ensure the first row contains headers.'}), 400
+                return jsonify({'error': 'Invalid format: Some columns are unnamed. Ensure the specified header row contains valid column names.'}), 400
 
             return jsonify({'columns': columns}), 200
         except Exception as e:
             return jsonify({'error': str(e)}), 500
+        
+    def upload_file_type(self):
+        if 'file' not in request.files:
+            return jsonify({'error': 'No file part'}), 400
+
+        file = request.files['file']
+
+        if file.filename == '':
+            return jsonify({'error': 'No selected file'}), 400
+
+        # Get the MIME type from the uploaded file
+        file_mime_type = file.mimetype
+
+        allowed_mime_types = {
+            'application/pdf': 'pdf',
+            'application/vnd.ms-excel': 'excel',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'excel'
+        }
+
+        file_type = allowed_mime_types.get(file_mime_type)
+
+        if file_type:
+            return jsonify({'file_type': file_type}), 200
+        else:
+            return jsonify({'error': 'Invalid file type'}), 400
         
 
     def __download_rcm_excel(self, data, checklist_date, subject):
