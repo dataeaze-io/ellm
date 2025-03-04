@@ -1230,7 +1230,6 @@ const renderTableContent = () => {
     ).map((superadmin, index) =>(
         <tr key={index}>
           <td>{superadmin.username}</td>
-          <td>{superadmin.lob || ''}</td>
           <td>
             <div className="action-buttons">
               {/* <button className="edit-button" onClick={() => handleEditSuperAdmin(superadmin)} disabled={true}>
@@ -1430,7 +1429,7 @@ const renderTableContent = () => {
                               <i className="fas fa-arrow-down"></i>
                             </span>
                           </th>
-                          {(currentView === 'Super Admins' || currentView === 'ACL') && (
+                          {(currentView === 'ACL') && (
                           <th onClick={() => handleSort('lob')}>
                             LOB
                             <span className={`sort-icons ${sortConfig.key === 'lob' && sortConfig.direction}`}>

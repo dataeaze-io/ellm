@@ -380,5 +380,6 @@ class Action(DZCommand):
         """
         super().__init__( *args, **kwargs)
         self.audit = kwargs["audit"]
+        self.text_db = kwargs["text_db"]
         self.add_endpoint(rule=rule, methods=methods, view_func=self.run, **kwargs)
 
