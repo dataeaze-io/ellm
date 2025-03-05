@@ -2,6 +2,7 @@
 
 import logging
 import pandas as pd
+from flask import Flask, jsonify, request, session
 
 logging.basicConfig(level=logging.INFO)
 
@@ -50,6 +51,7 @@ class CompareDocHandler:
             # First explicitly check if we have results and if any have completed status
             if result and len(result) > 0:
                 completed_results = [r for r in result if r['status'] == 'completed']
+                processing_result = [r for r in result if r['status'] == 'Processing']
                 if completed_results:
                     # Use the most recent completed result
                     completed_result = completed_results[0]
@@ -72,6 +74,10 @@ class CompareDocHandler:
                         excel_base64
                     )
                     return structure_response
+                elif processing_result:
+                    # If there is a processing result, return it
+                    logging.info("Processing comparison result found in database")
+                    return jsonify({"message": "Document comparison is still processing."}), 202
                 else:
                     print("No completed results found, only found statuses:", 
                         [r['status'] for r in result], flush=True)
