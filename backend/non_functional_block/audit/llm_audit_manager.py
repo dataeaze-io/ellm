@@ -299,25 +299,24 @@ class DZLLMAuditManager:
             })
 
             if report_type == "audit_logs":
-                df = pd.DataFrame(data)
-                # Build a dtype dictionary for non-timestamp columns only
-                dtype_dict = {}
-                if "username" in df.columns:
-                    dtype_dict["username"] = str
-                if "command" in df.columns:
-                    dtype_dict["command"] = str
-                if "regulator" in df.columns:
-                    dtype_dict["regulator"] = str
-                if "lob" in df.columns:
-                    dtype_dict["lob"] = str
-                if dtype_dict:
-                    df = df.astype(dtype_dict)
+                df = pd.DataFrame({
+                    "username": pd.Series([item.get("username") for item in data], dtype=str),
+                    "command": pd.Series([item.get("command") for item in data], dtype=str),
+                    "regulator": pd.Series([item.get("regulator") for item in data], dtype=str),
+                    "lob": pd.Series([item.get("lob") for item in data], dtype=str),
+                    "timestamp": pd.to_datetime([item.get("timestamp") for item in data]),
+                    "parameter": pd.Series([item.get("parameter") for item in data],dtype = str)
+                })
 
-                # Handle the timestamp column separately
+                # Handle the timestamp column: ensure it's timezone-naive and then convert it to a formatted string.
                 if "timestamp" in df.columns:
                     df["timestamp"] = pd.to_datetime(df["timestamp"], errors='coerce')
                     df["timestamp"] = df["timestamp"].apply(
                         lambda x: x.replace(tzinfo=None) if pd.notnull(x) and isinstance(x, pd.Timestamp) and x.tzinfo is not None else x
+                    )
+                    # Convert the datetime to the desired string format:
+                    df["timestamp"] = df["timestamp"].apply(
+                        lambda x: x.strftime("%a, %d %b %Y %H:%M:%S GMT") if pd.notnull(x) else ""
                     )
 
                 # Function to format the "Details" column
@@ -384,11 +383,10 @@ class DZLLMAuditManager:
                         "Command": item.get("command", ""),
                         "Usage Count": item.get("usage_count", 0)
                     })
-                
-                commands_df = pd.DataFrame(command_data)
-                commands_df = commands_df.astype({
-                    "Command": str,
-                    "Usage Count": np.int64
+                    
+                commands_df = pd.DataFrame({
+                    "Command": pd.Series([item["Command"] for item in command_data], dtype=str),
+                    "Usage Count": pd.Series([item["Usage Count"] for item in command_data], dtype=np.int64)
                 })
                 
                 commands_df.to_excel(writer, index=False, sheet_name="Command Usage", startrow=2)
