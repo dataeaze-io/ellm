@@ -196,16 +196,10 @@ class Comparedoc(DZCommand):
             logging.error(f"Error in background comparison processing: {str(e)}")
             self.text_db.update_comparedoc_status(task_id, username, lob, doc1_name, doc2_name, doc1_id, doc2_id, {}, 'failed')
         
-    def generate_excel_base64(self: "Comparedoc", df12: pd.DataFrame, doc1_name: str, doc2_name: str) -> str:
+    def generate_excel_base64(self, df12: pd.DataFrame, doc1_name: str, doc2_name: str) -> str:
         """
         Generates a base64-encoded Excel file from the provided DataFrame.
-        The process includes:
-        - Mapping status values
-        - Renaming and reordering columns
-        - Sorting rows based on clause numbers and section order
-        - Converting complex data types to strings
-        - Exporting to Excel with custom formatting, merged cells for repeated section names,
-            extra document name header rows, and freeze panes.
+        Ensures strict preservation of original clause order.
         """
         try:
             df_excel = self._prepare_dataframe(df12, doc1_name, doc2_name)
@@ -216,16 +210,9 @@ class Comparedoc(DZCommand):
             logging.error(f"Failed to generate Excel base64: {e}")
             raise e
 
-
     def _prepare_dataframe(self, df12: pd.DataFrame, doc1_name: str, doc2_name: str) -> pd.DataFrame:
         """
-        Prepares the DataFrame for export:
-        1. Maps status values using self.map_status.
-        2. Renames columns (only those that exist).
-        3. Moves 'Section Name' to the first column.
-        4. Creates helper columns for custom sorting based on clause_id.
-        5. Sorts the DataFrame and drops helper columns.
-        6. Converts list/dict/tuple types to strings.
+        Prepares the DataFrame for export with strict clause order preservation.
         """
         # 1. Map status column
         df12['status'] = df12['status'].apply(self.map_status)
@@ -241,62 +228,53 @@ class Comparedoc(DZCommand):
             'section_name': 'Section Name',
             'Difference': 'Difference',
             'bullets': 'Bullets',
-            'score': 'Score',  # original is lowercase
+            'score': 'Score',
             'highlights': 'Highlights'
         }
         existing_columns = {col: excel_columns[col] for col in df_excel.columns if col in excel_columns}
         df_excel = df_excel.rename(columns=existing_columns)
-        print(f"DataFrame columns after rename: {df_excel.columns.tolist()}", flush=True)
 
         # 4. Move 'Section Name' to the first column if it exists
         if 'Section Name' in df_excel.columns:
             cols = ['Section Name'] + [col for col in df_excel.columns if col != 'Section Name']
             df_excel = df_excel[cols]
 
-        # 5. Prepare for custom sorting using clause numbers
+        # 5. Prepare for custom sorting while preserving original order
         def extract_clause_num(val):
             if isinstance(val, str) and val.startswith("clause_"):
                 try:
                     return int(val.replace("clause_", ""))
                 except ValueError:
-                    return 999999
-            return 999999
+                    return float('inf')
+            return float('inf')
+
+        # Add an original index to maintain exact original order within each section
+        df_excel['_original_index'] = range(len(df_excel))
 
         if 'clause_id' in df_excel.columns:
             df_excel['clause_num'] = df_excel['clause_id'].apply(extract_clause_num)
         else:
-            df_excel['clause_num'] = 999999
+            df_excel['clause_num'] = float('inf')
 
-        # Compute minimum clause per section for sorting purposes
-        if 'Section Name' in df_excel.columns:
-            df_excel['min_clause'] = df_excel.groupby('Section Name')['clause_num'].transform('min')
-        else:
-            df_excel['min_clause'] = 999999
+        # 6. Sort while strictly maintaining original order
+        # First by clause_num, then by original index to preserve exact original sequence
+        df_excel = df_excel.sort_values(by=['clause_num', '_original_index'])
 
-        # 6. Sort and reset index
-        df_excel = df_excel.sort_values(by=["min_clause", "clause_num"]).reset_index(drop=True)
-
-        # 7. Drop helper and unnecessary columns
-        columns_to_drop = ["clause_id", 'doc1_page', 'doc2_page', 'clause_num', 'min_clause']
+        # 7. Drop helper columns
+        columns_to_drop = ["clause_id", 'doc1_page', 'doc2_page', 'clause_num', '_original_index']
         df_excel = df_excel.drop(columns=[col for col in columns_to_drop if col in df_excel.columns], errors='ignore')
-        print(f"Columns in df_excel after processing: {df_excel.columns.tolist()}", flush=True)
 
         # 8. Convert complex data types to strings
         for column in df_excel.columns:
             df_excel[column] = df_excel[column].apply(
                 lambda x: str(x) if isinstance(x, (list, dict, tuple)) else x
             )
-        return df_excel
 
+        return df_excel
 
     def _export_to_excel(self, df_excel: pd.DataFrame, doc1_name: str, doc2_name: str) -> str:
         """
-        Exports the prepared DataFrame to an Excel file:
-        - Writes document names in the first two rows.
-        - Applies header formatting and sets column widths.
-        - Writes and formats each data cell, adjusting row heights.
-        - Merges cells in the 'Section Name' column for consecutive identical values.
-        - Applies freeze panes and returns the file as a base64-encoded string.
+        Exports the prepared DataFrame to an Excel file with strict section name merging.
         """
         excel_buffer = io.BytesIO()
         with pd.ExcelWriter(excel_buffer, engine='xlsxwriter',
@@ -408,7 +386,7 @@ class Comparedoc(DZCommand):
                     row_height += 20
                 worksheet.set_row(excel_row, row_height)
 
-            # Merge cells in the 'Section Name' column for consecutive rows with the same value
+            # Merge cells in the 'Section Name' column for ONLY consecutive rows with the same value
             if "Section Name" in df_excel.columns:
                 section_column_index = df_excel.columns.get_loc('Section Name')
                 current_row = 3  # data rows start at row 3
@@ -423,21 +401,33 @@ class Comparedoc(DZCommand):
                         section_name = str(section_name)
 
                     if section_name != current_section:
-                        if current_section is not None and merge_start is not None and merge_start < current_row - 1:
-                            worksheet.merge_range(merge_start, section_column_index, current_row - 1,
-                                                section_column_index, current_section, merge_format)
-                        elif current_section is not None:
-                            worksheet.write(merge_start, section_column_index, current_section, merge_format)
+                        # If we have a previous merge group, close it
+                        if current_section is not None and merge_start is not None:
+                            if merge_start < current_row - 1:
+                                # Only merge if there are multiple rows
+                                worksheet.merge_range(merge_start, section_column_index, 
+                                                      current_row - 1, section_column_index, 
+                                                      current_section, merge_format)
+                            else:
+                                # Single row, just write without merging
+                                worksheet.write(merge_start, section_column_index, 
+                                                current_section, merge_format)
+
+                        # Reset for new section
                         current_section = section_name
                         merge_start = current_row
+
                     current_row += 1
 
-                # Merge last section group if needed
-                if current_section is not None and merge_start is not None and merge_start < current_row - 1:
-                    worksheet.merge_range(merge_start, section_column_index, current_row - 1,
-                                        section_column_index, current_section, merge_format)
-                elif current_section is not None:
-                    worksheet.write(merge_start, section_column_index, current_section, merge_format)
+                # Handle the last section group
+                if current_section is not None and merge_start is not None:
+                    if merge_start < current_row - 1:
+                        worksheet.merge_range(merge_start, section_column_index, 
+                                              current_row - 1, section_column_index, 
+                                              current_section, merge_format)
+                    else:
+                        worksheet.write(merge_start, section_column_index, 
+                                        current_section, merge_format)
 
             # Freeze the top three rows (doc names and header)
             worksheet.freeze_panes(3, 0)
