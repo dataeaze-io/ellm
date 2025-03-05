@@ -269,11 +269,11 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
             <label>Upload File <span className="required-asterisk">*</span>
             <FontAwesomeIcon
                     icon={faInfoCircle}
-                    onMouseEnter={() => setTooltipVisible(true)}
-                    onMouseLeave={() => setTooltipVisible(false)}
+                    onMouseEnter={() => setTooltipFileVisible(true)}
+                    onMouseLeave={() => setTooltipFileVisible(false)}
                     className="info-icon"
                   />
-                  {tooltipFileVisible && <div className="tooltip">Please select a file (.pdf, .xls, or .xlsx)</div>}
+                  {tooltipFileVisible && <div className="file-tooltip">Please select a file (.pdf, .xls, or .xlsx)</div>}
             </label>
             <input
               ref={fileInputRef}
@@ -393,12 +393,12 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
       Header Row Number <span className="required-asterisk">*</span>
         <FontAwesomeIcon
           icon={faInfoCircle}
-          onMouseEnter={() => setTooltipVisible(true)}
-          onMouseLeave={() => setTooltipVisible(false)}
+          onMouseEnter={() => setHeaderTooltipVisible(true)}
+          onMouseLeave={() => setHeaderTooltipVisible(false)}
           className="info-icon"
         />
         {headertooltipVisible && (
-          <div className="tooltip">
+          <div className="header-row-tooltip">
             Please select the row number that contains the column headers
           </div>
         )}
@@ -424,12 +424,12 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
         Select Sheet Name <span className="required-asterisk">*</span>
         <FontAwesomeIcon
           icon={faInfoCircle}
-          onMouseEnter={() => setTooltipVisible(true)}
-          onMouseLeave={() => setTooltipVisible(false)}
+          onMouseEnter={() => setSheetnameTooltipVisible(true)}
+          onMouseLeave={() => setSheetnameTooltipVisible(false)}
           className="info-icon"
         />
         {sheetnametooltipVisible && (
-          <div className="tooltip">
+          <div className="sheetName-tooltip">
             Please select the row number that contains the column headers
           </div>
         )}
@@ -459,12 +459,12 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
               <label>Select Columns <span className="required-asterisk">*</span>
               <FontAwesomeIcon
           icon={faInfoCircle}
-          onMouseEnter={() => setTooltipVisible(true)}
-          onMouseLeave={() => setTooltipVisible(false)}
+          onMouseEnter={() => setColumnTooltipVisible(true)}
+          onMouseLeave={() => setColumnTooltipVisible(false)}
           className="info-icon"
         />
         {columntooltipVisible && (
-          <div className="tooltip">
+          <div className="columName-tooltip">
             Please select the row number that contains the column headers
           </div>
         )}
