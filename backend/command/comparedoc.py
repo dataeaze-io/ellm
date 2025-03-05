@@ -35,24 +35,57 @@ STATUS_MAPPING = {
 class Comparedoc(DZCommand):
     def __init__(self):
         pass
-    def parse_clause_num(self,x):
+    def parse_clause_num(self, x):
         """
-        Attempt to extract the integer from strings like 'clause_10'.
-        If parsing fails or the value is NaN, return a large number
-        so those rows get sorted to the end.
+        Robust method to extract clause number from various input types.
+        Handles NaN, lists, dictionaries, strings, and other potential inputs.
+        
+        Returns a large number for unparseable inputs to ensure consistent sorting.
         """
+        # Handle NaN values first
         if pd.isna(x):
-            return 9999999  # Big number to push NaNs to the end
+            return 9999999
+
+        # Recursive flattening for nested lists
+        def flatten(item):
+            if isinstance(item, list):
+                return flatten(item[0]) if item else 9999999
+            return item
+
+        x = flatten(x)
+
+        # Extract clause number from different input types
+        if isinstance(x, dict):
+            # Check for clause_id in metadata or direct dict
+            return x.get('clause_id', 9999999)
         
-        if isinstance(x, str) and x.startswith("clause_"):
-            # Remove 'clause_' prefix
-            num_str = x.replace("clause_", "")
-            # If the suffix is purely digits, parse it
-            if num_str.isdigit():
-                return int(num_str)
+        if isinstance(x, int):
+            return x
         
-        # Fallback for anything else that doesn't match 'clause_###'
+        # Convert to string safely
+        try:
+            x_str = str(x)
+        except Exception:
+            return 9999999
+
+        # Try extracting clause number from string
+        try:
+            # Handle 'clause_X' format
+            if x_str.startswith("clause_"):
+                num_str = x_str.replace("clause_", "")
+                if num_str.isdigit():
+                    return int(num_str)
+            
+            # Try direct digit extraction
+            if x_str.isdigit():
+                return int(x_str)
+        except Exception:
+            pass
+
+        # Fallback for unrecognized inputs
         return 9999999
+
+
 
 
 
@@ -84,22 +117,29 @@ class Comparedoc(DZCommand):
                 self.handler = CompareDocHandler(text_db=self.text_db,comparedoc_obj=self)
                 # Extract paths using regex
                 match = re.match(
-                    r"Document 1 Path: (.*), Document 2 Path: (.*), doc1_id:(.*),doc2_id:(.*),doc1_name:(.*),doc2_name:(.*)", files
-                )     
+                    r"Document 1 Path: (.*), Document 2 Path: (.*), doc1_id:(.*),doc2_id:(.*),doc1_name:(.*),doc2_name:(.*), task_id:(.*)",
+                    files
+                )
                 if match:
-                    file1 = match.group(1)  # First capture group
-                    file2 = match.group(2)  # Second capture group
-                    doc1_id= match.group(3)
+                    file1 = match.group(1)
+                    file2 = match.group(2)
+                    doc1_id = match.group(3)
                     doc2_id = match.group(4)
                     doc1_name = match.group(5)
                     doc2_name = match.group(6)
-                    
+                    task_id = match.group(7)
+                    print(f"Extracted Document 1 Path: {file1}")
+                    print(f"Extracted Document 2 Path: {file2}")
+                    print(f"Task ID: {task_id}")
+                else:
+                    print("Invalid user_input format. Could not extract document paths.")
+
+                                    
                     # Print the extracted paths
                     print(f"Extracted Document 1 Path: {file1}")
                     print(f"Extracted Document 2 Path: {file2}")
-                else:
-                    print("Invalid user_input format. Could not extract document paths.")
-                
+                    print(f"task id:{task_id}")
+
                 doc1_name =  os.path.splitext(doc1_name)[0]
                 doc2_name =  os.path.splitext(doc2_name)[0]
                 self.audit.audit_access(
@@ -108,17 +148,7 @@ class Comparedoc(DZCommand):
                             "subject": f"{doc1_name}, {doc2_name}",  # Include both document names
                         },
                         use_function_name_as_class_name=False
-                    )
-                
-                existing_result = self.handler.get_result(doc1_id,doc2_id)
-                print("existing result:",existing_result,flush=True)
-                if existing_result:
-                    print("Comparison result found in the database. Returning existing result.",flush=True)
-                    return jsonify(existing_result), 200
-                
-                task_id = str(uuid.uuid4())
-                logging.info(f"Created new comparison task with ID: {task_id}")
-                logging.info("Comparison result not found in the database. Proceeding with comparison.")
+                    )    
                 result = {}
                 logging.info(f"LOB Value: {lob}")
                 self.text_db.create_comparedoc_entry(task_id,username,lob,doc1_name,doc2_name,doc1_id, doc2_id,result,'Processing')
@@ -147,7 +177,6 @@ class Comparedoc(DZCommand):
 
             handler2 = clause_extractor_handler(file2, self.generator, result_dir)
             Agreement_list, Agreement_headings, _ = handler2.extract_clauses()
-            print("RERA Agreement_list:",Agreement_list,flush=True)
     
             df_exact_matching, unmatched_rera, unmatched_agreement = self.matcher.rapidfuzz_match_clauses(
                 RERA_list=RERA_list,
