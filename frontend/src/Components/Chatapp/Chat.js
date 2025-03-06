@@ -56,6 +56,7 @@ import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import MultiSelectDropdown from '../Admin/Multiselectdropdown';
 import CompareDocumentComponent from "./compare_doc"
+import Tooltip from "@mui/material/Tooltip";
 
 
 import {
@@ -1894,9 +1895,11 @@ const ChatUI = () => {
           headerName: "Doc1 Name",
           width: 150,
           renderCell: (params) => (
+            <Tooltip title={params.value} arrow>
             <a href={params.row.doc1_url} target="_blank" rel="noopener noreferrer" className="doc-link">
               {params.value}
             </a>
+            </Tooltip>
           ),
         },
         {
@@ -1904,9 +1907,11 @@ const ChatUI = () => {
           headerName: "Doc2 Name",
           width: 150,
           renderCell: (params) => (
+            <Tooltip title={params.value} arrow>
             <a href={params.row.doc2_url} target="_blank" rel="noopener noreferrer" className="doc-link">
               {params.value}
             </a>
+            </Tooltip>
           ),
         },
         { field: "lob", headerName: "LOB", width: 100 },
@@ -3809,6 +3814,7 @@ const ChatUI = () => {
 
 
 const pollComparisonStatus = (taskID) => {
+  let statusInterval; 
   const checkStatus = async () => {
       try {
           const response = await fetch("/comparedoc_check_status", {
@@ -3825,6 +3831,8 @@ const pollComparisonStatus = (taskID) => {
               if (result.content?.asstresponse === "Document comparison processing completed") {
                   toast.success(result.content.asstresponse);
                   clearInterval(statusInterval);
+                  return; 
+
               }
           } else {
               toast.error("Document comparison failed!");
@@ -3837,8 +3845,10 @@ const pollComparisonStatus = (taskID) => {
       }
   };
 
-  const statusInterval = setInterval(checkStatus, 10000);
+  statusInterval = setInterval(checkStatus, 10000); 
+  checkStatus(); 
 };
+
 
 
 
@@ -5784,16 +5794,26 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                             <div className="file-upload-container">
                         <h3>Select File 1</h3>
                         <div className="file-box">
-                          <input
-                            type="file"
-                            id="file1"
-                            className="file-input"
-                            onChange={(e) => {
-                              handleFileUpload(e, 0);
-                              setFile1Name(e.target.files[0]?.name || ""); // Set file1 name
-                            }}
-                            style={{ display: "none" }} // Hide the default input
-                          />
+                        <input
+                          type="file"
+                          id="file1"
+                          className="file-input"
+                          accept=".pdf,.doc,.docx" 
+                          onChange={(e) => {
+                            const file = e.target.files[0];
+                            if (file) {
+                              const allowedTypes = ["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
+                              if (allowedTypes.includes(file.type)) {
+                                handleFileUpload(e, 0);
+                                setFile1Name(file.name); 
+                              } else {
+                                alert("Only PDF and Word documents (.doc, .docx) are allowed!");
+                                e.target.value = ""; 
+                              }
+                            }
+                          }}
+                          style={{ display: "none" }} 
+                        />
                           <label htmlFor="file1" className="file-label">
                             <span>Choose a file or drag and drop it here</span>
                             <button
@@ -5805,7 +5825,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                             </button>
                           </label>
                         </div>
-                        {/* Display File 1 Name */}
+                      
                         {file1Name && <p className="file-name">Selected File: {file1Name}</p>}
                       </div>
 
@@ -5816,11 +5836,25 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                             type="file"
                             id="file2"
                             className="file-input"
+                            accept=".pdf,.doc,.docx" 
                             onChange={(e) => {
-                              handleFileUpload(e, 1);
-                              setFile2Name(e.target.files[0]?.name || ""); // Set file2 name
+                              const file = e.target.files[0];
+                              if (file) {
+                                const allowedTypes = [
+                                  "application/pdf",
+                                  "application/msword",
+                                  "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                                ];
+                                if (allowedTypes.includes(file.type)) {
+                                  handleFileUpload(e, 1);
+                                  setFile2Name(file.name); 
+                                } else {
+                                  alert("Only PDF and Word documents (.doc, .docx) are allowed!");
+                                  e.target.value = ""; 
+                                }
+                              }
                             }}
-                            style={{ display: "none" }} // Hide the default input
+                            style={{ display: "none" }}
                           />
                           <label htmlFor="file2" className="file-label">
                             <span>Choose a file or drag and drop it here</span>
@@ -5833,7 +5867,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                             </button>
                           </label>
                         </div>
-                        {/* Display File 2 Name */}
+                      
                         {file2Name && <p className="file-name">Selected File: {file2Name}</p>}
                       </div>
                     </div>
