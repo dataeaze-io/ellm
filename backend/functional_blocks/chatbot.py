@@ -26,7 +26,9 @@ import logging
 import mimetypes
 from typing import Optional, Tuple
 import re
+import xxhash
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 
 from backend.core.chatbot import DzChatBot
 from backend.core.handler import (
@@ -58,6 +60,7 @@ from backend.non_functional_block.browse.browse_wrapper import (
 from backend.non_functional_block.rbac.rbac_wrapper import RbacManagerWrapper
 from backend.non_functional_block.rbac.access_required import api_access_required
 from backend.non_functional_block.doc_comparator.doc_compare_wrapper import CompareDocWrapper
+from backend.non_functional_block.doc_comparator.doc_compare_handler import CompareDocHandler
 
 class DZCompliEazeChatBot(DzChatBot):
     """Class representing the chatbot functionality."""
@@ -158,6 +161,7 @@ class DZCompliEazeChatBot(DzChatBot):
         self.chat_history = DZChatHistory(cfg=self.cfg, user_db=self.user_db, app=app, session=self.session, circular_obj =self.commands.get("circular"))
         self.register_command_routes()
         self.doc_compare_wrapper = CompareDocWrapper(session=self.session, app=self.app, cfg=self.cfg, text_db=self.text_db,comparedoc_obj =self.commands.get("comparedoc"))
+        self.doc_compare_handler = CompareDocHandler(text_db=self.text_db,comparedoc_obj =self.commands.get("comparedoc"))
 
         # Initialize an agent
         self.agent_worflow = workflow_handler(
@@ -1064,14 +1068,17 @@ class DZCompliEazeChatBot(DzChatBot):
                     document2 = request.files['file2']
                     doc1_name = document1.filename
                     doc2_name = document2.filename
-                    upload_status, doc1_id, doc2_id, document1_path, document2_path = self.upload_file(document1, document2, doc1_name, doc2_name)
-                    
+                    result = self.upload_file(document1, document2, doc1_name, doc2_name)
+                    if isinstance(result[0], Response):  # or check tuple length
+                        return result
+                    else:
+                        upload_status, doc1_id, doc2_id, document1_path, document2_path,task_id = result                    
                     print(f"Upload Status: {upload_status}", flush=True)
                     print(f"Document 1 ID: {doc1_id}", flush=True)
                     print(f"Document 2 ID: {doc2_id}", flush=True)
                     print(f"Document 1 Path: {document1_path}", flush=True)
                     print(f"Document 2 Path: {document2_path}", flush=True)
-                    files = f"Document 1 Path: {document1_path}, Document 2 Path: {document2_path}, doc1_id:{doc1_id},doc2_id:{doc2_id},doc1_name:{doc1_name},doc2_name:{doc2_name}"
+                    files = f"Document 1 Path: {document1_path}, Document 2 Path: {document2_path}, doc1_id:{doc1_id},doc2_id:{doc2_id},doc1_name:{doc1_name},doc2_name:{doc2_name}, task_id:{task_id}"
 
                 command = self.commands.get(user_input[0].lower())
                 response = command.run(
@@ -1418,9 +1425,12 @@ class DZCompliEazeChatBot(DzChatBot):
             raise ValueError("Document content is empty or invalid.")
 
         # Generate SHA256 IDs
-        doc1_id = self._calculate_sha256(document1_content)
-        doc2_id = self._calculate_sha256(document2_content)
-
+        doc1_id = self._calculate_fast_hash(document1_content)
+        doc2_id = self._calculate_fast_hash(document2_content)
+        existing_result = self.doc_compare_handler.get_result(doc1_id,doc2_id)
+        if existing_result:
+            print("Comparison result found in the database. Returning existing result.",flush=True)
+            return jsonify(existing_result), 200
         # Ensure the compare folder exists
         self.connector.create_folder_if_not_exists(doc_compare_folder_path)
         # Get current time in IST
@@ -1429,39 +1439,24 @@ class DZCompliEazeChatBot(DzChatBot):
         document1_path = None
         document2_path = None
 
-        # Process Document 1
-        document1_path, doc1_data = self._process_document(
-            doc_id=doc1_id,
-            content=document1_content,
-            doc_name=doc1_name,
-            folder_path=doc_compare_folder_path,
-            current_time=current_time_ist,
-            username=username
-        )
-
-        # Insert Document 1 data if applicable
-        if doc1_data:
-            print("Document1 Data:", doc1_data, flush=True)
-            self.commit_session(doc1_data)
-            logging.info("Document1 inserted into the database.")
-
-        # Process Document 2
-        document2_path, doc2_data = self._process_document(
-            doc_id=doc2_id,
-            content=document2_content,
-            doc_name=doc2_name,
-            folder_path=doc_compare_folder_path,
-            current_time=current_time_ist,
-            username=username
-        )
-
-        # Insert Document 2 data if applicable
-        if doc2_data:
-            print("Document2 Data:", doc2_data, flush=True)
-            self.commit_session(doc2_data)
-            logging.info("Document2 inserted into the database.")
-
-        return "Documents uploaded successfully", doc1_id, doc2_id, document1_path, document2_path
+        task_id = str(uuid.uuid4())
+        logging.info(f"Created new comparison task with ID: {task_id}")
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            future_doc1 = executor.submit(
+                self._process_document,
+                doc1_id, document1_content, doc1_name, doc_compare_folder_path, current_time_ist, username, task_id
+            )
+            print("Document 1 processing task has been submitted.",flush=True)
+            future_doc2 = executor.submit(
+                self._process_document,
+                doc2_id, document2_content, doc2_name, doc_compare_folder_path, current_time_ist, username, task_id
+            )
+            print("Document 2 processing task has been submitted.",flush=True)
+            document1_path, _ = future_doc1.result()
+            document2_path, _ = future_doc2.result()
+        
+        print("Both documents processed successfully!",flush=True)
+        return "Documents uploaded successfully", doc1_id, doc2_id, document1_path, document2_path,task_id
     
     
     def _process_document(
@@ -1471,7 +1466,8 @@ class DZCompliEazeChatBot(DzChatBot):
         doc_name: str,
         folder_path: str,
         current_time: datetime,
-        username: str
+        username: str,
+        task_id:str
     ) -> Tuple[str, Optional[object]]:
         """
         Processes a single document: saves it if new, retrieves existing binary if already uploaded.
@@ -1571,12 +1567,15 @@ class DZCompliEazeChatBot(DzChatBot):
 
             # Insert into the database
             doc_data = self.text_db.DocCompare(**doc_row)
+            if doc_data:
+                self.commit_session(doc_data)
 
             return document_path, doc_data
 
     def _is_valid_doc_id(self, doc_id: str) -> bool:
-        """Validate document ID format (assume SHA256 hash)."""
-        return bool(re.match(r'^[a-fA-F0-9]{64}$', doc_id))
+        """Validate document ID format (assume xxHash output, 16 hex characters)."""
+        return bool(re.match(r'^[a-fA-F0-9]{16}$', doc_id))
+
 
     def _sanitize_filename(self, filename: str) -> str:
         """Remove any potentially dangerous characters from filename."""
@@ -1660,14 +1659,22 @@ class DZCompliEazeChatBot(DzChatBot):
             return result[0]['binarycontent']
         return None
 
-    def _calculate_sha256(self: "DZCompliEazeChatBot", content: Union[str, bytes]) -> str:
-        """Calculate SHA256 hash of content."""
+    def _calculate_fast_hash(self: "DZCompliEazeChatBot", content: Union[str, bytes]) -> str:
+        """Calculate a fast, non-cryptographic hash using xxHash.
+
+        Args:
+            content: The input data to hash (as a str or bytes).
+
+        Returns:
+            A hexadecimal string representation of the hash (same output type as SHA256).
+        """
         if isinstance(content, str):
-            content = content.encode('utf-8')
+            content = content.encode("utf-8")
         elif not isinstance(content, bytes):
-            content = str(content).encode('utf-8')
-        return hashlib.sha256(content).hexdigest()
-  
+            content = str(content).encode("utf-8")
+        
+        # xxh64 returns a 64-bit hash value in hexadecimal format, which is a string.
+        return xxhash.xxh64(content).hexdigest()
     
     def commit_session(self: "DZCompliEazeChatBot", data) -> bool:
         """
