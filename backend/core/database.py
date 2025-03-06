@@ -8,9 +8,9 @@ from psycopg2.extensions import ISOLATION_LEVEL_AUTOCOMMIT
 from urllib.parse import urlparse
 from datetime import datetime
 from sqlalchemy import TIMESTAMP, func
-
+import json
 from pathlib import Path
-
+import logging
 from tqdm import tqdm
 
 class DzTextDB(ABC):
@@ -98,6 +98,21 @@ class CompliDataBase(DzTextDB):
         input: int = Field(default=None, sa_column=Column(Integer, nullable=False))
         output: int = Field(default=None, sa_column=Column(Integer, nullable=False))
         created_at: str = Field(default=None, sa_column=Column(TIMESTAMP, server_default=func.now()))
+
+        __table_args__ = {"extend_existing": True}
+        
+    class CompareDocResult(SQLModel, table=True):
+        sr_no: int = Field(default=None, sa_column=Column(Integer, autoincrement=True, primary_key=True))
+        id: str = Field(default=None, unique=True, index=True)
+        username:str = Field(nullable=False, max_length=255)
+        lob:str = Field(nullable=False, max_length=255)
+        doc1_name: str = Field(nullable=False, max_length=255)
+        doc2_name: str = Field(nullable=False, max_length=255)
+        doc1_id: str = Field(default=None, primary_key=True, max_length=64)
+        doc2_id: str = Field(default=None, primary_key=True, max_length=64)
+        result: dict = Field(default={}, sa_column=Column("result", JSON))
+        status: str = Field(nullable=False, max_length=255)
+        date: str = Field(default=None, sa_column=Column(TIMESTAMP, server_default=func.now()))
 
         __table_args__ = {"extend_existing": True}
 
@@ -470,3 +485,41 @@ class CompliDataBase(DzTextDB):
             session.add(modified_doc)
 
             session.commit()
+            
+    def create_comparedoc_entry(self, task_id, username, lob,doc1_name, doc2_name, doc1_id, doc2_id, result, status):
+        with Session(self.engine) as session:
+            compare_entry = self.CompareDocResult(id=task_id, username=username, lob=lob,doc1_name=doc1_name, doc2_name=doc2_name, 
+                                                doc1_id=doc1_id, doc2_id=doc2_id, result=result, status=status)
+            session.add(compare_entry)
+            session.commit()
+
+    def update_comparedoc_status(self, task_id, username, lob,doc1_name, doc2_name, doc1_id, doc2_id, result, status):
+        """
+        Updates the status and result of a document comparison task in the database.
+        """
+        try:
+            with Session(self.engine) as session:
+                statement = text("SELECT * FROM comparedocresult WHERE id = :task_id AND username = :username")
+                result_entry = session.execute(statement, {"task_id": task_id, "username": username}).fetchone()
+                if result_entry:
+                    update_statement = text(
+                        """
+                        UPDATE comparedocresult 
+                        SET 
+                            result = :result, status = :status 
+                        WHERE id = :task_id AND username = :username
+                        """
+                    )
+                    session.execute(update_statement, {
+                        "task_id": task_id,
+                        "username": username,  # Added this parameter
+                        "result": json.dumps(result),
+                        "status": status
+                    })
+                else:
+                    # Fixed parameter order to match create_comparedoc_entry signature
+                    self.create_comparedoc_entry(task_id, username, lob,doc1_name, doc2_name, doc1_id, doc2_id, result, status)
+                session.commit()
+                logging.info(f"Updated comparison status for task_id: {task_id} to {status}")
+        except Exception as e:
+            logging.error(f"Failed to update comparison status for task_id {task_id}: {e}")

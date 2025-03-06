@@ -19,13 +19,16 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 import pytz
+import random
 from sqlmodel import Session
 from typing import Union
 import logging
 import mimetypes
 from typing import Optional, Tuple
 import re
+import xxhash
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 
 from backend.core.chatbot import DzChatBot
 from backend.core.handler import (
@@ -56,6 +59,8 @@ from backend.non_functional_block.browse.browse_wrapper import (
 )
 from backend.non_functional_block.rbac.rbac_wrapper import RbacManagerWrapper
 from backend.non_functional_block.rbac.access_required import api_access_required
+from backend.non_functional_block.doc_comparator.doc_compare_wrapper import CompareDocWrapper
+from backend.non_functional_block.doc_comparator.doc_compare_handler import CompareDocHandler
 
 class DZCompliEazeChatBot(DzChatBot):
     """Class representing the chatbot functionality."""
@@ -155,6 +160,8 @@ class DZCompliEazeChatBot(DzChatBot):
     
         self.chat_history = DZChatHistory(cfg=self.cfg, user_db=self.user_db, app=app, session=self.session, circular_obj =self.commands.get("circular"))
         self.register_command_routes()
+        self.doc_compare_wrapper = CompareDocWrapper(session=self.session, app=self.app, cfg=self.cfg, text_db=self.text_db,comparedoc_obj =self.commands.get("comparedoc"))
+        self.doc_compare_handler = CompareDocHandler(text_db=self.text_db,comparedoc_obj =self.commands.get("comparedoc"))
 
         # Initialize an agent
         self.agent_worflow = workflow_handler(
@@ -300,6 +307,7 @@ class DZCompliEazeChatBot(DzChatBot):
             self.auth_handler.login_required(self.get_pdf),
             # self.get_pdf
         )
+        self.app.route("/upload_doc/upload_file_type", methods=["POST"])(self.upload_file_type)
         self.app.route("/upload_doc", methods=["POST","GET"])(api_access_required()(self.upload_docs))
         self.app.route("/get_topic", methods=["POST"])(self.topic_list)
         self.app.route("/get_regulator")(self.get_regulator)
@@ -450,11 +458,17 @@ class DZCompliEazeChatBot(DzChatBot):
                             ), 400
             
             if file.filename.lower().endswith(('.xls', '.xlsx')):
+                custom_regulator_name = request.form.get("selected Regulator", "")
+                custom_regulator = [i.replace(" ", "_").lower() for i in custom_regulator_name.split(",")]
+                prefixed_values = [item for item in custom_regulator if item != "internal_guidelines" and item.endswith("internal_guidelines")]
+                selected_value = random.choice(prefixed_values) if prefixed_values else "internal_guidelines"
+                custom_regulator_name = selected_value#custom_regulator_name.replace(" ", "_").lower()
                 self.statedb_manager.processor = get_file_processor_handler(file_type='excel', connector=self.connector)
                 file_info = request.form.get("file_info")
                 file_info=json.loads(file_info)
-                upload_type = request.form.get("documentType")
+                upload_type = "excel"#request.form.get("documentType")
                 file_info.update({"upload_type":str(upload_type)})
+                file_info.update({"header_row_no":int(file_info['header'])-1})
                 print("file_info",file_info,flush=True)
             else:
                 file_info=None
@@ -524,10 +538,20 @@ class DZCompliEazeChatBot(DzChatBot):
         if file.filename == '':
             return jsonify({'error': 'No file selected'}), 400
 
-        # Check if a sheet name is provided
+        # Check if sheet_name is provided
         sheet_name = request.form.get('sheet_name')
         if not sheet_name:
             return jsonify({'error': 'No sheet_name provided'}), 400
+
+        # Check if row_header_no is provided and valid
+        row_header_no = request.form.get('header')
+        if not row_header_no:
+            return jsonify({'error': 'No header provided'}), 400
+        
+        try:
+            row_header_no = int(row_header_no) - 1
+        except ValueError:
+            return jsonify({'error': 'header must be an integer'}), 400
 
         try:
             # Read the uploaded Excel file into a DataFrame
@@ -537,18 +561,55 @@ class DZCompliEazeChatBot(DzChatBot):
             if sheet_name not in excel_file.sheet_names:
                 return jsonify({'error': f'Sheet "{sheet_name}" not found in the file'}), 400
 
-            # Load the specified sheet
-            df = pd.read_excel(excel_file, sheet_name=sheet_name)
+            # Read the sheet without setting a header
+            df = pd.read_excel(excel_file, sheet_name=sheet_name, header=None)
+            
+            # Ensure the row_header_no is within valid range
+            if row_header_no >= len(df):
+                return jsonify({'error': 'Invalid header: Exceeds total number of rows'}), 400
 
+            # Extract column names from the specified row
+            df.columns = df.iloc[row_header_no].astype(str)
+            df = df[row_header_no + 1:].reset_index(drop=True)  # Remove the header row from data
+            
             # Get the column list
             columns = df.columns.tolist()
-
+            
+            # Check if all columns are "nan"
+            if all(col.lower() == "nan" for col in columns):
+                return jsonify({'error': 'Invalid header row: Please select a correct header row to get column names.'}), 400
+            
             if any(str(col).startswith("Unnamed") for col in columns):
-                return jsonify({'error': 'Invalid format: Some columns are unnamed. Ensure the first row contains headers.'}), 400
+                return jsonify({'error': 'Invalid format: Some columns are unnamed. Ensure the specified header row contains valid column names.'}), 400
 
             return jsonify({'columns': columns}), 200
         except Exception as e:
             return jsonify({'error': str(e)}), 500
+        
+    def upload_file_type(self):
+        if 'file' not in request.files:
+            return jsonify({'error': 'No file part'}), 400
+
+        file = request.files['file']
+
+        if file.filename == '':
+            return jsonify({'error': 'No selected file'}), 400
+
+        # Get the MIME type from the uploaded file
+        file_mime_type = file.mimetype
+
+        allowed_mime_types = {
+            'application/pdf': 'pdf',
+            'application/vnd.ms-excel': 'excel',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'excel'
+        }
+
+        file_type = allowed_mime_types.get(file_mime_type)
+
+        if file_type:
+            return jsonify({'file_type': file_type}), 200
+        else:
+            return jsonify({'error': 'Invalid file type'}), 400
         
 
     def __download_rcm_excel(self, data, checklist_date, subject):
@@ -1007,14 +1068,17 @@ class DZCompliEazeChatBot(DzChatBot):
                     document2 = request.files['file2']
                     doc1_name = document1.filename
                     doc2_name = document2.filename
-                    upload_status, doc1_id, doc2_id, document1_path, document2_path = self.upload_file(document1, document2, doc1_name, doc2_name)
-                    
+                    result = self.upload_file(document1, document2, doc1_name, doc2_name)
+                    if isinstance(result[0], Response):  # or check tuple length
+                        return result
+                    else:
+                        upload_status, doc1_id, doc2_id, document1_path, document2_path,task_id = result                    
                     print(f"Upload Status: {upload_status}", flush=True)
                     print(f"Document 1 ID: {doc1_id}", flush=True)
                     print(f"Document 2 ID: {doc2_id}", flush=True)
                     print(f"Document 1 Path: {document1_path}", flush=True)
                     print(f"Document 2 Path: {document2_path}", flush=True)
-                    files = f"Document 1 Path: {document1_path}, Document 2 Path: {document2_path}, doc1_id:{doc1_id},doc2_id:{doc2_id},doc1_name:{doc1_name},doc2_name:{doc2_name}"
+                    files = f"Document 1 Path: {document1_path}, Document 2 Path: {document2_path}, doc1_id:{doc1_id},doc2_id:{doc2_id},doc1_name:{doc1_name},doc2_name:{doc2_name}, task_id:{task_id}"
 
                 command = self.commands.get(user_input[0].lower())
                 response = command.run(
@@ -1212,40 +1276,72 @@ class DZCompliEazeChatBot(DzChatBot):
 
     def get_pdf(self, id):
         try:
+            # First check if this ID exists in docmeta
             check_file_query = f"SELECT meta FROM docmeta where id ='{id}';"
             resp = self.text_db.execute_query(check_file_query)
             mime_type = 'application/pdf'
 
-            if resp[0].get('meta', {}).get('upload_type', '').lower() in ['rcm', 'excel']:
+            if resp and len(resp) > 0 and resp[0].get('meta', {}).get('upload_type', '').lower() in ['rcm', 'excel']:
                 mime_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
-            pdf_query = f"SELECT id,content FROM docdata where id = '{id}';"
+            # Try to get from docdata first
+            pdf_query = f"SELECT id, content FROM docdata where id = '{id}';"
             res = self.text_db.execute_query(pdf_query)
             
             pdf_content = None
-            if res and "content" in res[0]:
+            if res and len(res) > 0 and "content" in res[0]:
                 pdf_content = res[0]["content"]
+                logging.info(f"Found content in docdata for id: {id}")
             else:
-                # If not found in docdata, query the doccompare table for binarycontent
-                compare_query = f"SELECT document_id, binarycontent FROM doccompare WHERE document_id = '{id}';"
+                logging.info(f"Content not found in docdata for id: {id}, checking doccompare")
+                
+                # Try direct access to doccompare table
+                # Check if the document exists first
+                check_doc_query = f"SELECT document_id FROM doccompare WHERE document_id = '{id}';"
+                doc_exists = self.text_db.execute_query(check_doc_query)
+                
+                if not doc_exists or len(doc_exists) == 0:
+                    logging.warning(f"Document ID {id} not found in doccompare table")
+                    return (
+                        jsonify({"message": f"Document ID {id} not found in our database."}),
+                        404,
+                    )
+                
+                # Now fetch the binary content
+                compare_query = f"SELECT binarycontent FROM doccompare WHERE document_id = '{id}';"
+                logging.info(f"Executing query: {compare_query}")
                 compare_res = self.text_db.execute_query(compare_query)
                 
-                if compare_res and "binarycontent" in compare_res[0]:
-                    pdf_content = compare_res[0]["binarycontent"]
+                if compare_res and len(compare_res) > 0:
+                    if "binarycontent" in compare_res[0]:
+                        pdf_content = compare_res[0]["binarycontent"]
+                        logging.info(f"Found binary content for id: {id}")
+                    else:
+                        logging.warning(f"binarycontent field not found in result. Fields: {list(compare_res[0].keys())}")
+                else:
+                    logging.warning(f"No results returned from doccompare query for id: {id}")
             
             if not pdf_content:
-                # If still not found, return an error response
+                logging.warning(f"No PDF content found for id: {id}")
                 return (
                     jsonify({"message": "Sorry, we do not have the requested PDF in our database."}),
                     404,
                 )
 
             # Convert the content to bytes and return the PDF as a response
-            pdf_bytes = bytes(pdf_content)
-            return Response(pdf_bytes, mimetype=mime_type)
+            try:
+                pdf_bytes = bytes(pdf_content)
+                logging.info(f"Successfully converted content to bytes for id: {id}")
+                return Response(pdf_bytes, mimetype=mime_type)
+            except Exception as byte_error:
+                logging.error(f"Error converting content to bytes: {str(byte_error)}")
+                return (
+                    jsonify({"message": f"Error processing document: {str(byte_error)}"}),
+                    500,
+                )
 
         except Exception as e:
-            # Handle unexpected errors
+            logging.error(f"Error in get_pdf for id {id}: {str(e)}", exc_info=True)
             return (
                 jsonify({"message": f"An error occurred: {str(e)}"}),
                 500,
@@ -1329,9 +1425,12 @@ class DZCompliEazeChatBot(DzChatBot):
             raise ValueError("Document content is empty or invalid.")
 
         # Generate SHA256 IDs
-        doc1_id = self._calculate_sha256(document1_content)
-        doc2_id = self._calculate_sha256(document2_content)
-
+        doc1_id = self._calculate_fast_hash(document1_content)
+        doc2_id = self._calculate_fast_hash(document2_content)
+        existing_result = self.doc_compare_handler.get_result(doc1_id,doc2_id)
+        if existing_result:
+            print("Comparison result found in the database. Returning existing result.",flush=True)
+            return jsonify(existing_result), 200
         # Ensure the compare folder exists
         self.connector.create_folder_if_not_exists(doc_compare_folder_path)
         # Get current time in IST
@@ -1340,39 +1439,24 @@ class DZCompliEazeChatBot(DzChatBot):
         document1_path = None
         document2_path = None
 
-        # Process Document 1
-        document1_path, doc1_data = self._process_document(
-            doc_id=doc1_id,
-            content=document1_content,
-            doc_name=doc1_name,
-            folder_path=doc_compare_folder_path,
-            current_time=current_time_ist,
-            username=username
-        )
-
-        # Insert Document 1 data if applicable
-        if doc1_data:
-            print("Document1 Data:", doc1_data, flush=True)
-            self.commit_session(doc1_data)
-            logging.info("Document1 inserted into the database.")
-
-        # Process Document 2
-        document2_path, doc2_data = self._process_document(
-            doc_id=doc2_id,
-            content=document2_content,
-            doc_name=doc2_name,
-            folder_path=doc_compare_folder_path,
-            current_time=current_time_ist,
-            username=username
-        )
-
-        # Insert Document 2 data if applicable
-        if doc2_data:
-            print("Document2 Data:", doc2_data, flush=True)
-            self.commit_session(doc2_data)
-            logging.info("Document2 inserted into the database.")
-
-        return "Documents uploaded successfully", doc1_id, doc2_id, document1_path, document2_path
+        task_id = str(uuid.uuid4())
+        logging.info(f"Created new comparison task with ID: {task_id}")
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            future_doc1 = executor.submit(
+                self._process_document,
+                doc1_id, document1_content, doc1_name, doc_compare_folder_path, current_time_ist, username, task_id
+            )
+            print("Document 1 processing task has been submitted.",flush=True)
+            future_doc2 = executor.submit(
+                self._process_document,
+                doc2_id, document2_content, doc2_name, doc_compare_folder_path, current_time_ist, username, task_id
+            )
+            print("Document 2 processing task has been submitted.",flush=True)
+            document1_path, _ = future_doc1.result()
+            document2_path, _ = future_doc2.result()
+        
+        print("Both documents processed successfully!",flush=True)
+        return "Documents uploaded successfully", doc1_id, doc2_id, document1_path, document2_path,task_id
     
     
     def _process_document(
@@ -1382,7 +1466,8 @@ class DZCompliEazeChatBot(DzChatBot):
         doc_name: str,
         folder_path: str,
         current_time: datetime,
-        username: str
+        username: str,
+        task_id:str
     ) -> Tuple[str, Optional[object]]:
         """
         Processes a single document: saves it if new, retrieves existing binary if already uploaded.
@@ -1482,12 +1567,15 @@ class DZCompliEazeChatBot(DzChatBot):
 
             # Insert into the database
             doc_data = self.text_db.DocCompare(**doc_row)
+            if doc_data:
+                self.commit_session(doc_data)
 
             return document_path, doc_data
 
     def _is_valid_doc_id(self, doc_id: str) -> bool:
-        """Validate document ID format (assume SHA256 hash)."""
-        return bool(re.match(r'^[a-fA-F0-9]{64}$', doc_id))
+        """Validate document ID format (assume xxHash output, 16 hex characters)."""
+        return bool(re.match(r'^[a-fA-F0-9]{16}$', doc_id))
+
 
     def _sanitize_filename(self, filename: str) -> str:
         """Remove any potentially dangerous characters from filename."""
@@ -1571,14 +1659,22 @@ class DZCompliEazeChatBot(DzChatBot):
             return result[0]['binarycontent']
         return None
 
-    def _calculate_sha256(self: "DZCompliEazeChatBot", content: Union[str, bytes]) -> str:
-        """Calculate SHA256 hash of content."""
+    def _calculate_fast_hash(self: "DZCompliEazeChatBot", content: Union[str, bytes]) -> str:
+        """Calculate a fast, non-cryptographic hash using xxHash.
+
+        Args:
+            content: The input data to hash (as a str or bytes).
+
+        Returns:
+            A hexadecimal string representation of the hash (same output type as SHA256).
+        """
         if isinstance(content, str):
-            content = content.encode('utf-8')
+            content = content.encode("utf-8")
         elif not isinstance(content, bytes):
-            content = str(content).encode('utf-8')
-        return hashlib.sha256(content).hexdigest()
-  
+            content = str(content).encode("utf-8")
+        
+        # xxh64 returns a 64-bit hash value in hexadecimal format, which is a string.
+        return xxhash.xxh64(content).hexdigest()
     
     def commit_session(self: "DZCompliEazeChatBot", data) -> bool:
         """

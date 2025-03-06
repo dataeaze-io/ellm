@@ -54,7 +54,7 @@ class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
         platform_name:str  = str(config["PLATFORM"])
 
         azure_endpoint:str = str(config["GENERATOR"]["AZURE_ENDPOINT"])
-        azure_key:str = str(config[platform_name]["AZURE_KEY"])
+        azure_key:str = str(config[platform_name]["AZURE_GENERATOR_KEY"])
 
         azure_deployment:str = str(config["GENERATOR"]["AZURE_DEPLOYMENT"])
         openai_api_version:str = str(config["GENERATOR"]["OPENAI_API_VERSION"])
