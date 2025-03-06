@@ -285,11 +285,11 @@ def clause_extractor_handler(file_path, generator, temp_image_dir):
         if file_ext == ".pdf":
             extractor_module = "backend.non_functional_block.doc_comparator.pdfclauseextractor"
             extractor_class_name = "PDFClauseExtractor"
-        elif file_ext == ".docx":
+        elif file_ext == ".docx" or ".doc":
             extractor_module = "backend.non_functional_block.doc_comparator.docxclauseextractor"
             extractor_class_name = "DOCXClauseExtractor"
         else:
-            raise ValueError("Unsupported file type. Only .pdf or .docx supported.")
+            raise ValueError("Unsupported file type. Only .pdf or .docx, .doc supported.")
         
         module = importlib.import_module(extractor_module)
         extractor_class = getattr(module, extractor_class_name)

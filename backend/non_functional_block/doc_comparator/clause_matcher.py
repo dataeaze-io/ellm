@@ -7,19 +7,25 @@ from typing import List, Tuple
 from rapidfuzz import process, fuzz
 import numpy as np
 from backend.non_functional_block.doc_comparator.comparedoc_prompts import CompareDocPrompts
+from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_core.vectorstores import InMemoryVectorStore
+from langchain_core.documents import Document
 
 class ClauseMatcher:
     def __init__(self,generator):
         self.generator = generator
         self.prompt = CompareDocPrompts()
+        self.embeddings = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
+        self.vector_store = InMemoryVectorStore(self.embeddings)
     
-    def normalize_text(self:"ClauseMatcher",text: str) -> str:
+    def normalize_text(self, text: str) -> str:
         """
-        Normalizes the input text by:
-        1. Converting to lowercase for case-insensitive matching.
-        2. Replacing multiple spaces or missing spaces with a single space.
-        3. Ensuring consistency for cases like "abcd abvdg" and "abcdabvdg".
+        Normalizes the input text, handling potential non-string inputs
         """
+        # Convert input to string if it's not already a string
+        if not isinstance(text, str):
+            text = str(text)
+        
         # Convert to lowercase
         text = text.lower()
         # Add space between camel-case words (e.g., "ClosureProcess" -> "Closure Process")
@@ -28,12 +34,9 @@ class ClauseMatcher:
         text = re.sub(r'\s+', '', text)  # Remove all spaces
         return text.strip()
     
-    def get_clause_text(self:"ClauseMatcher",clause:str) -> str:
+    def get_clause_text(self, clause):
         """
-        Converts a clause into a single string.
-        - If the clause is already a string, returns it.
-        - If the clause is a list (such as table content represented as a list of rows),
-        it flattens the rows into one string.
+        Converts a clause into a single string, with robust handling of different input types
         """
         if isinstance(clause, str):
             return clause
@@ -50,13 +53,18 @@ class ClauseMatcher:
         else:
             return str(clause)
     
-    def normalize_clause(self:"ClauseMatcher",clause:str) -> str:
+    def normalize_clause(self, clause):
         """
         Converts the clause (string or table data) to a single string and normalizes it.
+        Added error handling to prevent 'replace' method issues
         """
-        clause_text = self.get_clause_text(clause)
-        normalize_text = self.normalize_text(clause_text)
-        return normalize_text
+        try:
+            clause_text = self.get_clause_text(clause)
+            normalized_text = self.normalize_text(clause_text)
+            return normalized_text
+        except Exception as e:
+            print(f"Error normalizing clause: {e}")
+            return "" 
     
     def rapidfuzz_match_clauses(
         self: "ClauseMatcher",
@@ -217,6 +225,71 @@ class ClauseMatcher:
         matched_in_agreement= [0]*len(response_list1) 
         df = self.doc_get_df(response_list1, matched_in_agreement, clause_id_list)
         return response_list1, idx_list,df
+    
+    def convert_clauses_to_documents(self, clause_texts: List[str]) -> List[Document]:
+        """
+        Converts a list of clause texts into Document objects.
+        
+        Args:
+            clause_texts (List[str]): List of clause texts.
+        
+        Returns:
+            List[Document]: List of Document objects with metadata.
+        """
+        document_list = []
+    
+        for index, clause in enumerate(clause_texts, start=1):
+            # Convert clause to a single string using get_clause_text
+            clause_text = self.get_clause_text(clause)
+            print("Processing Clause:", clause_text, flush=True)
+            
+            if clause_text:
+                document = Document(
+                    page_content=clause_text,
+                    metadata={"clause_id": index}
+                )
+                document_list.append(document)
+        
+        print("Total sub-clauses added to index:", len(document_list), flush=True)
+        return document_list
+
+    def match_retrieval_clauses(self, template_clauses: List[Tuple[str, str]], agreement_clauses: List[str]) -> Tuple[List[Tuple[str, str]], List[int], object]:
+        """
+        Matches clauses from the agreement list to the template list using similarity search.
+        
+        Args:
+            template_clauses (List[Tuple[str, str]]): List of template clause texts and IDs.
+            agreement_clauses (List[str]): List of agreement clause texts.
+        
+        Returns:
+            Tuple[List[Tuple[str, str]], List[int], object]: Matched responses, corresponding indices, and DataFrame.
+        """
+        print("Agreement Clauses:", agreement_clauses, flush=True)
+        
+        documents = self.convert_clauses_to_documents(agreement_clauses)
+        self.vector_store.add_documents(documents=documents)
+        
+        template_clause_ids = [clause_id for _, clause_id in template_clauses]
+        
+        matched_responses = []
+        matched_indices = []
+        
+        for clause_text, clause_id in template_clauses:
+            print("Processing Query Clause:", clause_text, flush=True)
+            clause_text = str(clause_text)
+            matched_documents = self.vector_store.similarity_search(clause_text, k=1)
+            
+            if matched_documents:
+                best_match = matched_documents[0]
+                matched_responses.append((clause_text, best_match.page_content))
+                matched_indices.append(best_match.metadata["clause_id"])
+            else:
+                print("No matching clause found.")
+        
+        matched_flags = [0] * len(matched_responses)
+        response_dataframe = self.doc_get_df(matched_responses, matched_flags, template_clause_ids)
+        
+        return matched_responses, matched_indices, response_dataframe
     
     def gen_response_batch_parallel(self:"ClauseMatcher", system_prompt:str, batch_data:List[Tuple[str, str]]) -> List[str]:
         """
@@ -386,9 +459,9 @@ class ClauseMatcher:
         # Convert to string, replacing NaN with "" to avoid errors
         templates = df['Template'].fillna('').tolist()
         agreements = df['Agreement'].fillna('').tolist()
-        
-        templates = [self.normalize_clause(text) for text in templates]
-        agreements = [self.normalize_clause(text) for text in agreements]
+
+        templates = [self.normalize_clause(text) for text in df['Template'].fillna('').tolist()]
+        agreements = [self.normalize_clause(text) for text in df['Agreement'].fillna('').tolist()]
 
         # Full length of the DataFrame
         total_rows = len(df)
