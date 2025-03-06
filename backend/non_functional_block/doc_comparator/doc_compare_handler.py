@@ -2,7 +2,7 @@
 
 import logging
 import pandas as pd
-from flask import Flask, jsonify, request, session
+from flask import jsonify
 
 logging.basicConfig(level=logging.INFO)
 

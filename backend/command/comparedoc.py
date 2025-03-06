@@ -8,7 +8,6 @@ import logging
 from collections import Counter
 import base64
 import io 
-import uuid
 from threading import Thread
 from backend.core.handler import (
     clause_extractor_handler
