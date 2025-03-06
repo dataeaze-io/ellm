@@ -104,6 +104,7 @@ class Comparedoc(DZCommand):
                 self.session = kwargs["session"]
                 username = self.session.get("email", None)  
                 lob = self.session.get("topics")
+                lob = lob[0].replace(" ", "_")
                 if not lob:
                     lob = "RBI"
                 self.text_db = kwargs["text_db"]
