@@ -26,6 +26,7 @@ import logging
 import mimetypes
 from typing import Optional, Tuple
 import re
+import xxhash
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 
@@ -298,10 +299,10 @@ class DZCompliEazeChatBot(DzChatBot):
             None
 
         """
-        self.app.route("/get_response", methods=["GET", "POST"])(self.license_manage.license_validator(
-            self.auth_handler.login_required(self.get_response)
-        ))
-        # self.app.route("/get_response", methods=["GET", "POST"])(self.auth_handler.login_required(self.get_response))
+        # self.app.route("/get_response", methods=["GET", "POST"])(self.license_manage.license_validator(
+        #     self.auth_handler.login_required(self.get_response)
+        # ))
+        self.app.route("/get_response", methods=["GET", "POST"])(self.auth_handler.login_required(self.get_response))
         self.app.route("/pdf/<id>", methods=["GET"])(
             self.auth_handler.login_required(self.get_pdf),
             # self.get_pdf
@@ -1424,8 +1425,8 @@ class DZCompliEazeChatBot(DzChatBot):
             raise ValueError("Document content is empty or invalid.")
 
         # Generate SHA256 IDs
-        doc1_id = self._calculate_sha256(document1_content)
-        doc2_id = self._calculate_sha256(document2_content)
+        doc1_id = self._calculate_fast_hash(document1_content)
+        doc2_id = self._calculate_fast_hash(document2_content)
         existing_result = self.doc_compare_handler.get_result(doc1_id,doc2_id)
         if existing_result:
             print("Comparison result found in the database. Returning existing result.",flush=True)
@@ -1445,14 +1446,16 @@ class DZCompliEazeChatBot(DzChatBot):
                 self._process_document,
                 doc1_id, document1_content, doc1_name, doc_compare_folder_path, current_time_ist, username, task_id
             )
+            print("Document 1 processing task has been submitted.",flush=True)
             future_doc2 = executor.submit(
                 self._process_document,
                 doc2_id, document2_content, doc2_name, doc_compare_folder_path, current_time_ist, username, task_id
             )
+            print("Document 2 processing task has been submitted.",flush=True)
             document1_path, _ = future_doc1.result()
             document2_path, _ = future_doc2.result()
         
-
+        print("Both documents processed successfully!",flush=True)
         return "Documents uploaded successfully", doc1_id, doc2_id, document1_path, document2_path,task_id
     
     
@@ -1570,8 +1573,9 @@ class DZCompliEazeChatBot(DzChatBot):
             return document_path, doc_data
 
     def _is_valid_doc_id(self, doc_id: str) -> bool:
-        """Validate document ID format (assume SHA256 hash)."""
-        return bool(re.match(r'^[a-fA-F0-9]{64}$', doc_id))
+        """Validate document ID format (assume xxHash output, 16 hex characters)."""
+        return bool(re.match(r'^[a-fA-F0-9]{16}$', doc_id))
+
 
     def _sanitize_filename(self, filename: str) -> str:
         """Remove any potentially dangerous characters from filename."""
@@ -1655,14 +1659,22 @@ class DZCompliEazeChatBot(DzChatBot):
             return result[0]['binarycontent']
         return None
 
-    def _calculate_sha256(self: "DZCompliEazeChatBot", content: Union[str, bytes]) -> str:
-        """Calculate SHA256 hash of content."""
+    def _calculate_fast_hash(self: "DZCompliEazeChatBot", content: Union[str, bytes]) -> str:
+        """Calculate a fast, non-cryptographic hash using xxHash.
+
+        Args:
+            content: The input data to hash (as a str or bytes).
+
+        Returns:
+            A hexadecimal string representation of the hash (same output type as SHA256).
+        """
         if isinstance(content, str):
-            content = content.encode('utf-8')
+            content = content.encode("utf-8")
         elif not isinstance(content, bytes):
-            content = str(content).encode('utf-8')
-        return hashlib.sha256(content).hexdigest()
-  
+            content = str(content).encode("utf-8")
+        
+        # xxh64 returns a 64-bit hash value in hexadecimal format, which is a string.
+        return xxhash.xxh64(content).hexdigest()
     
     def commit_session(self: "DZCompliEazeChatBot", data) -> bool:
         """
