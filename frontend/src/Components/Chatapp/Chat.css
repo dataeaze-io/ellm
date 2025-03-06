@@ -2064,6 +2064,7 @@ display: block;
 .box h4 {
 margin: 0; 
 display: inline-block; 
+text-align: center;
 }
 
 .box p {
