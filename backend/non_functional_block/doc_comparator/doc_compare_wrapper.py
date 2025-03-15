@@ -22,9 +22,9 @@ class CompareDocWrapper:
         """
         self.text_db = text_db
         self.comparedoc_obj = comparedoc_obj
-        self.handler = CompareDocHandler(text_db=self.text_db,comparedoc_obj=self.comparedoc_obj)
-        self.app = app
         self.cfg = cfg
+        self.handler = CompareDocHandler(text_db=self.text_db,comparedoc_obj=self.comparedoc_obj,cfg=self.cfg)
+        self.app = app
         self.domain = self.cfg["DOMAIN"]
         self.session=session
         self.register_routes()
@@ -81,10 +81,10 @@ class CompareDocWrapper:
             result = self.handler.get_result(doc1_id, doc2_id)
             if not result:
                 return jsonify({"error": "Comparison result not found", "status": 404}), 404
-            return jsonify(result)
+            return result
         except Exception:
             logging.error("Error getting comparison result")
-            return jsonify({"error": "Internal server error"}), 
+            return jsonify({"error": "Internal server error"})
     
     def comparedoc_check_status(self:"CompareDocWrapper") -> Response:
         """
