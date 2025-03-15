@@ -43,12 +43,10 @@ class PDFClauseExtractor(ClauseExtractor):
             return base64.b64encode(image_file.read()).decode('utf-8')
     
     def analyze_read(self,file_path):
-        print("in analyze", flush = True)
         
         document_intelligence_client  = DocumentIntelligenceClient(
             endpoint=self.endpoint, credential=AzureKeyCredential(self.key)
         )
-        print("client", flush=True)
         
         pdf_base64 = base64.b64encode(file_path).decode("utf-8")  # Returns bytes
 
@@ -57,7 +55,6 @@ class PDFClauseExtractor(ClauseExtractor):
             AnalyzeDocumentRequest(bytes_source=pdf_base64)
             # AnalyzeDocumentRequest(url_source=file_path)
         )
-        print("after poller",flush=True)
         result: AnalyzeResult = poller.result()
 
         # TO COPY
@@ -154,8 +151,6 @@ class PDFClauseExtractor(ClauseExtractor):
         scale_factor_y = page_img_h / page_height
         assert abs(scale_factor_x - scale_factor_y) < 0.01  # Ensure uniform scaling
         dpi = scale_factor_x
-
-        print("dpi ", dpi)
         
         x_coords = [coord for i, coord in enumerate(polygon) if i % 2 == 0]
         y_coords = [coord for i, coord in enumerate(polygon) if i % 2 == 1]
@@ -182,18 +177,14 @@ class PDFClauseExtractor(ClauseExtractor):
             gen = self.counter()
             for paragraph in paragraphs:
                 content = paragraph["content"]
-                print("content",content,flush=True)
                 page_num = paragraph["boundingRegions"][0]["pageNumber"]
                 polygon = paragraph["boundingRegions"][0]["polygon"]
-                print("page_num, ocr_result",page_num,ocr_result,len(ocr_result),type(page_num),flush=True)
                 page_width = ocr_result["pages"][page_num-1]["width"]
                 page_height = ocr_result["pages"][page_num-1]["height"]
                 page_img_w, page_img_h, img = self.get_pdf_page_dimensions(self.file_path, page_num)
-                print("page_img_w, page_img_h",page_img_w, page_img_h,flush=True)
                 
                 bounding_box, dpi  = self.get_bounding_box(polygon,page_img_w,page_img_h,page_width,page_height)
                 # self.crop_and_save_image(img, bounding_box, output_path=f"page_{page_num}.png")
-                print("bounding_box",bounding_box,flush=True)
                 role = paragraph.get("role", " ")
                 if role == "pageNumber":
                     continue
