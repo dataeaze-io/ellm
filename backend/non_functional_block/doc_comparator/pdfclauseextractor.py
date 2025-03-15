@@ -326,7 +326,6 @@ class PDFClauseExtractor(ClauseExtractor):
         try:
             gen = self.counter()
             paragraphs_dict = result["paragraphs"]  # This is actually a list, not a dict
-            new_para_list = []
             tables_dict = result["tables"]
             para_to_skip = []
             table_placeholder_in_para_list = []
