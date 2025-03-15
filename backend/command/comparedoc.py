@@ -852,9 +852,7 @@ class Comparedoc(DZCommand):
                 # Extract page numbers from doc1_page_num and doc2_page_num
                 doc1_page_num = item.get("doc1_page_num")
                 doc2_page_num = item.get("doc2_page_num")
-                
-                domain = cfg["DOMAIN"]
-                
+                                
                 # Ensure bounding box fields are lists
                 doc1_bb = item.get("doc1_bb", [])
                 if not isinstance(doc1_bb, list):

@@ -1,5 +1,4 @@
 import json
-from sentence_transformers import SentenceTransformer
 import numpy as np
 import os
 from openai import AzureOpenAI
@@ -140,17 +139,12 @@ class TableExtract:
         
         Returns:
             list: A list of tuples containing match_arr_thresholded, max_match_scores, and matching table pairs.
-        """
-        model = SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')
-        
-        results = []
+        """        
         table_json_pairs = []
         # print(table_data_list1[0]['cells'])
         table_text1 = [" ".join(table_data_list1[i]['cells']) for i in range(len(table_data_list1))]
         table_text2 = [" ".join(table_data_list2[i]['cells']) for i in range(len(table_data_list2))]
-        embedding1 = np.array([model.encode(x) for x in table_text1])
-        embedding2 = np.array([model.encode(x) for x in table_text2])
-
+       
         match_array_thresholded1, max_match_scores1 = self.get_best_match_levenshtein(table_text2, table_text1,threshold=0.2)
         # match_array_thresholded2, max_match_scores2 = get_best_match_cosine(embedding2, embedding1, threshold=0.5)        
         
@@ -158,12 +152,7 @@ class TableExtract:
             (json_extracted_tables1_idx[idx1], json_extracted_tables2_idx[idx2])
             for idx1, idx2 in enumerate(match_array_thresholded1) if idx2 != -1
         ]
-
-        table_json_pairs1 = [
-            (idx1, idx2)
-            for idx1, idx2 in enumerate(match_array_thresholded1) if idx2 != -1
-        ]
-        
+ 
         return table_json_pairs, match_array_thresholded1
 
 

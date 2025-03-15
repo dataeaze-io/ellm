@@ -1515,9 +1515,6 @@ class DZCompliEazeChatBot(DzChatBot):
         if is_word:
             UPLOAD_FOLDER = os.path.dirname(os.path.abspath(__file__)) + '/uploads/'
             upload_folder_path = self.cfg["DOCCOMPARE"]["UPLOAD_FOLDER"]
-            print("Upload Folder", upload_folder_path, flush=True)
-            DOWNLOAD_FOLDER = os.path.dirname(os.path.abspath(__file__)) + '/downloads/'
-
 
             # Write original Word content to a temporary file
             safe_blob_name = f"{self._sanitize_filename(doc_id)}{file_extension}"
