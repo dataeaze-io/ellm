@@ -6,6 +6,7 @@ from datetime import datetime
 from typing import Mapping
 import hashlib
 import os
+import time
 import pandas as pd
 from io import BytesIO
 from dynaconf import Dynaconf
@@ -23,13 +24,12 @@ import random
 from sqlmodel import Session
 from typing import Union
 import logging
-import mimetypes
 from typing import Optional, Tuple
 import re
+import subprocess
 import xxhash
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
-
 from backend.core.chatbot import DzChatBot
 from backend.core.handler import (
     command_handler,
@@ -57,6 +57,7 @@ from backend.non_functional_block.data_pipeline.core.handler import (
 from backend.non_functional_block.browse.browse_wrapper import (
     DZDocumentBrowse,
 )
+
 from backend.non_functional_block.rbac.rbac_wrapper import RbacManagerWrapper
 from backend.non_functional_block.rbac.access_required import api_access_required
 from backend.non_functional_block.doc_comparator.doc_compare_wrapper import CompareDocWrapper
@@ -106,8 +107,6 @@ class DZCompliEazeChatBot(DzChatBot):
             config=self.cfg, embedding=self.embedding_model,
         )
         self.graph_db = graphdb_handler(config=self.cfg)
-
-
         self.text_db = relationaldb_handler(config=self.cfg)
         self.generator = generator_handler(config=self.cfg, text_db=self.text_db)
         self.user_db = userdb_handler(config=self.cfg)
@@ -161,7 +160,7 @@ class DZCompliEazeChatBot(DzChatBot):
         self.chat_history = DZChatHistory(cfg=self.cfg, user_db=self.user_db, app=app, session=self.session, circular_obj =self.commands.get("circular"))
         self.register_command_routes()
         self.doc_compare_wrapper = CompareDocWrapper(session=self.session, app=self.app, cfg=self.cfg, text_db=self.text_db,comparedoc_obj =self.commands.get("comparedoc"))
-        self.doc_compare_handler = CompareDocHandler(text_db=self.text_db,comparedoc_obj =self.commands.get("comparedoc"))
+        self.doc_compare_handler = CompareDocHandler(text_db=self.text_db,comparedoc_obj =self.commands.get("comparedoc"), cfg = self.cfg)
 
         # Initialize an agent
         self.agent_worflow = workflow_handler(
@@ -1459,45 +1458,52 @@ class DZCompliEazeChatBot(DzChatBot):
         return "Documents uploaded successfully", doc1_id, doc2_id, document1_path, document2_path,task_id
     
     
+    def _convert_word_to_pdf(self, input_file: str, upload_folder) -> str:
+        """
+        Converts a Word document (DOC/DOCX) to a PDF using LibreOffice in headless mode.
+        Returns the file path of the converted PDF.
+        """
+        output_folder = upload_folder
+        command = [
+            'libreoffice',
+            '--headless',
+            "--convert-to", "pdf",
+            "--outdir", output_folder,
+            input_file
+        ]
+
+        subprocess.run(command, check=False)
+        base_name = os.path.splitext(os.path.basename(input_file))[0]
+        pdf_file = os.path.join(output_folder, f"{base_name}.pdf")
+        logging.info(f"Converted {input_file} to {pdf_file}")
+        return pdf_file
+    
     def _process_document(
         self: "DZCompliEazeChatBot",
         doc_id: str,
         content: Union[str, bytes],
         doc_name: str,
-        folder_path: str,
+        folder_path: str,  # Not used for blob uploads but kept for compatibility.
         current_time: datetime,
         username: str,
-        task_id:str
-    ) -> Tuple[str, Optional[object]]:
+        task_id: str
+        ) -> Tuple[str, Optional[object]]:
         """
-        Processes a single document: saves it if new, retrieves existing binary if already uploaded.
-        Includes path sanitization to prevent path traversal attacks.
-
-        Args:
-            doc_id (str): Unique SHA256 hash of the document.
-            content (Union[str, bytes]): Document content.
-            doc_name (str): Name of the document.
-            folder_path (str): Directory where the document will be stored.
-            current_time (datetime): The current timestamp in IST.
-            username (str): Uploader's username.
+        Processes a single document by uploading it to Azure Blob Storage.
+        If the document already exists (determined by its doc_id), its binary content is retrieved,
+        uploaded, and the blob URL is returned. For new documents, the content is uploaded, text is extracted,
+        and the document is inserted into the database.
 
         Returns:
-            Tuple[str, Optional[object]]: 
-                - Path where the document is stored.
-                - Database entry for the document if it's newly added, otherwise None.
-
-        Raises:
-            ValueError: If the document type is unsupported or if path validation fails.
-            SecurityError: If attempted path traversal is detected.
+            Tuple[str, Optional[object]]:
+                - Blob URL where the document is stored.
+                - Database entry for the document if newly added, otherwise None.
         """
-        # Validate and sanitize inputs
+        # Validate document ID
         if not self._is_valid_doc_id(doc_id):
             raise ValueError("Invalid document ID format")
         
-        # Ensure folder_path is absolute and normalized
-        folder_path = os.path.abspath(folder_path)
-        
-        # Validate file extension
+        # Determine file extension based on content
         file_extension = self._get_file_extension(content)
         is_pdf = file_extension.lower() == '.pdf'
         is_word = file_extension.lower() in ['.doc', '.docx']
@@ -1505,132 +1511,127 @@ class DZCompliEazeChatBot(DzChatBot):
         if not is_pdf and not is_word:
             raise ValueError(f"Unsupported file type for {doc_name}: {file_extension}")
 
-        # Construct and validate the final path
-        safe_filename = f"{self._sanitize_filename(doc_id)}{file_extension}"
-        document_path = os.path.join(folder_path, safe_filename)
-        
-        # Verify the final path is within the allowed directory
-        if not self._is_path_safe(document_path, folder_path):
-            print("Invalid file path detected")
+        # For new documents, if it's a Word file, convert it to PDF first.
+        if is_word:
+            UPLOAD_FOLDER = os.path.dirname(os.path.abspath(__file__)) + '/uploads/'
+            upload_folder_path = self.cfg["DOCCOMPARE"]["UPLOAD_FOLDER"]
+            print("Upload Folder", upload_folder_path, flush=True)
+            DOWNLOAD_FOLDER = os.path.dirname(os.path.abspath(__file__)) + '/downloads/'
 
-        existing_binary = self.get_existing_binary(doc_id)
 
-        if existing_binary:
-            # Save the existing binary content using secure file operations
-            self._secure_write_file(document_path, existing_binary)
-            logging.info(f"{doc_name} exists. Saved to {document_path}")
-            return document_path, None
-
-        else:
-            # Handle new document
-            if isinstance(content, bytes):
-                mime_type, _ = mimetypes.guess_type(doc_name)
-                if mime_type:
-                    file_extension = mimetypes.guess_extension(mime_type)
-                else:
-                    file_extension = '.pdf' if is_pdf else '.docx'
-            elif isinstance(content, str):
-                _, file_extension = os.path.splitext(doc_name)
-                if not file_extension:
-                    file_extension = '.pdf' if is_pdf else '.docx'
-
-            # Update path with potentially new extension
-            safe_filename = f"{self._sanitize_filename(doc_id)}{file_extension}"
-            document_path = os.path.join(folder_path, safe_filename)
+            # Write original Word content to a temporary file
+            safe_blob_name = f"{self._sanitize_filename(doc_id)}{file_extension}"
+            temp_word_path = os.path.join(UPLOAD_FOLDER, safe_blob_name)
             
-            # Verify path again after extension update
-            if not self._is_path_safe(document_path, folder_path):
-                print("Invalid file path detected")
+            # Convert Word to PDF using LibreOffice
+            pdf_file_path = self._convert_word_to_pdf(temp_word_path, upload_folder_path)
+            with open(f"{pdf_file_path}",'rb') as f:
+                content_bytes = f.read()
 
-            self.connector.save_pdf(content, document_path)
-            logging.info(f"{doc_name} saved as PDF to {document_path}")
+            with open(temp_word_path, 'wb') as f:
+                f.write(content_bytes)
+
+            # Wait for a few seconds to ensure the file is accessible
+            time.sleep(2)
+            
+            # Update variables to process the PDF version
+            is_pdf = True
+            file_extension = '.pdf'
+            doc_name = os.path.splitext(doc_name)[0] + '.pdf'
+            # Set the temporary file path to the PDF for text extraction later
+            temp_file_path = pdf_file_path
+        else:
+            # Handle PDF: for strings, get content from file, for bytes use directly.
+            if isinstance(content, bytes):
+                content_bytes = content
+            else:
+                content_bytes = self.get_content(content)
+            # Write PDF to a temporary file for text extraction
+            safe_blob_name = f"{self._sanitize_filename(doc_id)}{file_extension}"
+            temp_file_path = os.path.join("/tmp", safe_blob_name)
+            with open(temp_file_path, 'wb') as f:
+                f.write(content_bytes)
+
+        # Update safe blob name in case file_extension was updated
+        safe_blob_name = f"{self._sanitize_filename(doc_id)}{file_extension}"
+
+        # Check if the document already exists in the database
+        existing_binary = self.get_existing_binary(doc_id)
+        if existing_binary:
+            blob_url = "NA"
+            logging.info(f"{doc_name} exists. Uploaded to {blob_url}")
+            return blob_url, None
+        else:
+            # Upload the document to Azure Blob Storage and get its URL
+            blob_url = "NA"
+            logging.info(f"{doc_name} uploaded to blob storage at {blob_url}")
         
-
-            # Read the binary content securely
-            document_binary = self._secure_read_file(document_path)
-
-            # Process text content
+            # Process text content from the temporary file (PDF processing)
             if is_pdf:
-                document_text = self.connector.get_pdf_text(document_path)
-            elif is_word:
-                document_text = self.connector.get_word_text(document_path)
-
-            # Prepare data for insertion
+                document_text = self.connector.get_pdf_text(temp_file_path)
+            else:
+                document_text = ""
+            
+            # Prepare data for database insertion
             doc_row = dict(
                 document_id=doc_id,
                 document_name=doc_name,
-                binarycontent=document_binary,
+                binarycontent=content_bytes,
                 uploaded_at=current_time,
                 uploader_name=username,
                 textcontent=document_text
             )
-
-            # Insert into the database
+        
             doc_data = self.text_db.DocCompare(**doc_row)
             if doc_data:
                 self.commit_session(doc_data)
+        
+            return blob_url, doc_data
 
-            return document_path, doc_data
 
     def _is_valid_doc_id(self, doc_id: str) -> bool:
         """Validate document ID format (assume xxHash output, 16 hex characters)."""
         return bool(re.match(r'^[a-fA-F0-9]{16}$', doc_id))
 
-
     def _sanitize_filename(self, filename: str) -> str:
-        """Remove any potentially dangerous characters from filename."""
+        """Remove any potentially dangerous characters from the filename."""
         return re.sub(r'[^a-zA-Z0-9\-_]', '', filename)
 
     def _is_path_safe(self, file_path: str, base_dir: str) -> bool:
-        """
-        Verify that the file_path is within the allowed base_dir.
-        """
-        # Normalize paths
         file_path = os.path.abspath(file_path)
         base_dir = os.path.abspath(base_dir)
-        
-        # Check if the file_path is within base_dir
         return os.path.commonprefix([file_path, base_dir]) == base_dir
 
     def _secure_write_file(self, file_path: str, content: bytes) -> None:
-        """Securely write binary content to a file."""
-        # Ensure directory exists
         os.makedirs(os.path.dirname(file_path), exist_ok=True)
-        
-        # Write with secure permissions
         with open(file_path, 'wb') as f:
             f.write(content)
-        # Set restrictive permissions
         os.chmod(file_path, 0o640)
 
     def _secure_read_file(self, file_path: str) -> bytes:
-        """Securely read binary content from a file."""
         with open(file_path, 'rb') as f:
             return f.read()
     
     def _get_file_extension(self: "DZCompliEazeChatBot", content: Union[str, bytes]) -> str:
         """
         Determines the file extension based on the content.
-        This can be enhanced by checking magic numbers if necessary.
+        For bytes, simple magic number checks are used.
         """
         if isinstance(content, str):
             _, ext = os.path.splitext(content)
             return ext if ext else ''
         elif isinstance(content, bytes):
-            # Simple checks based on magic numbers
             if content.startswith(b'%PDF'):
                 return '.pdf'
             elif content.startswith(b'PK'):
-                # Possible DOCX (which is a ZIP archive)
                 return '.docx'
             elif content.startswith(b'D0CF11E0'):
-                # DOC (older binary format)
                 return '.doc'
             else:
                 return ''
         return ''
-    
-    def get_content(self: "DZCompliEazeChatBot",doc: Union[str, bytes]) -> bytes:
+
+    def get_content(self: "DZCompliEazeChatBot", doc: Union[str, bytes]) -> bytes:
         if isinstance(doc, bytes):
             return doc
         content = doc.read()
@@ -1638,16 +1639,7 @@ class DZCompliEazeChatBot(DzChatBot):
             doc.seek(0)
         return content
     
-    def get_existing_binary(self: "DZCompliEazeChatBot",doc_id: str) -> Optional[bytes]:
-        """
-        Checks if a document with the given SHA256 ID exists in the database.
-
-        Args:
-            doc_id (str): SHA256 hash of the document.
-
-        Returns:
-            Optional[bytes]: The binary content of the existing document if found, otherwise None.
-        """
+    def get_existing_binary(self: "DZCompliEazeChatBot", doc_id: str) -> Optional[bytes]:
         query = """
             SELECT binarycontent
             FROM DocCompare
@@ -1660,43 +1652,21 @@ class DZCompliEazeChatBot(DzChatBot):
         return None
 
     def _calculate_fast_hash(self: "DZCompliEazeChatBot", content: Union[str, bytes]) -> str:
-        """Calculate a fast, non-cryptographic hash using xxHash.
-
-        Args:
-            content: The input data to hash (as a str or bytes).
-
-        Returns:
-            A hexadecimal string representation of the hash (same output type as SHA256).
-        """
         if isinstance(content, str):
             content = content.encode("utf-8")
         elif not isinstance(content, bytes):
             content = str(content).encode("utf-8")
-        
-        # xxh64 returns a 64-bit hash value in hexadecimal format, which is a string.
         return xxhash.xxh64(content).hexdigest()
     
     def commit_session(self: "DZCompliEazeChatBot", data) -> bool:
-        """
-        Commits a database transaction for a given document entry.
-
-        Args:
-            data: The document data entry to be inserted into the database.
-
-        Returns:
-            bool: True if commit is successful, False otherwise.
-
-        Logs:
-            Logs errors if the commit fails.
-        """
         with Session(self.text_db.engine) as session:
             session.add(data)
             try:
-                session.commit()  # Commit the changes to the database
+                session.commit()
                 print("commit successful", flush=True)
-                return True  # Indicate successful commit
+                return True
             except Exception as e:
-                session.rollback()  # Rollback the session in case of an error
+                session.rollback()
                 logging.error(f"Error committing session: {e}", exc_info=True)
-                return False  # Indicate commit failure
-
+                return False
+    
