@@ -3,12 +3,15 @@ import pandas as pd
 import re
 from concurrent.futures import ThreadPoolExecutor
 import multiprocessing
+from backend.non_functional_block.doc_comparator.table_extraction import TableExtract
 
 class ClauseComparator:
-    def __init__(self, generator):
+    def __init__(self, generator,cfg):
         self.generator = generator
         self.prompt = CompareDocPrompts()
         self.num_cores = multiprocessing.cpu_count()
+        self.cfg = cfg
+        self.table_extract = TableExtract(self.cfg)
         
     def add_status(self:"ClauseComparator",df:pd.DataFrame) -> pd.DataFrame:
         """
@@ -37,13 +40,16 @@ class ClauseComparator:
         def process_row(row):
             template_text = row['Template']
             agreement_text = row['Agreement']
-            result_text = self.gen_status(self.prompt.system_prompt_status, template_text, agreement_text)
+            result_text = self.gen_status(self.prompt.user_prompt_status, template_text, agreement_text)
             sim_value = self.extract_similarity(result_text)
             return sim_value
 
         with ThreadPoolExecutor(max_workers=self.num_cores) as executor:
             differences = list(executor.map(process_row, [row for _, row in df.iterrows()]))
         df["Similarity"] = differences
+        df.loc[df["Similarity"].astype(str).str.lower() == "missing", "Agreement"] = ""
+        df.loc[df["Similarity"].astype(str).str.lower() == "missing", "doc2_page_num"] = ""
+        df.loc[df["Similarity"].astype(str).str.lower() == "missing", "doc2_bb"] = ""
         if "Similarity" in df.columns:
             df["Similarity"] = df["Similarity"].fillna("").astype(str).str.lower()
         else:
@@ -65,9 +71,22 @@ class ClauseComparator:
         Logs:
             - Logs the input sentences and generated response to 'output_log.txt'.
         """
+        # messages = [
+        #     ("system", system_prompt),
+        #     ("human", f"SENTENCE 1 : {template_text} \n\n SENTENCE 2 : {agreement_text}"),
+        # ]
         messages = [
-            ("system", system_prompt),
-            ("human", f"SENTENCE 1 : {template_text} \n\n SENTENCE 2 : {agreement_text}"),
+            {"role": "system",
+            "content" : self.prompt.status_system_prompt},
+            {"role":"user",
+            "content": f"""{self.prompt.user_prompt_status}
+            
+            SENTENCE 1 : {template_text} 
+            
+            
+            SENTENCE 2 : {agreement_text}
+            """
+            }
         ]
         response = self.generator.generate_response(messages)
         return response
@@ -85,25 +104,67 @@ class ClauseComparator:
             return match.group(1)
         return None
     
-    def get_differences(self:"ClauseComparator",df:pd.DataFrame,matched_ids,unmatched_agreement) -> pd.DataFrame:
-        status_df = self.add_status(df)
+    def get_differences(self:"ClauseComparator", df: pd.DataFrame, matched_ids, unmatched_agreement,
+                    doc1_json_file_path, doc2_json_file_path, doc1_local_pdf_path, doc2_local_pdf_path) -> pd.DataFrame:
+        status_df = self.add_status(df)        
         concat_df = self.get_absent_clause(status_df,matched_ids,unmatched_agreement)
         highlight_df = self.add_diff_highlight_col(concat_df)
         bullet_df = self.add_bullets(highlight_df)
         return bullet_df
+    
+    def get_clause_text(self, clause):
+        """
+        Converts a clause into a single string, with robust handling of different input types.
+        If the input is a dictionary, it extracts the value of the 'clause' key.
+        """
+        if isinstance(clause, dict):
+            return clause.get("clause", "")
+        elif isinstance(clause, str):
+            return clause
+        elif isinstance(clause, list):
+            flattened = []
+            for item in clause:
+                if isinstance(item, list):
+                    # Join the row (list of cell texts) into a single string.
+                    flattened.append(" ".join(map(str, item)))
+                else:
+                    flattened.append(str(item))
+            return " ".join(flattened)
+        else:
+            return str(clause)
+    
+    def get_clause_page_num(self,clause):
+        return clause.get("page_num")
+
+    def get_clause_bb_box(self,clause):
+        return clause.get("bb_box")
+    
+    def get_absent_clause(self:"ClauseComparator", df: pd.DataFrame, matched_ids, unmatched_agreement):
+        # Extract clause texts from the unmatched agreement list
+        # Use the same helper function to ensure we are only working with clause text.
+        unique_unmatched = []
+        for clause in unmatched_agreement:
+            clause_text = self.get_clause_text(clause)
+            clause_page_num = self.get_clause_page_num(clause)
+            clause_bb_box = self.get_clause_bb_box(clause)
+            if clause_text and clause_text not in unique_unmatched:
+                unique_unmatched.append((clause_text,clause_page_num,clause_bb_box))
         
-        
-    def get_absent_clause(self:"ClauseComparator",df:pd.DataFrame,matched_ids,unmatched_agreement):
+        # Only add clauses that are not already present in the Agreement column of df
         absent_clauses = [
-                element
-                for i, element in enumerate(unmatched_agreement)
-                if (i not in matched_ids or element not in df['Agreement'].tolist())
-            ]
-            
-        absent = [ ("", ele,"Additional","",0) for ele in absent_clauses ]
-        df_ab  = pd.DataFrame( absent, columns = ['Template', 'Agreement', 'Similarity','Page Num Template','Page Num Agreement'])
+            element
+            for element in unique_unmatched
+            if element[0] not in df['Agreement'].tolist()
+        ]
+        
+        # Build a DataFrame for absent clauses. You can adjust the tuple structure as needed.
+        absent = [("", ele[0], "NEW", "", 0, ele[1], ele[2]," "," ") for ele in absent_clauses]
+        df_ab = pd.DataFrame(absent, columns=['Template', 'Agreement', 'Similarity', 'Page Num Template', 'Page Num Agreement',"doc2_page_num","doc2_bb","doc1_page_num","doc1_bb"])
+        
+        # Concatenate with the main df
         df = pd.concat([df, df_ab], ignore_index=True)
         return df
+
     
     def add_diff_highlight_col(self:"ClauseComparator", df:pd.DataFrame) -> pd.DataFrame:
         """
@@ -139,7 +200,7 @@ class ClauseComparator:
             template_text = row['Template']
             agreement_text = row['Agreement']
             similarity = (row.get('Similarity') or "").strip().lower()
-            if not agreement_text or similarity != "similar":
+            if not agreement_text or similarity != "different" :
                 return ""
             return self.gen_response_diff( self.prompt.system_prompt_diff, template_text, agreement_text)
         
@@ -162,9 +223,19 @@ class ClauseComparator:
 
         """
         messages = [
-            ("system", system_prompt),
-            ("human", f"SENTENCE 1 : {template_text} \n\n SENTENCE 2 : {agreement_text}"),
-        ]
+                {"role": "system", "content": self.prompt.status_system_prompt},
+                {
+                    "role": "user",
+                    "content": [
+                        {
+                            "type": "text",
+                            "text": system_prompt.format(template_text,agreement_text)
+                            
+                        },
+                    ],
+                }
+            ]
+    
         response = self.generator.generate_response(messages)
         return response
     
@@ -185,7 +256,7 @@ class ClauseComparator:
             similarity = (row.get('Similarity') or "").strip().lower()
             
             # if len(agreement_text) == 0 or similarity != "similar":
-            if not agreement_text or similarity != "similar":
+            if not agreement_text or similarity != "different":
                 return ""
             return self.gen_response_highlights(self.prompt.system_prompt_highlight,template_text, agreement_text)
     
@@ -265,3 +336,6 @@ class ClauseComparator:
         ]
         response = self.generator.generate_response(messages)
         return response
+    
+        
+    
