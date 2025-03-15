@@ -3,13 +3,14 @@
 import logging
 import pandas as pd
 from flask import jsonify
-
+import json
 logging.basicConfig(level=logging.INFO)
 
 class CompareDocHandler:
-    def __init__(self:"CompareDocHandler", text_db,comparedoc_obj):
+    def __init__(self:"CompareDocHandler" ,text_db,comparedoc_obj,cfg):
         self.text_db = text_db
         self.comparedoc_obj = comparedoc_obj
+        self.cfg=cfg
     
     def browse_comparedoc_result(self:"CompareDocHandler",lob_list:list) -> list:
         """Compare two documents and return the comparison result."""
@@ -56,14 +57,16 @@ class CompareDocHandler:
                     # Use the most recent completed result
                     completed_result = completed_results[0]
                     logging.info("Completed comparison result found in database")
-                    print("Found completed result:", completed_result['id'], flush=True)
-                    
-                    df_existing_result = pd.read_json(completed_result['result'])
+                    payload = json.loads(completed_result['result'])
+                    # Extract and convert the final_df JSON string to a DataFrame
+                    df_existing_result = pd.read_json(payload['final_df']) 
+                    # Extract pages_base64 from the payload
+                    pages_base64 = payload['pages_base64']
                     
                     # Get document names
                     doc1_name = completed_result['doc1_name']
                     doc2_name = completed_result['doc2_name']
-
+                    
                     excel_base64 = self.comparedoc_obj.generate_excel_base64(df_existing_result, doc1_name, doc2_name)
                     structure_response = self.comparedoc_obj.response_structure(
                         df_existing_result.to_dict(orient='records'),
@@ -71,7 +74,10 @@ class CompareDocHandler:
                         doc2_id,
                         doc1_name,
                         doc2_name,
-                        excel_base64
+                        excel_base64,
+                        self.cfg,
+                        self.text_db,
+                        pages_base64 
                     )
                     return structure_response
                 elif processing_result:
@@ -89,7 +95,7 @@ class CompareDocHandler:
             logging.error("Error retrieving comparison result")
             print("Error retrieving comparison result", flush=True)
             return None
-    
+                
     def comparedoc_check_status(self:"CompareDocHandler",task_id):
         """Check the status of the document comparison task."""
         
