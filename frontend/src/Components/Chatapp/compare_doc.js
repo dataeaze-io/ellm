@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import "./compare_doc.css";
 
 const CompareDocumentComponent = ({ comparisonResult }) => {
@@ -9,6 +9,9 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
   const tableContainerRef = useRef(null);
   const [isHeaderSticky, setIsHeaderSticky] = useState(false);
   const [downloadError, setDownloadError] = useState(null);
+  const [showModal, setShowModal] = useState(false);
+  const [selectedCoordinates, setSelectedCoordinates] = useState(null);
+  const [modalImage, setModalImage] = useState(null);
 
   const totalExactMatching = comparisonResult?.content?.total_status_counts?.EXACT_MATCHING || 0;
   const totalNewCount = comparisonResult?.content?.total_status_counts?.NEW || 0;
@@ -18,6 +21,7 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
   const doc1Name = `${comparisonResult?.content?.doc_1_name || "Doc1"}`;
   const doc2Name = `${comparisonResult?.content?.doc_2_name || "Doc2"}`;
   const excelBase64 = comparisonResult?.content?.excel_file || "";
+  const pagesBase64 = comparisonResult?.content?.pages_base64 || {};
 
 
   const toggleSection = (index) => {
@@ -38,7 +42,6 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
     setDownloadError(null);
 
     try {
-      // Decode base64 string to binary data
       const byteCharacters = atob(excelBase64);
       const byteNumbers = new Array(byteCharacters.length);
       for (let i = 0; i < byteCharacters.length; i++) {
@@ -47,7 +50,6 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
       const byteArray = new Uint8Array(byteNumbers);
       const blob = new Blob([byteArray], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 
-      // Create a link and trigger the download
       const link = document.createElement("a");
       link.href = window.URL.createObjectURL(blob);
       link.download = `${doc1Name}_${doc2Name}.xlsx`;
@@ -88,10 +90,74 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
     };
   }, []);
 
+  const handleImageClick = (docType, pageNum, coordinates) => {
+    console.log("Clicked Page Number:", pageNum);
+    
+    if (!pageNum) {
+        console.error("Page number is empty or undefined.");
+        setModalImage(null);
+        setSelectedCoordinates(null);
+        setShowModal(true);
+        return;
+    }
+
+    let pageData = null;
+    if (docType === "doc1") {
+        pageData = pagesBase64?.doc1_pages_base64?.find(page => page.page_num === pageNum);
+    } else if (docType === "doc2") {
+        pageData = pagesBase64?.doc2_pages_base64?.find(page => page.page_num === pageNum);
+    }
+
+    if (!pageData) {
+        console.error("Base64 image not found for the given page number.");
+        setModalImage(null);
+        setSelectedCoordinates(null);
+        setShowModal(true);
+        return;
+    }
+
+    const base64ImageObj = pageData.base64 || null;
+    setModalImage(`data:image/png;base64,${base64ImageObj}`);
+
+    const { image_size, page_dimension } = pageData;
+    if (!image_size || !page_dimension) {
+        console.error("Image size or page dimension missing.");
+        return;
+    }
+
+    const minImageSize = Math.min(image_size[0], image_size[1]); 
+    const minPageDimension = Math.min(page_dimension.height, page_dimension.width); 
+
+    const imageScaleFactor = 0.6;
+
+    if (coordinates && coordinates.length === 4) {
+        const x1 = coordinates[0] ;
+        const y1 = coordinates[1] ;
+        const x2 = coordinates[2] ;
+        const y2 = coordinates[3] ;
+        setSelectedCoordinates({
+            left: Math.min(x1, x2),
+            top: Math.min(y1, y2),
+            width: Math.abs(x2 - x1),
+            height: Math.abs(y2 - y1),
+        });
+    } else {
+        setSelectedCoordinates(null);
+    }
+
+    setShowModal(true);
+};
+ 
+  const handleImageClick1 = (image) => {
+    setModalImage(image);
+    setShowModal(true);
+  };
+
+
   return (
     <div className="chat-compare-document">
       <div className="docName">
-        <span>Document 1: {comparisonResult?.content?.doc_1_name || "Doc1"} Document 2: {comparisonResult?.content?.doc_2_name || "Doc2"}</span>
+        <span>Document 1: {doc1Name || "Doc1"} Document 2: {doc2Name|| "Doc2"}</span>
       </div>
 
       <div className="summary-statistics">
@@ -110,13 +176,13 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
         </div>
         <div className="statistics-container">
           <button className={`stat exact-stat ${selectedFilter === "EXACT_MATCHING" ? "active-filter" : ""}`} onClick={() => handleFilterClick("EXACT_MATCHING")}>
-            Exact: {comparisonResult?.content?.total_status_counts?.EXACT_MATCHING || 0}
+            Same: {comparisonResult?.content?.total_status_counts?.SAME || 0}
           </button>
           <button className={`stat new-stat ${selectedFilter === "NEW" ? "active-filter" : ""}`} onClick={() => handleFilterClick("NEW")}>
             New: {comparisonResult?.content?.total_status_counts?.NEW || 0}
           </button>
           <button className={`stat partial-stat ${selectedFilter === "PARTIAL_MATCHING" ? "active-filter" : ""}`} onClick={() => handleFilterClick("PARTIAL_MATCHING")}>
-            Partial: {comparisonResult?.content?.total_status_counts?.PARTIAL_MATCHING || 0}
+          Different: {comparisonResult?.content?.total_status_counts?.DIFFERENT || 0}
           </button>
           <button className={`stat missing-stat ${selectedFilter === "MISSING" ? "active-filter" : ""}`} onClick={() => handleFilterClick("MISSING")}>
             Missing: {comparisonResult?.content?.total_status_counts?.MISSING || 0}
@@ -135,10 +201,10 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
               </div>
               <span className="status-summary">
                 <button className={`stat exact-match ${sectionFilters[index] === "EXACT_MATCHING" ? "active-filter" : ""}`} onClick={(e) => { e.stopPropagation(); handleSectionFilterClick(index, "EXACT_MATCHING"); }}>
-                  Exact: {section.EXACT_MATCHING}
+                  Same: {section.SAME}
                 </button>
                 <button className={`stat partial-match ${sectionFilters[index] === "PARTIAL_MATCHING" ? "active-filter" : ""}`} onClick={(e) => { e.stopPropagation(); handleSectionFilterClick(index, "PARTIAL_MATCHING"); }}>
-                  Partial: {section.PARTIAL_MATCHING}
+                  Different: {section.DIFFERENT}
                 </button>
                 <button className={`stat missing ${sectionFilters[index] === "MISSING" ? "active-filter" : ""}`} onClick={(e) => { e.stopPropagation(); handleSectionFilterClick(index, "MISSING"); }}>
                   Missing: {section.MISSING}
@@ -155,11 +221,11 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
                   <thead>
                     <tr>
                       <th>Id</th>
-                      <th>{comparisonResult?.content?.doc_1_name || "Doc1"}</th>
-                      <th>{comparisonResult?.content?.doc_2_name || "Doc2"}</th>
+                      <th>{doc1Name || "Doc1"}</th>
+                      <th>{doc2Name || "Doc2"}</th>
                       <th>Status</th>
                       <th>Description</th>
-                      <th>Matching Score (%)</th>                   
+                      <th>string matching similarity score </th>                   
                     </tr>
                   </thead>
                   <tbody>
@@ -171,8 +237,43 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
                       .map((clause, clauseIndex) => (
                         <tr key={clauseIndex}>
                           <td>{clause.Id}</td>
-                          <td>{clause.doc1_clause}</td>
-                          <td>{clause.doc2_clause}</td>
+                          <td className="clickable-cell">
+                          {clause.doc1_image && clause.doc1_image.trim() !== "" ? (
+                            <img
+                              src={`data:image/png;base64,${clause.doc1_image}`}
+                              alt="Doc 1 Clause"
+                              className="clause-image"
+                              onClick={() => handleImageClick1(`data:image/png;base64,${clause.doc1_image}`)}
+                            />
+                          ) : (
+                            <span
+                              onClick={() => handleImageClick("doc1", clause.doc1_page_num, clause.doc1_bb)}
+                              style={clause.header_flag === "BOLD" ? { fontWeight: "bold", fontSize: "16px" } : {}}
+                            >
+                              {clause.doc1_clause}
+                            </span>
+                          )}
+                        </td>
+
+                        <td className="clickable-cell">
+                          {clause.doc2_image && clause.doc2_image.trim() !== "" ? (
+                            <img
+                              src={`data:image/png;base64,${clause.doc2_image}`}
+                              alt="Doc 2 Clause"
+                              className="clause-image"
+                              onClick={() => handleImageClick1(`data:image/png;base64,${clause.doc2_image}`)}
+                            />
+                          ) : (
+                            <span
+                              onClick={() => handleImageClick("doc2", clause.doc2_page_num, clause.doc2_bb)}
+                              style={clause.header_flag === "BOLD" ? { fontWeight: "bold", fontSize: "16px" } : {}}
+                            >
+                              {clause.doc2_clause}
+                            </span>
+                          )}
+                        </td>
+
+
                           <td>{clause.status}</td>
                           <td>{clause.bullets}</td>
                           <td>{clause.score}</td>
@@ -186,8 +287,37 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
           </li>
         ))}
       </ul>
+       {showModal && (
+        <div className="modal-overlay" onClick={() => setShowModal(false)}>
+          <div className="modal-content-doc-comparison" onClick={(e) => e.stopPropagation()}>
+            <button className="close-modal-compare" onClick={() => setShowModal(false)}>✖</button>
+            <div className="image-container">
+            {modalImage ? (
+          <>
+              <img src={modalImage} alt="Highlighted" className="highlighted-image" />
+              {selectedCoordinates && (
+                <div
+                  className="highlight-box"
+                  style={{
+                    left: `${selectedCoordinates.left}px`,
+                    top: `${selectedCoordinates.top}px`,
+                    width: `${selectedCoordinates.width}px`,
+                    height: `${selectedCoordinates.height}px`,
+                  }}
+                />
+              )}
+              </>
+        ) : (
+          <p className="no-reference-message">No reference document found</p>
+        )}
+            </div>
+          </div>
+        </div>
+      )} 
+     
     </div>
   );
 };
 
 export default CompareDocumentComponent;
+
