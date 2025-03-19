@@ -330,7 +330,6 @@ class PDFClauseExtractor(ClauseExtractor):
     
     def extract_headings_from_image(self,image_path):
         """Extract headings using GPT-4o."""
-        print("Extracting headings from image...",image_path, flush=True)
         input_text = self.prompt.extract_headings_from_image_prompt
         # input_text = (
         #     "Extract only the headers along with bullet points number if present from the text in this image. "
@@ -342,8 +341,7 @@ class PDFClauseExtractor(ClauseExtractor):
         base64_image = self.encode_image(image_path)
 
         response = self.generator.generate_response(input_text=input_text, input_image_data=base64_image)
-        if response is None:
-            return []
+
         cleaned_response = response.strip().strip("```json").strip("```").strip()
     
         
