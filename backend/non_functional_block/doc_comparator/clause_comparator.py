@@ -23,8 +23,11 @@ class ClauseComparator:
         Returns:
             DataFrame: Updated DataFrame with status information.
         """
-        df = self.get_status_from_model_parallel(df)
-        return df
+        try:
+            df = self.get_status_from_model_parallel(df)
+            return df
+        except KeyError as e:
+            print(f"add status Error: {e}")
     
     def get_status_from_model_parallel(self:"ClauseComparator", df:pd.DataFrame) -> pd.DataFrame:
         """
@@ -37,24 +40,28 @@ class ClauseComparator:
         Returns:
             pd.DataFrame: The DataFrame with the 'Similarity' column added.
         """
-        def process_row(row):
-            template_text = row['Template']
-            agreement_text = row['Agreement']
-            result_text = self.gen_status(self.prompt.user_prompt_status, template_text, agreement_text)
-            sim_value = self.extract_similarity(result_text)
-            return sim_value
+        try:
+            def process_row(row):
+                template_text = row['Template']
+                agreement_text = row['Agreement']
+                result_text = self.gen_status(self.prompt.user_prompt_status, template_text, agreement_text)
+                sim_value = self.extract_similarity(result_text)
+                return sim_value
 
-        with ThreadPoolExecutor(max_workers=self.num_cores) as executor:
-            differences = list(executor.map(process_row, [row for _, row in df.iterrows()]))
-        df["Similarity"] = differences
-        df.loc[df["Similarity"].astype(str).str.lower() == "missing", "Agreement"] = ""
-        df.loc[df["Similarity"].astype(str).str.lower() == "missing", "doc2_page_num"] = ""
-        df.loc[df["Similarity"].astype(str).str.lower() == "missing", "doc2_bb"] = ""
-        if "Similarity" in df.columns:
-            df["Similarity"] = df["Similarity"].fillna("").astype(str).str.lower()
-        else:
-            raise KeyError("The column 'Similarity' does not exist in the DataFrame.")
-        return df
+            with ThreadPoolExecutor(max_workers=self.num_cores) as executor:
+                differences = list(executor.map(process_row, [row for _, row in df.iterrows()]))
+            df["Similarity"] = differences
+            df.loc[df["Similarity"].astype(str).str.lower() == "missing", "Agreement"] = ""
+            df.loc[df["Similarity"].astype(str).str.lower() == "missing", "doc2_page_num"] = ""
+            df.loc[df["Similarity"].astype(str).str.lower() == "missing", "doc2_bb"] = ""
+            # df.loc[df["Similarity"].astype(str).str.lower() == "missing", "doc2_clause_type"] = ""
+            if "Similarity" in df.columns:
+                df["Similarity"] = df["Similarity"].fillna("").astype(str).str.lower()
+            else:
+                raise KeyError("The column 'Similarity' does not exist in the DataFrame.")
+            return df
+        except KeyError as e:
+            print(f"get_status_from_model_parallel Error : {e}")
     
     def gen_status(self:"ClauseComparator", system_prompt:str, template_text:str, agreement_text:str) -> str:
         """
@@ -98,19 +105,25 @@ class ClauseComparator:
         "similarity" : "Exact"  or  "similarity" : Different
         and returns the captured value.
         """
-        pattern = r'"similarity"\s*:\s*"?(\w+)"?'
-        match = re.search(pattern, text)
-        if match:
-            return match.group(1)
-        return None
+        try:
+            pattern = r'"similarity"\s*:\s*"?(\w+)"?'
+            match = re.search(pattern, text)
+            if match:
+                return match.group(1)
+            return None
+        except Exception as e:
+            print(f"extract_similarity Error : {e}")
     
     def get_differences(self:"ClauseComparator", df: pd.DataFrame, matched_ids, unmatched_agreement,
                     doc1_json_file_path, doc2_json_file_path, doc1_local_pdf_path, doc2_local_pdf_path) -> pd.DataFrame:
-        status_df = self.add_status(df)        
-        concat_df = self.get_absent_clause(status_df,matched_ids,unmatched_agreement)
-        highlight_df = self.add_diff_highlight_col(concat_df)
-        bullet_df = self.add_bullets(highlight_df)
-        return bullet_df
+        try:
+            status_df = self.add_status(df)    
+            concat_df = self.get_absent_clause(status_df,matched_ids,unmatched_agreement)
+            highlight_df = self.add_diff_highlight_col(concat_df)
+            bullet_df = self.add_bullets(highlight_df)
+            return bullet_df
+        except Exception as e:  
+            print(f"get_differences Error : {e}")
     
     def get_clause_text(self, clause):
         """
@@ -139,32 +152,78 @@ class ClauseComparator:
     def get_clause_bb_box(self,clause):
         return clause.get("bb_box")
     
-    def get_absent_clause(self:"ClauseComparator", df: pd.DataFrame, matched_ids, unmatched_agreement):
-        # Extract clause texts from the unmatched agreement list
-        # Use the same helper function to ensure we are only working with clause text.
-        unique_unmatched = []
-        for clause in unmatched_agreement:
-            clause_text = self.get_clause_text(clause)
-            clause_page_num = self.get_clause_page_num(clause)
-            clause_bb_box = self.get_clause_bb_box(clause)
-            if clause_text and clause_text not in unique_unmatched:
-                unique_unmatched.append((clause_text,clause_page_num,clause_bb_box))
+    def get_clause_type(self,clause):
+        print("clause",clause,flush=True)
+        print("clause.get('type')",clause.get("type"),flush=True)
+        return clause.get("type")
+    
+    
+    def get_absent_clause(self, df: pd.DataFrame, matched_ids, unmatched_agreement):
+        """
+        Identifies clauses from the agreement document that are not present in the template.
         
-        # Only add clauses that are not already present in the Agreement column of df
-        absent_clauses = [
-            element
-            for element in unique_unmatched
-            if element[0] not in df['Agreement'].tolist()
-        ]
-        
-        # Build a DataFrame for absent clauses. You can adjust the tuple structure as needed.
-        absent = [("", ele[0], "NEW", "", 0, ele[1], ele[2]," "," ") for ele in absent_clauses]
-        df_ab = pd.DataFrame(absent, columns=['Template', 'Agreement', 'Similarity', 'Page Num Template', 'Page Num Agreement',"doc2_page_num","doc2_bb","doc1_page_num","doc1_bb"])
-        
-        # Concatenate with the main df
-        df = pd.concat([df, df_ab], ignore_index=True)
-        return df
-
+        Args:
+            df (pd.DataFrame): DataFrame containing matched clauses
+            matched_ids: IDs of clauses that have been matched (not used in current implementation)
+            unmatched_agreement: List of clauses from the agreement that didn't match with template
+            
+        Returns:
+            pd.DataFrame: Original DataFrame with added rows for absent clauses
+        """
+        try:
+            # Create a set of existing agreement texts for faster lookups
+            existing_agreement_texts = set(df['Agreement'].astype(str).tolist())
+            
+            # Extract and collect unique unmatched clauses
+            unique_unmatched = []
+            seen_texts = set()
+            
+            for clause in unmatched_agreement:
+                clause_text = self.get_clause_text(clause)
+                
+                # Skip empty clauses or clauses we've already seen
+                if not clause_text or clause_text in seen_texts:
+                    continue
+                    
+                # Mark this text as seen
+                seen_texts.add(clause_text)
+                
+                # Skip clauses that are already in the DataFrame
+                if clause_text in existing_agreement_texts:
+                    continue
+                    
+                # Get additional metadata
+                clause_page_num = self.get_clause_page_num(clause)
+                clause_bb_box = self.get_clause_bb_box(clause)
+                clause_type = self.get_clause_type(clause)  # Fixed typo in method name
+                
+                unique_unmatched.append((clause_text, clause_page_num, clause_bb_box, clause_type))
+            
+            # Create DataFrame for absent clauses
+            if unique_unmatched:
+                absent = [
+                    ("", ele[0], "NEW", ele[1], ele[2], "", "", "", ele[3]) 
+                    for ele in unique_unmatched
+                ]
+                
+                df_ab = pd.DataFrame(
+                    absent, 
+                    columns=[
+                        'Template', 'Agreement', 'Similarity', 
+                        "doc2_page_num", "doc2_bb", 
+                        "doc1_page_num", "doc1_bb", 
+                        "doc1_clause_type", "doc2_clause_type"
+                    ]
+                )
+                
+                # Concatenate with the main df
+                return pd.concat([df, df_ab], ignore_index=True)
+            
+            return df
+            
+        except Exception as e:
+            print(f"get_absent_clause Error: {e}")
+            return df
     
     def add_diff_highlight_col(self:"ClauseComparator", df:pd.DataFrame) -> pd.DataFrame:
         """
@@ -196,18 +255,21 @@ class ClauseComparator:
             pd.DataFrame: The input DataFrame with an additional 'Difference' column containing 
             the computed differences for applicable rows.
         """
-        def process_row(row):
-            template_text = row['Template']
-            agreement_text = row['Agreement']
-            similarity = (row.get('Similarity') or "").strip().lower()
-            if not agreement_text or similarity != "different" :
-                return ""
-            return self.gen_response_diff( self.prompt.system_prompt_diff, template_text, agreement_text)
-        
-        with ThreadPoolExecutor(max_workers=self.num_cores) as executor:
-            differences = list(executor.map(process_row, [row for _, row in df.iterrows()]))
-        df['Difference'] = differences
-        return df
+        try:
+            def process_row(row):
+                template_text = row['Template']
+                agreement_text = row['Agreement']
+                similarity = (row.get('Similarity') or "").strip().lower()
+                if not agreement_text or similarity != "different" :
+                    return ""
+                return self.gen_response_diff( self.prompt.system_prompt_diff, template_text, agreement_text)
+            
+            with ThreadPoolExecutor(max_workers=self.num_cores) as executor:
+                differences = list(executor.map(process_row, [row for _, row in df.iterrows()]))
+            df['Difference'] = differences
+            return df
+        except Exception as e:
+            print(f"get_diff_from_model_parallel Error : {e}")
     
     def gen_response_diff(self:"ClauseComparator", system_prompt:str, template_text:str, agreement_text:str) -> str:
         """
@@ -307,16 +369,19 @@ class ClauseComparator:
         Returns:
             DataFrame: Updated DataFrame with a new column 'Bullets'.
         """
-        def process_row(row):
-            text = row['Difference']
-            if not text:
-            # if len(text) ==0 :
-                return ""
-            return self.gen_bullets(self.prompt.system_prompt_bullets,text)
-        with ThreadPoolExecutor(max_workers=self.num_cores) as executor:
-            differences = list(executor.map(process_row, [row for _, row in df.iterrows()]))
-        df['Bullets'] = differences
-        return df
+        try:
+            def process_row(row):
+                text = row['Difference']
+                if not text:
+                # if len(text) ==0 :
+                    return ""
+                return self.gen_bullets(self.prompt.system_prompt_bullets,text)
+            with ThreadPoolExecutor(max_workers=self.num_cores) as executor:
+                differences = list(executor.map(process_row, [row for _, row in df.iterrows()]))
+            df['Bullets'] = differences
+            return df
+        except Exception as e:
+            print(f"get_bullets_from_model_parallel Error: {e}")
     
     def gen_bullets(self:"ClauseComparator", system_prompt, text):
         """
