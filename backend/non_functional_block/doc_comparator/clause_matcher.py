@@ -10,10 +10,6 @@ from backend.non_functional_block.doc_comparator.comparedoc_prompts import Compa
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_core.vectorstores import InMemoryVectorStore
 from langchain_core.documents import Document
-import json  # Import json to decode if needed
-import pandas as pd
-import numpy as np
-from rapidfuzz import process, fuzz
 
 class ClauseMatcher:
     def __init__(self,generator,cfg):
