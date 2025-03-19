@@ -133,8 +133,8 @@ class Comparedoc(DZCommand):
             RERA_data,doc1_local_pdf_path,doc1_table_placeholder_in_para_list,doc1_analyze_read_result,doc1_image_paths, doc1_page_dimensions = handler1.extract_clauses()
             total_time = datetime.now().timestamp() - start_timestamp
             print("STEP 1 END to extract time", total_time, flush =True)
-            
-            doc1_result_dict = doc1_analyze_read_result.as_dict()
+            # doc1_result_dict = doc1_analyze_read_result.as_dict()
+            doc1_result_dict = doc1_analyze_read_result
             doc1_json_file_path = "ocr_extraction_clauses" + self.generate_random_string() + ".json"
             with open(doc1_json_file_path, 'w') as json_file:
                 json.dump(doc1_result_dict, json_file)
@@ -148,7 +148,8 @@ class Comparedoc(DZCommand):
             total_time = datetime.now().timestamp() - start_timestamp
             print("STEP 2 END to extract time", total_time, flush =True)
             
-            doc2_result_dict = doc2_analyze_read_result.as_dict()
+            # doc2_result_dict = doc2_analyze_read_result.as_dict()
+            doc2_result_dict = doc2_analyze_read_result
             doc2_json_file_path = "ocr_extraction_clauses" + self.generate_random_string() + ".json"
             with open(doc2_json_file_path, 'w') as json_file:
                 json.dump(doc2_result_dict, json_file)
@@ -221,6 +222,7 @@ class Comparedoc(DZCommand):
             
             total_time = datetime.now().timestamp() - start_timestamp
             print("STEP 7 END to extract time", total_time, flush =True)
+            final_df = self.mark_clause_when_section_matches(final_df)
 
             def convert_image_to_base64(image_path):
                 with open(image_path, "rb") as img_file:
@@ -268,6 +270,11 @@ class Comparedoc(DZCommand):
         except Exception as e:
             logging.error(f"Error in background comparison processing: {str(e)}")
             self.text_db.update_comparedoc_status(task_id, username, lob, doc1_name, doc2_name, doc1_id, doc2_id, {}, 'failed')
+
+    def mark_clause_when_section_matches(self,df: pd.DataFrame) -> pd.DataFrame:
+        mask = df["section_name"] == df["doc1_clause"]
+        df.loc[mask, "doc1_clause_type"] = "clause"
+        return df
 
     def cleanup_file_path(self,file_path):
         if os.path.exists(file_path):
@@ -419,7 +426,8 @@ class Comparedoc(DZCommand):
             'Difference': 'Difference',
             'bullets': 'Bullets',
             'score': 'String Matching Score(%)',
-            'highlights': 'Highlights'
+            'highlights': 'Highlights',
+            'doc1_clause_type' : 'Clause Type'
         }
         existing_columns = {col: excel_columns[col] for col in df_excel.columns if col in excel_columns}
         df_excel = df_excel.rename(columns=existing_columns)
@@ -448,9 +456,17 @@ class Comparedoc(DZCommand):
         # First by clause_num, then by original index to preserve exact original sequence
         df_excel = df_excel.sort_values(by=['clause_num', '_original_index'])
 
+        if 'doc2_clause_type' in df_excel.columns:
+            df_excel["Clause Type"] = df_excel.apply(
+                lambda row: row["doc2_clause_type"] 
+                    if isinstance(row["Status"], str) and row["Status"].strip().lower() == "new" 
+                    else row["Clause Type"],
+                axis=1
+            )
+        
         # 7. Drop helper columns, but keep doc1_image and doc2_image
         columns_to_drop = ["clause_id", 'doc1_page', 'doc2_page', 'clause_num', '_original_index',
-                        'doc2_bb', 'doc1_bb', 'Difference', 'highlights', 'Highlights']
+                        'doc2_bb', 'doc1_bb', 'Difference', 'highlights', 'Highlights','doc2_clause_type']
         df_excel = df_excel.drop(columns=[col for col in columns_to_drop if col in df_excel.columns], errors='ignore')
 
         # 8. Convert complex data types to strings (and flatten pandas Series)
@@ -852,7 +868,12 @@ class Comparedoc(DZCommand):
                 # Extract page numbers from doc1_page_num and doc2_page_num
                 doc1_page_num = item.get("doc1_page_num")
                 doc2_page_num = item.get("doc2_page_num")
-                                
+                
+                doc1_clause_type = item.get("doc1_clause_type")
+                doc2_clause_type = item.get("doc2_clause_type")
+                
+                domain = cfg["DOMAIN"]
+                
                 # Ensure bounding box fields are lists
                 doc1_bb = item.get("doc1_bb", [])
                 if not isinstance(doc1_bb, list):
@@ -890,7 +911,9 @@ class Comparedoc(DZCommand):
                     "doc2_image": item.get("doc2_image", ""),
                     "doc1_bb": doc1_bb,
                     "doc2_bb": doc2_bb,
-                    "header_flag": header_flag
+                    "header_flag": header_flag,
+                    "doc1_clause_type": doc1_clause_type,
+                    "doc2_clause_type": doc2_clause_type
                 }
                 sections_dict[section_name]["clauses"].append(clause_dict)
 
