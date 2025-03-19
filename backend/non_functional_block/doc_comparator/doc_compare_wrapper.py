@@ -48,8 +48,8 @@ class CompareDocWrapper:
             lob_list = ", ".join(f"'{topic.lower()}'" for topic in topics)
 
             logging.info(f"Retrieving comparison results for LOBs: {lob_list}")
-            result = self.handler.browse_comparedoc_result(lob_list)
-            count = self.handler.get_count(lob_list)
+            result = self.handler.browse_comparedoc_result()
+            count = self.handler.get_count()
             for item in result:
                 item["doc1_url"] = f"{self.domain}/pdf/{item['doc1_id']}"
                 item["doc2_url"] = f"{self.domain}/pdf/{item['doc2_id']}"

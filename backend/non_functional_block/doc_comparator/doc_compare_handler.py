@@ -12,28 +12,21 @@ class CompareDocHandler:
         self.comparedoc_obj = comparedoc_obj
         self.cfg=cfg
     
-    def browse_comparedoc_result(self:"CompareDocHandler",lob_list:list) -> list:
+    def browse_comparedoc_result(self:"CompareDocHandler") -> list:
         """Compare two documents and return the comparison result."""
-        if not lob_list:
-            return [] 
         query = """
             SELECT doc1_id, doc1_name, doc2_id, doc2_name, id, lob, status, username, date 
-            FROM comparedocresult 
-            WHERE LOWER(lob) IN ({lob_list})
+            FROM comparedocresult;
         """  
-
-        query = query.format(lob_list=lob_list)
         # Assuming execute_query supports parameterized queries
         result = self.text_db.execute_query(query)
         return result
     
-    def get_count(self:"CompareDocHandler", lob_list) ->list:
+    def get_count(self:"CompareDocHandler") ->list:
         """Get the count of comparison results."""
-        if not lob_list:
-            return [] 
-        query = """SELECT COUNT(*) FROM comparedocresult WHERE LOWER(lob) IN ({lob_list})"""
+
+        query = """SELECT COUNT(*) FROM comparedocresult;"""
         # Assuming execute_query supports parameterized queries
-        query = query.format(lob_list=lob_list)
         result = self.text_db.execute_query(query)
         return result
     
