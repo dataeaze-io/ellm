@@ -10,6 +10,10 @@ from backend.non_functional_block.doc_comparator.comparedoc_prompts import Compa
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_core.vectorstores import InMemoryVectorStore
 from langchain_core.documents import Document
+import json  # Import json to decode if needed
+import pandas as pd
+import numpy as np
+from rapidfuzz import process, fuzz
 
 class ClauseMatcher:
     def __init__(self,generator,cfg):
@@ -62,6 +66,9 @@ class ClauseMatcher:
 
     def get_clause_bb_box(self,clause):
         return clause.get("bb_box")
+    
+    def get_clause_type(self,clause):
+        return clause.get("type")
 
     
     def normalize_clause(self, clause):
@@ -84,16 +91,14 @@ class ClauseMatcher:
         """
         Uses RapidFuzz's cdist for batch processing to find matches efficiently,
         with normalization to handle case-insensitive and spacing issues.
-        This version adapts to the code1 output format where inputs can be either JSON strings 
+        This version adapts to the code1 output format where inputs can be either JSON strings
         or lists of dictionaries (each having 'id', 'clause', and 'header').
-        
+       
         Returns:
         - A DataFrame with exact matches.
         - A list of unmatched RERA clause dictionaries.
         - A list of unmatched Agreement clause dictionaries.
         """
-        import json  # Import json to decode if needed
-        
         # If inputs are JSON strings, convert them to lists of dictionaries.
         if isinstance(RERA_data, str):
             RERA_data = json.loads(RERA_data)
@@ -108,19 +113,24 @@ class ClauseMatcher:
         
         rera_page_num = [item["page_num"] for item in RERA_data]
         rera_bounding_boxes = [item["bb_box"] for item in RERA_data]
-        
+        rera_clause_type = [item["type"] for item in RERA_data]
+       
         agreement_page_num = [item["page_num"] for item in Agreement_data]
         agreement_bounding_boxes = [item["bb_box"] for item in Agreement_data]
-        
+        agreement_clause_type = [item["type"] for item in Agreement_data]
+       
         # Normalize text for consistent comparison
-        normalized_rera_list = [self.normalize_clause(clause) for clause in RERA_clauses]
-        normalized_agreement_list = [self.normalize_clause(clause) for clause in Agreement_clauses]
-        
+        def normalize_clause(clause):
+            # Add normalization logic here if needed
+            return clause.strip().lower() if isinstance(clause, str) else ""
+       
+        normalized_rera_list = [normalize_clause(clause) for clause in RERA_clauses]
+        normalized_agreement_list = [normalize_clause(clause) for clause in Agreement_clauses]
+       
         batch_size = 100
         matches = []
-        matched_rera_indices = []
-        matched_agreement_indices = []
-        matched_agreement_set = set()
+        matched_rera_indices = set()  # Changed to set for efficient lookups
+        matched_agreement_indices = set()  # Changed to set
         matched_headings = []  # Store headings from RERA_data
         matched_clause_ids = []
         
@@ -135,35 +145,50 @@ class ClauseMatcher:
                 scorer=fuzz.token_sort_ratio,
                 workers=-1
             )
-            
-            # Find best matches for each clause in the batch
+           
+            # Create a list of all possible matches with their scores
+            all_matches = []
             for batch_idx, scores in enumerate(similarity_matrix):
                 rera_idx = i + batch_idx
-                best_match_idx = np.argmax(scores)
-                best_match_score = scores[best_match_idx]
-                similarity_threshold = 100
-                
-                if best_match_score >= similarity_threshold:
-                    # Add the clause match regardless of heading availability
-                    if rera_idx < len(RERA_clauses) and best_match_idx < len(Agreement_clauses):
-                        matches.append((RERA_clauses[rera_idx], Agreement_clauses[best_match_idx],rera_page_num[rera_idx],agreement_page_num[best_match_idx],rera_bounding_boxes[rera_idx],agreement_bounding_boxes[best_match_idx]))
-                        matched_rera_indices.append(rera_idx)
-                        matched_agreement_indices.append(best_match_idx)
-                        matched_agreement_set.add(best_match_idx)
-                        
-                        
-                        # Append heading from RERA_data (if available) and clause id
-                        matched_headings.append(RERA_headings[rera_idx] if rera_idx < len(RERA_headings) else None)
-                        matched_clause_ids.append(clause_ids[rera_idx] if rera_idx < len(clause_ids) else None)
-        
+                # Only consider clauses that haven't been matched yet
+                if rera_idx not in matched_rera_indices:
+                    for agreement_idx, score in enumerate(scores):
+                        # Only consider exact matches (100% similarity)
+                        # and only if the agreement clause hasn't been matched yet
+                        if score == 100 and agreement_idx not in matched_agreement_indices:
+                            all_matches.append((rera_idx, agreement_idx, score))
+           
+            # Sort matches by score (highest first) to prioritize best matches
+            all_matches.sort(key=lambda x: x[2], reverse=True)
+           
+            # Process matches in order of highest score
+            for rera_idx, agreement_idx, score in all_matches:
+                # Verify that neither clause has been matched since the sorting
+                if rera_idx not in matched_rera_indices and agreement_idx not in matched_agreement_indices:
+                    matches.append((RERA_clauses[rera_idx],
+                                  Agreement_clauses[agreement_idx],
+                                  rera_page_num[rera_idx],
+                                  agreement_page_num[agreement_idx],
+                                  rera_bounding_boxes[rera_idx],
+                                  agreement_bounding_boxes[agreement_idx],
+                                  rera_clause_type[rera_idx],
+                                  agreement_clause_type[agreement_idx]))
+                   
+                    matched_rera_indices.add(rera_idx)
+                    matched_agreement_indices.add(agreement_idx)
+                   
+                    # Append heading from RERA_data (if available) and clause id
+                    matched_headings.append(RERA_headings[rera_idx] if rera_idx < len(RERA_headings) else None)
+                    matched_clause_ids.append(clause_ids[rera_idx] if rera_idx < len(clause_ids) else None)
+       
         # Get unmatched items (returning the entire dictionary objects)
         unmatched_rera = [RERA_data[idx] for idx in range(len(RERA_data))
                         if idx not in matched_rera_indices]
         unmatched_agreement = [Agreement_data[idx] for idx in range(len(Agreement_data))
-                            if idx not in matched_agreement_set]
-        
+                            if idx not in matched_agreement_indices]
+       
         # Create DataFrame with matches
-        df_exact_matching = pd.DataFrame(matches, columns=['Template', 'Agreement','doc1_page_num','doc2_page_num','doc1_bb','doc2_bb'])
+        df_exact_matching = pd.DataFrame(matches, columns=['Template', 'Agreement', 'doc1_page_num', 'doc2_page_num', 'doc1_bb', 'doc2_bb', 'doc1_clause_type', 'doc2_clause_type'])
         df_exact_matching['Similarity'] = 'SAME'
         df_exact_matching['Difference'] = 'No difference'
         df_exact_matching['highlights'] = df_exact_matching['Template']
@@ -173,7 +198,7 @@ class ClauseMatcher:
         
         # Add headings column if at least one heading exists
         if any(h is not None for h in matched_headings):
-            df_exact_matching['Heading'] = matched_headings        
+            df_exact_matching['Heading'] = matched_headings      
         return df_exact_matching, unmatched_rera, unmatched_agreement
         
     def model_clause_matcher(self:"ClauseMatcher", RERA_list:list, Agreement_list:list) -> List[Tuple[str, str]]:
@@ -244,68 +269,90 @@ class ClauseMatcher:
         Returns:
             List[Document]: List of Document objects with metadata.
         """
-        document_list = []
-        
-        for index, clause in enumerate(clause_texts, start=1):
-            # Use get_clause_text to ensure you extract only the clause text
-            clause_text = self.get_clause_text(clause)
-            clause_page_num = self.get_clause_page_num(clause)
-            clause_bb_box = self.get_clause_bb_box(clause)
+        try:
+            document_list = []
             
-            if clause_text:
-                document = Document(
-                    page_content=clause_text,
-                    metadata={"clause_id": index,"page_num":clause_page_num,"bb_box":clause_bb_box}
-                )
-                document_list.append(document)
+            for index, clause in enumerate(clause_texts, start=1):
+                # Use get_clause_text to ensure you extract only the clause text
+                clause_text = self.get_clause_text(clause)
+                clause_page_num = self.get_clause_page_num(clause)
+                clause_bb_box = self.get_clause_bb_box(clause)
+                clause_tye = self.get_clause_type(clause)
+                
+                if clause_text:
+                    document = Document(
+                        page_content=clause_text,
+                        metadata={"clause_id": index,"page_num":clause_page_num,"bb_box":clause_bb_box,"type":clause_tye}
+                    )
+                    document_list.append(document)
+            
+            return document_list
+        except Exception as e:
+            print(f"Error converting clauses to documents: {e}", flush=True)
         
-        return document_list
-    
     def match_retrieval_clauses(self, template_clauses, agreement_clauses: List[str]):
-        
-        # Convert agreement clauses into documents and add to the vector store.
-        documents = self.convert_clauses_to_documents(agreement_clauses)
-        self.vector_store.add_documents(documents=documents)
-        
-        # Extract clause IDs from the template clauses.
-        template_clause_ids = [tpl["id"] for tpl in template_clauses]
-        
-        matched_responses = []
-        matched_indices = []
-        
-        # Iterate over each template clause dictionary.
-        for tpl in template_clauses:
-            clause_text = tpl["clause"]
-            clause_id = tpl["id"]
-            doc1_page_num = tpl["page_num"]
-            doc1_bb_box = tpl["bb_box"]
-            # Get the heading; if your key is different (e.g., "clause_heading"), update here.
-            clause_heading = tpl.get("header", None)
-            clause_text = str(clause_text)
-            matched_documents = self.vector_store.similarity_search(clause_text, k=1)
+        """
+        Matches template clauses with agreement clauses using vector similarity search.
+        Added debug logging to trace data.
+        """
+        if len(template_clauses) > 0:
+            print("DEBUG: Sample template clause:", template_clauses[0])
+        if len(agreement_clauses) > 0:
+            print("DEBUG: Sample agreement clause:", agreement_clauses[0])
             
-            if matched_documents:
-                best_match = matched_documents[0]
-                # Build the match as a dictionary in the new format:
-                matched_responses.append({
-                    "Template": clause_text,
-                    "Agreement": best_match.page_content,
-                    "Heading": clause_heading,
-                    "doc2_page_num":best_match.metadata.get("page_num"),
-                    "doc2_bb":best_match.metadata.get("bb_box"),
-                    "doc1_page_num":doc1_page_num,
-                    "doc1_bb" :doc1_bb_box,
-                    "clause_id": clause_id
-                })
-                matched_indices.append(best_match.metadata["clause_id"])
-            else:
-                print("No matching clause found.")
-        
-        matched_flags = [0] * len(matched_responses)
-        response_dataframe = self.doc_get_df(matched_responses, matched_flags, template_clause_ids)
-        
-        return matched_responses, matched_indices, response_dataframe
+        # Check for empty input early to avoid later errors.
+        if not template_clauses or not agreement_clauses:
+            print("DEBUG: One or both clause lists are empty. Returning empty results.", flush=True)
+            empty_df = pd.DataFrame(columns=[
+                'Template', 'Agreement', 'Heading', "doc2_page_num", "doc2_bb",
+                "doc1_page_num", "doc1_bb", 'doc1_clause_type', 'doc2_clause_type', 'clause_id'
+            ])
+            return [], [], empty_df
 
+        try:
+            documents = self.convert_clauses_to_documents(agreement_clauses)
+            self.vector_store.add_documents(documents=documents)
+
+            template_clause_ids = [tpl.get("id", None) for tpl in template_clauses]
+            matched_responses = []
+            matched_indices = []
+
+            for idx, tpl in enumerate(template_clauses):
+                print(f"DEBUG: Processing template clause index {idx} of {len(template_clauses)}", flush=True)
+                clause_text = tpl.get("clause", "")
+                clause_id = tpl.get("id", None)
+                doc1_page_num = tpl.get("page_num", None)
+                doc1_bb_box = tpl.get("bb_box", None)
+                clause_type = tpl.get("type", None)
+                clause_heading = tpl.get("header", None)
+                clause_text = str(clause_text)
+                matched_documents = self.vector_store.similarity_search(clause_text, k=1)
+
+                if matched_documents:
+                    best_match = matched_documents[0]
+                    matched_responses.append({
+                        "Template": clause_text,
+                        "Agreement": best_match.page_content,
+                        "Heading": clause_heading,
+                        "doc2_page_num": best_match.metadata.get("page_num"),
+                        "doc2_bb": best_match.metadata.get("bb_box"),
+                        "doc1_page_num": doc1_page_num,
+                        "doc1_bb": doc1_bb_box,
+                        "clause_id": clause_id,
+                        "doc1_clause_type": clause_type,
+                        "doc2_clause_type": best_match.metadata.get("type")
+                    })
+                    matched_indices.append(best_match.metadata.get("clause_id"))
+                else:
+                    print(f"DEBUG: No matching clause found for template clause ID: {clause_id}", flush=True)
+
+            matched_flags = [0] * len(matched_responses)
+            response_dataframe = self.doc_get_df(matched_responses, matched_flags, template_clause_ids)
+            return matched_responses, matched_indices, response_dataframe
+
+        except Exception as e:
+            print(f"DEBUG: Error in match_retrieval_clauses: {e}", flush=True)
+            return [], [], None
     
     def gen_response_batch_parallel(self:"ClauseMatcher", system_prompt:str, batch_data:List[Tuple[str, str]]) -> List[str]:
         """
@@ -459,7 +506,7 @@ class ClauseMatcher:
         Returns:
             pd.DataFrame: The constructed DataFrame.
         """
-        df = pd.DataFrame(matching_list, columns=['Template', 'Agreement','Heading',"doc2_page_num","doc2_bb","doc1_page_num","doc1_bb"])
+        df = pd.DataFrame(matching_list, columns=['Template', 'Agreement','Heading',"doc2_page_num","doc2_bb","doc1_page_num","doc1_bb",'doc1_clause_type','doc2_clause_type'])
         df['clause_id'] = clause_id_list 
         return df
     
