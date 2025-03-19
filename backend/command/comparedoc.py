@@ -871,9 +871,7 @@ class Comparedoc(DZCommand):
                 
                 doc1_clause_type = item.get("doc1_clause_type")
                 doc2_clause_type = item.get("doc2_clause_type")
-                
-                domain = cfg["DOMAIN"]
-                
+                                
                 # Ensure bounding box fields are lists
                 doc1_bb = item.get("doc1_bb", [])
                 if not isinstance(doc1_bb, list):

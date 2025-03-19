@@ -6,7 +6,7 @@ import re
 from backend.non_functional_block.doc_comparator.comparedoc_prompts import CompareDocPrompts
 from azure.core.credentials import AzureKeyCredential
 from azure.ai.documentintelligence import DocumentIntelligenceClient
-from azure.ai.documentintelligence.models import AnalyzeDocumentRequest,AnalyzeResult
+from azure.ai.documentintelligence.models import AnalyzeDocumentRequest
 import fitz
 import tempfile
 import Levenshtein 
@@ -180,7 +180,6 @@ class PDFClauseExtractor(ClauseExtractor):
         role = paragraph.get("role", "").lower()
         content = paragraph.get("content", "")
         word_count_limit  = 7
-        print("Word count limit",word_count_limit,flush=True)
         word_count = len(content.split())
         if role in ["pageheader", "pagefooter",'pagenumber'] or word_count < word_count_limit:
             paragraph["type"] = "not a clause"
@@ -447,7 +446,6 @@ class PDFClauseExtractor(ClauseExtractor):
         try:
             gen = self.counter()
             paragraphs_dict = result["paragraphs"]  # This is actually a list, not a dict
-            new_para_list = []
             tables_dict = result["tables"]
             para_to_skip = []
             table_placeholder_in_para_list = []
