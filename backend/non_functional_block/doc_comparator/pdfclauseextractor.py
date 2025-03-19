@@ -42,34 +42,152 @@ class PDFClauseExtractor(ClauseExtractor):
         with open(image_path, "rb") as image_file:
             return base64.b64encode(image_file.read()).decode('utf-8')
     
-    def analyze_read(self,file_path):
-        
-        document_intelligence_client  = DocumentIntelligenceClient(
-            endpoint=self.endpoint, credential=AzureKeyCredential(self.key)
-        )
-        
-        pdf_base64 = base64.b64encode(file_path).decode("utf-8")  # Returns bytes
+    def analyze_read(self, file_bytes: bytes):
+        """
+        Analyzes the given PDF bytes with Azure Document Intelligence Layout and Read models.
+        Returns a dictionary that can be directly JSON-serialized.
+        """
+        print("Starting Azure Document Intelligence analysis...", flush=True)
 
-        poller = document_intelligence_client.begin_analyze_document(
+        document_intelligence_client = DocumentIntelligenceClient(
+            endpoint=self.endpoint,
+            credential=AzureKeyCredential(self.key),
+        )
+
+        pdf_base64 = base64.b64encode(file_bytes).decode("utf-8")
+
+        # 1) Use the Layout model
+        layout_poller = document_intelligence_client.begin_analyze_document(
             self.layout_model_name,
-            AnalyzeDocumentRequest(bytes_source=pdf_base64)
-            # AnalyzeDocumentRequest(url_source=file_path)
+           AnalyzeDocumentRequest(bytes_source=pdf_base64),
         )
-        result: AnalyzeResult = poller.result()
+        layout_result = layout_poller.result()      # <-- This is an AnalyzeResult object
 
-        # TO COPY
-        poller = document_intelligence_client.begin_analyze_document(
-            self.read_model_name,
-            AnalyzeDocumentRequest(bytes_source=pdf_base64)
-            # AnalyzeDocumentRequest(url_source=file_path)
+        # 2) Use the Read model
+        read_poller = document_intelligence_client.begin_analyze_document(
+           self.read_model_name,
+            AnalyzeDocumentRequest(bytes_source=pdf_base64),
         )
-        read_api_result: AnalyzeResult = poller.result()
+        read_result = read_poller.result()          # <-- Another AnalyzeResult object
 
-        result["paragraphs"] = read_api_result["paragraphs"]
-        # TO COPY END
+        # 3) Convert both results to dictionaries
+        layout_dict = layout_result.as_dict()       # Now a Python dict
+        read_dict   = read_result.as_dict()         # Now a Python dict
 
-        return result
+        # 4) Merge paragraphs
+        merged_paragraphs = self.merge_layout_and_read_paragraphs(
+            layout_dict.get("paragraphs", []),
+            read_dict.get("paragraphs", [])
+        )
+
+        # 5) Assign merged paragraphs and run the classification (e.g. “clause” vs “not a clause”)
+        layout_dict["paragraphs"] = [self.process_paragraph(p) for p in merged_paragraphs]
+
+        # layout_dict is now a normal Python dictionary without Azure SDK objects
+        print("Completed analysis.")
+        return layout_dict
     
+    def get_page_number(self,paragraph: dict) -> int:
+        """
+        Safely extract the page number from either boundingRegions or bounding_regions.
+        Returns None if not found.
+        """
+        # Check for 'boundingRegions' with 'pageNumber' (camelCase from newer Azure responses)
+        if "boundingRegions" in paragraph and paragraph["boundingRegions"]:
+            return paragraph["boundingRegions"][0].get("pageNumber")
+
+        # Check for older naming 'bounding_regions' with 'page_number'
+        if "bounding_regions" in paragraph and paragraph["bounding_regions"]:
+            return paragraph["bounding_regions"][0].get("page_number")
+
+        return None
+    
+    def merge_layout_and_read_paragraphs(self,layout_paragraphs, read_paragraphs):
+        """
+        Merges paragraphs from the read model into the layout model.
+        When content and page number match:
+        - Uses role from layout model if it's pageHeader, pageFooter, or pageNumber
+        - Uses all other properties from read model
+        """
+
+        layout_mapping = {}
+        special_roles = ['pageheader', 'pagefooter', 'pagenumber']
+
+        print("DEBUG: ----- BUILDING LAYOUT MAPPING -----")
+        for para in layout_paragraphs:
+            # Print out roles for debugging
+            role = para.get('role', '')
+            print(f"  Layout paragraph role='{role}' content='{para.get('content', '')[:50]}...'")
+
+        for para in layout_paragraphs:
+            try:
+                role = para.get('role', '')
+                # We only map paragraphs that have a recognized role
+                if role.lower() in special_roles:
+                    page_num = self.get_page_number(para)
+                    if page_num is None:
+                        print("DEBUG: No bounding region or page number found for this layout paragraph; skipping.")
+                        continue
+
+                    content = para.get('content', '').strip()
+                    # Build the exact key
+                    key = f"{page_num}__{content}"
+                    # Build the normalized key
+                    normalized_content = re.sub(r'\s+', '', content).lower()
+                    normalized_key = f"{page_num}__{normalized_content}"
+
+                    layout_mapping[key] = role
+                    layout_mapping[normalized_key] = role
+
+            except Exception as e:
+                print(f"DEBUG: Error mapping layout paragraph: {e}")
+        print("\nDEBUG: ----- MERGING READ PARAGRAPHS -----")
+        merged_paragraphs = []
+        for read_para in read_paragraphs:
+            merged_para = dict(read_para)  # start with read paragraph properties
+            try:
+                page_num = self.get_page_number(read_para)
+                if page_num is None:
+                    print("DEBUG: No bounding region or page number found for this read paragraph; skipping role match.")
+                    merged_paragraphs.append(merged_para)
+                    continue
+
+                content = read_para.get('content', '').strip()
+                key = f"{page_num}__{content}"
+                normalized_content = re.sub(r'\s+', '', content).lower()
+                normalized_key = f"{page_num}__{normalized_content}"
+
+                if normalized_key in layout_mapping:
+                    merged_para['role'] = layout_mapping[key]
+                    print(f"DEBUG: Found exact key match => role='{layout_mapping[key]}'")
+                # elif normalized_key in layout_mapping:
+                #     merged_para['role'] = layout_mapping[normalized_key]
+                #     print(f"DEBUG: Found normalized key match => role='{layout_mapping[normalized_key]}'")
+                else:
+                    print("DEBUG: No match found for this read paragraph in layout_mapping.")
+            except Exception as e:
+                print(f"DEBUG: Error processing read paragraph: {e}")
+
+            merged_paragraphs.append(merged_para)
+
+        print("DEBUG: ----- MERGE COMPLETE -----\n")
+        return merged_paragraphs
+
+    def process_paragraph(self,paragraph: dict) -> dict:
+        """
+        Adds a 'type' = 'clause' or 'not a clause' based on word count or role.
+        """
+        role = paragraph.get("role", "").lower()
+        content = paragraph.get("content", "")
+        word_count_limit  = 7
+        print("Word count limit",word_count_limit,flush=True)
+        word_count = len(content.split())
+        if role in ["pageheader", "pagefooter",'pagenumber'] or word_count < word_count_limit:
+            paragraph["type"] = "not a clause"
+        else:
+            paragraph["type"] = "clause"
+        return paragraph
+
     def counter(self):
         num = 0
         while True:
@@ -147,27 +265,33 @@ class PDFClauseExtractor(ClauseExtractor):
         :param buffer: Additional buffer around the bounding box.
         :return: Tuple representing the bounding box in pixels.
         """
-        scale_factor_x = page_img_w / page_width
-        scale_factor_y = page_img_h / page_height
-        assert abs(scale_factor_x - scale_factor_y) < 0.01  # Ensure uniform scaling
-        dpi = scale_factor_x
+        try:
+            scale_factor_x = page_img_w / page_width
+            scale_factor_y = page_img_h / page_height
+            assert abs(scale_factor_x - scale_factor_y) < 0.01  # Ensure uniform scaling
+            if abs(scale_factor_x - scale_factor_y) > 0.2:
+                print("Warning: non-uniform scaling. PDF may be slightly off." , flush=True)
+            dpi = scale_factor_x
+            
+            x_coords = [coord for i, coord in enumerate(polygon) if i % 2 == 0]
+            y_coords = [coord for i, coord in enumerate(polygon) if i % 2 == 1]
+            
+            left_x, right_x = min(x_coords), max(x_coords)
+            top_y, bottom_y = min(y_coords), max(y_coords)
+            
+            left_top = (
+                self.inches_to_pixels(left_x, dpi) - buffer,
+                self.inches_to_pixels(top_y, dpi) - buffer
+            )
+            right_bottom = (
+                self.inches_to_pixels(right_x, dpi) + buffer,
+                self.inches_to_pixels(bottom_y, dpi) + buffer
+            )
         
-        x_coords = [coord for i, coord in enumerate(polygon) if i % 2 == 0]
-        y_coords = [coord for i, coord in enumerate(polygon) if i % 2 == 1]
-        
-        left_x, right_x = min(x_coords), max(x_coords)
-        top_y, bottom_y = min(y_coords), max(y_coords)
-        
-        left_top = (
-            self.inches_to_pixels(left_x, dpi) - buffer,
-            self.inches_to_pixels(top_y, dpi) - buffer
-        )
-        right_bottom = (
-            self.inches_to_pixels(right_x, dpi) + buffer,
-            self.inches_to_pixels(bottom_y, dpi) + buffer
-        )
-        
-        return (*left_top, *right_bottom), dpi
+            return (*left_top, *right_bottom), dpi
+        except Exception as e:
+            print(f"Error getting bounding box: {e}", flush=True)
+            return None, None
 
     def get_clause_and_header(self,paragraphs,headings_list,ocr_result):
         """Assign clauses to headers using text styles."""
@@ -185,15 +309,20 @@ class PDFClauseExtractor(ClauseExtractor):
                 
                 bounding_box, dpi  = self.get_bounding_box(polygon,page_img_w,page_img_h,page_width,page_height)
                 # self.crop_and_save_image(img, bounding_box, output_path=f"page_{page_num}.png")
+                if bounding_box is None or dpi is None:
+                    bounding_box = (0, 0, 0, 0)  
+                    dpi = 96  
+                    print(f"Fallback bounding box used on page {page_num}", flush=True)
+                    
                 role = paragraph.get("role", " ")
                 if role == "pageNumber":
                     continue
                 matching_heading = self.check_content_in_header_list(content , headings_list)
                 if matching_heading is not None:
                     header.append(matching_heading)
-                    clause_and_header.append({"id": next(gen), "clause": content, "header": content,"page_num" : page_num, "bb_box":bounding_box})
+                    clause_and_header.append({"id": next(gen), "clause": content, "header": content,"page_num" : page_num, "bb_box":bounding_box,"type": paragraph["type"]})
                 else:
-                    clause_and_header.append({"id": next(gen), "clause": content, "header": header[-1],"page_num" : page_num, "bb_box":bounding_box})
+                    clause_and_header.append({"id": next(gen), "clause": content, "header": header[-1],"page_num" : page_num, "bb_box":bounding_box, "type": paragraph["type"]})
             
             return clause_and_header
         except Exception as e:
@@ -201,6 +330,7 @@ class PDFClauseExtractor(ClauseExtractor):
     
     def extract_headings_from_image(self,image_path):
         """Extract headings using GPT-4o."""
+        print("Extracting headings from image...",image_path, flush=True)
         input_text = self.prompt.extract_headings_from_image_prompt
         # input_text = (
         #     "Extract only the headers along with bullet points number if present from the text in this image. "
@@ -212,6 +342,8 @@ class PDFClauseExtractor(ClauseExtractor):
         base64_image = self.encode_image(image_path)
 
         response = self.generator.generate_response(input_text=input_text, input_image_data=base64_image)
+        if response is None:
+            return []
         cleaned_response = response.strip().strip("```json").strip("```").strip()
     
         
@@ -317,6 +449,7 @@ class PDFClauseExtractor(ClauseExtractor):
         try:
             gen = self.counter()
             paragraphs_dict = result["paragraphs"]  # This is actually a list, not a dict
+            new_para_list = []
             tables_dict = result["tables"]
             para_to_skip = []
             table_placeholder_in_para_list = []
@@ -396,21 +529,25 @@ class PDFClauseExtractor(ClauseExtractor):
                 print("Extracted headings from image:", headings, flush=True)
                 all_headings.extend(headings)
             
+            print("after for loop", flush=True)
+            
             # Remove duplicates and any empty strings
             unique_headings = list({heading.strip() for heading in all_headings if heading.strip()})
+            print("Unique headings:", flush=True)
             
             # Find paragraph which are part of table
             table_placeholder_in_para_list, para_to_skip = self.skip_tables_from_paragraphs(extracted_result)
+            print("Table placeholder in para list", flush=True)
             
             # Deleteing Paragraphs which are part of table
             paragraph_without_table = self.delete_para_content(para_to_skip,extracted_result)
-            
+            print("Paragraph without table", flush=True)
             # Map clauses to the aggregated headings only once
             clauses_and_headers = self.get_clause_and_header(paragraph_without_table, unique_headings,extracted_result)
-            
+            print("Clauses and headers", flush=True)
             # Get page dimensions
             page_dimensions = self.get_page_dimensions(extracted_result)
-            
+            print("Page dimensions", flush=True)
             # self.cleanup_images(image_paths)
             return clauses_and_headers,local_pdf_path,table_placeholder_in_para_list,image_paths, page_dimensions
         except Exception as e:
