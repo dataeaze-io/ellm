@@ -328,7 +328,9 @@ class DZLLMAuditManager:
                     return ""
 
                 df["Details"] = df["parameter"].apply(format_details)
-                df.drop(columns=["id", "total_count", "parameter"], inplace=True)
+                for col in ["id", "total_count", "parameter"]:
+                    if col in df.columns:
+                        df.drop(columns=[col], inplace=True)
                 df.rename(columns={"timestamp": "Date & Time"}, inplace=True)
 
                 # At this point, "Date & Time" is already timezone-naive
