@@ -340,6 +340,8 @@ class PDFClauseExtractor(ClauseExtractor):
         base64_image = self.encode_image(image_path)
 
         response = self.generator.generate_response(input_text=input_text, input_image_data=base64_image)
+        if response is None:
+            return []
 
         cleaned_response = response.strip().strip("```json").strip("```").strip()
     
