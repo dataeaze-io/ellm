@@ -15,6 +15,7 @@ import SummaryCard from "./SummaryCard/SummaryCard";
 import UserProfileDropdown from "./ComplieazeHeader/ComplieazeHeader";
 
 import "./Audit.css";
+import config from "../../config";
 
 function Audit() {
   // State Management
@@ -149,9 +150,9 @@ function Audit() {
     try {
       const [regulatorResponse, commandResponse, lobResponse] = await Promise.all([
         // fetch("/users_list"),
-        fetch("/rbac/get_regulators"),
-        fetch("/rbac/get_operations"),
-        fetch("/rbac/get_lobs"),
+        fetch(config.RBAC_GET_REGULATORS),
+        fetch(config.RBAC_GET_OPERATIONS),
+        fetch(config.RBAC_GET_LOBS),
       ]);
 
       if (!regulatorResponse.ok || !commandResponse.ok || !lobResponse.ok) {
@@ -188,7 +189,7 @@ function Audit() {
       const lobPayload = {
         lob: currentSelectedLOBs
       };
-      const response = await fetch("/users_list", {
+      const response = await fetch(config.USERS_LIST, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -251,7 +252,7 @@ function Audit() {
       const payload = buildPayload(currentPage, currentPerPage);
 
       // Fetch main audit log
-      const response = await fetch("/get_audit_log", {
+      const response = await fetch(config.GET_AUDIT_LOG, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -277,7 +278,7 @@ function Audit() {
       });
 
       // Fetch user audit log with the same payload
-      const userAuditResponse = await fetch("/get_users_audit", {
+      const userAuditResponse = await fetch(config.GET_USERS_AUDIT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
