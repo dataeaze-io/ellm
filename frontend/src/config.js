@@ -56,7 +56,7 @@ const config = {
         LOGOUT_TYPE:"/logout_type",
         SHOW_INSTANT_CHECKLIST_FEEDBACK:"show_instant_checklist_feedback",
         UPDATE_SESSION:"/update-session",
-        GET_CHATNAMES_API:"/get_chatnames",
+        GET_CHATNAMES:"/get_chatnames",
         GET_AUDIT_LOG:"/get_audit_log",
         GET_USERS_AUDIT:"get_users_audit",
     },

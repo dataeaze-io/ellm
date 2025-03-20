@@ -4754,7 +4754,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
   };
   
   useEffect(() => {
-    const apiUrl = config.GET_CHATNAMES_API;
+    const apiUrl = config.GET_CHATNAMES;
     fetch(apiUrl)
       .then((response) => response.json())
       .then((data) => {
