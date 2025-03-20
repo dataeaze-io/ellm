@@ -17,6 +17,7 @@ from sqlmodel import Session
 from langchain_core.messages import HumanMessage
 
 from pydantic.v1 import PrivateAttr
+from openai import BadRequestError
 
 
 class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
@@ -88,79 +89,82 @@ class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
 
         
         """
-        if input_text is None:
-            raise ValueError("Input text can not be None, Provide a valid s string input")
-        elif input_image_url is None and input_image_data is None: 
-            response = self.invoke(input_text)
-            
-            if self._text_db is not None:
-                doc_row = dict(input= response.response_metadata.get('token_usage',{}).get('prompt_tokens',0),
-                    output= response.response_metadata.get('token_usage',{}).get('completion_tokens',0))
+        try:
+            if input_text is None:
+                raise ValueError("Input text can not be None, Provide a valid s string input")
+            elif input_image_url is None and input_image_data is None: 
+                response = self.invoke(input_text)
                 
-                doctoken = self._text_db.DocToken(**doc_row)
-                with Session(self._text_db.engine) as session:
-                    session.add(doctoken)
-                    session.commit()
-            else:
-                print("No database connection found", flush=True)
+                if self._text_db is not None:
+                    doc_row = dict(input= response.response_metadata.get('token_usage',{}).get('prompt_tokens',0),
+                        output= response.response_metadata.get('token_usage',{}).get('completion_tokens',0))
+                    
+                    doctoken = self._text_db.DocToken(**doc_row)
+                    with Session(self._text_db.engine) as session:
+                        session.add(doctoken)
+                        session.commit()
+                else:
+                    print("No database connection found", flush=True)
 
-            
-            return response.content
-        elif input_image_url is not None and input_image_data is None:
-            image_data = base64.b64encode(httpx.get(input_image_url).content).decode("utf-8")
-            message = HumanMessage(
-                content=[
-                    {"type": "text", "text":input_text },
-                    {
-                        "type": "image_url",
-                        "image_url": {"url": f"data:image/jpeg;base64,{image_data}"},
-                    },
-                ]
-            )
-
-            response = self.invoke([message])
-            
-            if self._text_db is not None:
-                doc_row = dict(input= response.response_metadata.get('token_usage',{}).get('prompt_tokens',0),
-                    output= response.response_metadata.get('token_usage',{}).get('completion_tokens',0))
                 
-                doctoken = self._text_db.DocToken(**doc_row)
-                with Session(self._text_db.engine) as session:
-                    session.add(doctoken)
-                    session.commit()
-            else:
-                print("No database connection found", flush=True)
-            return response.content
-        elif input_image_url is None and input_image_data is not None:
-            message = HumanMessage(
-                content=[
-                    {"type": "text", "text":input_text},
-                    {
-                        "type": "image_url",
-                        "image_url": {"url": f"data:image/jpeg;base64,{input_image_data}"},
-                    },
-                ]
-            )
+                return response.content
+            elif input_image_url is not None and input_image_data is None:
+                image_data = base64.b64encode(httpx.get(input_image_url).content).decode("utf-8")
+                message = HumanMessage(
+                    content=[
+                        {"type": "text", "text":input_text },
+                        {
+                            "type": "image_url",
+                            "image_url": {"url": f"data:image/jpeg;base64,{image_data}"},
+                        },
+                    ]
+                )
 
-            response = self.invoke([message])
-            
-            if self._text_db is not None:
-                doc_row = dict(input= response.response_metadata.get('token_usage',{}).get('prompt_tokens',0),
-                    output= response.response_metadata.get('token_usage',{}).get('completion_tokens',0))
+                response = self.invoke([message])
                 
-                doctoken = self._text_db.DocToken(**doc_row)
-                with Session(self._text_db.engine) as session:
-                    session.add(doctoken)
-                    session.commit()
-            else:
-                print("No database connection found", flush=True)
+                if self._text_db is not None:
+                    doc_row = dict(input= response.response_metadata.get('token_usage',{}).get('prompt_tokens',0),
+                        output= response.response_metadata.get('token_usage',{}).get('completion_tokens',0))
+                    
+                    doctoken = self._text_db.DocToken(**doc_row)
+                    with Session(self._text_db.engine) as session:
+                        session.add(doctoken)
+                        session.commit()
+                else:
+                    print("No database connection found", flush=True)
+                return response.content
+            elif input_image_url is None and input_image_data is not None:
+                message = HumanMessage(
+                    content=[
+                        {"type": "text", "text":input_text},
+                        {
+                            "type": "image_url",
+                            "image_url": {"url": f"data:image/jpeg;base64,{input_image_data}"},
+                        },
+                    ]
+                )
 
-            return response.content
-        elif input_image_url is None and input_image_data is not None:
-            print("you can either specify input_image_data or input_image_url, but not both.", flush=True)
-            return None
-        else:
-            print("Invalid condition reached", flush=True)
+                response = self.invoke([message])
+                
+                if self._text_db is not None:
+                    doc_row = dict(input= response.response_metadata.get('token_usage',{}).get('prompt_tokens',0),
+                        output= response.response_metadata.get('token_usage',{}).get('completion_tokens',0))
+                    
+                    doctoken = self._text_db.DocToken(**doc_row)
+                    with Session(self._text_db.engine) as session:
+                        session.add(doctoken)
+                        session.commit()
+                else:
+                    print("No database connection found", flush=True)
+
+                return response.content
+            elif input_image_url is None and input_image_data is not None:
+                print("you can either specify input_image_data or input_image_url, but not both.", flush=True)
+                return None
+            else:
+                print("Invalid condition reached", flush=True)
+                return None
+        except BadRequestError:
             return None
 
     def test_connection(self:DzAzureChatOpenAI) -> bool:
