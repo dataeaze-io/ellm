@@ -16,8 +16,8 @@ class CompareDocHandler:
         """Compare two documents and return the comparison result."""
         query = """
             SELECT doc1_id, doc1_name, doc2_id, doc2_name, id, lob, status, username, date 
-            FROM comparedocresult;
-        """  
+            FROM comparedocresult order by date desc;
+        """ 
         # Assuming execute_query supports parameterized queries
         result = self.text_db.execute_query(query)
         return result
