@@ -57,7 +57,7 @@ import "react-toastify/dist/ReactToastify.css";
 import MultiSelectDropdown from '../Admin/Multiselectdropdown';
 import CompareDocumentComponent from "./compare_doc"
 import Tooltip from "@mui/material/Tooltip";
-
+import config from "../../config";
 
 import {
   ThumbsUp,
@@ -153,6 +153,7 @@ const ChatUI = () => {
   const [CompareErrorMessage, setCompareErrorMessage] = useState(null);
   const [resultData, setResultData] = useState([]);
   
+  
   const openPdfInModal = (pdfUrl) => {
     setSelectedPdfUrl(pdfUrl);
     setpdfModalOpen(true);
@@ -234,7 +235,7 @@ const ChatUI = () => {
     setApiResponse([]);
     setNoDataMessage("");
     try {
-      const response = await axios.post("/browse_document", payload, { signal });
+      const response = await axios.post(config.BROWSE_DOCUMENT, payload, { signal });
       const responseData = response.data;
   
       // Extract total_count from the first object in the response
@@ -299,7 +300,7 @@ const ChatUI = () => {
     setApiResponse([]);
     setNoDataMessage("");
     try {
-      const response = await axios.post("/browse_document", payload, { signal });
+      const response = await axios.post(config.BROWSE_DOCUMENT, payload, { signal });
       const responseData = response.data;
   
       // Extract total_count from the first object in the response
@@ -833,7 +834,7 @@ const ChatUI = () => {
   useEffect(() => {
     async function fetchTopics() {
       try {
-        const response = await axios.get("/get_topics");
+        const response = await axios.get(config.GET_TOPICS);
         setTopicsData(response.data);
       } catch (error) {
         console.error("Error fetching topics data:", error);
@@ -891,7 +892,7 @@ const ChatUI = () => {
   const fetchTopics = async () => {
     try {
       const payloadRegulators = selectedRegulator.map((regulator) => regulator);
-      const response = await axios.post("/get_topic", {
+      const response = await axios.post(config.GET_TOPIC, {
         regulators: payloadRegulators,
         is_regulator_change:true
       });
@@ -903,7 +904,7 @@ const ChatUI = () => {
   const RegulatorfetchTopics = async (currentRegulators) => {
     try {
       const payloadRegulators = currentRegulators.map((regulator) => regulator);
-      const response = await axios.post("/get_topic", {
+      const response = await axios.post(config.GET_TOPIC, {
         regulators: payloadRegulators,
       });
       console.log("Payload sent to API:", payloadRegulators);
@@ -914,7 +915,7 @@ const ChatUI = () => {
 
   const fetchRegulator = async () => {
     try {
-      const response = await axios.get("/get_regulator");
+      const response = await axios.get(config.GET_REGULATOR_API);
       const data = response.data;
       setRegulator(data.regulator);
       setMetadata(data.metadata);
@@ -926,7 +927,7 @@ const ChatUI = () => {
 
   const RegulatorfetchRegulator = async () => {
     try {
-      const response = await axios.get("/get_regulator");
+      const response = await axios.get(config.GET_REGULATOR_API);
       const data = response.data;
       setRegulator(data.regulator);
       setMetadata(data.metadata);
@@ -939,7 +940,7 @@ const ChatUI = () => {
 
     const fetchPublicRegulators = async () => {
       try {
-        const response = await axios.get("/rbac/get_public_regulator");
+        const response = await axios.get(config.GET_PUBLIC_REGULATOR);
         setpublicRegulatorList(response.data);
       } catch (error) {
         console.error("Error fetching regulator list", error);
@@ -980,7 +981,7 @@ const ChatUI = () => {
   // };
   const fetchRegulators = async () => {
     try {
-      const response = await fetch("/rbac/select_regulator_access");
+      const response = await fetch(config.SELECT_REGULATOR_ACCESS);
       const data = await response.json();
       const regulatorList = data.regulators.map(regulator => regulator); 
       setRegulators(regulatorList);
@@ -1434,7 +1435,7 @@ const ChatUI = () => {
           /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
           "$1"
         );
-        const response = await fetch("/add/circular_action_status", {
+        const response = await fetch(config.CIRCULAR_ACTION_STATUS, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -1852,9 +1853,10 @@ const ChatUI = () => {
     async fetchData() {
       setLoading(true);
       setCompareErrorMessage("");
-  
+      controllerRefSend.current = new AbortController();
+      const signal = controllerRefSend.current.signal;
       try {
-        const response = await fetch("/browse_comparedoc_result");
+        const response = await fetch(config.BROWSE_COMPAREDOC_RESULT);
         if (!response.ok) {
           throw new Error(`HTTP error! Status: ${response.status}`);
         }
@@ -1881,7 +1883,7 @@ const ChatUI = () => {
         doc1_url: item.doc1_url,
         doc2_name: item.doc2_name,
         doc2_url: item.doc2_url,
-        lob: item.lob,
+        // lob: item.lob,
         username: item.username,
         date: item.date,
         status: item.status,
@@ -1914,7 +1916,7 @@ const ChatUI = () => {
             </Tooltip>
           ),
         },
-        { field: "lob", headerName: "LOB", width: 100 },
+        // { field: "lob", headerName: "LOB", width: 100 },
         { field: "username", headerName: "Username", width: 250 },
         { field: "date", headerName: "Date", width: 200 },
         {
@@ -2335,7 +2337,7 @@ const ChatUI = () => {
     };
   
     // API Call to fetch feedback (called every time, for both like and dislike)
-    fetch("/show_instant_checklist_feedback", {
+    fetch(config.SHOW_INSTANT_CHECKLIST_FEEDBACK, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -2406,7 +2408,7 @@ const ChatUI = () => {
   const handleFileUpload = (e, fileIndex) => {
     const file = e.target.files[0];
   
-    if (!file) return; // Ensure a file is selected
+    if (!file) return; 
   
     setFiles((prevFiles) => {
       const updatedFiles = [...prevFiles];
@@ -2414,13 +2416,35 @@ const ChatUI = () => {
       return updatedFiles;
     });
   
-    // Update file1 and file2 based on the fileIndex
     if (fileIndex === 0) {
       setFile1(file);
       setFile1Name(file.name);
     } else if (fileIndex === 1) {
       setFile2(file);
       setFile2Name(file.name);
+    }
+  };
+
+  const handleDrop = (e, fileIndex) => {
+    e.preventDefault(); 
+    e.stopPropagation(); 
+
+    const file = e.dataTransfer.files[0];
+
+    if (file) {
+      const allowedTypes = [
+        "application/pdf",
+        "application/msword",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      ];
+
+      if (allowedTypes.includes(file.type)) {
+        const fakeEvent = { target: { files: [file] } }; 
+        handleFileUpload(fakeEvent, fileIndex);
+        fileIndex === 0 ? setFile1Name(file.name) : setFile2Name(file.name);
+      } else {
+        alert("Only PDF and Word documents (.doc, .docx) are allowed!");
+      }
     }
   };
 
@@ -2461,7 +2485,7 @@ const ChatUI = () => {
         </a>
       ),
     },
-    { field: "lob", headerName: "LOB", width: 100 },
+    // { field: "lob", headerName: "LOB", width: 100 },
     { field: "username", headerName: "Username", width: 250 },
     { field: "date", headerName: "Date", width: 200 },
     {
@@ -2503,12 +2527,10 @@ const ChatUI = () => {
 
   const handleCloseModal = (clear = true, isSubmit = false) => {
     if (clear && !isSubmit) {
-      // Reset feedback form and thumbs state only if it's not a submit action
       resetFeedbackForm();
       setThumbsUpClicked(false);
       setThumbsDownClicked(false);
     }
-    // Logic to close the modal (e.g., set form visibility to false)
     setFeedbackFormVisible(false);
     setDislikeFormVisible(false);
   };
@@ -2544,7 +2566,7 @@ const ChatUI = () => {
     console.log("Final payload before sending to API:", payload);
   
     try {
-      const response = await axios.post("/store_like_feedback", payload);
+      const response = await axios.post(config.STORE_LIKE_FEEDBACK, payload);
       console.log("Feedback submitted:", response.data);
       setFeedbackFormVisible(false);
       if (response.status === 200) {
@@ -2596,7 +2618,7 @@ const ChatUI = () => {
     console.log("Final payload before sending to API:", payload);
   
     try {
-      const response = await axios.post("/store_dislike_feedback", payload);
+      const response = await axios.post(config.STORE_DISLIKE_FEEDBACK, payload);
       console.log("Dislike feedback submitted:", response.data);
       setDislikeFormVisible(false);
       if (response.status === 200) {
@@ -2662,7 +2684,7 @@ const ChatUI = () => {
           /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
           "$1"
         );
-        const response = await fetch("/add/circular_action_status", {
+        const response = await fetch(config.CIRCULAR_ACTION_STATUS, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -2697,7 +2719,7 @@ const ChatUI = () => {
           return filename.replace(/[<>:"/\\|?*]+/g, "_").trim();
         };
         const sanitizedTitle = sanitizeFilename(title);
-        const response = await fetch("/download_excel", {
+        const response = await fetch(config.DOWNLOAD_EXCEL, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -2751,7 +2773,7 @@ const ChatUI = () => {
         /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
         "$1"
       );
-      const response = await fetch("/show_checklist_feedback", {
+      const response = await fetch(config.SHOW_CHECKLIST_FEEDBACK, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -3353,7 +3375,7 @@ const ChatUI = () => {
             console.log(pair[0], pair[1]);
         }
 
-        const response = await fetch("/upload_doc", {
+        const response = await fetch(config.UPLOAD_DOC, {
             method: "POST",
             body: formData,
         });
@@ -3543,7 +3565,7 @@ const ChatUI = () => {
   useEffect(() => {
     // Fetch super admin status
     axios
-      .get("/rbac/is_super_admin")
+      .get(config.RBAC_IS_SUPER_ADMIN)
       .then((response) => {
         setIsSuperAdmin(response.data.is_super_admin);
       })
@@ -3600,7 +3622,7 @@ const ChatUI = () => {
             setInputText("");
             setSuggestionsVisible(false);
   
-            const response = await fetch("/get_response", {
+            const response = await fetch(config.RESPONSE_API, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
@@ -3618,7 +3640,7 @@ const ChatUI = () => {
   
                 const chatId = activeChatIndex >= 0 ? chatHistory[activeChatIndex]?.id : null;
                 if (chatId) { 
-                const historyResponse = await fetch("/get_messages", {
+                const historyResponse = await fetch(config.HISTORY_API, {
                     method: "GET",
                 });
   
@@ -3663,7 +3685,7 @@ const ChatUI = () => {
   
                 if (window.confirm("Session expired. Please log in again. Click OK to log out.")) {
                     setIsSavingChat(true);
-                    const authTypeResponse = await fetch("/logout_type", {
+                    const authTypeResponse = await fetch(config.LOGOUT_API, {
                         method: "POST",
                         credentials: "include",
                     });
@@ -3730,7 +3752,7 @@ const ChatUI = () => {
     formData.append("user_input", userMessage);  
   
     try {
-        const response = await fetch("/get_response", {
+        const response = await fetch(config.RESPONSE_API, {
             method: "POST",
             headers: {
                 "X-CSRF-Token": sessionToken,
@@ -3772,7 +3794,7 @@ const ChatUI = () => {
 
           if (window.confirm("Session expired. Please log in again. Click OK to log out.")) {
               setIsSavingChat(true);
-              const authTypeResponse = await fetch("/logout_type", {
+              const authTypeResponse = await fetch(config.LOGOUT_API, {
                   method: "POST",
                   credentials: "include",
               });
@@ -3815,9 +3837,10 @@ const ChatUI = () => {
 
 const pollComparisonStatus = (taskID) => {
   let statusInterval; 
+
   const checkStatus = async () => {
       try {
-          const response = await fetch("/comparedoc_check_status", {
+          const response = await fetch(config.COMPAREDOC_CHECK_STATUS_API, {
               method: "POST",
               headers: {
                   "Content-Type": "application/json",
@@ -3828,20 +3851,19 @@ const pollComparisonStatus = (taskID) => {
           if (response.ok) {
               const result = await response.json();
 
-              if (result.content?.asstresponse === "Document comparison processing completed") {
+              if (result.content?.asstresponse === "Document comparison completed") {
                   toast.success(result.content.asstresponse);
-                  clearInterval(statusInterval);
+                  clearInterval(statusInterval); 
                   return; 
-
               }
           } else {
               toast.error("Document comparison failed!");
-              clearInterval(statusInterval);
+              clearInterval(statusInterval); 
           }
       } catch (error) {
           toast.error("Error checking comparison status!");
           console.error("Error checking comparison status:", error);
-          clearInterval(statusInterval);
+          clearInterval(statusInterval); 
       }
   };
 
@@ -3876,7 +3898,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
   };
 
   try {
-      const response = await fetch("/get_comparedoc_result", { 
+      const response = await fetch(config.COMPAREDOC_RESULT, { 
           method: "POST",
           headers: {
               "Content-Type": "application/json",
@@ -4035,7 +4057,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
   const handleCircularClick = (event, circularName, circularDate) => {
     event.preventDefault();
 
-    fetch("/update-session", {
+    fetch(config.UPDATE_SESSION, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -4626,7 +4648,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
         // Fetch chat history if chatApiResponse is empty
         if (!chatApiResponse || chatApiResponse.length === 0) {
           try {
-            const historyResponse = await fetch("/get_messages", {
+            const historyResponse = await fetch(config.HISTORY_API, {
               method: "GET",
               headers: {
                 "Content-Type": "application/json",
@@ -4665,7 +4687,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
               name: chatAtIndex.name,
             };
   
-            saveChatResponse = await fetch("/save_chat", {
+            saveChatResponse = await fetch(config.SAVE_CHAT_API, {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
@@ -4683,7 +4705,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
           const firstUserMessage = messages.find((message) => message.isUser);
           const chatName = firstUserMessage ? firstUserMessage.text : "New Chat";
   
-          saveChatResponse = await fetch("/save_chat", {
+          saveChatResponse = await fetch(config.SAVE_CHAT_API, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -4732,7 +4754,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
   };
   
   useEffect(() => {
-    const apiUrl = "/get_chatnames";
+    const apiUrl = config.GET_CHATNAMES_API;
     fetch(apiUrl)
       .then((response) => response.json())
       .then((data) => {
@@ -4761,7 +4783,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
       const chatName = selectedChat.name;
   
       try {
-        const response = await fetch("/get_chatnames_api", {
+        const response = await fetch(config.GET_CHATNAMES_API, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -4770,7 +4792,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
         });
   
         if (response.ok) {
-          const secondApiResponse = await fetch("/get_messages", {
+          const secondApiResponse = await fetch(config.HISTORY_API, {
             method: "GET",
           });
   
@@ -4886,7 +4908,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
     }
 
     try {
-      const deleteChatResponse = await fetch("/delete_chat", {
+      const deleteChatResponse = await fetch(config.DELETE_API, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -4939,7 +4961,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
       case "Logout":
         try {
           // Fetch the authentication type
-          const authTypeResponse = await fetch("/logout_type", {
+          const authTypeResponse = await fetch(config.LOGOUT_API, {
             method: "POST",
             credentials: "include",
           });
@@ -4972,7 +4994,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
         }
         break;
       case "Generate Token":
-        fetch("/generate_token", {
+        fetch(config.GENERATE_TOKEN, {
           method: "POST",
           credentials: "include",
           headers: {
@@ -5100,7 +5122,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
   useEffect(() => {
     const fetchUserDetails = async () => {
       try {
-        const response = await axios.get('/get_username');
+        const response = await axios.get(config.GET_USERNAME_API);
         const data = response.data;
         setUserDetails(data);
       } catch (error) {
@@ -5153,7 +5175,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
   useEffect(() => {
     async function fetchRegulator() {
       try {
-        const response = await axios.get("/get_regulator");
+        const response = await axios.get(config.GET_REGULATOR_API);
         const data = response.data;
         setRegulator(data.regulator);
         setMetadata(data.metadata);
@@ -5793,7 +5815,12 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                           <div className="file-upload">
                             <div className="file-upload-container">
                         <h3>Select File 1</h3>
-                        <div className="file-box">
+                        <div className="file-box"
+                       onDragOver={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                      }}
+                        onDrop={(e) => handleDrop(e, 0)}>
                         <input
                           type="file"
                           id="file1"
@@ -5825,14 +5852,18 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                             </button>
                           </label>
                         </div>
-                      
                         {file1Name && <p className="file-name">Selected File: {file1Name}</p>}
                       </div>
 
                       <div className="file-upload-container">
                         <h3>Select File 2</h3>
-                        <div className="file-box">
-                          <input
+                        <div className="file-box"
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                        }}
+                         onDrop={(e) => handleDrop(e, 1)}>
+                        <input
                             type="file"
                             id="file2"
                             className="file-input"
@@ -5854,8 +5885,9 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                                 }
                               }
                             }}
-                            style={{ display: "none" }}
+                            style={{ display: "none" }} 
                           />
+
                           <label htmlFor="file2" className="file-label">
                             <span>Choose a file or drag and drop it here</span>
                             <button
@@ -5867,7 +5899,6 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                             </button>
                           </label>
                         </div>
-                      
                         {file2Name && <p className="file-name">Selected File: {file2Name}</p>}
                       </div>
                     </div>
