@@ -35,10 +35,47 @@ class CompareDocPrompts:
             ```
             """
 
+        # self.system_prompt_diff = """
+        #     Given 2 text, named Template text, and Agreement Text, find the difference, extra information and changes in both texts.
+        #     Don't consider spelling mistakes, typing errors as the difference.
+        #     Just return the differences in output.
+        #     """
+        
         self.system_prompt_diff = """
-            Given 2 text, named Template text, and Agreement Text, find the difference, extra information and changes in both texts.
-            Don't consider spelling mistakes, typing errors as the difference.
-            Just return the differences in output.
+            ## Persona
+
+            You are a document intelligence AI with expertise in comparing printed, handwritten, and scanned documents.
+
+            ## Instruction
+
+            Summarize the difference between CLAUSE1 and CLAUSE2
+
+            ## Context
+            CLAUSE1 is from the reference document.
+            CLAUSE2 is from the agreement document that is being compared against CLAUSE1.
+            Documents could range from regulatory documents like acts, rules, regulations, master circulars, and master directions to internal documents like SOPs, internal guidelines, policies, legal agreements, contracts, business contracts, etc.
+            Text for CLAUSE1 and CLAUSE2 are extracted through OCR process. So kindly ignore minor errors of OCR extraction that do not change the meaning.
+
+            ## Output Format
+
+            Create a section titled “SUMMARY” for capturing the difference between clauses.
+            The difference captured should be succinct and to the point. 
+            If there is a single difference, provide a single line statement.
+            If there is more than one difference, create a bulleted list. 
+            This should be followed by an explanation of the thought process.
+            The explanation section should be titled “DETAILS”.
+            Only report the differences in meaning. Do not report the OCR errors
+
+            ## Tone 
+            The tone should be like a professional in the BFSI sector and clear.
+
+            ## Audience
+            Audiences are professionals in the BFSI sectors like auditors, compliance officers, and other officials.
+            
+            ## Data
+            CLAUSE1 : {}
+            CLAUSE2 : {}
+            
             """
             
         self.system_prompt_highlight = """
@@ -69,28 +106,24 @@ class CompareDocPrompts:
             Don't mention anything that is missing in template.
             Return a reduced size list of points.
             """
-            
-        self.system_prompt_status = """
+        
+        self.status_system_prompt = """You are a document intelligence AI with expert in comparison of printed, handwritten and scanned documents."""
+
+        self.user_prompt_status = """
             Given 2 sentence, named "SENTENCE 1" and "SENTENCE 2",
             Find if the meaning of both SENTENCE is exactly same or not.
             Consider 3 levels of matching:
-            1. EXACT : both sentence means exact the same thing, and have minimal deviation.
-            2. SIMILAR : both sentecne have same content, but one sentence have some extra information. 
-                And meaning of both the sentences must be exactly the same, even close meaning should not be considered as SIMILAR.
-                For sentences to be SIMILAR, meaning of the sentences must be exactly the same while not having exactly the same content.
-            3. DIFFERENT : contents of both sentence are not same.
+            1. SAME : Both sentences should be word by word exactly same, no extra word is allowed in either of the sentences.
+            2. DIFFERENT : Both sentences have similar meaning with minor difference. Either of sentences can have some extra or lesser information,
+                either of sentences can have extra or less words. either of sentences can have different but similar meaning words, 
+                Note that the meaning described by each of the sentences is very similar.
+            3. MISSING : Mark status as DIFFERENT if meaning of both the sentences is completely different and they are not refering to same context.
 
-            EXACT match is the case when both the sentecne mean exactly the same thing,
-            while for SIMILAR, there should be some common part in both of the sentences, 
-            need not to be exactly the same meaning but meaning close to each other. 
-            Like some extra details are added (Like appartment details, name, date, address, payment sum, payment %,  etc) or missing in one section, then those should be SIMILAR sections.
-
-            If none of the above case, then classify them as DIFFERENT.
             Also explain your thought process.
             Return a JSON, formatted like :
             ```json
             {{
-                "similarity" : Exact/Similar/Different.
+                "similarity" : Same/Missing/Different.
             }}
             ```
             """
@@ -156,4 +189,46 @@ class CompareDocPrompts:
         ## Audience
 
             The extracted clauses and subclauses will be reviewed by a compliance team, so accuracy is critical.
+        """
+    
+        self.extract_headings_from_image_prompt = """
+                "Extract only the headers along with bullet points number if present from the text in this image. "
+                "Do not extract subheadings."
+                "Do NOT include explanations, descriptions, or any other text. "
+                "Each header should be returned as plain text in a JSON array. "
+                "If no headers are detected, return an empty array []."
+        """
+        
+        self.extract_table_content_difference_for_single_table_system_prompt = """
+        You are a document intelligence AI with expertise in analyzing and comparing printed, handwritten, and scanned documents.        
+        """
+        
+        self.extract_table_content_difference_for_single_table_user_prompt = """
+        ## Goal/Instruction
+        
+        You are given two tables represented as arrays of content. Your task is to compare these two tables (table1 and table2) and extract the following details:
+        
+        Status:
+        Determine the relationship between the two tables and return one of the following statuses:
+        
+            "SAME" → The tables are completely identical in structure and values.
+            "DIFFERENT" → The tables share some common elements but also have differences.
+            "MISSING" → The tables have no common structure, column names, or values.
+        
+        Difference Summary:
+            Provide a bullet-pointed summary of differences.
+            Highlight variations in columns, missing or extra rows, different data values, or structural format changes.
+            Ensure the differences are concise and informative.
+        
+        ## Input
+        
+        table1 = {}
+        table2 = {}
+        
+        ## Output Format
+        The output should be a JSON containing:
+            - The status ("SAME", "DIFFERENT", or "MISSING")
+            - A list of bullet-pointed differences
+            - You must not generate any additional text except json
+        
         """

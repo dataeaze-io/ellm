@@ -12,82 +12,23 @@ from threading import Thread
 from backend.core.handler import (
     clause_extractor_handler
 )
+import json
+import random
+import string
 from backend.utils.timer import Timer
 from backend.non_functional_block.doc_comparator.clause_matcher import ClauseMatcher
 from backend.non_functional_block.doc_comparator.clause_comparator import ClauseComparator
 from backend.non_functional_block.doc_comparator.clause_heading import AddHeader
 from backend.non_functional_block.doc_comparator.doc_compare_handler import CompareDocHandler
-
-STATUS_MAPPING = {
-    "EXACT": "EXACT_MATCHING",
-    "EXACT_MATCHING" : "EXACT_MATCHING",
-    "SIMILAR": "PARTIAL_MATCHING",
-    "PARTIAL_MATCHING": "PARTIAL_MATCHING",
-    "PARTIAL": "PARTIAL_MATCHING",
-    "MISSING": "MISSING",
-    "NOT PRESENT": "MISSING",
-    "NEW": "NEW",
-    "ADDITIONAL": "NEW",
-    "DIFFERENT" : "MISSING"
-}
+from backend.non_functional_block.doc_comparator.table_extraction import TableExtract
+import fitz
+import concurrent.futures
+from datetime import datetime
+from PIL import Image
 
 class Comparedoc(DZCommand):
     def __init__(self):
         pass
-    def parse_clause_num(self, x):
-        """
-        Robust method to extract clause number from various input types.
-        Handles NaN, lists, dictionaries, strings, and other potential inputs.
-        
-        Returns a large number for unparseable inputs to ensure consistent sorting.
-        """
-        # Handle NaN values first
-        if pd.isna(x):
-            return 9999999
-
-        # Recursive flattening for nested lists
-        def flatten(item):
-            if isinstance(item, list):
-                return flatten(item[0]) if item else 9999999
-            return item
-
-        x = flatten(x)
-
-        # Extract clause number from different input types
-        if isinstance(x, dict):
-            # Check for clause_id in metadata or direct dict
-            return x.get('clause_id', 9999999)
-        
-        if isinstance(x, int):
-            return x
-        
-        # Convert to string safely
-        try:
-            x_str = str(x)
-        except Exception:
-            return 9999999
-
-        # Try extracting clause number from string
-        try:
-            # Handle 'clause_X' format
-            if x_str.startswith("clause_"):
-                num_str = x_str.replace("clause_", "")
-                if num_str.isdigit():
-                    return int(num_str)
-            
-            # Try direct digit extraction
-            if x_str.isdigit():
-                return int(x_str)
-        except Exception:
-            pass
-
-        # Fallback for unrecognized inputs
-        return 9999999
-
-
-
-
-
             
     def run(self: "Comparedoc",**kwargs: Mapping) -> jsonify:
         """
@@ -112,10 +53,10 @@ class Comparedoc(DZCommand):
                 files = kwargs["files"]
                 result_dir = self.upload_cfg['LOCALSTORE']["DOCCOMPARE_FOLDER_RESULT"]
                 os.makedirs(result_dir, exist_ok=True)
-                self.matcher = ClauseMatcher(generator=self.generator)
-                self.comparator = ClauseComparator(generator=self.generator)
+                self.matcher = ClauseMatcher(generator=self.generator,cfg = self.cfg)
+                self.comparator = ClauseComparator(generator=self.generator,cfg = self.cfg)
                 self.heading = AddHeader(generator=self.generator)
-                self.handler = CompareDocHandler(text_db=self.text_db,comparedoc_obj=self)
+                self.handler = CompareDocHandler(text_db=self.text_db,comparedoc_obj=self,cfg=self.cfg)
                 # Extract paths using regex
                 match = re.match(
                     r"Document 1 Path: (.*), Document 2 Path: (.*), doc1_id:(.*),doc2_id:(.*),doc1_name:(.*),doc2_name:(.*), task_id:(.*)",
@@ -158,7 +99,7 @@ class Comparedoc(DZCommand):
                 response = jsonify({"message": "Document comparison accepted. You will be notified when the processing is complete.","taskID":task_id})
                 process_thread = Thread(
                 target=self.process_comparison,
-                args=(username,lob, file1, file2, doc1_id, doc2_id, doc1_name, doc2_name, result_dir, task_id)
+                args=(username,lob, file1, file2, doc1_id, doc2_id, doc1_name, doc2_name, result_dir, task_id,self.cfg , self.text_db)
                 )
                 process_thread.start()
                 logging.info(f"Background thread started for task: {task_id}")
@@ -167,30 +108,77 @@ class Comparedoc(DZCommand):
         except Exception:
             logging.error("Error in document comparison run method")
             return jsonify({"error": "An unexpected error occurred."}), 500
-        
-    def process_comparison(self: "Comparedoc", username:str,lob:str,file1: str, file2: str, doc1_id: str, doc2_id: str, doc1_name: str, doc2_name: str, result_dir: str, task_id: str) -> None:
+    
+
+
+    def generate_random_string(self,length=6):
+        # Create a pool of uppercase, lowercase letters and digits.
+        characters = string.ascii_letters + string.digits
+        # Randomly choose 'length' characters from the pool.
+        return ''.join(random.choice(characters) for _ in range(length))
+
+ 
+    def process_comparison(self: "Comparedoc", username:str,lob:str,file1: str, file2: str, doc1_id: str, doc2_id: str, doc1_name: str, doc2_name: str, result_dir: str, task_id: str,cfg, text_db) -> None:
         """
         Process the comparison of two documents in the background.
         """
         try:
-            handler1 = clause_extractor_handler(file1, self.generator, result_dir)
-            RERA_list, RERA_headings, clause_id = handler1.extract_clauses()
+            self.table_extract = TableExtract(cfg)
+            file1 = self.get_existing_binary(doc1_id, text_db)
+            handler1 = clause_extractor_handler(file1, self.generator, result_dir,cfg)
+            
+            print("STEP 1 extracting clauses of doc1", flush=True)
+            start_timestamp = datetime.now().timestamp()
+            print("Step 1 time start extract from doc1 timestamp", start_timestamp, flush =True)
+            RERA_data,doc1_local_pdf_path,doc1_table_placeholder_in_para_list,doc1_analyze_read_result,doc1_image_paths, doc1_page_dimensions = handler1.extract_clauses()
+            total_time = datetime.now().timestamp() - start_timestamp
+            print("STEP 1 END to extract time", total_time, flush =True)
+            # doc1_result_dict = doc1_analyze_read_result.as_dict()
+            doc1_result_dict = doc1_analyze_read_result
+            doc1_json_file_path = "ocr_extraction_clauses" + self.generate_random_string() + ".json"
+            with open(doc1_json_file_path, 'w') as json_file:
+                json.dump(doc1_result_dict, json_file)
 
-            handler2 = clause_extractor_handler(file2, self.generator, result_dir)
-            Agreement_list, Agreement_headings, _ = handler2.extract_clauses()
-    
+            file2 = self.get_existing_binary(doc2_id, text_db)
+            handler2 = clause_extractor_handler(file2, self.generator, result_dir,cfg)
+
+            start_timestamp = datetime.now().timestamp()
+            print("Step 2 extract clause from doc2 timestamp", start_timestamp, flush =True)
+            Agreement_data,doc2_local_pdf_path,doc2_table_placeholder_in_para_list,doc2_analyze_read_result,doc2_image_paths, doc2_page_dimensions = handler2.extract_clauses()
+            total_time = datetime.now().timestamp() - start_timestamp
+            print("STEP 2 END to extract time", total_time, flush =True)
+            
+            # doc2_result_dict = doc2_analyze_read_result.as_dict()
+            doc2_result_dict = doc2_analyze_read_result
+            doc2_json_file_path = "ocr_extraction_clauses" + self.generate_random_string() + ".json"
+            with open(doc2_json_file_path, 'w') as json_file:
+                json.dump(doc2_result_dict, json_file)
+
+            start_timestamp = datetime.now().timestamp()
+            print("Step 3 executing rapidfuzz timestamp", start_timestamp, flush =True)
             df_exact_matching, unmatched_rera, unmatched_agreement = self.matcher.rapidfuzz_match_clauses(
-                RERA_list=RERA_list,
-                RERA_headings =RERA_headings,
-                Agreement_list=Agreement_list,
-                Agreement_headings=Agreement_headings,
-                clause_id = clause_id
+                RERA_data=RERA_data,
+                Agreement_data=Agreement_data
             )
+            total_time = datetime.now().timestamp() - start_timestamp
+            print("STEP 3 END to extract time", total_time, flush =True)
+
+            start_timestamp = datetime.now().timestamp()
+            print("Step 4 identifying matching clauses timestamp", start_timestamp, flush =True)
             matching_list, matched_ids,df = self.matcher.match_retrieval_clauses(unmatched_rera,unmatched_agreement)
-            df = self.comparator.get_differences(df,matched_ids,unmatched_agreement)
+            df = self.comparator.get_differences(df,matched_ids,unmatched_agreement,
+                                                doc1_json_file_path,doc2_json_file_path,
+                                                doc1_local_pdf_path,doc2_local_pdf_path)
+            total_time = datetime.now().timestamp() - start_timestamp
+            print("STEP 4 END to extract time", total_time, flush =True)
+            
+            start_timestamp = datetime.now().timestamp()
+            print("Step 5 compute_cdist_scores_rowwise timestamp", start_timestamp, flush =True)
             df = self.matcher.compute_cdist_scores_rowwise(df)
             df2 = pd.concat([df, df_exact_matching], ignore_index=True)
-            df2 = self.heading.get_heading(df2,RERA_list,RERA_headings,Agreement_list,Agreement_headings)        
+            total_time = datetime.now().timestamp() - start_timestamp
+            print("STEP 5 END to extract time", total_time, flush =True)
+            # df2 = self.heading.get_heading(df2,RERA_list,RERA_headings,Agreement_list,Agreement_headings)        
             rename_dict = {
                     "Heading" : "section_name",
                     "Template":"doc1_clause",
@@ -198,34 +186,215 @@ class Comparedoc(DZCommand):
                     "Similarity": "status",
                     "Page Num Template": "doc1_page",
                     "Page Num Agreement": "doc2_page",
-                    
                 }
             
             df12 = df2.rename(columns=rename_dict)   
-            # Ensure clause_id is in df12
+            
+            start_timestamp = datetime.now().timestamp()
+            print("Step 6 sorting final clauses timestamp", start_timestamp, flush =True)            
             if "clause_id" not in df12.columns:
                 # Add clause_id from unmatched_rera or df_exact_matching
                 if "clause_id" in df_exact_matching.columns:
                     # If clause_id is in df_exact_matching, merge it into df12
-                    df12 = df12.merge(df_exact_matching[["Template", "clause_id"]], how="left", left_on="doc1_clause", right_on="Template")
+                    df12 = df12.merge(
+                        df_exact_matching[["Template", "clause_id"]],
+                        how="left",
+                        left_on="doc1_clause",
+                        right_on="Template"
+                    )
                     df12.drop(columns=["Template"], inplace=True)  # Drop the redundant column
                 else:
                     # If clause_id is not available, create a placeholder (e.g., based on index)
                     df12["clause_id"] = df12.index
-            # Sort df12 by clause_id
-            # df12 = df12.sort_values(by="clause_id").reset_index(drop=True)
-            # Then sort using the custom key function
-            df12 = df12.sort_values(
-                by="clause_id",
-                key=lambda col: col.apply(self.parse_clause_num)
-            ).reset_index(drop=True)
 
-            self.text_db.update_comparedoc_status(task_id,username,lob,doc1_name,doc2_name,doc1_id, doc2_id, df12.to_json(),'completed')
+            # Since clause_id is numeric, sort df12 by clause_id using the standard sort
+            df12 = df12.sort_values(by="clause_id").reset_index(drop=True)
+            total_time = datetime.now().timestamp() - start_timestamp
+            print("STEP 6 END to extract time", total_time, flush =True)
+            
+            start_timestamp = datetime.now().timestamp()
+            print("Step 7 extracting for table timestamp", start_timestamp, flush =True)
+            # Step: Process table from input document
+            extracted_table = self.table_extract.extract_table_content_difference_for_all_tables(doc1_json_file_path,doc2_json_file_path,doc1_local_pdf_path,doc2_local_pdf_path)
+            
+            # Response from above method: idx, img, status, difference
+            final_df = self.insert_processed_table_in_final_df(df12,extracted_table,doc1_table_placeholder_in_para_list)
+            
+            total_time = datetime.now().timestamp() - start_timestamp
+            print("STEP 7 END to extract time", total_time, flush =True)
+            final_df = self.mark_clause_when_section_matches(final_df)
+
+            def convert_image_to_base64(image_path):
+                with open(image_path, "rb") as img_file:
+                    return base64.b64encode(img_file.read()).decode('utf-8')
+                
+            def get_image_dimensions(image_path):
+                with Image.open(image_path) as img:
+                    return img.size
+
+            # Convert images for Document 1
+            doc1_pages_base64_list = [convert_image_to_base64(img) for img in doc1_image_paths]
+            doc1_pages_image_sizes = [get_image_dimensions(img) for img in doc1_image_paths]
+
+            doc1_pages_structured = [
+                {"page_num": idx + 1, "base64": b64_str, "page_dimension": doc1_page_dimensions[idx + 1], "image_size": image_size}
+                for idx, (b64_str, image_size) in enumerate(zip(doc1_pages_base64_list, doc1_pages_image_sizes))
+            ]
+
+            # Convert images for Document 2
+            doc2_pages_base64_list = [convert_image_to_base64(img) for img in doc2_image_paths]
+            doc2_pages_image_sizes = [get_image_dimensions(img) for img in doc2_image_paths]
+            
+            doc2_pages_structured = [
+                {"page_num": idx + 1, "base64": b64_str, "page_dimension": doc2_page_dimensions[idx + 1], "image_size": image_size}
+                for idx, (b64_str, image_size) in enumerate(zip(doc2_pages_base64_list, doc2_pages_image_sizes))
+            ]
+            pages_base64 = {
+                "doc1_pages_base64": doc1_pages_structured,
+                "doc2_pages_base64": doc2_pages_structured
+            }
+        
+            update_payload = {
+                "final_df": final_df.to_json(),
+                "pages_base64": pages_base64
+            }
+
+            # Cleanup the images after conversion
+            self.cleanup_images(doc1_image_paths)
+            self.cleanup_images(doc2_image_paths)
+            self.cleanup_file_path(doc1_json_file_path)
+            self.cleanup_file_path(doc2_json_file_path)
+  
+            self.text_db.update_comparedoc_status(task_id,username,lob,doc1_name,doc2_name,doc1_id, doc2_id, json.dumps(update_payload),'completed')
             logging.info(f"Background comparison processing complete for task_id: {task_id}")
         except Exception as e:
             logging.error(f"Error in background comparison processing: {str(e)}")
             self.text_db.update_comparedoc_status(task_id, username, lob, doc1_name, doc2_name, doc1_id, doc2_id, {}, 'failed')
+
+    def mark_clause_when_section_matches(self,df: pd.DataFrame) -> pd.DataFrame:
+        mask = df["section_name"] == df["doc1_clause"]
+        df.loc[mask, "doc1_clause_type"] = "clause"
+        return df
+
+    def cleanup_file_path(self,file_path):
+        if os.path.exists(file_path):
+            os.remove(file_path)
+    
+    def cleanup_images(self, image_paths):
+        for img_path in image_paths:
+            if os.path.exists(img_path):
+                os.remove(img_path)
+                
+    def insert_processed_table_in_final_df(self, input_df, extracted_tables, doc1_table_placeholder_in_para_list):
+        # Insert extracted table images into final_df.
+        # Expected columns include:
+        #   'doc1_clause', 'doc2_clause', 'status', 'Difference', 'bullets',
+        #   'score', 'highlights', 'doc1_image', 'doc2_image'
         
+        rows_list = []
+        comparison_index = 0
+        last_row = None
+        # First, add all original rows, initializing the image columns.
+        for index, row in input_df.iterrows():
+            new_row = row.copy()  # avoid in-place modification
+            new_row["doc1_image"] = " "
+            new_row["doc2_image"] = " "
+            # Convert to dictionary to ensure consistency
+            rows_list.append(new_row)
+            last_row = new_row
+        
+        # Now, for each extracted table, add new rows based on the status
+        for i, table in enumerate(extracted_tables):
+            comparison_index = i
+            new_row = last_row.copy()
+            table_status = extracted_tables[comparison_index][2]
+            table_status_lower = table_status.lower() if isinstance(table_status, str) else ""
+            
+            if table_status_lower == "missing":
+                # Handle "Missing" status - create two rows
+                
+                # First row: Original table from doc1 (marked as Missing)
+                missing_row = new_row.copy()
+                missing_row["doc1_clause"] = "TABLE" + str(comparison_index)
+                missing_row["doc2_clause"] = ""  # Empty for doc2
+                missing_row["status"] = "Missing"
+                missing_row["Bullets"] = ""  # Empty bullets for Missing status
+                missing_row["Difference"] = ""  # Empty difference for Missing status
+                missing_row["doc1_image"] = extracted_tables[comparison_index][1][0]
+                missing_row["doc2_image"] = ""  # Empty for doc2
+                rows_list.append(missing_row)
+                
+                # Second row: New row for doc2 (marked as New)
+                new_row_doc2 = new_row.copy()
+                new_row_doc2["doc1_clause"] = ""  # Empty for doc1
+                new_row_doc2["doc2_clause"] = "TABLE" + str(comparison_index)
+                new_row_doc2["status"] = "NEW"
+                new_row_doc2["Bullets"] = ""  # Empty bullets for New status
+                new_row_doc2["Difference"] = ""  # Empty difference for New status
+                new_row_doc2["doc1_image"] = ""  # Empty for doc1
+                new_row_doc2["doc2_image"] = extracted_tables[comparison_index][1][1]
+                rows_list.append(new_row_doc2)
+                
+            else:
+                # Handle other statuses (Different, Matching, etc.)
+                new_row["doc1_clause"] = "TABLE" + str(comparison_index)
+                new_row["doc2_clause"] = "TABLE" + str(comparison_index)
+                new_row["status"] = table_status
+                new_row["Bullets"] = extracted_tables[comparison_index][3]
+                new_row["Difference"] = extracted_tables[comparison_index][3]                   
+                new_row["doc1_image"] = extracted_tables[comparison_index][1][0]
+                new_row["doc2_image"] = extracted_tables[comparison_index][1][1]
+                rows_list.append(new_row)
+        
+        # Create the final DataFrame from a list of dictionaries.
+        final_df = pd.DataFrame(rows_list)
+        final_df = final_df.reset_index(drop=True)
+        return final_df
+
+    # def insert_processed_table_in_final_df(self, input_df, extracted_tables, doc1_table_placeholder_in_para_list):
+    #     # Insert extracted table images into final_df.
+    #     # Expected columns include:
+    #     #   'doc1_clause', 'doc2_clause', 'status', 'Difference', 'bullets',
+    #     #   'score', 'highlights', 'doc1_image', 'doc2_image'
+        
+    #     rows_list = []
+    #     comparison_index = 0
+    #     last_row = None
+    #     # First, add all original rows, initializing the image columns.
+    #     for index, row in input_df.iterrows():
+    #         new_row = row.copy()  # avoid in-place modification
+    #         new_row["doc1_image"] = " "
+    #         new_row["doc2_image"] = " "
+    #         # Convert to dictionary to ensure consistency
+    #         rows_list.append(new_row)
+    #         last_row = new_row
+        
+    #     # Now, for each extracted table, add two new rows:
+    #     # one for the doc1 image and one for the doc2 image.
+    #     for i, table in enumerate(extracted_tables):
+    #         comparison_index = i
+    #         new_row = last_row.copy()
+    #         print("extracted_tables[comparison_index][2]...",extracted_tables[comparison_index][2],flush=True)
+    #         print("extracted_tables[comparison_index][3]...",extracted_tables[comparison_index][3],flush=True)
+    #         # table tuple structure: (idx, (doc1_image, doc2_image), status, difference/bullets)
+    #         new_row["doc1_clause"] = "TABLE" + str(comparison_index)
+    #         new_row["doc2_clause"] = "TABLE" + str(comparison_index)
+    #         new_row["status"] = extracted_tables[comparison_index][2]
+    #         new_row["Bullets"] = extracted_tables[comparison_index][3]
+    #         new_row["Difference"] = extracted_tables[comparison_index][3]
+    #         new_row["doc1_image"] = extracted_tables[comparison_index][1][0]
+    #         new_row["doc2_image"] = extracted_tables[comparison_index][1][1]
+    #         rows_list.append(new_row)
+    #         print("adding new row..............",rows_list, flush=True)
+        
+    #     # Create the final DataFrame from a list of dictionaries.
+    #     final_df = pd.DataFrame(rows_list)
+    #     final_df = final_df.reset_index(drop=True)
+    #     print(final_df, flush=True)
+    #     final_df.to_csv("final_df.csv", index=False)
+    #     return final_df
+
+
     def generate_excel_base64(self, df12: pd.DataFrame, doc1_name: str, doc2_name: str) -> str:
         """
         Generates a base64-encoded Excel file from the provided DataFrame.
@@ -243,10 +412,8 @@ class Comparedoc(DZCommand):
     def _prepare_dataframe(self, df12: pd.DataFrame, doc1_name: str, doc2_name: str) -> pd.DataFrame:
         """
         Prepares the DataFrame for export with strict clause order preservation.
+        Also preserves image columns for later processing and ensures doc1_page_num is present.
         """
-        # 1. Map status column
-        df12['status'] = df12['status'].apply(self.map_status)
-
         # 2. Work on a copy of the DataFrame
         df_excel = df12.copy()
 
@@ -258,16 +425,15 @@ class Comparedoc(DZCommand):
             'section_name': 'Section Name',
             'Difference': 'Difference',
             'bullets': 'Bullets',
-            'score': 'Score',
-            'highlights': 'Highlights'
+            'score': 'String Matching Score(%)',
+            'highlights': 'Highlights',
+            'doc1_clause_type' : 'Clause Type'
         }
         existing_columns = {col: excel_columns[col] for col in df_excel.columns if col in excel_columns}
         df_excel = df_excel.rename(columns=existing_columns)
-
-        # 4. Move 'Section Name' to the first column if it exists
-        if 'Section Name' in df_excel.columns:
-            cols = ['Section Name'] + [col for col in df_excel.columns if col != 'Section Name']
-            df_excel = df_excel[cols]
+        
+        # Remove duplicate columns if any (e.g. multiple 'Bullets' columns)
+        df_excel = df_excel.loc[:, ~df_excel.columns.duplicated()]
 
         # 5. Prepare for custom sorting while preserving original order
         def extract_clause_num(val):
@@ -290,40 +456,98 @@ class Comparedoc(DZCommand):
         # First by clause_num, then by original index to preserve exact original sequence
         df_excel = df_excel.sort_values(by=['clause_num', '_original_index'])
 
-        # 7. Drop helper columns
-        columns_to_drop = ["clause_id", 'doc1_page', 'doc2_page', 'clause_num', '_original_index']
+        if 'doc2_clause_type' in df_excel.columns:
+            df_excel["Clause Type"] = df_excel.apply(
+                lambda row: row["doc2_clause_type"] 
+                    if isinstance(row["Status"], str) and row["Status"].strip().lower() == "new" 
+                    else row["Clause Type"],
+                axis=1
+            )
+        
+        # 7. Drop helper columns, but keep doc1_image and doc2_image
+        columns_to_drop = ["clause_id", 'doc1_page', 'doc2_page', 'clause_num', '_original_index',
+                        'doc2_bb', 'doc1_bb', 'Difference', 'highlights', 'Highlights','doc2_clause_type']
         df_excel = df_excel.drop(columns=[col for col in columns_to_drop if col in df_excel.columns], errors='ignore')
 
-        # 8. Convert complex data types to strings
+        # 8. Convert complex data types to strings (and flatten pandas Series)
+        def convert_val(x):
+            if isinstance(x, pd.Series):
+                # Join the values of the Series into a comma-separated string
+                return ', '.join(x.astype(str))
+            elif isinstance(x, (list, dict, tuple)):
+                return str(x)
+            return x
+
         for column in df_excel.columns:
-            df_excel[column] = df_excel[column].apply(
-                lambda x: str(x) if isinstance(x, (list, dict, tuple)) else x
-            )
+            if column not in ['doc1_image', 'doc2_image']:  # Skip image columns
+                df_excel[column] = df_excel[column].apply(convert_val)
 
         return df_excel
 
     def _export_to_excel(self, df_excel: pd.DataFrame, doc1_name: str, doc2_name: str) -> str:
         """
-        Exports the prepared DataFrame to an Excel file with strict section name merging.
+        Exports the prepared DataFrame to an Excel file with doc1_page_num as the first column.
+        Handles embedding images from base64 data in doc1_image and doc2_image columns.
         """
         excel_buffer = io.BytesIO()
         with pd.ExcelWriter(excel_buffer, engine='xlsxwriter',
-                            engine_kwargs={'options': {'strings_to_urls': False}}) as writer:
+                        engine_kwargs={'options': {'strings_to_urls': False}}) as writer:
+            
+            # Create a working copy of the DataFrame for Excel export
+            export_df = df_excel.copy()
+            
+            # Check if we have image columns
+            has_doc1_image = 'doc1_image' in export_df.columns
+            has_doc2_image = 'doc2_image' in export_df.columns
+            
+            # Remove image columns from export_df as we'll handle them separately
+            if has_doc1_image:
+                doc1_images = export_df['doc1_image'].copy()
+                export_df = export_df.drop(columns=['doc1_image'])
+            
+            if has_doc2_image:
+                doc2_images = export_df['doc2_image'].copy()
+                export_df = export_df.drop(columns=['doc2_image'])
+            
+            # Define desired column order with doc1_page_num as the first column
+            desired_order = [
+                'doc1_page_num',
+                'Section Name', 
+                f'Document 1 ({doc1_name})', 
+                f'Document 2 ({doc2_name})', 
+                'Status', 
+                'Bullets', 
+                'String Matching Score(%)', 
+                'doc2_page_num'
+            ]
+            
+            # Filter the desired columns to only those present in the DataFrame
+            existing_desired = [col for col in desired_order if col in export_df.columns]
+            
+            # Add any remaining columns at the end
+            remaining_columns = [col for col in export_df.columns if col not in existing_desired]
+            ordered_columns = existing_desired + remaining_columns
+            
+            # Reorder the DataFrame columns
+            export_df = export_df[ordered_columns]
+            
             # Write the DataFrame starting after two header rows (document names)
-            df_excel.to_excel(writer, index=False, startrow=2, sheet_name='Comparison')
+            export_df.to_excel(writer, index=False, startrow=2, sheet_name='Comparison')
             workbook = writer.book
             worksheet = writer.sheets['Comparison']
 
             # Set column widths
             column_widths = {
+                'doc1_page_num': 15,
                 'Section Name': 25,
                 f'Document 1 ({doc1_name})': 60,
                 f'Document 2 ({doc2_name})': 60,
                 'Status': 15,
                 'Difference': 40,
                 'Bullets': 40,
-                'Score': 10,
-                'Highlights': 40
+                'String Matching Score(%)': 60,
+                'Highlights': 40,
+                'doc2_page_num': 15
             }
 
             # Define formatting styles
@@ -362,24 +586,38 @@ class Comparedoc(DZCommand):
             })
 
             # Add document name rows as extra header rows
-            num_columns = len(df_excel.columns)
+            num_columns = len(export_df.columns)
             worksheet.merge_range(0, 0, 0, num_columns - 1, f'Document 1: {doc1_name}', doc_format)
             worksheet.merge_range(1, 0, 1, num_columns - 1, f'Document 2: {doc2_name}', doc_format)
 
             # Set column widths and write header row (row index 2)
-            for col_idx, column in enumerate(df_excel.columns):
+            for col_idx, column in enumerate(export_df.columns):
                 width = column_widths.get(column, 20)
                 worksheet.set_column(col_idx, col_idx, width)
                 worksheet.write(2, col_idx, column, header_format)
 
+            # Find indices for image embedding
+            doc1_col_idx = None
+            doc2_col_idx = None
+            
+            for col_idx, column in enumerate(export_df.columns):
+                if column == f'Document 1 ({doc1_name})':
+                    doc1_col_idx = col_idx
+                elif column == f'Document 2 ({doc2_name})':
+                    doc2_col_idx = col_idx
+
             # Write data cells with proper formatting and adjust row heights
-            for row_idx in range(len(df_excel)):
+            for row_idx in range(len(export_df)):
                 excel_row = row_idx + 3  # data rows start after 3 header rows
                 max_lines = 1  # track max lines in the row for height adjustment
-
+                
+                # Check if we need to insert images for this row
+                has_doc1_img_data = has_doc1_image and row_idx < len(doc1_images) and not pd.isna(doc1_images.iloc[row_idx]) 
+                has_doc2_img_data = has_doc2_image and row_idx < len(doc2_images) and not pd.isna(doc2_images.iloc[row_idx])
+                
                 # First pass: calculate maximum lines needed for the row
-                for col_idx, column in enumerate(df_excel.columns):
-                    cell_value = df_excel.iloc[row_idx][column]
+                for col_idx, column in enumerate(export_df.columns):
+                    cell_value = export_df.iloc[row_idx][column]
                     if not isinstance(cell_value, (str, int, float, bool)) and cell_value is not None:
                         cell_value = str(cell_value)
                     if isinstance(cell_value, str):
@@ -390,15 +628,61 @@ class Comparedoc(DZCommand):
                         max_lines = max(max_lines, estimated_lines)
                         if len(cell_value) > 500:
                             max_lines = max(max_lines * 1.2, max_lines + 2)
+                            
+                # If we have images, make sure row is tall enough
+                if has_doc1_img_data or has_doc2_img_data:
+                    max_lines = max(max_lines, 15)  # Minimum height for image rows
 
                 # Second pass: write each cell with proper formatting
-                for col_idx, column in enumerate(df_excel.columns):
-                    cell_value = df_excel.iloc[row_idx][column]
+                for col_idx, column in enumerate(export_df.columns):
+                    # Special handling for document columns that might need images
+                    if col_idx == doc1_col_idx and has_doc1_img_data:
+                        try:
+                            # Get the base64 image data
+                            img_data = doc1_images.iloc[row_idx]
+                            if isinstance(img_data, str) and img_data.strip():
+                                # Convert base64 to image and insert into the cell
+                                image_data = base64.b64decode(img_data)
+                                image_buffer = io.BytesIO(image_data)
+                                worksheet.insert_image(excel_row, col_idx, 'image.png', 
+                                                    {'image_data': image_buffer, 'x_scale': 0.5, 'y_scale': 0.5})
+                                # Skip the standard cell writing - we've inserted an image
+                                continue
+                        except Exception as e:
+                            logging.warning(f"Failed to insert doc1 image: {e}")
+                            # Fall back to normal text handling
+                    
+                    elif col_idx == doc2_col_idx and has_doc2_img_data:
+                        try:
+                            # Get the base64 image data
+                            img_data = doc2_images.iloc[row_idx]
+                            if isinstance(img_data, str) and img_data.strip():
+                                # Convert base64 to image and insert into the cell
+                                image_data = base64.b64decode(img_data)
+                                image_buffer = io.BytesIO(image_data)
+                                worksheet.insert_image(excel_row, col_idx, 'image.png', 
+                                                    {'image_data': image_buffer, 'x_scale': 0.5, 'y_scale': 0.5})
+                                # Skip the standard cell writing - we've inserted an image
+                                continue
+                        except Exception as e:
+                            logging.warning(f"Failed to insert doc2 image: {e}")
+                            # Fall back to normal text handling
+                    
+                    # Standard cell handling
+                    cell_value = export_df.iloc[row_idx][column]
                     if not isinstance(cell_value, (str, int, float, bool)) and cell_value is not None:
                         cell_value = str(cell_value)
+                        
                     if pd.isna(cell_value):
                         worksheet.write_blank(excel_row, col_idx, None, text_format)
-                    elif column.lower() == 'score':
+                    elif column in ['doc1_page_num', 'doc2_page_num']:
+                        # Ensure page number columns are centered
+                        try:
+                            num_value = float(cell_value)
+                            worksheet.write_number(excel_row, col_idx, num_value, number_format)
+                        except (ValueError, TypeError):
+                            worksheet.write_string(excel_row, col_idx, str(cell_value), text_format)
+                    elif column.lower() == 'string matching score(%)':
                         try:
                             num_value = float(cell_value)
                             worksheet.write_number(excel_row, col_idx, num_value, number_format)
@@ -411,53 +695,57 @@ class Comparedoc(DZCommand):
                     else:
                         worksheet.write_string(excel_row, col_idx, str(cell_value), text_format)
 
+                # Set row height based on content and images
                 row_height = min(max(30, max_lines * 18), 600)
                 if max_lines > 10:
                     row_height += 20
+                if has_doc1_img_data or has_doc2_img_data:
+                    row_height = max(row_height, 120)  # Minimum height for rows with images
                 worksheet.set_row(excel_row, row_height)
 
-            # Merge cells in the 'Section Name' column for ONLY consecutive rows with the same value
-            if "Section Name" in df_excel.columns:
-                section_column_index = df_excel.columns.get_loc('Section Name')
+            # Merge cells in the 'doc1_page_num' column for consecutive rows with the same value
+            if "doc1_page_num" in export_df.columns:
+                page_column_index = export_df.columns.get_loc('doc1_page_num')
                 current_row = 3  # data rows start at row 3
-                current_section = None
+                current_page = None
                 merge_start = None
 
-                for row_idx in range(len(df_excel)):
-                    section_name = df_excel.iloc[row_idx]['Section Name']
-                    if pd.isna(section_name):
-                        section_name = ""
-                    if not isinstance(section_name, str):
-                        section_name = str(section_name)
+                for row_idx in range(len(export_df)):
+                    page_num = export_df.iloc[row_idx]['doc1_page_num']
+                    # Handle various data types and NaN values
+                    if pd.isna(page_num):
+                        page_num = ""
+                    if not isinstance(page_num, str):
+                        page_num = "Page " + str(page_num)
 
-                    if section_name != current_section:
+                    if page_num != current_page:
                         # If we have a previous merge group, close it
-                        if current_section is not None and merge_start is not None:
+                        if current_page is not None and merge_start is not None:
                             if merge_start < current_row - 1:
                                 # Only merge if there are multiple rows
-                                worksheet.merge_range(merge_start, section_column_index, 
-                                                      current_row - 1, section_column_index, 
-                                                      current_section, merge_format)
+                                worksheet.merge_range(merge_start, page_column_index, 
+                                                    current_row - 1, page_column_index, 
+                                                    current_page, merge_format)
                             else:
                                 # Single row, just write without merging
-                                worksheet.write(merge_start, section_column_index, 
-                                                current_section, merge_format)
+                                worksheet.write(merge_start, page_column_index, 
+                                                current_page, merge_format)
 
-                        # Reset for new section
-                        current_section = section_name
+                        # Reset for new page number
+                        current_page = page_num
                         merge_start = current_row
 
                     current_row += 1
 
-                # Handle the last section group
-                if current_section is not None and merge_start is not None:
+                # Handle the last page number group
+                if current_page is not None and merge_start is not None:
                     if merge_start < current_row - 1:
-                        worksheet.merge_range(merge_start, section_column_index, 
-                                              current_row - 1, section_column_index, 
-                                              current_section, merge_format)
+                        worksheet.merge_range(merge_start, page_column_index, 
+                                            current_row - 1, page_column_index, 
+                                            current_page, merge_format)
                     else:
-                        worksheet.write(merge_start, section_column_index, 
-                                        current_section, merge_format)
+                        worksheet.write(merge_start, page_column_index, 
+                                        current_page, merge_format)
 
             # Freeze the top three rows (doc names and header)
             worksheet.freeze_panes(3, 0)
@@ -465,22 +753,62 @@ class Comparedoc(DZCommand):
         # Return the Excel file as a base64-encoded string
         return base64.b64encode(excel_buffer.getvalue()).decode('utf-8')
 
-        
-    def map_status(self:"Comparedoc", status: str) -> str:
+    def convert_pdf_to_images_base64(self,pdf_path):
         """
-        Maps the raw status to the standardized status using STATUS_MAPPING.
-
-        Args:
-            status (str): The raw status string.
-
-        Returns:
-            str: The standardized status string.
+        Convert PDF pages to base64-encoded images in memory without writing files to disk.
+        Uses parallel processing to speed up the conversion.
         """
-        if isinstance(status, str):
-            return STATUS_MAPPING.get(status.upper(), "UNKNOWN")
-        return "UNKNOWN"
+        try:
+            if not os.path.exists(pdf_path) or os.path.getsize(pdf_path) == 0:
+                logging.error(f"PDF file not found or empty: {pdf_path}")
+                return []
+
+            doc = fitz.open(pdf_path)
+
+            def process_page(page_num):
+                """Process a single PDF page and return its base64 representation."""
+                page = doc.load_page(page_num)
+                pix = page.get_pixmap(alpha=False)
+                # Get image bytes in PNG format
+                img_bytes = pix.tobytes("png")
+                img_base64 = base64.b64encode(img_bytes).decode('utf-8')
+                return {"page_num": page_num + 1, "base64": img_base64}
+
+            with concurrent.futures.ThreadPoolExecutor() as executor:
+                results = list(executor.map(process_page, range(len(doc))))
+
+            return results
+        except Exception as e:
+            logging.error(f"Error converting PDF to images: {e}")
+            return []
+            
+    def get_image_base(self, pdf_path):
+        """
+        Converts a PDF to a list of base64-encoded images.
+        After processing, the original PDF is removed.
+        """
+        logging.info("Processing PDF path: %s", pdf_path)
+        images_base64 = self.convert_pdf_to_images_base64(pdf_path)
+        try:
+            os.remove(pdf_path)
+            logging.info(f"Removed PDF file: {pdf_path}")
+        except Exception as e:
+            logging.error(f"Error removing PDF file {pdf_path}: {e}")
+        return images_base64
     
-    def response_structure(self:"Comparedoc", result:list, doc1_id:str, doc2_id:str, doc1_name:str, doc2_name:str,excel_base64:dict) -> dict:
+    def get_existing_binary(self: "Comparedoc", doc_id: str,textdb) :
+        query = """
+            SELECT binarycontent
+            FROM DocCompare
+            WHERE document_id = :document_id
+            LIMIT 1;
+        """
+        result = textdb.execute_query(query, {'document_id': doc_id})
+        if result:
+            return result[0]['binarycontent']
+        return None
+
+    def response_structure(self: "Comparedoc", result: list, doc1_id: str, doc2_id: str, doc1_name: str, doc2_name: str, excel_base64: dict,cfg,textdb,pages_base64):
         """
         Constructs a structured response for document comparison results.
 
@@ -490,88 +818,130 @@ class Comparedoc(DZCommand):
             doc2_id (str): The unique identifier for the second document.
             doc1_name (str): The name of the first document.
             doc2_name (str): The name of the second document.
-            excel_base64 (str): The base64-encoded string representation of the Excel file containing comparison results.
+            excel_base64 (dict): The base64-encoded string representation of the Excel file containing comparison results.
 
         Returns:
-            dict: A dictionary containing structured comparison results, including:
-                - `status` (str): Status of the comparison (always "SUCCESS").
-                - `content` (dict): Contains document details and comparison data:
-                    - `doc_1_id` (str): ID of the first document.
-                    - `doc_2_id` (str): ID of the second document.
-                    - `doc_1_name` (str): Name of the first document.
-                    - `doc_2_name` (str): Name of the second document.
-                    - `total_status_counts` (dict): Count of occurrences for each comparison status (e.g., EXACT_MATCHING, PARTIAL_MATCHING, etc.).
-                    - `comparison_result_sections` (list): A list of sections with clause-level comparison details.
-                    - `excel_file` (str): Base64-encoded Excel file data.
-                - `content_type` (str): Specifies the UI component type ("DzCompareUiComponent").
+            A valid Flask response tuple (jsonified dictionary and HTTP status code).
 
         Raises:
-            ValueError: If page numbers are missing from the comparison result.
-
+            ValueError: If page numbers are missing or invalid in any comparison clause.
         """
-        sections_dict = {}
-        total_status_counter = Counter() 
-        for i, item in enumerate(result):
-            section_name = item.get("section_name", f"section{i+1}")
+        try:
+            sections_dict = {}
+            total_status_counter = Counter()
 
-            # Initialize the section in sections_dict if not already present
-            if section_name not in sections_dict:
-                sections_dict[section_name] = {
-                    "section_name": section_name,
-                    "clauses": [],
-                    "EXACT_MATCHING": 0,
-                    "PARTIAL_MATCHING": 0,
-                    "MISSING": 0,
-                    "NEW": 0
-                }
-            
-            raw_status = item.get("status", "").upper()
-            mapped_status = STATUS_MAPPING.get(raw_status, "UNKNOWN")
-            
-            if mapped_status in ["EXACT_MATCHING"]:
-                sections_dict[section_name]["EXACT_MATCHING"] += 1
-            elif mapped_status == "PARTIAL_MATCHING":
-                sections_dict[section_name]["PARTIAL_MATCHING"] += 1
-            elif mapped_status == "MISSING":
-                sections_dict[section_name]["MISSING"] += 1
-            elif mapped_status == "NEW":
-                sections_dict[section_name]["NEW"] += 1
-            else:
-                logging.warning(f"Unknown status '{raw_status}' encountered. Assigned to 'UNKNOWN'.")
+            for i, item in enumerate(result):
+                # Earlier part where header based groupings were in place
+                #section_name = item.get("section_name", f"section{i+1}")
+                # Get page_num so as to do grouping based on page_num as page_section_name
+                section_name = "Page " + str(item.get("doc1_page_num"))
+
+                # Initialize the section if it doesn't exist yet
+                if section_name not in sections_dict:
+                    sections_dict[section_name] = {
+                        "section_name": section_name,
+                        "clauses": [],
+                        "SAME": 0,
+                        "DIFFERENT": 0,
+                        "MISSING": 0,
+                        "NEW": 0
+                    }
+
+                # raw_status = item.get("status", "").upper()
+                # mapped_status = STATUS_MAPPING.get(raw_status, "UNKNOWN")
+
+                mapped_status = item.get("status", "").upper()
+
+                if mapped_status == "SAME":
+                    sections_dict[section_name]["SAME"] += 1
+                elif mapped_status == "DIFFERENT":
+                    sections_dict[section_name]["DIFFERENT"] += 1
+                elif mapped_status == "MISSING":
+                    sections_dict[section_name]["MISSING"] += 1
+                elif mapped_status == "NEW":
+                    sections_dict[section_name]["NEW"] += 1
+                else:
+                    logging.warning(f"Unknown status '{mapped_status}' encountered. Assigned to 'UNKNOWN'.")
+
+                total_status_counter[mapped_status] += 1
+
+                # Extract page numbers from doc1_page_num and doc2_page_num
+                doc1_page_num = item.get("doc1_page_num")
+                doc2_page_num = item.get("doc2_page_num")
                 
-            total_status_counter[mapped_status] += 1
+                doc1_clause_type = item.get("doc1_clause_type")
+                doc2_clause_type = item.get("doc2_clause_type")
+                                
+                # Ensure bounding box fields are lists
+                doc1_bb = item.get("doc1_bb", [])
+                if not isinstance(doc1_bb, list):
+                    doc1_bb = []
+                doc2_bb = item.get("doc2_bb", [])
+                if not isinstance(doc2_bb, list):
+                    doc2_bb = []
+          
+                # dpi = 96
+                # def convert_bb_to_dpi(bbox, dpi_value):
+                #     return [coord * dpi_value for coord in bbox]
 
-            clause_dict = {
-                "Id": str(i),
-                "doc1_clause": item.get("doc1_clause", ""),
-                "doc2_clause": item.get("doc2_clause", ""),
-                "status": mapped_status,
-                "bullets": item.get("Bullets",""),
-                "score" : item.get("score","")
+                # # Convert the bounding box coordinates
+                # doc1_bb = convert_bb_to_dpi(doc1_bb, dpi)
+                # doc2_bb = convert_bb_to_dpi(doc2_bb, dpi)
+                                    
+                # Check if clause is same as header, if so then mark it as BOLD Header
+                doc1_clause = item.get("doc1_clause")
+                doc1_header = item.get("section_name")
+                if doc1_clause == doc1_header:
+                    header_flag = "BOLD"
+                else:
+                    header_flag = "NORMAL"
+                # Build the clause dictionary with all required fields
+                clause_dict = {
+                    "Id": str(i),
+                    "doc1_clause": item.get("doc1_clause", ""),
+                    "doc2_clause": item.get("doc2_clause", ""),
+                    "status": mapped_status,
+                    "bullets": item.get("Bullets", ""),
+                    "score": item.get("score", ""),
+                    "doc1_page_num": doc1_page_num,
+                    "doc2_page_num": doc2_page_num,
+                    "doc1_image": item.get("doc1_image", ""),
+                    "doc2_image": item.get("doc2_image", ""),
+                    "doc1_bb": doc1_bb,
+                    "doc2_bb": doc2_bb,
+                    "header_flag": header_flag,
+                    "doc1_clause_type": doc1_clause_type,
+                    "doc2_clause_type": doc2_clause_type
+                }
+                sections_dict[section_name]["clauses"].append(clause_dict)
+
+            comparison_result_sections = list(sections_dict.values())
+            total_status_counts = {
+                "SAME": total_status_counter.get("SAME", 0),
+                "DIFFERENT": total_status_counter.get("DIFFERENT", 0),
+                "MISSING": total_status_counter.get("MISSING", 0),
+                "NEW": total_status_counter.get("NEW", 0),
+                # "UNKNOWN": total_status_counter.get("UNKNOWN", 0)
             }
-            sections_dict[section_name]["clauses"].append(clause_dict)
-        comparison_result_sections = list(sections_dict.values())
-        total_status_counts = {
-            "EXACT_MATCHING": total_status_counter.get("EXACT_MATCHING", 0),
-            "PARTIAL_MATCHING": total_status_counter.get("PARTIAL_MATCHING", 0),
-            "MISSING": total_status_counter.get("MISSING", 0),
-            "NEW": total_status_counter.get("NEW", 0),
-            "UNKNOWN": total_status_counter.get("UNKNOWN", 0)
-            }
-        
-        
-        output_response = {
+
+            output_response = {
                 "status": "SUCCESS",
                 "content": {
                     "doc_1_id": doc1_id,
                     "doc_2_id": doc2_id,
                     "doc_1_name": doc1_name,
                     "doc_2_name": doc2_name,
-                    "total_status_counts": total_status_counts, 
+                    "total_status_counts": total_status_counts,
                     "comparison_result_sections": comparison_result_sections,
-                    "excel_file": excel_base64 
+                    "pages_base64":pages_base64,
+                    "excel_file": excel_base64
                 },
                 "content_type": "DzCompareUiComponent"
             }
-        return output_response
+            # Return a valid Flask response tuple (jsonified dict and HTTP status code)
+            return jsonify(output_response), 200
 
+        except Exception as e:
+            # Log the error and return an error response with a valid tuple
+            logging.error("Error in response_structure: " + str(e))
+            return jsonify({"status": "ERROR", "message": str(e)}), 500
