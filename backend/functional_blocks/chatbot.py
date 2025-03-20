@@ -1520,13 +1520,15 @@ class DZCompliEazeChatBot(DzChatBot):
             safe_blob_name = f"{self._sanitize_filename(doc_id)}{file_extension}"
             temp_word_path = os.path.join(UPLOAD_FOLDER, safe_blob_name)
             
+            with open(folder_path+'/'+safe_blob_name, 'wb') as f:
+                f.write(content)
             # Convert Word to PDF using LibreOffice
-            pdf_file_path = self._convert_word_to_pdf(temp_word_path, upload_folder_path)
+            pdf_file_path = self._convert_word_to_pdf(folder_path+'/'+safe_blob_name, upload_folder_path)
             with open(f"{pdf_file_path}",'rb') as f:
                 content_bytes = f.read()
 
-            with open(temp_word_path, 'wb') as f:
-                f.write(content_bytes)
+            # with open(temp_word_path, 'wb') as f:
+            #     f.write(content_bytes)
 
             # Wait for a few seconds to ensure the file is accessible
             time.sleep(2)
