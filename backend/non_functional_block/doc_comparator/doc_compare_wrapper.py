@@ -22,9 +22,9 @@ class CompareDocWrapper:
         """
         self.text_db = text_db
         self.comparedoc_obj = comparedoc_obj
-        self.handler = CompareDocHandler(text_db=self.text_db,comparedoc_obj=self.comparedoc_obj)
-        self.app = app
         self.cfg = cfg
+        self.handler = CompareDocHandler(text_db=self.text_db,comparedoc_obj=self.comparedoc_obj,cfg=self.cfg)
+        self.app = app
         self.domain = self.cfg["DOMAIN"]
         self.session=session
         self.register_routes()
@@ -48,8 +48,8 @@ class CompareDocWrapper:
             lob_list = ", ".join(f"'{topic.lower()}'" for topic in topics)
 
             logging.info(f"Retrieving comparison results for LOBs: {lob_list}")
-            result = self.handler.browse_comparedoc_result(lob_list)
-            count = self.handler.get_count(lob_list)
+            result = self.handler.browse_comparedoc_result()
+            count = self.handler.get_count()
             for item in result:
                 item["doc1_url"] = f"{self.domain}/pdf/{item['doc1_id']}"
                 item["doc2_url"] = f"{self.domain}/pdf/{item['doc2_id']}"
@@ -81,10 +81,10 @@ class CompareDocWrapper:
             result = self.handler.get_result(doc1_id, doc2_id)
             if not result:
                 return jsonify({"error": "Comparison result not found", "status": 404}), 404
-            return jsonify(result)
+            return result
         except Exception:
             logging.error("Error getting comparison result")
-            return jsonify({"error": "Internal server error"}), 
+            return jsonify({"error": "Internal server error"})
     
     def comparedoc_check_status(self:"CompareDocWrapper") -> Response:
         """
