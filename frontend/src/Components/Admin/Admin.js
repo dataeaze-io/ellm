@@ -6,6 +6,7 @@ import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import MultiSelectDropdown from './Multiselectdropdown';
 import '@fortawesome/fontawesome-free/css/all.min.css';
+import config from "../../config";
 
 const RBACPage = () => {
   const [roles, setRoles] = useState([]);
@@ -57,12 +58,12 @@ const [totalCount, setTotalCount] = useState(0);
 
   const fetchUsers = async () => {
     try {
-      const response = await fetch('/users_list', {
-        method: 'POST', // Use POST method
+      const response = await fetch(config.USERS_LIST, {
+        method: 'POST',
         headers: {
-          'Content-Type': 'application/json', // Ensure the backend knows to expect JSON
+          'Content-Type': 'application/json', 
         },
-        body: JSON.stringify({}), // Add any required data here, or keep it empty if not needed
+        body: JSON.stringify({}), 
       });
       if (!response.ok) {
         throw new Error(`HTTP error! Status: ${response.status}`);
@@ -82,7 +83,7 @@ const [totalCount, setTotalCount] = useState(0);
   
   const fetchRoles = async () => {
     try {
-      const response = await fetch('/rbac/get_roles');
+      const response = await fetch(config.RBAC_GET_ROLES);
       const data = await response.json();
       setRolesList(data);
     } catch (err) {
@@ -93,7 +94,7 @@ const [totalCount, setTotalCount] = useState(0);
  
   const fetchRegulators = async () => {
     try {
-      const response = await fetch('/rbac/get_regulators');
+      const response = await fetch(config.RBAC_GET_REGULATORS);
       const data = await response.json();
       setUsedCount(data.existing_regulator_count);
       setTotalCount(parseInt(data.regulator_limit, 10));
@@ -113,7 +114,7 @@ const [totalCount, setTotalCount] = useState(0);
   
 const fetchOperations = async () => {
   try {
-    const response = await fetch('/rbac/get_operations');
+    const response = await fetch(config.RBAC_GET_OPERATIONS);
     const data = await response.json();
     const modifiedData = data.map(operation => 
       operation === "action" ? "checklist" : operation
@@ -128,7 +129,7 @@ const fetchOperations = async () => {
 
 const fetchlobs = async () => {
   try {
-    const response = await fetch('/rbac/get_lobs');
+    const response = await fetch(config.RBAC_GET_LOBS);
     const lobdata = await response.json();
 
     // console.log(modifiedData);
@@ -207,17 +208,17 @@ const fetchlobs = async () => {
 
   const getEndpoint = (view) => {
     switch (view) {
-      case 'Roles': return 'rbac/get_roles';
-      case 'Regulators': return 'rbac/get_regulators';
-      case 'ACL': return 'rbac/get_acl_rules';
-      case 'User Management': return '/users_details';
-      case 'Super Admins': return '/rbac/get_super_admins';
-      default: return 'rbac/get_roles';
+      case 'Roles': return config.RBAC_GET_ROLES;
+      case 'Regulators': return config.RBAC_GET_REGULATORS;
+      case 'ACL': return config.RBAC_GET_ACL_RULES;
+      case 'User Management': return config.USER_DETAILS;
+      case 'Super Admins': return config.RBAC_GET_SUPER_ADMINS;
+      default: return config.RBAC_GET_ROLES;
     }
   };
   const fetchUserList = async () => {
     try {
-      const response = await fetch('/users_list');
+      const response = await fetch(config.USERS_LIST);
       const data = await response.json();
       setUserList(data);
     } catch (error) {
@@ -381,7 +382,7 @@ const handleAddOrEditUser = async () => {
   setAdminFormLoading(true);
   const formattedRegulators = selectedRegulators.join(',');
   try {
-    const url = isEditMode ? '/edit_user' : '/invite_user';
+    const url = isEditMode ? config.EDIT_USER : config.INVITE_USER;
     const payload = isEditMode
       ? {
           email_id: email,
@@ -469,7 +470,7 @@ const confirmDelete = (message) =>
     if (isConfirmed) {
       setAdminFormLoading(true);
       try {
-        const response = await fetch(`/rbac/delete_role`, {
+        const response = await fetch(config.RBAC_DELETE_ROLE, {
           method: 'POST', 
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ role_id: roleId }),
@@ -496,7 +497,7 @@ const confirmDelete = (message) =>
     if (isConfirmed) {
       setAdminFormLoading(true);
       try {
-        const response = await fetch(`/rbac/delete_regulator`, {
+        const response = await fetch(config.RBAC_DELETE_REGULATOR, {
           method: 'POST', 
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ regulator_id: regulatorId }),
@@ -523,7 +524,7 @@ const handleDeleteAcl = async (aclId) => {
   if (isConfirmed) {
     setAdminFormLoading(true);
     try {
-      const response = await fetch(`/rbac/delete_acl_rule`, {
+      const response = await fetch(config.RBAC_DELETE_ACL_RULE, {
         method: 'POST', 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ acl_id: aclId }),
@@ -550,7 +551,7 @@ const handleDeleteUser = async (userId) => {
   if (isConfirmed) {
     setAdminFormLoading(true);
     try {
-      const response = await fetch(`/delete_user`, {
+      const response = await fetch(config.DELETE_USER, {
         method: 'POST', 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ user_id: userId }),
@@ -577,7 +578,7 @@ const handleDeleteSuperAdmin = async (superAdminId) => {
   if (isConfirmed) {
     setAdminFormLoading(true);
     try {
-      const response = await fetch(`rbac/delete_super_admin`, {
+      const response = await fetch(config.RBAC_DELETE_SUPER_ADMIN, {
         method: 'POST', 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ user_id: superAdminId }),
@@ -620,8 +621,8 @@ const handleAddOrEditRole = async () => {
 
   try {
     const url = isEditMode
-      ? `/rbac/edit_role`   
-      : `/rbac/add_role`;  
+      ? config.RBAC_EDIT_ROLE   
+      : config.RBAC_ADD_ROLE;  
 
     const method = 'POST';
     const editPayload = isEditMode
@@ -675,7 +676,7 @@ const handleAddOrEditRegulator = async () => {
   setAdminFormLoading(true);
 
   try {
-    const url = isEditMode ? '/rbac/edit_regulator' : '/rbac/add_regulator';
+    const url = isEditMode ?config.RBAC_EDIT_REGULATOR : config.RBAC_ADD_REGULATOR;
     const method = 'POST'; 
     const editPayload = isEditMode
       ? { ...payload, regulator_id: selectedRegulator.regulator_id } 
@@ -743,7 +744,7 @@ const handleAddOrEditRegulator = async () => {
   useEffect(() => {
     const fetchUserDetails = async () => {
       try {
-        const response = await axios.get('/get_username');
+        const response = await axios.get(config.GET_USERNAME_API);
         const data = response.data;
         setUserDetails(data);
       } catch (error) {
@@ -768,8 +769,8 @@ const handleAddOrEditRegulator = async () => {
   
     try {
       const url = isEditMode
-        ? '/rbac/edit_acl_rule'
-        : '/rbac/add_acl_rule';
+        ? config.RBAC_EDIT_ACL_RULE
+        : config.RBAC_ADD_ACL_RULE;
   
       const method = isEditMode ? 'POST' : 'POST';
       const editPayload = isEditMode
@@ -815,13 +816,13 @@ const handleAddOrEditRegulator = async () => {
   
     try {
       const url = isEditMode
-        ? '/rbac/edit_super_admin'
-        : '/rbac/add_super_admin';
+        ? config.RBAC_EDIT_SUPER_ADMIN
+        : config.RBAC_ADD_SUPER_ADMIN;
       
       const method = 'POST';
       let payload;
       if (isEditMode) {
-        const response = await fetch('/users_details');
+        const response = await fetch(config.USER_DETAILS);
         const users = await response.json();
         const selectedUser = users.find((user) => user.user_name === superAdminEmail);
   
@@ -878,7 +879,7 @@ const handleAddOrEditRegulator = async () => {
   };
   const handleGenerateToken = () => {
     setAdminFormLoading(true);
-    fetch('/generate_token', {
+    fetch(config.GENERATE_TOKEN, {
       method: 'POST',
       credentials: 'include',
       headers: {
@@ -917,7 +918,7 @@ const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   useEffect(() => {
     // Fetch super admin status
     axios
-      .get("/rbac/is_super_admin")
+      .get(config.RBAC_IS_SUPER_ADMIN)
       .then((response) => {
         setIsSuperAdmin(response.data.is_super_admin);
       })
@@ -930,7 +931,7 @@ const handleUserOptionClick = async (option) => {
   switch (option) {
     case 'Logout':
       try {
-        const authTypeResponse = await fetch('/logout_type', {
+        const authTypeResponse = await fetch(config.LOGOUT_TYPE, {
           method: 'POST',
           credentials: 'include',
         });
@@ -998,7 +999,7 @@ const handleCopyToken = () => {
 };
 
 const handleRegenerateToken = () => {
-  fetch('/generate_token', {
+  fetch(config.GENERATE_TOKEN, {
     method: 'POST',
     credentials: 'include',
     headers: {
@@ -1160,15 +1161,20 @@ const renderTableContent = () => {
     ).map((acl, index) => (
       <tr key={index}>
         <td>{acl.username}</td>
-        <td>{acl.lob || ''}</td>
+        <td> 
+           <div className="chips-container">
+              {acl.lob?.split(',').map((lob, i) => {
+                const isEven = i % 2 === 0;
+                const chipClass = isEven ? 'read-chip' : 'write-chip'; 
+                return (
+                  <span key={i} className={`chip ${chipClass}`}>
+                    {lob.trim()}
+                  </span>
+                );
+              })}
+            </div>
+          </td>
         <td>
-          {/* <div className="chips-container">
-            {acl.regulator.map((regulator, i) => (
-              <span key={i} className="chip lob-chip">
-                {regulator}
-              </span>
-            ))}
-          </div> */}
           <div className="chips-container">
             {acl.regulator.map((regulator, i) => {
               const isEven = i % 2 === 0;
@@ -1206,14 +1212,23 @@ const renderTableContent = () => {
         <tr key={index}>
           <td>{fullName}</td>
           <td>{user.user_name}</td>
-          <td>{user.lob}</td>
+          <td>
+            <div className="chips-container">
+              {user.lob?.split(',').map((lob, i) => {
+                const isEven = i % 2 === 0;
+                const chipClass = isEven ? 'read-chip' : 'write-chip'; 
+                return (
+                  <span key={i} className={`chip ${chipClass}`}>
+                    {lob.trim()}
+                  </span>
+                );
+              })}
+            </div>
+          </td>
           <td>{user.invitation_status}</td>
           <td>{user.creation_ts}</td>
           <td>
             <div className="action-buttons">
-              {/* <button className="edit-button" onClick={() => handleEditUser(user)} disabled={true}>
-                <img src="/edit.png" alt="Edit" className="action-icon" />
-              </button> */}
               <button className="delete-button" onClick={() => handleDeleteUser(user.user_id)}>
                 <img src="/delete.png" alt="delete" className="action-icon" />
               </button>
@@ -1223,6 +1238,7 @@ const renderTableContent = () => {
       );
     });
   }
+  
 
   if (currentView === 'Super Admins') {
     return sortedSuperAdmin.filter((superadmin) =>
