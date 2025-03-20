@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
+import { FaFilter } from "react-icons/fa"; 
 import "./compare_doc.css";
 
 const CompareDocumentComponent = ({ comparisonResult }) => {
@@ -12,6 +13,10 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
   const [showModal, setShowModal] = useState(false);
   const [selectedCoordinates, setSelectedCoordinates] = useState(null);
   const [modalImage, setModalImage] = useState(null);
+  const [doc1Filter, setDoc1Filter] = useState("ALL");
+  const [doc2Filter, setDoc2Filter] = useState("ALL");
+  const [showDoc1Dropdown, setShowDoc1Dropdown] = useState(false);
+  const [showDoc2Dropdown, setShowDoc2Dropdown] = useState(false);
 
   const totalExactMatching = comparisonResult?.content?.total_status_counts?.EXACT_MATCHING || 0;
   const totalNewCount = comparisonResult?.content?.total_status_counts?.NEW || 0;
@@ -22,6 +27,16 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
   const doc2Name = `${comparisonResult?.content?.doc_2_name || "Doc2"}`;
   const excelBase64 = comparisonResult?.content?.excel_file || "";
   const pagesBase64 = comparisonResult?.content?.pages_base64 || {};
+
+  const handleDoc1FilterChange = (event) => {
+    setDoc1Filter(event.target.value);
+    setShowDoc1Dropdown(false); 
+  };
+
+  const handleDoc2FilterChange = (event) => {
+    setDoc2Filter(event.target.value);
+    setShowDoc1Dropdown(false); 
+  };
 
 
   const toggleSection = (index) => {
@@ -173,15 +188,31 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
           <img src="/download_doccomparison.png" alt="download" />
         </button>
       )}
+    
+    <FaFilter
+      className="filter-icon"
+      onClick={() => setShowDoc1Dropdown(!showDoc1Dropdown)}
+      style={{ cursor: "pointer", marginRight: "10px" }}
+    />
+    {showDoc1Dropdown && (
+      <div className="dropdown-menu">
+        <select value={doc1Filter} onChange={handleDoc1FilterChange}>
+          <option value="ALL">All</option>
+          <option value="clause">Clause</option>
+          <option value="not a clause">Not a Clause</option>
+        </select>
+      </div>
+    )}
+
         </div>
         <div className="statistics-container">
-          <button className={`stat exact-stat ${selectedFilter === "EXACT_MATCHING" ? "active-filter" : ""}`} onClick={() => handleFilterClick("EXACT_MATCHING")}>
+          <button className={`stat exact-stat ${selectedFilter === "SAME" ? "active-filter" : ""}`} onClick={() => handleFilterClick("SAME")}>
             Same: {comparisonResult?.content?.total_status_counts?.SAME || 0}
           </button>
           <button className={`stat new-stat ${selectedFilter === "NEW" ? "active-filter" : ""}`} onClick={() => handleFilterClick("NEW")}>
             New: {comparisonResult?.content?.total_status_counts?.NEW || 0}
           </button>
-          <button className={`stat partial-stat ${selectedFilter === "PARTIAL_MATCHING" ? "active-filter" : ""}`} onClick={() => handleFilterClick("PARTIAL_MATCHING")}>
+          <button className={`stat partial-stat ${selectedFilter === "DIFFERENT" ? "active-filter" : ""}`} onClick={() => handleFilterClick("DIFFERENT")}>
           Different: {comparisonResult?.content?.total_status_counts?.DIFFERENT || 0}
           </button>
           <button className={`stat missing-stat ${selectedFilter === "MISSING" ? "active-filter" : ""}`} onClick={() => handleFilterClick("MISSING")}>
@@ -200,10 +231,10 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
                 <div className="dashed-line"></div>
               </div>
               <span className="status-summary">
-                <button className={`stat exact-match ${sectionFilters[index] === "EXACT_MATCHING" ? "active-filter" : ""}`} onClick={(e) => { e.stopPropagation(); handleSectionFilterClick(index, "EXACT_MATCHING"); }}>
+                <button className={`stat exact-match ${sectionFilters[index] === "SAME" ? "active-filter" : ""}`} onClick={(e) => { e.stopPropagation(); handleSectionFilterClick(index, "SAME"); }}>
                   Same: {section.SAME}
                 </button>
-                <button className={`stat partial-match ${sectionFilters[index] === "PARTIAL_MATCHING" ? "active-filter" : ""}`} onClick={(e) => { e.stopPropagation(); handleSectionFilterClick(index, "PARTIAL_MATCHING"); }}>
+                <button className={`stat partial-match ${sectionFilters[index] === "DIFFERENT" ? "active-filter" : ""}`} onClick={(e) => { e.stopPropagation(); handleSectionFilterClick(index, "DIFFERENT"); }}>
                   Different: {section.DIFFERENT}
                 </button>
                 <button className={`stat missing ${sectionFilters[index] === "MISSING" ? "active-filter" : ""}`} onClick={(e) => { e.stopPropagation(); handleSectionFilterClick(index, "MISSING"); }}>
@@ -221,8 +252,14 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
                   <thead>
                     <tr>
                       <th>Id</th>
-                      <th>{doc1Name || "Doc1"}</th>
-                      <th>{doc2Name || "Doc2"}</th>
+                      <th style={{ position: "relative" }}>
+              <span>{doc1Name || "Doc1"}</span>
+             
+            </th>
+
+            <th style={{ position: "relative" }}>
+              <span>{doc2Name || "Doc2"}</span>
+            </th>
                       <th>Status</th>
                       <th>Description</th>
                       <th>string matching similarity score </th>                   
@@ -232,7 +269,9 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
                     {section.clauses
                       ?.filter((clause) => 
                         (!selectedFilter || clause.status === selectedFilter) && 
-                        (!sectionFilters[index] || clause.status === sectionFilters[index])
+                        (!sectionFilters[index] || clause.status === sectionFilters[index]) &&
+                        (doc1Filter === "ALL" || clause.doc1_clause_type?.toLowerCase() === doc1Filter.toLowerCase()) &&
+                        (doc2Filter === "ALL" || clause.doc2_clause_type?.toLowerCase() === doc2Filter.toLowerCase())
                       )
                       .map((clause, clauseIndex) => (
                         <tr key={clauseIndex}>
