@@ -1068,10 +1068,10 @@ class DZCompliEazeChatBot(DzChatBot):
                     doc1_name = document1.filename
                     doc2_name = document2.filename
                     result = self.upload_file(document1, document2, doc1_name, doc2_name)
-                    if isinstance(result[0], Response):  # or check tuple length
-                        return result
+                    if isinstance(result,tuple):  # or check tuple length
+                        upload_status, doc1_id, doc2_id, document1_path, document2_path, task_id = result
                     else:
-                        upload_status, doc1_id, doc2_id, document1_path, document2_path,task_id = result                    
+                        return result, 200                      
                     print(f"Upload Status: {upload_status}", flush=True)
                     print(f"Document 1 ID: {doc1_id}", flush=True)
                     print(f"Document 2 ID: {doc2_id}", flush=True)
@@ -1428,8 +1428,12 @@ class DZCompliEazeChatBot(DzChatBot):
         doc2_id = self._calculate_fast_hash(document2_content)
         existing_result = self.doc_compare_handler.get_result(doc1_id,doc2_id)
         if existing_result:
-            print("Comparison result found in the database. Returning existing result.",flush=True)
-            return jsonify(existing_result), 200
+            print("Comparison result found in the database. Returning existing result.", flush=True)
+            # If existing_result is a tuple that contains a Response, return just the Response.
+            if isinstance(existing_result, tuple) and isinstance(existing_result[0], Response):
+                return existing_result[0]
+            elif isinstance(existing_result, Response):
+                return existing_result
         # Ensure the compare folder exists
         self.connector.create_folder_if_not_exists(doc_compare_folder_path)
         # Get current time in IST
@@ -1455,7 +1459,7 @@ class DZCompliEazeChatBot(DzChatBot):
             document2_path, _ = future_doc2.result()
         
         print("Both documents processed successfully!",flush=True)
-        return "Documents uploaded successfully", doc1_id, doc2_id, document1_path, document2_path,task_id
+        return ("Documents uploaded successfully", doc1_id, doc2_id, document1_path, document2_path,task_id)
     
     
     def _convert_word_to_pdf(self, input_file: str, upload_folder) -> str:
