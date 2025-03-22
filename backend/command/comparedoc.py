@@ -834,7 +834,8 @@ class Comparedoc(DZCommand):
                 # Earlier part where header based groupings were in place
                 #section_name = item.get("section_name", f"section{i+1}")
                 # Get page_num so as to do grouping based on page_num as page_section_name
-                section_name = "Page " + str(item.get("doc1_page_num"))
+                page_num = item.get("doc1_page_num") or item.get("doc2_page_num")
+                section_name = "Page " + str(page_num)
 
                 # Initialize the section if it doesn't exist yet
                 if section_name not in sections_dict:
