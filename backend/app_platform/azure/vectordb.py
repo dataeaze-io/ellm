@@ -88,6 +88,14 @@ class DzAzureSearch(AbstractVectorDB,MixinTestConnection,AzureSearch):
                                 semantic_configuration_name="default")
             self.vectordb_list.append(vectordb)
 
+    def delete(self:DzAzureSearch,doc_ids:list,regulator_name:str):
+        vectordb = AzureSearch(azure_search_endpoint=self.azure_search_endpoint,
+                                azure_search_key=self.azure_search_key,
+                                index_name=f"{regulator_name.lower()}_index",
+                                embedding_function=self.embedding_model,
+                                semantic_configuration_name="default")
+        vectordb.delete(ids=doc_ids)   
+    
     def query_similarity_search_with_score(self:DzAzureSearch,\
         query:str,k:int=4, browse:bool=False) -> list:
         """Execute a similarity search query with scores.
