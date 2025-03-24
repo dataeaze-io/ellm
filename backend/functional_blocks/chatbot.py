@@ -578,6 +578,8 @@ class DZCompliEazeChatBot(DzChatBot):
             if all(col.lower() == "nan" for col in columns):
                 return jsonify({'error': 'Invalid header row: Please select a correct header row to get column names.'}), 400
             
+            columns = [col for col in columns if col != "nan"]
+
             if any(str(col).startswith("Unnamed") for col in columns):
                 return jsonify({'error': 'Invalid format: Some columns are unnamed. Ensure the specified header row contains valid column names.'}), 400
 
