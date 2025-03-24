@@ -105,6 +105,10 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
     };
   }, []);
 
+  const isValidBase64Image = (base64String) => {
+    return /^([A-Za-z0-9+/=]+\s*)+$/.test(base64String);
+  };
+
   const handleImageClick = (docType, pageNum, coordinates) => {
     console.log("Clicked Page Number:", pageNum);
     
@@ -131,8 +135,9 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
         return;
     }
 
-    const base64ImageObj = pageData.base64 || null;
-    setModalImage(`data:image/png;base64,${base64ImageObj}`);
+    const base64ImageObj = pageData?.base64 || null;
+
+    setModalImage(base64ImageObj);
 
     const { image_size, page_dimension } = pageData;
     if (!image_size || !page_dimension) {
@@ -333,7 +338,7 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
             <div className="image-container">
             {modalImage ? (
           <>
-              <img src={modalImage} alt="Highlighted" className="highlighted-image" />
+              <img src={isValidBase64Image(modalImage) ? `data:image/png;base64,${modalImage}`: "/default-image.png"} alt="Highlighted" className="highlighted-image" />
               {selectedCoordinates && (
                 <div
                   className="highlight-box"
