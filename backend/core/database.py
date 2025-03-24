@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from typing import Dict, NoReturn, Optional, List, Any
-
+from sqlalchemy.exc import InternalError, ProgrammingError
 from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text, Integer
 import psycopg2
 from psycopg2 import sql
@@ -17,22 +17,54 @@ class DzTextDB(ABC):
     class DocText(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
         text: str
+        created_at: str = Field(
+            default=None, 
+            sa_column=Column(TIMESTAMP, server_default=func.now(), nullable=False)
+        )
+        updated_at: str = Field(
+            default=None, 
+            sa_column=Column(TIMESTAMP, server_default=func.now(), onupdate=func.now(), nullable=False)
+        )
         __table_args__ = {"extend_existing": True}
 
     class DocRelation(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
         parent_id: str
+        created_at: str = Field(
+            default=None, 
+            sa_column=Column(TIMESTAMP, server_default=func.now(), nullable=False)
+        )
+        updated_at: str = Field(
+            default=None, 
+            sa_column=Column(TIMESTAMP, server_default=func.now(), onupdate=func.now(), nullable=False)
+        )
         __table_args__ = {"extend_existing": True}
 
     class DocMeta(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
         meta: Dict = Field(default={}, sa_column=Column("meta", JSON))
         regulator: str
+        created_at: str = Field(
+            default=None, 
+            sa_column=Column(TIMESTAMP, server_default=func.now(), nullable=False)
+        )
+        updated_at: str = Field(
+            default=None, 
+            sa_column=Column(TIMESTAMP, server_default=func.now(), onupdate=func.now(), nullable=False)
+        )
         __table_args__ = {"extend_existing": True}
 
     class DocData(SQLModel, table=True):
         id: Optional[int] = Field(default=None, primary_key=True)
         content: bytes  # Store PDF as binary data
+        created_at: str = Field(
+            default=None, 
+            sa_column=Column(TIMESTAMP, server_default=func.now(), nullable=False)
+        )
+        updated_at: str = Field(
+            default=None, 
+            sa_column=Column(TIMESTAMP, server_default=func.now(), onupdate=func.now(), nullable=False)
+        )
         __table_args__ = {"extend_existing": True}
 
     @abstractmethod
@@ -48,22 +80,54 @@ class CompliDataBase(DzTextDB):
     class DocText(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
         text: str
+        created_at: str = Field(
+            default=None, 
+            sa_column=Column(TIMESTAMP, server_default=func.now(), nullable=False)
+        )
+        updated_at: str = Field(
+            default=None, 
+            sa_column=Column(TIMESTAMP, server_default=func.now(), onupdate=func.now(), nullable=False)
+        )
         __table_args__ = {"extend_existing": True}
 
     class DocRelation(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
         parent_id: str
+        created_at: str = Field(
+            default=None, 
+            sa_column=Column(TIMESTAMP, server_default=func.now(), nullable=False)
+        )
+        updated_at: str = Field(
+            default=None, 
+            sa_column=Column(TIMESTAMP, server_default=func.now(), onupdate=func.now(), nullable=False)
+        )
         __table_args__ = {"extend_existing": True}
 
     class DocMeta(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
         meta: Dict = Field(default={}, sa_column=Column("meta", JSON))
         regulator: str
+        created_at: str = Field(
+            default=None, 
+            sa_column=Column(TIMESTAMP, server_default=func.now(), nullable=False)
+        )
+        updated_at: str = Field(
+            default=None, 
+            sa_column=Column(TIMESTAMP, server_default=func.now(), onupdate=func.now(), nullable=False)
+        )
         __table_args__ = {"extend_existing": True}
 
     class DocData(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
         content: bytes  # Store PDF as binary data
+        created_at: str = Field(
+            default=None, 
+            sa_column=Column(TIMESTAMP, server_default=func.now(), nullable=False)
+        )
+        updated_at: str = Field(
+            default=None, 
+            sa_column=Column(TIMESTAMP, server_default=func.now(), onupdate=func.now(), nullable=False)
+        )
         __table_args__ = {"extend_existing": True}
     
     class DocUpload(SQLModel, table=True):
@@ -129,9 +193,163 @@ class CompliDataBase(DzTextDB):
             self.create_new_database(new_database_name=self.database_name)
         # Create the engine to perform operations on database
         self.engine = create_engine(self.database_link)
+        
+        # Alter existing tables to add timestamp columns and create trigger function
+        self.migrate_tables()
 
         # Create all the tables that we have defined in the database
         SQLModel.metadata.create_all(self.engine)
+
+    def execute_with_retry(self, conn, sql, max_retries=3, retry_delay=1):
+        """Execute SQL with retry logic for handling concurrency issues."""
+        retries = 0
+        while retries < max_retries:
+            try:
+                return conn.execute(text(sql))
+            except (InternalError, ProgrammingError) as e:
+                if "concurrently updated" in str(e) or "already exists" in str(e):
+                    retries += 1
+                    if retries >= max_retries:
+                        raise
+                    time.sleep(retry_delay)
+                else:
+                    raise
+    
+    def migrate_tables(self):
+        """Add timestamp columns to existing tables and set up triggers in a dynamic way.
+        Ensures existing rows have proper default values."""
+        # Define tables and columns to migrate
+        migrations: List[Dict[str, List[Tuple[str, str, str]]]] = [
+            {
+                "table": "doctext",
+                "columns": [
+                    ("created_at", "TIMESTAMP", "NOW()"),
+                    ("updated_at", "TIMESTAMP", "NOW()")
+                ]
+            },
+            {
+                "table": "docrelation",
+                "columns": [
+                    ("created_at", "TIMESTAMP", "NOW()"),
+                    ("updated_at", "TIMESTAMP", "NOW()")
+                ]
+            },
+            {
+                "table": "docmeta",
+                "columns": [
+                    ("created_at", "TIMESTAMP", "NOW()"),
+                    ("updated_at", "TIMESTAMP", "NOW()")
+                ]
+            },
+            {
+                "table": "docdata",
+                "columns": [
+                    ("created_at", "TIMESTAMP", "NOW()"),
+                    ("updated_at", "TIMESTAMP", "NOW()")
+                ]
+            }
+            # Add more tables here as needed
+        ]
+        
+        # List of tables that need the updated_at trigger
+        trigger_tables = ["doctext", "docrelation","docmeta","docdata"]
+        
+        with self.engine.connect() as conn:
+            # Create trigger function with IF NOT EXISTS logic
+            trigger_func_sql = """
+            DO $$
+            BEGIN
+                -- Drop the function if it exists
+                DROP FUNCTION IF EXISTS trigger_set_timestamp() CASCADE;
+                
+                -- Create the function
+                CREATE FUNCTION trigger_set_timestamp()
+                RETURNS TRIGGER AS $BODY$
+                BEGIN
+                    NEW.updated_at = NOW();
+                    RETURN NEW;
+                END;
+                $BODY$ LANGUAGE plpgsql;
+            END
+            $$;
+            """
+            self.execute_with_retry(conn, trigger_func_sql)
+            
+            # Process each table migration one by one 
+            for migration in migrations:
+                table_name = migration["table"]
+                columns = migration["columns"]
+                
+                # First check if table exists
+                table_check_sql = f"""
+                SELECT EXISTS (
+                    SELECT FROM information_schema.tables 
+                    WHERE table_name = '{table_name}'
+                );
+                """
+                result = conn.execute(text(table_check_sql)).fetchone()
+                
+                if not result or not result[0]:
+                    continue  # Skip if table doesn't exist
+                
+                # Add nullable columns first
+                for col_name, col_type, _ in columns:
+                    col_sql = f"""
+                    DO $$
+                    BEGIN
+                        IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                                      WHERE table_name = '{table_name}' AND column_name = '{col_name}') THEN
+                            ALTER TABLE {table_name} ADD COLUMN {col_name} {col_type} NULL;
+                        END IF;
+                    END
+                    $$;
+                    """
+                    self.execute_with_retry(conn, col_sql)
+                
+                # Set default values for existing rows
+                for col_name, _, _ in columns:
+                    update_sql = f"""
+                    UPDATE {table_name} 
+                    SET {col_name} = NOW() 
+                    WHERE {col_name} IS NULL;
+                    """
+                    self.execute_with_retry(conn, update_sql)
+                
+                # Make columns NOT NULL after setting defaults
+                for col_name, _, _ in columns:
+                    not_null_sql = f"""
+                    ALTER TABLE {table_name} 
+                    ALTER COLUMN {col_name} SET NOT NULL;
+                    """
+                    self.execute_with_retry(conn, not_null_sql)
+                
+                # Set default constraints for new rows
+                for col_name, _, col_default in columns:
+                    default_sql = f"""
+                    ALTER TABLE {table_name} 
+                    ALTER COLUMN {col_name} SET DEFAULT {col_default};
+                    """
+                    self.execute_with_retry(conn, default_sql)
+            
+            # Create triggers for all tables
+            for table in trigger_tables:
+                trigger_sql = f"""
+                DO $$
+                BEGIN
+                    -- Drop trigger if it exists
+                    DROP TRIGGER IF EXISTS set_timestamp_{table} ON {table};
+                    
+                    -- Create the trigger
+                    CREATE TRIGGER set_timestamp_{table}
+                    BEFORE UPDATE ON {table}
+                    FOR EACH ROW
+                    EXECUTE FUNCTION trigger_set_timestamp();
+                END
+                $$;
+                """
+                self.execute_with_retry(conn, trigger_sql)
+            
+            conn.commit()
 
     def check_health(self):
         # Get the ids of docs from doctext
