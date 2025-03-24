@@ -5,7 +5,6 @@ import importlib
 import logging
 
 import pandas as pd
-import os
 import urllib.parse
 logging.basicConfig(level=logging.INFO)
 
@@ -275,25 +274,16 @@ def workflow_handler(**kwargs):
         (importlib.import_module(full_import_path),workflow_class_name)
     return workflow_class(**kwargs)
 
-def clause_extractor_handler(file_path, generator, temp_image_dir):
+def clause_extractor_handler(file_path, generator, temp_image_dir, cfg):
     """
     Returns an instance of the appropriate ClauseExtractor subclass based on file type.
     """
-    file_ext = os.path.splitext(file_path)[1].lower()
-    
     try:
-        if file_ext == ".pdf":
-            extractor_module = "backend.non_functional_block.doc_comparator.pdfclauseextractor"
-            extractor_class_name = "PDFClauseExtractor"
-        elif file_ext == ".docx" or ".doc":
-            extractor_module = "backend.non_functional_block.doc_comparator.docxclauseextractor"
-            extractor_class_name = "DOCXClauseExtractor"
-        else:
-            raise ValueError("Unsupported file type. Only .pdf or .docx, .doc supported.")
-        
+        extractor_module = "backend.non_functional_block.doc_comparator.pdfclauseextractor"
+        extractor_class_name = "PDFClauseExtractor"
         module = importlib.import_module(extractor_module)
         extractor_class = getattr(module, extractor_class_name)
-        return extractor_class(generator, file_path, temp_image_dir)
+        return extractor_class(generator, file_path, temp_image_dir, cfg)
     except Exception as e:
         logging.error(f"Error creating clause extractor: {str(e)}")
         raise

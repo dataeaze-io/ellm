@@ -903,13 +903,6 @@ justify-content: space-between;
 align-items: center;
 }
 
-.close-modal {
-background: none;
-border: none;
-font-size: 1.5em;
-cursor: pointer;
-}
-
 .operations {
 display: flex;
 flex-direction: column;
@@ -1085,6 +1078,73 @@ border: none;
 cursor: pointer;
 border-radius: 20px;
 }
+.clickable-cell {
+  cursor: pointer;
+  color: blue;
+  text-decoration: underline;
+}
+
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.highlighted-image {
+  height: auto;
+  /* max-height: 60vh; */
+  object-fit: contain;
+  width: 50%;
+}
+.modal-content-doc-comparison {
+  background: white;
+  padding: 25px;
+  overflow: auto;
+  height: 70%;
+  border: 1px solid #888;
+  font-family: Times New Roman, Times, serif;
+  font-size: 20px;
+  margin: 15% auto;
+  /* width: 60%; */
+  border-radius: 8px;
+  position: relative;
+}
+
+.close-modal-compare {
+  position: absolute;
+  top: 10px;
+  right: 15px;
+  cursor: pointer;
+  font-size: 20px;
+}
+
+.image-container {
+  position: relative;
+  display: block;
+  justify-self: center;
+}
+
+.highlight-box {
+  position: absolute;
+  border: 2px solid yellow; 
+  background: rgba(255, 255, 0, 0.3); 
+  box-shadow: 0 0 5px yellow; 
+}
+
+.clause-image {
+  width: 50px;  
+  height: auto;  
+  max-height: 50px; 
+  object-fit: contain; 
+  cursor: pointer; 
+  display: block;
+  margin: auto;
+}
 
 .cancel-button:hover, .admin-submit-button:hover {
 background-color: #2f7b7e;
@@ -1154,7 +1214,6 @@ border-bottom: 1px solid #7B818A;
   display: none;
   font-size: 0.8em;
 }
-
 
 .custom-header th:hover .sort-icons {
   display: inline;
