@@ -201,8 +201,32 @@ class CompliDataBase(DzTextDB):
         # Create all the tables that we have defined in the database
         SQLModel.metadata.create_all(self.engine)
 
-    def execute_with_retry(self, conn, sql, max_retries=3, retry_delay=1):
-        """Execute SQL with retry logic for handling concurrency issues."""
+    def execute_with_retry(
+        self, 
+        conn: Connection, 
+        sql: str, 
+        max_retries: int = 3, 
+        retry_delay: int = 1
+    ) -> any:
+        """
+        Executes an SQL statement with retry logic to handle concurrency-related errors.
+
+        Parameters:
+        ----------
+        conn : Connection
+            The SQLAlchemy database connection object used to execute the SQL statement.
+        sql : str
+            The SQL query to be executed.
+        max_retries : int, optional
+            The maximum number of retry attempts if a concurrency-related error occurs. Default is 3.
+        retry_delay : int, optional
+            The delay in seconds between retry attempts. Default is 1 second.
+
+        Returns:
+        -------
+        any
+            The result of the SQL execution, which depends on the query type.
+        """
         retries = 0
         while retries < max_retries:
             try:
