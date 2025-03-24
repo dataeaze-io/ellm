@@ -9,6 +9,7 @@ import axios from 'axios';
 import MultiSelectDropdown from '../Admin/Multiselectdropdown';
 import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import config from '../../config';
 
 const PopupForm = ({ isOpen, onClose, onSubmit }) => {
   const [subject, setSubject] = useState('');
@@ -35,13 +36,14 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
   const [excelFile, setExcelFile] = useState(null);
   const [isUploadDisabled, setIsUploadDisabled] = useState(false);
   const [fileType, setFileType] = useState(null);
+  const [isLoading, setLoading] = useState(false);
 
   const fileInputRef = useRef(null);
 
   useEffect(() => {
     const fetchRegulators = async () => {
       try {
-        const response = await axios.get('/rbac/permitted_regulators');
+        const response = await axios.get(config.PERMITTED_REGULATOR);
         setRegulators(response.data.regulators);
       } catch (error) {
         console.error('Error fetching regulators', error);
@@ -59,7 +61,7 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
     formData.append("file", file);
 
     try {
-        const response = await fetch("/upload_doc/upload_file_type", {
+        const response = await fetch(config.UPLOAD_FILE_TYPE, {
             method: "POST",
             body: formData,
         });
@@ -87,7 +89,7 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
                 try {
                     const formData = new FormData();
                     formData.append("file", file);
-                    const response = await axios.post("/upload_doc/get_excel_sheetname", formData, {
+                    const response = await axios.post(config.GET_EXCEL_SHEETNAME, formData, {
                         headers: { "Content-Type": "multipart/form-data" },
                     });
                     setSheetnames(response.data.sheet_names);
@@ -128,7 +130,7 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
           try {
             const formData = new FormData();
             formData.append('file', selectedFile);
-            const response = await axios.post('/upload_doc/get_excel_sheetname', formData, {
+            const response = await axios.post(config.GET_EXCEL_SHEETNAME, formData, {
               headers: { 'Content-Type': 'multipart/form-data' },
             });
             setSheetnames(response.data.sheet_names);
@@ -142,39 +144,21 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
 
   const handleSheetNameChange = (selectedOption) => {
     setSelectedSheetName(selectedOption.value);
-
-    const formData = new FormData();
-    formData.append("file", excelFile);
-    formData.append("header", selectedHeader);
-    formData.append("sheet_name", selectedOption.value);
-
-    axios
-      .post("/upload_doc/get_excel_sheet_columns", formData)
-      .then((response) => {
-        const columns = response.data.columns; 
-        const options = columns.map((col) => ({ value: col, label: col }));
-        setColumns(columns);
-        setIsUploadDisabled(false); 
-      })
-      .catch((error) => {
-        console.error("Error fetching columns:", error);
-        toast.error(error.response?.data?.error || "Failed to fetch columns. Please try again.");
-        setIsUploadDisabled(true);
-      });
   };
 
   const handleHeaderChange = (e) => {
+    setLoading(true); 
     const newHeader = e.target.value;
     setSelectedHeader(newHeader);
 
     if (selectedSheetName) {
         const formData = new FormData();
         formData.append("file", excelFile);
-        formData.append("header", newHeader); 
+        formData.append("header", newHeader);
         formData.append("sheet_name", selectedSheetName);
 
         axios
-          .post("/upload_doc/get_excel_sheet_columns", formData)
+          .post(config.GET_EXCEL_SHEETNAME_COLUMNS, formData)
           .then((response) => {
             const columns = response.data.columns;
             setColumns(columns);
@@ -184,9 +168,15 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
             console.error("Error fetching columns:", error);
             toast.error(error.response?.data?.error || "Failed to fetch columns. Please try again.");
             setIsUploadDisabled(true);
+          })
+          .finally(() => {
+            setLoading(false); 
           });
+    } else {
+        setLoading(false); 
     }
 };
+
 
   const handleColumnChange = (selectedOptions) => {
     setSelectedColumns(selectedOptions);
@@ -214,7 +204,7 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
         file: file === null,
         regulator: fileType === 'pdf' && selectedRegulator === '',
         sheetName: fileType === 'excel' && selectedSheetName === '',
-        columns: fileType === 'excel' && selectedColumns.length === 0, 
+        columns: fileType === 'excel' && documentType === 'RCM' && selectedColumns.length === 0,
         header: fileType === 'excel' && selectedHeader === '', 
     };
 
@@ -236,12 +226,13 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
         formData.append('date', formattedDate);
         formData.append('regulator', selectedRegulator);
     } else if (fileType === 'excel') {
-        const fileInfo = {
-            sheet_name: selectedSheetName,
-            column_list: selectedColumns,
-            header: selectedHeader,
-        };
-        formData.append('file_info', JSON.stringify(fileInfo));
+      const fileInfo = {
+        sheet_name: selectedSheetName,
+        column_list: documentType === 'RCM' ? selectedColumns : columns,
+        header: selectedHeader,
+        excel_type: documentType
+    };
+    formData.append('file_info', JSON.stringify(fileInfo));
     }
 
     onSubmit(formData);
@@ -312,7 +303,7 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
 
               <div className="form-group">
                 <label className="regulator-label">
-                  Regulator <span className="required-asterisk">*</span>
+                  Internal Guidelines <span className="required-asterisk">*</span>
                   <FontAwesomeIcon
                     icon={faInfoCircle}
                     className="info-icon"
@@ -363,6 +354,24 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
 
 {fileType === 'excel' && sheetname.length > 0 && (
   <>
+    {/* Document Type Dropdown */}
+    <div className="form-group">
+      <label>
+        Document Type <span className="required-asterisk">*</span>
+      </label>
+      <select
+        value={documentType}
+        onChange={(e) => setDocumentType(e.target.value)}
+        className="input-field"
+        required
+      >
+        <option value="">-- Select Document Type --</option>
+        <option value="RCM">RCM</option>
+        <option value="SOP">SOP</option>
+      </select>
+    </div>
+
+    {/* Subject Field */}
     <div className="form-group">
       <label>
         Subject <span className="required-asterisk">*</span>
@@ -388,37 +397,7 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
       {errors.subject && <span className="error-text">Subject is required.</span>}
     </div>
 
-    <div className="form-group">
-      <label>
-      Header Row Number <span className="required-asterisk">*</span>
-        <FontAwesomeIcon
-          icon={faInfoCircle}
-          onMouseEnter={() => setHeaderTooltipVisible(true)}
-          onMouseLeave={() => setHeaderTooltipVisible(false)}
-          className="info-icon"
-        />
-        {headertooltipVisible && (
-          <div className="header-row-tooltip">
-            Please select the row number that contains the column headers
-          </div>
-        )}
-      </label>
-      <select
-        value={selectedHeader}
-        onChange={handleHeaderChange}
-        className="input-field"
-        required
-      >
-        <option value="">-- Select Header --</option>
-        {[...Array(10).keys()].map((num) => (
-          <option key={num + 1} value={num + 1}>
-            {num + 1}
-          </option>
-        ))}
-      </select>
-      
-    </div>
-
+    {/* Select Sheet Name */}
     <div className="form-group">
       <label>
         Select Sheet Name <span className="required-asterisk">*</span>
@@ -451,32 +430,76 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
         ))}
       </select>
     </div>
-  </>
-)}
 
-          {selectedSheetName && columns.length > 0 && (
-            <div className="form-group">
-              <label>Select Columns <span className="required-asterisk">*</span>
-              <FontAwesomeIcon
+    {/* Header Row Number */}
+    <div className="form-group">
+      <label>
+        Header Row Number <span className="required-asterisk">*</span>
+        <FontAwesomeIcon
           icon={faInfoCircle}
-          onMouseEnter={() => setColumnTooltipVisible(true)}
-          onMouseLeave={() => setColumnTooltipVisible(false)}
+          onMouseEnter={() => setHeaderTooltipVisible(true)}
+          onMouseLeave={() => setHeaderTooltipVisible(false)}
           className="info-icon"
         />
-        {columntooltipVisible && (
-          <div className="columName-tooltip">
+        {headertooltipVisible && (
+          <div className="header-row-tooltip">
             Please select the row number that contains the column headers
           </div>
         )}
-              </label>
-              <MultiSelectDropdown
-                optionsList={columns}
-                placeholder="-- Select Columns --"
-                onSelectionChange={(selectedOptions) => handleColumnChange(selectedOptions)}
-                selectedOptions={selectedColumns}
-              />
-            </div>
-          )}
+      </label>
+      <div className="header-row-container">
+      <select
+        value={selectedHeader}
+        onChange={handleHeaderChange}
+        className="input-field"
+        required
+      >
+        <option value="">-- Select Header --</option>
+        {[...Array(10).keys()].map((num) => (
+          <option key={num + 1} value={num + 1}>
+            {num + 1}
+          </option>
+        ))}
+      </select>
+      {isLoading && (
+      <div className="popupform-small-loader">
+        <div className="popupform-loader-circle"></div>
+      </div>
+    )}
+     </div>
+    </div>
+  </>
+)}
+
+
+{/* Show 'Select Control Column' only if documentType is 'RCM' */}
+{documentType === 'RCM' && selectedSheetName && columns.length > 0 && (
+  <div className="form-group">
+    <label>
+      Select Control Column <span className="required-asterisk">*</span>
+      <FontAwesomeIcon
+        icon={faInfoCircle}
+        onMouseEnter={() => setColumnTooltipVisible(true)}
+        onMouseLeave={() => setColumnTooltipVisible(false)}
+        className="info-icon"
+      />
+      {columntooltipVisible && (
+        <div className="columName-tooltip">
+          Please select the row number that contains the column headers
+        </div>
+      )}
+    </label>
+    <div className="select-columns-container">
+      <MultiSelectDropdown
+        optionsList={columns}
+        placeholder="-- Select Columns --"
+        onSelectionChange={(selectedOptions) => handleColumnChange(selectedOptions)}
+        selectedOptions={selectedColumns}
+      />
+    </div>
+  </div>
+)}
+
 
           <button 
             type="submit" 
