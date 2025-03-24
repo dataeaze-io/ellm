@@ -8,7 +8,6 @@ from rapidfuzz import process, fuzz
 import numpy as np
 from backend.non_functional_block.doc_comparator.comparedoc_prompts import CompareDocPrompts
 from langchain_core.documents import Document
-from backend.non_functional_block.doc_comparator.AzureChatClient import AzureChatClient 
 from typing import Tuple, List, Dict
 from sentence_transformers import SentenceTransformer
 import scipy.spatial
@@ -20,7 +19,6 @@ class ClauseMatcher:
         self.cfg = cfg
         self.model = SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')
         self.gpt4_enabled = True
-        self.chat_client = AzureChatClient() if self.gpt4_enabled else None
     
     def normalize_text(self, text: str) -> str:
         """
