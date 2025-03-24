@@ -203,8 +203,8 @@ class CompliDataBase(DzTextDB):
 
     def execute_with_retry(
         self, 
-        conn: Connection, 
-        sql: str, 
+        conn, 
+        sql, 
         max_retries: int = 3, 
         retry_delay: int = 1
     ) -> any:
