@@ -451,10 +451,14 @@ class Comparedoc(DZCommand):
             df_excel['clause_num'] = df_excel['clause_id'].apply(extract_clause_num)
         else:
             df_excel['clause_num'] = float('inf')
-
+            
+        df_excel['doc1_page_num'] = df_excel.apply(
+                lambda row: row['doc1_page_num'] if str(row['doc1_page_num']).strip() else row['doc2_page_num'],
+                axis=1
+            )
         # 6. Sort while strictly maintaining original order
         # First by clause_num, then by original index to preserve exact original sequence
-        df_excel = df_excel.sort_values(by=['clause_num', '_original_index'])
+        df_excel = df_excel.sort_values(by=['doc1_page_num','clause_num', '_original_index'])
 
         if 'doc2_clause_type' in df_excel.columns:
             df_excel["Clause Type"] = df_excel.apply(
@@ -488,6 +492,7 @@ class Comparedoc(DZCommand):
         """
         Exports the prepared DataFrame to an Excel file with doc1_page_num as the first column.
         Handles embedding images from base64 data in doc1_image and doc2_image columns.
+        Merges cells in doc1_page_num column based on page number.
         """
         excel_buffer = io.BytesIO()
         with pd.ExcelWriter(excel_buffer, engine='xlsxwriter',
@@ -716,7 +721,10 @@ class Comparedoc(DZCommand):
                     if pd.isna(page_num):
                         page_num = ""
                     if not isinstance(page_num, str):
-                        page_num = "Page " + str(page_num)
+                        page_num = str(page_num)
+
+                    # Format page number for display
+                    display_page_num = "Page " + page_num if page_num.isdigit() else page_num
 
                     if page_num != current_page:
                         # If we have a previous merge group, close it
@@ -725,11 +733,13 @@ class Comparedoc(DZCommand):
                                 # Only merge if there are multiple rows
                                 worksheet.merge_range(merge_start, page_column_index, 
                                                     current_row - 1, page_column_index, 
-                                                    current_page, merge_format)
+                                                    "Page " + current_page if current_page.isdigit() else current_page, 
+                                                    merge_format)
                             else:
                                 # Single row, just write without merging
                                 worksheet.write(merge_start, page_column_index, 
-                                                current_page, merge_format)
+                                                "Page " + current_page if current_page.isdigit() else current_page, 
+                                                merge_format)
 
                         # Reset for new page number
                         current_page = page_num
@@ -742,10 +752,12 @@ class Comparedoc(DZCommand):
                     if merge_start < current_row - 1:
                         worksheet.merge_range(merge_start, page_column_index, 
                                             current_row - 1, page_column_index, 
-                                            current_page, merge_format)
+                                            "Page " + current_page if current_page.isdigit() else current_page, 
+                                            merge_format)
                     else:
                         worksheet.write(merge_start, page_column_index, 
-                                        current_page, merge_format)
+                                        "Page " + current_page if current_page.isdigit() else current_page, 
+                                        merge_format)
 
             # Freeze the top three rows (doc names and header)
             worksheet.freeze_panes(3, 0)
@@ -834,7 +846,8 @@ class Comparedoc(DZCommand):
                 # Earlier part where header based groupings were in place
                 #section_name = item.get("section_name", f"section{i+1}")
                 # Get page_num so as to do grouping based on page_num as page_section_name
-                section_name = "Page " + str(item.get("doc1_page_num"))
+                page_num = item.get("doc1_page_num") or item.get("doc2_page_num")
+                section_name = "Page " + str(page_num)
 
                 # Initialize the section if it doesn't exist yet
                 if section_name not in sections_dict:
