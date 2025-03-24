@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import Dict, NoReturn, Optional, List, Any
+from typing import Dict, NoReturn, Optional, List, Any, Tuple
 from sqlalchemy.exc import InternalError, ProgrammingError
 from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text, Integer
 import psycopg2
@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 import logging
 from tqdm import tqdm
+import time 
 
 class DzTextDB(ABC):
     class DocText(SQLModel, table=True):
