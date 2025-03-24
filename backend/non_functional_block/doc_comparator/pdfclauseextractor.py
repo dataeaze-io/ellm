@@ -385,7 +385,8 @@ class PDFClauseExtractor(ClauseExtractor):
         for i in range(len(doc)):
             page = doc[i]
             pix = page.get_pixmap(matrix=fitz.Matrix(2,2))  # Scale 2x for better resolution
-            image_path = os.path.join(output_folder, f"page_{i+1}.jpg")
+            doc_unique_name = pdf_path.split("/")[-1].split(".")[0]
+            image_path = os.path.join(output_folder, f"{doc_unique_name}_page_{i+1}.jpg")
             pix.save(image_path)
             image_paths.append(image_path)
         return image_paths

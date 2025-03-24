@@ -578,6 +578,8 @@ class DZCompliEazeChatBot(DzChatBot):
             if all(col.lower() == "nan" for col in columns):
                 return jsonify({'error': 'Invalid header row: Please select a correct header row to get column names.'}), 400
             
+            columns = [col for col in columns if col != "nan"]
+
             if any(str(col).startswith("Unnamed") for col in columns):
                 return jsonify({'error': 'Invalid format: Some columns are unnamed. Ensure the specified header row contains valid column names.'}), 400
 
@@ -1517,12 +1519,10 @@ class DZCompliEazeChatBot(DzChatBot):
 
         # For new documents, if it's a Word file, convert it to PDF first.
         if is_word:
-            UPLOAD_FOLDER = os.path.dirname(os.path.abspath(__file__)) + '/uploads/'
             upload_folder_path = self.cfg["DOCCOMPARE"]["UPLOAD_FOLDER"]
 
             # Write original Word content to a temporary file
             safe_blob_name = f"{self._sanitize_filename(doc_id)}{file_extension}"
-            temp_word_path = os.path.join(UPLOAD_FOLDER, safe_blob_name)
             
             with open(folder_path+'/'+safe_blob_name, 'wb') as f:
                 f.write(content)

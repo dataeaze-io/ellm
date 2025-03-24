@@ -204,7 +204,7 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
         file: file === null,
         regulator: fileType === 'pdf' && selectedRegulator === '',
         sheetName: fileType === 'excel' && selectedSheetName === '',
-        columns: fileType === 'excel' && selectedColumns.length === 0, 
+        columns: fileType === 'excel' && documentType === 'RCM' && selectedColumns.length === 0,
         header: fileType === 'excel' && selectedHeader === '', 
     };
 
@@ -226,12 +226,13 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
         formData.append('date', formattedDate);
         formData.append('regulator', selectedRegulator);
     } else if (fileType === 'excel') {
-        const fileInfo = {
-            sheet_name: selectedSheetName,
-            column_list: selectedColumns,
-            header: selectedHeader,
-        };
-        formData.append('file_info', JSON.stringify(fileInfo));
+      const fileInfo = {
+        sheet_name: selectedSheetName,
+        column_list: documentType === 'RCM' ? selectedColumns : columns,
+        header: selectedHeader,
+        excel_type: documentType
+    };
+    formData.append('file_info', JSON.stringify(fileInfo));
     }
 
     onSubmit(formData);
