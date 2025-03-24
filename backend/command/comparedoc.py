@@ -231,85 +231,24 @@ class Comparedoc(DZCommand):
             def get_image_dimensions(image_path):
                 with Image.open(image_path) as img:
                     return img.size
+
+            # Convert images for Document 1
+            doc1_pages_base64_list = [convert_image_to_base64(img) for img in doc1_image_paths]
+            doc1_pages_image_sizes = [get_image_dimensions(img) for img in doc1_image_paths]
+
+            doc1_pages_structured = [
+                {"page_num": idx + 1, "base64": b64_str, "page_dimension": doc1_page_dimensions[idx + 1], "image_size": image_size}
+                for idx, (b64_str, image_size) in enumerate(zip(doc1_pages_base64_list, doc1_pages_image_sizes))
+            ]
+
+            # Convert images for Document 2
+            doc2_pages_base64_list = [convert_image_to_base64(img) for img in doc2_image_paths]
+            doc2_pages_image_sizes = [get_image_dimensions(img) for img in doc2_image_paths]
             
-            def extract_page_number_from_filename(filename):
-                """Extract page number from filename using regex."""
-                match = re.search(r'page_(\d+)', os.path.basename(filename))
-                if match:
-                    return int(match.group(1))
-                return None
-            
-            doc1_pages_structured = []
-            for img_path in doc1_image_paths:
-                try:
-                    # Extract actual page number from filename
-                    page_num = extract_page_number_from_filename(img_path)
-                    if page_num is None:
-                        print(f"Warning: Could not extract page number from {img_path}", flush=True)
-                        continue
-                    
-                    # Convert to base64 and get dimensions
-                    base64_str = convert_image_to_base64(img_path)
-                    image_size = get_image_dimensions(img_path)
-                    
-                    # Ensure the page number exists in dimensions dictionary
-                    if page_num in doc1_page_dimensions:
-                        page_dimension = doc1_page_dimensions[page_num]
-                    else:
-                        print(f"Warning: Page {page_num} not found in doc1_page_dimensions", flush=True)
-                        page_dimension = {"width": image_size[0], "height": image_size[1]}
-                    
-                    # Create structured data with correct page number
-                    doc1_pages_structured.append({
-                        "page_num": page_num,
-                        "base64": base64_str,
-                        "page_dimension": page_dimension,
-                        "image_size": image_size
-                    })
-                    
-                    print(f"Successfully processed doc1 page {page_num}", flush=True)
-                except Exception as e:
-                    print(f"Error processing image {img_path}: {str(e)}", flush=True)
-            
-            # Sort by page number to ensure correct order
-            doc1_pages_structured.sort(key=lambda x: x["page_num"])
-            
-            # Process Document 2 images with proper page tracking
-            doc2_pages_structured = []
-            for img_path in doc2_image_paths:
-                try:
-                    # Extract actual page number from filename
-                    page_num = extract_page_number_from_filename(img_path)
-                    if page_num is None:
-                        print(f"Warning: Could not extract page number from {img_path}", flush=True)
-                        continue
-                    
-                    # Convert to base64 and get dimensions
-                    base64_str = convert_image_to_base64(img_path)
-                    image_size = get_image_dimensions(img_path)
-                    
-                    # Ensure the page number exists in dimensions dictionary
-                    if page_num in doc2_page_dimensions:
-                        page_dimension = doc2_page_dimensions[page_num]
-                    else:
-                        print(f"Warning: Page {page_num} not found in doc2_page_dimensions", flush=True)
-                        page_dimension = {"width": image_size[0], "height": image_size[1]}
-                    
-                    # Create structured data with correct page number
-                    doc2_pages_structured.append({
-                        "page_num": page_num,
-                        "base64": base64_str,
-                        "page_dimension": page_dimension,
-                        "image_size": image_size
-                    })
-                    
-                    print(f"Successfully processed doc2 page {page_num}", flush=True)
-                except Exception as e:
-                    print(f"Error processing image {img_path}: {str(e)}", flush=True)
-            
-            # Sort by page number to ensure correct order
-            doc2_pages_structured.sort(key=lambda x: x["page_num"])
-            
+            doc2_pages_structured = [
+                {"page_num": idx + 1, "base64": b64_str, "page_dimension": doc2_page_dimensions[idx + 1], "image_size": image_size}
+                for idx, (b64_str, image_size) in enumerate(zip(doc2_pages_base64_list, doc2_pages_image_sizes))
+            ]
             pages_base64 = {
                 "doc1_pages_base64": doc1_pages_structured,
                 "doc2_pages_base64": doc2_pages_structured
