@@ -97,11 +97,16 @@ class ClauseMatcher:
         """
         # If inputs are JSON strings, convert them to lists of dictionaries.
         if isinstance(RERA_data, str):
-            RERA_data = json.loads(RERA_data)
+            RERA_data_clause = json.loads(RERA_data)
         if isinstance(Agreement_data, str):
-            Agreement_data = json.loads(Agreement_data)
+            Agreement_data_clause = json.loads(Agreement_data)
         
-        # Extract clause texts, headings, and clause ids from the dictionaries
+        RERA_data = [item for item in RERA_data_clause if item.get("type") == "clause"]
+        Agreement_data = [item for item in Agreement_data_clause if item.get("type") == "clause"]
+        
+        non_clause_RERA_data = [item for item in RERA_data_clause if item.get("type") != "clause"]
+        non_clause_Agreement_data = [item for item in Agreement_data_clause if item.get("type") != "clause"]
+                
         RERA_clauses = [item["clause"] for item in RERA_data]
         Agreement_clauses = [item["clause"] for item in Agreement_data]
         RERA_headings = [item["header"] for item in RERA_data]
@@ -194,9 +199,80 @@ class ClauseMatcher:
         
         # Add headings column if at least one heading exists
         if any(h is not None for h in matched_headings):
-            df_exact_matching['Heading'] = matched_headings      
-        return df_exact_matching, unmatched_rera, unmatched_agreement
+            df_exact_matching['Heading'] = matched_headings 
+                
+        unmatched_df = self.handle_unmatched_clauses(non_clause_RERA_data,non_clause_Agreement_data) 
+        final_df = self.concat_exact_match_and_not_clause(df_exact_matching,unmatched_df)    
+        return final_df, unmatched_rera, unmatched_agreement
+    
+    def handle_unmatched_clauses(
+        self: "ClauseMatcher", 
+        non_clause_RERA_data, 
+        non_clause_Agreement_data
+    ):
+        """
+        Process non-clause items from RERA and Agreement documents.
         
+        Args:
+        - non_clause_RERA_data: List of non-clause items from RERA data
+        - non_clause_Agreement_data: List of non-clause items from Agreement data
+        
+        Returns:
+        - DataFrame with non-clause items
+        """
+        # Prepare lists to store non-clause data
+        non_clause_data = []
+        
+        # Process non-clause RERA items
+        for rera_non_clause in non_clause_RERA_data:
+            non_clause_data.append({
+                'Template': rera_non_clause.get('clause', ''),
+                'Agreement': '',
+                'doc1_page_num': rera_non_clause.get('page_num', ''),
+                'doc2_page_num': '',
+                'doc1_bb': rera_non_clause.get('bb_box', ''),
+                'doc2_bb': '',
+                'doc1_clause_type': rera_non_clause.get('type', ''),
+                'doc2_clause_type': '',
+                'Similarity': 'Not applicable',
+                'Difference': '',
+                'highlights': '',
+                'score': 0,
+                'Bullets': '',
+                'clause_id': rera_non_clause.get('id', ''),
+                'Heading': rera_non_clause.get('header', '')
+            })
+        
+        # Process non-clause Agreement items
+        for agreement_non_clause in non_clause_Agreement_data:
+            non_clause_data.append({
+                'Template': '',
+                'Agreement': agreement_non_clause.get('clause', ''),
+                'doc1_page_num': '',
+                'doc2_page_num': agreement_non_clause.get('page_num', ''),
+                'doc1_bb': '',
+                'doc2_bb': agreement_non_clause.get('bb_box', ''),
+                'doc1_clause_type': '',
+                'doc2_clause_type': agreement_non_clause.get('type', ''),
+                'Similarity': 'Not applicable',
+                'Difference': '',
+                'highlights': '',
+                'score': 0,
+                'Bullets': '',
+                'clause_id': agreement_non_clause.get('id', ''),
+                'Heading': agreement_non_clause.get('header', '')
+            })
+        
+        # Create DataFrame from the non-clause data
+        df_non_clause = pd.DataFrame(non_clause_data)
+        
+        return df_non_clause
+    
+    def concat_exact_match_and_not_clause(self,df_exact_matching,df_non_clause):
+        # Concatenate the exact match and non-clause data
+        df_combined = pd.concat([df_exact_matching, df_non_clause], ignore_index=True)
+        return df_combined
+            
     def model_clause_matcher(self:"ClauseMatcher", RERA_list:list, Agreement_list:list) -> List[Tuple[str, str]]:
         """
         Generates a list of tuples containing templates and their corresponding agreement responses.
