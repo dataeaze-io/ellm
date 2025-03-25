@@ -398,11 +398,11 @@ class ClauseMatcher:
                     doc2_page_num = best_agreement["page_num"]
                     doc2_bb = best_agreement.get("bb_box", None)
                     doc2_clause_type = best_agreement.get("type", None)
-                # else:
-                #     best_agreement_clause = "No valid match"
-                #     doc2_page_num = None
-                #     doc2_bb = None
-                #     doc2_clause_type = None
+                else:
+                    best_agreement_clause = "No valid match"
+                    doc2_page_num = None
+                    doc2_bb = None
+                    doc2_clause_type = None
 
                     matched_responses.append({
                         "Template": clause_text,
