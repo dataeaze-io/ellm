@@ -3261,7 +3261,7 @@ const ChatUI = () => {
       let isProcessing = true;
       while (isProcessing) {
         // const response = await fetch(`/check_status?task_id=${taskID}`);
-        const response = await fetch(`/check_status?task_id=${taskID}`);
+        const response = await fetch(`${config.CHECK_STATUS}?task_id=${taskID}`);
         const responseData = await response.json();
         if (response.status === 200) {
           const content = responseData["content"];
@@ -4720,7 +4720,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
   
         if (saveChatResponse && saveChatResponse.ok) {
           const savedChatData = await saveChatResponse.json();
-          await fetch(`/get_chatnames?chatId=${savedChatData.chatId}`, {
+          await fetch(`${config.GET_CHATNAMES}?chatId=${savedChatData.chatId}`, {
             method: "GET",
             headers: {
               "Content-Type": "application/json",
@@ -4973,9 +4973,9 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
           const authType = authTypeData.authentication_type;
           let logoutUrl;
           if (authType === "Microsoft") {
-            logoutUrl = "/microsoft/logout";
+            logoutUrl = config.MICROSOFT_LOGOUT;
           } else if (authType === "Google") {
-            logoutUrl = "/google/logout";
+            logoutUrl = config.GOOGLE_LOGOUT;
           } else {
             throw new Error("Unknown authentication type");
           }
@@ -4985,7 +4985,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
             credentials: "include",
           });
           if (response.ok) {
-            window.location.href = "/";
+            window.location.href = config.LOGIN_PAGE;
           } else {
             console.error("Logout failed:", response);
           }
@@ -5052,11 +5052,11 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
         break;
 
       case "Admin":
-        window.location.href = "/admin";
+        window.location.href = config.ADMIN_PAGE;
         break;
 
       case 'Audit Dashboard':
-        window.location.href = '/audit-dashboard';
+        window.location.href = config.AUDIT_DASHBOARD_PAGE;
         break;
 
       case "Browse":

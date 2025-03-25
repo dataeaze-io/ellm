@@ -12,7 +12,7 @@ const SignInPage = () => {
   };
   
   const handleMicrosoftLogin = () => {
-    window.location.href = "/microsoft/login";
+    window.location.href = config.MICROSOFT_LOGIN;
     // handlePostLoginCheck();
   };
   // const handlePostLoginCheck = async () => {
