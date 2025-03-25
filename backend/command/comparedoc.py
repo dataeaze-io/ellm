@@ -784,9 +784,6 @@ class Comparedoc(DZCommand):
                     if not isinstance(page_num, str):
                         page_num = str(page_num)
 
-                    # Format page number for display
-                    display_page_num = "Page " + page_num if page_num.isdigit() else page_num
-
                     if page_num != current_page:
                         # If we have a previous merge group, close it
                         if current_page is not None and merge_start is not None:

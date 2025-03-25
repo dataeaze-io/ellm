@@ -381,7 +381,6 @@ class PDFClauseExtractor(ClauseExtractor):
                     
                     # Get basic paragraph info
                     content = paragraph.get("content", "")
-                    para_id = paragraph.get("id", "unknown")
                     
                     # Skip empty content
                     if not content.strip():
@@ -434,9 +433,7 @@ class PDFClauseExtractor(ClauseExtractor):
                                 int(page_img_h * 0.05),
                                 int(page_img_w * 0.95),
                                 int(page_img_h * 0.95)
-                            )
-                            dpi = 72
-                            
+                            )                            
                         # Check if content is a heading
                         matching_heading = self.check_content_in_header_list(content, headings_list)
                         
