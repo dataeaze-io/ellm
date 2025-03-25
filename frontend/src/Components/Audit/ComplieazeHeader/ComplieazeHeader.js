@@ -3,6 +3,7 @@ import React, { useState , useEffect,useRef} from 'react';
 import axios from 'axios';
 import html2pdf from 'html2pdf.js'; // Import html2pdf.js for PDF generation
 import './ComplieazeHeader.css'
+import config from '../../../config';
 
 const UserProfileDropdown = () => {
   const [isUserProfileDropdownOpen, setIsUserProfileDropdownOpen] = useState(false);
@@ -14,7 +15,7 @@ const UserProfileDropdown = () => {
   useEffect(() => {
     const fetchUserDetails = async () => {
       try {
-        const response = await axios.get('/get_username');
+        const response = await axios.get(config.GET_USERNAME_API);
         const data = response.data;
         setUserDetails(data);
       } catch (error) {
@@ -47,16 +48,16 @@ const UserProfileDropdown = () => {
   const handleUserOptionClick = async (option) => {
     switch (option) {
       case 'Prompt':
-        window.location.href = '/chat';
+        window.location.href = config.CHAT_PAGE;
         break;
 
       case 'Admin':
-        window.location.href = '/admin';
+        window.location.href = config.ADMIN_PAGE;
         break;
       
       case 'Logout':
         try {
-          const authTypeResponse = await fetch('/logout_type', {
+          const authTypeResponse = await fetch(config.LOGOUT_API, {
             method: 'POST',
             credentials: 'include',
           });
@@ -68,9 +69,9 @@ const UserProfileDropdown = () => {
           const authType = authTypeData.authentication_type;
           let logoutUrl;
           if (authType === 'Microsoft') {
-            logoutUrl = '/microsoft/logout';
+            logoutUrl = config.MICROSOFT_LOGOUT;
           } else if (authType === 'Google') {
-            logoutUrl = '/google/logout';
+            logoutUrl = config.GOOGLE_LOGOUT;
           } else {
             throw new Error('Unknown authentication type');
           }
@@ -80,7 +81,7 @@ const UserProfileDropdown = () => {
             credentials: 'include',
           });
           if (response.ok) {
-            window.location.href = '/';
+            window.location.href = config.LOGIN_PAGE;
           } else {
             console.error('Logout failed:', response);
           }
