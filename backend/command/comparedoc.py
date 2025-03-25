@@ -231,24 +231,85 @@ class Comparedoc(DZCommand):
             def get_image_dimensions(image_path):
                 with Image.open(image_path) as img:
                     return img.size
-
-            # Convert images for Document 1
-            doc1_pages_base64_list = [convert_image_to_base64(img) for img in doc1_image_paths]
-            doc1_pages_image_sizes = [get_image_dimensions(img) for img in doc1_image_paths]
-
-            doc1_pages_structured = [
-                {"page_num": idx + 1, "base64": b64_str, "page_dimension": doc1_page_dimensions[idx + 1], "image_size": image_size}
-                for idx, (b64_str, image_size) in enumerate(zip(doc1_pages_base64_list, doc1_pages_image_sizes))
-            ]
-
-            # Convert images for Document 2
-            doc2_pages_base64_list = [convert_image_to_base64(img) for img in doc2_image_paths]
-            doc2_pages_image_sizes = [get_image_dimensions(img) for img in doc2_image_paths]
             
-            doc2_pages_structured = [
-                {"page_num": idx + 1, "base64": b64_str, "page_dimension": doc2_page_dimensions[idx + 1], "image_size": image_size}
-                for idx, (b64_str, image_size) in enumerate(zip(doc2_pages_base64_list, doc2_pages_image_sizes))
-            ]
+            def extract_page_number_from_filename(filename):
+                """Extract page number from filename using regex."""
+                match = re.search(r'page_(\d+)', os.path.basename(filename))
+                if match:
+                    return int(match.group(1))
+                return None
+            
+            doc1_pages_structured = []
+            for img_path in doc1_image_paths:
+                try:
+                    # Extract actual page number from filename
+                    page_num = extract_page_number_from_filename(img_path)
+                    if page_num is None:
+                        print(f"Warning: Could not extract page number from {img_path}", flush=True)
+                        continue
+                    
+                    # Convert to base64 and get dimensions
+                    base64_str = convert_image_to_base64(img_path)
+                    image_size = get_image_dimensions(img_path)
+                    
+                    # Ensure the page number exists in dimensions dictionary
+                    if page_num in doc1_page_dimensions:
+                        page_dimension = doc1_page_dimensions[page_num]
+                    else:
+                        print(f"Warning: Page {page_num} not found in doc1_page_dimensions", flush=True)
+                        page_dimension = {"width": image_size[0], "height": image_size[1]}
+                    
+                    # Create structured data with correct page number
+                    doc1_pages_structured.append({
+                        "page_num": page_num,
+                        "base64": base64_str,
+                        "page_dimension": page_dimension,
+                        "image_size": image_size
+                    })
+                    
+                    print(f"Successfully processed doc1 page {page_num}", flush=True)
+                except Exception as e:
+                    print(f"Error processing image {img_path}: {str(e)}", flush=True)
+            
+            # Sort by page number to ensure correct order
+            doc1_pages_structured.sort(key=lambda x: x["page_num"])
+            
+            # Process Document 2 images with proper page tracking
+            doc2_pages_structured = []
+            for img_path in doc2_image_paths:
+                try:
+                    # Extract actual page number from filename
+                    page_num = extract_page_number_from_filename(img_path)
+                    if page_num is None:
+                        print(f"Warning: Could not extract page number from {img_path}", flush=True)
+                        continue
+                    
+                    # Convert to base64 and get dimensions
+                    base64_str = convert_image_to_base64(img_path)
+                    image_size = get_image_dimensions(img_path)
+                    
+                    # Ensure the page number exists in dimensions dictionary
+                    if page_num in doc2_page_dimensions:
+                        page_dimension = doc2_page_dimensions[page_num]
+                    else:
+                        print(f"Warning: Page {page_num} not found in doc2_page_dimensions", flush=True)
+                        page_dimension = {"width": image_size[0], "height": image_size[1]}
+                    
+                    # Create structured data with correct page number
+                    doc2_pages_structured.append({
+                        "page_num": page_num,
+                        "base64": base64_str,
+                        "page_dimension": page_dimension,
+                        "image_size": image_size
+                    })
+                    
+                    print(f"Successfully processed doc2 page {page_num}", flush=True)
+                except Exception as e:
+                    print(f"Error processing image {img_path}: {str(e)}", flush=True)
+            
+            # Sort by page number to ensure correct order
+            doc2_pages_structured.sort(key=lambda x: x["page_num"])
+            
             pages_base64 = {
                 "doc1_pages_base64": doc1_pages_structured,
                 "doc2_pages_base64": doc2_pages_structured
@@ -451,10 +512,14 @@ class Comparedoc(DZCommand):
             df_excel['clause_num'] = df_excel['clause_id'].apply(extract_clause_num)
         else:
             df_excel['clause_num'] = float('inf')
-
+            
+        df_excel['doc1_page_num'] = df_excel.apply(
+                lambda row: row['doc1_page_num'] if str(row['doc1_page_num']).strip() else row['doc2_page_num'],
+                axis=1
+            )
         # 6. Sort while strictly maintaining original order
         # First by clause_num, then by original index to preserve exact original sequence
-        df_excel = df_excel.sort_values(by=['clause_num', '_original_index'])
+        df_excel = df_excel.sort_values(by=['doc1_page_num','clause_num', '_original_index'])
 
         if 'doc2_clause_type' in df_excel.columns:
             df_excel["Clause Type"] = df_excel.apply(
@@ -488,6 +553,7 @@ class Comparedoc(DZCommand):
         """
         Exports the prepared DataFrame to an Excel file with doc1_page_num as the first column.
         Handles embedding images from base64 data in doc1_image and doc2_image columns.
+        Merges cells in doc1_page_num column based on page number.
         """
         excel_buffer = io.BytesIO()
         with pd.ExcelWriter(excel_buffer, engine='xlsxwriter',
@@ -716,7 +782,7 @@ class Comparedoc(DZCommand):
                     if pd.isna(page_num):
                         page_num = ""
                     if not isinstance(page_num, str):
-                        page_num = "Page " + str(page_num)
+                        page_num = str(page_num)
 
                     if page_num != current_page:
                         # If we have a previous merge group, close it
@@ -725,11 +791,13 @@ class Comparedoc(DZCommand):
                                 # Only merge if there are multiple rows
                                 worksheet.merge_range(merge_start, page_column_index, 
                                                     current_row - 1, page_column_index, 
-                                                    current_page, merge_format)
+                                                    "Page " + current_page if current_page.isdigit() else current_page, 
+                                                    merge_format)
                             else:
                                 # Single row, just write without merging
                                 worksheet.write(merge_start, page_column_index, 
-                                                current_page, merge_format)
+                                                "Page " + current_page if current_page.isdigit() else current_page, 
+                                                merge_format)
 
                         # Reset for new page number
                         current_page = page_num
@@ -742,10 +810,12 @@ class Comparedoc(DZCommand):
                     if merge_start < current_row - 1:
                         worksheet.merge_range(merge_start, page_column_index, 
                                             current_row - 1, page_column_index, 
-                                            current_page, merge_format)
+                                            "Page " + current_page if current_page.isdigit() else current_page, 
+                                            merge_format)
                     else:
                         worksheet.write(merge_start, page_column_index, 
-                                        current_page, merge_format)
+                                        "Page " + current_page if current_page.isdigit() else current_page, 
+                                        merge_format)
 
             # Freeze the top three rows (doc names and header)
             worksheet.freeze_panes(3, 0)
@@ -834,7 +904,8 @@ class Comparedoc(DZCommand):
                 # Earlier part where header based groupings were in place
                 #section_name = item.get("section_name", f"section{i+1}")
                 # Get page_num so as to do grouping based on page_num as page_section_name
-                section_name = "Page " + str(item.get("doc1_page_num"))
+                page_num = item.get("doc1_page_num") or item.get("doc2_page_num")
+                section_name = "Page " + str(page_num)
 
                 # Initialize the section if it doesn't exist yet
                 if section_name not in sections_dict:
