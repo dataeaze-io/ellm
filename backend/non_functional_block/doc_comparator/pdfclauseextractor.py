@@ -237,10 +237,6 @@ class PDFClauseExtractor(ClauseExtractor):
         img = Image.frombytes("RGB", [pix.width, pix.height], pix.samples)
         return page.rect.width, page.rect.height, img  # Width and height in points
 
-    def inches_to_pixels(self,inches, dpi=96):
-        """Convert inches to pixels using the given DPI (dots per inch)."""
-        return int(inches * dpi)
-
     def crop_and_save_image(self,img, bbox, output_path="cropped_image.png"):
         """
         Crops an image using the specified bounding box and saves it.
@@ -251,81 +247,258 @@ class PDFClauseExtractor(ClauseExtractor):
         """
         cropped_img = img.crop(bbox)
         cropped_img.save(output_path)
-
-    def get_bounding_box(self,polygon, page_img_w, page_img_h, page_width, page_height, buffer=15):
-        """
-        Converts polygon bounding coordinates to pixel values.
         
-        :param polygon: List of coordinates defining the bounding box.
-        :param page_img_w: Width of the page image in pixels.
-        :param page_img_h: Height of the page image in pixels.
-        :param page_width: Width of the page in inches.
-        :param page_height: Height of the page in inches.
-        :param buffer: Additional buffer around the bounding box.
-        :return: Tuple representing the bounding box in pixels.
+    def get_bounding_box(self, polygon, page_img_w, page_img_h, page_width, page_height, buffer=15):
+        """
+        Calculate bounding box from polygon coordinates with support for various resolutions.
+        
+        Args:
+            polygon: List of coordinates [x1, y1, x2, y2, ...]
+            page_img_w: Image width in pixels
+            page_img_h: Image height in pixels
+            page_width: PDF page width in PDF units
+            page_height: PDF page height in PDF units
+            buffer: Pixel buffer to add around the bounding box
+            
+        Returns:
+            Tuple of (x1, y1, x2, y2) in pixels, and the effective DPI
         """
         try:
-            scale_factor_x = page_img_w / page_width
-            scale_factor_y = page_img_h / page_height
-            assert abs(scale_factor_x - scale_factor_y) < 0.01  # Ensure uniform scaling
-            if abs(scale_factor_x - scale_factor_y) > 0.2:
-                print("Warning: non-uniform scaling. PDF may be slightly off." , flush=True)
-            dpi = scale_factor_x
+            # Thorough validation
+            if not polygon or len(polygon) < 4:
+                print(f"Invalid polygon: {polygon}", flush=True)
+                return None, None
+                
+            if not all(isinstance(coord, (int, float)) for coord in polygon):
+                print(f"Non-numeric coordinates in polygon: {polygon}", flush=True)
+                return None, None
+                
+            if page_width <= 0 or page_height <= 0 or page_img_w <= 0 or page_img_h <= 0:
+                print(f"Invalid dimensions: PDF={page_width}x{page_height}, Image={page_img_w}x{page_img_h}", flush=True)
+                return None, None
             
-            x_coords = [coord for i, coord in enumerate(polygon) if i % 2 == 0]
-            y_coords = [coord for i, coord in enumerate(polygon) if i % 2 == 1]
+            # Calculate scaling factors with sanity check
+            scale_x = page_img_w / page_width
+            scale_y = page_img_h / page_height
             
-            left_x, right_x = min(x_coords), max(x_coords)
-            top_y, bottom_y = min(y_coords), max(y_coords)
+            # Check for extreme scaling factors that might indicate measurement unit issues
+            if scale_x < 0.1 or scale_x > 1000 or scale_y < 0.1 or scale_y > 1000:
+                print(f"Warning: Extreme scaling factors: X={scale_x}, Y={scale_y}", flush=True)
+                # Try to detect and correct common unit mismatches
+                if scale_x > 100 and scale_y > 100:
+                    # PDF dimensions might be in points (1/72 inch) while polygon is in inches
+                    scale_x /= 72
+                    scale_y /= 72
+                    print(f"Adjusted scaling factors: X={scale_x}, Y={scale_y}", flush=True)
             
-            left_top = (
-                self.inches_to_pixels(left_x, dpi) - buffer,
-                self.inches_to_pixels(top_y, dpi) - buffer
-            )
-            right_bottom = (
-                self.inches_to_pixels(right_x, dpi) + buffer,
-                self.inches_to_pixels(bottom_y, dpi) + buffer
-            )
-        
-            return (*left_top, *right_bottom), dpi
+            # Use consistent scaling - this handles differences in aspect ratio
+            effective_dpi = (scale_x + scale_y) / 2
+            
+            # Extract x and y coordinates, handling different polygon formats
+            x_coords = []
+            y_coords = []
+            
+            # Try to detect polygon format (alternating x,y or pairs of points)
+            if len(polygon) % 2 == 0:  # Likely alternating [x1,y1,x2,y2,...]
+                x_coords = [polygon[i] for i in range(0, len(polygon), 2)]
+                y_coords = [polygon[i] for i in range(1, len(polygon), 2)]
+            else:
+                # If format is unclear, try to infer it
+                print(f"Warning: Polygon has odd number of elements: {polygon}", flush=True)
+                # Default to alternating format for the valid portion
+                x_coords = [polygon[i] for i in range(0, len(polygon) - 1, 2)]
+                y_coords = [polygon[i] for i in range(1, len(polygon), 2)]
+            
+            # Ensure we have coordinates
+            if not x_coords or not y_coords:
+                print(f"Failed to extract coordinates from polygon: {polygon}", flush=True)
+                return None, None
+            
+            # Find min/max coordinates
+            min_x, max_x = min(x_coords), max(x_coords)
+            min_y, max_y = min(y_coords), max(y_coords)
+            
+            # Validate coordinate ranges
+            if max_x - min_x < 0.001 or max_y - min_y < 0.001:
+                print(f"Warning: Very small or zero coordinate range: X={min_x}-{max_x}, Y={min_y}-{max_y}", flush=True)
+                # Expand tiny boxes slightly to ensure visibility
+                if max_x - min_x < 0.001:
+                    max_x = min_x + 0.1
+                if max_y - min_y < 0.001:
+                    max_y = min_y + 0.1
+            
+            # Convert to pixel coordinates with appropriate scaling
+            x1 = max(0, int(min_x * scale_x - buffer))
+            y1 = max(0, int(min_y * scale_y - buffer))
+            x2 = min(page_img_w, int(max_x * scale_x + buffer))
+            y2 = min(page_img_h, int(max_y * scale_y + buffer))
+            
+            # Ensure box has reasonable dimensions
+            if x2 - x1 < 5 or y2 - y1 < 5:
+                print(f"Warning: Very small bounding box: {x1},{y1},{x2},{y2}", flush=True)
+                # Expand tiny boxes
+                if x2 - x1 < 5:
+                    x2 = min(page_img_w, x1 + 5)
+                if y2 - y1 < 5:
+                    y2 = min(page_img_h, y1 + 5)
+            
+            # Debug info
+            print(f"Coordinate ranges - X: {min_x}-{max_x}, Y: {min_y}-{max_y}", flush=True)
+            print(f"Final box (px): ({x1}, {y1}), ({x2}, {y2})", flush=True)
+            
+            return (x1, y1, x2, y2), effective_dpi
+            
         except Exception as e:
-            print(f"Error getting bounding box: {e}", flush=True)
+            print(f"Error in get_bounding_box: {e}", flush=True)
+            import traceback
+            print(traceback.format_exc(), flush=True)
             return None, None
 
-    def get_clause_and_header(self,paragraphs,headings_list,ocr_result):
-        """Assign clauses to headers using text styles."""
+    def get_clause_and_header(self, paragraphs, headings_list, ocr_result):
+        """
+        Assign clauses to headers and calculate bounding boxes.
+        Works with various image resolutions and content types.
+        
+        Args:
+            paragraphs: List of paragraph objects
+            headings_list: List of headings
+            ocr_result: OCR results containing page information
+            
+        Returns:
+            List of clause and header information
+        """
         try:
             header = ["NA"]
             clause_and_header = []
             gen = self.counter()
+            
+            # Process all paragraphs
             for paragraph in paragraphs:
-                content = paragraph["content"]
-                page_num = paragraph["boundingRegions"][0]["pageNumber"]
-                polygon = paragraph["boundingRegions"][0]["polygon"]
-                page_width = ocr_result["pages"][page_num-1]["width"]
-                page_height = ocr_result["pages"][page_num-1]["height"]
-                page_img_w, page_img_h, img = self.get_pdf_page_dimensions(self.file_path, page_num)
-                
-                bounding_box, dpi  = self.get_bounding_box(polygon,page_img_w,page_img_h,page_width,page_height)
-                # self.crop_and_save_image(img, bounding_box, output_path=f"page_{page_num}.png")
-                if bounding_box is None or dpi is None:
-                    bounding_box = (0, 0, 0, 0)  
-                    dpi = 96  
-                    print(f"Fallback bounding box used on page {page_num}", flush=True)
+                try:
+                    # Skip if no bounding regions
+                    if "boundingRegions" not in paragraph or not paragraph["boundingRegions"]:
+                        continue
                     
-                role = paragraph.get("role", " ")
-                if role == "pageNumber":
+                    # Get basic paragraph info
+                    content = paragraph.get("content", "")
+                    
+                    # Skip empty content
+                    if not content.strip():
+                        continue
+                    
+                    # Skip page numbers
+                    role = paragraph.get("role", "")
+                    if role == "pageNumber":
+                        continue
+                    
+                    # Process each bounding region
+                    for region in paragraph["boundingRegions"]:
+                        page_num = region.get("pageNumber", 0)
+                        
+                        # Skip invalid pages
+                        if page_num < 1 or page_num > len(ocr_result["pages"]):
+                            continue
+                        
+                        # Skip regions without polygon
+                        if "polygon" not in region:
+                            continue
+                            
+                        polygon = region["polygon"]
+                        
+                        # Get page dimensions
+                        page = ocr_result["pages"][page_num-1]
+                        page_width = page.get("width", 0)
+                        page_height = page.get("height", 0)
+                        
+                        try:
+                            # Get image dimensions
+                            page_img_w, page_img_h, img = self.get_pdf_page_dimensions(self.file_path, page_num)
+                        except Exception as e:
+                            print(f"Error getting page dimensions for page {page_num}: {e}", flush=True)
+                            continue
+                        
+                        # Use standard buffer size for all paragraphs
+                        buffer = 15
+                        
+                        # Calculate bounding box
+                        bounding_box, dpi = self.get_bounding_box(
+                            polygon, page_img_w, page_img_h, page_width, page_height, buffer=buffer
+                        )
+                        
+                        # Use fallback if needed
+                        if bounding_box is None:
+                            # Default to full page with margins
+                            bounding_box = (
+                                int(page_img_w * 0.05),
+                                int(page_img_h * 0.05),
+                                int(page_img_w * 0.95),
+                                int(page_img_h * 0.95)
+                            )                            
+                        # Check if content is a heading
+                        matching_heading = self.check_content_in_header_list(content, headings_list)
+                        
+                        # Create record
+                        item = {
+                            "id": next(gen),
+                            "clause": content,
+                            "page_num": page_num,
+                            "bb_box": bounding_box,
+                            "type": paragraph.get("type", "unknown")
+                        }
+                        
+                        # Set header information
+                        if matching_heading:
+                            header.append(matching_heading)
+                            item["header"] = matching_heading
+                        else:
+                            item["header"] = header[-1]
+                        
+                        clause_and_header.append(item)
+                        
+                except Exception as e:
+                    print(f"Error processing paragraph: {e}", flush=True)
                     continue
-                matching_heading = self.check_content_in_header_list(content , headings_list)
-                if matching_heading is not None:
-                    header.append(matching_heading)
-                    clause_and_header.append({"id": next(gen), "clause": content, "header": content,"page_num" : page_num, "bb_box":bounding_box,"type": paragraph["type"]})
-                else:
-                    clause_and_header.append({"id": next(gen), "clause": content, "header": header[-1],"page_num" : page_num, "bb_box":bounding_box, "type": paragraph["type"]})
             
             return clause_and_header
+            
         except Exception as e:
-            print(f"Error getting clauses and headers: {e}", flush=True)
+            print(f"Error in get_clause_and_header: {e}", flush=True)
+            import traceback
+            print(traceback.format_exc(), flush=True)
+            return []
+
+    def inches_to_pixels(self, inches, dpi=72):
+        """
+        Convert inches to pixels using DPI.
+        Handles various input types safely.
+        """
+        try:
+            # Convert to float if possible
+            if isinstance(inches, str):
+                try:
+                    inches = float(inches)
+                except ValueError:
+                    print(f"Warning: Cannot convert '{inches}' to number, using 0", flush=True)
+                    return 0
+                    
+            if not isinstance(inches, (int, float)):
+                print(f"Warning: Non-numeric inch value: {inches} ({type(inches)}), using 0", flush=True)
+                return 0
+                
+            if inches < 0:
+                print(f"Warning: Negative inch value: {inches}, using absolute value", flush=True)
+                inches = abs(inches)
+                
+            # Ensure dpi is reasonable
+            if dpi <= 0:
+                print(f"Warning: Invalid DPI: {dpi}, using 72", flush=True)
+                dpi = 72
+                
+            return int(round(inches * dpi))
+            
+        except Exception as e:
+            print(f"Error in inches_to_pixels: {e}", flush=True)
+            return 0
     
     def extract_headings_from_image(self,image_path):
         """Extract headings using GPT-4o."""
@@ -385,7 +558,8 @@ class PDFClauseExtractor(ClauseExtractor):
         for i in range(len(doc)):
             page = doc[i]
             pix = page.get_pixmap(matrix=fitz.Matrix(2,2))  # Scale 2x for better resolution
-            image_path = os.path.join(output_folder, f"page_{i+1}.jpg")
+            doc_unique_name = pdf_path.split("/")[-1].split(".")[0]
+            image_path = os.path.join(output_folder, f"{doc_unique_name}_page_{i+1}.jpg")
             pix.save(image_path)
             image_paths.append(image_path)
         return image_paths
