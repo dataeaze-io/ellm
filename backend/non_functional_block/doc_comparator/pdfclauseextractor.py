@@ -449,7 +449,7 @@ class PDFClauseExtractor(ClauseExtractor):
                         # Set header information
                         if matching_heading:
                             header.append(matching_heading)
-                            item["header"] = content
+                            item["header"] = matching_heading
                         else:
                             item["header"] = header[-1]
                         
