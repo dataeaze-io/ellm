@@ -943,9 +943,9 @@ const handleUserOptionClick = async (option) => {
         const authType = authTypeData.authentication_type;
         let logoutUrl;
         if (authType === 'Microsoft') {
-          logoutUrl = '/microsoft/logout';
+          logoutUrl = config.MICROSOFT_LOGOUT;
         } else if (authType === 'Google') {
-          logoutUrl = '/google/logout';
+          logoutUrl = config.GOOGLE_LOGOUT;
         } else {
           throw new Error('Unknown authentication type');
         }
@@ -955,7 +955,7 @@ const handleUserOptionClick = async (option) => {
           credentials: 'include',
         });
         if (response.ok) {
-          window.location.href = '/';
+          window.location.href = config.LOGIN_PAGE;
         } else {
           console.error('Logout failed:', response);
         }
@@ -965,14 +965,14 @@ const handleUserOptionClick = async (option) => {
       break;
    
     case 'Prompt':
-      window.location.href = '/chat';
+      window.location.href =config.CHAT_PAGE;
       break;
     
     case 'Admin':
-      window.location.href = '/admin';
+      window.location.href = config.ADMIN_PAGE;
       break;
     case 'Audit Dashboard':
-      window.location.href = '/audit-dashboard';
+      window.location.href = config.AUDIT_DASHBOARD_PAGE;
       break;
 
     case 'Browse':
