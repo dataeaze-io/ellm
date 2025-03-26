@@ -1886,6 +1886,8 @@ const ChatUI = () => {
         // lob: item.lob,
         username: item.username,
         date: item.date,
+        end_time: item.end_time,
+        start_time:item.start_time,
         status: item.status,
         doc1_id: item.doc1_id,
         doc2_id: item.doc2_id,
@@ -1895,7 +1897,7 @@ const ChatUI = () => {
         {
           field: "doc1_name",
           headerName: "Doc1 Name",
-          width: 150,
+          width: 250,
           renderCell: (params) => (
             <Tooltip title={params.value} arrow>
             <a href={params.row.doc1_url} target="_blank" rel="noopener noreferrer" className="doc-link">
@@ -1907,7 +1909,7 @@ const ChatUI = () => {
         {
           field: "doc2_name",
           headerName: "Doc2 Name",
-          width: 150,
+          width: 250,
           renderCell: (params) => (
             <Tooltip title={params.value} arrow>
             <a href={params.row.doc2_url} target="_blank" rel="noopener noreferrer" className="doc-link">
@@ -1919,6 +1921,19 @@ const ChatUI = () => {
         // { field: "lob", headerName: "LOB", width: 100 },
         { field: "username", headerName: "Username", width: 250 },
         { field: "date", headerName: "Date", width: 200 },
+        {
+          field: "processing_time",
+          headerName: "Processing Time Taken",
+          width: 200,
+          renderCell: (params) => {
+            const startTime = new Date(params.row.start_time);
+            const endTime = new Date(params.row.end_time);
+            if (isNaN(startTime) || isNaN(endTime)) return "N/A";
+  
+            const timeTaken = Math.abs(endTime - startTime) / 1000; 
+            return `${timeTaken} sec`;
+          },
+        },
         {
           field: "status",
           headerName: "Status",
@@ -1940,7 +1955,7 @@ const ChatUI = () => {
         text: (
           <div>
       
-            <div style={{ height: "auto", width: "max-content",alignSelf: "center" }}>
+            <div style={{ height: "auto", width: "auto",alignSelf: "center" }}>
               <DataGrid
                 rows={compareTableData}
                 columns={columns}
