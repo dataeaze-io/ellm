@@ -3,6 +3,7 @@ from flask import Flask, jsonify, request, session
 from backend.non_functional_block.doc_comparator.doc_compare_handler import CompareDocHandler
 from flask import Response
 import logging
+from datetime import datetime, time
 
 class CompareDocWrapper:
     def __init__(self:"CompareDocWrapper",
@@ -51,6 +52,13 @@ class CompareDocWrapper:
             result = self.handler.browse_comparedoc_result()
             count = self.handler.get_count()
             for item in result:
+                if isinstance(item.get('date'), datetime):
+                    item['date'] = item['date'].isoformat()
+                if isinstance(item.get('start_time'), time):
+                    item['start_time'] = item['start_time'].isoformat()
+                if isinstance(item.get('end_time'), time):
+                    item['end_time'] = item['end_time'].isoformat()
+
                 item["doc1_url"] = f"{self.domain}/pdf/{item['doc1_id']}"
                 item["doc2_url"] = f"{self.domain}/pdf/{item['doc2_id']}"
 
