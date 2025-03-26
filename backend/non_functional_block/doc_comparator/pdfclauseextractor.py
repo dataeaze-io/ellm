@@ -449,7 +449,7 @@ class PDFClauseExtractor(ClauseExtractor):
                         # Set header information
                         if matching_heading:
                             header.append(matching_heading)
-                            item["header"] = content
+                            item["header"] = matching_heading
                         else:
                             item["header"] = header[-1]
                         
@@ -640,23 +640,42 @@ class PDFClauseExtractor(ClauseExtractor):
                         continue
                     else:
                         para_start_idx = int(self.extract_index(cell["elements"][0]))
+                        start_content = cell["content"]
+                        print("DEBUG: Start Index and its content:",str(para_start_idx)+" "+start_content)
                         break
                 
                 # If we couldn't find a start index, skip this table
                 if para_start_idx is None:
                     continue
+
+                if not paragraphs_dict[para_start_idx]["content"].startswith(start_content):
+                    print("DEBUG: Start Content",start_content+" "+str(para_start_idx))
+                    para_start_idx = self.__find__correct__index(para_start_idx,paragraphs_dict,start_content,cell_len,start = True)
+                    print("DEBUG: Start Content after finding start index:",start_content+" "+str(para_start_idx))
+                else:
+                    print("DEBUG: Else End Content",start_content)
                     
                 # Find para_end_idx
                 for i in range(cell_len-1, -1, -1):  # Changed range to include 0
                     if i >= len(table["cells"]) or "elements" not in table["cells"][i] or not table["cells"][i]["elements"]:
                         continue
                     else:
-                        para_end_idx = int(self.extract_index(table["cells"][i]["elements"][0]))
+                        # para_end_idx = int(self.extract_index(table["cells"][i]["elements"][0]))
+                        end_content = table["cells"][i]["content"]
+                        print("DEBUG: Para end index and its content:",str(para_end_idx) +" "+end_content)
                         break
                 
                 # If we couldn't find an end index, skip this table
                 if para_end_idx is None:
                     continue
+                
+                para_end_idx = para_start_idx + cell_len - 1
+                if not paragraphs_dict[para_end_idx]["content"].startswith(end_content):
+                    print("DEBUG: End Content",end_content+" "+str(para_end_idx))
+                    para_end_idx = self.__find__correct__index(para_end_idx,paragraphs_dict,end_content,cell_len)
+                    print("DEBUG: End Content after finding end index:",end_content+" "+str(para_end_idx))
+                else:
+                    print("DEBUG: Else End Content",end_content)
                     
                 para_to_skip.append({"start_idx": para_start_idx, "end_idx": para_end_idx})
                 
@@ -687,6 +706,44 @@ class PDFClauseExtractor(ClauseExtractor):
             return page_dimensions
         except Exception as e:
             print(f"Error getting page dimensions: {e}", flush=True)
+
+    def __find__correct__index(self,index,paragraphs_dict,current_content,cell_len,start = False):
+        if not start:
+            tolerance = 1
+            while(tolerance<=cell_len):
+                temp_para_idx = index - tolerance
+                if paragraphs_dict[temp_para_idx]["content"].endswith(current_content):
+                    return(temp_para_idx)
+                else:
+                    tolerance = tolerance + 1
+            tolerance = 1
+            while(tolerance<=cell_len):
+                temp_para_idx = index + tolerance
+                if temp_para_idx >= len(paragraphs_dict):
+                    break
+                else:
+                    if paragraphs_dict[temp_para_idx]["content"].endswith(current_content):
+                        return(temp_para_idx)
+                    else:
+                        tolerance = tolerance + 1
+        else:
+            tolerance = 1
+            while(tolerance<=cell_len):
+                temp_para_idx = index - tolerance
+                if paragraphs_dict[temp_para_idx]["content"].startswith(current_content):
+                    print("DEBUG: Temp Index",temp_para_idx)
+                    return(temp_para_idx)
+                tolerance = tolerance + 1
+            tolerance = 1
+            while(tolerance<=cell_len):
+                temp_para_idx = index + tolerance
+                if temp_para_idx >= len(paragraphs_dict):
+                    break
+                else:
+                    if paragraphs_dict[temp_para_idx]["content"].startswith(current_content):
+                        return(temp_para_idx)
+                    tolerance = tolerance + 1
+        return(index)
     
     def process_pdf(self, pdf_path, extracted_result):
         """Process PDF by extracting headings and mapping clauses to them."""

@@ -1886,6 +1886,8 @@ const ChatUI = () => {
         // lob: item.lob,
         username: item.username,
         date: item.date,
+        end_time: item.end_time,
+        start_time:item.start_time,
         status: item.status,
         doc1_id: item.doc1_id,
         doc2_id: item.doc2_id,
@@ -1895,7 +1897,7 @@ const ChatUI = () => {
         {
           field: "doc1_name",
           headerName: "Doc1 Name",
-          width: 150,
+          width: 250,
           renderCell: (params) => (
             <Tooltip title={params.value} arrow>
             <a href={params.row.doc1_url} target="_blank" rel="noopener noreferrer" className="doc-link">
@@ -1907,7 +1909,7 @@ const ChatUI = () => {
         {
           field: "doc2_name",
           headerName: "Doc2 Name",
-          width: 150,
+          width: 250,
           renderCell: (params) => (
             <Tooltip title={params.value} arrow>
             <a href={params.row.doc2_url} target="_blank" rel="noopener noreferrer" className="doc-link">
@@ -1919,6 +1921,19 @@ const ChatUI = () => {
         // { field: "lob", headerName: "LOB", width: 100 },
         { field: "username", headerName: "Username", width: 250 },
         { field: "date", headerName: "Date", width: 200 },
+        {
+          field: "processing_time",
+          headerName: "Processing Time Taken",
+          width: 200,
+          renderCell: (params) => {
+            const startTime = new Date(params.row.start_time);
+            const endTime = new Date(params.row.end_time);
+            if (isNaN(startTime) || isNaN(endTime)) return "N/A";
+  
+            const timeTaken = Math.abs(endTime - startTime) / 1000; 
+            return `${timeTaken} sec`;
+          },
+        },
         {
           field: "status",
           headerName: "Status",
@@ -1940,7 +1955,7 @@ const ChatUI = () => {
         text: (
           <div>
       
-            <div style={{ height: "auto", width: "max-content",alignSelf: "center" }}>
+            <div style={{ height: "auto", width: "auto",alignSelf: "center" }}>
               <DataGrid
                 rows={compareTableData}
                 columns={columns}
@@ -3261,7 +3276,7 @@ const ChatUI = () => {
       let isProcessing = true;
       while (isProcessing) {
         // const response = await fetch(`/check_status?task_id=${taskID}`);
-        const response = await fetch(`/check_status?task_id=${taskID}`);
+        const response = await fetch(`${config.CHECK_STATUS}?task_id=${taskID}`);
         const responseData = await response.json();
         if (response.status === 200) {
           const content = responseData["content"];
@@ -4720,7 +4735,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
   
         if (saveChatResponse && saveChatResponse.ok) {
           const savedChatData = await saveChatResponse.json();
-          await fetch(`/get_chatnames?chatId=${savedChatData.chatId}`, {
+          await fetch(`${config.GET_CHATNAMES}?chatId=${savedChatData.chatId}`, {
             method: "GET",
             headers: {
               "Content-Type": "application/json",
@@ -4973,9 +4988,9 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
           const authType = authTypeData.authentication_type;
           let logoutUrl;
           if (authType === "Microsoft") {
-            logoutUrl = "/microsoft/logout";
+            logoutUrl = config.MICROSOFT_LOGOUT;
           } else if (authType === "Google") {
-            logoutUrl = "/google/logout";
+            logoutUrl = config.GOOGLE_LOGOUT;
           } else {
             throw new Error("Unknown authentication type");
           }
@@ -4985,7 +5000,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
             credentials: "include",
           });
           if (response.ok) {
-            window.location.href = "/";
+            window.location.href = config.LOGIN_PAGE;
           } else {
             console.error("Logout failed:", response);
           }
@@ -5052,11 +5067,11 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
         break;
 
       case "Admin":
-        window.location.href = "/admin";
+        window.location.href = config.ADMIN_PAGE;
         break;
 
       case 'Audit Dashboard':
-        window.location.href = '/audit-dashboard';
+        window.location.href = config.AUDIT_DASHBOARD_PAGE;
         break;
 
       case "Browse":
