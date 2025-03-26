@@ -25,11 +25,13 @@ import fitz
 import concurrent.futures
 from datetime import datetime
 from PIL import Image
+from backend.non_functional_block.rbac.access_required import access_required
 
 class Comparedoc(DZCommand):
     def __init__(self):
         pass
-            
+    
+    @access_required()    
     def run(self: "Comparedoc",**kwargs: Mapping) -> jsonify:
         """
         Initiates document comparison and returns the response.
@@ -93,7 +95,8 @@ class Comparedoc(DZCommand):
                     )    
                 result = {}
                 logging.info(f"LOB Value: {lob}")
-                self.text_db.create_comparedoc_entry(task_id,username,lob,doc1_name,doc2_name,doc1_id, doc2_id,result,'Processing')
+                start_time = datetime.now().strftime('%H:%M:%S')
+                self.text_db.create_comparedoc_entry(task_id,username,lob,doc1_name,doc2_name,doc1_id, doc2_id,result,'Processing',start_time)
                 logging.info(f"Created new comparison task with ID: {task_id}")
                 
                 response = jsonify({"message": "Document comparison accepted. You will be notified when the processing is complete.","taskID":task_id})
@@ -326,12 +329,13 @@ class Comparedoc(DZCommand):
             self.cleanup_images(doc2_image_paths)
             self.cleanup_file_path(doc1_json_file_path)
             self.cleanup_file_path(doc2_json_file_path)
-  
-            self.text_db.update_comparedoc_status(task_id,username,lob,doc1_name,doc2_name,doc1_id, doc2_id, json.dumps(update_payload),'completed')
+            end_time = datetime.now().strftime('%H:%M:%S')
+            self.text_db.update_comparedoc_status(task_id,username,lob,doc1_name,doc2_name,doc1_id, doc2_id, json.dumps(update_payload),'completed',end_time)
             logging.info(f"Background comparison processing complete for task_id: {task_id}")
         except Exception as e:
             logging.error(f"Error in background comparison processing: {str(e)}")
-            self.text_db.update_comparedoc_status(task_id, username, lob, doc1_name, doc2_name, doc1_id, doc2_id, {}, 'failed')
+            end_time = datetime.now().strftime('%H:%M:%S')
+            self.text_db.update_comparedoc_status(task_id, username, lob, doc1_name, doc2_name, doc1_id, doc2_id, {}, 'failed',end_time)
             
     def sort_by_page_then_clause(self,df):
         """
