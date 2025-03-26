@@ -366,12 +366,13 @@ class Comparedoc(DZCommand):
                 num_part = val.split("clause_")[-1]
                 try:
                     return float(num_part)
-                except:
+                except ValueError:  # Catch only conversion errors
                     return float('inf')
+
             # If it's already numeric or convertible, return float
             try:
                 return float(val)
-            except:
+            except ValueError:  # Catch only conversion errors
                 return float('inf')
         
         df['clause_id_numeric'] = df['clause_id'].apply(convert_clause_id)
