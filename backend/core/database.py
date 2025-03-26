@@ -7,11 +7,12 @@ from psycopg2 import sql
 from psycopg2.extensions import ISOLATION_LEVEL_AUTOCOMMIT
 from urllib.parse import urlparse
 from datetime import datetime
-from sqlalchemy import TIMESTAMP, func
+from sqlalchemy import TIMESTAMP, func, Time
 import json
 from pathlib import Path
 import logging
 from tqdm import tqdm
+from datetime import time
 
 class DzTextDB(ABC):
     class DocText(SQLModel, table=True):
@@ -113,6 +114,9 @@ class CompliDataBase(DzTextDB):
         result: dict = Field(default={}, sa_column=Column("result", JSON))
         status: str = Field(nullable=False, max_length=255)
         date: str = Field(default=None, sa_column=Column(TIMESTAMP, server_default=func.now()))
+        start_time: time = Field(default=None, sa_column=Column(Time, server_default=func.now().cast(Time)))
+        end_time: time = Field(default=None, sa_column=Column(Time))
+
 
         __table_args__ = {"extend_existing": True}
 
@@ -486,14 +490,14 @@ class CompliDataBase(DzTextDB):
 
             session.commit()
             
-    def create_comparedoc_entry(self, task_id, username, lob,doc1_name, doc2_name, doc1_id, doc2_id, result, status):
+    def create_comparedoc_entry(self, task_id, username, lob,doc1_name, doc2_name, doc1_id, doc2_id, result, status,start_time):
         with Session(self.engine) as session:
             compare_entry = self.CompareDocResult(id=task_id, username=username, lob=lob,doc1_name=doc1_name, doc2_name=doc2_name, 
-                                                doc1_id=doc1_id, doc2_id=doc2_id, result=result, status=status)
+                                                doc1_id=doc1_id, doc2_id=doc2_id, result=result, status=status,start_time=start_time)
             session.add(compare_entry)
             session.commit()
 
-    def update_comparedoc_status(self, task_id, username, lob,doc1_name, doc2_name, doc1_id, doc2_id, result, status):
+    def update_comparedoc_status(self, task_id, username, lob,doc1_name, doc2_name, doc1_id, doc2_id, result, status,end_time):
         """
         Updates the status and result of a document comparison task in the database.
         """
@@ -506,7 +510,7 @@ class CompliDataBase(DzTextDB):
                         """
                         UPDATE comparedocresult 
                         SET 
-                            result = :result, status = :status 
+                            result = :result, status = :status, end_time = :end_time
                         WHERE id = :task_id AND username = :username
                         """
                     )
@@ -514,11 +518,12 @@ class CompliDataBase(DzTextDB):
                         "task_id": task_id,
                         "username": username,  # Added this parameter
                         "result": json.dumps(result),
-                        "status": status
+                        "status": status,
+                        "end_time": end_time
                     })
                 else:
                     # Fixed parameter order to match create_comparedoc_entry signature
-                    self.create_comparedoc_entry(task_id, username, lob,doc1_name, doc2_name, doc1_id, doc2_id, result, status)
+                    self.create_comparedoc_entry(task_id, username, lob,doc1_name, doc2_name, doc1_id, doc2_id, result, status,end_time)
                 session.commit()
                 logging.info(f"Updated comparison status for task_id: {task_id} to {status}")
         except Exception as e:

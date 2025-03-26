@@ -6,6 +6,7 @@ import Admin from './Components/Admin/Admin';
 import LandingPage from './Components/Landing_Page/Landing_Page';
 import ErrorPage from './Components/Error/Error';
 import Audit from './Components/Audit/Audit';
+import config from './config'
 // import SignInPage from './Components/Register/Register';
 
 function App() {
@@ -14,12 +15,12 @@ function App() {
       <Router>
         <Switch>
           {/* <Route path="/register" exact component={SignInPage} /> */}
-          <Route path="/chat" exact component={ChatUI} />
-          <Route path="/access_denied" exact component={ErrorPage} />
-          <Route path="/landingpage" exact component={LandingPage} />
-          <Route path="/admin" exact component={Admin} />
-          <Route path="/audit-dashboard" exact component={Audit}/>
-           <Route path="/" component={Login} /> 
+          <Route path={config.CHAT_PAGE}exact component={ChatUI} />
+          <Route path={config.ACCESS_DENIED_PAGE} exact component={ErrorPage} />
+          <Route path={config.LANDING_PAGE}exact component={LandingPage} />
+          <Route path={config.ADMIN_PAGE} exact component={Admin} />
+          <Route path={config.AUDIT_DASHBOARD_PAGE} exact component={Audit}/>
+           <Route path={config.LOGIN_PAGE}component={Login} /> 
         </Switch>
       </Router>
     </div>

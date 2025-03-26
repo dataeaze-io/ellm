@@ -148,18 +148,25 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
     const minImageSize = Math.min(image_size[0], image_size[1]); 
     const minPageDimension = Math.min(page_dimension.height, page_dimension.width); 
 
-    const imageScaleFactor = 0.6;
+    const imageScaleFactor = minImageSize/minPageDimension;
+    const scaleFactor = imageScaleFactor/2
 
     if (coordinates && coordinates.length === 4) {
-        const x1 = coordinates[0] ;
-        const y1 = coordinates[1] ;
-        const x2 = coordinates[2] ;
-        const y2 = coordinates[3] ;
+        const x1 = coordinates[0]/scaleFactor ;
+        const y1 = coordinates[1]/scaleFactor ;
+        const x2 = coordinates[2]/scaleFactor ;
+        const y2 = coordinates[3]/scaleFactor ;
+      console.log("x1",x1 ,"x2",x2,"y1",y1,"y2",y2)
+        const x3 = x1*imageScaleFactor ;
+        const y3 = y1*imageScaleFactor ;
+        const x4 = x2*imageScaleFactor ;
+        const y4 = y2*imageScaleFactor;
+        console.log("x3",x3 ,"x4",x4,"y3",y3,"y4",y4)
         setSelectedCoordinates({
-            left: Math.min(x1, x2),
-            top: Math.min(y1, y2),
-            width: Math.abs(x2 - x1),
-            height: Math.abs(y2 - y1),
+            left: Math.min(x3, x4),
+            top: Math.min(y3, y4),
+            width: Math.abs(x4 - x3),
+            height: Math.abs(y4 - y3),
         });
     } else {
         setSelectedCoordinates(null);
