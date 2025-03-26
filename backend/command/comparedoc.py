@@ -209,6 +209,7 @@ class Comparedoc(DZCommand):
 
             # Since clause_id is numeric, sort df12 by clause_id using the standard sort
             df12 = df12.sort_values(by="clause_id").reset_index(drop=True)
+            df12 = self.sort_by_page_then_clause(df12)
             total_time = datetime.now().timestamp() - start_timestamp
             print("STEP 6 END to extract time", total_time, flush =True)
             
@@ -331,6 +332,56 @@ class Comparedoc(DZCommand):
         except Exception as e:
             logging.error(f"Error in background comparison processing: {str(e)}")
             self.text_db.update_comparedoc_status(task_id, username, lob, doc1_name, doc2_name, doc1_id, doc2_id, {}, 'failed')
+            
+    def sort_by_page_then_clause(self,df):
+        """
+        Sorts the DataFrame so that:
+        1) Ascending by page number
+        2) Rows with a doc1_clause come first, 
+            then rows without a doc1_clause
+        3) Ascending by clause_id
+        """
+
+        # If doc1_page_num is missing, use doc2_page_num, else doc1_page_num.
+        # You can adjust this logic to your specific needs.
+        df['page_num'] = df.apply(
+            lambda row: row['doc1_page_num'] if pd.notna(row['doc1_page_num']) else row['doc2_page_num'], 
+            axis=1
+        )
+        df['page_num'] = pd.to_numeric(df['page_num'], errors='coerce').fillna(9999999)
+
+        # Create a helper column: 0 if doc1_clause is present/non-empty, else 1
+        df['doc1_clause_presence'] = df['doc1_clause'].apply(
+            lambda x: 0 if isinstance(x, str) and x.strip() else 1
+        )
+
+        # If clause_id is non-numeric or missing, treat it as large so it ends up last
+        def convert_clause_id(val):
+            # If val looks like 'clause_12', parse out the number
+            if isinstance(val, str) and val.lower().startswith("clause_"):
+                num_part = val.split("clause_")[-1]
+                try:
+                    return float(num_part)
+                except:
+                    return float('inf')
+            # If it's already numeric or convertible, return float
+            try:
+                return float(val)
+            except:
+                return float('inf')
+        
+        df['clause_id_numeric'] = df['clause_id'].apply(convert_clause_id)
+
+        # Now perform the multi-column sort in ascending order
+        df = df.sort_values(
+            by=['page_num', 'doc1_clause_presence', 'clause_id_numeric'], 
+            ascending=[True, True, True]
+        ).reset_index(drop=True)
+
+        # Cleanup helper columns if needed
+        df.drop(columns=['page_num', 'doc1_clause_presence', 'clause_id_numeric'], inplace=True, errors='ignore')
+
+        return df
 
     def mark_clause_when_section_matches(self,df: pd.DataFrame) -> pd.DataFrame:
         mask = df["section_name"] == df["doc1_clause"]
@@ -915,7 +966,8 @@ class Comparedoc(DZCommand):
                         "SAME": 0,
                         "DIFFERENT": 0,
                         "MISSING": 0,
-                        "NEW": 0
+                        "NEW": 0,
+                        "NOT APPLICABLE": 0
                     }
 
                 # raw_status = item.get("status", "").upper()
@@ -931,6 +983,8 @@ class Comparedoc(DZCommand):
                     sections_dict[section_name]["MISSING"] += 1
                 elif mapped_status == "NEW":
                     sections_dict[section_name]["NEW"] += 1
+                elif mapped_status == "NOT APPLICABLE":
+                    sections_dict[section_name]["NOT APPLICABLE"] += 1
                 else:
                     logging.warning(f"Unknown status '{mapped_status}' encountered. Assigned to 'UNKNOWN'.")
 
