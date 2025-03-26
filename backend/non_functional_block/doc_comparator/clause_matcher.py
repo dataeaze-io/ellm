@@ -218,56 +218,59 @@ class ClauseMatcher:
         - non_clause_Agreement_data: List of non-clause items from Agreement data
         
         Returns:
-        - DataFrame with non-clause items
+        - DataFrame with non-clause items, RERA clauses first, then Agreement clauses
         """
-        # Prepare lists to store non-clause data
-        non_clause_data = []
+        try:
+            # Prepare lists to store non-clause data
+            non_clause_data = []
+            
+            # First, add RERA non-clause items
+            for rera_non_clause in non_clause_RERA_data:
+                non_clause_data.append({
+                    'Template': rera_non_clause.get('clause', ''),
+                    'Agreement': '',
+                    'doc1_page_num': rera_non_clause.get('page_num', ''),
+                    'doc2_page_num': '',
+                    'doc1_bb': rera_non_clause.get('bb_box', ''),
+                    'doc2_bb': '',
+                    'doc1_clause_type': rera_non_clause.get('type', ''),
+                    'doc2_clause_type': '',
+                    'Similarity': 'Not applicable',
+                    'Difference': '',
+                    'highlights': '',
+                    'score': 0,
+                    'Bullets': '',
+                    'clause_id': rera_non_clause.get('id', ''),
+                    'Heading': rera_non_clause.get('header', '')
+                })
+            
+            # Then, add Agreement non-clause items with blank first columns
+            for agreement_non_clause in non_clause_Agreement_data:
+                non_clause_data.append({
+                    'Template': '',
+                    'Agreement': agreement_non_clause.get('clause', ''),
+                    'doc1_page_num': '',
+                    'doc2_page_num': agreement_non_clause.get('page_num', ''),
+                    'doc1_bb': '',
+                    'doc2_bb': agreement_non_clause.get('bb_box', ''),
+                    'doc1_clause_type': '',
+                    'doc2_clause_type': agreement_non_clause.get('type', ''),
+                    'Similarity': 'Not applicable',
+                    'Difference': '',
+                    'highlights': '',
+                    'score': 0,
+                    'Bullets': '',
+                    'clause_id': agreement_non_clause.get('id', ''),
+                    'Heading': agreement_non_clause.get('header', '')
+                })
+            
+            # Create DataFrame from the non-clause data
+            df_non_clause = pd.DataFrame(non_clause_data)
+            
+            return df_non_clause
+        except Exception as e:
+            print(f"Error in handle_unmatched_clauses: {e}")
         
-        # Process non-clause RERA items
-        for rera_non_clause in non_clause_RERA_data:
-            non_clause_data.append({
-                'Template': rera_non_clause.get('clause', ''),
-                'Agreement': '',
-                'doc1_page_num': rera_non_clause.get('page_num', ''),
-                'doc2_page_num': '',
-                'doc1_bb': rera_non_clause.get('bb_box', ''),
-                'doc2_bb': '',
-                'doc1_clause_type': rera_non_clause.get('type', ''),
-                'doc2_clause_type': '',
-                'Similarity': 'Not applicable',
-                'Difference': '',
-                'highlights': '',
-                'score': 0,
-                'Bullets': '',
-                'clause_id': rera_non_clause.get('id', ''),
-                'Heading': rera_non_clause.get('header', '')
-            })
-        
-        # Process non-clause Agreement items
-        for agreement_non_clause in non_clause_Agreement_data:
-            non_clause_data.append({
-                'Template': '',
-                'Agreement': agreement_non_clause.get('clause', ''),
-                'doc1_page_num': '',
-                'doc2_page_num': agreement_non_clause.get('page_num', ''),
-                'doc1_bb': '',
-                'doc2_bb': agreement_non_clause.get('bb_box', ''),
-                'doc1_clause_type': '',
-                'doc2_clause_type': agreement_non_clause.get('type', ''),
-                'Similarity': 'Not applicable',
-                'Difference': '',
-                'highlights': '',
-                'score': 0,
-                'Bullets': '',
-                'clause_id': agreement_non_clause.get('id', ''),
-                'Heading': agreement_non_clause.get('header', '')
-            })
-        
-        # Create DataFrame from the non-clause data
-        df_non_clause = pd.DataFrame(non_clause_data)
-        
-        return df_non_clause
-    
     def concat_exact_match_and_not_clause(self,df_exact_matching,df_non_clause):
         # Concatenate the exact match and non-clause data
         df_combined = pd.concat([df_exact_matching, df_non_clause], ignore_index=True)
