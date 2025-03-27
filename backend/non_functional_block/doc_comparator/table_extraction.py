@@ -145,7 +145,7 @@ class TableExtract:
         table_text1 = [" ".join(table_data_list1[i]['cells']) for i in range(len(table_data_list1))]
         table_text2 = [" ".join(table_data_list2[i]['cells']) for i in range(len(table_data_list2))]
        
-        match_array_thresholded1, max_match_scores1 = self.get_best_match_levenshtein(table_text2, table_text1,threshold=0.2)
+        match_array_thresholded1, max_match_scores1 = self.get_best_match_levenshtein(table_text1, table_text2,threshold=0.2)
         # match_array_thresholded2, max_match_scores2 = get_best_match_cosine(embedding2, embedding1, threshold=0.5)        
         
         table_json_pairs = [
