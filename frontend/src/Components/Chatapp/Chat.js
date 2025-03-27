@@ -3841,7 +3841,10 @@ const ChatUI = () => {
               }
               setIsSavingChat(false);
           }
-        } else {
+        } 
+        else if (response.status === 403) {
+            toast.error("You don’t have access to this regulator.");
+        }else {
             console.error("Failed to compare documents:", response.statusText);
         }
     } catch (error) {
