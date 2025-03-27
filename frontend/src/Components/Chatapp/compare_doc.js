@@ -294,7 +294,7 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
                               src={`data:image/png;base64,${clause.doc1_image}`}
                               alt="Doc 1 Clause"
                               className="clause-image"
-                              onClick={() => handleImageClick1(`data:image/png;base64,${clause.doc1_image}`)}
+                              onClick={() => handleImageClick1(`${clause.doc1_image}`)}
                             />
                           ) : (
                             <span
@@ -312,7 +312,7 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
                               src={`data:image/png;base64,${clause.doc2_image}`}
                               alt="Doc 2 Clause"
                               className="clause-image"
-                              onClick={() => handleImageClick1(`data:image/png;base64,${clause.doc2_image}`)}
+                              onClick={() => handleImageClick1(`${clause.doc2_image}`)}
                             />
                           ) : (
                             <span
