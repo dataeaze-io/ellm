@@ -1926,13 +1926,15 @@ const ChatUI = () => {
           headerName: "Processing Time Taken",
           width: 200,
           renderCell: (params) => {
-            const startTime = new Date(params.row.start_time);
-            const endTime = new Date(params.row.end_time);
+            const dateStr = "1970-01-01"; 
+            const startTime = new Date(`${dateStr}T${params.row.start_time}`);
+            const endTime = new Date(`${dateStr}T${params.row.end_time}`);
+          
             if (isNaN(startTime) || isNaN(endTime)) return "N/A";
-  
+          
             const timeTaken = Math.abs(endTime - startTime) / 1000; 
             return `${timeTaken} sec`;
-          },
+          }
         },
         {
           field: "status",
