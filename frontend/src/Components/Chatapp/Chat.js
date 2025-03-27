@@ -1934,8 +1934,7 @@ const ChatUI = () => {
           
             const timeTaken = Math.abs(endTime - startTime) / 1000; 
             return `${timeTaken} sec`;
-          },
-        },
+          }
         },
         {
           field: "status",
