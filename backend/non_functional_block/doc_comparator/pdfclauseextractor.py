@@ -666,8 +666,8 @@ class PDFClauseExtractor(ClauseExtractor):
                         break
                 
                 # If we couldn't find an end index, skip this table
-                if para_end_idx is None:
-                    continue
+                # if para_end_idx is None:
+                #     continue
                 
                 para_end_idx = para_start_idx + cell_len - 1
                 if not paragraphs_dict[para_end_idx]["content"].startswith(end_content):
