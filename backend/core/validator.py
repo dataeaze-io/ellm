@@ -3,8 +3,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-
-import psycopg2
+from sqlmodel import Session, create_engine, text
 
 from backend.core.handler import (
     embedding_handler,
@@ -141,33 +140,18 @@ def rdbms_validator(config: dict, rdbms_type: str) -> bool:
     """
     try:
         # Define the database connection parameters
-        str(config["RDBMS"][rdbms_type]["RDBMS_NAME"])
+        # str(config["RDBMS"][rdbms_type]["RDBMS_NAME"])
         username = str(config["RDBMS"][rdbms_type]["USERNAME"])
         password = str(config["RDBMS_PASSWORD"][f"{rdbms_type}_PASSWORD"])
         host = str(config["RDBMS"][rdbms_type]["HOST"])
         database_name = str(config["RDBMS"][rdbms_type]["DATABASE_NAME"])
         port = int(config["RDBMS"][rdbms_type]["PORT"])
-
-        # Establish a connection to the database
-        conn = psycopg2.connect(
-            dbname=database_name,
-            user=username,
-            host=host,
-            password=password,
-            port=port,
-        )
-
-        # Open a cursor to perform database operations
-        cursor = conn.cursor()
-
-        # Execute a sample query to check if the connection is successful
-        cursor.execute("SELECT version();")
-        cursor.fetchone()
-
-        # Close communication with the database
-        cursor.close()
-        conn.close()
-
+        rdbms_name=str(config["RDBMS"]["TEXTDB"]["RDBMS_NAME"])
+        
+        database_link = f"{rdbms_name}://{username}:{password}@{host}:{port}/{database_name}"
+        engine = create_engine(database_link)
+        with Session(engine) as session:
+            session.execute(text("SELECT version();"))
     except Exception as e:
         logging.info("Connection to %s - rdbms  failed.",rdbms_type)
         logging.exception("Exception in rbmbs_validator")
