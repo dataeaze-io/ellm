@@ -68,7 +68,9 @@ hiddenimports = (
 a = Analysis(
     ['complieaze-webapp.py'],
     pathex=['backend', 'frontend/build'],
-    binaries=[],
+    binaries=[
+    ('/home/vaishnavi/miniconda3/envs/bot2/lib/python3.11/site-packages/psycopg2', 'psycopg2')
+    ],
     datas=[
     ('backend', 'backend'),
     ('frontend/build', 'frontend/build'),
