@@ -1446,7 +1446,7 @@ class DZCompliEazeChatBot(DzChatBot):
 
         task_id = str(uuid.uuid4())
         logging.info(f"Created new comparison task with ID: {task_id}")
-        with ThreadPoolExecutor(max_workers=2) as executor:
+        with ThreadPoolExecutor(max_workers=1) as executor:
             future_doc1 = executor.submit(
                 self._process_document,
                 doc1_id, document1_content, doc1_name, doc_compare_folder_path, current_time_ist, username, task_id
