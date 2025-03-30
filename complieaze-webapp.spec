@@ -1,5 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
 from PyInstaller.utils.hooks import collect_data_files, collect_submodules
+import os
+import sys
 
 block_cipher = None
 
@@ -65,12 +67,12 @@ hiddenimports = (
     ]
 )
 
+psycopg2_binary = sys.argv[1] if len(sys.argv) > 1 else '.'
+
 a = Analysis(
     ['complieaze-webapp.py'],
     pathex=['backend', 'frontend/build'],
-    binaries=[
-    (' ', 'psycopg2')
-    ],
+    binaries=[(psycopg2_binary, 'psycopg2')],
     datas=[
     ('backend', 'backend'),
     ('frontend/build', 'frontend/build'),
