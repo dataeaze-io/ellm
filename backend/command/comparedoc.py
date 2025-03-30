@@ -223,7 +223,7 @@ class Comparedoc(DZCommand):
 
             # Since clause_id is numeric, sort df12 by clause_id using the standard sort
             df12 = df12.sort_values(by="clause_id").reset_index(drop=True)
-            df12 = self.sort_by_page_then_clause(df12)
+            final_df = self.sort_by_page_then_clause(df12)
             total_time = datetime.now().timestamp() - start_timestamp
             print("STEP 7 END to extract time", total_time, flush =True)
             
