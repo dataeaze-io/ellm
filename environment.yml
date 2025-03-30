@@ -5,6 +5,8 @@ channels:
   - conda-forge
   - defaults
 dependencies:
+  - nomkl
+  - openblas
   - nodejs
   - postgresql
   - python=3.11.5
@@ -34,7 +36,7 @@ dependencies:
   - tabulate
   - boto3
   - pdfplumber
-  - psycopg2
+  #- psycopg2
   - dynaconf
   - ruff
   - pip:
@@ -54,6 +56,10 @@ dependencies:
     - psycopg2-binary 
     - opensearch-py
     - azure-identity==1.12.0
+    - langchain==0.2.6
+    - langchain-community==0.2.6
+    - levenshtein
+    - azure-ai-documentintelligence
     - azure-search-documents==11.4.0
     - langchain-google-genai
     - tabulate
@@ -69,6 +75,11 @@ dependencies:
     - Werkzeug==2.2.2
     - toml
     - pdf2image
+    - flask_swagger_ui
+    - dotenv
+    - langchain_huggingface==0.0.3
+    - flask_swagger_ui
+    - xlsxwriter
 
 
 prefix: /home/atharvainamdar/mambaforge/envs/bot
