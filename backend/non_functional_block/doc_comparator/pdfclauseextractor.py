@@ -650,7 +650,7 @@ class PDFClauseExtractor(ClauseExtractor):
 
                 if not paragraphs_dict[para_start_idx]["content"].startswith(start_content):
                     print("DEBUG: Start Content",start_content+" "+str(para_start_idx))
-                    para_start_idx = self.__find__correct__index(para_start_idx,paragraphs_dict,start_content,cell_len,start = True)
+                    para_start_idx = self.__find__correct__index(para_start_idx,paragraphs_dict,start_content,cell_len+20,start = True)
                     print("DEBUG: Start Content after finding start index:",start_content+" "+str(para_start_idx))
                 else:
                     print("DEBUG: Else End Content",start_content)
@@ -672,7 +672,7 @@ class PDFClauseExtractor(ClauseExtractor):
                 para_end_idx = para_start_idx + cell_len - 1
                 if not paragraphs_dict[para_end_idx]["content"].startswith(end_content):
                     print("DEBUG: End Content",end_content+" "+str(para_end_idx))
-                    para_end_idx = self.__find__correct__index(para_end_idx,paragraphs_dict,end_content,cell_len)
+                    para_end_idx = self.__find__correct__index(para_end_idx,paragraphs_dict,end_content,cell_len+20)
                     print("DEBUG: End Content after finding end index:",end_content+" "+str(para_end_idx))
                 else:
                     print("DEBUG: Else End Content",end_content)
