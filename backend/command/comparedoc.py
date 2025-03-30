@@ -194,7 +194,18 @@ class Comparedoc(DZCommand):
             df12 = df2.rename(columns=rename_dict)   
             
             start_timestamp = datetime.now().timestamp()
-            print("Step 6 sorting final clauses timestamp", start_timestamp, flush =True)            
+            
+            print("Step 6 extracting for table timestamp", start_timestamp, flush =True)
+            # Step: Process table from input document
+            extracted_table = self.table_extract.extract_table_content_difference_for_all_tables(doc1_json_file_path,doc2_json_file_path,doc1_local_pdf_path,doc2_local_pdf_path)
+            
+            # Response from above method: idx, img, status, difference
+            df12 = self.insert_processed_table_in_final_df(df12,extracted_table,doc1_table_placeholder_in_para_list)
+            
+            total_time = datetime.now().timestamp() - start_timestamp
+            print("STEP 6 END to extract time", total_time, flush =True)
+            
+            print("Step 7 sorting final clauses timestamp", start_timestamp, flush =True)            
             if "clause_id" not in df12.columns:
                 # Add clause_id from unmatched_rera or df_exact_matching
                 if "clause_id" in df_exact_matching.columns:
@@ -214,18 +225,10 @@ class Comparedoc(DZCommand):
             df12 = df12.sort_values(by="clause_id").reset_index(drop=True)
             df12 = self.sort_by_page_then_clause(df12)
             total_time = datetime.now().timestamp() - start_timestamp
-            print("STEP 6 END to extract time", total_time, flush =True)
+            print("STEP 7 END to extract time", total_time, flush =True)
             
             start_timestamp = datetime.now().timestamp()
-            print("Step 7 extracting for table timestamp", start_timestamp, flush =True)
-            # Step: Process table from input document
-            extracted_table = self.table_extract.extract_table_content_difference_for_all_tables(doc1_json_file_path,doc2_json_file_path,doc1_local_pdf_path,doc2_local_pdf_path)
-            
-            # Response from above method: idx, img, status, difference
-            final_df = self.insert_processed_table_in_final_df(df12,extracted_table,doc1_table_placeholder_in_para_list)
-            
-            total_time = datetime.now().timestamp() - start_timestamp
-            print("STEP 7 END to extract time", total_time, flush =True)
+        
             final_df = self.mark_clause_when_section_matches(final_df)
 
             def convert_image_to_base64(image_path):
@@ -426,6 +429,8 @@ class Comparedoc(DZCommand):
             new_row = last_row.copy()
             table_status = extracted_tables[comparison_index][2]
             table_status_lower = table_status.lower() if isinstance(table_status, str) else ""
+            doc1_page_number = table[5][0] 
+            doc2_page_number = table[5][1]
             
             if table_status_lower == "missing":
                 # Handle "Missing" status - create two rows
@@ -439,6 +444,8 @@ class Comparedoc(DZCommand):
                 missing_row["Difference"] = ""  # Empty difference for Missing status
                 missing_row["doc1_image"] = extracted_tables[comparison_index][1][0]
                 missing_row["doc2_image"] = ""  # Empty for doc2
+                missing_row["doc1_page_num"] = doc1_page_number
+                missing_row["doc2_page_num"] = ""
                 rows_list.append(missing_row)
                 
                 # Second row: New row for doc2 (marked as New)
@@ -450,6 +457,8 @@ class Comparedoc(DZCommand):
                 new_row_doc2["Difference"] = ""  # Empty difference for New status
                 new_row_doc2["doc1_image"] = ""  # Empty for doc1
                 new_row_doc2["doc2_image"] = extracted_tables[comparison_index][1][1]
+                new_row_doc2["doc1_page_num"] = ""
+                new_row_doc2["doc2_page_num"] = doc2_page_number
                 rows_list.append(new_row_doc2)
                 
             else:
@@ -461,6 +470,8 @@ class Comparedoc(DZCommand):
                 new_row["Difference"] = extracted_tables[comparison_index][3]                   
                 new_row["doc1_image"] = extracted_tables[comparison_index][1][0]
                 new_row["doc2_image"] = extracted_tables[comparison_index][1][1]
+                new_row["doc1_page_num"] = doc1_page_number
+                new_row["doc2_page_num"] = doc2_page_number
                 rows_list.append(new_row)
         
         # Create the final DataFrame from a list of dictionaries.
