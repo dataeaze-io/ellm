@@ -26,6 +26,7 @@ from backend.core.contactus import ContactUs
 from backend.core.handler import (
     userdb_handler
 )
+from backend.non_functional_block.rbac.access_required import api_access_required
 class DzComplieaze(DZApplication):
     """Custom Flask application class for DZComplieaze."""
 
@@ -169,7 +170,7 @@ class DzComplieaze(DZApplication):
         self.app.route("/chat")(self.authorize_microsoft.login_required(self.chat_display))
         self.app.route("/")(self.index)
         self.app.route("/access_denied")(self.error)
-        self.app.route("/audit-dashboard")(self.audit_dashboard)
+        self.app.route("/audit-dashboard")(api_access_required()(self.audit_dashboard))
         self.app.route("/admin")(self.authorize_microsoft.login_required(self.admin_page))
         self.app.route("/update-session", methods=["POST"])(self.update_session)
         self.app.route("/generate_token", methods = ["POST"])(self.generate_token)
@@ -270,8 +271,6 @@ class DzComplieaze(DZApplication):
             flask.Response: The rendered audit page.
 
         """
-        if not session.get('is_super_admin', False):  
-            return jsonify({"error": "You do not have admin access to view this page."}), 403
         return send_file("frontend/build/index.html")
 
     def run_app(self: "DzComplieaze") -> None:
