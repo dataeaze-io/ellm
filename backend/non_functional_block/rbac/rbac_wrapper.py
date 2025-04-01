@@ -61,6 +61,7 @@ class RbacManagerWrapper:
         self.app.route("/rbac/permitted_regulators",methods=['GET'])(self.permitted_regulators)
         self.app.route("/rbac/select_regulator_access",methods=['GET'])(self.select_regulator_access)
         self.app.route("/get_username",methods=['GET'])(self.get_user_firstname)
+        self.app.route("/rbac/is_audit_admin",methods=['GET'])(self.is_audit_admin)
     
     def get_user_firstname(self:"RbacManagerWrapper"):
         """
@@ -249,8 +250,7 @@ class RbacManagerWrapper:
 
         try:
             result = self.rbac_handler.add_role(role, operation,description)
-            if "error" in result and "Duplicate" in result["error"]:
-                return jsonify({"error": result["error"]}), 409 
+
             if result:
                 return jsonify({"message": "Role added successfully"}), 201
         except Exception:
@@ -546,4 +546,20 @@ class RbacManagerWrapper:
             print("Error while setting super admin status", flush=True)
             self.session['is_super_admin'] = False
     
-   
+    def is_audit_admin(self:"RbacManagerWrapper"):
+        """
+        Checks if the current user is a super admin.
+
+        Returns:
+            tuple: A JSON response with a message indicating whether the user is 
+                a super admin and the HTTP status code.
+        """
+        audit_admin_result = self.rbac_handler.check_audit_admin()
+        
+        # Access the count value correctly from the tuple
+        if audit_admin_result:
+            return jsonify({'message': 'User is a audit admin', 'is_audit_admin': True}), 200
+        else:
+            return jsonify({'message': 'User is not a audit admin', 'is_audit_admin': False}), 200
+
+            
