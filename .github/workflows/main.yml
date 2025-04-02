@@ -1,0 +1,21 @@
+name: Enforce Linked Issues
+
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+
+jobs:
+  check-linked-issue:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate PR Title for Linked Issue
+        run: |
+          ISSUE_NUMBER=$(echo "${{ github.event.pull_request.title }}" | grep -oE '#[0-9]+' | sed 's/#//')
+          if [ -z "$ISSUE_NUMBER" ]; then
+            echo "Error: No linked issue found in the PR title."
+            exit 1
+          fi
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
