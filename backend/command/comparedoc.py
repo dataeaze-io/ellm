@@ -447,7 +447,7 @@ class Comparedoc(DZCommand):
                 missing_row["doc1_page_num"] = doc1_page_number
                 missing_row["doc2_page_num"] = ""
                 rows_list.append(missing_row)
-                
+            elif table_status_lower == "new":
                 # Second row: New row for doc2 (marked as New)
                 new_row_doc2 = new_row.copy()
                 new_row_doc2["doc1_clause"] = ""  # Empty for doc1
