@@ -7,8 +7,8 @@ import os
 
 
 class MasterDocumentParser():
-    def __init__(self, generator,connector, string_match_prompt, recreation_prompt, text_db=None, save_dir=None) -> None:
-
+    def __init__(self, config, generator,connector, string_match_prompt, recreation_prompt, text_db=None, save_dir=None) -> None:
+        self.config = config
         self.all_responses = []
         self.connector = connector
         self.client = generator
@@ -301,7 +301,9 @@ class MasterDocumentParser():
         return section_dict
 
 
-    def process_long_pdf_in_chunks(self, doc_id, chunk_size=25, remainder_threshold=10):
+    def process_long_pdf_in_chunks(self, doc_id):
+        chunk_size = int(self.config["CHECKLIST_CHUNK_SIZE"])
+        remainder_threshold = int(self.config["CHECKLIST_REMAINDER_THREHOLD"])
         all_texts = []
         page_count_query_template = "select count(*) as count from docmeta where id like '{doc_id}%' and meta->>'doc_type'='page';"
         page_count_query = page_count_query_template.format(doc_id=doc_id)
