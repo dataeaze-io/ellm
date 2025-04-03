@@ -303,7 +303,7 @@ class MasterDocumentParser():
 
     def process_long_pdf_in_chunks(self, doc_id):
         chunk_size = int(self.config["CHECKLIST_CHUNK_SIZE"])
-        remainder_threshold = int(self.config["CHECKLIST_REMAINDER_THREHOLD"])
+        remainder_threshold = int(self.config["CHECKLIST_REMAINDER_THRESHOLD"])
         all_texts = []
         page_count_query_template = "select count(*) as count from docmeta where id like '{doc_id}%' and meta->>'doc_type'='page';"
         page_count_query = page_count_query_template.format(doc_id=doc_id)
