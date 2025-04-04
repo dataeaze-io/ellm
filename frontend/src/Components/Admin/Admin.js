@@ -914,6 +914,7 @@ const toggleUserProfileDropdown = () => {
 };
 
 const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+const [isAuditAdmin, setIsAuditAdmin] = useState(false);
 
   useEffect(() => {
     // Fetch super admin status
@@ -926,6 +927,18 @@ const [isSuperAdmin, setIsSuperAdmin] = useState(false);
         console.error("Error fetching super admin status:", error);
       });
   }, []);
+
+  useEffect(() => {
+      // Fetch audit admin status
+      axios
+        .get(config.RBAC_IS_AUDIT_ADMIN)
+        .then((response) => {
+          setIsAuditAdmin(response.data.is_audit_admin);
+        })
+        .catch((error) => {
+          console.error("Error fetching super admin status:", error);
+        });
+    }, []);
   
 const handleUserOptionClick = async (option) => {
   switch (option) {
@@ -1331,7 +1344,7 @@ const renderTableContent = () => {
                       <div onClick={() => handleUserOptionClick("Prompt")}>
                         Prompt
                       </div>
-                      {isSuperAdmin && (
+                      {(isSuperAdmin || isAuditAdmin) && (
                       <div onClick={() => handleUserOptionClick("Audit Dashboard")}>
                         Audit Dashboard
                       </div>
