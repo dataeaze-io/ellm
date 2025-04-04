@@ -210,7 +210,7 @@ const ChatUI = () => {
     const { page, pageSize } = model;
     setCurrentPage(page);
     setRowsPerPage(pageSize);
-    handleBrowseSubmit(page, pageSize);
+    handleBrowseSubmit1(page, pageSize);
   }, 300);
 
   const handleBrowseSubmit = async () => {
@@ -277,18 +277,86 @@ const ChatUI = () => {
     }
   };
 
-  const handleBrowseSubmit1 = async () => {
-    setCurrentPage(0);
-    console.log("getting called");
+  // const handleBrowseSubmit1 = async () => {
+  //   setCurrentPage(0);
+  //   console.log("getting called");
+  //   controllerRefBrowse.current = new AbortController();
+  //   const signal = controllerRefBrowse.current.signal;
+  //   const payload = {
+  //     pageSize: rowsPerPage,
+  //     currentPage: currentPage + 1,
+  //   };
+  //   if (selectedTopic) payload.topic = selectedTopic;
+  //   if (startDate) payload.startDate = format(startDate, "dd-MM-yyyy");
+  //   if (endDate) payload.endDate = format(endDate, "dd-MM-yyyy");
+  //   if (selectedOption && browseInputText) {
+  //     let inputText = browseInputText;
+  //     if (selectedOption.toLowerCase().replace(/ /g, "_") === "circular_number") {
+  //       inputText = inputText.replace(/\\n/g, "\n");
+  //     }
+  //     payload[selectedOption.toLowerCase().replace(/ /g, "_")] = inputText;
+  //   }
+  //   setBrowseLoading(true);
+  //   setApiResponse([]);
+  //   setNoDataMessage("");
+  //   try {
+  //     const response = await axios.post(config.BROWSE_DOCUMENT, payload, { signal });
+  //     const responseData = response.data;
+  
+  //     // Extract total_count from the first object in the response
+  //     if (Array.isArray(responseData) && responseData.length > 0) {
+  //       const { total_count } = responseData[0];
+  //       setTotalDataCount(total_count || 0); // Set total_count or default to 0 if undefined
+  //     }
+  
+  //     if (
+  //       Array.isArray(responseData) &&
+  //       responseData.length === 1 &&
+  //       typeof responseData[0] === "string" &&
+  //       responseData[0].includes("No documents found matching the search criteria.")
+  //     ) {
+  //       setNoDataMessage("No documents found matching the search criteria.");
+  //       setApiResponse([]);
+  //     } else if (
+  //       typeof responseData === "string" &&
+  //       responseData.includes("No documents found matching the search criteria.")
+  //     ) {
+  //       setNoDataMessage("No documents found matching the search criteria.");
+  //       setApiResponse([]);
+  //     } else if (Array.isArray(responseData) && responseData.length === 0) {
+  //       setNoDataMessage("No documents found matching the search criteria.");
+  //     } else if (responseData.status === 403) {
+  //       toast.error("You don’t have access to this regulator.");
+  //     } else {
+  //       setApiResponse(responseData);
+  //     }
+  //   } catch (error) {
+  //     if (error.name === "CanceledError") {
+  //       console.log("Request canceled");
+  //     } else {
+  //       console.error("Error submitting browse data:", error);
+  //       setNoDataMessage("An error occurred while searching for documents.");
+  //     }
+  //   } finally {
+  //     setBrowseLoading(false);
+  //   }
+  // };
+  
+  const handleBrowseSubmit1 = async (page = 0, pageSize = rowsPerPage) => {
+    console.log("Fetching data for page:", page + 1);
+    
     controllerRefBrowse.current = new AbortController();
     const signal = controllerRefBrowse.current.signal;
+    
     const payload = {
-      pageSize: rowsPerPage,
-      currentPage: currentPage + 1,
+      pageSize,
+      currentPage: page + 1, 
     };
+
     if (selectedTopic) payload.topic = selectedTopic;
     if (startDate) payload.startDate = format(startDate, "dd-MM-yyyy");
     if (endDate) payload.endDate = format(endDate, "dd-MM-yyyy");
+    
     if (selectedOption && browseInputText) {
       let inputText = browseInputText;
       if (selectedOption.toLowerCase().replace(/ /g, "_") === "circular_number") {
@@ -296,19 +364,20 @@ const ChatUI = () => {
       }
       payload[selectedOption.toLowerCase().replace(/ /g, "_")] = inputText;
     }
+
     setBrowseLoading(true);
     setApiResponse([]);
     setNoDataMessage("");
+
     try {
       const response = await axios.post(config.BROWSE_DOCUMENT, payload, { signal });
       const responseData = response.data;
-  
-      // Extract total_count from the first object in the response
+
       if (Array.isArray(responseData) && responseData.length > 0) {
         const { total_count } = responseData[0];
-        setTotalDataCount(total_count || 0); // Set total_count or default to 0 if undefined
+        setTotalDataCount(total_count || 0);
       }
-  
+
       if (
         Array.isArray(responseData) &&
         responseData.length === 1 &&
@@ -341,69 +410,8 @@ const ChatUI = () => {
       setBrowseLoading(false);
     }
   };
-  // const handleBrowseSubmit = async () => {
-  //   const payload = {};
 
-  //   if (selectedTopic) payload.topic = selectedTopic;
-  //   if (startDate) payload.startDate = format(startDate, "dd-MM-yyyy");
-  //   if (endDate) payload.endDate = format(endDate, "dd-MM-yyyy");
-  //   if (selectedOption && browseInputText) {
-  //     let inputText = browseInputText;
-  //     if (
-  //       selectedOption.toLowerCase().replace(/ /g, "_") === "circular_number"
-  //     ) {
-  //       inputText = inputText.replace(/\\n/g, "\n");
-  //     }
-
-  //     payload[selectedOption.toLowerCase().replace(/ /g, "_")] = inputText;
-  //   }
-
-  //   setBrowseLoading(true);
-  //   setApiResponse([]);
-  //   setNoDataMessage("");
-
-  //   try {
-  //     const response = await axios.post("/browse_document", payload);
-  //     const responseData = response.data;
-
-  //     if (
-  //       Array.isArray(responseData) &&
-  //       responseData.length === 1 &&
-  //       typeof responseData[0] === "string"
-  //     ) {
-  //       if (
-  //         responseData[0].includes(
-  //           "No documents found matching the search criteria."
-  //         )
-  //       ) {
-  //         setNoDataMessage("No documents found matching the search criteria.");
-  //         setApiResponse([]);
-  //       } else {
-  //         setApiResponse(responseData);
-  //       }
-  //     } else if (
-  //       typeof responseData === "string" &&
-  //       responseData.includes(
-  //         "No documents found matching the search criteria."
-  //       )
-  //     ) {
-  //       setNoDataMessage("No documents found matching the search criteria.");
-  //       setApiResponse([]);
-  //     } else if (Array.isArray(responseData) && responseData.length === 0) {
-  //       setNoDataMessage("No documents found matching the search criteria.");
-  //     } else if (responseData.status === 403) {
-  //       toast.error("You don’t have access to this regulator.");
-  //     } else {
-  //       setApiResponse(responseData);
-  //     }
-  //   } catch (error) {
-  //     console.error("Error submitting browse data:", error);
-  //     setNoDataMessage("An error occurred while searching for documents.");
-  //   } finally {
-  //     setBrowseLoading(false);
-  //   }
-  // };
-
+ 
   const generateSecureRandom = () => {
     const array = new Uint32Array(1);
     window.crypto.getRandomValues(array);
@@ -1330,31 +1338,24 @@ const ChatUI = () => {
   // );
 
   const transformApiResponse = (apiResponse) => {
-  
-    return apiResponse.map((item, index) => {
+    const transformedData = apiResponse.map((item, index) => {
       let circularNumber;
-      // Use table_circular_number if it exists and is not "NA"
       if (item.meta.table_circular_number && item.meta.table_circular_number !== "NA") {
         circularNumber = item.meta.table_circular_number;
-      } 
-      // Otherwise, use circular_number if it exists and is not "NA"
-      else if (item.meta.circular_number && item.meta.circular_number !== "NA") {
+      } else if (item.meta.circular_number && item.meta.circular_number !== "NA") {
         circularNumber = item.meta.circular_number;
-      } 
-      // Otherwise, use subject if it exists and is not "NA"
-      else if (item.meta.subject && item.meta.subject !== "NA") {
+      } else if (item.meta.subject && item.meta.subject !== "NA") {
         circularNumber = item.meta.subject;
-      } 
-      // If all values are "NA", fallback to "NA"
-      else {
+      } else {
         circularNumber = "NA";
-      } 
-      // Return the transformed object with the updated circularNumber
+      }
+  
       return {
         id: item.id,
         serialNumber: index + 1,
-        circularNumber: circularNumber, 
-        date: item.meta.date,
+        circularNumber: circularNumber,
+        date: item.meta.date, // Keep the original date string for display
+        parsedDate: new Date(...item.meta.date.split("-").reverse()), // Convert to Date for sorting
         subject: item.meta.subject,
         document_type: item.meta.regulator_document_type,
         regulator: item.regulator,
@@ -1363,8 +1364,11 @@ const ChatUI = () => {
         document_uploader: item.meta.document_uploader || "-",
       };
     });
+  
+    // Sort the data by date (latest date first)
+    return transformedData.sort((a, b) => b.parsedDate - a.parsedDate);
   };
-
+  
   const currentData = transformApiResponse(apiResponse);
 
   class DzUiComponent {
@@ -1934,7 +1938,7 @@ const ChatUI = () => {
           
             const timeTaken = Math.abs(endTime - startTime) / 1000; 
             return `${timeTaken} sec`;
-          }
+          },
         },
         {
           field: "status",
@@ -6408,7 +6412,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         </button>
                       )}
                       <button
-                        onClick={handleBrowseSubmit1}
+                       onClick={() => handleBrowseSubmit1(currentPage, rowsPerPage)}
                         className="submitt-button"
                       >
                         Submit
