@@ -503,7 +503,6 @@ class TableExtract:
             valid_indices = []
             valid_bbox_pairs = []
             valid_page_pairs = []
-            final_table_json_pairs = []
             
             for i, ((bbox1, bbox2), (page1, page2)) in enumerate(zip(bbox_pairs, page_pairs)):
                 try:
