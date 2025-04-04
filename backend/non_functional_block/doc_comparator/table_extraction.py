@@ -11,6 +11,7 @@ from PIL import Image
 import base64
 import random
 import string
+import math
 from backend.non_functional_block.doc_comparator.comparedoc_prompts import CompareDocPrompts
 
 class TableExtract:
@@ -397,7 +398,8 @@ class TableExtract:
             
             for idx1, idx2 in enumerate(match_array_thresholded1):
                 if idx2 == -1:
-                    continue  # Skip unmatched tables
+                    valid_table_json_pairs.append((json_extracted_tables1_idx[idx1],"Missing"))
+                    # continue  # Skip unmatched tables
                     
                 # Validate indices before proceeding
                 if idx1 >= len(bounding_boxes1_list) or idx2 >= len(bounding_boxes2_list):
@@ -434,7 +436,31 @@ class TableExtract:
                 else:
                     print(f"Warning: Table indices out of range: idx1={idx1}, idx2={idx2}, tables1={len(json_extracted_tables1_idx)}, tables2={len(json_extracted_tables2_idx)}", flush=True)
                     continue
-            
+            if len(valid_table_json_pairs) < math.ceil((len(json_extracted_tables1) + len(json_extracted_tables2))/2):
+                for table_pair in table_json_pairs:
+                    print("DEBUG: Inside 1st For Loop")
+                    for table_idx in json_extracted_tables2_idx:
+                        print("DEBUG: Inside 2nd For Loop")
+                        print("DEBUG: Both Index's:",table_pair[1]['tableIndex'],"  ",table_idx['tableIndex'])
+                        if table_pair[1]['tableIndex'] == table_idx['tableIndex']:
+                            continue            
+                        valid_table_json_pairs.append(("New",json_extracted_tables2_idx[i]))
+                        bbox_pairs.append((bounding_boxes1_list[-1],bounding_boxes2_list[int(table_idx['tableIndex'])]))
+                        page1 = 1  # Default to page 1
+                        page2 = 1  # Default to page 1
+                        
+                        # Try to get actual page numbers if available
+                        if  table_pair[0]['tableIndex']< len(page_list1):
+                            page1 = page_list1[table_pair[0]['tableIndex']]
+                        elif page_list1:
+                            page1 = page_list1[0]  # Use first page as fallback
+                            
+                        if table_idx['tableIndex'] < len(page_list2):
+                            page2 = page_list2[table_idx['tableIndex']]
+                        elif page_list2:
+                            page2 = page_list2[0]  # Use first page as fallback
+                            
+                        page_pairs.append((page1, page2))
             if not bbox_pairs or not page_pairs or not valid_table_json_pairs:
                 print("Warning: No valid table pairs found", flush=True)
                 return []
@@ -446,7 +472,7 @@ class TableExtract:
             valid_page_pairs = []
             final_table_json_pairs = []
             
-            for i, ((bbox1, bbox2), (page1, page2), table_pair) in enumerate(zip(bbox_pairs, page_pairs, valid_table_json_pairs)):
+            for i, ((bbox1, bbox2), (page1, page2)) in enumerate(zip(bbox_pairs, page_pairs)):
                 try:
                     table1_img = self.extract_bbox_from_pdf(pdf_file1, page1, bbox1)
                     table2_img = self.extract_bbox_from_pdf(pdf_file2, page2, bbox2)
@@ -454,7 +480,7 @@ class TableExtract:
                     valid_indices.append(i)
                     valid_bbox_pairs.append((bbox1, bbox2))
                     valid_page_pairs.append((page1, page2))
-                    final_table_json_pairs.append(table_pair)
+                    # final_table_json_pairs.append(table_pair)
                 except Exception as e:
                     print(f"Error extracting images for pair {i}: {e}", flush=True)
             
@@ -464,12 +490,26 @@ class TableExtract:
             
             # Process only valid pairs
             for idx, (table_pair, img, bbox_pair, page_pair) in enumerate(zip(
-                    final_table_json_pairs, img_pairs, valid_bbox_pairs, valid_page_pairs)):
+                    valid_table_json_pairs, img_pairs, valid_bbox_pairs, valid_page_pairs)):
                 try:
-                    status, difference = self.extract_table_content_difference_for_single_table(table_pair[0], table_pair[1])
-                    TABLE_LEVEL_STATUS.append(status)
-                    TABLE_LEVEL_DIFFERENCE.append(difference)
-                    FINAL_TABLE_COMPARE_ARRAY.append((idx, img, status, difference, bbox_pair, page_pair))
+                    if table_pair[1] == "Missing":
+                        print("DEBUG: Missing")
+                        status = "Missing"
+                        difference = "100"
+                        TABLE_LEVEL_STATUS.append(status)
+                        TABLE_LEVEL_DIFFERENCE.append(difference)
+                        FINAL_TABLE_COMPARE_ARRAY.append((idx, img, status, difference, bbox_pair, page_pair))
+                    elif table_pair[0] == "New":
+                        print("Status: New")
+                        status = "New"
+                        difference = "100"
+                        TABLE_LEVEL_DIFFERENCE.append(difference)
+                        FINAL_TABLE_COMPARE_ARRAY.append((idx, img, status, difference, bbox_pair, page_pair))
+                    else:
+                        status, difference = self.extract_table_content_difference_for_single_table(table_pair[0], table_pair[1])
+                        TABLE_LEVEL_STATUS.append(status)
+                        TABLE_LEVEL_DIFFERENCE.append(difference)
+                        FINAL_TABLE_COMPARE_ARRAY.append((idx, img, status, difference, bbox_pair, page_pair))
                 except Exception as e:
                     print(f"Error comparing tables {idx}: {e}", flush=True)
                     # Add a placeholder for failed comparisons
