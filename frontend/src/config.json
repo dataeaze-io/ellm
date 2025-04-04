@@ -66,7 +66,8 @@
       "CHECK_STATUS":"/check_status",
       "MICROSOFT_LOGOUT":"/microsoft/logout",
       "GOOGLE_LOGOUT":"/google/logout",
-      "MICROSOFT_LOGIN":"/microsoft/login"
+      "MICROSOFT_LOGIN":"/microsoft/login",
+      "RBAC_IS_AUDIT_ADMIN": "/rbac/is_audit_admin"
     },
     "production": {
       "CHAT_PAGE":"/chat",
@@ -135,7 +136,10 @@
       "CHECK_STATUS":"/check_status",
       "MICROSOFT_LOGOUT":"/microsoft/logout",
       "GOOGLE_LOGOUT":"/google/logout",
-      "MICROSOFT_LOGIN":"/microsoft/login"
+      "MICROSOFT_LOGIN":"/microsoft/login",
+      "RBAC_IS_AUDIT_ADMIN": "/rbac/is_audit_admin"
+
+
     }
   }
   

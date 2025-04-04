@@ -3578,6 +3578,7 @@ const ChatUI = () => {
   //   }
   // };
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const [isAuditAdmin, setIsAuditAdmin] = useState(false);
 
   useEffect(() => {
     // Fetch super admin status
@@ -3585,6 +3586,18 @@ const ChatUI = () => {
       .get(config.RBAC_IS_SUPER_ADMIN)
       .then((response) => {
         setIsSuperAdmin(response.data.is_super_admin);
+      })
+      .catch((error) => {
+        console.error("Error fetching super admin status:", error);
+      });
+  }, []);
+
+  useEffect(() => {
+    // Fetch audit admin status
+    axios
+      .get(config.RBAC_IS_AUDIT_ADMIN)
+      .then((response) => {
+        setIsAuditAdmin(response.data.is_audit_admin);
       })
       .catch((error) => {
         console.error("Error fetching super admin status:", error);
@@ -5694,7 +5707,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         Admin
                       </div>
                     )}
-                    {isSuperAdmin && (
+                    {(isSuperAdmin || isAuditAdmin) && (
                       <div onClick={() => handleUserOptionClick("Audit Dashboard")}>
                         Audit Dashboard
                       </div>
@@ -6302,7 +6315,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         Admin
                       </div>
                     )}
-                    {isSuperAdmin && (
+                     {(isSuperAdmin || isAuditAdmin) && (
                       <div onClick={() => handleUserOptionClick("Audit Dashboard")}>
                         Audit Dashboard
                       </div>

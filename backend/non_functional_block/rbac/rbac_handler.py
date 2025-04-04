@@ -75,6 +75,17 @@ access_command_query= """SELECT EXISTS (
                 AND '{command}' = ANY(ur.operations)
                 );
             """
+access_webpage_query = """
+            SELECT EXISTS (
+                SELECT 1 
+                FROM acl_rule ar
+                JOIN user_roles ur ON ar.role && ARRAY[ur.role]
+                WHERE LOWER(ar.username) = LOWER('{safe_username}')
+                AND LOWER('{normalized_command}') = ANY(
+                    ARRAY(SELECT LOWER(op) FROM unnest(ur.operations) AS op)
+                )
+            );
+        """
 permitted_regulators_query = """ SELECT regulator 
                             FROM acl_rule 
                             WHERE LOWER(username) = LOWER('{username}') AND role @> '{{"Regulator Admin"}}';
@@ -112,7 +123,13 @@ AND 'Regulator Reader' = ANY(role);
 existing_regulator_count_query = """
 SELECT COUNT(*) FROM regulators;
 """
-                  
+
+check_audit_admin_query ="""
+            SELECT COUNT(*)
+                FROM acl_rule
+                WHERE LOWER(username) = LOWER('{username}')
+                AND 'Audit Admin' = ANY(role);
+        """               
 class RBACManager:
     def __init__(self:"RBACManager", session: dict, user_db: str,cfg: Dynaconf):
         self.session = session
@@ -680,6 +697,16 @@ class RBACManager:
             else:
                 regulator = regulator.lower()
             
+            # Check for webpage access
+            webpages = self.cfg.get("WEBPAGES", [])   
+            # Normalize command for comparison
+            normalized_command = command.lower().replace("_", "-")
+            normalized_webpages = [wp.lower() for wp in webpages]
+            
+            if normalized_command in normalized_webpages:         
+                self.check_webpage_access(normalized_command,username)
+            
+            # Check for command access
             if not regulator:
                 print("Regulator is not available.", flush=True)
                 return False
@@ -707,3 +734,24 @@ class RBACManager:
         acl_regulator = self.user_db.execute_query(query)
         result = [row._asdict() if hasattr(row, '_asdict') else dict(row) for row in acl_regulator]
         return result
+    
+    def check_webpage_access(self,command,username):
+        print(f"Command: {command}", flush=True)
+        
+        # Escape username to prevent SQL injection
+        safe_username = username.replace("'", "''")
+        query = access_webpage_query.format(username=safe_username,command=command)
+        result = self.user_db.execute_query(query)
+        if result and result[0][0]:
+            print("Access granted...", flush=True)
+            return True
+            
+        print("Access denied...", flush=True)
+        return False
+    
+    def check_audit_admin(self):
+        username = self.session.get("email", "")
+        query = check_audit_admin_query.format(username=username)
+        result = self.user_db.execute_query(query)
+        if result:
+            return bool(result and result[0][0] > 0)
