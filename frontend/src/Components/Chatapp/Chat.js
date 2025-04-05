@@ -214,12 +214,13 @@ const ChatUI = () => {
   }, 300);
 
   const handleBrowseSubmit = async () => {
+    setCurrentPage(0);
     console.log("getting called");
     controllerRefBrowse.current = new AbortController();
     const signal = controllerRefBrowse.current.signal;
     const payload = {
       pageSize: rowsPerPage,
-      currentPage: currentPage + 1,
+      currentPage: 1,
     };
     if (selectedTopic) payload.topic = selectedTopic;
     if (startDate) payload.startDate = format(startDate, "dd-MM-yyyy");
@@ -6412,7 +6413,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         </button>
                       )}
                       <button
-                       onClick={() => handleBrowseSubmit1(currentPage, rowsPerPage)}
+                       onClick={() => handleBrowseSubmit()}
                         className="submitt-button"
                       >
                         Submit
