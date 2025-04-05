@@ -89,7 +89,7 @@ class Compliance(DZCommand):
                             regulator_list = [ i.replace(" ","_").lower() for i in regulator_list]
                             regulators = "', '".join(regulator_list)
             cfg = kwargs["cfg"]
-            metadatas =  self.text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'table_circular_number' IS NOT NULL and regulator IN ('{regulators}');""")
+            metadatas =  self.text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'table_circular_number' IS NOT NULL and regulator IN ('{regulators}') ORDER BY TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC;""")
             dates = [i["meta"]["date"] for i in metadatas]
             circular_nums = [i["meta"]["table_circular_number"] for i in metadatas]
             circular_titles = [i["meta"]["subject"] for i in metadatas]
