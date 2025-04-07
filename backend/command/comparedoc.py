@@ -205,6 +205,7 @@ class Comparedoc(DZCommand):
             total_time = datetime.now().timestamp() - start_timestamp
             print("STEP 6 END to extract time", total_time, flush =True)
             
+            start_timestamp = datetime.now().timestamp()
             print("Step 7 sorting final clauses timestamp", start_timestamp, flush =True)            
             if "clause_id" not in df12.columns:
                 # Add clause_id from unmatched_rera or df_exact_matching

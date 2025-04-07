@@ -712,6 +712,8 @@ class PDFClauseExtractor(ClauseExtractor):
             tolerance = 1
             while(tolerance<=cell_len):
                 temp_para_idx = index - tolerance
+                if temp_para_idx < 0 :
+                    break
                 if paragraphs_dict[temp_para_idx]["content"].endswith(current_content):
                     return(temp_para_idx)
                 else:
@@ -730,6 +732,8 @@ class PDFClauseExtractor(ClauseExtractor):
             tolerance = 1
             while(tolerance<=cell_len):
                 temp_para_idx = index - tolerance
+                if temp_para_idx < 0 :
+                    break
                 if paragraphs_dict[temp_para_idx]["content"].startswith(current_content):
                     print("DEBUG: Temp Index",temp_para_idx)
                     return(temp_para_idx)
