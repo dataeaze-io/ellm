@@ -24,11 +24,11 @@ class TableExtract:
         self.deployment_name = str(self.cfg["GENERATOR"]["AZURE_DEPLOYMENT"])
         self.api_version = str(self.cfg["GENERATOR"]["OPENAI_API_VERSION"])
     
-    def inches_to_pixels(self,inches, dpi=96):
+    def inches_to_pixels(self,inches, dpi=75):
         """Convert inches to pixels using the given DPI (dots per inch)."""
         return int(inches * dpi)
 
-    def extract_table_images(self,table_json_array, dpi=96, buffer=15):
+    def extract_table_images(self,table_json_array, dpi=75, buffer=15):
         """
         Extracts table bounding boxes using the table's boundingRegions and converts coordinates to pixels.
 
@@ -227,7 +227,7 @@ class TableExtract:
         
         # Convert the page to an image
         # pix = page.get_pixmap(matrix=fitz.Matrix(2, 2))  # Increase resolution
-        pix = page.get_pixmap(matrix=fitz.Matrix(1.2, 1.2))  # 4x resolution
+        pix = page.get_pixmap(matrix=fitz.Matrix(1,1))  # 4x resolution
         img = Image.frombytes("RGB", [pix.width, pix.height], pix.samples)
         
         # Crop the image using bbox
