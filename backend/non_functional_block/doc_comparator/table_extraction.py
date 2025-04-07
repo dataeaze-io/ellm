@@ -350,36 +350,19 @@ class TableExtract:
             json_extracted_tables2_idx = self.extract_table_data(input_file2)
             
             if not json_extracted_tables1_idx or not json_extracted_tables2_idx:
-                print("Warning: No tables found in one or both documents", flush=True)
                 if not json_extracted_tables2_idx:
-                    print("DEBUG: Inside IF Statement with condition that Doc2 doesnt have any sought of table")
                     missing_bounding_boxes1, missing_page_list1 = self.extract_table_images(table_data1)
-                    print("DEBUG: Bounding Box and Page List extracted",len(missing_bounding_boxes1)," ",len(missing_page_list1))
                     MISSING_FINAL_TABLE_COMPARE_ARRAY = []
-                    print("DEBUG: Going inside for loop which is interating over the table_data of Doc1")
                     for i in range(len(table_data1)):
-                        print("DEBUG: Inside For loop perfoming operations on Table: ",i+1)
                         missing_table1_img = self.extract_bbox_from_pdf(pdf_file1,missing_page_list1[i],missing_bounding_boxes1[f"table_{i+1}"])
-                        print("DEBUG: Image of the particular Table Found")
                         MISSING_FINAL_TABLE_COMPARE_ARRAY.append((i,(missing_table1_img,missing_table1_img),"Missing","100",(missing_bounding_boxes1[f"table_{i+1}"],missing_bounding_boxes1[f"table_{i+1}"]),(missing_page_list1[i],1)))
-                        print("DEBUG: Relevant Data appened to the Final Compare Array")
-                    print("DEBUG: Len of the Final Compare Array:",len(MISSING_FINAL_TABLE_COMPARE_ARRAY))
-                    print("DEBUG: Final Compare Array:",MISSING_FINAL_TABLE_COMPARE_ARRAY)
                     return MISSING_FINAL_TABLE_COMPARE_ARRAY
                 else:
-                    print("DEBUG: Inside IF Statement with condition that Doc1 doesnt have any sought of table")
                     new_bounding_boxes, new_page_list = self.extract_table_images(table_data2)
-                    print("DEBUG: Bounding Box and Page List extracted",len(new_bounding_boxes)," ",len(new_page_list))
                     NEW_FINAL_TABLE_COMPARE_ARRAY = []
-                    print("DEBUG: Going inside for loop which is interating over the table_data of Doc2")
                     for i in range(len(table_data2)):
-                        print("DEBUG: Inside For loop perfoming operations on Table: ",i+1)
                         new_table_img = self.extract_bbox_from_pdf(pdf_file2,new_page_list[i],new_bounding_boxes[f"table_{i+1}"])
-                        print("DEBUG: Image of the particular Table Found")
                         NEW_FINAL_TABLE_COMPARE_ARRAY.append((i,(new_table_img,new_table_img),"New","100",(new_bounding_boxes[f"table_{i+1}"],new_bounding_boxes[f"table_{i+1}"]),(1,new_page_list[i])))
-                        print("DEBUG: Relavent Data appened to the Final Compare Array")
-                    print("DEBUG: Len of the Final Compare Array:",len(NEW_FINAL_TABLE_COMPARE_ARRAY))
-                    print("DEBUG: Final Compare Array:",NEW_FINAL_TABLE_COMPARE_ARRAY)
                     return NEW_FINAL_TABLE_COMPARE_ARRAY
             # if not json_extracted_tables1_idx or not json_extracted_tables2_idx:
             #     print("Warning: No tables found in one or both documents", flush=True)
