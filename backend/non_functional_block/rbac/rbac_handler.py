@@ -81,7 +81,7 @@ access_webpage_query = """
                 FROM acl_rule ar
                 JOIN user_roles ur ON ar.role && ARRAY[ur.role]
                 WHERE LOWER(ar.username) = LOWER('{safe_username}')
-                AND LOWER('{normalized_command}') = ANY(
+                AND LOWER('{command}') = ANY(
                     ARRAY(SELECT LOWER(op) FROM unnest(ur.operations) AS op)
                 )
             );
@@ -704,7 +704,9 @@ class RBACManager:
             normalized_webpages = [wp.lower() for wp in webpages]
             
             if normalized_command in normalized_webpages:         
-                self.check_webpage_access(normalized_command,username)
+                webpage_access = self.check_webpage_access(normalized_command,username)
+                if webpage_access:
+                    return True 
             
             # Check for command access
             if not regulator:
@@ -716,7 +718,8 @@ class RBACManager:
     
             query =access_command_query.format(username=username,regulator=regulator,command=command)
             result = self.user_db.execute_query(query)
-            
+            print("result...",result,flush=True)
+            # Check if result is not empty and process it
             if result and result[0][0]:
                 print("Access granted...", flush=True)
                 return True  # Access is granted
@@ -740,8 +743,9 @@ class RBACManager:
         
         # Escape username to prevent SQL injection
         safe_username = username.replace("'", "''")
-        query = access_webpage_query.format(username=safe_username,command=command)
+        query = access_webpage_query.format(safe_username=safe_username,command=command)
         result = self.user_db.execute_query(query)
+        # Check if result is not empty and process it
         if result and result[0][0]:
             print("Access granted...", flush=True)
             return True
