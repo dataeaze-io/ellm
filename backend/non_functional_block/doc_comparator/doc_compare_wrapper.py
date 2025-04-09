@@ -12,7 +12,6 @@ class CompareDocWrapper:
                  cfg,
                  text_db,
                  comparedoc_obj,
-                 rbac_manager,
                  user_db):
         """
         Initialize CompareDocWrapper with session, app, text_db, and comparedoc_obj.
@@ -26,12 +25,11 @@ class CompareDocWrapper:
         self.text_db = text_db
         self.comparedoc_obj = comparedoc_obj
         self.cfg = cfg
-        self.rbac_manager=rbac_manager
         self.user_db=user_db
-        self.handler = CompareDocHandler(text_db=self.text_db,comparedoc_obj=self.comparedoc_obj,cfg=self.cfg,rbac_manager=self.rbac_manager, user_db=self.user_db)
+        self.session=session
+        self.handler = CompareDocHandler(text_db=self.text_db,comparedoc_obj=self.comparedoc_obj,cfg=self.cfg,user_db=self.user_db,session=self.session)
         self.app = app
         self.domain = self.cfg["DOMAIN"]
-        self.session=session
         self.register_routes()
             
     def register_routes(self:"CompareDocWrapper"):
@@ -48,18 +46,8 @@ class CompareDocWrapper:
             Response: JSON response with result and count.
         """
         try:
-            username = self.session.get("email")
-            lob_str = self.handler.get_user_lob(username)  # e.g., "ABSAMC, LOB2"
-            logging.info(f"LOB: {lob_str}")
-
-            lob_list = [lob.strip() for lob in lob_str.split(",")] if lob_str else []
-
-            if not lob_list:
-                return jsonify({"result": [], "count": 0})
-            
-            logging.info(f"Retrieving comparison results for LOBs: {lob_list}")
-            result = self.handler.browse_comparedoc_result(lob_list)  # ← pass lob_list here
-            count = self.handler.get_count(lob_list)
+            result = self.handler.browse_comparedoc_result()  # ← pass lob_list here
+            count = self.handler.get_count()
 
             for item in result:
                 if isinstance(item.get('date'), datetime):

@@ -159,8 +159,8 @@ class DZCompliEazeChatBot(DzChatBot):
     
         self.chat_history = DZChatHistory(cfg=self.cfg, user_db=self.user_db, app=app, session=self.session, circular_obj =self.commands.get("circular"))
         self.register_command_routes()
-        self.doc_compare_wrapper = CompareDocWrapper(session=self.session, app=self.app, cfg=self.cfg, text_db=self.text_db,comparedoc_obj =self.commands.get("comparedoc"),rbac_manager=self.rbac_manager,user_db=self.user_db)
-        self.doc_compare_handler = CompareDocHandler(text_db=self.text_db,comparedoc_obj =self.commands.get("comparedoc"), cfg = self.cfg,rbac_manager=self.rbac_manager,user_db=self.user_db)
+        self.doc_compare_wrapper = CompareDocWrapper(session=self.session, app=self.app, cfg=self.cfg, text_db=self.text_db,comparedoc_obj =self.commands.get("comparedoc"),user_db=self.user_db)
+        self.doc_compare_handler = CompareDocHandler(text_db=self.text_db,comparedoc_obj =self.commands.get("comparedoc"), cfg = self.cfg,user_db=self.user_db,session=self.session)
 
         # Initialize an agent
         self.agent_worflow = workflow_handler(
@@ -298,10 +298,10 @@ class DZCompliEazeChatBot(DzChatBot):
             None
 
         """
-        # self.app.route("/get_response", methods=["GET", "POST"])(self.license_manage.license_validator(
-        #     self.auth_handler.login_required(self.get_response)
-        # ))
-        self.app.route("/get_response", methods=["GET", "POST"])(self.auth_handler.login_required(self.get_response))
+        self.app.route("/get_response", methods=["GET", "POST"])(self.license_manage.license_validator(
+            self.auth_handler.login_required(self.get_response)
+        ))
+        # self.app.route("/get_response", methods=["GET", "POST"])(self.auth_handler.login_required(self.get_response))
         self.app.route("/pdf/<id>", methods=["GET"])(
             self.auth_handler.login_required(self.get_pdf),
             # self.get_pdf
