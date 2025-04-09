@@ -7,29 +7,89 @@ import json
 logging.basicConfig(level=logging.INFO)
 
 class CompareDocHandler:
-    def __init__(self:"CompareDocHandler" ,text_db,comparedoc_obj,cfg):
+    def __init__(self:"CompareDocHandler" ,text_db,comparedoc_obj,cfg,rbac_manager,user_db):
         self.text_db = text_db
         self.comparedoc_obj = comparedoc_obj
         self.cfg=cfg
+        self.rbac_manager=rbac_manager
+        self.user_db=user_db
     
-    def browse_comparedoc_result(self:"CompareDocHandler") -> list:
-        """Compare two documents and return the comparison result."""
-        query = """
+    def browse_comparedoc_result(self: "CompareDocHandler", lob_list: list) -> list:
+        """Fetch comparison results filtered by user's LOB."""
+        super_admin_result = self.super_admin_result()
+        if super_admin_result:
+            query = """
             SELECT doc1_id, doc1_name, doc2_id, doc2_name, id, lob, status, username, date, start_time, end_time
-            FROM comparedocresult order by date desc;
-        """ 
-        # Assuming execute_query supports parameterized queries
-        result = self.text_db.execute_query(query)
-        return result
-    
-    def get_count(self:"CompareDocHandler") ->list:
-        """Get the count of comparison results."""
+            FROM comparedocresult
+            ORDER BY date DESC;
+            """
+            result = self.text_db.execute_query(query)  # pass flat tuple
+            return result
+        # If not super admin, filter results by LOB
+        params = {}
+        for i, lob in enumerate(lob_list):
+            params[f"lob_{i}"] = lob
 
-        query = """SELECT COUNT(*) FROM comparedocresult;"""
-        # Assuming execute_query supports parameterized queries
-        result = self.text_db.execute_query(query)
-        return result
-    
+        placeholders = ", ".join([f":lob_{i}" for i in range(len(lob_list))])
+        query = f"""
+            SELECT doc1_id, doc1_name, doc2_id, doc2_name, id, lob, status, username, date, start_time, end_time
+            FROM comparedocresult
+            WHERE lob IN ({placeholders})
+            ORDER BY date DESC;
+        """
+        try:
+            result = self.text_db.execute_query(query,params)  # pass flat tuple
+            return result
+        except Exception:
+            logging.exception("Error fetching comparison results")
+            return []
+
+    def get_count(self: "CompareDocHandler", lob_list) -> int:
+        """Get the count of comparison results."""
+        try:
+            super_admin_result = self.super_admin_result()
+            if super_admin_result:
+                query = """
+                SELECT COUNT(*) 
+                FROM comparedocresult;
+                """
+                result = self.text_db.execute_query(query)  # pass flat tuple
+                if result and len(result) > 0:
+                    count = result[0]['count'] 
+                    return count
+            params = {}
+            placeholders = []
+            
+            for i, lob in enumerate(lob_list):
+                params[f"lob_{i}"] = lob  
+                placeholders.append(f"lob = :lob_{i}")
+            
+            where_clause = " OR ".join(placeholders)
+            query = f"""
+                SELECT COUNT(*) 
+                FROM comparedocresult
+                WHERE {where_clause};
+            """
+            logging.info(f"Count query: {query}")
+            logging.info(f"Count params: {params}")
+            
+            result = self.text_db.execute_query(query, params)
+            logging.info(f"Raw result from query: {result}")
+            
+            # Access the count value correctly from the dictionary
+            if result and len(result) > 0:
+                count = result[0]['count']  # Use dictionary key instead of index
+                logging.info(f"Found {count} records for LOBs: {lob_list}")
+                return count
+            else:
+                logging.info(f"No results returned for LOBs: {lob_list}")
+                return 0
+
+        except Exception as e:
+            logging.error(f"Actual error in database query: {e}")
+            print(f"Actual error in database query: {e}", flush=True)
+            return 0
+            
     def get_result(self:"CompareDocHandler", doc1_id:str, doc2_id:str) -> list:
         """Get existing comparison result from database"""
         try:
@@ -98,4 +158,36 @@ class CompareDocHandler:
         params = {'task_id': task_id}
         status_info = self.text_db.execute_query(query, params)
         return status_info
-        
+    
+    def super_admin_result(self):
+        """Check if the user is a super admin."""
+        try:
+            response, _ = self.rbac_manager.is_super_admin()
+            print(response,flush=True)
+            json_data = response.get_json()
+            print(json_data,flush=True)
+            return json_data.get('is_super_admin', False)
+        except Exception as e:
+            logging.error(f"Error checking super admin status: {e}")
+            return False
+    
+    def get_user_lob(self,username):
+        """Fetch user's LOB from database and add it to the session."""
+        user_lob_query = f"""
+        SELECT lob FROM cfg_users WHERE LOWER(user_name) = LOWER('{username}');
+        """
+        print("user_lob_query:", user_lob_query, flush=True)
+
+        user_lob_result = self.user_db.execute_query(user_lob_query)
+        print("user_lob_result:", user_lob_result, flush=True)
+
+        if user_lob_result:
+            row = user_lob_result[0]
+            print("row content:", row, type(row), flush=True)
+
+            user_lob = list(row)  # tuple → list
+            print("user_lob (list):", user_lob, flush=True)
+
+            lob_str = ", ".join([str(lob).strip() for lob in user_lob])
+            print("lob_str (final):", lob_str, flush=True)
+            return lob_str
