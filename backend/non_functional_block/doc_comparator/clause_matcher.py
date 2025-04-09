@@ -7,18 +7,19 @@ from typing import List, Tuple
 from rapidfuzz import process, fuzz
 import numpy as np
 from backend.non_functional_block.doc_comparator.comparedoc_prompts import CompareDocPrompts
-from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_core.vectorstores import InMemoryVectorStore
 from langchain_core.documents import Document
+from typing import Tuple, List, Dict
+from sentence_transformers import SentenceTransformer
+import scipy.spatial
+import traceback
 
 class ClauseMatcher:
     def __init__(self,generator,cfg):
         self.generator = generator
         self.prompt = CompareDocPrompts()
-        self.embeddings = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
-        self.vector_store = InMemoryVectorStore(self.embeddings)
         self.cfg = cfg
-        
+        self.model = SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')
+        self.gpt4_enabled = True
     
     def normalize_text(self, text: str) -> str:
         """
@@ -276,63 +277,6 @@ class ClauseMatcher:
         df_combined = pd.concat([df_exact_matching, df_non_clause], ignore_index=True)
         return df_combined
             
-    def model_clause_matcher(self:"ClauseMatcher", RERA_list:list, Agreement_list:list) -> List[Tuple[str, str]]:
-        """
-        Generates a list of tuples containing templates and their corresponding agreement responses.
-        
-        Args:
-            RERA_list (List[str]): List of template strings.
-            Agreement_list (List[str]): List of agreement strings.
-            system_prompt_similarity (str): System prompt for similarity.
-            batch_size (int): Number of items to process in each batch.
-        
-        Returns:
-            List[Tuple[str, str]], List[int]: List of tuples with (Template, Agreement Response) and matched IDs.
-        """        
-        clause_text_list = [clause_text for clause_text, clause_id in RERA_list]
-        clause_id_list = [clause_id for clause_text, clause_id in RERA_list]
-        # Aggregate all agreement texts into a single dictionary
-        batch_size = 2
-        agreement_text = {index: value for index, value in enumerate(Agreement_list)}
-
-        response_list1 = []
-        idx_list = []
-        
-        for i in range(0, len(clause_text_list), batch_size):
-            batch = []
-            for k in range(batch_size):
-                if i + k < len(clause_text_list):
-                    # Correctly pair each RERA_list item with the aggregated agreement_text
-                    batch.append((clause_text_list[i + k], agreement_text))
-
-            # Generate responses for the current batch
-            response_gen_ = self.gen_response_batch_parallel(self.prompt.system_prompt_similarity, batch)
-            # Initialize temporary lists
-            temp_responses = []
-            temp_matched_ids = []
-
-            for idx, sublist in enumerate(response_gen_):
-                if isinstance(sublist, (list, tuple)) and len(sublist) >= 2:
-                    response, matched_id = sublist[0], sublist[1]
-                    # Handle responses starting with "NONE"
-                    response = "" if isinstance(response, str) and response.startswith("NONE") else response
-                    temp_responses.append(response)
-                    temp_matched_ids.append(matched_id)
-                else:
-                    print(f"Invalid sublist at batch index {i + idx}: {sublist}", flush=True)
-                    # Append default values or handle as needed
-                    temp_responses.append("")
-                    temp_matched_ids.append(None)
-
-            # Append valid responses to the main list
-            for j, response in enumerate(temp_responses):
-                template = clause_text_list[i + j]
-                response_list1.append((template, response))
-            idx_list.extend(temp_matched_ids)
-        matched_in_agreement= [0]*len(response_list1) 
-        df = self.doc_get_df(response_list1, matched_in_agreement, clause_id_list)
-        return response_list1, idx_list,df
-    
     def convert_clauses_to_documents(self, clause_texts: List[str]) -> List[Document]:
         """
         Converts a list of clause texts into Document objects.
@@ -365,17 +309,58 @@ class ClauseMatcher:
         except Exception as e:
             print(f"Error converting clauses to documents: {e}", flush=True)
         
-    def match_retrieval_clauses(self, template_clauses, agreement_clauses: List[str]):
+    @staticmethod
+    def cosine_similarity_matrix(s1: np.array, s2: np.array) -> np.array:
         """
-        Matches template clauses with agreement clauses using vector similarity search.
-        Added debug logging to trace data.
+        Compute the cosine similarity matrix between two sets of embeddings.
         """
-        if len(template_clauses) > 0:
-            print("DEBUG: Sample template clause:", template_clauses[0])
-        if len(agreement_clauses) > 0:
-            print("DEBUG: Sample agreement clause:", agreement_clauses[0])
-            
-        # Check for empty input early to avoid later errors.
+        return 1.0 - scipy.spatial.distance.cdist(s1, s2, 'cosine')
+
+    def get_top_k_matches_cosine(self, s1: np.array, s2: np.array, k: int = 1, threshold: float = 0.0) -> Tuple[np.array, np.array]:
+        """
+        Get the top-k cosine similarity matches between two embedding sets.
+        Similarity scores below the threshold are zeroed out.
+        
+        Returns:
+            sorted_indices: Array of top k indices for each query.
+            sorted_scores: Array of corresponding similarity scores.
+        """
+        sim_matrix = ClauseMatcher.cosine_similarity_matrix(s1, s2)
+        sim_matrix[sim_matrix < threshold] = 0  # Zero out values below threshold
+
+        # For each row, get top k indices (sorted descending) and their scores.
+        sorted_indices = np.argsort(-sim_matrix, axis=1)[:, :k]
+        sorted_scores = np.sort(sim_matrix, axis=1)[:, ::-1][:, :k]
+
+        # Mark indices with zero scores as -1 (i.e. no valid match)
+        sorted_indices[sorted_scores == 0] = -1
+        return sorted_indices, sorted_scores
+
+    def compute_embeddings(self, text_list: List[str]) -> np.array:
+        """
+        Compute embeddings for a list of texts using the SentenceTransformer model.
+        """
+        return np.array([self.model.encode(text) for text in text_list])
+
+    def model_clause_matcher(self,
+                                template_clauses: List[Dict],
+                                agreement_clauses: List[Dict],
+                                topk: int,
+                                threshold: float
+                                ):
+        """
+        For each template clause, this method:
+          1. Computes embeddings for both the template clause text and the agreement clauses.
+          2. Retrieves the top-k agreement clause candidates based on cosine similarity.
+          3. Optionally, if GPT‑4 re‑ranking is enabled, filters candidates and re‑ranks them via GPT‑4.
+        
+        Returns:
+            matched_responses: List of dictionaries with keys:
+                "Template", "Agreement", "Heading", "doc2_page_num", "doc2_bb",
+                "doc1_page_num", "doc1_bb", "clause_id", "justification"
+            matched_indices: List of indices corresponding to the best match from agreement_clauses.
+            response_dataframe: A pandas DataFrame built from matched_responses.
+        """
         if not template_clauses or not agreement_clauses:
             print("DEBUG: One or both clause lists are empty. Returning empty results.", flush=True)
             empty_df = pd.DataFrame(columns=[
@@ -385,48 +370,147 @@ class ClauseMatcher:
             return [], [], empty_df
 
         try:
-            documents = self.convert_clauses_to_documents(agreement_clauses)
-            self.vector_store.add_documents(documents=documents)
+            # Compute embeddings for agreement clauses.
+            agreement_texts = [str(tpl["clause"]) for tpl in agreement_clauses]
+            # print("Agreement texts:", agreement_texts, flush=True)
+            agreement_embeddings = self.compute_embeddings(agreement_texts)
 
-            template_clause_ids = [tpl.get("id", None) for tpl in template_clauses]
+            # Build a list of template clause IDs.
+            template_clause_ids = [tpl["id"] for tpl in template_clauses]
+
+            # Extract clause texts from template clauses and compute embeddings.
+            template_texts = [str(tpl["clause"]) for tpl in template_clauses]
+            # print("Template texts:", template_texts, flush=True)
+            template_embeddings = self.compute_embeddings(template_texts)
+
+            # Retrieve top-k matches for each template clause.
+            match_indices_array, match_scores_array = self.get_top_k_matches_cosine(template_embeddings, agreement_embeddings, k=topk, threshold=threshold)
+            # print("match_indices_array shape : ", match_indices_array.shape, flush=True)
+            # print("match_scores_array shape: ", match_scores_array.shape, flush=True)
             matched_responses = []
             matched_indices = []
 
-            for idx, tpl in enumerate(template_clauses):
-                print(f"DEBUG: Processing template clause index {idx} of {len(template_clauses)}", flush=True)
-                clause_text = tpl.get("clause", "")
-                clause_id = tpl.get("id", None)
+            for i, tpl in enumerate(template_clauses):
+                clause_text = str(tpl["clause"])
+                clause_id = tpl["id"]
                 doc1_page_num = tpl.get("page_num", None)
                 doc1_bb_box = tpl.get("bb_box", None)
-                clause_type = tpl.get("type", None)
                 clause_heading = tpl.get("header", None)
-                clause_text = str(clause_text)
-                matched_documents = self.vector_store.similarity_search(clause_text, k=1)
+                doc1_clause_type = tpl.get("type", None)
 
-                if matched_documents:
-                    best_match = matched_documents[0]
-                    matched_responses.append({
-                        "Template": clause_text,
-                        "Agreement": best_match.page_content,
-                        "Heading": clause_heading,
-                        "doc2_page_num": best_match.metadata.get("page_num"),
-                        "doc2_bb": best_match.metadata.get("bb_box"),
-                        "doc1_page_num": doc1_page_num,
-                        "doc1_bb": doc1_bb_box,
-                        "clause_id": clause_id,
-                        "doc1_clause_type": clause_type,
-                        "doc2_clause_type": best_match.metadata.get("type")
-                    })
-                    matched_indices.append(best_match.metadata.get("clause_id"))
+                # Retrieve the top k matches and scores for this template clause.
+                candidate_indices = match_indices_array[i]
+                candidate_scores = match_scores_array[i]
+
+                # print("Candidate indices:", candidate_indices, flush=True)
+                # print("Candidate scores:", candidate_scores, flush=True)
+
+                # Prepare candidates as lists.
+                candidate_options = []
+                candidate_original_indices = []
+                candidate_scores_list = []
+                for idx, score in zip(candidate_indices, candidate_scores):
+                    # if idx != -1 and score > 0.6:  # Only consider candidates above a higher threshold.
+                        candidate_options.append(agreement_clauses[idx])
+                        candidate_original_indices.append(idx)
+                        candidate_scores_list.append(score)
+
+                # print("Candidate options:", candidate_options, flush=True)
+                # print("Candidate scores list:", candidate_scores_list, flush=True)
+                # print("Candidate original indices:", candidate_original_indices, flush=True)
+
+                # If GPT‑4 re‑ranking is enabled and valid candidates exist, call GPT‑4.
+                #TODO: check jSON mode for gpt4 api
+                #TODO: Parallelize the GPT4 API calls
+                if self.gpt4_enabled and candidate_options:
+                    system_message = self.prompt.matching_prompt
+
+                    user_prompt = ( f"## Template Clause:\n{clause_text}\n\n" "## Candidate Agreement Clauses:\n" + "\n".join([f"Option {j+1}: {option['clause']}" for j, option in enumerate(candidate_options)]) + "\n" )
+
+                    print("system_message:", system_message, flush=True)                    
+                    print("User prompt:", user_prompt, flush=True)
+
+                    messages = [
+                        {"role": "system", "content": system_message },
+                        {
+                            "role": "user",
+                            "content": [
+                                {
+                                    "type": "text",
+                                    "text": user_prompt
+                                },
+                            ],
+                        }
+                    ]
+                    response = self.generator.generate_response(messages)
+
+                    # Clean the response and parse JSON.
+                    response = response.strip().replace("json", "").replace("```", "").strip()
+                    try:
+                        best_match_json = json.loads(response)
+                    except Exception as e:
+                        best_match_json = {"best_match_option": -1, "justification": "Failed to parse GPT-4 response."}
+                    print("best_match_json", best_match_json, flush=True)
+                    # Map the GPT‑4 returned option (assumed 1‑based) to the original index.
+                    gpt4_option = best_match_json.get("best_match_option", -1)
+                    print("gpt4_option", gpt4_option, flush=True)
+
+                    if (gpt4_option != -1 and isinstance(gpt4_option, int) and 0 < gpt4_option <= len(candidate_original_indices)):
+                        best_match_index = candidate_original_indices[gpt4_option - 1]
+                    else:
+                        best_match_index = -1
+
+                    justification = best_match_json.get("justification", "")
                 else:
-                    print(f"DEBUG: No matching clause found for template clause ID: {clause_id}", flush=True)
+                    # If GPT‑4 is disabled or no candidate meets the threshold, choose the candidate with highest cosine score.
+                    if candidate_options:
+                        best_match_index = candidate_original_indices[0]
+                        justification = f"Top match based on cosine similarity score of {candidate_scores_list[0]:.3f}."
+                    else:
+                        best_match_index = -1
+                        justification = "No valid match found based on cosine similarity."
 
-            matched_flags = [0] * len(matched_responses)
+                # Determine the best matching agreement clause.
+                if best_match_index != -1:
+                    print("best_match_index ", best_match_index, flush=True)
+                    best_agreement = agreement_clauses[best_match_index]
+                    best_agreement_clause = best_agreement['clause']
+                    print("best_agreement_clause ", best_agreement_clause, flush=True)
+                    doc2_page_num = best_agreement["page_num"]
+                    doc2_bb = best_agreement.get("bb_box", None)
+                    doc2_clause_type = best_agreement.get("type", None)
+                else:
+                    best_agreement_clause = "No valid match"
+                    doc2_page_num = None
+                    doc2_bb = None
+                    doc2_clause_type = None
+
+                matched_responses.append({
+                    "Template": clause_text,
+                    "Agreement": best_agreement_clause,
+                    "Heading": clause_heading,
+                    "doc2_page_num": doc2_page_num,    # Not available from agreement clauses input
+                    "doc2_bb": doc2_bb,          # Not available from agreement clauses input
+                    "doc1_page_num": doc1_page_num,
+                    "doc1_bb": doc1_bb_box,
+                    "doc1_clause_type" : doc1_clause_type,
+                    "doc2_clause_type" : doc2_clause_type,
+                    "clause_id": clause_id,
+                    # "justification": justification
+                })
+                matched_indices.append(best_match_index)
+
+            print("matched_responses :", matched_responses, flush=True )
+
+            matched_flags = [0] * len(matched_responses)  # Customize flags based on your use case.
             response_dataframe = self.doc_get_df(matched_responses, matched_flags, template_clause_ids)
             return matched_responses, matched_indices, response_dataframe
 
         except Exception as e:
-            print(f"DEBUG: Error in match_retrieval_clauses: {e}", flush=True)
+            # print(f"DEBUG: Error in model_clause_matcher: {e}", flush=True)
+            # traceback.print_exc()
+            error_details = traceback.format_exc()
+            # print(error_details, flush=True)
             return [], [], None
     
     def gen_response_batch_parallel(self:"ClauseMatcher", system_prompt:str, batch_data:List[Tuple[str, str]]) -> List[str]:
@@ -582,7 +666,9 @@ class ClauseMatcher:
             pd.DataFrame: The constructed DataFrame.
         """
         df = pd.DataFrame(matching_list, columns=['Template', 'Agreement','Heading',"doc2_page_num","doc2_bb","doc1_page_num","doc1_bb",'doc1_clause_type','doc2_clause_type'])
-        df['clause_id'] = clause_id_list 
+        if 'clause_id' not in df.columns:
+            df['clause_id'] = [item.get('clause_id') for item in matching_list]
+        
         return df
     
     def compute_cdist_scores_rowwise(self:"ClauseMatcher",df:pd.DataFrame) -> pd.DataFrame:
