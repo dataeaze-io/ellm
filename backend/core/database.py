@@ -1,13 +1,13 @@
 from abc import ABC, abstractmethod
 from typing import Dict, NoReturn, Optional, List, Any
-
+from zoneinfo import ZoneInfo
 from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text, Integer
 import psycopg2
 from psycopg2 import sql
 from psycopg2.extensions import ISOLATION_LEVEL_AUTOCOMMIT
 from urllib.parse import urlparse
 from datetime import datetime
-from sqlalchemy import TIMESTAMP, func, Time
+from sqlalchemy import TIMESTAMP, func, Time, DateTime
 import json
 from pathlib import Path
 import logging
@@ -49,22 +49,66 @@ class CompliDataBase(DzTextDB):
     class DocText(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
         text: str
+        created_at: datetime = Field(
+        default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata"))
+        )
+        modified_at: datetime = Field(
+            default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            sa_column=Column(
+                "modified_at",
+                DateTime,
+                onupdate=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            ),
+        )
         __table_args__ = {"extend_existing": True}
 
     class DocRelation(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
         parent_id: str
+        created_at: datetime = Field(
+        default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata"))
+        )
+        modified_at: datetime = Field(
+            default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            sa_column=Column(
+                "modified_at",
+                DateTime,
+                onupdate=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            ),
+        )
         __table_args__ = {"extend_existing": True}
 
     class DocMeta(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
         meta: Dict = Field(default={}, sa_column=Column("meta", JSON))
         regulator: str
+        created_at: datetime = Field(
+        default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata"))
+        )
+        modified_at: datetime = Field(
+            default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            sa_column=Column(
+                "modified_at",
+                DateTime,
+                onupdate=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            ),
+        )
         __table_args__ = {"extend_existing": True}
 
     class DocData(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
         content: bytes  # Store PDF as binary data
+        created_at: datetime = Field(
+        default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata"))
+        )
+        modified_at: datetime = Field(
+            default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            sa_column=Column(
+                "modified_at",
+                DateTime,
+                onupdate=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            ),
+        )
         __table_args__ = {"extend_existing": True}
     
     class DocUpload(SQLModel, table=True):
