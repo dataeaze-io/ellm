@@ -4,19 +4,25 @@ import logging
 import pandas as pd
 from flask import jsonify
 import json
+from backend.non_functional_block.rbac.rbac_handler import RBACManager
+from backend.non_functional_block.user_management.user_management_handler import DZUserManagementHandler
 logging.basicConfig(level=logging.INFO)
 
 class CompareDocHandler:
-    def __init__(self:"CompareDocHandler" ,text_db,comparedoc_obj,cfg,rbac_manager,user_db):
+    def __init__(self:"CompareDocHandler" ,text_db,comparedoc_obj,cfg,user_db,session):
         self.text_db = text_db
         self.comparedoc_obj = comparedoc_obj
         self.cfg=cfg
-        self.rbac_manager=rbac_manager
         self.user_db=user_db
+        self.session=session
+        self.rbac_handler = RBACManager(session=self.session, user_db=self.user_db,cfg=self.cfg)
+        self.user_management_handler = DZUserManagementHandler(cfg=self.cfg,session=self.session, user_db=self.user_db)
+        
     
-    def browse_comparedoc_result(self: "CompareDocHandler", lob_list: list) -> list:
+    def browse_comparedoc_result(self: "CompareDocHandler") -> list:
         """Fetch comparison results filtered by user's LOB."""
-        super_admin_result = self.super_admin_result()
+        email = self.session.get("email")
+        super_admin_result = self.rbac_handler.check_super_admin()
         if super_admin_result:
             query = """
             SELECT doc1_id, doc1_name, doc2_id, doc2_name, id, lob, status, username, date, start_time, end_time
@@ -25,6 +31,12 @@ class CompareDocHandler:
             """
             result = self.text_db.execute_query(query)  # pass flat tuple
             return result
+        lob_str = self.user_management_handler.get_user_lob(email)  # e.g., "ABSAMC, LOB2"
+        logging.info(f"LOB: {lob_str}")
+
+        lob_list = [lob.strip() for lob in lob_str.split(",")] if lob_str else []
+        
+        logging.info(f"Retrieving comparison results for LOBs: {lob_list}")
         # If not super admin, filter results by LOB
         params = {}
         for i, lob in enumerate(lob_list):
@@ -44,10 +56,11 @@ class CompareDocHandler:
             logging.exception("Error fetching comparison results")
             return []
 
-    def get_count(self: "CompareDocHandler", lob_list) -> int:
+    def get_count(self: "CompareDocHandler") -> int:
         """Get the count of comparison results."""
         try:
-            super_admin_result = self.super_admin_result()
+            email = self.session.get("email")
+            super_admin_result = self.rbac_handler.check_super_admin()
             if super_admin_result:
                 query = """
                 SELECT COUNT(*) 
@@ -57,6 +70,12 @@ class CompareDocHandler:
                 if result and len(result) > 0:
                     count = result[0]['count'] 
                     return count
+            lob_str = self.user_management_handler.get_user_lob(email)  # e.g., "ABSAMC, LOB2"
+            logging.info(f"LOB: {lob_str}")
+
+            lob_list = [lob.strip() for lob in lob_str.split(",")] if lob_str else []
+            
+            logging.info(f"Retrieving comparison results for LOBs: {lob_list}")
             params = {}
             placeholders = []
             
@@ -159,35 +178,3 @@ class CompareDocHandler:
         status_info = self.text_db.execute_query(query, params)
         return status_info
     
-    def super_admin_result(self):
-        """Check if the user is a super admin."""
-        try:
-            response, _ = self.rbac_manager.is_super_admin()
-            print(response,flush=True)
-            json_data = response.get_json()
-            print(json_data,flush=True)
-            return json_data.get('is_super_admin', False)
-        except Exception as e:
-            logging.error(f"Error checking super admin status: {e}")
-            return False
-    
-    def get_user_lob(self,username):
-        """Fetch user's LOB from database and add it to the session."""
-        user_lob_query = f"""
-        SELECT lob FROM cfg_users WHERE LOWER(user_name) = LOWER('{username}');
-        """
-        print("user_lob_query:", user_lob_query, flush=True)
-
-        user_lob_result = self.user_db.execute_query(user_lob_query)
-        print("user_lob_result:", user_lob_result, flush=True)
-
-        if user_lob_result:
-            row = user_lob_result[0]
-            print("row content:", row, type(row), flush=True)
-
-            user_lob = list(row)  # tuple → list
-            print("user_lob (list):", user_lob, flush=True)
-
-            lob_str = ", ".join([str(lob).strip() for lob in user_lob])
-            print("lob_str (final):", lob_str, flush=True)
-            return lob_str
