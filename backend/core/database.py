@@ -106,7 +106,7 @@ class CompliDataBase(DzTextDB):
         sr_no: int = Field(default=None, sa_column=Column(Integer, autoincrement=True, primary_key=True))
         id: str = Field(default=None, unique=True, index=True)
         username:str = Field(nullable=False, max_length=255)
-        lob:str = Field(nullable=False, max_length=255)
+        lob:str = Field(default=None, max_length=255)
         doc1_name: str = Field(nullable=False, max_length=255)
         doc2_name: str = Field(nullable=False, max_length=255)
         doc1_id: str = Field(default=None, primary_key=True, max_length=64)
