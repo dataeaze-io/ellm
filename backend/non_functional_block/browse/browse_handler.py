@@ -30,6 +30,7 @@ search_by_topic_query = """
     *
 FROM docmeta
 WHERE meta->>'topic' ILIKE '%{topic}%' 
+AND (meta->>'date') ~ '^\d{{2}}-\d{{2}}-\d{{4}}$' 
 ORDER BY TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC 
 LIMIT :limit OFFSET :offset;
     """
@@ -43,6 +44,7 @@ search_by_title_query = """
 FROM docmeta
 WHERE meta->>'subject' ILIKE '%%{title}%%'
 AND regulator IN ({regulator})
+AND (meta->>'date') ~ '^\d{{2}}-\d{{2}}-\d{{4}}$' 
 ORDER BY TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC
 LIMIT :limit OFFSET :offset;
             """
@@ -63,8 +65,8 @@ all_documents = """
    ) AS meta    
 FROM docmeta                                                                   
 WHERE meta->>'subject' IS NOT NULL
-AND regulator IN ({regulator}) ORDER BY TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC LIMIT :limit OFFSET :offset;
-
+AND regulator IN ({regulator}) AND (meta->>'date') ~ '^\d{{2}}-\d{{2}}-\d{{4}}$' 
+ORDER BY TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC LIMIT :limit OFFSET :offset;
     """
 
 search_date_circular_number = """WITH circular_query AS (
@@ -108,7 +110,7 @@ SELECT
     *
 FROM docmeta
 WHERE meta->>'table_circular_number' ILIKE '%{circular_number}%' 
-AND regulator IN ({regulator}) order by TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC LIMIT :limit OFFSET :offset"""
+AND regulator IN ({regulator}) AND (meta->>'date') ~ '^\d{{2}}-\d{{2}}-\d{{4}}$' order by TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC LIMIT :limit OFFSET :offset"""
 
 search_in_time_range_query = """SELECT 
     (SELECT COUNT(*) 
@@ -148,9 +150,10 @@ search_by_context_query = """
 FROM docmeta
 WHERE meta->>'id' IN ({ids}) 
 AND regulator IN ({regulator})
+AND (meta->>'date') ~ '^\d{{2}}-\d{{2}}-\d{{4}}$' 
 ORDER BY TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC 
 LIMIT :limit OFFSET :offset;
-    """
+"""
 
 search_context_date = """WITH time_range_query AS (
     SELECT id
@@ -582,7 +585,7 @@ class LLMDocumentBrowseHandler:
             A list of dictionaries representing documents.
 
         """
-        query = all_documents.format(regulator=regulator)
+        query = all_documents.format(regulator=str(regulator))
         page_number = data["currentPage"]
         page_size = data["pageSize"]
         result = self.get_paginated_results(query, page_number=page_number, page_size=page_size)#self.text_db.execute_query(query)
