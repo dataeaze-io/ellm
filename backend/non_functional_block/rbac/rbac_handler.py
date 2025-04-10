@@ -91,7 +91,7 @@ permitted_regulators_query = """ SELECT regulator
                             WHERE LOWER(username) = LOWER('{username}') AND role @> '{{"Regulator Admin"}}';
 """
 
-select_regulator_access_query = """SELECT distinct(regulator)
+select_regulator_access_query = """SELECT DISTINCT regulator 
                             FROM acl_rule 
                             WHERE LOWER(username) = LOWER('{username}'); """
 
@@ -662,9 +662,20 @@ class RBACManager:
             query = select_regulator_access_query.format(username=username)
             result = self.user_db.execute_query(query)
             # Flatten the result into a single list
-            formatted_regulators = [reg for sublist in result for reg in sublist]
-            regulators = [reg for sublist in formatted_regulators for reg in sublist]
-                 
+            unique_regulators = set()
+            
+            # Flatten the nested lists and add to the set
+            for row in result:
+                # Handle the case where row[0] could be a single value or a list
+                if isinstance(row[0], list):
+                    for regulator in row[0]:
+                        unique_regulators.add(regulator)
+                else:
+                    unique_regulators.add(row[0])
+            
+            # Convert back to a list
+            regulators = list(unique_regulators)
+                
         response_data = {"regulators": regulators}
         return response_data
         
