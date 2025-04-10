@@ -2,6 +2,8 @@ name: Enforce Linked Issues
 
 on:
   pull_request:
+    branches:
+      - '**'
     types:
       - opened
       - synchronize
