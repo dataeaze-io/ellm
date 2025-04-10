@@ -18,6 +18,7 @@ search_by_type_query = """
     *
 FROM docmeta
 WHERE meta->>'regulator_document_type' ILIKE '%{doc_type}%' 
+AND (meta->>'date') ~ '^\d{{2}}-\d{{2}}-\d{{4}}$' 
 AND regulator IN ({regulator})
 ORDER BY TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC
 LIMIT :limit OFFSET :offset;
