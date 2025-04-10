@@ -24,11 +24,11 @@ class TableExtract:
         self.deployment_name = str(self.cfg["GENERATOR"]["AZURE_DEPLOYMENT"])
         self.api_version = str(self.cfg["GENERATOR"]["OPENAI_API_VERSION"])
     
-    def inches_to_pixels(self,inches, dpi=96):
+    def inches_to_pixels(self,inches, dpi=75):
         """Convert inches to pixels using the given DPI (dots per inch)."""
         return int(inches * dpi)
 
-    def extract_table_images(self,table_json_array, dpi=96, buffer=15):
+    def extract_table_images(self,table_json_array, dpi=75, buffer=15):
         """
         Extracts table bounding boxes using the table's boundingRegions and converts coordinates to pixels.
 
@@ -79,7 +79,7 @@ class TableExtract:
 
         return table_bounding_boxes, page_list
 
-    def extract_table_data(self,input_file, results_with_index=True):
+    def extract_table_data(self,input_file, pdf_path=None, results_with_index=True):
         """
         Extracts table data from a JSON file and returns a structured list.
         
@@ -96,6 +96,8 @@ class TableExtract:
         # Extract tables from the JSON data
         # tables = json_data.get("analyzeResult", {}).get("tables", [])
         tables = json_data.get("tables", [])
+        page_width = json_data['pages'][0]['width']
+        # page_height = json_data['pages'][0]['height']
 
         print(f"Number of tables: {len(tables)}",flush=True)
 
@@ -126,8 +128,19 @@ class TableExtract:
                     )
 
             table_data.append(extracted_data)
+
+        if pdf_path is not None :
+            doc = fitz.open(pdf_path)
+            pix = doc[0].get_pixmap(matrix=fitz.Matrix(1, 1))  # 4x resolution
+            img = Image.frombytes("RGB", [pix.width, pix.height], pix.samples)
+            pix_w , pix_h = img.size
+
+            dpi = pix_w/page_width
+            # dpi = page_height/pix_h
+        else :
+            dpi = None
         
-        return table_data
+        return table_data, dpi
 
     def find_table_json_matching_pairs(self,table_data_list1, table_data_list2, json_extracted_tables1_idx, json_extracted_tables2_idx):
         """
@@ -227,9 +240,9 @@ class TableExtract:
         
         # Convert the page to an image
         # pix = page.get_pixmap(matrix=fitz.Matrix(2, 2))  # Increase resolution
-        pix = page.get_pixmap(matrix=fitz.Matrix(1.2, 1.2))  # 4x resolution
+        pix = page.get_pixmap(matrix=fitz.Matrix(1, 1))  # 4x resolution
         img = Image.frombytes("RGB", [pix.width, pix.height], pix.samples)
-        
+        # pix_w , pix_h = img.size
         # Crop the image using bbox
         bbox = tuple(sum(bbox, ()))
 
@@ -346,47 +359,32 @@ class TableExtract:
             table_data1 = data1.get("tables", [])
             table_data2 = data2.get("tables", [])
             # Extract table data with and without indexes
-            json_extracted_tables1_idx = self.extract_table_data(input_file1)
-            json_extracted_tables2_idx = self.extract_table_data(input_file2)
+            json_extracted_tables1_idx, _ = self.extract_table_data(input_file1)
+            json_extracted_tables2_idx, _ = self.extract_table_data(input_file2)
+
+            json_extracted_tables1, dpi1 = self.extract_table_data(input_file1, pdf_path=pdf_file1,results_with_index=False)
+            json_extracted_tables2, dpi2 = self.extract_table_data(input_file2, pdf_path=pdf_file2, results_with_index=False)
             
             if not json_extracted_tables1_idx or not json_extracted_tables2_idx:
-                print("Warning: No tables found in one or both documents", flush=True)
                 if not json_extracted_tables2_idx:
-                    print("DEBUG: Inside IF Statement with condition that Doc2 doesnt have any sought of table")
-                    missing_bounding_boxes1, missing_page_list1 = self.extract_table_images(table_data1)
-                    print("DEBUG: Bounding Box and Page List extracted",len(missing_bounding_boxes1)," ",len(missing_page_list1))
+                    missing_bounding_boxes1, missing_page_list1 = self.extract_table_images(table_data1, dpi1)
                     MISSING_FINAL_TABLE_COMPARE_ARRAY = []
-                    print("DEBUG: Going inside for loop which is interating over the table_data of Doc1")
                     for i in range(len(table_data1)):
-                        print("DEBUG: Inside For loop perfoming operations on Table: ",i+1)
                         missing_table1_img = self.extract_bbox_from_pdf(pdf_file1,missing_page_list1[i],missing_bounding_boxes1[f"table_{i+1}"])
-                        print("DEBUG: Image of the particular Table Found")
                         MISSING_FINAL_TABLE_COMPARE_ARRAY.append((i,(missing_table1_img,missing_table1_img),"Missing","100",(missing_bounding_boxes1[f"table_{i+1}"],missing_bounding_boxes1[f"table_{i+1}"]),(missing_page_list1[i],1)))
-                        print("DEBUG: Relevant Data appened to the Final Compare Array")
-                    print("DEBUG: Len of the Final Compare Array:",len(MISSING_FINAL_TABLE_COMPARE_ARRAY))
-                    print("DEBUG: Final Compare Array:",MISSING_FINAL_TABLE_COMPARE_ARRAY)
                     return MISSING_FINAL_TABLE_COMPARE_ARRAY
                 else:
-                    print("DEBUG: Inside IF Statement with condition that Doc1 doesnt have any sought of table")
-                    new_bounding_boxes, new_page_list = self.extract_table_images(table_data2)
-                    print("DEBUG: Bounding Box and Page List extracted",len(new_bounding_boxes)," ",len(new_page_list))
+                    new_bounding_boxes, new_page_list = self.extract_table_images(table_data2, dpi2)
                     NEW_FINAL_TABLE_COMPARE_ARRAY = []
-                    print("DEBUG: Going inside for loop which is interating over the table_data of Doc2")
                     for i in range(len(table_data2)):
-                        print("DEBUG: Inside For loop perfoming operations on Table: ",i+1)
                         new_table_img = self.extract_bbox_from_pdf(pdf_file2,new_page_list[i],new_bounding_boxes[f"table_{i+1}"])
-                        print("DEBUG: Image of the particular Table Found")
                         NEW_FINAL_TABLE_COMPARE_ARRAY.append((i,(new_table_img,new_table_img),"New","100",(new_bounding_boxes[f"table_{i+1}"],new_bounding_boxes[f"table_{i+1}"]),(1,new_page_list[i])))
-                        print("DEBUG: Relavent Data appened to the Final Compare Array")
-                    print("DEBUG: Len of the Final Compare Array:",len(NEW_FINAL_TABLE_COMPARE_ARRAY))
-                    print("DEBUG: Final Compare Array:",NEW_FINAL_TABLE_COMPARE_ARRAY)
                     return NEW_FINAL_TABLE_COMPARE_ARRAY
             # if not json_extracted_tables1_idx or not json_extracted_tables2_idx:
             #     print("Warning: No tables found in one or both documents", flush=True)
             #     return []
             
-            json_extracted_tables1 = self.extract_table_data(input_file1, results_with_index=False)
-            json_extracted_tables2 = self.extract_table_data(input_file2, results_with_index=False)
+
             
             # Find matching table pairs
             table_json_pairs, match_array_thresholded1 = self.find_table_json_matching_pairs(
@@ -401,8 +399,10 @@ class TableExtract:
             #     return []
             
             # Extract table bounding boxes
-            bounding_boxes1, page_list1 = self.extract_table_images(table_data1)
-            bounding_boxes2, page_list2 = self.extract_table_images(table_data2)
+
+            print("table dpi ", dpi1, dpi2, flush=True)
+            bounding_boxes1, page_list1 = self.extract_table_images(table_data1, dpi1)
+            bounding_boxes2, page_list2 = self.extract_table_images(table_data2, dpi2)
 
             # Convert bounding_boxes dictionaries to lists while preserving order
             bounding_boxes1_list = []

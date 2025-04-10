@@ -168,7 +168,9 @@ class Comparedoc(DZCommand):
 
             start_timestamp = datetime.now().timestamp()
             print("Step 4 identifying matching clauses timestamp", start_timestamp, flush =True)
-            matching_list, matched_ids,df = self.matcher.match_retrieval_clauses(unmatched_rera,unmatched_agreement)
+            # matching_list, matched_ids,df = self.matcher.match_retrieval_clauses(unmatched_rera,unmatched_agreement)
+            matching_list, matched_ids,df = self.matcher.model_clause_matcher(unmatched_rera,unmatched_agreement, topk=5, threshold=0.2)
+            
             df = self.comparator.get_differences(df,matched_ids,unmatched_agreement,
                                                 doc1_json_file_path,doc2_json_file_path,
                                                 doc1_local_pdf_path,doc2_local_pdf_path)
@@ -205,6 +207,7 @@ class Comparedoc(DZCommand):
             total_time = datetime.now().timestamp() - start_timestamp
             print("STEP 6 END to extract time", total_time, flush =True)
             
+            start_timestamp = datetime.now().timestamp()
             print("Step 7 sorting final clauses timestamp", start_timestamp, flush =True)            
             if "clause_id" not in df12.columns:
                 # Add clause_id from unmatched_rera or df_exact_matching
