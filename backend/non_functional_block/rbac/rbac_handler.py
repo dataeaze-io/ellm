@@ -91,7 +91,7 @@ permitted_regulators_query = """ SELECT regulator
                             WHERE LOWER(username) = LOWER('{username}') AND role @> '{{"Regulator Admin"}}';
 """
 
-select_regulator_access_query = """SELECT regulator 
+select_regulator_access_query = """SELECT distinct(regulator)
                             FROM acl_rule 
                             WHERE LOWER(username) = LOWER('{username}'); """
 
