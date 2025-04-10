@@ -159,8 +159,8 @@ class DZCompliEazeChatBot(DzChatBot):
     
         self.chat_history = DZChatHistory(cfg=self.cfg, user_db=self.user_db, app=app, session=self.session, circular_obj =self.commands.get("circular"))
         self.register_command_routes()
-        self.doc_compare_wrapper = CompareDocWrapper(session=self.session, app=self.app, cfg=self.cfg, text_db=self.text_db,comparedoc_obj =self.commands.get("comparedoc"))
-        self.doc_compare_handler = CompareDocHandler(text_db=self.text_db,comparedoc_obj =self.commands.get("comparedoc"), cfg = self.cfg)
+        self.doc_compare_wrapper = CompareDocWrapper(session=self.session, app=self.app, cfg=self.cfg, text_db=self.text_db,comparedoc_obj =self.commands.get("comparedoc"),user_db=self.user_db)
+        self.doc_compare_handler = CompareDocHandler(text_db=self.text_db,comparedoc_obj =self.commands.get("comparedoc"), cfg = self.cfg,user_db=self.user_db,session=self.session)
 
         # Initialize an agent
         self.agent_worflow = workflow_handler(
@@ -989,7 +989,12 @@ class DZCompliEazeChatBot(DzChatBot):
                         regulator_list = [ i.lower() for i in regulator_list]
 
                 self.vector_db = vectordb_handler(self.cfg, self.embedding_model,regulator_list=regulator_list)
-
+                username = self.session.get("email")
+                lob_str = self.doc_compare_handler.get_user_lob(username)
+                if lob_str:
+                    self.session["user_lob"] = lob_str
+                else:
+                    self.session["user_lob"] = ""
                 self.rag = DZRAGHandler(
                 cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db,
             )

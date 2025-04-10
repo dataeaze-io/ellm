@@ -19,7 +19,6 @@ from backend.utils.timer import Timer
 from backend.non_functional_block.doc_comparator.clause_matcher import ClauseMatcher
 from backend.non_functional_block.doc_comparator.clause_comparator import ClauseComparator
 from backend.non_functional_block.doc_comparator.clause_heading import AddHeader
-from backend.non_functional_block.doc_comparator.doc_compare_handler import CompareDocHandler
 from backend.non_functional_block.doc_comparator.table_extraction import TableExtract
 import fitz
 import concurrent.futures
@@ -45,11 +44,7 @@ class Comparedoc(DZCommand):
                 self.domain = self.cfg["DOMAIN"]
                 self.session = kwargs["session"]
                 username = self.session.get("email", None)  
-                lob = self.session.get("topics")
-                if lob:
-                    lob = lob[0].replace(" ", "_")
-                else:
-                    lob = "RBI"
+                lob = self.session.get("user_lob")
                 self.text_db = kwargs["text_db"]
                 self.audit = kwargs["audit"]
                 files = kwargs["files"]
@@ -58,7 +53,6 @@ class Comparedoc(DZCommand):
                 self.matcher = ClauseMatcher(generator=self.generator,cfg = self.cfg)
                 self.comparator = ClauseComparator(generator=self.generator,cfg = self.cfg)
                 self.heading = AddHeader(generator=self.generator)
-                self.handler = CompareDocHandler(text_db=self.text_db,comparedoc_obj=self,cfg=self.cfg)
                 # Extract paths using regex
                 match = re.match(
                     r"Document 1 Path: (.*), Document 2 Path: (.*), doc1_id:(.*),doc2_id:(.*),doc1_name:(.*),doc2_name:(.*), task_id:(.*)",

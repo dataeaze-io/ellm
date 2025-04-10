@@ -11,7 +11,8 @@ class CompareDocWrapper:
                  app: Flask,
                  cfg,
                  text_db,
-                 comparedoc_obj):
+                 comparedoc_obj,
+                 user_db):
         """
         Initialize CompareDocWrapper with session, app, text_db, and comparedoc_obj.
 
@@ -24,10 +25,11 @@ class CompareDocWrapper:
         self.text_db = text_db
         self.comparedoc_obj = comparedoc_obj
         self.cfg = cfg
-        self.handler = CompareDocHandler(text_db=self.text_db,comparedoc_obj=self.comparedoc_obj,cfg=self.cfg)
+        self.user_db=user_db
+        self.session=session
+        self.handler = CompareDocHandler(text_db=self.text_db,comparedoc_obj=self.comparedoc_obj,cfg=self.cfg,user_db=self.user_db,session=self.session)
         self.app = app
         self.domain = self.cfg["DOMAIN"]
-        self.session=session
         self.register_routes()
             
     def register_routes(self:"CompareDocWrapper"):
@@ -36,7 +38,7 @@ class CompareDocWrapper:
         self.app.route("/get_comparedoc_result", methods=["POST"])(self.get_result)
         self.app.route("/comparedoc_check_status", methods=["POST"])(self.comparedoc_check_status)
         
-    def browse_comparedoc_result(self:"CompareDocWrapper") -> Response:
+    def browse_comparedoc_result(self: "CompareDocWrapper") -> Response:
         """
         Browse comparison document result.
 
@@ -44,13 +46,9 @@ class CompareDocWrapper:
             Response: JSON response with result and count.
         """
         try:
-            topics = session.get('topics') or ['rbi']
-            topics = [i.replace(" ", "_").lower() for i in topics]
-            lob_list = ", ".join(f"'{topic.lower()}'" for topic in topics)
-
-            logging.info(f"Retrieving comparison results for LOBs: {lob_list}")
-            result = self.handler.browse_comparedoc_result()
+            result = self.handler.browse_comparedoc_result()  # ← pass lob_list here
             count = self.handler.get_count()
+
             for item in result:
                 if isinstance(item.get('date'), datetime):
                     item['date'] = item['date'].isoformat()
@@ -64,13 +62,14 @@ class CompareDocWrapper:
 
             # Logging the updated result
             logging.info(f"Updated result with URLs: {result}")
+
             response = {
                 "result": result,
                 "count": count,
             }
             return jsonify(response)
         except Exception:
-            logging.error("Error browsing document comparison result")
+            logging.exception("Error browsing document comparison result")
             return jsonify({"error": "Internal server error"}), 500
     
     def get_result(self:"CompareDocWrapper") -> Response:
