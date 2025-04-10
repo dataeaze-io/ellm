@@ -81,7 +81,7 @@ access_webpage_query = """
                 FROM acl_rule ar
                 JOIN user_roles ur ON ar.role && ARRAY[ur.role]
                 WHERE LOWER(ar.username) = LOWER('{safe_username}')
-                AND LOWER('{normalized_command}') = ANY(
+                AND LOWER('{command}') = ANY(
                     ARRAY(SELECT LOWER(op) FROM unnest(ur.operations) AS op)
                 )
             );
@@ -91,7 +91,7 @@ permitted_regulators_query = """ SELECT regulator
                             WHERE LOWER(username) = LOWER('{username}') AND role @> '{{"Regulator Admin"}}';
 """
 
-select_regulator_access_query = """SELECT regulator 
+select_regulator_access_query = """SELECT DISTINCT regulator 
                             FROM acl_rule 
                             WHERE LOWER(username) = LOWER('{username}'); """
 
@@ -662,9 +662,20 @@ class RBACManager:
             query = select_regulator_access_query.format(username=username)
             result = self.user_db.execute_query(query)
             # Flatten the result into a single list
-            formatted_regulators = [reg for sublist in result for reg in sublist]
-            regulators = [reg for sublist in formatted_regulators for reg in sublist]
-                 
+            unique_regulators = set()
+            
+            # Flatten the nested lists and add to the set
+            for row in result:
+                # Handle the case where row[0] could be a single value or a list
+                if isinstance(row[0], list):
+                    for regulator in row[0]:
+                        unique_regulators.add(regulator)
+                else:
+                    unique_regulators.add(row[0])
+            
+            # Convert back to a list
+            regulators = list(unique_regulators)
+                
         response_data = {"regulators": regulators}
         return response_data
         
@@ -704,7 +715,9 @@ class RBACManager:
             normalized_webpages = [wp.lower() for wp in webpages]
             
             if normalized_command in normalized_webpages:         
-                self.check_webpage_access(normalized_command,username)
+                webpage_access = self.check_webpage_access(normalized_command,username)
+                if webpage_access:
+                    return True 
             
             # Check for command access
             if not regulator:
@@ -716,7 +729,8 @@ class RBACManager:
     
             query =access_command_query.format(username=username,regulator=regulator,command=command)
             result = self.user_db.execute_query(query)
-            
+            print("result...",result,flush=True)
+            # Check if result is not empty and process it
             if result and result[0][0]:
                 print("Access granted...", flush=True)
                 return True  # Access is granted
@@ -740,8 +754,9 @@ class RBACManager:
         
         # Escape username to prevent SQL injection
         safe_username = username.replace("'", "''")
-        query = access_webpage_query.format(username=safe_username,command=command)
+        query = access_webpage_query.format(safe_username=safe_username,command=command)
         result = self.user_db.execute_query(query)
+        # Check if result is not empty and process it
         if result and result[0][0]:
             print("Access granted...", flush=True)
             return True
