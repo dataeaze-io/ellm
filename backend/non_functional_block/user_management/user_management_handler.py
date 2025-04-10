@@ -477,3 +477,24 @@ class DZUserManagementHandler:
             if server:
                 print("Closing SMTP connection", flush=True)
                 server.quit()
+    
+    def get_user_lob(self,username):
+        """Fetch user's LOB from database and add it to the session."""
+        user_lob_query = f"""
+        SELECT lob FROM cfg_users WHERE LOWER(user_name) = LOWER('{username}');
+        """
+        print("user_lob_query:", user_lob_query, flush=True)
+
+        user_lob_result = self.user_db.execute_query(user_lob_query)
+        print("user_lob_result:", user_lob_result, flush=True)
+
+        if user_lob_result:
+            row = user_lob_result[0]
+            print("row content:", row, type(row), flush=True)
+
+            user_lob = list(row)  # tuple → list
+            print("user_lob (list):", user_lob, flush=True)
+
+            lob_str = ", ".join([str(lob).strip() for lob in user_lob])
+            print("lob_str (final):", lob_str, flush=True)
+            return lob_str
