@@ -245,22 +245,19 @@ const ChatUI = () => {
         setTotalDataCount(total_count || 0); // Set total_count or default to 0 if undefined
       }
   
-      if (
-        Array.isArray(responseData) &&
-        responseData.length === 1 &&
-        typeof responseData[0] === "string" &&
-        responseData[0].includes("No documents found matching the search criteria.")
-      ) {
-        setNoDataMessage("No documents found matching the search criteria.");
+      if (typeof responseData === "string") {
+        setNoDataMessage(responseData);
         setApiResponse([]);
       } else if (
-        typeof responseData === "string" &&
-        responseData.includes("No documents found matching the search criteria.")
+        Array.isArray(responseData) &&
+        responseData.length === 1 &&
+        typeof responseData[0] === "string"
       ) {
-        setNoDataMessage("No documents found matching the search criteria.");
+        setNoDataMessage(responseData[0]);
         setApiResponse([]);
       } else if (Array.isArray(responseData) && responseData.length === 0) {
         setNoDataMessage("No documents found matching the search criteria.");
+        setApiResponse([]);
       } else if (responseData.status === 403) {
         toast.error("You don’t have access to this regulator.");
       } else {
@@ -379,22 +376,19 @@ const ChatUI = () => {
         setTotalDataCount(total_count || 0);
       }
 
-      if (
-        Array.isArray(responseData) &&
-        responseData.length === 1 &&
-        typeof responseData[0] === "string" &&
-        responseData[0].includes("No documents found matching the search criteria.")
-      ) {
-        setNoDataMessage("No documents found matching the search criteria.");
+      if (typeof responseData === "string") {
+        setNoDataMessage(responseData);
         setApiResponse([]);
       } else if (
-        typeof responseData === "string" &&
-        responseData.includes("No documents found matching the search criteria.")
+        Array.isArray(responseData) &&
+        responseData.length === 1 &&
+        typeof responseData[0] === "string"
       ) {
-        setNoDataMessage("No documents found matching the search criteria.");
+        setNoDataMessage(responseData[0]);
         setApiResponse([]);
       } else if (Array.isArray(responseData) && responseData.length === 0) {
         setNoDataMessage("No documents found matching the search criteria.");
+        setApiResponse([]);
       } else if (responseData.status === 403) {
         toast.error("You don’t have access to this regulator.");
       } else {
