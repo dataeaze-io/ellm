@@ -62,6 +62,7 @@ from backend.non_functional_block.rbac.rbac_wrapper import RbacManagerWrapper
 from backend.non_functional_block.rbac.access_required import api_access_required
 from backend.non_functional_block.doc_comparator.doc_compare_wrapper import CompareDocWrapper
 from backend.non_functional_block.doc_comparator.doc_compare_handler import CompareDocHandler
+from backend.non_functional_block.user_management.user_management_handler import DZUserManagementHandler
 
 class DZCompliEazeChatBot(DzChatBot):
     """Class representing the chatbot functionality."""
@@ -141,6 +142,7 @@ class DZCompliEazeChatBot(DzChatBot):
                                        app=self.app,
                                         session=session,
                                         audit=self.audit)
+        self.user_management_handler = DZUserManagementHandler(cfg=self.cfg,session=self.session, user_db=self.user_db)
 
         self.register_commands(
             auth_handler=self.auth_handler,
@@ -990,7 +992,7 @@ class DZCompliEazeChatBot(DzChatBot):
 
                 self.vector_db = vectordb_handler(self.cfg, self.embedding_model,regulator_list=regulator_list)
                 username = self.session.get("email")
-                lob_str = self.doc_compare_handler.get_user_lob(username)
+                lob_str = self.user_management_handler.get_user_lob(username)
                 if lob_str:
                     self.session["user_lob"] = lob_str
                 else:
