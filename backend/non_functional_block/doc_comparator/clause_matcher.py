@@ -728,4 +728,4 @@ class ClauseMatcher:
         df.loc[mask, "Bullets"] = "No differences between Template text and Agreement text."
         return df
     
-    
+ 
