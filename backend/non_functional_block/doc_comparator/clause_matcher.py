@@ -7,8 +7,6 @@ from typing import List, Tuple
 from rapidfuzz import process, fuzz
 import numpy as np
 from backend.non_functional_block.doc_comparator.comparedoc_prompts import CompareDocPrompts
-from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_core.vectorstores import InMemoryVectorStore
 from langchain_core.documents import Document
 from typing import Tuple, List, Dict
 from sentence_transformers import SentenceTransformer
@@ -20,10 +18,9 @@ class ClauseMatcher:
     def __init__(self,generator,cfg):
         self.generator = generator
         self.prompt = CompareDocPrompts()
-        self.embeddings = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
-        self.vector_store = InMemoryVectorStore(self.embeddings)
         self.cfg = cfg
-        
+        self.model = SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')
+        self.gpt4_enabled = True
     
     def normalize_text(self, text: str) -> str:
         """
@@ -281,63 +278,6 @@ class ClauseMatcher:
         df_combined = pd.concat([df_exact_matching, df_non_clause], ignore_index=True)
         return df_combined
             
-    def model_clause_matcher(self:"ClauseMatcher", RERA_list:list, Agreement_list:list) -> List[Tuple[str, str]]:
-        """
-        Generates a list of tuples containing templates and their corresponding agreement responses.
-        
-        Args:
-            RERA_list (List[str]): List of template strings.
-            Agreement_list (List[str]): List of agreement strings.
-            system_prompt_similarity (str): System prompt for similarity.
-            batch_size (int): Number of items to process in each batch.
-        
-        Returns:
-            List[Tuple[str, str]], List[int]: List of tuples with (Template, Agreement Response) and matched IDs.
-        """        
-        clause_text_list = [clause_text for clause_text, clause_id in RERA_list]
-        clause_id_list = [clause_id for clause_text, clause_id in RERA_list]
-        # Aggregate all agreement texts into a single dictionary
-        batch_size = 2
-        agreement_text = {index: value for index, value in enumerate(Agreement_list)}
-
-        response_list1 = []
-        idx_list = []
-        
-        for i in range(0, len(clause_text_list), batch_size):
-            batch = []
-            for k in range(batch_size):
-                if i + k < len(clause_text_list):
-                    # Correctly pair each RERA_list item with the aggregated agreement_text
-                    batch.append((clause_text_list[i + k], agreement_text))
-
-            # Generate responses for the current batch
-            response_gen_ = self.gen_response_batch_parallel(self.prompt.system_prompt_similarity, batch)
-            # Initialize temporary lists
-            temp_responses = []
-            temp_matched_ids = []
-
-            for idx, sublist in enumerate(response_gen_):
-                if isinstance(sublist, (list, tuple)) and len(sublist) >= 2:
-                    response, matched_id = sublist[0], sublist[1]
-                    # Handle responses starting with "NONE"
-                    response = "" if isinstance(response, str) and response.startswith("NONE") else response
-                    temp_responses.append(response)
-                    temp_matched_ids.append(matched_id)
-                else:
-                    print(f"Invalid sublist at batch index {i + idx}: {sublist}", flush=True)
-                    # Append default values or handle as needed
-                    temp_responses.append("")
-                    temp_matched_ids.append(None)
-
-            # Append valid responses to the main list
-            for j, response in enumerate(temp_responses):
-                template = clause_text_list[i + j]
-                response_list1.append((template, response))
-            idx_list.extend(temp_matched_ids)
-        matched_in_agreement= [0]*len(response_list1) 
-        df = self.doc_get_df(response_list1, matched_in_agreement, clause_id_list)
-        return response_list1, idx_list,df
-    
     def convert_clauses_to_documents(self, clause_texts: List[str]) -> List[Document]:
         """
         Converts a list of clause texts into Document objects.
@@ -370,17 +310,58 @@ class ClauseMatcher:
         except Exception as e:
             print(f"Error converting clauses to documents: {e}", flush=True)
         
-    def match_retrieval_clauses(self, template_clauses, agreement_clauses: List[str]):
+    @staticmethod
+    def cosine_similarity_matrix(s1: np.array, s2: np.array) -> np.array:
         """
-        Matches template clauses with agreement clauses using vector similarity search.
-        Added debug logging to trace data.
+        Compute the cosine similarity matrix between two sets of embeddings.
         """
-        if len(template_clauses) > 0:
-            print("DEBUG: Sample template clause:", template_clauses[0])
-        if len(agreement_clauses) > 0:
-            print("DEBUG: Sample agreement clause:", agreement_clauses[0])
-            
-        # Check for empty input early to avoid later errors.
+        return 1.0 - scipy.spatial.distance.cdist(s1, s2, 'cosine')
+
+    def get_top_k_matches_cosine(self, s1: np.array, s2: np.array, k: int = 1, threshold: float = 0.0) -> Tuple[np.array, np.array]:
+        """
+        Get the top-k cosine similarity matches between two embedding sets.
+        Similarity scores below the threshold are zeroed out.
+        
+        Returns:
+            sorted_indices: Array of top k indices for each query.
+            sorted_scores: Array of corresponding similarity scores.
+        """
+        sim_matrix = ClauseMatcher.cosine_similarity_matrix(s1, s2)
+        sim_matrix[sim_matrix < threshold] = 0  # Zero out values below threshold
+
+        # For each row, get top k indices (sorted descending) and their scores.
+        sorted_indices = np.argsort(-sim_matrix, axis=1)[:, :k]
+        sorted_scores = np.sort(sim_matrix, axis=1)[:, ::-1][:, :k]
+
+        # Mark indices with zero scores as -1 (i.e. no valid match)
+        sorted_indices[sorted_scores == 0] = -1
+        return sorted_indices, sorted_scores
+
+    def compute_embeddings(self, text_list: List[str]) -> np.array:
+        """
+        Compute embeddings for a list of texts using the SentenceTransformer model.
+        """
+        return np.array([self.model.encode(text) for text in text_list])
+
+    def model_clause_matcher(self,
+                                template_clauses: List[Dict],
+                                agreement_clauses: List[Dict],
+                                topk: int,
+                                threshold: float
+                                ):
+        """
+        For each template clause, this method:
+          1. Computes embeddings for both the template clause text and the agreement clauses.
+          2. Retrieves the top-k agreement clause candidates based on cosine similarity.
+          3. Optionally, if GPT‑4 re‑ranking is enabled, filters candidates and re‑ranks them via GPT‑4.
+        
+        Returns:
+            matched_responses: List of dictionaries with keys:
+                "Template", "Agreement", "Heading", "doc2_page_num", "doc2_bb",
+                "doc1_page_num", "doc1_bb", "clause_id", "justification"
+            matched_indices: List of indices corresponding to the best match from agreement_clauses.
+            response_dataframe: A pandas DataFrame built from matched_responses.
+        """
         if not template_clauses or not agreement_clauses:
             print("DEBUG: One or both clause lists are empty. Returning empty results.", flush=True)
             empty_df = pd.DataFrame(columns=[
@@ -416,7 +397,6 @@ class ClauseMatcher:
                 clause_id = tpl["id"]
                 doc1_page_num = tpl.get("page_num", None)
                 doc1_bb_box = tpl.get("bb_box", None)
-                clause_type = tpl.get("type", None)
                 clause_heading = tpl.get("header", None)
                 doc1_clause_type = tpl.get("type", None)
 
@@ -691,7 +671,9 @@ class ClauseMatcher:
             pd.DataFrame: The constructed DataFrame.
         """
         df = pd.DataFrame(matching_list, columns=['Template', 'Agreement','Heading',"doc2_page_num","doc2_bb","doc1_page_num","doc1_bb",'doc1_clause_type','doc2_clause_type'])
-        df['clause_id'] = clause_id_list 
+        if 'clause_id' not in df.columns:
+            df['clause_id'] = [item.get('clause_id') for item in matching_list]
+        
         return df
     
     def compute_cdist_scores_rowwise(self:"ClauseMatcher",df:pd.DataFrame) -> pd.DataFrame:
@@ -746,4 +728,4 @@ class ClauseMatcher:
         df.loc[mask, "Bullets"] = "No differences between Template text and Agreement text."
         return df
     
-    
+ 
