@@ -245,22 +245,19 @@ const ChatUI = () => {
         setTotalDataCount(total_count || 0); // Set total_count or default to 0 if undefined
       }
   
-      if (
-        Array.isArray(responseData) &&
-        responseData.length === 1 &&
-        typeof responseData[0] === "string" &&
-        responseData[0].includes("No documents found matching the search criteria.")
-      ) {
-        setNoDataMessage("No documents found matching the search criteria.");
+      if (typeof responseData === "string") {
+        setNoDataMessage(responseData);
         setApiResponse([]);
       } else if (
-        typeof responseData === "string" &&
-        responseData.includes("No documents found matching the search criteria.")
+        Array.isArray(responseData) &&
+        responseData.length === 1 &&
+        typeof responseData[0] === "string"
       ) {
-        setNoDataMessage("No documents found matching the search criteria.");
+        setNoDataMessage(responseData[0]);
         setApiResponse([]);
       } else if (Array.isArray(responseData) && responseData.length === 0) {
         setNoDataMessage("No documents found matching the search criteria.");
+        setApiResponse([]);
       } else if (responseData.status === 403) {
         toast.error("You don’t have access to this regulator.");
       } else {
@@ -379,22 +376,19 @@ const ChatUI = () => {
         setTotalDataCount(total_count || 0);
       }
 
-      if (
-        Array.isArray(responseData) &&
-        responseData.length === 1 &&
-        typeof responseData[0] === "string" &&
-        responseData[0].includes("No documents found matching the search criteria.")
-      ) {
-        setNoDataMessage("No documents found matching the search criteria.");
+      if (typeof responseData === "string") {
+        setNoDataMessage(responseData);
         setApiResponse([]);
       } else if (
-        typeof responseData === "string" &&
-        responseData.includes("No documents found matching the search criteria.")
+        Array.isArray(responseData) &&
+        responseData.length === 1 &&
+        typeof responseData[0] === "string"
       ) {
-        setNoDataMessage("No documents found matching the search criteria.");
+        setNoDataMessage(responseData[0]);
         setApiResponse([]);
       } else if (Array.isArray(responseData) && responseData.length === 0) {
         setNoDataMessage("No documents found matching the search criteria.");
+        setApiResponse([]);
       } else if (responseData.status === 403) {
         toast.error("You don’t have access to this regulator.");
       } else {
@@ -928,7 +922,9 @@ const ChatUI = () => {
       const data = response.data;
       setRegulator(data.regulator);
       setMetadata(data.metadata);
+      if (!fileUploadVisible) {
       setQAContext(`${data.regulator} all documents`);
+      }
     } catch (error) {
       console.error("Error fetching regulator:", error);
     }
@@ -2173,9 +2169,11 @@ const ChatUI = () => {
         const referencesContent = content["references"];
         const changesContent = content["changes"];
         const actionContent = content["action"];
+        if (!fileUploadVisible) {
         setQAContext(
           `${circularMetadata["name"]} (${circularMetadata["regulator"]})`
         );
+      }
         const circularTable = (
           <div className="circular-metadata">
             <span className="headClasss">Circular Metadata:</span>
@@ -3953,7 +3951,12 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
           const userQuestion = `${userMessage} (Doc1 ID: ${doc1Id}, Doc2 ID: ${doc2Id})`;
 
           setComparisonResponse(comparisonResult);
-
+          const doc1Name = `${content?. doc_1_name}`;
+          const doc2Name = `${content?. doc_2_name}`;
+          console.log(doc1Name);
+          console.log(doc2Name)
+          setFile1Name(doc1Name);
+          setFile2Name(doc2Name);
           const content_type = Response_body["content_type"];
           const displayRegulator = regulator === "CUSTOM" ? "INTERNAL GUIDELINES" : regulator;
           const Component = UIComponentFactory(content_type);
@@ -5217,11 +5220,13 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
         const data = response.data;
         setRegulator(data.regulator);
         setMetadata(data.metadata);
+        if (!fileUploadVisible) {
         setQAContext(
           data.regulator === "CUSTOM"
             ? "internal guidelines"
             : `${data.regulator} all documents`
         );
+      }
         // setQAContext(`${data.regulator} all documents`)
       } catch (error) {
         console.error("Error fetching regulator:", error);
@@ -5229,6 +5234,15 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
     }
     fetchRegulator();
   }, []);
+
+  useEffect(() => {
+    if (fileUploadVisible) {
+      setQAContext(
+        `/compare documents ${file1Name}  ${file2Name }`
+      );
+    }
+  }, [fileUploadVisible, file1Name, file2Name]);
+
   const [showModal, setShowModal] = useState(false);
 
   const renderCountValue = (key) => {
@@ -6135,6 +6149,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                     <div className="loaderr"></div>
                   </div>
                   )}
+                  {!fileUploadVisible && (
                   <div className="input-box-container">
                     <div className="input-content">
                       {hasRegulatorInList && (
@@ -6217,6 +6232,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                       Clear Chat
                     </button>
                   </div>
+                  )}
                 </div>
               </>
             ) : (

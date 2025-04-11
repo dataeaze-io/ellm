@@ -62,6 +62,7 @@ from backend.non_functional_block.rbac.rbac_wrapper import RbacManagerWrapper
 from backend.non_functional_block.rbac.access_required import api_access_required
 from backend.non_functional_block.doc_comparator.doc_compare_wrapper import CompareDocWrapper
 from backend.non_functional_block.doc_comparator.doc_compare_handler import CompareDocHandler
+from backend.non_functional_block.user_management.user_management_handler import DZUserManagementHandler
 
 class DZCompliEazeChatBot(DzChatBot):
     """Class representing the chatbot functionality."""
@@ -141,6 +142,7 @@ class DZCompliEazeChatBot(DzChatBot):
                                        app=self.app,
                                         session=session,
                                         audit=self.audit)
+        self.user_management_handler = DZUserManagementHandler(cfg=self.cfg,session=self.session, user_db=self.user_db)
 
         self.register_commands(
             auth_handler=self.auth_handler,
@@ -159,8 +161,8 @@ class DZCompliEazeChatBot(DzChatBot):
     
         self.chat_history = DZChatHistory(cfg=self.cfg, user_db=self.user_db, app=app, session=self.session, circular_obj =self.commands.get("circular"))
         self.register_command_routes()
-        self.doc_compare_wrapper = CompareDocWrapper(session=self.session, app=self.app, cfg=self.cfg, text_db=self.text_db,comparedoc_obj =self.commands.get("comparedoc"))
-        self.doc_compare_handler = CompareDocHandler(text_db=self.text_db,comparedoc_obj =self.commands.get("comparedoc"), cfg = self.cfg)
+        self.doc_compare_wrapper = CompareDocWrapper(session=self.session, app=self.app, cfg=self.cfg, text_db=self.text_db,comparedoc_obj =self.commands.get("comparedoc"),user_db=self.user_db)
+        self.doc_compare_handler = CompareDocHandler(text_db=self.text_db,comparedoc_obj =self.commands.get("comparedoc"), cfg = self.cfg,user_db=self.user_db,session=self.session)
 
         # Initialize an agent
         self.agent_worflow = workflow_handler(
@@ -989,7 +991,12 @@ class DZCompliEazeChatBot(DzChatBot):
                         regulator_list = [ i.lower() for i in regulator_list]
 
                 self.vector_db = vectordb_handler(self.cfg, self.embedding_model,regulator_list=regulator_list)
-
+                username = self.session.get("email")
+                lob_str = self.user_management_handler.get_user_lob(username)
+                if lob_str:
+                    self.session["user_lob"] = lob_str
+                else:
+                    self.session["user_lob"] = ""
                 self.rag = DZRAGHandler(
                 cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db,
             )
