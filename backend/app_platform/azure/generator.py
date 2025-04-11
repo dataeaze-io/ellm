@@ -22,12 +22,14 @@ class DzAzureChatOpenAI(AbstractGenrator, MixinTestConnection, AzureChatOpenAI):
     _text_db: any = PrivateAttr(default=None)
 
     def __init__(self: DzAzureChatOpenAI, config: dict, text_db=None) -> None:
-        azure_endpoint: str = "https://rcm-testing.openai.azure.com/"  # or use config
-        azure_key: str = "G7IJYGmMQhQKvbHNUH7nlGU9oBEdsWYanbiaaXdVgdsQBkcknmsyJQQJ99BCACfhMk5XJ3w3AAABACOGbSpO"  # or use config
-        azure_deployment: str = "gpt-4o"  # or use config
-        openai_api_version: str = "2024-10-21"  # or use config
-        temperature: float = 0.01  # or use config
-        max_tokens: int = 4056  # or use config
+
+        platform_name:str  = str(config["PLATFORM"])
+        azure_endpoint:str = str(config["GENERATOR"]["AZURE_ENDPOINT"])
+        azure_key:str = str(config[platform_name]["AZURE_GENERATOR_KEY"])
+        azure_deployment:str = str(config["GENERATOR"]["AZURE_DEPLOYMENT"])
+        openai_api_version:str = str(config["GENERATOR"]["OPENAI_API_VERSION"])
+        temperature:float = float(config["GENERATOR"]["TEMPERATURE"])
+        max_tokens:int = int(config["GENERATOR"]["MAX_TOKENS"])
 
         super().__init__(
             azure_endpoint=azure_endpoint,
