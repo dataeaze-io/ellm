@@ -12,6 +12,7 @@ from typing import Tuple, List, Dict
 from sentence_transformers import SentenceTransformer
 import scipy.spatial
 import traceback
+import time
 
 class ClauseMatcher:
     def __init__(self,generator,cfg):
@@ -382,14 +383,15 @@ class ClauseMatcher:
             template_texts = [str(tpl["clause"]) for tpl in template_clauses]
             # print("Template texts:", template_texts, flush=True)
             template_embeddings = self.compute_embeddings(template_texts)
-
+            t1 = time.time()
             # Retrieve top-k matches for each template clause.
             match_indices_array, match_scores_array = self.get_top_k_matches_cosine(template_embeddings, agreement_embeddings, k=topk, threshold=threshold)
+            print("cosine simiarity time matching: ", time.time()-t1, flush=True)
             # print("match_indices_array shape : ", match_indices_array.shape, flush=True)
             # print("match_scores_array shape: ", match_scores_array.shape, flush=True)
             matched_responses = []
             matched_indices = []
-
+            t2 = time.time()
             for i, tpl in enumerate(template_clauses):
                 clause_text = str(tpl["clause"])
                 clause_id = tpl["id"]
@@ -442,14 +444,16 @@ class ClauseMatcher:
                             ],
                         }
                     ]
-                    response = self.generator.generate_response(messages)
+
+                    response = self.generator.generate_response(messages, response_format="json_mode")
 
                     # Clean the response and parse JSON.
-                    response = response.strip().replace("json", "").replace("```", "").strip()
+                    # response = response.strip().replace("json", "").replace("```", "").strip()
                     try:
+                        print("response : ", response, flush=True)
                         best_match_json = json.loads(response)
                     except Exception as e:
-                        best_match_json = {"best_match_option": -1, "justification": "Failed to parse GPT-4 response."}
+                        best_match_json = {"best_match_option": -1, "justification": "Failed to parse GPT-4 JSON response."}
                     print("best_match_json", best_match_json, flush=True)
                     # Map the GPT‑4 returned option (assumed 1‑based) to the original index.
                     gpt4_option = best_match_json.get("best_match_option", -1)
@@ -500,6 +504,7 @@ class ClauseMatcher:
                 })
                 matched_indices.append(best_match_index)
 
+            print("GPT4 based reranker time: ", time.time()-t2, flush=True)
             print("matched_responses :", matched_responses, flush=True )
 
             matched_flags = [0] * len(matched_responses)  # Customize flags based on your use case.
@@ -510,7 +515,7 @@ class ClauseMatcher:
             # print(f"DEBUG: Error in model_clause_matcher: {e}", flush=True)
             # traceback.print_exc()
             error_details = traceback.format_exc()
-            # print(error_details, flush=True)
+            print(error_details, flush=True)
             return [], [], None
     
     def gen_response_batch_parallel(self:"ClauseMatcher", system_prompt:str, batch_data:List[Tuple[str, str]]) -> List[str]:

@@ -270,3 +270,23 @@ class CompareDocPrompts:
             ## Audience
             The audience is legal and compliance professionals
         """
+        #TODO: prompt for structured output once we support later version of langchain_community library
+        # self.matching_prompt_function_schema="""{
+        #     "name": "clause_match_result",
+        #     "description": "Selects the best matching clause and provides reasoning.",
+        #     "parameters": {
+        #         "type": "object",
+        #         "properties": {
+        #             "best_match_option": {
+        #                 "type": "integer",
+        #                 "description": "The number of the clause that best matches the template clause. Return -1 if none match."
+        #             },
+        #             "justification": {
+        #                 "type": "string",
+        #                 "description": "Explanation of why the selected clause is the best match or why no valid match exists."
+        #             }
+        #         },
+        #         "required": ["best_match_option", "justification"]
+        #     }
+        # }
+        # """
