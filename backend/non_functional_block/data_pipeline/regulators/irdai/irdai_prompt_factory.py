@@ -17,7 +17,7 @@ class IrdaiPromptFactory(RegulatorPromptFactory):
                 {context}""")
         
     def get_prompts(self):
-        return {"textdb":{"action_summary": self.action_plan_prompt, "summary_prompt":self.summary_prompt, "circular_number_subject_date_prompt": self.circular_number_subject_date_prompt,
+        return {"textdb":{"action_summary": self.action_plan_prompt, "summary_prompt":self.summary_prompt, "join_summary_prompt":self.join_summary_prompt, "circular_number_subject_date_prompt": self.circular_number_subject_date_prompt,
             "create_checklist_prompt": self.create_checklist_prompt, "circular_checklist_prompt": self.circular_checklist_prompt,  "span_prompt":self.span_prompt, "action_steps_prompt":self.action_steps_prompt,"action_rephrase_prompt":self.action_rephrase_prompt,"step_rephrase_prompt":self.step_rephrase_prompt, "system_prompt":self.system_prompt, "relevancy_prompt": self.relevancy_prompt, "string_match_prompt": self.string_match_prompt, "recreation_prompt": self.recreation_prompt},
             "graphdb":{"kgraph": self.kgraph_prompt}
             }
