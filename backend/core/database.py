@@ -1,13 +1,10 @@
 from abc import ABC, abstractmethod
 from typing import Dict, NoReturn, Optional, List, Any
-
+from zoneinfo import ZoneInfo
 from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text, Integer
-import psycopg2
-from psycopg2 import sql
-from psycopg2.extensions import ISOLATION_LEVEL_AUTOCOMMIT
 from urllib.parse import urlparse
 from datetime import datetime
-from sqlalchemy import TIMESTAMP, func, Time
+from sqlalchemy import TIMESTAMP, func, Time, DateTime
 import json
 from pathlib import Path
 import logging
@@ -49,22 +46,86 @@ class CompliDataBase(DzTextDB):
     class DocText(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
         text: str
+        created_at: datetime = Field(
+            default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            sa_column=Column(
+                "created_at",
+                DateTime,
+                onupdate=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            ),
+        )
+        modified_at: datetime = Field(
+            default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            sa_column=Column(
+                "modified_at",
+                DateTime,
+                onupdate=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            ),
+        )
         __table_args__ = {"extend_existing": True}
 
     class DocRelation(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
         parent_id: str
+        created_at: datetime = Field(
+            default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            sa_column=Column(
+                "created_at",
+                DateTime,
+                onupdate=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            ),
+        )
+        modified_at: datetime = Field(
+            default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            sa_column=Column(
+                "modified_at",
+                DateTime,
+                onupdate=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            ),
+        )
         __table_args__ = {"extend_existing": True}
 
     class DocMeta(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
         meta: Dict = Field(default={}, sa_column=Column("meta", JSON))
         regulator: str
+        created_at: datetime = Field(
+            default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            sa_column=Column(
+                "created_at",
+                DateTime,
+                onupdate=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            ),
+        )
+        modified_at: datetime = Field(
+            default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            sa_column=Column(
+                "modified_at",
+                DateTime,
+                onupdate=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            ),
+        )
         __table_args__ = {"extend_existing": True}
 
     class DocData(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
         content: bytes  # Store PDF as binary data
+        created_at: datetime = Field(
+            default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            sa_column=Column(
+                "created_at",
+                DateTime,
+                onupdate=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            ),
+        )
+        modified_at: datetime = Field(
+            default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            sa_column=Column(
+                "modified_at",
+                DateTime,
+                onupdate=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            ),
+        )
         __table_args__ = {"extend_existing": True}
     
     class DocUpload(SQLModel, table=True):
@@ -272,53 +333,62 @@ class CompliDataBase(DzTextDB):
 
         # Parse the connection string
         result = urlparse(self.database_link)
-
-        # Extract the parameters
-        db_params = {
-            "dbname": "postgres",
-            "user": result.username,
-            "password": result.password,
-            "host": result.hostname
-        }
-
+        
+        # Extract database parameters
+        username = result.username
+        password = result.password
+        host = result.hostname
+        
+        # Create a connection string for the default postgres database
+        database_link = f"postgresql://{username}:{password}@{host}/postgres"
+        
         try:
-            conn = psycopg2.connect(**db_params)
-            conn.set_isolation_level(ISOLATION_LEVEL_AUTOCOMMIT)  # To execute CREATE DATABASE command
-            cur = conn.cursor()
-            cur.execute(f"SELECT 1 FROM pg_database WHERE datname = '{database_name}';")
-            exists = cur.fetchone()
-
-            if exists:
-                print(f"Database '{database_name}' exists.")
-                return True
-            else:
-                print(f"Database '{database_name}' does not exist.")
+            # Create engine and session
+            engine = create_engine(database_link)
+            with Session(engine) as session:
+                # Query to check if database exists
+                query = text(f"SELECT 1 FROM pg_database WHERE datname = :database_name")
+                result = session.execute(query, {"database_name": database_name}).fetchone()
                 
-                return False
-        except Exception:
-            print("An error occurred")
+                if result:
+                    print(f"Database '{database_name}' exists.")
+                    return True
+                else:
+                    print(f"Database '{database_name}' does not exist.")
+                    return False
+        except Exception as e:
+            print(f"An error occurred: {e}")
+            return False
+
 
     def create_new_database(self, new_database_name):
         result = urlparse(self.database_link)
-        # Extract the parameters
-        db_params = {
-            "user": result.username,
-            "password": result.password,
-            "host": result.hostname
-        }
-
-        # Connect to the default 'postgres' database to create a new database
-        conn = psycopg2.connect(dbname="postgres", **db_params)
-        conn.set_isolation_level(ISOLATION_LEVEL_AUTOCOMMIT)
-        cur = conn.cursor()
-
-        create_db_query = sql.SQL("CREATE DATABASE {}").format(sql.Identifier(new_database_name))
-        cur.execute(create_db_query)
-
-        print(f"Database '{new_database_name}' created successfully.")
-
-        cur.close()
-        conn.close()
+        
+        # Extract database parameters
+        username = result.username
+        password = result.password
+        host = result.hostname
+        port = result.port or 5432  # Default PostgreSQL port if not specified
+        
+        # Create a connection string for the default postgres database
+        database_link = f"postgresql://{username}:{password}@{host}:{port}/postgres"
+        
+        try:
+            # Create engine with isolation_level="AUTOCOMMIT"
+            engine = create_engine(database_link, isolation_level="AUTOCOMMIT")
+            
+            # Use SQLAlchemy text() for safe query construction
+            create_db_query = text(f"CREATE DATABASE {new_database_name}")
+            
+            # Execute the query directly with the engine
+            with engine.connect() as connection:
+                connection.execute(create_db_query)
+            
+            print(f"Database '{new_database_name}' created successfully.")
+            return True
+        
+        except Exception:
+            return False
     
     def ingest_logs(
         self,
