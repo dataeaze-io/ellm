@@ -2,7 +2,6 @@ from abc import ABC, abstractmethod
 from typing import Dict, NoReturn, Optional, List, Any
 from zoneinfo import ZoneInfo
 from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text, Integer
-from urllib.parse import urlparse
 from datetime import datetime
 from sqlalchemy import TIMESTAMP, func, Time, DateTime
 import json
@@ -183,15 +182,16 @@ class CompliDataBase(DzTextDB):
 
     def __init__(
         self,
-        database_link: Optional[str] = None,
+        config: Optional[Dict[str, Any]] = None
     ) -> None:
 
-        self.database_link = database_link
-        result = urlparse(self.database_link)
         # Extract the database name
-        self.database_name = result.path.lstrip('/')
-        if not self.check_database(self.database_name):
-            self.create_new_database(new_database_name=self.database_name)
+        self.database_name = config['RDBMS']['TEXTDB']['DATABASE_NAME']
+        self.protocol = config['RDBMS']['TEXTDB']['PROTOCOL']
+        self.endpoint = config['RDBMS']['TEXTDB']['ENDPOINT']
+        self.database_link = f"{self.protocol}://{self.endpoint}/{self.database_name}"
+        if not self.check_database(self.database_name, self.protocol, self.endpoint):
+            self.create_new_database(new_database_name=self.database_name, protocol=self.protocol, endpoint=self.endpoint)
         # Create the engine to perform operations on database
         self.engine = create_engine(self.database_link)
 
@@ -329,25 +329,17 @@ class CompliDataBase(DzTextDB):
         # print(res, "SQL query", flush=True)
         return res[0]
 
-    def check_database(self, database_name):
-
-        # Parse the connection string
-        result = urlparse(self.database_link)
-        
-        # Extract database parameters
-        username = result.username
-        password = result.password
-        host = result.hostname
+    def check_database(self, database_name, protocol, endpoint):
         
         # Create a connection string for the default postgres database
-        database_link = f"postgresql://{username}:{password}@{host}/postgres"
+        database_link = f"{protocol}://{endpoint}/postgres"
         
         try:
             # Create engine and session
             engine = create_engine(database_link)
             with Session(engine) as session:
                 # Query to check if database exists
-                query = text(f"SELECT 1 FROM pg_database WHERE datname = :database_name")
+                query = text("SELECT 1 FROM pg_database WHERE datname = :database_name")
                 result = session.execute(query, {"database_name": database_name}).fetchone()
                 
                 if result:
@@ -361,17 +353,10 @@ class CompliDataBase(DzTextDB):
             return False
 
 
-    def create_new_database(self, new_database_name):
-        result = urlparse(self.database_link)
-        
-        # Extract database parameters
-        username = result.username
-        password = result.password
-        host = result.hostname
-        port = result.port or 5432  # Default PostgreSQL port if not specified
+    def create_new_database(self, new_database_name, protocol, endpoint):
         
         # Create a connection string for the default postgres database
-        database_link = f"postgresql://{username}:{password}@{host}:{port}/postgres"
+        database_link = f"{protocol}://{endpoint}/postgres"
         
         try:
             # Create engine with isolation_level="AUTOCOMMIT"
