@@ -189,6 +189,7 @@ class CompliDataBase(DzTextDB):
         self.database_name = config['RDBMS']['TEXTDB']['DATABASE_NAME']
         self.protocol = config['RDBMS']['TEXTDB']['PROTOCOL']
         self.endpoint = config['RDBMS']['TEXTDB']['ENDPOINT']
+        self.default_database_name = config['RDBMS']['TEXTDB']['DEFAULT_DATABASE_NAME']
         self.database_link = f"{self.protocol}://{self.endpoint}/{self.database_name}"
         if not self.check_database(self.database_name, self.protocol, self.endpoint):
             self.create_new_database(new_database_name=self.database_name, protocol=self.protocol, endpoint=self.endpoint)
@@ -356,7 +357,7 @@ class CompliDataBase(DzTextDB):
     def create_new_database(self, new_database_name, protocol, endpoint):
         
         # Create a connection string for the default postgres database
-        database_link = f"{protocol}://{endpoint}/postgres"
+        database_link = f"{protocol}://{endpoint}/{self.default_database_name}"
         
         try:
             # Create engine with isolation_level="AUTOCOMMIT"
