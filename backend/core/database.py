@@ -333,7 +333,7 @@ class CompliDataBase(DzTextDB):
     def check_database(self, database_name, protocol, endpoint):
         
         # Create a connection string for the default postgres database
-        database_link = f"{protocol}://{endpoint}/postgres"
+        database_link = f"{protocol}://{endpoint}/{self.default_database_name}"
         
         try:
             # Create engine and session
