@@ -27,107 +27,108 @@ audit_query = """
     VALUES ('{username}', '{regulator}', '{command}','{parameter}', NOW())
 """
 get_user_audit_query = """
-            WITH filtered_invitations AS (
-                SELECT DISTINCT invitee_email, lob
-                FROM user_invitations
-                {lob_condition}
-            ),
-            filtered_audit AS (
-                SELECT ua.*
-                FROM user_audit ua
-                INNER JOIN filtered_invitations fi ON ua.username = fi.invitee_email
-                {where_clause}
-            ),
-            total_logs AS (
-                SELECT COUNT(*) AS total_count
-                FROM filtered_audit
-            )
-            SELECT 
-                fa.*,
-                fi.lob,
-                tl.total_count
-            FROM filtered_audit fa
-            LEFT JOIN filtered_invitations fi ON fa.username = fi.invitee_email
-            CROSS JOIN total_logs tl
-            ORDER BY fa.timestamp DESC
-            LIMIT {per_page} OFFSET {offset};
-        """
+    WITH filtered_cfg_users AS (
+        SELECT DISTINCT user_name, lob
+        FROM cfg_users
+        {lob_condition}
+    ),
+    filtered_audit AS (
+        SELECT ua.*
+        FROM user_audit ua
+        JOIN filtered_cfg_users fi ON LOWER(ua.username) = LOWER(fi.user_name)
+        {where_clause}
+    ),
+    total_logs AS (
+        SELECT COUNT(*) AS total_count
+        FROM filtered_audit
+    )
+    SELECT 
+        fa.*,
+        fi.lob,
+        tl.total_count
+    FROM filtered_audit fa
+    JOIN filtered_cfg_users fi ON LOWER(fa.username) = LOWER(fi.user_name)
+    CROSS JOIN total_logs tl
+    ORDER BY fa.timestamp DESC
+    LIMIT {per_page} OFFSET {offset};
+"""
+
 get_top_user_query = """
-            WITH filtered_invitations AS (
-                SELECT DISTINCT invitee_email
-                FROM user_invitations
-                {lob_condition}
-            ),
-            filtered_audit AS (
-                SELECT ua.*
-                FROM user_audit ua
-                INNER JOIN filtered_invitations fi ON ua.username = fi.invitee_email
-                {where_clause}
-            )
-            SELECT 
-                username,
-                COUNT(command) AS command_count,
-                ARRAY_AGG(DISTINCT regulator) AS regulators
-            FROM filtered_audit
-            GROUP BY username
-            ORDER BY command_count DESC
-            LIMIT 5;
+            WITH filtered_cfg_users AS (
+            SELECT DISTINCT user_name, lob
+            FROM cfg_users
+            {lob_condition}
+        ),
+        filtered_audit AS (
+            SELECT ua.*
+            FROM user_audit ua
+            JOIN filtered_cfg_users fi ON LOWER(ua.username) = LOWER(fi.user_name)
+            {where_clause}
+        )
+        SELECT 
+            username,
+            COUNT(command) AS command_count,
+            ARRAY_AGG(DISTINCT regulator) AS regulators
+        FROM filtered_audit
+        GROUP BY username
+        ORDER BY command_count DESC
+        LIMIT 5;
         """  
 get_counts_query = """
-            WITH filtered_invitations AS (
-                SELECT DISTINCT invitee_email
-                FROM user_invitations
-                {lob_condition}
-            ),
-            filtered_audit AS (
-                SELECT ua.*
-                FROM user_audit ua
-                INNER JOIN filtered_invitations fi ON ua.username = fi.invitee_email
-                {where_clause}
-            )
-            SELECT 
-                COUNT(DISTINCT command) AS command_count,
-                COUNT(DISTINCT regulator) AS regulator_count,
-                COUNT(DISTINCT username) AS user_count
-            FROM filtered_audit;
+            WITH filtered_cfg_users AS (
+            SELECT DISTINCT user_name,lob
+            FROM cfg_users
+            {lob_condition}
+        ),
+        filtered_audit AS (
+            SELECT ua.*
+            FROM user_audit ua
+            JOIN filtered_cfg_users fi ON LOWER(ua.username) = LOWER(fi.user_name)
+            {where_clause}
+        )
+        SELECT 
+            COUNT(DISTINCT command) AS command_count,
+            COUNT(DISTINCT regulator) AS regulator_count,
+            COUNT(DISTINCT username) AS user_count
+        FROM filtered_audit;
         """   
 get_command_usage_query = """
-            WITH filtered_invitations AS (
-                SELECT DISTINCT invitee_email
-                FROM user_invitations
-                {lob_condition}
-            ),
-            filtered_audit AS (
-                SELECT ua.*
-                FROM user_audit ua
-                INNER JOIN filtered_invitations fi ON ua.username = fi.invitee_email
-                {where_clause}
-            )
-            SELECT 
-                command,
-                COUNT(*) AS usage_count
-            FROM filtered_audit
-            GROUP BY command
-            ORDER BY usage_count DESC;
+            WITH filtered_cfg_users AS (
+            SELECT DISTINCT user_name,lob
+            FROM cfg_users
+            {lob_condition}
+        ),
+        filtered_audit AS (
+            SELECT ua.*
+            FROM user_audit ua
+            JOIN filtered_cfg_users fi ON LOWER(ua.username) = LOWER(fi.user_name)
+            {where_clause}
+        )
+        SELECT 
+            command,
+            COUNT(*) AS usage_count
+        FROM filtered_audit
+        GROUP BY command
+        ORDER BY usage_count DESC;
         """
 get_regulator_usage_query = """
-            WITH filtered_invitations AS (
-                SELECT DISTINCT invitee_email
-                FROM user_invitations
-                {lob_condition}
-            ),
-            filtered_audit AS (
-                SELECT ua.*
-                FROM user_audit ua
-                INNER JOIN filtered_invitations fi ON ua.username = fi.invitee_email
-                {where_clause}
-            )
-            SELECT 
-                regulator,
-                COUNT(*) AS usage_count
-            FROM filtered_audit
-            GROUP BY regulator
-            ORDER BY usage_count DESC;
+           WITH filtered_cfg_users AS (
+            SELECT DISTINCT user_name,lob
+            FROM cfg_users
+            {lob_condition}
+        ),
+        filtered_audit AS (
+            SELECT ua.*
+            FROM user_audit ua
+            JOIN filtered_cfg_users fi ON LOWER(ua.username) = LOWER(fi.user_name)
+            {where_clause}
+        )
+        SELECT 
+            regulator,
+            COUNT(*) AS usage_count
+        FROM filtered_audit
+        GROUP BY regulator
+        ORDER BY usage_count DESC;
         """
 total_log_count_query = """select count(*) from user_audit;"""
 
@@ -281,15 +282,33 @@ class DZLLMAuditManagerHandler:
             Tuple[str, str]: Processed where clause and LOB condition
         """
         lob_condition = ""
-        if "LOWER(lob) IN" in where_clause:
-            conditions = where_clause.replace("WHERE ", "").split(" AND ")
-            lob_conditions = [c for c in conditions if "LOWER(lob) IN" in c]
-            where_conditions = [c for c in conditions if "LOWER(lob) IN" not in c]
+        
+        # Check for LOB conditions
+        if where_clause and "LOWER(lob) IN" in where_clause:
+            print(f"Processing WHERE clause with LOB: {where_clause}", flush=True)
             
-            if lob_conditions:
-                lob_condition = f"WHERE {lob_conditions[0]}"
-                where_clause = "WHERE " + " AND ".join(where_conditions) if where_conditions else ""
-                
+            # Split into individual conditions
+            where_parts = where_clause.replace("WHERE ", "").split(" AND ")
+            lob_parts = []
+            other_parts = []
+            
+            # Separate LOB conditions from other conditions
+            for part in where_parts:
+                if "LOWER(lob) IN" in part:
+                    lob_parts.append(part)
+                else:
+                    other_parts.append(part)
+            
+            # Reconstruct the LOB condition - note that we're not adding "WHERE" here
+            # as it will be added in the template where needed
+            if lob_parts:
+                lob_condition = f" WHERE {' AND '.join(lob_parts)}"
+                print(f"Extracted LOB condition: {lob_condition}", flush=True)
+            
+            # Reconstruct the remaining WHERE clause
+            where_clause = f" WHERE {' AND '.join(other_parts)}" if other_parts else ""
+            print(f"Remaining WHERE clause: {where_clause}", flush=True)
+        
         return where_clause, lob_condition
 
     def get_users_audit(self: "DZLLMAuditManagerHandler", where_clause: str, per_page: int, offset: int) -> Tuple[List[Dict[str, Any]], int]:
