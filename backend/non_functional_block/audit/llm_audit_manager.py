@@ -120,6 +120,13 @@ class DZLLMAuditManager:
         except Exception as e:
             print(f"Exception in audit_access: {e}", flush=True)
             raise
+    
+    def _normalise_regulator(self: "DZLLMAuditManager",name: str) -> str:
+        """
+        Convert a UI label like 'ABHFL Internal Guidelines' to the DB slug
+        'abhfl_internal_guidelines'.
+        """
+        return name.strip().lower().replace(" ", "_")
 
     def get_users_audit(self: "DZLLMAuditManager"):
         data = request.get_json()
@@ -145,11 +152,14 @@ class DZLLMAuditManager:
             commands = ", ".join(f"LOWER('{cmd}')" for cmd in command_filter)
             filters.append(f"LOWER(command) IN ({commands})")
         if regulator_filter:
-            regulators = ", ".join(f"LOWER('{reg}')" for reg in regulator_filter)
+            regulators = ", ".join(
+                f"LOWER('{self._normalise_regulator(reg)}')" for reg in regulator_filter
+            )
             filters.append(f"LOWER(regulator) IN ({regulators})")
         if lob_filter:
-            lobs = ", ".join(f"LOWER('{lob}')" for lob in lob_filter)
+            lobs = ", ".join(f"'{lob.lower()}'" for lob in lob_filter)
             filters.append(f"LOWER(lob) IN ({lobs})")
+        
 
         where_clause = "WHERE " + " AND ".join(filters) if filters else ""
         offset = (page - 1) * per_page
@@ -197,11 +207,14 @@ class DZLLMAuditManager:
                 commands = ", ".join(f"LOWER('{cmd}')" for cmd in command_filter)
                 filters.append(f"LOWER(command) IN ({commands})")
             if regulator_filter:
-                regulators = ", ".join(f"LOWER('{reg}')" for reg in regulator_filter)
+                regulators = ", ".join(
+                    f"LOWER('{self._normalise_regulator(reg)}')" for reg in regulator_filter
+                )
                 filters.append(f"LOWER(regulator) IN ({regulators})")
             if lob_filter:
-                lobs = ", ".join(f"LOWER('{lob}')" for lob in lob_filter)
+                lobs = ", ".join(f"'{lob.lower()}'" for lob in lob_filter)
                 filters.append(f"LOWER(lob) IN ({lobs})")
+            
 
             where_clause = "WHERE " + " AND ".join(filters) if filters else ""
             top_users = self.audit.get_top_users(where_clause) or []
