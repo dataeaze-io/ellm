@@ -332,12 +332,41 @@ class DZLLMAuditManager:
                         lambda x: x.strftime("%a, %d %b %Y %H:%M:%S GMT") if pd.notnull(x) else ""
                     )
 
-                # Function to format the "Details" column
                 def format_details(parameter):
-                    if isinstance(parameter, dict):
-                        filtered_params = {key: value for key, value in parameter.items() 
-                                        if 'document_url' not in key.lower() and 'url' not in key.lower()}
-                        return "\n".join([f"{key}: {value}" for key, value in filtered_params.items()])
+                    """
+                    Return a human‑readable string for the Details column.
+
+                    • Looks for a key named 'subject' (any capitalisation).  
+                    • Falls back to the first key that is **not** 'document_id' if no subject is present.
+                    """
+                    # Try to evaluate the string as a dictionary if it's not already a dict
+                    if isinstance(parameter, str):
+                        try:
+                            # Try to safely evaluate the string as a Python literal
+                            import ast
+                            parameter = ast.literal_eval(parameter)
+                        except (ValueError, SyntaxError):
+                            # If evaluation fails, return the string as is
+                            return parameter
+                    
+                    if not isinstance(parameter, dict):
+                        return str(parameter)
+
+                    # 1️⃣  Find an explicit subject (case‑insensitive)
+                    for k, v in parameter.items():
+                        if k.lower() == "subject":
+                            return f"Subject: {v}"
+
+                    # 2️⃣  Otherwise use the first available field (except document_id)
+                    for k, v in parameter.items():
+                        if k.lower() != "document_id":
+                            pretty_key = k.replace("_", " ").title()
+                            return f"{pretty_key}: {v}"
+
+                    # 3️⃣ If there's a document_id but no other fields
+                    if "document_id" in parameter:
+                        return f"Document ID: {parameter['document_id']}"
+
                     return ""
 
                 df["Details"] = df["parameter"].apply(format_details)
@@ -367,7 +396,7 @@ class DZLLMAuditManager:
                     if column == "Details":
                         worksheet.set_column(col_num, col_num, 70, details_format)
                     elif column == "Date & Time":
-                        worksheet.set_column(col_num, col_num, 25, timestamp_format)
+                        worksheet.set_column(col_num, col_num, 30, timestamp_format)
                     elif column == "username":
                         worksheet.set_column(col_num, col_num, 30, cell_format)
                     else:
