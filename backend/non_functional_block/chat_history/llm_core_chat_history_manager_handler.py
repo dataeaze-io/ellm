@@ -588,7 +588,7 @@ class DZChatHistoryHandler:
              }
 
             # Execute the query with parameters
-            result = self.db_manager.execute_query(store_like_feedback_query, data)
+            result = self.user_db.execute_query(store_like_feedback_query, data)
             return bool(result)
         except Exception as e:
             print(f"Error in store_like_feedback: {e}", flush=True)
@@ -669,7 +669,7 @@ class DZChatHistoryHandler:
             }
 
             # Execute the query with parameters
-            result = self.db_manager.execute_query(store_dislike_feedback_query, data)
+            result = self.user_db.execute_query(store_dislike_feedback_query, data)
             return bool(result)
         except Exception:
             print("Error in store_dislike_feedback", flush=True)
@@ -764,7 +764,7 @@ class DZChatHistoryHandler:
         """
         try:
             query = show_feedbacks_query.format(username=username, doc_id=doc_id)
-            result = self.db_manager.execute_query(query=query)
+            result = self.user_db.execute_query(query=query)
             if isinstance(result, list):
                 # If result is a list of Row objects, convert each Row to a dictionary
                 checklist_feedbacks = [r._asdict() for r in result]
@@ -789,7 +789,7 @@ class DZChatHistoryHandler:
         """
         try:
             query = show_checklist_point_feedbacks_query.format(username=username, doc_id=doc_id,checklist_id=checklist_id)
-            result = self.db_manager.execute_query(query=query)
+            result = self.user_db.execute_query(query=query)
             if isinstance(result, list):
                 # If result is a list of Row objects, convert each Row to a dictionary
                 checklist_feedbacks = [r._asdict() for r in result]
@@ -814,7 +814,7 @@ class DZChatHistoryHandler:
         """
         try:
             query = show_audit_steps_feedbacks_query.format(username=username, doc_id=doc_id,audit_steps_id=audit_steps_id)
-            result = self.db_manager.execute_query(query=query)
+            result = self.user_db.execute_query(query=query)
             if isinstance(result, list):
                 # If result is a list of Row objects, convert each Row to a dictionary
                 checklist_feedbacks = [r._asdict() for r in result]

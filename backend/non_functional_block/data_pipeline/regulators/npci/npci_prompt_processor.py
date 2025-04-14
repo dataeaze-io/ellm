@@ -4,8 +4,8 @@ class NpciPromptProcessor(RegulatorGenericPromptProcessor):
     def __init__(self, config, generator, prompts, connector, statedb_manager) -> None:
         super().__init__(config=config, generator=generator, prompts=prompts, connector=connector, statedb_manager=statedb_manager)
 
-    def process_text_prompt(self, file_text, metadata, prompt_name):
-        response = super().process_text_prompt(file_text, metadata, prompt_name)
+    def process_text_prompt(self, file_text, metadata, prompt_name, file_info=None):
+        response = super().process_text_prompt(file_text, metadata, prompt_name, file_info)
         try:
             if str(metadata["regulator_document_type"]) in self.config["REGULATOR_DOC_PROCESS_PROMPT"] and response is None:
                 if prompt_name == "circular_number_subject_date_prompt":

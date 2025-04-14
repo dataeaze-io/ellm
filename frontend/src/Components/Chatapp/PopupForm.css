@@ -106,7 +106,7 @@ color: #fff;
 padding: 5px 10px;
 border-radius: 4px;
 font-size: 12px;
-top: 30%;
+top: 45%;
 /* left: 10%; */
 white-space: nowrap;
 z-index: 1000;
@@ -118,7 +118,7 @@ color: #fff;
 padding: 5px 10px;
 border-radius: 4px;
 font-size: 12px;
-top: 60%;
+top: 80%;
 /* left: 10%; */
 white-space: nowrap;
 z-index: 1000;
@@ -130,10 +130,14 @@ color: #fff;
 padding: 5px 10px;
 border-radius: 4px;
 font-size: 12px;
-top: 75%;
+top: 30%;
 /* left: 10%; */
 white-space: nowrap;
 z-index: 1000;
+}
+.select-columns-container .dropdown-options {
+  bottom: 100%;  
+  top: auto;    
 }
 .regulator-tooltip {
 position: absolute;
@@ -142,10 +146,76 @@ color: #fff;
 padding: 5px 10px;
 border-radius: 4px;
 font-size: 12px;
-top: 45%;
+top: 70%;
 /* left: 10%; */
 white-space: nowrap;
 z-index: 1000;
+}
+.header-row-container {
+  display: flex;
+  align-items: center;  
+  gap: 10px; 
+  width: 58%;
+}
+
+.popupform-small-loader {
+  width: 20px;  
+  height: 20px; 
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.popupform-loader-circle {
+  width: 16px; 
+  height: 16px;
+  border: 2px solid #ccc;
+  border-top: 2px solid #3f9ba1; 
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.header-row-tooltip{
+  position: absolute;
+  background-color: #333;
+  color: #fff;
+  padding: 5px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  top: 55%;
+  /* left: 10%; */
+  white-space: nowrap;
+  z-index: 1000;
+}
+.sheetName-tooltip{
+  position: absolute;
+  background-color: #333;
+  color: #fff;
+  padding: 5px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  top: 70%;
+  /* left: 10%; */
+  white-space: nowrap;
+  z-index: 1000;
+}
+.columnName-tooltip{
+  position: absolute;
+  background-color: #333;
+  color: #fff;
+  padding: 5px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  top: 80%;
+  /* left: 10%; */
+  white-space: nowrap;
+  z-index: 1000;
 }
 .selected-file-text {
   max-width: 260px;
@@ -182,4 +252,17 @@ margin-top: 5px;
 .required-asterisk {
 color: red; 
 margin-left: 4px;
+}
+
+.type-tooltip{
+  position: absolute;
+background-color: #333;
+color: #fff;
+padding: 5px 10px;
+border-radius: 4px;
+font-size: 12px;
+top: 70%;
+/* left: 10%; */
+white-space: nowrap;
+z-index: 1000;
 }

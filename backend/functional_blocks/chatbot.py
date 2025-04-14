@@ -6,6 +6,9 @@ from datetime import datetime
 from typing import Mapping
 import hashlib
 import os
+import time
+import pandas as pd
+from io import BytesIO
 from dynaconf import Dynaconf
 from flask import Flask, Response, jsonify, request, send_file, session
 from flask_swagger_ui import get_swaggerui_blueprint
@@ -15,8 +18,18 @@ from threading import Thread
 import uuid
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.utils import get_column_letter
 import pytz
-
+import random
+from sqlmodel import Session
+from typing import Union
+import logging
+from typing import Optional, Tuple
+import re
+import subprocess
+import xxhash
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 from backend.core.chatbot import DzChatBot
 from backend.core.handler import (
     command_handler,
@@ -32,20 +45,24 @@ from backend.functional_blocks.rag_handler import DZRAGHandler
 from backend.non_functional_block.chat_history.llm_chat_history import DZChatHistory
 from backend.license_manager.license_manager import LicenseManager
 from backend.non_functional_block.data_pipeline.document.document_statedb_manager import DocumentStatedbManager
-from backend.non_functional_block.data_pipeline.document.document_dataprocessor import DocumentDataProcessor
 from backend.non_functional_block.data_pipeline.regulator.regulator_node_creator import RegulatorNodeCreator
 from backend.non_functional_block.data_pipeline.regulator.regulator_edge_creator import RegulatorEdgeCreator
 from backend.non_functional_block.data_pipeline.core.handler import (
     data_loader_handler, prompt_processor_handler,
     node_resolver_handler,
     prompt_factory_handler,
-    get_connector_handler
+    get_connector_handler,
+    get_file_processor_handler
 )
 from backend.non_functional_block.browse.browse_wrapper import (
     DZDocumentBrowse,
 )
+
 from backend.non_functional_block.rbac.rbac_wrapper import RbacManagerWrapper
 from backend.non_functional_block.rbac.access_required import api_access_required
+from backend.non_functional_block.doc_comparator.doc_compare_wrapper import CompareDocWrapper
+from backend.non_functional_block.doc_comparator.doc_compare_handler import CompareDocHandler
+from backend.non_functional_block.user_management.user_management_handler import DZUserManagementHandler
 
 class DZCompliEazeChatBot(DzChatBot):
     """Class representing the chatbot functionality."""
@@ -83,16 +100,16 @@ class DZCompliEazeChatBot(DzChatBot):
         self.auth_handler = auth_handler
         self.license_manage = LicenseManager(config=config, session=self.session)
         self.connector = get_connector_handler(config=self.upload_cfg)
-        self.processor = DocumentDataProcessor(chunk_size=self.upload_cfg['CHUNK_SIZE'], chunk_overlap=self.upload_cfg['CHUNK_OVERLAP'], connector=self.connector)
-        self.generator = generator_handler(config=self.cfg)
+        self.processor = get_file_processor_handler(file_type='pdf', chunk_size=self.upload_cfg['CHUNK_SIZE'], chunk_overlap=self.upload_cfg['CHUNK_OVERLAP'], connector=self.connector)
+        # self.processor = DocumentDataProcessor(chunk_size=self.upload_cfg['CHUNK_SIZE'], chunk_overlap=self.upload_cfg['CHUNK_OVERLAP'], connector=self.connector)
+        
         self.embedding_model = embedding_handler(config=self.cfg)
         self.vector_db = vectordb_handler(
             config=self.cfg, embedding=self.embedding_model,
         )
         self.graph_db = graphdb_handler(config=self.cfg)
-
-
         self.text_db = relationaldb_handler(config=self.cfg)
+        self.generator = generator_handler(config=self.cfg, text_db=self.text_db)
         self.user_db = userdb_handler(config=self.cfg)
         self.statedb_manager = DocumentStatedbManager(text_db=self.text_db, processor=self.processor, config_data_ingestion=self.upload_cfg, connector=self.connector)
         self.rag = DZRAGHandler(
@@ -125,6 +142,7 @@ class DZCompliEazeChatBot(DzChatBot):
                                        app=self.app,
                                         session=session,
                                         audit=self.audit)
+        self.user_management_handler = DZUserManagementHandler(cfg=self.cfg,session=self.session, user_db=self.user_db)
 
         self.register_commands(
             auth_handler=self.auth_handler,
@@ -143,6 +161,8 @@ class DZCompliEazeChatBot(DzChatBot):
     
         self.chat_history = DZChatHistory(cfg=self.cfg, user_db=self.user_db, app=app, session=self.session, circular_obj =self.commands.get("circular"))
         self.register_command_routes()
+        self.doc_compare_wrapper = CompareDocWrapper(session=self.session, app=self.app, cfg=self.cfg, text_db=self.text_db,comparedoc_obj =self.commands.get("comparedoc"),user_db=self.user_db)
+        self.doc_compare_handler = CompareDocHandler(text_db=self.text_db,comparedoc_obj =self.commands.get("comparedoc"), cfg = self.cfg,user_db=self.user_db,session=self.session)
 
         # Initialize an agent
         self.agent_worflow = workflow_handler(
@@ -157,6 +177,7 @@ class DZCompliEazeChatBot(DzChatBot):
             cfg=self.cfg,
             embedding_model=self.embedding_model,
             meter=self.meter,
+            audit=self.audit
         )
 
     def register_commands(self: "DZCompliEazeChatBot", **kwargs: Mapping) -> None:
@@ -181,7 +202,7 @@ class DZCompliEazeChatBot(DzChatBot):
             ),
             "chat": command_handler("chat"),
             "checklist": command_handler("checklist"),
-            "compliance": command_handler("compliance"),
+            "compliance": command_handler("compliance", **kwargs),
             "help": command_handler("help"),
             "info": command_handler("info"),
             "new": command_handler("new"),
@@ -193,6 +214,7 @@ class DZCompliEazeChatBot(DzChatBot):
             ),
             "search": command_handler("search"),
             "circularqa": command_handler("circularqa"),
+            "comparedoc": command_handler("comparedoc"),
         }
         self.commands["circular"] = command_handler(
             "circular",
@@ -281,13 +303,17 @@ class DZCompliEazeChatBot(DzChatBot):
         self.app.route("/get_response", methods=["GET", "POST"])(self.license_manage.license_validator(
             self.auth_handler.login_required(self.get_response)
         ))
+        # self.app.route("/get_response", methods=["GET", "POST"])(self.auth_handler.login_required(self.get_response))
         self.app.route("/pdf/<id>", methods=["GET"])(
             self.auth_handler.login_required(self.get_pdf),
             # self.get_pdf
         )
+        self.app.route("/upload_doc/upload_file_type", methods=["POST"])(self.upload_file_type)
         self.app.route("/upload_doc", methods=["POST","GET"])(api_access_required()(self.upload_docs))
         self.app.route("/get_topic", methods=["POST"])(self.topic_list)
         self.app.route("/get_regulator")(self.get_regulator)
+        self.app.route("/upload_doc/get_excel_sheetname", methods=["POST",'GET'])(self.get_excel_sheetname)
+        self.app.route("/upload_doc/get_excel_sheet_columns", methods=["POST",'GET'])(self.get_excel_sheet_columns)
 
         self.app.route("/check_status")(self.check_status)
         self.app.route("/download_excel", methods=["POST"])(self.download_excel)
@@ -300,20 +326,21 @@ class DZCompliEazeChatBot(DzChatBot):
 
 
 
-    def process_document(self, file_content, pdf_id, subject, date, command, task_id, user_name, custom_regulator_name):
+    def process_document(self, file_content, pdf_id, subject, date, command, task_id, user_name, custom_regulator_name, file_info,file_extension):
         try:
             destination_folder = self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["DESTINATION_FOLDER_PATH"] + "/" + self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"]
-            file_path = [os.path.join(destination_folder, f"{pdf_id}.pdf")]
+            file_path = [os.path.join(destination_folder, f"{pdf_id}"+f"{file_extension}")]
             self.connector.save_pdf(file_content, file_path[0])
             ist_timezone = pytz.timezone('Asia/Kolkata')
             current_time_ist = datetime.now(ist_timezone)
             checklist_timestamp = current_time_ist.strftime('%d-%m-%Y %H:%M:%S')
             metadata = [{"id": pdf_id, "subject": subject, "date": date, "regulator_document_type": "upload_doc", "document_uploader": user_name, "checklist_timestamp": checklist_timestamp}]
+            if file_info is not None:
+                metadata[0].update(file_info)
             self.text_db.update_upload_status(task_id,"processing",metadata[0])
             if self.upload_cfg["DESTINATION_TYPE"] == "AZURESTORE":
                 file_path = [self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"] + "/" + pdf_id + ".pdf"]
-
-            self.data_loader.run(file_path, metadata, custom_regulator_name)
+            self.data_loader.run(files_to_be_processed=file_path, metas_to_be_processed=metadata, custom_regulator_name=custom_regulator_name, file_info=file_info)
             # existing_query = """SELECT * from docmeta where id=:pdfid"""
             # params = {'pdfid': pdf_id}
             status = {"status":"completed"}
@@ -405,7 +432,7 @@ class DZCompliEazeChatBot(DzChatBot):
             #     date = date_obj.strftime('%d-%m-%Y')
             print("setdate:-", date,type(date),len(date), flush=True)
             
-            if 'files' not in request.files:
+            if 'file' not in request.files:
                 return jsonify(
                         {
                             "content_type": "DzTextUiComponent",
@@ -413,7 +440,7 @@ class DZCompliEazeChatBot(DzChatBot):
                             },
                             ), 400
             
-            file = request.files['files']
+            file = request.files['file']
             
             if file.filename == '':
                 return jsonify(
@@ -423,18 +450,34 @@ class DZCompliEazeChatBot(DzChatBot):
                             },
                             ), 400
             
-            if not file.filename.lower().endswith('.pdf'):
+            if not file.filename.lower().endswith(('.pdf', '.xls', '.xlsx')):
                 return jsonify(
                         {
                             "content_type": "DzTextUiComponent",
-                            "content":{"asstresponse": "Only PDF files are allowed"},
+                            "content":{"asstresponse": "Only PDF, EXCEL files are allowed"},
                             },
                             ), 400
             
+            if file.filename.lower().endswith(('.xls', '.xlsx')):
+                custom_regulator_name = request.form.get("selected Regulator", "")
+                custom_regulator = [i.replace(" ", "_").lower() for i in custom_regulator_name.split(",")]
+                prefixed_values = [item for item in custom_regulator if item != "internal_guidelines" and item.endswith("internal_guidelines")]
+                selected_value = random.choice(prefixed_values) if prefixed_values else "internal_guidelines"
+                custom_regulator_name = selected_value#custom_regulator_name.replace(" ", "_").lower()
+                self.statedb_manager.processor = get_file_processor_handler(file_type='excel', connector=self.connector)
+                file_info = request.form.get("file_info")
+                file_info=json.loads(file_info)
+                upload_type = "excel"#request.form.get("documentType")
+                file_info.update({"upload_type":str(upload_type)})
+                file_info.update({"header_row_no":int(file_info['header'])-1})
+                print("file_info",file_info,flush=True)
+            else:
+                file_info=None
             file_content = file.read()
             hash_object = hashlib.sha256()
             hash_object.update(file_content)
             pdf_id = hash_object.hexdigest()
+            file_extension = Path(file.filename.lower()).suffix
             file.seek(0)  # Reset the file pointer to the beginning
             task_id = str(uuid.uuid4())
             existing_query = """SELECT * from docmeta where id=:pdfid"""
@@ -447,14 +490,14 @@ class DZCompliEazeChatBot(DzChatBot):
                 auditors_checklist = results[0]['meta']['auditor_checklist']
                 pdf_path = f"{self.cfg['DOMAIN']}pdf/{pdf_id}"
                 checklist_creation_date = results[0]["meta"].get("checklist_timestamp","No Date")
-                res = command.response_jsonify((auditors_checklist, subject, pdf_path, checklist_creation_date))
+                res = command.response_jsonify((auditors_checklist, subject, pdf_path, checklist_creation_date, pdf_id))
                 self.audit.audit_access({"document_id":pdf_id,"subject":subject},use_function_name_as_class_name=True)
                 return res, 200
             else:
                 response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","taskID":task_id})
                 # response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","pdf_id":pdf_id})
                 self.text_db.create_upload_entry(task_id,"accepted",{'id':pdf_id})
-                process_thread = Thread(target=self.process_document, args=(file_content, pdf_id, subject, date, command, task_id, user_name, custom_regulator_name))
+                process_thread = Thread(target=self.process_document, args=(file_content, pdf_id, subject, date, command, task_id, user_name, custom_regulator_name, file_info, file_extension))
                 process_thread.start()
                 
                 return response, 202
@@ -465,15 +508,314 @@ class DZCompliEazeChatBot(DzChatBot):
                             "content":{"asstresponse": "Unknown Exception, please try again later."},
                             },
                             ), 400
+        
+    def get_excel_sheetname(self):
+        if 'file' not in request.files:
+            return jsonify({'error': 'No file part in the request'}), 400
+
+        file = request.files['file']
+
+        if file.filename == '':
+            return jsonify({'error': 'No file selected'}), 400
+
+        try:
+            # Read the uploaded file into a Pandas ExcelFile object
+            excel_file = pd.ExcelFile(BytesIO(file.read()))
+
+            # Get the sheet names
+            sheet_names = excel_file.sheet_names
+
+            return jsonify({'sheet_names': sheet_names}), 200
+        except Exception as e:
+            return jsonify({'error': str(e)}), 500
     
+    def get_excel_sheet_columns(self):
+        # Check if a file is included in the request
+        if 'file' not in request.files:
+            return jsonify({'error': 'No file part in the request'}), 400
+
+        file = request.files['file']
+
+        if file.filename == '':
+            return jsonify({'error': 'No file selected'}), 400
+
+        # Check if sheet_name is provided
+        sheet_name = request.form.get('sheet_name')
+        if not sheet_name:
+            return jsonify({'error': 'No sheet_name provided'}), 400
+
+        # Check if row_header_no is provided and valid
+        row_header_no = request.form.get('header')
+        if not row_header_no:
+            return jsonify({'error': 'No header provided'}), 400
+        
+        try:
+            row_header_no = int(row_header_no) - 1
+        except ValueError:
+            return jsonify({'error': 'header must be an integer'}), 400
+
+        try:
+            # Read the uploaded Excel file into a DataFrame
+            excel_file = pd.ExcelFile(BytesIO(file.read()))
+            
+            # Ensure the sheet exists
+            if sheet_name not in excel_file.sheet_names:
+                return jsonify({'error': f'Sheet "{sheet_name}" not found in the file'}), 400
+
+            # Read the sheet without setting a header
+            df = pd.read_excel(excel_file, sheet_name=sheet_name, header=None)
+            
+            # Ensure the row_header_no is within valid range
+            if row_header_no >= len(df):
+                return jsonify({'error': 'Invalid header: Exceeds total number of rows'}), 400
+
+            # Extract column names from the specified row
+            df.columns = df.iloc[row_header_no].astype(str)
+            df = df[row_header_no + 1:].reset_index(drop=True)  # Remove the header row from data
+            
+            # Get the column list
+            columns = df.columns.tolist()
+            
+            # Check if all columns are "nan"
+            if all(col.lower() == "nan" for col in columns):
+                return jsonify({'error': 'Invalid header row: Please select a correct header row to get column names.'}), 400
+            
+            columns = [col for col in columns if col != "nan"]
+
+            if any(str(col).startswith("Unnamed") for col in columns):
+                return jsonify({'error': 'Invalid format: Some columns are unnamed. Ensure the specified header row contains valid column names.'}), 400
+
+            return jsonify({'columns': columns}), 200
+        except Exception as e:
+            return jsonify({'error': str(e)}), 500
+        
+    def upload_file_type(self):
+        if 'file' not in request.files:
+            return jsonify({'error': 'No file part'}), 400
+
+        file = request.files['file']
+
+        if file.filename == '':
+            return jsonify({'error': 'No selected file'}), 400
+
+        # Get the MIME type from the uploaded file
+        file_mime_type = file.mimetype
+
+        allowed_mime_types = {
+            'application/pdf': 'pdf',
+            'application/vnd.ms-excel': 'excel',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'excel'
+        }
+
+        file_type = allowed_mime_types.get(file_mime_type)
+
+        if file_type:
+            return jsonify({'file_type': file_type}), 200
+        else:
+            return jsonify({'error': 'Invalid file type'}), 400
+        
+
+    def __download_rcm_excel(self, data, checklist_date, subject):
+        all_data=[]
+        for item in data:
+            chapter_name = item["chapter_name"]
+            if len(item["checklist"]) < 1:
+                pass
+            else:
+                for result in item["checklist"]:
+                    print("result",result,flush=True)
+                    if "steps" in result:
+                        result["Recommended AUDIT STEPS"] = "\n".join([f"{i+1}. {step}" for i, step in enumerate(result["steps"])])
+                        del result["steps"]
+                    else:
+                        result["Recommended AUDIT STEPS"] = "Not Applicable"
+                    result["Section/Title"] = chapter_name.upper()
+                    print("result short_title",result['short_title'],flush=True)
+                    result["Recommended CHECKLIST POINT"] = f"{result['short_title']}: {result['action_item']}"
+                    del result["short_title"]
+                    del result["action_item"]
+                    all_data.append(result)
+        # Initialize workbook and sheet
+        wb = Workbook()
+        ws = wb.active
+
+        # Define styles
+        bold_font = Font(bold=True, size=12)
+        large_bold_font = Font(bold=True, size=14)
+        wrap_alignment = Alignment(wrap_text=True, vertical="top", horizontal="left")  # Top alignment for text
+        thin_border = Border(left=Side(style="thin"), right=Side(style="thin"),
+                            top=Side(style="thin"), bottom=Side(style="thin"))
+        header_fill = PatternFill(start_color="E6E6E6", end_color="E6E6E6", fill_type="solid")
+
+        # File details at the top
+        file_details = [
+            ["Disclaimer:", "This report was generated by AI"], 
+            ["", ""],
+            ["Subject", subject],
+            ["Date of checklist generation", checklist_date],
+            ["", ""],
+        ]
+
+        # Write file details at the top
+        row_offset = 1  # Start from row 1
+        for row_index, row_data in enumerate(file_details, start=row_offset):
+            for col_index, value in enumerate(row_data, start=1):
+                cell = ws.cell(row=row_index, column=col_index, value=value)
+                cell.font = large_bold_font
+                cell.alignment = wrap_alignment
+                if col_index == 1:  # Apply border only to the first column
+                    cell.border = Border(left=Side(style="thin"), right=Side(style="thin"),
+                                        top=Side(style="thin") if row_index == row_offset else None,
+                                        bottom=Side(style="thin") if row_index == row_offset + len(file_details) - 1 else None)
+
+        # Extract headers if data exists
+        if all_data:
+            all_headers = list(all_data[0].keys())
+            
+            # Dynamically determine column order
+            # If specific columns exist, prioritize them, otherwise use all available columns
+            first_columns = ["Section/Title"]
+            last_columns = ["Recommended CHECKLIST POINT", "Recommended AUDIT STEPS"]
+            
+            # Filter existing first columns
+            existing_first = [h for h in first_columns if h in all_headers]
+            # Filter existing last columns
+            existing_last = [h for h in last_columns if h in all_headers]
+            # Get middle columns (all other columns that aren't in first or last)
+            middle_columns = [h for h in all_headers if h not in existing_first + existing_last]
+            
+            # Create final ordered headers
+            ordered_headers = existing_first + middle_columns + existing_last
+        else:
+            # Fallback for empty data
+            ordered_headers = ["Section/Title", "Recommended CHECKLIST POINT", "Recommended AUDIT STEPS"]
+
+        # Adjust header row position after file details
+        header_start_row = row_offset + len(file_details)
+
+        # Write headers
+        for col_idx, header in enumerate(ordered_headers, start=1):
+            cell = ws.cell(row=header_start_row, column=col_idx, value=header)
+            cell.font = bold_font
+            cell.border = thin_border
+            cell.fill = header_fill
+            cell.alignment = wrap_alignment
+
+        # Write data rows
+        row_index = header_start_row + 1
+        section_tracker = {}
+        
+        # Default row height for data rows (minimum height to ensure text visibility)
+        default_row_height = 60
+        
+        # Determine column widths based on content type
+        # This dictionary maps column names to their width - will be updated dynamically
+        column_widths = {}
+        
+        # Calculate approximate content length for each column to determine widths
+        for header in ordered_headers:
+            # Set initial width based on header length
+            header_length = len(str(header))
+            column_widths[header] = max(20, header_length * 1.2)  # Base width on header length, minimum 20
+            
+            # Analyze content in this column to estimate width needed
+            if all_data:
+                max_content_length = 0
+                for row_data in all_data:
+                    content = str(row_data.get(header, ""))
+                    # For multi-line content, get the longest line
+                    if "\n" in content:
+                        longest_line = max(content.split("\n"), key=len)
+                        content_length = len(longest_line)
+                    else:
+                        content_length = len(content)
+                    max_content_length = max(max_content_length, content_length)
+                
+                # Adjust column width based on content
+                # Limit width to reasonable maximum while ensuring text is visible
+                if max_content_length > 0:
+                    # Scale factor: characters to column width units (approximate)
+                    # For columns with shorter text, use more width per character
+                    if max_content_length < 20:
+                        scale_factor = 1.5
+                    elif max_content_length < 50:
+                        scale_factor = 1.2
+                    else:
+                        scale_factor = 1.0
+                    
+                    estimated_width = min(100, max(20, max_content_length * scale_factor))
+                    column_widths[header] = max(column_widths[header], estimated_width)
+
+        # Process all data rows
+        for row_data in all_data:
+            # Set row height
+            ws.row_dimensions[row_index].height = default_row_height
+            
+            section_title = row_data.get("Section/Title", "")
+
+            # Track the first occurrence of each section title
+            if section_title in section_tracker:
+                section_tracker[section_title]["count"] += 1
+            else:
+                section_tracker[section_title] = {"start_row": row_index, "count": 1}
+
+            # Write each cell in the row
+            for col_idx, header in enumerate(ordered_headers, start=1):
+                value = row_data.get(header, "")  # Default empty if missing
+                if isinstance(value, list):
+                    value = "\n".join(value)
+                    
+                cell = ws.cell(row=row_index, column=col_idx, value=value)
+                cell.alignment = wrap_alignment
+                cell.border = thin_border
+                
+                # Adjust row height based on text content if needed
+                if value and "\n" in str(value):
+                    lines = str(value).count("\n") + 1
+                    needed_height = max(default_row_height, lines * 15)  # 15 points per line approx
+                    if needed_height > ws.row_dimensions[row_index].height:
+                        ws.row_dimensions[row_index].height = needed_height
+            
+            row_index += 1
+
+        # Merge "Section/Title" column for duplicate values if it exists in the headers
+        if "Section/Title" in ordered_headers:
+            section_col_idx = ordered_headers.index("Section/Title") + 1
+            for section, data in section_tracker.items():
+                if data["count"] > 1:  # If multiple occurrences, merge cells
+                    start_row = data["start_row"]
+                    end_row = start_row + data["count"] - 1
+                    ws.merge_cells(start_row=start_row, start_column=section_col_idx, 
+                                end_row=end_row, end_column=section_col_idx)
+
+                    # Center align the merged cell
+                    merged_cell = ws.cell(row=start_row, column=section_col_idx)
+                    merged_cell.alignment = Alignment(vertical="center", horizontal="center")
+
+        # Apply column widths based on calculated values
+        for col_idx, header in enumerate(ordered_headers, start=1):
+            col_letter = get_column_letter(col_idx)
+            width = column_widths.get(header, 30)  # Default to 30 if not calculated
+            ws.column_dimensions[col_letter].width = width
+
+        return wb
 
 
     def download_excel(self: "DZCompliEazeChatBot"):
-
         json_output = request.json["json_output"]
+        subject=request.json["title"]
+        upload_type = request.json.get("upload_type")
+        if upload_type in {"excel", "rcm"}:
+            data = json_output['checklist']
+            checklist_date = json_output['checklist_date']
+            wb = self.__download_rcm_excel(data=data, checklist_date=checklist_date, subject=subject)
+            output = io.BytesIO()
+            wb.save(output)
+            output.seek(0)
+            return send_file(output, download_name=f"{subject}.xlsx", as_attachment=True)
+            
         data = json_output['checklist']
         checklist_date = json_output['checklist_date']
-        subject=request.json["title"]
         all_data = []
         try:
             # Process the data
@@ -633,6 +975,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 self.session["topics"] = None
 
             response = None
+            files = None
 
             try:
                 if self.session is None:
@@ -648,7 +991,12 @@ class DZCompliEazeChatBot(DzChatBot):
                         regulator_list = [ i.lower() for i in regulator_list]
 
                 self.vector_db = vectordb_handler(self.cfg, self.embedding_model,regulator_list=regulator_list)
-
+                username = self.session.get("email")
+                lob_str = self.user_management_handler.get_user_lob(username)
+                if lob_str:
+                    self.session["user_lob"] = lob_str
+                else:
+                    self.session["user_lob"] = ""
                 self.rag = DZRAGHandler(
                 cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db,
             )
@@ -665,13 +1013,26 @@ class DZCompliEazeChatBot(DzChatBot):
                     cfg=self.cfg,
                     embedding_model=self.embedding_model,
                     meter=self.meter,
+                    audit = self.audit
                 )
             except Exception as e:
                 return f"error getting in new session: {e!s}"
             try:
-                user_input = request.json["user_input"]
+                # Attempt to retrieve user_input from JSON
+                if request.is_json:
+                    data = request.get_json()
+                    user_input = data.get("user_input")
+                else:
+                    # Fallback to form data
+                    user_input = request.form.get("user_input")
+
+                if not user_input:
+                    raise ValueError("user_input not found in request data.")
+
+                print("user_input:", user_input, flush=True)
+                print("First character/element:", user_input[0], flush=True)
             except Exception as e:
-                return f"error getting user input: {e!s}"
+                return jsonify({"error": f"Error getting user input: {str(e)}"}), 400
 
             if user_input[0] == "/":
                 # user_input = user_input[1:].lower().split(" ")
@@ -698,16 +1059,34 @@ class DZCompliEazeChatBot(DzChatBot):
                     "question",
                     "search",
                     "circular",
+                    "comparedoc",
                 }
                 if user_input[0].lower() not in valid_commands:
                     return jsonify(
                         {
                             "content_type": "DzTextUiComponent",
                             "content": {
-                                "asstresponse": f"The {user_input[0]} command is invalid. Please enter a valid command from the provided list: [ /compliance, /question, /changes, /references, /action, /circular ].", # /info, 
+                                "asstresponse": f"The {user_input[0]} command is invalid. Please enter a valid command from the provided list: [ /compliance, /question, /changes, /references, /action, /circular,  /comparedoc ].", # /info, 
                             },
                         },
                     )
+                
+                if user_input[0].lower()=="comparedoc":
+                    document1 = request.files['file1']
+                    document2 = request.files['file2']
+                    doc1_name = document1.filename
+                    doc2_name = document2.filename
+                    result = self.upload_file(document1, document2, doc1_name, doc2_name)
+                    if isinstance(result,tuple):  # or check tuple length
+                        upload_status, doc1_id, doc2_id, document1_path, document2_path, task_id = result
+                    else:
+                        return result, 200                      
+                    print(f"Upload Status: {upload_status}", flush=True)
+                    print(f"Document 1 ID: {doc1_id}", flush=True)
+                    print(f"Document 2 ID: {doc2_id}", flush=True)
+                    print(f"Document 1 Path: {document1_path}", flush=True)
+                    print(f"Document 2 Path: {document2_path}", flush=True)
+                    files = f"Document 1 Path: {document1_path}, Document 2 Path: {document2_path}, doc1_id:{doc1_id},doc2_id:{doc2_id},doc1_name:{doc1_name},doc2_name:{doc2_name}, task_id:{task_id}"
 
                 command = self.commands.get(user_input[0].lower())
                 response = command.run(
@@ -722,7 +1101,9 @@ class DZCompliEazeChatBot(DzChatBot):
                     text_db=self.text_db,
                     # rag_isg=self.rag_isg,
                     embedding_model=self.embedding_model,
-                    audit =self.audit
+                    audit =self.audit,
+                    upload_cfg = self.upload_cfg,
+                    files = files
                 )
 
             elif self.session["mode"] == "circularqa":
@@ -738,7 +1119,9 @@ class DZCompliEazeChatBot(DzChatBot):
                     meter=self.meter,
                     text_db=self.text_db,
                     graph_db=self.graph_db,
-                    audit = self.audit
+                    audit = self.audit,
+                    upload_cfg = self.upload_cfg,
+                    files=files
                 )
 
             elif self.cfg["AGENT"]["ENABLED"].lower() == "true":
@@ -757,7 +1140,9 @@ class DZCompliEazeChatBot(DzChatBot):
                     embedding_model=self.embedding_model,
                     meter=self.meter,
                     text_db=self.text_db,
-                    audit = self.audit
+                    audit = self.audit,
+                    upload_cfg = self.upload_cfg,
+                    files=files
                 )
 
             else:
@@ -772,7 +1157,9 @@ class DZCompliEazeChatBot(DzChatBot):
                     embedding_model=self.embedding_model,
                     meter=self.meter,
                     text_db=self.text_db,
-                    audit = self.audit
+                    audit = self.audit,
+                    upload_cfg = self.upload_cfg,
+                    files=files
                 )
 
             return response
@@ -897,16 +1284,76 @@ class DZCompliEazeChatBot(DzChatBot):
 
     def get_pdf(self, id):
         try:
-            pdf_query = f"SELECT id,content FROM docdata where id = '{id}';"
+            # First check if this ID exists in docmeta
+            check_file_query = f"SELECT meta FROM docmeta where id ='{id}';"
+            resp = self.text_db.execute_query(check_file_query)
+            mime_type = 'application/pdf'
+
+            if resp and len(resp) > 0 and resp[0].get('meta', {}).get('upload_type', '').lower() in ['rcm', 'excel']:
+                mime_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+            # Try to get from docdata first
+            pdf_query = f"SELECT id, content FROM docdata where id = '{id}';"
             res = self.text_db.execute_query(pdf_query)
-            pdf_content = res[0]["content"]
-        except Exception:
+            
+            pdf_content = None
+            if res and len(res) > 0 and "content" in res[0]:
+                pdf_content = res[0]["content"]
+                logging.info(f"Found content in docdata for id: {id}")
+            else:
+                logging.info(f"Content not found in docdata for id: {id}, checking doccompare")
+                
+                # Try direct access to doccompare table
+                # Check if the document exists first
+                check_doc_query = f"SELECT document_id FROM doccompare WHERE document_id = '{id}';"
+                doc_exists = self.text_db.execute_query(check_doc_query)
+                
+                if not doc_exists or len(doc_exists) == 0:
+                    logging.warning(f"Document ID {id} not found in doccompare table")
+                    return (
+                        jsonify({"message": f"Document ID {id} not found in our database."}),
+                        404,
+                    )
+                
+                # Now fetch the binary content
+                compare_query = f"SELECT binarycontent FROM doccompare WHERE document_id = '{id}';"
+                logging.info(f"Executing query: {compare_query}")
+                compare_res = self.text_db.execute_query(compare_query)
+                
+                if compare_res and len(compare_res) > 0:
+                    if "binarycontent" in compare_res[0]:
+                        pdf_content = compare_res[0]["binarycontent"]
+                        logging.info(f"Found binary content for id: {id}")
+                    else:
+                        logging.warning(f"binarycontent field not found in result. Fields: {list(compare_res[0].keys())}")
+                else:
+                    logging.warning(f"No results returned from doccompare query for id: {id}")
+            
+            if not pdf_content:
+                logging.warning(f"No PDF content found for id: {id}")
+                return (
+                    jsonify({"message": "Sorry, we do not have the requested PDF in our database."}),
+                    404,
+                )
+
+            # Convert the content to bytes and return the PDF as a response
+            try:
+                pdf_bytes = bytes(pdf_content)
+                logging.info(f"Successfully converted content to bytes for id: {id}")
+                return Response(pdf_bytes, mimetype=mime_type)
+            except Exception as byte_error:
+                logging.error(f"Error converting content to bytes: {str(byte_error)}")
+                return (
+                    jsonify({"message": f"Error processing document: {str(byte_error)}"}),
+                    500,
+                )
+
+        except Exception as e:
+            logging.error(f"Error in get_pdf for id {id}: {str(e)}", exc_info=True)
             return (
-                jsonify({"Sorry we do not have the requested pdf in our database"}),
+                jsonify({"message": f"An error occurred: {str(e)}"}),
                 500,
             )
-        pdf_bytes = bytes(pdf_content)
-        return Response(pdf_bytes, mimetype="application/pdf")
 
     def topic_list(self) -> None:
         """Session regulator list from user input."""
@@ -939,7 +1386,297 @@ class DZCompliEazeChatBot(DzChatBot):
             cfg=self.cfg,
             embedding_model=self.embedding_model,
             meter=self.meter,
+            audit = self.audit
         )
 
         return jsonify(message="session variable set")
+    
+    def upload_file(
+        self: "DZCompliEazeChatBot",
+        document1: Union[str, bytes],
+        document2: Union[str, bytes],
+        doc1_name: str,
+        doc2_name: str
+    ) -> Tuple[str, str, str, str, str]:
+        """
+        Uploads two documents, processes them, and stores them in the database if they do not already exist.
 
+        Args:
+            document1 (Union[str, bytes]): The first document content, either as a file path or binary data.
+            document2 (Union[str, bytes]): The second document content, either as a file path or binary data.
+            doc1_name (str): The name of the first document.
+            doc2_name (str): The name of the second document.
+
+        Returns:
+            Tuple[str, str, str, str, str]: 
+                - A success message.
+                - SHA256 hash of document 1.
+                - SHA256 hash of document 2.
+                - File path of document 1.
+                - File path of document 2.
+
+        Raises:
+            ValueError: If document names are missing or document content is empty/invalid.
+        """
+        # Ensure both document names are provided
+        if not doc1_name or not doc2_name:
+            raise ValueError("Both document names are required")
+
+        print(doc1_name, flush=True)
+
+        doc_compare_folder_path = self.upload_cfg['LOCALSTORE']['DOCCOMPARE_FOLDER']
+
+        document1_content = self.get_content(document1)
+        document2_content = self.get_content(document2)
+
+        if not document1_content or not document2_content:
+            raise ValueError("Document content is empty or invalid.")
+
+        # Generate SHA256 IDs
+        doc1_id = self._calculate_fast_hash(document1_content)
+        doc2_id = self._calculate_fast_hash(document2_content)
+        existing_result = self.doc_compare_handler.get_result(doc1_id,doc2_id)
+        if existing_result:
+            print("Comparison result found in the database. Returning existing result.", flush=True)
+            # If existing_result is a tuple that contains a Response, return just the Response.
+            if isinstance(existing_result, tuple) and isinstance(existing_result[0], Response):
+                return existing_result[0]
+            elif isinstance(existing_result, Response):
+                return existing_result
+        # Ensure the compare folder exists
+        self.connector.create_folder_if_not_exists(doc_compare_folder_path)
+        # Get current time in IST
+        current_time_ist = datetime.now(pytz.timezone('Asia/Kolkata'))
+        username = self.session["user_name"]
+        document1_path = None
+        document2_path = None
+
+        task_id = str(uuid.uuid4())
+        logging.info(f"Created new comparison task with ID: {task_id}")
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            future_doc1 = executor.submit(
+                self._process_document,
+                doc1_id, document1_content, doc1_name, doc_compare_folder_path, current_time_ist, username, task_id
+            )
+            print("Document 1 processing task has been submitted.",flush=True)
+            future_doc2 = executor.submit(
+                self._process_document,
+                doc2_id, document2_content, doc2_name, doc_compare_folder_path, current_time_ist, username, task_id
+            )
+            print("Document 2 processing task has been submitted.",flush=True)
+            document1_path, _ = future_doc1.result()
+            document2_path, _ = future_doc2.result()
+        
+        print("Both documents processed successfully!",flush=True)
+        return ("Documents uploaded successfully", doc1_id, doc2_id, document1_path, document2_path,task_id)
+    
+    
+    def _convert_word_to_pdf(self, input_file: str, upload_folder) -> str:
+        """
+        Converts a Word document (DOC/DOCX) to a PDF using LibreOffice in headless mode.
+        Returns the file path of the converted PDF.
+        """
+        output_folder = upload_folder
+        command = [
+            'libreoffice',
+            '--headless',
+            "--convert-to", "pdf",
+            "--outdir", output_folder,
+            input_file
+        ]
+
+        subprocess.run(command, check=False)
+        base_name = os.path.splitext(os.path.basename(input_file))[0]
+        pdf_file = os.path.join(output_folder, f"{base_name}.pdf")
+        logging.info(f"Converted {input_file} to {pdf_file}")
+        return pdf_file
+    
+    def _process_document(
+        self: "DZCompliEazeChatBot",
+        doc_id: str,
+        content: Union[str, bytes],
+        doc_name: str,
+        folder_path: str,  # Not used for blob uploads but kept for compatibility.
+        current_time: datetime,
+        username: str,
+        task_id: str
+        ) -> Tuple[str, Optional[object]]:
+        """
+        Processes a single document by uploading it to Azure Blob Storage.
+        If the document already exists (determined by its doc_id), its binary content is retrieved,
+        uploaded, and the blob URL is returned. For new documents, the content is uploaded, text is extracted,
+        and the document is inserted into the database.
+
+        Returns:
+            Tuple[str, Optional[object]]:
+                - Blob URL where the document is stored.
+                - Database entry for the document if newly added, otherwise None.
+        """
+        # Validate document ID
+        if not self._is_valid_doc_id(doc_id):
+            raise ValueError("Invalid document ID format")
+        
+        # Determine file extension based on content
+        file_extension = self._get_file_extension(content)
+        is_pdf = file_extension.lower() == '.pdf'
+        is_word = file_extension.lower() in ['.doc', '.docx']
+
+        if not is_pdf and not is_word:
+            raise ValueError(f"Unsupported file type for {doc_name}: {file_extension}")
+
+        # For new documents, if it's a Word file, convert it to PDF first.
+        if is_word:
+            upload_folder_path = self.cfg["DOCCOMPARE"]["UPLOAD_FOLDER"]
+
+            # Write original Word content to a temporary file
+            safe_blob_name = f"{self._sanitize_filename(doc_id)}{file_extension}"
+            
+            with open(folder_path+'/'+safe_blob_name, 'wb') as f:
+                f.write(content)
+            # Convert Word to PDF using LibreOffice
+            pdf_file_path = self._convert_word_to_pdf(folder_path+'/'+safe_blob_name, upload_folder_path)
+            with open(f"{pdf_file_path}",'rb') as f:
+                content_bytes = f.read()
+
+            # with open(temp_word_path, 'wb') as f:
+            #     f.write(content_bytes)
+
+            # Wait for a few seconds to ensure the file is accessible
+            time.sleep(2)
+            
+            # Update variables to process the PDF version
+            is_pdf = True
+            file_extension = '.pdf'
+            doc_name = os.path.splitext(doc_name)[0] + '.pdf'
+            # Set the temporary file path to the PDF for text extraction later
+            temp_file_path = pdf_file_path
+        else:
+            # Handle PDF: for strings, get content from file, for bytes use directly.
+            if isinstance(content, bytes):
+                content_bytes = content
+            else:
+                content_bytes = self.get_content(content)
+            # Write PDF to a temporary file for text extraction
+            safe_blob_name = f"{self._sanitize_filename(doc_id)}{file_extension}"
+            temp_file_path = os.path.join("/tmp", safe_blob_name)
+            with open(temp_file_path, 'wb') as f:
+                f.write(content_bytes)
+
+        # Update safe blob name in case file_extension was updated
+        safe_blob_name = f"{self._sanitize_filename(doc_id)}{file_extension}"
+
+        # Check if the document already exists in the database
+        existing_binary = self.get_existing_binary(doc_id)
+        if existing_binary:
+            blob_url = "NA"
+            logging.info(f"{doc_name} exists. Uploaded to {blob_url}")
+            return blob_url, None
+        else:
+            # Upload the document to Azure Blob Storage and get its URL
+            blob_url = "NA"
+            logging.info(f"{doc_name} uploaded to blob storage at {blob_url}")
+        
+            # Process text content from the temporary file (PDF processing)
+            if is_pdf:
+                document_text = self.connector.get_pdf_text(temp_file_path)
+            else:
+                document_text = ""
+            
+            # Prepare data for database insertion
+            doc_row = dict(
+                document_id=doc_id,
+                document_name=doc_name,
+                binarycontent=content_bytes,
+                uploaded_at=current_time,
+                uploader_name=username,
+                textcontent=document_text
+            )
+        
+            doc_data = self.text_db.DocCompare(**doc_row)
+            if doc_data:
+                self.commit_session(doc_data)
+        
+            return blob_url, doc_data
+
+
+    def _is_valid_doc_id(self, doc_id: str) -> bool:
+        """Validate document ID format (assume xxHash output, 16 hex characters)."""
+        return bool(re.match(r'^[a-fA-F0-9]{16}$', doc_id))
+
+    def _sanitize_filename(self, filename: str) -> str:
+        """Remove any potentially dangerous characters from the filename."""
+        return re.sub(r'[^a-zA-Z0-9\-_]', '', filename)
+
+    def _is_path_safe(self, file_path: str, base_dir: str) -> bool:
+        file_path = os.path.abspath(file_path)
+        base_dir = os.path.abspath(base_dir)
+        return os.path.commonprefix([file_path, base_dir]) == base_dir
+
+    def _secure_write_file(self, file_path: str, content: bytes) -> None:
+        os.makedirs(os.path.dirname(file_path), exist_ok=True)
+        with open(file_path, 'wb') as f:
+            f.write(content)
+        os.chmod(file_path, 0o640)
+
+    def _secure_read_file(self, file_path: str) -> bytes:
+        with open(file_path, 'rb') as f:
+            return f.read()
+    
+    def _get_file_extension(self: "DZCompliEazeChatBot", content: Union[str, bytes]) -> str:
+        """
+        Determines the file extension based on the content.
+        For bytes, simple magic number checks are used.
+        """
+        if isinstance(content, str):
+            _, ext = os.path.splitext(content)
+            return ext if ext else ''
+        elif isinstance(content, bytes):
+            if content.startswith(b'%PDF'):
+                return '.pdf'
+            elif content.startswith(b'PK'):
+                return '.docx'
+            elif content.startswith(b'D0CF11E0'):
+                return '.doc'
+            else:
+                return ''
+        return ''
+
+    def get_content(self: "DZCompliEazeChatBot", doc: Union[str, bytes]) -> bytes:
+        if isinstance(doc, bytes):
+            return doc
+        content = doc.read()
+        if hasattr(doc, 'seek'):
+            doc.seek(0)
+        return content
+    
+    def get_existing_binary(self: "DZCompliEazeChatBot", doc_id: str) -> Optional[bytes]:
+        query = """
+            SELECT binarycontent
+            FROM DocCompare
+            WHERE document_id = :document_id
+            LIMIT 1;
+        """
+        result = self.text_db.execute_query(query, {'document_id': doc_id})
+        if result:
+            return result[0]['binarycontent']
+        return None
+
+    def _calculate_fast_hash(self: "DZCompliEazeChatBot", content: Union[str, bytes]) -> str:
+        if isinstance(content, str):
+            content = content.encode("utf-8")
+        elif not isinstance(content, bytes):
+            content = str(content).encode("utf-8")
+        return xxhash.xxh64(content).hexdigest()
+    
+    def commit_session(self: "DZCompliEazeChatBot", data) -> bool:
+        with Session(self.text_db.engine) as session:
+            session.add(data)
+            try:
+                session.commit()
+                print("commit successful", flush=True)
+                return True
+            except Exception as e:
+                session.rollback()
+                logging.error(f"Error committing session: {e}", exc_info=True)
+                return False
+    

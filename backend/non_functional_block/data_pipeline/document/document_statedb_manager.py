@@ -39,6 +39,19 @@ class DocumentStatedbManager():
         else:
             return text[0]['text']
         
+    def get_first_two_page_text(self, doc_id):
+        doc_text=""
+        try:
+            for i in range(2):
+                query_template = """select text from doctext where id ='{doc_id}-{i}';"""
+                query = query_template.format(doc_id=doc_id, i=i)
+                text = self.text_db.execute_query(query)
+                doc_text+=text[0]['text']
+        except Exception:
+            print("Error occured while getting first two page text as file contain one page}")
+        return doc_text
+
+        
     def check_file_ingested(self, doc_id):
         query_template = """select id from docmeta where id ='{doc_id}';"""
         query = query_template.format(doc_id=doc_id)
@@ -52,7 +65,7 @@ class DocumentStatedbManager():
 
 
 
-    def insert_data(self, file_path: str, metadata: Dict[str, str], regulator: str):
+    def insert_data(self, file_path: str, metadata: Dict[str, str], regulator: str, file_info=None):
         try:
             regulator = regulator.lower()
             # Validate that metadata contains a valid "id"
@@ -65,7 +78,10 @@ class DocumentStatedbManager():
 
             # Read the pages of the PDF file
             try:
-                pages = self.processor.read_file_pages(file_path=file_path)
+                if file_info is not None:
+                    pages = self.processor.read_file_pages(file_path=file_path, file_info=file_info)
+                else:
+                    pages = self.processor.read_file_pages(file_path=file_path)
             except FileNotFoundError:
                 raise FileNotFoundError(f"The file at {file_path} was not found.")
             except Exception as e:

@@ -5,8 +5,8 @@ from dynaconf import Dynaconf
 import traceback
 
 get_acl_rule_query = """SELECT * FROM acl_rule;"""
-add_acl_rule_query = """INSERT INTO acl_rule (username, role, regulator)
-                        VALUES ('{username}', '{role_str}', '{regulator_str}');"""
+add_acl_rule_query = """INSERT INTO acl_rule (username, role, regulator,lob)
+                        VALUES ('{username}', '{role_str}', '{regulator_str}','{lob}');"""
 update_acl_rule_query = """UPDATE acl_rule
                             SET regulator = (
                                 SELECT ARRAY(
@@ -54,7 +54,7 @@ edit_regulator_query = """
 
 
 get_super_admins_query = """
-                    SELECT acl_id, username
+                    SELECT acl_id, username,lob
                     FROM acl_rule
                     WHERE 'Super Admin' = ANY(role);
                 """
@@ -75,12 +75,23 @@ access_command_query= """SELECT EXISTS (
                 AND '{command}' = ANY(ur.operations)
                 );
             """
+access_webpage_query = """
+            SELECT EXISTS (
+                SELECT 1 
+                FROM acl_rule ar
+                JOIN user_roles ur ON ar.role && ARRAY[ur.role]
+                WHERE LOWER(ar.username) = LOWER('{safe_username}')
+                AND LOWER('{command}') = ANY(
+                    ARRAY(SELECT LOWER(op) FROM unnest(ur.operations) AS op)
+                )
+            );
+        """
 permitted_regulators_query = """ SELECT regulator 
                             FROM acl_rule 
                             WHERE LOWER(username) = LOWER('{username}') AND role @> '{{"Regulator Admin"}}';
 """
 
-select_regulator_access_query = """SELECT regulator 
+select_regulator_access_query = """SELECT DISTINCT regulator 
                             FROM acl_rule 
                             WHERE LOWER(username) = LOWER('{username}'); """
 
@@ -94,11 +105,36 @@ check_duplicate_role_query = """ SELECT role_id
 check_duplicate_regulator_query = """
     SELECT regulator_id FROM regulators 
 WHERE LOWER(regulator) = LOWER('{regulator}');
-"""                            
+"""         
+
+lob_query = """
+SELECT lob 
+FROM acl_rule 
+WHERE LOWER(username) = LOWER('{username}');
+"""
+
+get_reader_access_regulators = """
+SELECT DISTINCT regulator 
+FROM acl_rule 
+WHERE LOWER(username) = LOWER('{username}') 
+AND 'Regulator Reader' = ANY(role);
+""" 
+
+existing_regulator_count_query = """
+SELECT COUNT(*) FROM regulators;
+"""
+
+check_audit_admin_query ="""
+            SELECT COUNT(*)
+                FROM acl_rule
+                WHERE LOWER(username) = LOWER('{username}')
+                AND 'Audit Admin' = ANY(role);
+        """               
 class RBACManager:
     def __init__(self:"RBACManager", session: dict, user_db: str,cfg: Dynaconf):
         self.session = session
         self.user_db = user_db
+        self.cfg = cfg
        
     
     def get_user_firstname(self:"RBACManager"):
@@ -123,7 +159,7 @@ class RBACManager:
             }
         return None
     
-    def add_acl_rule(self: "RBACManager", username: str, role: str | list[str], regulator: str | list[str]) -> dict:
+    def add_acl_rule(self: "RBACManager", username: str, role: str | list[str], regulator: str | list[str],lob=None) -> dict:
         """Add a new ACL rule.
 
         Args:
@@ -153,7 +189,7 @@ class RBACManager:
             query = update_acl_rule_query.format(username=username, role_str=role_str, regulator_str=regulator_str)
             result = self.user_db.execute_query(query)
         else:
-            query = add_acl_rule_query.format(username=username, role_str=role_str, regulator_str=regulator_str)
+            query = add_acl_rule_query.format(username=username, role_str=role_str, regulator_str=regulator_str,lob=lob)
             result = self.user_db.execute_query(query)
         
         return result
@@ -325,7 +361,10 @@ class RBACManager:
         try:
             result = self.user_db.execute_query(get_regulators_query)
             regulators = [row._asdict() if hasattr(row, '_asdict') else dict(row) for row in result]
-            return regulators
+            existing_regulator_count_result = self.user_db.execute_query(existing_regulator_count_query)
+            existing_regulator_count = existing_regulator_count_result[0][0] if existing_regulator_count_result else 0
+            limit_regulator_count = self.cfg["REGULATOR_LIMIT"]
+            return regulators,existing_regulator_count,limit_regulator_count
         except Exception:
             return []
 
@@ -409,16 +448,28 @@ class RBACManager:
         Returns:
             bool: True if the user is a super admin, False otherwise.
         """
-        
-        username = self.session.get("email", "UNKNOWN")
+        try:
+            username = self.session.get("email", "UNKNOWN")
 
-        # Validate the username
-        if not username:
-            print("Username is empty, returning False", flush=True)
+            # Validate the username
+            if not username:
+                print("Username is empty, returning False", flush=True)
+                return False
+                
+            # Make sure self.user_db is properly initialized
+            if not hasattr(self, 'user_db') or self.user_db is None:
+                print("Database connection not initialized", flush=True)
+                return False
+
+            query = super_admin_check_query.format(username=username)
+            result = self.user_db.execute_query(query)
+            
+            # Return True if result indicates super admin, False otherwise
+            return bool(result and result[0][0] > 0)
+            
+        except Exception as e:
+            print(f"Error checking super admin status: {str(e)}", flush=True)
             return False
-        query = super_admin_check_query.format(username=username)        
-        result = self.user_db.execute_query(query)
-        return result
 
 
     def get_super_admins(self: "RBACManager") -> list[dict]:
@@ -457,11 +508,13 @@ class RBACManager:
         if result and result[0][0] > 0:  # Assuming result contains the count
             print("11111111111111111")
             return {"message": f"User '{username}' is already a Super Admin."}
-        
+
+        query = lob_query.format(username=username)
+        lob_result = self.user_db.execute_query(query)        
         # Add the user as a Super Admin
         role = "Super Admin"
         regulator = "Full Access"
-        add_result = self.add_acl_rule(username, role, regulator)
+        add_result = self.add_acl_rule(username, role, regulator,lob_result[0][0])
         
         return {"message": f"User '{username}' has been successfully added as a Super Admin.", "result": add_result}
     
@@ -609,9 +662,20 @@ class RBACManager:
             query = select_regulator_access_query.format(username=username)
             result = self.user_db.execute_query(query)
             # Flatten the result into a single list
-            formatted_regulators = [reg for sublist in result for reg in sublist]
-            regulators = [reg for sublist in formatted_regulators for reg in sublist]
-                 
+            unique_regulators = set()
+            
+            # Flatten the nested lists and add to the set
+            for row in result:
+                # Handle the case where row[0] could be a single value or a list
+                if isinstance(row[0], list):
+                    for regulator in row[0]:
+                        unique_regulators.add(regulator)
+                else:
+                    unique_regulators.add(row[0])
+            
+            # Convert back to a list
+            regulators = list(unique_regulators)
+                
         response_data = {"regulators": regulators}
         return response_data
         
@@ -644,6 +708,18 @@ class RBACManager:
             else:
                 regulator = regulator.lower()
             
+            # Check for webpage access
+            webpages = self.cfg.get("WEBPAGES", [])   
+            # Normalize command for comparison
+            normalized_command = command.lower().replace("_", "-")
+            normalized_webpages = [wp.lower() for wp in webpages]
+            
+            if normalized_command in normalized_webpages:         
+                webpage_access = self.check_webpage_access(normalized_command,username)
+                if webpage_access:
+                    return True 
+            
+            # Check for command access
             if not regulator:
                 print("Regulator is not available.", flush=True)
                 return False
@@ -653,7 +729,8 @@ class RBACManager:
     
             query =access_command_query.format(username=username,regulator=regulator,command=command)
             result = self.user_db.execute_query(query)
-            
+            print("result...",result,flush=True)
+            # Check if result is not empty and process it
             if result and result[0][0]:
                 print("Access granted...", flush=True)
                 return True  # Access is granted
@@ -666,3 +743,30 @@ class RBACManager:
             print("Traceback:", traceback.format_exc(), flush=True)
             return False
         
+    def get_reader_access_regulators(self,username):
+        query = get_reader_access_regulators.format(username=username)
+        acl_regulator = self.user_db.execute_query(query)
+        result = [row._asdict() if hasattr(row, '_asdict') else dict(row) for row in acl_regulator]
+        return result
+    
+    def check_webpage_access(self,command,username):
+        print(f"Command: {command}", flush=True)
+        
+        # Escape username to prevent SQL injection
+        safe_username = username.replace("'", "''")
+        query = access_webpage_query.format(safe_username=safe_username,command=command)
+        result = self.user_db.execute_query(query)
+        # Check if result is not empty and process it
+        if result and result[0][0]:
+            print("Access granted...", flush=True)
+            return True
+            
+        print("Access denied...", flush=True)
+        return False
+    
+    def check_audit_admin(self):
+        username = self.session.get("email", "")
+        query = check_audit_admin_query.format(username=username)
+        result = self.user_db.execute_query(query)
+        if result:
+            return bool(result and result[0][0] > 0)

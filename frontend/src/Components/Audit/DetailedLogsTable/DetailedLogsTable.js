@@ -10,57 +10,96 @@ import TableRow from "@mui/material/TableRow";
 import Button from "@mui/material/Button";
 import Toolbar from "@mui/material/Toolbar";
 import { SaveAlt } from "@mui/icons-material";
-import * as XLSX from "xlsx";
-import { saveAs } from "file-saver";
 import "./DetailedLogsTable.css";
 
 const columns = [
-  { id: "username", label: "User", minWidth: 170 },
-  { id: "command", label: "Command", minWidth: 170 },
-  { id: "regulator", label: "Regulator", minWidth: 170 },
-  { id: "details", label: "Details", minWidth: 170 },
-  { id: "timestamp", label: "Date", minWidth: 170 },
+  { id: "username", label: "User", minWidth: 170, align: "center" },
+  { id: "lob", label: "LOB", minWidth: 170, align: "center" },
+  { id: "command", label: "Command", minWidth: 170, align: "center" },
+  { id: "regulator", label: "Regulator", minWidth: 170, align: "center" },
+  { id: "details", label: "Details", minWidth: 300, align: "left" },
+  { id: "timestamp", label: "Date & Time", minWidth: 170, align: "center" }, // Updated column name
 ];
 
 export default function DetailedLogsTable({
-  logs,
-  totalCount,
-  page,
-  rowsPerPage,
+  logs = [],
+  totalCount = 0,
+  page = 0,
+  rowsPerPage = 10,
   onPageChange,
   onRowsPerPageChange,
+  excelBase64, // Base64 from API Response
 }) {
-  console.log("DetailedLogsTable Props:", { logs, totalCount, page, rowsPerPage });
 
-  const getDisplayName = (command) => {
-    return command === "action" ? "checklist" : command;
+  // Function to trigger Excel download
+  const handleDownloadExcel = () => {
+    if (!excelBase64) {
+      alert("No Excel file available for download.");
+      return;
+    }
+
+    // Convert Base64 to Blob
+    const byteCharacters = atob(excelBase64);
+    const byteNumbers = new Uint8Array(byteCharacters.length);
+    for (let i = 0; i < byteCharacters.length; i++) {
+      byteNumbers[i] = byteCharacters.charCodeAt(i);
+    }
+    const blob = new Blob([byteNumbers], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+
+    // Create download link
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "detailed_logs.xlsx"; // Filename
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
   
   // Prepare rows for display
-  const rows = logs.map((log) => ({
-    username: log.username,
-    command: getDisplayName(log.command),
-    regulator: log.regulator,
-    details: formatDetails(log.parameter),
-    timestamp: log.timestamp,
-  }));
+  const rows = logs.map((log) => {
+    const parameter = log?.parameter || {};
+    let detailsContent = [];
 
-  console.log("Rows to Display:", rows);
+    try {
+      if (typeof parameter === "object" && parameter !== null) {
+        Object.entries(parameter).forEach(([key, value]) => {
+          if (key === "Subject") {
+            const subjects = Array.isArray(value)
+              ? value.map((item) => Object.values(item)[0])
+              : [value];
 
-  // Function to format details for display
-  function formatDetails(parameter) {
-    if (!parameter) return "N/A";
-    return (
-      <div className="details-container">
-        {Object.entries(parameter).map(([key, value], idx) => (
-          <div key={idx} className="details-item">
-            <span className="details-label">{key}:</span>
-            <span className="details-value">{value}</span>
-          </div>
-        ))}
-      </div>
-    );
-  }
+            detailsContent.push(
+              <div key={key}>
+                <strong>{key}: </strong>
+                {subjects.join(", ")}
+              </div>
+            );
+          } else if (key !== "Document URL") {
+            detailsContent.push(
+              <div key={key}>
+                <strong>{key}: </strong>
+                {Array.isArray(value) ? value.join(", ") : value}
+              </div>
+            );
+          }
+        });
+      } else {
+        detailsContent = <div>N/A</div>;
+      }
+    } catch (error) {
+      console.error("Error processing log details:", error);
+      detailsContent = <div style={{ color: "red" }}>Error loading details</div>;
+    }
+
+    return {
+      username: log?.username || "N/A",
+      lob: log?.lob || "N/A",
+      command: log?.command || "N/A",
+      regulator: log?.regulator || "N/A",
+      details: detailsContent,
+      timestamp: log?.timestamp || "N/A",
+    };
+  });
 
   // Define the base rowsPerPageOptions
   const baseRowsPerPageOptions = [10, 25, 50, 100];
@@ -68,67 +107,34 @@ export default function DetailedLogsTable({
   // Dynamically add totalCount to rowsPerPageOptions if it's not already included and valid
   let customRowsPerPageOptions = baseRowsPerPageOptions.filter(option => option <= totalCount);
 
-  if (totalCount > 0 && !baseRowsPerPageOptions.includes(totalCount)) {
-    customRowsPerPageOptions.push(totalCount);
-  }
+    // If totalCount is greater than zero and is not one of the base options,
+    // push an object so that the option displays "All" instead of the numeric value.
+    if (totalCount > 0 && !baseRowsPerPageOptions.includes(totalCount)) {
+      customRowsPerPageOptions.push({ label: "All", value: totalCount });
+    }
 
-  // Ensure all options are numbers and remove any NaN or invalid entries
-  customRowsPerPageOptions = customRowsPerPageOptions
-    .map(option => Number(option))
-    .filter(option => !isNaN(option) && option > 0);
+    // Map numeric options to numbers (leave objects intact) and filter any invalid entries.
+    customRowsPerPageOptions = customRowsPerPageOptions
+      .map((option) => (typeof option === "object" ? option : Number(option)))
+      .filter((option) =>
+        typeof option === "object" ? true : !isNaN(option) && option > 0
+      );
 
-  // If no options are available, default to showing all
-  if (customRowsPerPageOptions.length === 0 && totalCount > 0) {
-    customRowsPerPageOptions = [totalCount];
-  }
+    // If no options are available and totalCount is greater than zero, default to "All"
+    if (customRowsPerPageOptions.length === 0 && totalCount > 0) {
+      customRowsPerPageOptions = [{ label: "All", value: totalCount }];
+    }
 
-  console.log("Custom Rows Per Page Options:", customRowsPerPageOptions);
-
-  // Export to Excel function
-  const exportToExcel = () => {
-    // Prepare the data for export
-    const exportData = logs.map((log) => ({
-      User: log.username,
-      Command: log.command,
-      Regulator: log.regulator,
-      Details: log.parameter ? JSON.stringify(log.parameter, null, 2) : "N/A",
-      Date: log.timestamp,
-    }));
-
-    // Create a worksheet from the data
-    const worksheet = XLSX.utils.json_to_sheet(exportData);
-
-    // Create a new workbook and append the worksheet
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Logs");
-
-    // Generate buffer
-    const workbookOut = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
-
-    // Create a Blob from the buffer
-    const blob = new Blob([workbookOut], { type: "application/octet-stream" });
-
-    // Trigger the download
-    saveAs(blob, "logs.xlsx");
-  };
 
   return (
     <Paper sx={{ width: "100%", overflow: "hidden" }}>
-      {/* Toolbar with Export Button */}
-      <Toolbar
-        sx={{
-          display: "flex",
-          justifyContent: "space-between",
-          paddingLeft: 2,
-          paddingRight: 1,
-        }}
-      >
-        <div></div> {/* Placeholder for alignment */}
+      <Toolbar sx={{ display: "flex", justifyContent: "space-between", paddingLeft: 2, paddingRight: 1 }}>
+        <div></div>
         <Button
           variant="contained"
           color="primary"
           startIcon={<SaveAlt />}
-          onClick={exportToExcel}
+          onClick={handleDownloadExcel} // Trigger download
         >
           Export to Excel
         </Button>
@@ -139,13 +145,13 @@ export default function DetailedLogsTable({
         <Table stickyHeader aria-label="detailed logs table">
           <TableHead>
             <TableRow>
-              {columns.map((column) => (
+              {columns.map((columns) => (
                 <TableCell
-                  key={column.id}
-                  style={{ minWidth: column.minWidth }}
-                  align="center"
+                  key={columns.id}
+                  style={{ minWidth: columns.minWidth }}
+                  align={columns.align}
                 >
-                  {column.label}
+                  {columns.label}
                 </TableCell>
               ))}
             </TableRow>
@@ -153,17 +159,17 @@ export default function DetailedLogsTable({
           <TableBody>
             {rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={columns.length} align="center">
+                <TableCell colSpan={columns.length} align={columns.align}>
                   No logs available.
                 </TableCell>
               </TableRow>
             ) : (
               rows.map((row, index) => (
                 <TableRow hover role="checkbox" tabIndex={-1} key={index}>
-                  {columns.map((column) => {
-                    const value = row[column.id];
+                  {columns.map((columns) => {
+                    const value = row[columns.id];
                     return (
-                      <TableCell key={column.id} align="center">
+                      <TableCell key={columns.id} align={columns.align}>
                         {value}
                       </TableCell>
                     );

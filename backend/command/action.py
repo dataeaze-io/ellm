@@ -99,7 +99,7 @@ class Action(DZCommand):
             self.text_db = kwargs["text_db"]
             cfg = kwargs["cfg"]
             domain = cfg["DOMAIN"]
-            self.audit = kwargs["audit"]
+            # self.audit = kwargs["audit"]
             # print("actions...",circular_number,context_date,flush=True)
 
 
@@ -298,6 +298,7 @@ class Action(DZCommand):
             html_content += "</body></html>"
 
             return html_content
+        
     def response_jsonify(self,assistant_response):
         """Formats the response data into a JSON format.
 
@@ -320,12 +321,29 @@ class Action(DZCommand):
                         "checklist_date":assistant_response[3]}
         else:
             json_output = None
+        doc_id = assistant_response[4]
+        check_file_query = f"SELECT meta FROM docmeta where id ='{doc_id}';"
+        resp = self.text_db.execute_query(check_file_query)
 
         try:
+            if resp[0].get('meta', {}).get('upload_type', '').lower() in ['rcm', 'excel']:
+                upload_type = 'excel'
+                return jsonify({
+                    "content_type": "DzAuditorUiComponent",
+                    "content":{
+                        "asstresponse": html_content,
+                        "title": assistant_response[1],
+                        "pdf_path": assistant_response[2],
+                        'json_output': json_output,
+                        'document_id' :assistant_response[4],
+                        'upload_type':upload_type
+
+                        },
+                    })
             return jsonify({
                 "content_type": "DzAuditorUiComponent",
                 "content":{
-                    "asstresponse": html_content,
+                    "asstresponse": "Rendered in frontend now",
                     "title": assistant_response[1],
                     "pdf_path": assistant_response[2],
                     'json_output': json_output,
@@ -362,5 +380,6 @@ class Action(DZCommand):
         """
         super().__init__( *args, **kwargs)
         self.audit = kwargs["audit"]
+        self.text_db = kwargs["text_db"]
         self.add_endpoint(rule=rule, methods=methods, view_func=self.run, **kwargs)
 
