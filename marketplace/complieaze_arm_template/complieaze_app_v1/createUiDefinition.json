@@ -18,13 +18,13 @@
                                 "name": "vmName",
                                 "type": "Microsoft.Common.TextBox",
                                 "label": "VM Name",
-                                "placeholder": "",
+                                "placeholder": "Enter a name for your virtual machine",
                                 "defaultValue": "complieaze-app",
                                 "toolTip": "Enter the VM name (e.g., 'app-vm-name'). Use only allowed characters.",
                                 "visible": true,
                                 "constraints": {
                                     "required": true,
-                                    "regex": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                    "regex": "^[a-z0-9]{1,30}(?:-[a-z0-9]+)*$",
                                     "validationMessage": "VM Name must be alphanumeric and can contain hyphens, and must be 1-30 characters long."
                                 }
                             },
@@ -33,7 +33,7 @@
                                 "type": "Microsoft.Compute.SizeSelector",
                                 "label": "Size",
                                 "recommendedSizes": [
-                                    "Standard_D4s_v3"
+                                    "Standard_D8ds_v4"
                                 ],
                                 "osPlatform": "Linux",
                                 "count": 2,
@@ -44,21 +44,34 @@
                                 "name": "dnsName",
                                 "type": "Microsoft.Common.TextBox",
                                 "label": "DNS",
-                                "placeholder": "DNS to access the complieaze app",
+                                "placeholder": "Enter the DNS name for your application",
                                 "defaultValue": "",
                                 "visible": true,
                                 "toolTip": "Enter the DNS name for accessing your app (e.g., 'app-dns-name').",
                                 "constraints": {
                                     "required": true,
-                                    "regex": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                    "regex": "^[a-z0-9]{1,30}(?:-[a-z0-9]+)*$",
                                     "validationMessage": "DNS Name must be alphanumeric and can contain hyphens, and must be 1-30 characters long."
                                 }
-                            }
+                            },
+                            {
+                                "name": "sshPublicKey",
+                                "type": "Microsoft.Common.TextBox",
+                                "label": "SSH Public Key",
+                                "placeholder": "Enter your SSH public key",
+                                "toolTip": "Provide the content of your SSH public key file. Example: ssh-rsa AAAAB3... user@domain.com",
+                                "visible": true,
+                                "constraints": {
+                                    "required": true,
+                                    "regex": "^ssh-(rsa|dss|ecdsa|ed25519) [A-Za-z0-9+/=]+( [^@]+@[^@]+)?$",
+                                    "validationMessage": "SSH Public Key must be in a valid format."
+                                }
+                            }                              
                         ],
                         "visible": true
                     }
                 ]
-            },
+            },           
             {
                 "name": "openAiProvision",
                 "label": "Open AI Service",
@@ -67,12 +80,13 @@
                         "name": "openaiName",
                         "type": "Microsoft.Common.TextBox",
                         "label": "OpenAI Service Name",
+                        "placeholder": "Enter a name for your OpenAI service",
                         "defaultValue": "[concat(steps('vmParameters').vmSection.vmName, '-openai')]",
                         "toolTip": "Enter the OpenAI Service name (e.g., 'app-openai-test'). Use only allowed characters.",
                         "visible": true,
                         "constraints": {
                             "required": true,
-                            "regex": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                            "regex": "^[a-z0-9]{1,30}(?:-[a-z0-9]+)*$",
                             "validationMessage": "OpenAI Service Name must be alphanumeric and can contain hyphens, and must be 1-30 characters long."
                         }
                     },
@@ -106,12 +120,13 @@
                         "name": "azureaiName",
                         "type": "Microsoft.Common.TextBox",
                         "label": "Azure AI Service Name",
+                        "placeholder": "Enter a name for your Azure AI service",
                         "defaultValue": "[concat(steps('vmParameters').vmSection.vmName, '-aisearch')]",
                         "toolTip": "Enter the Azure AI Service name (e.g., 'app-aisearch-test'). Use only allowed characters.",
                         "visible": true,
                         "constraints": {
                             "required": true,
-                            "regex": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                            "regex": "^[a-z0-9]{1,30}(?:-[a-z0-9]+)*$",
                             "validationMessage": "Azure AI Service Name must be alphanumeric and can contain hyphens, and must be 1-30 characters long."
                         }
                     },
@@ -166,15 +181,15 @@
                         "visible": true,
                         "constraints": {
                             "required": true,
-                            "regex": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
-                            "validationMessage": "Postgres DB Service Name must be alphanumeric and can contain hyphens, and must be 1-30 characters long."
+                            "regex": "^[a-z0-9]{1,30}(?:-[a-z0-9]+)*$", 
+                            "validationMessage": "Postgres DB Service Name must be alphanumeric, can contain hyphens, and must be 1-30 characters long."
                         }
                     },
                     {
                         "name": "postgresRegion",
                         "type": "Microsoft.Common.DropDown",
                         "label": "PostgresDB Region",
-                        "defaultValue": "East US",
+                        "defaultValue": "Central India",
                         "constraints": {
                             "allowedValues": [
                                 { "label": "East US", "value": "eastus" },
@@ -200,7 +215,7 @@
                         "name": "tenantId",
                         "type": "Microsoft.Common.TextBox",
                         "label": "Tenant ID",
-                        "placeholder": "",
+                        "placeholder": "Enter your Tenant ID",
                         "defaultValue": "",
                         "toolTip": "Enter the Tenant ID.",
                         "visible": true,
@@ -214,7 +229,7 @@
                         "name": "clientId",
                         "type": "Microsoft.Common.TextBox",
                         "label": "Client ID",
-                        "placeholder": "",
+                        "placeholder": "Enter your Client ID",
                         "defaultValue": "",
                         "toolTip": "Enter the Client ID.",
                         "visible": true,
@@ -228,11 +243,13 @@
                         "name": "secretKey",
                         "type": "Microsoft.Common.TextBox",
                         "label": "Secret Key",
+                        "placeholder": "Enter your Secret Key",
                         "defaultValue": "",
                         "toolTip": "Enter the Secret Key.",
                         "constraints": {
                             "required": true,
-                            "validationMessage": "Secret Key is required."
+                            "regex": "^.{8,}$",
+                            "validationMessage": "Secret Key must be at least 8 characters."
                         },
                         "visible": true
                     },
@@ -240,12 +257,13 @@
                         "name": "emailId",
                         "type": "Microsoft.Common.TextBox",
                         "label": "Email ID",
+                        "placeholder": "Enter your Email ID",
                         "defaultValue": "",
                         "toolTip": "Enter the email address (e.g., 'user@example.com').",
                         "visible": true,
                         "constraints": {
                             "required": true,
-                            "regex": "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$",
+                            "regex": "^.{8,}$",
                             "validationMessage": "Email ID must be in valid email format."
                         }
                     }
@@ -267,11 +285,19 @@
             "tenantId": "[steps('app_registration_credentials').tenantId]",
             "secretKey": "[steps('app_registration_credentials').secretKey]",
             "emailId": "[steps('app_registration_credentials').emailId]",
-            "location": "[location()]"
+            "location": "[location()]",
+			"postgresPassword": "Password123",
+            "sshPublicKey": "[steps('vmParameters').vmSection.sshPublicKey]"
         },
         "protectedSettings": {
-            "secretKey": "[steps('app_registration_credentials').secretKey]"
+            "secretKey": "[steps('app_registration_credentials').secretKey]",
+			"postgresPassword": "Password123"
         }
     }
    
 }
+
+
+
+
+

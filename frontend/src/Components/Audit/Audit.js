@@ -15,6 +15,7 @@ import SummaryCard from "./SummaryCard/SummaryCard";
 import UserProfileDropdown from "./ComplieazeHeader/ComplieazeHeader";
 
 import "./Audit.css";
+import config from "../../config";
 
 function Audit() {
   // State Management
@@ -37,12 +38,15 @@ function Audit() {
   const [userList, setUserList] = useState([]);
   const [regulatorsList, setRegulatorsList] = useState([]);
   const [operationsList, setOperationsList] = useState([]);
+  const [selectedLOBs, setSelectedLOBs] = useState([]);
+  const [lobList, setLobList] = useState([]);
 
   // Pagination States
   const [page, setPage] = useState(0); // Zero-based indexing for frontend
   const [perPage, setPerPage] = useState(10);
   const [totalCount, setTotalCount] = useState(0);
   const dropdownRef = useRef(null);
+  const [excelBase64, setExcelBase64] = useState("");
 
   // Format Date Utility Function
   function formatDate(date) {
@@ -144,30 +148,68 @@ function Audit() {
 
   const fetchOptions = async () => {
     try {
-      const [userResponse, regulatorResponse, commandResponse] = await Promise.all([
-        fetch("/users_list"),
-        fetch("/rbac/get_regulators"),
-        fetch("/rbac/get_operations"),
+      const [regulatorResponse, commandResponse, lobResponse] = await Promise.all([
+        // fetch("/users_list"),
+        fetch(config.RBAC_GET_REGULATORS),
+        fetch(config.RBAC_GET_OPERATIONS),
+        fetch(config.RBAC_GET_LOBS),
       ]);
 
-      if (!userResponse.ok || !regulatorResponse.ok || !commandResponse.ok) {
+      if (!regulatorResponse.ok || !commandResponse.ok || !lobResponse.ok) {
         throw new Error("Failed to fetch filter options");
       }
 
-      const [users, regulators, commands] = await Promise.all([
-        userResponse.json(),
+      const [regulatorData, commands, lobs] = await Promise.all([
         regulatorResponse.json(),
         commandResponse.json(),
+        lobResponse.json(),
       ]);
 
-      setUserList(users.map(email => ({ value: email, label: email })));
-      setRegulatorsList(regulators.map(item => ({ value: item.regulator, label: item.regulator })));
-      setOperationsList(commands.map(op => ({ value: op, label: op === "action" ? "checklist" : op })));
+      const regulators = regulatorData.regulators.map(item => ({
+        value: item.regulator,
+        label: item.regulator,
+      }));
+      const transformedCommands = commands.map(op => ({
+        value: op,
+        label: op === "action" ? "checklist" :
+               op === "compliance" ? "browse" : op
+      }));
+
+      setRegulatorsList(regulators);
+      setOperationsList(transformedCommands);
+      setLobList(lobs.map(lob => ({ value: lob, label: lob })));
+      await fetchUserList();
     } catch (err) {
-      console.error("Error fetching options:", err);
       setError("Failed to fetch filter options");
     }
   };
+
+  const fetchUserList = async (currentSelectedLOBs = selectedLOBs) => {
+    try {
+      const lobPayload = {
+        lob: currentSelectedLOBs
+      };
+      const response = await fetch(config.USERS_LIST, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(lobPayload),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to fetch user list");
+      }
+
+      const users = await response.json();
+      setUserList(users.map(email => ({ value: email, label: email })));
+      setSelectedUsers([]); // Clear selected users when LOB changes
+    } catch (err) {
+      console.error("Error fetching user list:", err);
+      setError("Failed to fetch user list");
+    }
+  };
+
 
   const clearSelectedOption = () => {
     setSelectedOption("");
@@ -181,6 +223,7 @@ function Audit() {
       username: selectedUsers.map(user => user.value || user),
       command: selectedCommands.map(command => command.value || command),
       regulator: selectedRegulators.map(regulator => regulator.value || regulator),
+      lob: selectedLOBs.map(lob => lob.value || lob),
       page: currentPage + 1, // Convert zero-based to one-based indexing
       per_page: currentPerPage,
     };
@@ -191,15 +234,25 @@ function Audit() {
     return payload;
   };
 
+  const transformCommandName = (command) => {
+    switch (command?.toLowerCase()) {
+      case 'action':
+        return 'checklist';
+      case 'compliance':
+        return 'browse';
+      default:
+        return command;
+    }
+  };
+
   const fetchLogs = async (currentPage, currentPerPage, additionalFilters = {}) => {
     setLoading(true);
     setError(null);
     try {
       const payload = buildPayload(currentPage, currentPerPage);
-      console.log("Fetching logs with payload:", payload); // Debugging
 
       // Fetch main audit log
-      const response = await fetch("/get_audit_log", {
+      const response = await fetch(config.GET_AUDIT_LOG, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -210,11 +263,22 @@ function Audit() {
       }
 
       const result = await response.json();
-      console.log("Audit Log Result:", result); // Debugging
-      setData(result);
+      const transformedResult = {
+        ...result,
+        command_usage: result.command_usage?.map(item => ({
+          ...item,
+          command: transformCommandName(item.command)
+        }))
+      };
+      const excelBase64 = result.excel_base64 || null;
+      
+      setData({
+          ...transformedResult,
+          excelBase64, 
+      });
 
       // Fetch user audit log with the same payload
-      const userAuditResponse = await fetch("/get_users_audit", {
+      const userAuditResponse = await fetch(config.GET_USERS_AUDIT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -225,9 +289,16 @@ function Audit() {
       }
 
       const userAuditResult = await userAuditResponse.json();
-      console.log("User Audit Result:", userAuditResult); // Debugging
-      setLogs(userAuditResult.data || []);
+      const transformedLogs = userAuditResult.data?.map(log => ({
+        ...log,
+        command: transformCommandName(log.command)
+      })) || [];
+
+      setLogs(transformedLogs);
+      
       setTotalCount(userAuditResult.total_count || 0);
+      setExcelBase64(userAuditResult.excel_base64 || "");
+
     } catch (err) {
       setError(err.message || "An error occurred while fetching logs");
     } finally {
@@ -257,7 +328,14 @@ function Audit() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (loading) return <div className="loading">Loading...</div>;
+  if (loading) return (
+    <div className="audit-loader-container">
+      <div className="audit-loader">
+        <div className="audit-loader-circle"></div>
+        <span>Loading...</span>
+      </div>
+    </div>
+  );
   if (error) return <div className="error">Error: {error}</div>;
 
   const auditCounts = data.audit_counts ? data.audit_counts[0] : { user_count: 0, command_count: 0, regulator_count: 0 };
@@ -266,7 +344,7 @@ function Audit() {
   return (
     <div className="audit-container">
       {/* <div className="profilemenu"> */}
-      <UserProfileDropdown/>
+      <UserProfileDropdown />
       {/* </div> */}
       <div className="audit-header">
         <div className="audit-header-filters">
@@ -349,6 +427,56 @@ function Audit() {
 
           {/* Dropdown Filters */}
           <div className="audit-dropdown-filters">
+            <FormControl sx={{ m: 2, width: 200 }}>
+              <InputLabel id="select-lob-label">Select a LOB</InputLabel>
+              <Select
+                labelId="select-lob-label"
+                id="select-lob"
+                multiple
+                value={selectedLOBs}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  // Create newSelectedLOBs based on selection
+                  let newSelectedLOBs;
+                  if (value.includes("select-all")) {
+                    if (selectedLOBs.length === lobList.length) {
+                      newSelectedLOBs = [];
+                    } else {
+                      newSelectedLOBs = lobList.map(lob => lob.value);
+                    }
+                  } else {
+                    newSelectedLOBs = value;
+                  }
+
+                  // Update state and fetch users with new selection
+                  setSelectedLOBs(newSelectedLOBs);
+                  fetchUserList(newSelectedLOBs); // Pass the new selection directly
+                }}
+                renderValue={(selected) =>
+                  selected
+                    .map((lob) => lobList.find((l) => l.value === lob)?.label)
+                    .join(", ")
+                }
+                input={<OutlinedInput label="Select a LOB" />}
+              >
+                <MenuItem key="select-all" value="select-all">
+                  <Checkbox
+                    checked={selectedLOBs.length === lobList.length && lobList.length > 0}
+                    indeterminate={
+                      selectedLOBs.length > 0 && selectedLOBs.length < lobList.length
+                    }
+                  />
+                  <ListItemText primary="Select All" />
+                </MenuItem>
+                {lobList.map((lob) => (
+                  <MenuItem key={lob.value} value={lob.value}>
+                    <Checkbox checked={selectedLOBs.indexOf(lob.value) > -1} />
+                    <ListItemText primary={lob.label} />
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+
             {/* Select User */}
             <FormControl sx={{ m: 2, width: 200 }}>
               <InputLabel id="select-user-label">Select a User</InputLabel>
@@ -509,7 +637,7 @@ function Audit() {
               <TopFiveUsers data={data.top_users} />
             </div>
             <div className="audit-chart-column">
-              <CommandWiseUsage commandUsage={data.command_usage} />
+              <CommandWiseUsage commandUsage={data.command_usage} user_count={user_count} excelBase64={data.excelBase64} />
             </div>
             <div className="audit-chart-column">
               <RegulatorWiseUsage regulatorUsage={data.regulator_usage} />
@@ -523,6 +651,7 @@ function Audit() {
               rowsPerPage={perPage}
               onPageChange={handleChangePage}
               onRowsPerPageChange={handleChangeRowsPerPage}
+              excelBase64={excelBase64}
             />
           </div>
         </div>

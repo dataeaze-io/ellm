@@ -116,6 +116,8 @@ CHAT_TEMPLATE = """"""
 
 CHECKLIST_TEMPLATE = """"""
 
+SYSTEM_PROMPT_RAG = """"""
+
 RAG_TEMPLATE = """"""
 
 RAG_TEMPLATE_LLAMA3 = """"""

@@ -14,7 +14,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         self.prompts = prompts
         self.connector = connector
         self.statedb_manager = statedb_manager
-        self.master_parser = MasterDocumentParser(generator=generator, connector=connector, string_match_prompt=self.prompts['textdb']['string_match_prompt'], recreation_prompt=self.prompts['textdb']['recreation_prompt'], text_db=self.statedb_manager.text_db)
+        self.master_parser = MasterDocumentParser(config=config, generator=generator, connector=connector, string_match_prompt=self.prompts['textdb']['string_match_prompt'], recreation_prompt=self.prompts['textdb']['recreation_prompt'], text_db=self.statedb_manager.text_db)
         self.checklist_processor = ChecklistProcessor(generator=generator, system_prompt=self.prompts['textdb']['system_prompt'])
         self.checklist_rephrase_processor = ChecklistRephraseProcessor(generator=generator)
 
@@ -68,10 +68,46 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                     action["steps_id"] = f"{action_id}_steps"
         return data
     
-    def process_text_prompt(self, file_text, metadata, prompt_name):
+    def process_text_prompt(self, file_text, metadata, prompt_name, file_info=None):
         try:
             if str(metadata["regulator_document_type"]) in self.config["REGULATOR_DOC_PROCESS_PROMPT"]:#["master_circulars", "master_directions", "upload_doc", "circulars"]:
-                if prompt_name == "create_checklist_prompt":
+                if prompt_name == "create_checklist_prompt" and 'sheet_name' in metadata.keys():
+                    page_count=self.statedb_manager.text_db.execute_query(f"""select count(*) from docmeta where id like '{metadata['id']}-%' and meta->>'doc_type'='page';""")
+                    page_count = page_count[0]['count']
+                    final_checklist = []
+                    for i in range(page_count):
+                        text1=self.statedb_manager.text_db.execute_query(f"select text from doctext where id = '{metadata['id']}-{i}';")
+                        content=""
+                        content_dict = {}
+                        for j in file_info['column_list']:
+                            content += j+': '+str(json.loads(text1[0]['text'])[j])+'\n'
+                            content_dict[j] = str(json.loads(text1[0]['text'])[j])
+                        res1 = self.generator.generate_response(self.prompts['textdb']["create_checklist_prompt"].format(context=content))
+                        res1 = self.extract_json(res1)
+                        json_string = text1[0]['text']#json.dumps(context)
+                        action_steps = self.generator.generate_response(self.prompts['textdb']["action_steps_prompt"].format(checklist=res1, section_text=json_string))
+                        ac_res = self.extract_json(action_steps)
+                        action_steps = json.loads(ac_res)
+                        action = json.loads(res1)
+                        for c in action_steps['checklist']:
+                            c['text_span']= content_dict
+                        combined_checklist = {'checklist': []}
+
+                        for item_a in action_steps['checklist']:
+                            for item_b in action['checklist']:
+                                if item_a['short_title'] == item_b['short_title']:
+                                    data1={
+                                        'short_title': item_a['short_title'],
+                                        'steps': item_a['steps_required'],
+                                        'action_item': item_b['action_item']
+                                    }
+                                    preprocessed_text_span = {key.lower().replace(" ", "_"): value for key, value in item_a['text_span'].items()}
+                                    data1.update(preprocessed_text_span)
+                                    combined_checklist['checklist'].append(data1)
+                    
+                        final_checklist.append({'chapter_name':f'{int(i)+1}'+'_row','checklist':combined_checklist['checklist']})
+                    return ({"auditor_checklist":final_checklist},)
+                elif prompt_name == "create_checklist_prompt":
                     print("in create_checklist_prompt", metadata['id'],flush=True)
                     metadata = self.statedb_manager.text_db.execute_query(f"select meta from docmeta where id = '{metadata['id']}'")[0]["meta"]
                     all_sections = self.master_parser.extract_section(file_text, metadata)

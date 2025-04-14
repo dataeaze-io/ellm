@@ -21,10 +21,10 @@ check_user_query_by_id = """SELECT user_id FROM cfg_users WHERE
 insert_user_query = """
             INSERT INTO cfg_users (user_name,
             firstname, lastname, creation_ts,
-            invitation_status)
+            invitation_status,lob)
             VALUES ('{username}', '{firstname}',
             '{lastname}', '{creation_datetime}',
-            '{invitation_status}')
+            '{invitation_status}','{lob}')
         """
 get_user_list_query ="SELECT user_name FROM cfg_users"
 get_user_details_query ="""SELECT * FROM cfg_users"""
@@ -52,6 +52,7 @@ insert_invitation_query = """
 INSERT INTO user_invitations (invitee_email, inviter_email,created_at)
 VALUES ('{invitee_email}','{inviter_email}', '{created_at}')
 """
+get_user_list_with_lob_query = "SELECT user_name FROM cfg_users {where_clause}"
 
 class DZUserManagementHandler:
     """Class for handling user management operations."""
@@ -90,7 +91,8 @@ class DZUserManagementHandler:
                     username: str,
                     firstname: str,
                     lastname: str,
-                    invitation_status: str) -> int:
+                    invitation_status: str,
+                    lob) -> int:
         """Create a new user.
 
         Parameters
@@ -123,7 +125,8 @@ class DZUserManagementHandler:
                                                     firstname=firstname,
                                                     lastname=lastname,
                                                     creation_datetime=creation_datetime,
-                                                    invitation_status=invitation_status)
+                                                    invitation_status=invitation_status,
+                                                    lob=lob)
             result = self.user_db.execute_query(insert_query)
             if result:
                 return {"status": "created"}
@@ -183,7 +186,7 @@ class DZUserManagementHandler:
             print("Error in update_user_status", flush=True)
             raise
 
-    def get_users_list(self: "DZUserManagementHandler") -> list:
+    def get_users_list(self: "DZUserManagementHandler",lobs) -> list:
         """Retrieve a list of usernames from the system.
 
         Returns
@@ -192,8 +195,19 @@ class DZUserManagementHandler:
             A list of usernames.
 
         """
+        if lobs:
+            # Create a list of `LOWER` statements for the `lobs` filter
+            filters =  [f"LOWER(lob) LIKE '%{lob.lower()}%'" for lob in lobs]
+        else:
+            filters = []
+
+        # Construct the WHERE clause
+        where_clause = "WHERE " + " AND ".join(filters) if filters else ""
+        query  = get_user_list_with_lob_query.format(where_clause=where_clause)
+        print(query,flush=True)
         return  [row[0] for row in
-                      self.user_db.execute_query(get_user_list_query)]
+                self.user_db.execute_query(query)]
+       
 
     def get_user_details(self: "DZUserManagementHandler") -> str:
         """Retrieve details of a user by their username.
@@ -342,7 +356,7 @@ class DZUserManagementHandler:
         except KeyError as e:
             return {"error": str(e)}
         
-    def invite_user(self:"DZUserManagementHandler",invitee_email: str,firstname,lastname,invitation_status) -> dict:
+    def invite_user(self:"DZUserManagementHandler",invitee_email: str,firstname,lastname,invitation_status,lob) -> dict:
         """Invite a new user to the system.
 
         Parameters
@@ -367,14 +381,15 @@ class DZUserManagementHandler:
             
             # Get current datetime
             created_at = datetime.now(timezone("Asia/Kolkata")).strftime("%Y-%m-%d %H:%M:%S")
-            inviter_email = self.session.get("email", "UNKNOWN")      
-            self.create_user(invitee_email,firstname,lastname,invitation_status)
+            inviter_email = self.session.get("email", "UNKNOWN") 
+            self.create_user(invitee_email,firstname,lastname,invitation_status,lob)
             
             # Insert the invitation into the database
             insert_query = insert_invitation_query.format(
                 invitee_email=invitee_email,
                 inviter_email=inviter_email,
-                created_at=created_at
+                created_at=created_at,
+                lob=lob
             )
             self.user_db.execute_query(insert_query)
 
@@ -462,3 +477,24 @@ class DZUserManagementHandler:
             if server:
                 print("Closing SMTP connection", flush=True)
                 server.quit()
+    
+    def get_user_lob(self,username):
+        """Fetch user's LOB from database and add it to the session."""
+        user_lob_query = f"""
+        SELECT lob FROM cfg_users WHERE LOWER(user_name) = LOWER('{username}');
+        """
+        print("user_lob_query:", user_lob_query, flush=True)
+
+        user_lob_result = self.user_db.execute_query(user_lob_query)
+        print("user_lob_result:", user_lob_result, flush=True)
+
+        if user_lob_result:
+            row = user_lob_result[0]
+            print("row content:", row, type(row), flush=True)
+
+            user_lob = list(row)  # tuple → list
+            print("user_lob (list):", user_lob, flush=True)
+
+            lob_str = ", ".join([str(lob).strip() for lob in user_lob])
+            print("lob_str (final):", lob_str, flush=True)
+            return lob_str

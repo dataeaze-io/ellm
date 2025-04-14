@@ -55,6 +55,9 @@ import PopupForm from "./PopupForm";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import MultiSelectDropdown from '../Admin/Multiselectdropdown';
+import CompareDocumentComponent from "./compare_doc"
+import Tooltip from "@mui/material/Tooltip";
+import config from "../../config";
 
 import {
   ThumbsUp,
@@ -139,7 +142,18 @@ const ChatUI = () => {
   const [correctResponse, setCorrectResponse] = useState([]);
   const [ishistoryLoading, sethistoryLoading] = useState(false);
   const [ContentType, setContentType] = useState([]);
-
+  const [fileUploadVisible, setFileUploadVisible] = useState(false);
+  const [compareButtonVisible, setCompareButtonVisible] = useState(false);
+  const [file1, setFile1] = useState(null);
+  const [file2, setFile2] = useState(null);
+  const [file1Name, setFile1Name] = useState("");
+  const [file2Name, setFile2Name] = useState("");
+  const [files, setFiles] = useState([]);
+  const [comparisonResponse, setComparisonResponse] = useState([]); 
+  const [CompareErrorMessage, setCompareErrorMessage] = useState(null);
+  const [resultData, setResultData] = useState([]);
+  
+  
   const openPdfInModal = (pdfUrl) => {
     setSelectedPdfUrl(pdfUrl);
     setpdfModalOpen(true);
@@ -196,81 +210,17 @@ const ChatUI = () => {
     const { page, pageSize } = model;
     setCurrentPage(page);
     setRowsPerPage(pageSize);
-    handleBrowseSubmit(page, pageSize);
+    handleBrowseSubmit1(page, pageSize);
   }, 300);
 
   const handleBrowseSubmit = async () => {
-    console.log("getting called");
-    controllerRefBrowse.current = new AbortController();
-    const signal = controllerRefBrowse.current.signal;
-    const payload = {
-      pageSize: rowsPerPage,
-      currentPage: currentPage + 1,
-    };
-    if (selectedTopic) payload.topic = selectedTopic;
-    if (startDate) payload.startDate = format(startDate, "dd-MM-yyyy");
-    if (endDate) payload.endDate = format(endDate, "dd-MM-yyyy");
-    if (selectedOption && browseInputText) {
-      let inputText = browseInputText;
-      if (selectedOption.toLowerCase().replace(/ /g, "_") === "circular_number") {
-        inputText = inputText.replace(/\\n/g, "\n");
-      }
-      payload[selectedOption.toLowerCase().replace(/ /g, "_")] = inputText;
-    }
-    setBrowseLoading(true);
-    setApiResponse([]);
-    setNoDataMessage("");
-    try {
-      const response = await axios.post("/browse_document", payload, { signal });
-      const responseData = response.data;
-  
-      // Extract total_count from the first object in the response
-      if (Array.isArray(responseData) && responseData.length > 0) {
-        const { total_count } = responseData[0];
-        setTotalDataCount(total_count || 0); // Set total_count or default to 0 if undefined
-      }
-  
-      if (
-        Array.isArray(responseData) &&
-        responseData.length === 1 &&
-        typeof responseData[0] === "string" &&
-        responseData[0].includes("No documents found matching the search criteria.")
-      ) {
-        setNoDataMessage("No documents found matching the search criteria.");
-        setApiResponse([]);
-      } else if (
-        typeof responseData === "string" &&
-        responseData.includes("No documents found matching the search criteria.")
-      ) {
-        setNoDataMessage("No documents found matching the search criteria.");
-        setApiResponse([]);
-      } else if (Array.isArray(responseData) && responseData.length === 0) {
-        setNoDataMessage("No documents found matching the search criteria.");
-      } else if (responseData.status === 403) {
-        toast.error("You don’t have access to this regulator.");
-      } else {
-        setApiResponse(responseData);
-      }
-    } catch (error) {
-      if (error.name === "CanceledError") {
-        console.log("Request canceled");
-      } else {
-        console.error("Error submitting browse data:", error);
-        setNoDataMessage("An error occurred while searching for documents.");
-      }
-    } finally {
-      setBrowseLoading(false);
-    }
-  };
-
-  const handleBrowseSubmit1 = async () => {
     setCurrentPage(0);
     console.log("getting called");
     controllerRefBrowse.current = new AbortController();
     const signal = controllerRefBrowse.current.signal;
     const payload = {
       pageSize: rowsPerPage,
-      currentPage: currentPage + 1,
+      currentPage: 1,
     };
     if (selectedTopic) payload.topic = selectedTopic;
     if (startDate) payload.startDate = format(startDate, "dd-MM-yyyy");
@@ -286,7 +236,7 @@ const ChatUI = () => {
     setApiResponse([]);
     setNoDataMessage("");
     try {
-      const response = await axios.post("/browse_document", payload, { signal });
+      const response = await axios.post(config.BROWSE_DOCUMENT, payload, { signal });
       const responseData = response.data;
   
       // Extract total_count from the first object in the response
@@ -295,22 +245,19 @@ const ChatUI = () => {
         setTotalDataCount(total_count || 0); // Set total_count or default to 0 if undefined
       }
   
-      if (
-        Array.isArray(responseData) &&
-        responseData.length === 1 &&
-        typeof responseData[0] === "string" &&
-        responseData[0].includes("No documents found matching the search criteria.")
-      ) {
-        setNoDataMessage("No documents found matching the search criteria.");
+      if (typeof responseData === "string") {
+        setNoDataMessage(responseData);
         setApiResponse([]);
       } else if (
-        typeof responseData === "string" &&
-        responseData.includes("No documents found matching the search criteria.")
+        Array.isArray(responseData) &&
+        responseData.length === 1 &&
+        typeof responseData[0] === "string"
       ) {
-        setNoDataMessage("No documents found matching the search criteria.");
+        setNoDataMessage(responseData[0]);
         setApiResponse([]);
       } else if (Array.isArray(responseData) && responseData.length === 0) {
         setNoDataMessage("No documents found matching the search criteria.");
+        setApiResponse([]);
       } else if (responseData.status === 403) {
         toast.error("You don’t have access to this regulator.");
       } else {
@@ -327,51 +274,50 @@ const ChatUI = () => {
       setBrowseLoading(false);
     }
   };
-  // const handleBrowseSubmit = async () => {
-  //   const payload = {};
 
+  // const handleBrowseSubmit1 = async () => {
+  //   setCurrentPage(0);
+  //   console.log("getting called");
+  //   controllerRefBrowse.current = new AbortController();
+  //   const signal = controllerRefBrowse.current.signal;
+  //   const payload = {
+  //     pageSize: rowsPerPage,
+  //     currentPage: currentPage + 1,
+  //   };
   //   if (selectedTopic) payload.topic = selectedTopic;
   //   if (startDate) payload.startDate = format(startDate, "dd-MM-yyyy");
   //   if (endDate) payload.endDate = format(endDate, "dd-MM-yyyy");
   //   if (selectedOption && browseInputText) {
   //     let inputText = browseInputText;
-  //     if (
-  //       selectedOption.toLowerCase().replace(/ /g, "_") === "circular_number"
-  //     ) {
+  //     if (selectedOption.toLowerCase().replace(/ /g, "_") === "circular_number") {
   //       inputText = inputText.replace(/\\n/g, "\n");
   //     }
-
   //     payload[selectedOption.toLowerCase().replace(/ /g, "_")] = inputText;
   //   }
-
   //   setBrowseLoading(true);
   //   setApiResponse([]);
   //   setNoDataMessage("");
-
   //   try {
-  //     const response = await axios.post("/browse_document", payload);
+  //     const response = await axios.post(config.BROWSE_DOCUMENT, payload, { signal });
   //     const responseData = response.data;
-
+  
+  //     // Extract total_count from the first object in the response
+  //     if (Array.isArray(responseData) && responseData.length > 0) {
+  //       const { total_count } = responseData[0];
+  //       setTotalDataCount(total_count || 0); // Set total_count or default to 0 if undefined
+  //     }
+  
   //     if (
   //       Array.isArray(responseData) &&
   //       responseData.length === 1 &&
-  //       typeof responseData[0] === "string"
+  //       typeof responseData[0] === "string" &&
+  //       responseData[0].includes("No documents found matching the search criteria.")
   //     ) {
-  //       if (
-  //         responseData[0].includes(
-  //           "No documents found matching the search criteria."
-  //         )
-  //       ) {
-  //         setNoDataMessage("No documents found matching the search criteria.");
-  //         setApiResponse([]);
-  //       } else {
-  //         setApiResponse(responseData);
-  //       }
+  //       setNoDataMessage("No documents found matching the search criteria.");
+  //       setApiResponse([]);
   //     } else if (
   //       typeof responseData === "string" &&
-  //       responseData.includes(
-  //         "No documents found matching the search criteria."
-  //       )
+  //       responseData.includes("No documents found matching the search criteria.")
   //     ) {
   //       setNoDataMessage("No documents found matching the search criteria.");
   //       setApiResponse([]);
@@ -383,13 +329,84 @@ const ChatUI = () => {
   //       setApiResponse(responseData);
   //     }
   //   } catch (error) {
-  //     console.error("Error submitting browse data:", error);
-  //     setNoDataMessage("An error occurred while searching for documents.");
+  //     if (error.name === "CanceledError") {
+  //       console.log("Request canceled");
+  //     } else {
+  //       console.error("Error submitting browse data:", error);
+  //       setNoDataMessage("An error occurred while searching for documents.");
+  //     }
   //   } finally {
   //     setBrowseLoading(false);
   //   }
   // };
+  
+  const handleBrowseSubmit1 = async (page = 0, pageSize = rowsPerPage) => {
+    console.log("Fetching data for page:", page + 1);
+    
+    controllerRefBrowse.current = new AbortController();
+    const signal = controllerRefBrowse.current.signal;
+    
+    const payload = {
+      pageSize,
+      currentPage: page + 1, 
+    };
 
+    if (selectedTopic) payload.topic = selectedTopic;
+    if (startDate) payload.startDate = format(startDate, "dd-MM-yyyy");
+    if (endDate) payload.endDate = format(endDate, "dd-MM-yyyy");
+    
+    if (selectedOption && browseInputText) {
+      let inputText = browseInputText;
+      if (selectedOption.toLowerCase().replace(/ /g, "_") === "circular_number") {
+        inputText = inputText.replace(/\\n/g, "\n");
+      }
+      payload[selectedOption.toLowerCase().replace(/ /g, "_")] = inputText;
+    }
+
+    setBrowseLoading(true);
+    setApiResponse([]);
+    setNoDataMessage("");
+
+    try {
+      const response = await axios.post(config.BROWSE_DOCUMENT, payload, { signal });
+      const responseData = response.data;
+
+      if (Array.isArray(responseData) && responseData.length > 0) {
+        const { total_count } = responseData[0];
+        setTotalDataCount(total_count || 0);
+      }
+
+      if (typeof responseData === "string") {
+        setNoDataMessage(responseData);
+        setApiResponse([]);
+      } else if (
+        Array.isArray(responseData) &&
+        responseData.length === 1 &&
+        typeof responseData[0] === "string"
+      ) {
+        setNoDataMessage(responseData[0]);
+        setApiResponse([]);
+      } else if (Array.isArray(responseData) && responseData.length === 0) {
+        setNoDataMessage("No documents found matching the search criteria.");
+        setApiResponse([]);
+      } else if (responseData.status === 403) {
+        toast.error("You don’t have access to this regulator.");
+      } else {
+        setApiResponse(responseData);
+      }
+    } catch (error) {
+      if (error.name === "CanceledError") {
+        console.log("Request canceled");
+      } else {
+        console.error("Error submitting browse data:", error);
+        setNoDataMessage("An error occurred while searching for documents.");
+      }
+    } finally {
+      setBrowseLoading(false);
+    }
+  };
+
+ 
   const generateSecureRandom = () => {
     const array = new Uint32Array(1);
     window.crypto.getRandomValues(array);
@@ -473,7 +490,8 @@ const ChatUI = () => {
     return (
       <div className="containerr">
         <div className="row1">
-          <button className="box">
+          <button className="box"
+          onClick={() => handleSendMessage("/question How often should IRRBB guidelines be reviewed?")}>
             <img
               src="/question-icon.png"
               alt="Question Icon"
@@ -492,8 +510,8 @@ const ChatUI = () => {
                   <strong>Syntax:</strong>{" "}
                   <span
                     className="clickable-link"
-                    onClick={() => setInputText("/question")}
-                    style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                    // onClick={() => setInputText("/question")}
+                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
                   >
                     /question
                   </span>
@@ -504,11 +522,11 @@ const ChatUI = () => {
                   <strong>Example:</strong>{" "}
                   <span
                     className="clickable-link"
-                    onClick={() =>
-                      handleSendMessage(
-                        "/question How often should IRRBB guidelines be reviewed?"
-                      )
-                    }
+                    // onClick={() =>
+                    //   handleSendMessage(
+                    //     "/question How often should IRRBB guidelines be reviewed?"
+                    //   )
+                    // }
                   >
                     /question How often should IRRBB guidelines be reviewed?
                   </span>
@@ -520,7 +538,9 @@ const ChatUI = () => {
               </ul>
             </span>
           </button>
-          <button className="box">
+          <button className="box"
+          onClick={() => handleSendMessage("/references DoR.RET.REC.59/12.01.001/2023-24")}>
+
             <img
               src="/references-icon.png"
               alt="Question Icon"
@@ -539,8 +559,8 @@ const ChatUI = () => {
                   <strong>Syntax:</strong>{" "}
                   <span
                     className="clickable-link"
-                    onClick={() => setInputText("/references")}
-                    style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                    // onClick={() => setInputText("/references")}
+                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
                   >
                     /references
                   </span>
@@ -550,11 +570,11 @@ const ChatUI = () => {
                   <strong>Example:</strong>
                   <span
                     className="clickable-link"
-                    onClick={() =>
-                      handleSendMessage(
-                        "/references DoR.RET.REC.59/12.01.001/2023-24"
-                      )
-                    }
+                    // onClick={() =>
+                    //   handleSendMessage(
+                    //     "/references DoR.RET.REC.59/12.01.001/2023-24"
+                    //   )
+                    // }
                   >
                     /references DoR.RET.REC.59/12.01.001/2023-24
                   </span>
@@ -567,7 +587,9 @@ const ChatUI = () => {
               </ul>
             </span>
           </button>
-          <button className="box">
+          <button className="box"
+          onClick={() => handleSendMessage("/changes A.P. (DIR Series) Circular No. 13")}>
+
             <img src="/changes-icon.png" alt="Question Icon" className="icon" />
             <h4>Changes</h4>
             <img src="/info.png" alt="Info Icon" className="info-icon" />
@@ -582,8 +604,8 @@ const ChatUI = () => {
                   <strong>Syntax:</strong>{" "}
                   <span
                     className="clickable-link"
-                    onClick={() => setInputText("/changes")}
-                    style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                    // onClick={() => setInputText("/changes")}
+                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
                   >
                     /changes
                   </span>
@@ -594,11 +616,11 @@ const ChatUI = () => {
                   <strong>Example:</strong>
                   <span
                     className="clickable-link"
-                    onClick={() =>
-                      handleSendMessage(
-                        "/changes A.P. (DIR Series) Circular No. 13"
-                      )
-                    }
+                    // onClick={() =>
+                    //   handleSendMessage(
+                    //     "/changes A.P. (DIR Series) Circular No. 13"
+                    //   )
+                    // }
                   >
                     /changes A.P. (DIR Series) Circular No. 13
                   </span>
@@ -610,7 +632,9 @@ const ChatUI = () => {
               </ul>
             </span>
           </button>
-          <button className="box">
+          <button className="box"
+          onClick={() => handleSendMessage("/checklist DoR.RET.REC.59/12.01.001/2023-24")}>
+
             <img src="/action-icon.png" alt="Question Icon" className="icon" />
             <h4>Checklist</h4>
             <img src="/info.png" alt="Info Icon" className="info-icon" />
@@ -625,8 +649,8 @@ const ChatUI = () => {
                   <strong>Syntax:</strong>{" "}
                   <span
                     className="clickable-link"
-                    onClick={() => setInputText("/checklist")}
-                    style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                    // onClick={() => setInputText("/checklist")}
+                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
                   >
                     /checklist
                   </span>
@@ -637,11 +661,11 @@ const ChatUI = () => {
                   <strong>Example:</strong>
                   <span
                     className="clickable-link"
-                    onClick={() =>
-                      handleSendMessage(
-                        "/checklist DoR.RET.REC.59/12.01.001/2023-24"
-                      )
-                    }
+                    // onClick={() =>
+                    //   handleSendMessage(
+                    //     "/checklist DoR.RET.REC.59/12.01.001/2023-24"
+                    //   )
+                    // }
                   >
                     /checklist DoR.RET.REC.59/12.01.001/2023-24
                   </span>
@@ -654,7 +678,9 @@ const ChatUI = () => {
               </ul>
             </span>
           </button>
-          <button className="box">
+          <button className="box"
+            onClick={() => handleSendMessage("/browse")}>
+
             <img
               src="/compliance-icon.png"
               alt="Question Icon"
@@ -675,7 +701,7 @@ const ChatUI = () => {
                   <strong>Example:</strong>
                   <span
                     className="clickable-link"
-                    onClick={() => handleSendMessage("/browse")}
+                    // onClick={() => handleSendMessage("/browse")}
                   >
                     /browse
                   </span>
@@ -688,7 +714,9 @@ const ChatUI = () => {
               </ul>
             </span>
           </button>
-          <button className="box">
+          <button className="box"
+            onClick={() => handleSendMessage("/circular DoR.REG/LIC.No.72/16.05.000/2023-24")}>
+
             <img
               src="/circular-icon.png"
               alt="Question Icon"
@@ -709,8 +737,8 @@ const ChatUI = () => {
                   <strong>Syntax:</strong>{" "}
                   <span
                     className="clickable-link"
-                    onClick={() => setInputText("/circular")}
-                    style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                    // onClick={() => setInputText("/circular")}
+                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
                   >
                     /circular
                   </span>
@@ -721,13 +749,59 @@ const ChatUI = () => {
                   <strong>Example:</strong>
                   <span
                     className="clickable-link"
-                    onClick={() =>
-                      handleSendMessage(
-                        "/circular DoR.REG/LIC.No.72/16.05.000/2023-24"
-                      )
-                    }
+                    // onClick={() =>
+                    //   handleSendMessage(
+                    //     "/circular DoR.REG/LIC.No.72/16.05.000/2023-24"
+                    //   )
+                    // }
                   >
                     /circular DoR.REG/LIC.No.72/16.05.000/2023-24
+                  </span>
+                </li>
+                <li>
+                  <strong>Natural Language example:</strong> Natural language
+                  support for this command is still under development
+                </li>
+              </ul>
+            </span>
+          </button>
+          <button className="box"
+            onClick={() => handleSendMessage("/comparedoc")}>
+
+            <img
+              src="/circular-icon.png"
+              alt="Question Icon"
+              className="icon"
+            />
+            <h4>Compare Doc</h4>
+            <img src="/info.png" alt="Info Icon" className="info-icon" />
+            <span className="header-tooltip-compare">
+              <ul>
+                <li>
+                  <strong>Description:</strong> 
+                </li>
+                <li>
+                  {/* <strong>Syntax:</strong> /circular &lt;circular_number&gt; */}
+                  <strong>Syntax:</strong>{" "}
+                  <span
+                    className="clickable-link"
+                    // onClick={() => setInputText("/comparedoc")}
+                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                  >
+                    /comparedoc
+                  </span>
+                </li>
+                <li>
+                  <strong>Example:</strong>
+                  <span
+                    className="clickable-link"
+                    // onClick={() =>
+                    //   handleSendMessage(
+                    //     "/comparedoc"
+                    //   )
+                    // }
+                  >
+                    /comparedoc
                   </span>
                 </li>
                 <li>
@@ -763,7 +837,7 @@ const ChatUI = () => {
   useEffect(() => {
     async function fetchTopics() {
       try {
-        const response = await axios.get("/get_topics");
+        const response = await axios.get(config.GET_TOPICS);
         setTopicsData(response.data);
       } catch (error) {
         console.error("Error fetching topics data:", error);
@@ -821,7 +895,7 @@ const ChatUI = () => {
   const fetchTopics = async () => {
     try {
       const payloadRegulators = selectedRegulator.map((regulator) => regulator);
-      const response = await axios.post("/get_topic", {
+      const response = await axios.post(config.GET_TOPIC, {
         regulators: payloadRegulators,
         is_regulator_change:true
       });
@@ -833,7 +907,7 @@ const ChatUI = () => {
   const RegulatorfetchTopics = async (currentRegulators) => {
     try {
       const payloadRegulators = currentRegulators.map((regulator) => regulator);
-      const response = await axios.post("/get_topic", {
+      const response = await axios.post(config.GET_TOPIC, {
         regulators: payloadRegulators,
       });
       console.log("Payload sent to API:", payloadRegulators);
@@ -844,11 +918,13 @@ const ChatUI = () => {
 
   const fetchRegulator = async () => {
     try {
-      const response = await axios.get("/get_regulator");
+      const response = await axios.get(config.GET_REGULATOR_API);
       const data = response.data;
       setRegulator(data.regulator);
       setMetadata(data.metadata);
+      if (!fileUploadVisible) {
       setQAContext(`${data.regulator} all documents`);
+      }
     } catch (error) {
       console.error("Error fetching regulator:", error);
     }
@@ -856,7 +932,7 @@ const ChatUI = () => {
 
   const RegulatorfetchRegulator = async () => {
     try {
-      const response = await axios.get("/get_regulator");
+      const response = await axios.get(config.GET_REGULATOR_API);
       const data = response.data;
       setRegulator(data.regulator);
       setMetadata(data.metadata);
@@ -869,7 +945,7 @@ const ChatUI = () => {
 
     const fetchPublicRegulators = async () => {
       try {
-        const response = await axios.get("/rbac/get_public_regulator");
+        const response = await axios.get(config.GET_PUBLIC_REGULATOR);
         setpublicRegulatorList(response.data);
       } catch (error) {
         console.error("Error fetching regulator list", error);
@@ -910,7 +986,7 @@ const ChatUI = () => {
   // };
   const fetchRegulators = async () => {
     try {
-      const response = await fetch("/rbac/select_regulator_access");
+      const response = await fetch(config.SELECT_REGULATOR_ACCESS);
       const data = await response.json();
       const regulatorList = data.regulators.map(regulator => regulator); 
       setRegulators(regulatorList);
@@ -1105,9 +1181,12 @@ const ChatUI = () => {
       setChatPlaceholder(placeholderText);
     }
   };
-  const regulatorArray = regulator.split(",").map((reg) => reg.trim());
+  const regulatorArray = regulator.split(",").map((reg) => reg.trim().toLowerCase());
 
-  const hasRegulatorInList = !regulatorArray.every((reg) => publicregulatorList.includes(reg));
+  const hasRegulatorInList = !regulatorArray.every((reg) =>
+    publicregulatorList.some((pubReg) => pubReg.toLowerCase() === reg)
+  );
+  
   const apiResponseColumns = [
     {
       field: "serialNumber",
@@ -1256,31 +1335,24 @@ const ChatUI = () => {
   // );
 
   const transformApiResponse = (apiResponse) => {
-  
-    return apiResponse.map((item, index) => {
+    const transformedData = apiResponse.map((item, index) => {
       let circularNumber;
-      // Use table_circular_number if it exists and is not "NA"
       if (item.meta.table_circular_number && item.meta.table_circular_number !== "NA") {
         circularNumber = item.meta.table_circular_number;
-      } 
-      // Otherwise, use circular_number if it exists and is not "NA"
-      else if (item.meta.circular_number && item.meta.circular_number !== "NA") {
+      } else if (item.meta.circular_number && item.meta.circular_number !== "NA") {
         circularNumber = item.meta.circular_number;
-      } 
-      // Otherwise, use subject if it exists and is not "NA"
-      else if (item.meta.subject && item.meta.subject !== "NA") {
+      } else if (item.meta.subject && item.meta.subject !== "NA") {
         circularNumber = item.meta.subject;
-      } 
-      // If all values are "NA", fallback to "NA"
-      else {
+      } else {
         circularNumber = "NA";
-      } 
-      // Return the transformed object with the updated circularNumber
+      }
+  
       return {
         id: item.id,
         serialNumber: index + 1,
-        circularNumber: circularNumber, 
-        date: item.meta.date,
+        circularNumber: circularNumber,
+        date: item.meta.date, // Keep the original date string for display
+        parsedDate: new Date(...item.meta.date.split("-").reverse()), // Convert to Date for sorting
         subject: item.meta.subject,
         document_type: item.meta.regulator_document_type,
         regulator: item.regulator,
@@ -1289,8 +1361,11 @@ const ChatUI = () => {
         document_uploader: item.meta.document_uploader || "-",
       };
     });
+  
+    // Sort the data by date (latest date first)
+    return transformedData.sort((a, b) => b.parsedDate - a.parsedDate);
   };
-
+  
   const currentData = transformApiResponse(apiResponse);
 
   class DzUiComponent {
@@ -1361,7 +1436,7 @@ const ChatUI = () => {
           /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
           "$1"
         );
-        const response = await fetch("/add/circular_action_status", {
+        const response = await fetch(config.CIRCULAR_ACTION_STATUS, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -1557,6 +1632,54 @@ const ChatUI = () => {
       }
     }
   }
+
+  class DzCompareUiComponent extends DzUiComponent {
+    constructor() {
+      super();
+      this.state = {
+        comparisonResult: null,
+      };
+  
+      // Bind the transform method to the current instance of the class
+      this.transform = this.transform.bind(this);
+    }
+  
+    async transform(res) {
+      console.log(res);
+      try {
+        const content = res.content;
+        const comparisonResult = res;
+        setMessages((prevMessages) => [
+          ...prevMessages,
+          {
+            text: (
+              <CompareDocumentComponent comparisonResult={comparisonResult} />
+            ),
+          },
+        ]);
+  
+        // this.setState({ comparisonResult }); 
+      } catch (error) {
+        console.error("Error in transforming comparison UI component:", error);
+      }
+    }
+  
+    render() {
+      const { comparisonResult } = this.state;
+  
+      return (
+        <div>
+          {comparisonResult ? (
+            <CompareDocumentComponent comparisonResult={comparisonResult} />
+          ) : (
+            <p>Loading...</p>
+          )}
+        </div>
+      );
+    }
+  }
+  
+
   class DzReferencesUiComponent extends DzUiComponent {
     constructor() {
       super();
@@ -1621,8 +1744,8 @@ const ChatUI = () => {
                     <thead>
                       <tr>
                         <th>Sr. Number</th>
-                        <th>PDF Name</th>
-                        <th>Page Number</th>
+                        <th>FILE Name</th>
+                        <th>Page/Row Number</th>
                         <th>Date</th>
                         <th>Download</th>
                       </tr>
@@ -1722,6 +1845,136 @@ const ChatUI = () => {
   const handlepdfClick = (pdfUrl) => {
     openPdfInModal(pdfUrl);
   };
+
+  class DzCompareTableUiComponent extends DzUiComponent {
+    constructor() {
+      super();
+    }
+  
+    async fetchData() {
+      setLoading(true);
+      setCompareErrorMessage("");
+      controllerRefSend.current = new AbortController();
+      const signal = controllerRefSend.current.signal;
+      try {
+        const response = await fetch(config.BROWSE_COMPAREDOC_RESULT);
+        if (!response.ok) {
+          throw new Error(`HTTP error! Status: ${response.status}`);
+        }
+  
+        const data = await response.json();
+        if (!data.result || data.result.length === 0) {
+          setResultData([]);
+          setCompareErrorMessage("No result found.");
+        } else {
+          this.transform(data.result);
+        }
+      } catch (error) {
+        console.error("Error fetching results:", error);
+        setCompareErrorMessage("Error fetching results. Please try again.");
+      } finally {
+        setLoading(false);
+      }
+    }
+  
+    transform(data) {
+      const compareTableData = data.map((item, index) => ({
+        id: index + 1,
+        doc1_name: item.doc1_name,
+        doc1_url: item.doc1_url,
+        doc2_name: item.doc2_name,
+        doc2_url: item.doc2_url,
+        // lob: item.lob,
+        username: item.username,
+        date: item.date,
+        end_time: item.end_time,
+        start_time:item.start_time,
+        status: item.status,
+        doc1_id: item.doc1_id,
+        doc2_id: item.doc2_id,
+      }));
+  
+      const columns = [
+        {
+          field: "doc1_name",
+          headerName: "Doc1 Name",
+          width: 250,
+          renderCell: (params) => (
+            <Tooltip title={params.value} arrow>
+            <a href={params.row.doc1_url} target="_blank" rel="noopener noreferrer" className="doc-link">
+              {params.value}
+            </a>
+            </Tooltip>
+          ),
+        },
+        {
+          field: "doc2_name",
+          headerName: "Doc2 Name",
+          width: 250,
+          renderCell: (params) => (
+            <Tooltip title={params.value} arrow>
+            <a href={params.row.doc2_url} target="_blank" rel="noopener noreferrer" className="doc-link">
+              {params.value}
+            </a>
+            </Tooltip>
+          ),
+        },
+        // { field: "lob", headerName: "LOB", width: 100 },
+        { field: "username", headerName: "Username", width: 250 },
+        { field: "date", headerName: "Date", width: 200 },
+        {
+          field: "processing_time",
+          headerName: "Processing Time Taken",
+          width: 200,
+          renderCell: (params) => {
+            const dateStr = "1970-01-01"; 
+            const startTime = new Date(`${dateStr}T${params.row.start_time}`);
+            const endTime = new Date(`${dateStr}T${params.row.end_time}`);
+          
+            if (isNaN(startTime) || isNaN(endTime)) return "N/A";
+          
+            const timeTaken = Math.abs(endTime - startTime) / 1000; 
+            return `${timeTaken} sec`;
+          },
+        },
+        {
+          field: "status",
+          headerName: "Status",
+          width: 150,
+          renderCell: (params) => {
+            const { doc1_id, doc2_id, status } = params.row;
+            return status === "completed" ? (
+              <button className="complete-button" onClick={() => handleCompareDocuments(doc1_id, doc2_id)}>
+                Complete
+              </button>
+            ) : (
+              status
+            );
+          },
+        },
+      ];
+  
+      let botResponse = {
+        text: (
+          <div>
+      
+            <div style={{ height: "auto", width: "auto",alignSelf: "center" }}>
+              <DataGrid
+                rows={compareTableData}
+                columns={columns}
+                pageSize={20}
+                pagination={true}
+                rowsPerPageOptions={[20, 50, 100]}
+              />
+            </div>
+          </div>
+        ),
+        isTable: true,
+      };
+      setMessages((prevMessages) => [...prevMessages, botResponse]);
+    }
+  }
+
   class DzTableUiComponent extends DzUiComponent {
     constructor() {
       super();
@@ -1834,7 +2087,7 @@ const ChatUI = () => {
               circulars: <br />
               <ul>
                 <li>
-                  /action -- What are the action items mentioned in the
+                  /checklist -- What are the checklist items mentioned in the
                   circular?
                 </li>
                 <li>
@@ -1916,9 +2169,11 @@ const ChatUI = () => {
         const referencesContent = content["references"];
         const changesContent = content["changes"];
         const actionContent = content["action"];
+        if (!fileUploadVisible) {
         setQAContext(
           `${circularMetadata["name"]} (${circularMetadata["regulator"]})`
         );
+      }
         const circularTable = (
           <div className="circular-metadata">
             <span className="headClasss">Circular Metadata:</span>
@@ -2102,7 +2357,7 @@ const ChatUI = () => {
     };
   
     // API Call to fetch feedback (called every time, for both like and dislike)
-    fetch("/show_instant_checklist_feedback", {
+    fetch(config.SHOW_INSTANT_CHECKLIST_FEEDBACK, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -2170,6 +2425,118 @@ const ChatUI = () => {
   };
   const [isExpanded, setIsExpanded] = useState(false);
 
+  const handleFileUpload = (e, fileIndex) => {
+    const file = e.target.files[0];
+  
+    if (!file) return; 
+  
+    setFiles((prevFiles) => {
+      const updatedFiles = [...prevFiles];
+      updatedFiles[fileIndex] = file.name; 
+      return updatedFiles;
+    });
+  
+    if (fileIndex === 0) {
+      setFile1(file);
+      setFile1Name(file.name);
+    } else if (fileIndex === 1) {
+      setFile2(file);
+      setFile2Name(file.name);
+    }
+  };
+
+  const handleDrop = (e, fileIndex) => {
+    e.preventDefault(); 
+    e.stopPropagation(); 
+
+    const file = e.dataTransfer.files[0];
+
+    if (file) {
+      const allowedTypes = [
+        "application/pdf",
+        "application/msword",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      ];
+
+      if (allowedTypes.includes(file.type)) {
+        const fakeEvent = { target: { files: [file] } }; 
+        handleFileUpload(fakeEvent, fileIndex);
+        fileIndex === 0 ? setFile1Name(file.name) : setFile2Name(file.name);
+      } else {
+        alert("Only PDF and Word documents (.doc, .docx) are allowed!");
+      }
+    }
+  };
+
+  const fetchComparedDocResults = () => {
+    const compareComponent = new DzCompareTableUiComponent();
+    compareComponent.fetchData();
+  };
+  
+  const columns = [
+    
+    {
+      field: "doc1_name",
+      headerName: "Doc1 Name",
+      width: 150,
+      renderCell: (params) => (
+        <a
+          href={params.row.doc1_url}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ color: "#1976d2", textDecoration: "none", cursor: "pointer" }}
+        >
+          {params.value}
+        </a>
+      ),
+    },
+    {
+      field: "doc2_name",
+      headerName: "Doc2 Name",
+      width: 150,
+      renderCell: (params) => (
+        <a
+          href={params.row.doc2_url}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ color: "#1976d2", textDecoration: "none", cursor: "pointer" }}
+        >
+          {params.value}
+        </a>
+      ),
+    },
+    // { field: "lob", headerName: "LOB", width: 100 },
+    { field: "username", headerName: "Username", width: 250 },
+    { field: "date", headerName: "Date", width: 200 },
+    {
+      field: "status",
+      headerName: "Status",
+      width: 150,
+      renderCell: (params) => {
+        const { doc1_id, doc2_id, status } = params.row;
+  
+        return status === "completed" ? (
+          <button
+            onClick={() => handleCompareDocuments(doc1_id, doc2_id)}
+            style={{
+              padding: "5px 10px",
+              backgroundColor: "#4CAF50",
+              color: "white",
+              border: "none",
+              borderRadius: "5px",
+              cursor: "pointer",
+            }}
+          >
+            Complete
+          </button>
+        ) : (
+          status
+        );
+      },
+    },
+  ];
+  
+
   const handleTextClick = () => {
     console.log("expand called");
     console.log(isExpanded);
@@ -2180,12 +2547,10 @@ const ChatUI = () => {
 
   const handleCloseModal = (clear = true, isSubmit = false) => {
     if (clear && !isSubmit) {
-      // Reset feedback form and thumbs state only if it's not a submit action
       resetFeedbackForm();
       setThumbsUpClicked(false);
       setThumbsDownClicked(false);
     }
-    // Logic to close the modal (e.g., set form visibility to false)
     setFeedbackFormVisible(false);
     setDislikeFormVisible(false);
   };
@@ -2221,7 +2586,7 @@ const ChatUI = () => {
     console.log("Final payload before sending to API:", payload);
   
     try {
-      const response = await axios.post("/store_like_feedback", payload);
+      const response = await axios.post(config.STORE_LIKE_FEEDBACK, payload);
       console.log("Feedback submitted:", response.data);
       setFeedbackFormVisible(false);
       if (response.status === 200) {
@@ -2235,7 +2600,7 @@ const ChatUI = () => {
   };
 
   const handleDislikeSubmit = async () => {
-    if (!dislikeOption || !dislikeDetails.trim()) {
+    if (!dislikeOption) {
       alert("Please select a feedback option and provide details before submitting.");
       return; 
     }
@@ -2273,7 +2638,7 @@ const ChatUI = () => {
     console.log("Final payload before sending to API:", payload);
   
     try {
-      const response = await axios.post("/store_dislike_feedback", payload);
+      const response = await axios.post(config.STORE_DISLIKE_FEEDBACK, payload);
       console.log("Dislike feedback submitted:", response.data);
       setDislikeFormVisible(false);
       if (response.status === 200) {
@@ -2339,7 +2704,7 @@ const ChatUI = () => {
           /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
           "$1"
         );
-        const response = await fetch("/add/circular_action_status", {
+        const response = await fetch(config.CIRCULAR_ACTION_STATUS, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -2364,7 +2729,7 @@ const ChatUI = () => {
         console.error("Error:", error);
       }
     };
-    handleDownload = async (jsonResponse, title) => {
+    handleDownload = async (jsonResponse, title,uploadType) => {
       try {
         const sessionToken = document.cookie.replace(
           /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
@@ -2374,7 +2739,7 @@ const ChatUI = () => {
           return filename.replace(/[<>:"/\\|?*]+/g, "_").trim();
         };
         const sanitizedTitle = sanitizeFilename(title);
-        const response = await fetch("/download_excel", {
+        const response = await fetch(config.DOWNLOAD_EXCEL, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -2383,6 +2748,7 @@ const ChatUI = () => {
           body: JSON.stringify({
             json_output: jsonResponse,
             title: sanitizedTitle,
+            upload_type : uploadType,
           }),
         });
 
@@ -2412,6 +2778,7 @@ const ChatUI = () => {
         const document_id = content["document_id"];
         const title = content["title"];
         const pdf_path = content["pdf_path"];
+        const uploadType = content["upload_type"];
         const json_response = content["json_output"];
         const content_type = res["content_type"];
         const sanitizedPdfPath = DOMPurify.sanitize(pdf_path);
@@ -2426,7 +2793,7 @@ const ChatUI = () => {
         /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
         "$1"
       );
-      const response = await fetch("/show_checklist_feedback", {
+      const response = await fetch(config.SHOW_CHECKLIST_FEEDBACK, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -2480,24 +2847,46 @@ const ChatUI = () => {
     }, {});
     
     console.log("Feedback Map:", feedbackMap);
+    const dynamicColumnKeys = new Set();
+    json_response.checklist.forEach((chapter) => {
+      chapter.checklist.forEach((item) => {
+        if (item.dynamic_rows) {
+          Object.keys(item.dynamic_rows).forEach((key) => dynamicColumnKeys.add(key));
+        }
+      });
+    });
     
-    const checklistRows = json_response.checklist.flatMap((chapter, chapterIndex) =>
+    // Log extracted dynamic column names
+    console.log("Extracted Dynamic Column Keys:", Array.from(dynamicColumnKeys));
+
+        const checklistRows = json_response.checklist.flatMap((chapter, chapterIndex) =>
       chapter.checklist.map((item, itemIndex) => {
         const actionId = item.unique_action_id || null;
-        const stepId = item.steps_id || null;
-    
+        const stepId = item.steps_id || null;   
         const feedbackChecklist = feedbackMap[actionId] || {};
         const feedbackAuditStep = feedbackMap[stepId] || {};
         console.log("feedback checklist",feedbackChecklist)
+
+         const dynamicValues = {};
+    if (item.dynamic_rows) {
+      Object.entries(item.dynamic_rows).forEach(([key, value]) => {
+        dynamicValues[key] = value || null;
+      });
+    }
+
         return {
-          id: `${chapterIndex}-${itemIndex}`,
-          Chapter: chapter.chapter_name,
-          Clause: item.text_span,
+            id: `${chapterIndex}-${itemIndex}`,
+            Chapter: chapter.chapter_name,
+          Clause: item.text_span || null,
           Action: item.action_item,
+          Attributes_tested: item.attributes_tested|| null,
+          Control: item.control|| null,
+          Risk_Description: item.risk_description|| null,
+          Test_Performed: item.test_performed|| null,
           Action_id: actionId,
           Step_id: stepId,
-          ChecklistPoint: item.short_title,
-          AuditSteps: item.steps.join(", "),
+            ChecklistPoint: item.short_title,
+            AuditSteps: item.steps.join(", "),
           feedback_category_checklist: feedbackChecklist.category || null,
           feedback_details_checklist: feedbackChecklist.details || null,
           feedback_category_audit: feedbackAuditStep.category || null,
@@ -2510,19 +2899,20 @@ const ChatUI = () => {
           disliked: feedbackChecklist.type === "dislike",
           auditStepLiked: feedbackAuditStep.type === "like",
           auditStepDisliked: feedbackAuditStep.type === "dislike",
+          ...dynamicValues,
         };
       })
     );
     
-
-    
-
+    const data = checklistRows;
+    console.log("data", data)
+    const visibleColumnCount = 4;
         const checklistColumns = [
           {
             field: "Chapter",
             headerName: "Section",
             flex: 2,
-            width: 200,
+            minWidth: 200,
             renderCell: (params) => (
               <div
                 title={params.value}
@@ -2539,11 +2929,113 @@ const ChatUI = () => {
               </div>
             ),
           },
+          ...(data.some((item) => item.Attributes_tested !== null)
+          ? [
+              {
+                field: "Attributes_tested",
+                headerName: "Attributes tested",
+                flex: 3,
+                minWidth: 300,
+                renderCell: (params) => (
+                  <div
+                    title={params.value}
+                    style={{
+                      whiteSpace: "normal",
+                      overflowWrap: "break-word",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {params.value?.length > 100
+                      ? `${params.value.slice(0, 100)}...`
+                      : params.value}
+                  </div>
+                ),
+              },
+            ]
+          : []),
+        ...(data.some((item) => item.Control !== null)
+          ? [
+              {
+                field: "Control",
+                headerName: "Control",
+                flex: 3,
+                minWidth: 300,
+                renderCell: (params) => (
+                  <div
+                    title={params.value}
+                    style={{
+                      whiteSpace: "normal",
+                      overflowWrap: "break-word",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {params.value?.length > 100
+                      ? `${params.value.slice(0, 100)}...`
+                      : params.value}
+                  </div>
+                ),
+              },
+            ]
+          : []),
+        ...(data.some((item) => item.Risk_Description !== null)
+          ? [
+              {
+                field: "Risk_Description",
+                headerName: "Risk Description",
+                flex: 3,
+                minWidth: 300,
+                renderCell: (params) => (
+                  <div
+                    title={params.value}
+                    style={{
+                      whiteSpace: "normal",
+                      overflowWrap: "break-word",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {params.value?.length > 100
+                      ? `${params.value.slice(0, 100)}...`
+                      : params.value}
+                  </div>
+                ),
+              },
+            ]
+          : []),
+        ...(data.some((item) => item.Test_Performed !== null)
+          ? [
+              {
+                field: "Test_Performed",
+                headerName: "Test Performed",
+                flex: 3,
+                minWidth: 300,
+                renderCell: (params) => (
+                  <div
+                    title={params.value}
+                    style={{
+                      whiteSpace: "normal",
+                      overflowWrap: "break-word",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {params.value?.length > 100
+                      ? `${params.value.slice(0, 100)}...`
+                      : params.value}
+                  </div>
+                ),
+              },
+            ]
+          : []),
+        ...(data.some((item) => item.Clause !== null)
+          ? [
           {
             field: "Clause",
             headerName: "Clause/Sub Clause of Regulation",
             flex: 3,
-            width: 300,
+                minWidth: 300,
             renderCell: (params) => (
               <div
                 title={params.value}
@@ -2554,17 +3046,19 @@ const ChatUI = () => {
                   textOverflow: "ellipsis",
                 }}
               >
-                {params.value.length > 100
+                    {params.value?.length > 100
                   ? `${params.value.slice(0, 100)}...`
                   : params.value}
               </div>
             ),
           },
+            ]
+          : []),
           {
             field: "ChecklistPoint",
             headerName: "Recommended CHECKLIST POINT",
             flex: 3,
-            width: 300,
+            minWidth: 300,
             renderCell: (params) => (
               <div
               title={`${params.row.ChecklistPoint}: ${params.row.Action}`}
@@ -2618,7 +3112,7 @@ const ChatUI = () => {
             field: "AuditSteps",
             headerName: "Recommended AUDIT STEPS",
             flex: 3,
-            width: 300,
+            minWidth: 300,
             renderCell: (params) => (
               <div
                 title={params.value}
@@ -2654,7 +3148,7 @@ const ChatUI = () => {
                   <button
                     className={`icon-button ml-2 ${params.row.auditStepDisliked ? "thumbs-down-active" : ""
                       }`}
-                      onClick={() =>
+                    onClick={() =>
                         {
                           params.row.auditStepDisliked = true; 
                           // params.row.auditStepLiked = false; 
@@ -2672,12 +3166,32 @@ const ChatUI = () => {
               </div>
             ),
           },
+           // Add dynamic columns
+  ...Array.from(dynamicColumnKeys).map((key) => ({
+    field: key,
+    headerName: key.replace(/_/g, " "), // Format header name
+    flex: 3,
+    minWidth: 300,
+    renderCell: (params) => (
+      <div
+        title={params.value}
+        style={{
+          whiteSpace: "normal",
+          overflowWrap: "break-word",
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+        }}
+      >
+        {params.value?.length > 100 ? `${params.value.slice(0, 100)}...` : params.value}
+      </div>
+    ),
+  })),
         ];
 
         // const getRowHeight = (params) => {
         //   return this.state.expandedRows[params.id] ? "auto" : 150; // Expanded or collapsed row height
         // };
-
+        console.log("Final Columns:", checklistColumns);
         botResponse = {
           text: (
             <div className="question-container" style={{ position: "relative" }}>
@@ -2708,7 +3222,7 @@ const ChatUI = () => {
                         border: "none",
                         cursor: "pointer",
                       }}
-                      onClick={() => this.handleDownload(json_response, title)}
+                      onClick={() => this.handleDownload(json_response, title, uploadType)}
                       title="Download file"
                     >
                       <img src="/download_checklist.png" alt="download" />
@@ -2716,10 +3230,13 @@ const ChatUI = () => {
                   </div>
                 )}
               </div>
+              <div style={{ width: "100%", overflowX: "auto" }}>
               <DataGrid
                 rows={checklistRows}
                 columns={checklistColumns}
                 pageSize={20}
+                autoHeight
+                disableColumnResize
                 pagination
                 rowsPerPageOptions={[20, 50, 100]}
                 getRowHeight={() => 150}
@@ -2730,8 +3247,12 @@ const ChatUI = () => {
                     </div>
                   ),
                 }}
+                sx={{
+                  "& .MuiDataGrid-columnHeaders": { backgroundColor: "#f4f4f4" }, 
+                  "& .MuiDataGrid-root": { minWidth: "1000px" }, 
+                }}
               />
-
+            </div>
             </div>
           ),
         };
@@ -2743,6 +3264,7 @@ const ChatUI = () => {
       }
     }
   }
+
 
   const [selectedFiles, setSelectedFiles] = useState([]);
   const handleIconClick = () => {
@@ -2759,7 +3281,7 @@ const ChatUI = () => {
       let isProcessing = true;
       while (isProcessing) {
         // const response = await fetch(`/check_status?task_id=${taskID}`);
-        const response = await fetch(`/check_status?task_id=${taskID}`);
+        const response = await fetch(`${config.CHECK_STATUS}?task_id=${taskID}`);
         const responseData = await response.json();
         if (response.status === 200) {
           const content = responseData["content"];
@@ -2788,80 +3310,144 @@ const ChatUI = () => {
       isProcessing = false;
     }
   };
+  // const handleFormSubmit = async (formData) => {
+  //   setLoading(true);
+  //   setBrowseLoading(true);
+    
+  //   try {
+  //     // Log formData to verify its structure
+  //     for (var pair of formData.entries()) {
+  //       console.log(pair[0], pair[1]);
+  //     }
+  
+  
+  //     const response = await fetch("/upload_doc", {
+  //       method: "POST",
+  //       body: formData,
+  //     });
+  
+  //     // Check if the response is not JSON
+  //     const contentType = response.headers.get("content-type");
+  //     if (!contentType || !contentType.includes("application/json")) {
+  //       const errorText = await response.text(); // Get the HTML or text error response
+  //       console.error("Server returned an HTML error response:", errorText);
+  //       throw new Error("Unexpected server response. Please try again.");
+  //     }
+  
+  //     // Handle response based on status
+  //     if (response.status === 202) {
+  //       alert("Upload accepted, processing will complete soon.");
+  //       const responseData = await response.json();
+  //       const taskID = responseData.taskID;
+  
+  //       // Start polling to check for completion
+  //       await handleBrowseSubmit();
+  //       pollStatus(taskID);
+  
+  //     } else if (response.status === 200) {
+  //       alert("Upload accepted, processing will complete soon.");
+  //       const responseData = await response.json();
+  //       const content_type = responseData["content_type"];
+  //       const content = responseData["content"];
+  //       const title = content["title"];
+  //       const dzAuditorComponent = UIComponentFactory(content_type);
+  //       dzAuditorComponent.transform(responseData);
+  //       alert(
+  //         `Document ${title} already exists in the database. Switch to prompt window to see the results.`
+  //       );
+  
+  //     } else if (response.status === 403) {
+  //       toast.error("You don’t have access to this regulator.");
+  
+  //     } else {
+  //       const responseData = await response.json();
+  //       const content_type = responseData["content_type"];
+  //       const dzAuditorComponent = UIComponentFactory(content_type);
+  //       dzAuditorComponent.transform(responseData);
+  //       alert("Error processing data");
+  //       await handleBrowseSubmit();
+  //     }
+  
+  //   } catch (error) {
+  //     // Log the full error for debugging purposes
+  //     console.error("Error in submission:", error);
+  
+  //     // User-friendly alert for unexpected server responses or network issues
+  //     if (error instanceof TypeError) {
+  //       alert("Network error. Please check your internet connection.");
+  //     } else {
+  //       alert(`Error submitting data: ${error.message}`);
+  //     }
+  
+  //   } finally {
+  //     setLoading(false);
+  //     setBrowseLoading(false);
+  //   }
+  // };
   const handleFormSubmit = async (formData) => {
     setLoading(true);
     setBrowseLoading(true);
-    
+
     try {
-      // Log formData to verify its structure
-      for (var pair of formData.entries()) {
-        console.log(pair[0], pair[1]);
-      }
-  
-  
-      const response = await fetch("/upload_doc", {
-        method: "POST",
-        body: formData,
-      });
-  
-      // Check if the response is not JSON
-      const contentType = response.headers.get("content-type");
-      if (!contentType || !contentType.includes("application/json")) {
-        const errorText = await response.text(); // Get the HTML or text error response
-        console.error("Server returned an HTML error response:", errorText);
-        throw new Error("Unexpected server response. Please try again.");
-      }
-  
-      // Handle response based on status
-      if (response.status === 202) {
-        alert("Upload accepted, processing will complete soon.");
-        const responseData = await response.json();
-        const taskID = responseData.taskID;
-  
-        // Start polling to check for completion
-        await handleBrowseSubmit();
-        pollStatus(taskID);
-  
-      } else if (response.status === 200) {
-        alert("Upload accepted, processing will complete soon.");
-        const responseData = await response.json();
-        const content_type = responseData["content_type"];
-        const content = responseData["content"];
-        const title = content["title"];
-        const dzAuditorComponent = UIComponentFactory(content_type);
-        dzAuditorComponent.transform(responseData);
-        alert(
-          `Document ${title} already exists in the database. Switch to prompt window to see the results.`
-        );
-  
-      } else if (response.status === 403) {
-        toast.error("You don’t have access to this regulator.");
-  
-      } else {
-        const responseData = await response.json();
-        const content_type = responseData["content_type"];
-        const dzAuditorComponent = UIComponentFactory(content_type);
-        dzAuditorComponent.transform(responseData);
-        alert("Error processing data");
-        await handleBrowseSubmit();
-      }
-  
+        formData.append("selected Regulator", regulator); 
+
+        for (var pair of formData.entries()) {
+            console.log(pair[0], pair[1]);
+        }
+
+        const response = await fetch(config.UPLOAD_DOC, {
+            method: "POST",
+            body: formData,
+        });
+
+        const contentType = response.headers.get("content-type");
+        if (!contentType || !contentType.includes("application/json")) {
+            const errorText = await response.text();
+            console.error("Server returned an HTML error response:", errorText);
+            throw new Error("Unexpected server response. Please try again.");
+        }
+
+        if (response.status === 202) {
+            alert("Upload accepted, processing will complete soon.");
+            const responseData = await response.json();
+            const taskID = responseData.taskID;
+
+            await handleBrowseSubmit();
+            pollStatus(taskID);
+        } else if (response.status === 200) {
+            alert("Upload accepted, processing will complete soon.");
+            const responseData = await response.json();
+            const content_type = responseData["content_type"];
+            const content = responseData["content"];
+            const title = content["title"];
+            const dzAuditorComponent = UIComponentFactory(content_type);
+            dzAuditorComponent.transform(responseData);
+            alert(
+                `Document ${title} already exists in the database. Switch to prompt window to see the results.`
+            );
+        } else if (response.status === 403) {
+            toast.error("You don’t have access to this regulator.");
+        } else {
+            const responseData = await response.json();
+            const content_type = responseData["content_type"];
+            const dzAuditorComponent = UIComponentFactory(content_type);
+            dzAuditorComponent.transform(responseData);
+            alert("Error processing data");
+            await handleBrowseSubmit();
+        }
     } catch (error) {
-      // Log the full error for debugging purposes
-      console.error("Error in submission:", error);
-  
-      // User-friendly alert for unexpected server responses or network issues
-      if (error instanceof TypeError) {
-        alert("Network error. Please check your internet connection.");
-      } else {
-        alert(`Error submitting data: ${error.message}`);
-      }
-  
+        console.error("Error in submission:", error);
+
+        if (error instanceof TypeError) {
+            alert("Network error. Please check your internet connection.");
+        } else {
+            alert(`Error submitting data: ${error.message}`);
+        }
     } finally {
-      setLoading(false);
-      setBrowseLoading(false);
+        setLoading(false);
+        setBrowseLoading(false);
     }
-  };
+};
   
   
   // const handleFormSubmit = async (formData) => {
@@ -2995,13 +3581,26 @@ const ChatUI = () => {
   //   }
   // };
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const [isAuditAdmin, setIsAuditAdmin] = useState(false);
 
   useEffect(() => {
     // Fetch super admin status
     axios
-      .get("/rbac/is_super_admin")
+      .get(config.RBAC_IS_SUPER_ADMIN)
       .then((response) => {
         setIsSuperAdmin(response.data.is_super_admin);
+      })
+      .catch((error) => {
+        console.error("Error fetching super admin status:", error);
+      });
+  }, []);
+
+  useEffect(() => {
+    // Fetch audit admin status
+    axios
+      .get(config.RBAC_IS_AUDIT_ADMIN)
+      .then((response) => {
+        setIsAuditAdmin(response.data.is_audit_admin);
       })
       .catch((error) => {
         console.error("Error fetching super admin status:", error);
@@ -3032,7 +3631,23 @@ const ChatUI = () => {
         }
   
         setUserMessage(originalMessage);
-  
+        if (textToSend.startsWith("/comparedoc")) {
+            setFileUploadVisible(true);
+            setCompareButtonVisible(true);
+            setUserMessage(originalMessage);
+            setInputText("");
+            setFile1(null);
+            setFile1Name("");
+            setFile2(null);
+            setFile2Name("");
+            setMessages((prevMessages) => [
+                ...prevMessages,
+                { text: originalMessage, isUser: true },
+            ]);
+            return; 
+        }
+        setUserMessage(originalMessage);
+
         if (originalMessage !== "") {
             const userMessage = { text: originalMessage, isUser: true };
             setMessages((prevMessages) => [...prevMessages, userMessage]);
@@ -3040,7 +3655,7 @@ const ChatUI = () => {
             setInputText("");
             setSuggestionsVisible(false);
   
-            const response = await fetch("/get_response", {
+            const response = await fetch(config.RESPONSE_API, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
@@ -3058,7 +3673,7 @@ const ChatUI = () => {
   
                 const chatId = activeChatIndex >= 0 ? chatHistory[activeChatIndex]?.id : null;
                 if (chatId) { 
-                const historyResponse = await fetch("/get_messages", {
+                const historyResponse = await fetch(config.HISTORY_API, {
                     method: "GET",
                 });
   
@@ -3103,7 +3718,7 @@ const ChatUI = () => {
   
                 if (window.confirm("Session expired. Please log in again. Click OK to log out.")) {
                     setIsSavingChat(true);
-                    const authTypeResponse = await fetch("/logout_type", {
+                    const authTypeResponse = await fetch(config.LOGOUT_API, {
                         method: "POST",
                         credentials: "include",
                     });
@@ -3147,6 +3762,225 @@ const ChatUI = () => {
         setLoading(false);
     }
   };
+
+  const handleCompareDocuments1 = async (file1, file2) => {
+    if (!file1 || !file2) {
+      toast.error("Please upload both files to proceed!");
+        return;
+    }
+    setComparisonResponse([]);
+    setLoading(true);
+
+    controllerRefSend.current = new AbortController();
+    const signal = controllerRefSend.current.signal;
+
+    const sessionToken = document.cookie.replace(
+        /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
+        "$1"
+    );
+  
+    const formData = new FormData();
+    formData.append("file1", file1);
+    formData.append("file2", file2);
+    formData.append("user_input", userMessage);  
+  
+    try {
+        const response = await fetch(config.RESPONSE_API, {
+            method: "POST",
+            headers: {
+                "X-CSRF-Token": sessionToken,
+            },
+            body: formData,
+            signal,
+        });
+  
+        if (response.ok) {
+            const Response_body = await response.json();
+
+            if (Response_body.taskID) {
+                toast.info(Response_body.message);
+                pollComparisonStatus(Response_body.taskID);
+            } else {
+                const content = Response_body["content"];
+                const comparisonResult = content.comparison_result_sections;
+                const userQuestion = `${userMessage} (File 1: ${file1Name}, File 2: ${file2Name})`;
+
+                setComparisonResponse(comparisonResult);
+
+                const content_type = Response_body["content_type"];
+                const displayRegulator = regulator === "CUSTOM" ? "INTERNAL GUIDELINES" : regulator;
+                const Component = UIComponentFactory(content_type);
+                Component.transform(Response_body);
+
+                const newResponse = {
+                    content,
+                    content_type,
+                    Regulator: displayRegulator,
+                    user_question: userQuestion,
+                };
+
+                setchatApiResponse((prevResponses) => [...prevResponses, newResponse]);
+            }
+        } else if (response.status === 401) {
+          setIsSavingChat(false);
+          const errorResponse = await response.json();
+
+          if (window.confirm("Session expired. Please log in again. Click OK to log out.")) {
+              setIsSavingChat(true);
+              const authTypeResponse = await fetch(config.LOGOUT_API, {
+                  method: "POST",
+                  credentials: "include",
+              });
+              if (!authTypeResponse.ok) {
+                  throw new Error("Failed to get authentication type");
+              }
+
+              const authTypeData = await authTypeResponse.json();
+              const authType = authTypeData.authentication_type;
+              let logoutUrl;
+              if (authType === "Microsoft") {
+                  logoutUrl = "/microsoft/logout";
+              } else if (authType === "Google") {
+                  logoutUrl = "/google/logout";
+              } else {
+                  throw new Error("Unknown authentication type");
+              }
+
+              const logoutResponse = await fetch(logoutUrl, {
+                  method: "GET",
+                  credentials: "include",
+              });
+              if (logoutResponse.ok) {
+                  window.location.href = "/";
+              } else {
+                  console.error("Logout failed:", logoutResponse);
+              }
+              setIsSavingChat(false);
+          }
+        } 
+        else if (response.status === 403) {
+            toast.error("You don’t have access to this regulator.");
+        }else {
+            console.error("Failed to compare documents:", response.statusText);
+        }
+    } catch (error) {
+        console.error("Error comparing documents:", error);
+    } finally {
+        setLoading(false);
+    }
+};
+
+
+const pollComparisonStatus = (taskID) => {
+  let statusInterval; 
+
+  const checkStatus = async () => {
+      try {
+          const response = await fetch(config.COMPAREDOC_CHECK_STATUS_API, {
+              method: "POST",
+              headers: {
+                  "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ taskID }),
+          });
+
+          if (response.ok) {
+              const result = await response.json();
+
+              if (result.content?.asstresponse === "Document comparison completed") {
+                  toast.success(result.content.asstresponse);
+                  clearInterval(statusInterval); 
+                  return; 
+              }
+          } else {
+              toast.error("Document comparison failed!");
+              clearInterval(statusInterval); 
+          }
+      } catch (error) {
+          toast.error("Error checking comparison status!");
+          console.error("Error checking comparison status:", error);
+          clearInterval(statusInterval); 
+      }
+  };
+
+  statusInterval = setInterval(checkStatus, 10000); 
+  checkStatus(); 
+};
+
+
+
+
+const handleCompareDocuments = async (doc1Id, doc2Id) => {
+  if (!doc1Id || !doc2Id) {
+      alert("Missing document IDs. Cannot proceed.");
+      return;
+  }
+
+  setComparisonResponse([]);
+  setLoading(true);
+
+  controllerRefSend.current = new AbortController();
+  const signal = controllerRefSend.current.signal;
+
+  const sessionToken = document.cookie.replace(
+      /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
+      "$1"
+  );
+
+  const payload = {
+      doc1_id: doc1Id,
+      doc2_id: doc2Id,
+      user_input: userMessage,
+  };
+
+  try {
+      const response = await fetch(config.COMPAREDOC_RESULT, { 
+          method: "POST",
+          headers: {
+              "Content-Type": "application/json",
+              "X-CSRF-Token": sessionToken,
+          },
+          body: JSON.stringify(payload),
+          signal,
+      });
+
+      if (response.ok) {
+          const Response_body = await response.json();
+          const content = Response_body["content"];
+          const comparisonResult = content.comparison_result_sections;
+          const userQuestion = `${userMessage} (Doc1 ID: ${doc1Id}, Doc2 ID: ${doc2Id})`;
+
+          setComparisonResponse(comparisonResult);
+          const doc1Name = `${content?. doc_1_name}`;
+          const doc2Name = `${content?. doc_2_name}`;
+          console.log(doc1Name);
+          console.log(doc2Name)
+          setFile1Name(doc1Name);
+          setFile2Name(doc2Name);
+          const content_type = Response_body["content_type"];
+          const displayRegulator = regulator === "CUSTOM" ? "INTERNAL GUIDELINES" : regulator;
+          const Component = UIComponentFactory(content_type);
+          Component.transform(Response_body);
+
+          const newResponse = {
+              content,
+              content_type,
+              Regulator: displayRegulator,
+              user_question: userQuestion,
+          };
+
+          setchatApiResponse((prevResponses) => [...prevResponses, newResponse]);
+
+      } else {
+          console.error("Failed to compare documents:", response.statusText);
+      }
+  } catch (error) {
+      console.error("Error comparing documents:", error);
+  } finally {
+      setLoading(false);
+  }
+};
+  
     useEffect(() => {
   }, [chatApiResponse]);
 
@@ -3176,6 +4010,9 @@ const ChatUI = () => {
         break;
       case "DzAuditorUiComponent":
         return new DzAuditorUiComponent();
+        break;
+      case "DzCompareUiComponent":
+        return new DzCompareUiComponent();
         break;
       default:
         return new DzSearchUiComponent();
@@ -3261,7 +4098,7 @@ const ChatUI = () => {
   const handleCircularClick = (event, circularName, circularDate) => {
     event.preventDefault();
 
-    fetch("/update-session", {
+    fetch(config.UPDATE_SESSION, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -3852,7 +4689,7 @@ const ChatUI = () => {
         // Fetch chat history if chatApiResponse is empty
         if (!chatApiResponse || chatApiResponse.length === 0) {
           try {
-            const historyResponse = await fetch("/get_messages", {
+            const historyResponse = await fetch(config.HISTORY_API, {
               method: "GET",
               headers: {
                 "Content-Type": "application/json",
@@ -3891,7 +4728,7 @@ const ChatUI = () => {
               name: chatAtIndex.name,
             };
   
-            saveChatResponse = await fetch("/save_chat", {
+            saveChatResponse = await fetch(config.SAVE_CHAT_API, {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
@@ -3909,7 +4746,7 @@ const ChatUI = () => {
           const firstUserMessage = messages.find((message) => message.isUser);
           const chatName = firstUserMessage ? firstUserMessage.text : "New Chat";
   
-          saveChatResponse = await fetch("/save_chat", {
+          saveChatResponse = await fetch(config.SAVE_CHAT_API, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -3924,7 +4761,7 @@ const ChatUI = () => {
   
         if (saveChatResponse && saveChatResponse.ok) {
           const savedChatData = await saveChatResponse.json();
-          await fetch(`/get_chatnames?chatId=${savedChatData.chatId}`, {
+          await fetch(`${config.GET_CHATNAMES}?chatId=${savedChatData.chatId}`, {
             method: "GET",
             headers: {
               "Content-Type": "application/json",
@@ -3958,7 +4795,7 @@ const ChatUI = () => {
   };
   
   useEffect(() => {
-    const apiUrl = "/get_chatnames";
+    const apiUrl = config.GET_CHATNAMES;
     fetch(apiUrl)
       .then((response) => response.json())
       .then((data) => {
@@ -3975,6 +4812,7 @@ const ChatUI = () => {
 
   const handleChatHistoryClick = async (index) => {
     setActiveChatIndex(index);
+    setFileUploadVisible(false)
     setResponseData([]);
     setMessages([]);
     sethistoryLoading(true);
@@ -3986,7 +4824,7 @@ const ChatUI = () => {
       const chatName = selectedChat.name;
   
       try {
-        const response = await fetch("/get_chatnames_api", {
+        const response = await fetch(config.GET_CHATNAMES_API, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -3995,7 +4833,7 @@ const ChatUI = () => {
         });
   
         if (response.ok) {
-          const secondApiResponse = await fetch("/get_messages", {
+          const secondApiResponse = await fetch(config.HISTORY_API, {
             method: "GET",
           });
   
@@ -4111,7 +4949,7 @@ const ChatUI = () => {
     }
 
     try {
-      const deleteChatResponse = await fetch("/delete_chat", {
+      const deleteChatResponse = await fetch(config.DELETE_API, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -4164,7 +5002,7 @@ const ChatUI = () => {
       case "Logout":
         try {
           // Fetch the authentication type
-          const authTypeResponse = await fetch("/logout_type", {
+          const authTypeResponse = await fetch(config.LOGOUT_API, {
             method: "POST",
             credentials: "include",
           });
@@ -4176,9 +5014,9 @@ const ChatUI = () => {
           const authType = authTypeData.authentication_type;
           let logoutUrl;
           if (authType === "Microsoft") {
-            logoutUrl = "/microsoft/logout";
+            logoutUrl = config.MICROSOFT_LOGOUT;
           } else if (authType === "Google") {
-            logoutUrl = "/google/logout";
+            logoutUrl = config.GOOGLE_LOGOUT;
           } else {
             throw new Error("Unknown authentication type");
           }
@@ -4188,7 +5026,7 @@ const ChatUI = () => {
             credentials: "include",
           });
           if (response.ok) {
-            window.location.href = "/";
+            window.location.href = config.LOGIN_PAGE;
           } else {
             console.error("Logout failed:", response);
           }
@@ -4197,7 +5035,7 @@ const ChatUI = () => {
         }
         break;
       case "Generate Token":
-        fetch("/generate_token", {
+        fetch(config.GENERATE_TOKEN, {
           method: "POST",
           credentials: "include",
           headers: {
@@ -4255,11 +5093,11 @@ const ChatUI = () => {
         break;
 
       case "Admin":
-        window.location.href = "/admin";
+        window.location.href = config.ADMIN_PAGE;
         break;
 
       case 'Audit Dashboard':
-        window.location.href = '/audit-dashboard';
+        window.location.href = config.AUDIT_DASHBOARD_PAGE;
         break;
 
       case "Browse":
@@ -4325,7 +5163,7 @@ const ChatUI = () => {
   useEffect(() => {
     const fetchUserDetails = async () => {
       try {
-        const response = await axios.get('/get_username');
+        const response = await axios.get(config.GET_USERNAME_API);
         const data = response.data;
         setUserDetails(data);
       } catch (error) {
@@ -4378,15 +5216,17 @@ const ChatUI = () => {
   useEffect(() => {
     async function fetchRegulator() {
       try {
-        const response = await axios.get("/get_regulator");
+        const response = await axios.get(config.GET_REGULATOR_API);
         const data = response.data;
         setRegulator(data.regulator);
         setMetadata(data.metadata);
+        if (!fileUploadVisible) {
         setQAContext(
           data.regulator === "CUSTOM"
             ? "internal guidelines"
             : `${data.regulator} all documents`
         );
+      }
         // setQAContext(`${data.regulator} all documents`)
       } catch (error) {
         console.error("Error fetching regulator:", error);
@@ -4394,6 +5234,15 @@ const ChatUI = () => {
     }
     fetchRegulator();
   }, []);
+
+  useEffect(() => {
+    if (fileUploadVisible) {
+      setQAContext(
+        `/compare documents ${file1Name}  ${file2Name }`
+      );
+    }
+  }, [fileUploadVisible, file1Name, file2Name]);
+
   const [showModal, setShowModal] = useState(false);
 
   const renderCountValue = (key) => {
@@ -4458,8 +5307,6 @@ const ChatUI = () => {
             {/* Conditionally render "Count of Documents" section */}
             <div className="section">
               <h4>Count of Documents</h4>
-              {regulatorArray.some((reg) => publicregulatorList.includes(reg)) ? (
-                <>
                   <div className="table-row1">
                     <div className="metadata-pair-count">
                       <span className="key">Circulars:</span>
@@ -4500,13 +5347,10 @@ const ChatUI = () => {
                       <span className="value">{renderCountValue("Rules")}</span>
                     </div>
                   </div>
-                </>
-              ) : (
                 <div className="metadata-pair-count">
                   <span className="key">Upload Document:</span>
                   <span className="value">{renderCountValue("Upload_Doc")}</span>
                 </div>
-              )}
             </div>
   
             {/* Latest Circular section remains unchanged */}
@@ -4882,7 +5726,7 @@ const ChatUI = () => {
                         Admin
                       </div>
                     )}
-                    {isSuperAdmin && (
+                    {(isSuperAdmin || isAuditAdmin) && (
                       <div onClick={() => handleUserOptionClick("Audit Dashboard")}>
                         Audit Dashboard
                       </div>
@@ -5018,6 +5862,120 @@ const ChatUI = () => {
                             )}
                           </div>
                         </div>
+                        {fileUploadVisible && message.isUser && typeof message.text === "string" && message.text.startsWith("/comparedoc") && (
+                        <>
+                          <div className="file-upload">
+                            <div className="file-upload-container">
+                        <h3>Select File 1</h3>
+                        <div className="file-box"
+                       onDragOver={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                      }}
+                        onDrop={(e) => handleDrop(e, 0)}>
+                        <input
+                          type="file"
+                          id="file1"
+                          className="file-input"
+                          accept=".pdf,.doc,.docx" 
+                          onChange={(e) => {
+                            const file = e.target.files[0];
+                            if (file) {
+                              const allowedTypes = ["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
+                              if (allowedTypes.includes(file.type)) {
+                                handleFileUpload(e, 0);
+                                setFile1Name(file.name); 
+                              } else {
+                                alert("Only PDF and Word documents (.doc, .docx) are allowed!");
+                                e.target.value = ""; 
+                              }
+                            }
+                          }}
+                          style={{ display: "none" }} 
+                        />
+                          <label htmlFor="file1" className="file-label">
+                            <span>Choose a file or drag and drop it here</span>
+                            <button
+                              type="button"
+                              className="upload-btn"
+                              onClick={() => document.getElementById("file1").click()}
+                            >
+                              Select File
+                            </button>
+                          </label>
+                        </div>
+                        {file1Name && <p className="file-name">Selected File: {file1Name}</p>}
+                      </div>
+
+                      <div className="file-upload-container">
+                        <h3>Select File 2</h3>
+                        <div className="file-box"
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                        }}
+                         onDrop={(e) => handleDrop(e, 1)}>
+                        <input
+                            type="file"
+                            id="file2"
+                            className="file-input"
+                            accept=".pdf,.doc,.docx" 
+                            onChange={(e) => {
+                              const file = e.target.files[0];
+                              if (file) {
+                                const allowedTypes = [
+                                  "application/pdf",
+                                  "application/msword",
+                                  "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                                ];
+                                if (allowedTypes.includes(file.type)) {
+                                  handleFileUpload(e, 1);
+                                  setFile2Name(file.name); 
+                                } else {
+                                  alert("Only PDF and Word documents (.doc, .docx) are allowed!");
+                                  e.target.value = ""; 
+                                }
+                              }
+                            }}
+                            style={{ display: "none" }} 
+                          />
+
+                          <label htmlFor="file2" className="file-label">
+                            <span>Choose a file or drag and drop it here</span>
+                            <button
+                              type="button"
+                              className="upload-btn"
+                              onClick={() => document.getElementById("file2").click()}
+                            >
+                              Select File
+                            </button>
+                          </label>
+                        </div>
+                        {file2Name && <p className="file-name">Selected File: {file2Name}</p>}
+                      </div>
+                    </div>
+                    <div className="compare_button">
+                    <button
+                      type="button"
+                      className="compare-button"
+                      onClick={() => handleCompareDocuments1(file1, file2)}
+                    >
+                      Compare Documents
+                    </button>
+                    <button
+                      type="button"
+                      className="compare-button"
+                      onClick={fetchComparedDocResults}
+                    >
+                      Show Result
+                    </button>
+                    </div>
+                    {CompareErrorMessage && <p className="error-message">{CompareErrorMessage}</p>}
+                  </>
+                )}
+
+
+
                         {message.isUser ? null : (
                           <hr
                             className={`message-divider ${
@@ -5114,7 +6072,7 @@ const ChatUI = () => {
                               </select>
 
                               <label className="label-feed" htmlFor="dislike-details">
-                                Please provide details: <span className="required">*</span>
+                                Please provide details:
                               </label>
                               <textarea
                                 id="dislike-details"
@@ -5191,6 +6149,7 @@ const ChatUI = () => {
                     <div className="loaderr"></div>
                   </div>
                   )}
+                  {!fileUploadVisible && (
                   <div className="input-box-container">
                     <div className="input-content">
                       {hasRegulatorInList && (
@@ -5273,6 +6232,7 @@ const ChatUI = () => {
                       Clear Chat
                     </button>
                   </div>
+                  )}
                 </div>
               </>
             ) : (
@@ -5367,17 +6327,22 @@ const ChatUI = () => {
                     )}
                     
                     {isUserProfileDropdownOpen && (
-                      <div className="user-profile-dropdown">
-                        <div onClick={() => handleUserOptionClick("Logout")}>
-                          Logout
-                        </div>
-                        {isSuperAdmin && (
-                          <div onClick={() => handleUserOptionClick("Admin")}>
-                            Admin
-                          </div>
-                        )}
+                  <div className="user-profile-dropdown">
+                    <div onClick={() => handleUserOptionClick("Logout")}>
+                      Logout
+                    </div>
+                    {isSuperAdmin && (
+                      <div onClick={() => handleUserOptionClick("Admin")}>
+                        Admin
                       </div>
                     )}
+                     {(isSuperAdmin || isAuditAdmin) && (
+                      <div onClick={() => handleUserOptionClick("Audit Dashboard")}>
+                        Audit Dashboard
+                      </div>
+                    )}
+                  </div>
+                )}
                   </div>
 
                 </div>
@@ -5477,7 +6442,7 @@ const ChatUI = () => {
                         </button>
                       )}
                       <button
-                        onClick={handleBrowseSubmit1}
+                       onClick={() => handleBrowseSubmit()}
                         className="submitt-button"
                       >
                         Submit

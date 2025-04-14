@@ -18,8 +18,9 @@ search_by_type_query = """
     *
 FROM docmeta
 WHERE meta->>'regulator_document_type' ILIKE '%{doc_type}%' 
+AND (meta->>'date') ~ '^\d{{2}}-\d{{2}}-\d{{4}}$' 
 AND regulator IN ({regulator})
-ORDER BY id DESC
+ORDER BY TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC
 LIMIT :limit OFFSET :offset;
     """
 search_by_topic_query = """
@@ -30,7 +31,8 @@ search_by_topic_query = """
     *
 FROM docmeta
 WHERE meta->>'topic' ILIKE '%{topic}%' 
-ORDER BY id 
+AND (meta->>'date') ~ '^\d{{2}}-\d{{2}}-\d{{4}}$' 
+ORDER BY TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC 
 LIMIT :limit OFFSET :offset;
     """
 search_by_title_query = """
@@ -43,7 +45,8 @@ search_by_title_query = """
 FROM docmeta
 WHERE meta->>'subject' ILIKE '%%{title}%%'
 AND regulator IN ({regulator})
-ORDER BY id
+AND (meta->>'date') ~ '^\d{{2}}-\d{{2}}-\d{{4}}$' 
+ORDER BY TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC
 LIMIT :limit OFFSET :offset;
             """
 all_documents = """
@@ -63,8 +66,8 @@ all_documents = """
    ) AS meta    
 FROM docmeta                                                                   
 WHERE meta->>'subject' IS NOT NULL
-AND regulator IN ({regulator}) ORDER BY id LIMIT :limit OFFSET :offset;
-
+AND regulator IN ({regulator}) AND (meta->>'date') ~ '^\d{{2}}-\d{{2}}-\d{{4}}$' 
+ORDER BY TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC LIMIT :limit OFFSET :offset;
     """
 
 search_date_circular_number = """WITH circular_query AS (
@@ -96,7 +99,7 @@ SELECT
 FROM circular_query cq
 INNER JOIN time_range_query tq
 ON cq.id = tq.id
-ORDER BY cq.id
+ORDER BY TO_DATE(cq.meta->>'date', 'DD-MM-YYYY') DESC
 LIMIT :limit OFFSET :offset;
 """
 search_by_circular_query = """
@@ -108,7 +111,7 @@ SELECT
     *
 FROM docmeta
 WHERE meta->>'table_circular_number' ILIKE '%{circular_number}%' 
-AND regulator IN ({regulator}) order by id LIMIT :limit OFFSET :offset"""
+AND regulator IN ({regulator}) AND (meta->>'date') ~ '^\d{{2}}-\d{{2}}-\d{{4}}$' order by TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC LIMIT :limit OFFSET :offset"""
 
 search_in_time_range_query = """SELECT 
     (SELECT COUNT(*) 
@@ -135,7 +138,7 @@ WHERE
   AND to_date(meta->>'date', 'DD-MM-YYYY') >= to_date('{from_date}', 'DD-MM-YYYY')
   AND to_date(meta->>'date', 'DD-MM-YYYY') <= to_date('{to_date}', 'DD-MM-YYYY') 
   AND regulator IN ({regulator})
-ORDER BY id
+ORDER BY TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC
 LIMIT :limit OFFSET :offset;
 """
 search_by_context_query = """
@@ -148,9 +151,10 @@ search_by_context_query = """
 FROM docmeta
 WHERE meta->>'id' IN ({ids}) 
 AND regulator IN ({regulator})
-ORDER BY id 
+AND (meta->>'date') ~ '^\d{{2}}-\d{{2}}-\d{{4}}$' 
+ORDER BY TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC 
 LIMIT :limit OFFSET :offset;
-    """
+"""
 
 search_context_date = """WITH time_range_query AS (
     SELECT id
@@ -184,7 +188,7 @@ ON dm.id = trq.id
 INNER JOIN context_query cq
 ON dm.id = cq.id
 WHERE regulator IN ({regulator})
-ORDER BY dm.id
+ORDER BY TO_DATE(dm.meta->>'date', 'DD-MM-YYYY') DESC
 LIMIT :limit OFFSET :offset;
 """
 
@@ -220,7 +224,7 @@ ON dm.id = trq.id
 INNER JOIN title_query tq
 ON dm.id = tq.id
 WHERE regulator IN ({regulator})
-ORDER BY dm.id
+ORDER BY TO_DATE(dm.meta->>'date', 'DD-MM-YYYY') DESC
 LIMIT :limit OFFSET :offset;
 """
 
@@ -582,7 +586,7 @@ class LLMDocumentBrowseHandler:
             A list of dictionaries representing documents.
 
         """
-        query = all_documents.format(regulator=regulator)
+        query = all_documents.format(regulator=str(regulator))
         page_number = data["currentPage"]
         page_size = data["pageSize"]
         result = self.get_paginated_results(query, page_number=page_number, page_size=page_size)#self.text_db.execute_query(query)
