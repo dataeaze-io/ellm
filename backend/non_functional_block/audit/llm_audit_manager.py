@@ -320,6 +320,10 @@ class DZLLMAuditManager:
                     "timestamp": pd.to_datetime([item.get("timestamp") for item in data]),
                     "parameter": pd.Series([item.get("parameter") for item in data],dtype = str)
                 })
+                rename_map = {"action": "checklist", "compliance": "browse"}
+                df["command"] = df["command"].apply(
+                    lambda x: rename_map.get(str(x).lower(), x)
+                )
 
                 # Handle the timestamp column: ensure it's timezone-naive and then convert it to a formatted string.
                 if "timestamp" in df.columns:
@@ -422,10 +426,15 @@ class DZLLMAuditManager:
                 
             elif report_type == "command_usage":
                 command_data = []
+                mapping = {"action": "checklist", "compliance": "browse"}
+
                 for item in data:
+                    raw_cmd = item.get("command", "")        # e.g. "action"
+                    display_cmd = mapping.get(raw_cmd.lower(), raw_cmd)
+
                     command_data.append({
-                        "Command": item.get("command", ""),
-                        "Usage Count": item.get("usage_count", 0)
+                        "Command": display_cmd,
+                        "Usage Count": item.get("usage_count")
                     })
                     
                 commands_df = pd.DataFrame({
@@ -482,9 +491,11 @@ class DZLLMAuditManager:
                 summary_data = [
                     {"Description": "Total Users accessed the application", "Value": user_count},
                     {"Description": "Total Checklists generated", "Value": get_command_usage("action")},
-                    {"Description": "Total Documents browsed", "Value": get_command_usage("browse_document")},
+                    {"Description": "Total Documents browsed through browse window", "Value": get_command_usage("browse_document")},
+                    {"Description": "Total Documents browsed through prompt window", "Value": get_command_usage("compliance")},
                     {"Description": "Total Changes in documents referred to", "Value": get_command_usage("changes")},
                     {"Description": "Total References in documents referred to", "Value": get_command_usage("references")},
+                    {"Description": "Total Documents pairs compared", "Value": get_command_usage("comparedoc")},
                     {"Description": "Total Documents uploaded", "Value": get_command_usage("upload_docs") if get_command_usage("upload_docs") > 0 else 0}
                 ]
                 
