@@ -203,8 +203,7 @@ class DZUserManagementHandler:
 
         # Construct the WHERE clause
         where_clause = "WHERE " + " AND ".join(filters) if filters else ""
-        query  = get_user_list_with_lob_query.format(where_clause=where_clause)
-        print(query,flush=True)
+        query  = get_user_list_with_lob_query.format(where_clause=where_clause) + " ORDER BY user_name ASC"
         return  [row[0] for row in
                 self.user_db.execute_query(query)]
        
