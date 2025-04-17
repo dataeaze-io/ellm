@@ -8,7 +8,7 @@ class IrdaiPromptProcessor(RegulatorGenericPromptProcessor):
     def process_text_prompt(self, file_text, metadata, prompt_name, file_info=None):
         response = super().process_text_prompt(file_text, metadata, prompt_name, file_info)
         try:
-            if str(metadata["regulator_document_type"]) in self.config["REGULATOR_DOC_PROCESS_PROMPT"] and response is None and metadata['regulator_document_type'] in ['circulars','orders','guidelines']:
+            if str(metadata["regulator_document_type"]) in self.config["REGULATOR_DOC_PROCESS_PROMPT"] and response is None:
                 if prompt_name == "circular_number_subject_date_prompt":
                     result = self.statedb_manager.text_db.execute_query(f"select meta->>'subject' as subject, meta->>'circular_number' as circular_number, meta->>'date' as date from docmeta where id='{metadata['id']}';")
                     try:
@@ -21,6 +21,10 @@ class IrdaiPromptProcessor(RegulatorGenericPromptProcessor):
                             for key, value in result[0].items():
                                 if value == 'NA':
                                     result[0][key] = json_obj.get(key)          
+                            cn_json_obj = self._process_circular_number_response(response=result[0].get("circular_number"))
+                            final_json_obj = result[0] | cn_json_obj
+                            return (final_json_obj,)
+                        else:
                             cn_json_obj = self._process_circular_number_response(response=result[0].get("circular_number"))
                             final_json_obj = result[0] | cn_json_obj
                             return (final_json_obj,)
