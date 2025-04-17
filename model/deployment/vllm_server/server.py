@@ -13,7 +13,8 @@ config = Dynaconf(settings_files=[args.config])
 models = config.models
 generation_config = config.generation_config
 max_model_len = generation_config.get('max-model-len')
-
+max_num_seqs = config.serve_config.get('max-num-seqs')
+max_gpu_utilization = config.serve_config.get('max-gpu-utilization')
 base_model = models.base_model
 adapter_path_map = {}
 for adapter_name, adapter_path in models.items():
@@ -30,7 +31,7 @@ else:
 adapter_models_str = [f"{i}={j}" for i,j in adapter_path_map.items()]
 adapter_models_str = " ".join(adapter_models_str)
 if enable_lora:
-    vllm_serve_command = f"vllm serve {base_model} --enable-lora --max-model-len {max_model_len} --port {config.serve_config.port} --lora-modules {adapter_models_str} --max-num-seqs 256 --gpu-memory-utilization 0.5"
+    vllm_serve_command = f"vllm serve {base_model} --enable-lora --max-model-len {max_model_len} --port {config.serve_config.port} --lora-modules {adapter_models_str} --max-num-seqs {max_num_seqs} --gpu-memory-utilization {max_gpu_utilization}"
 else:
     vllm_serve_command = f"vllm serve {base_model} --max-model-len {max_model_len} --port {config.serve_config.port}"
 

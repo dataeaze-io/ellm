@@ -21,3 +21,5 @@ stream =
 
 HOST =  
 PORT =  
+max-num-seqs = 
+max-gpu-utilization = 
