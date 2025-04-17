@@ -19,7 +19,7 @@ class AbstractGenrator(ABC):
 
     @abstractmethod
     def generate_response(self: AbstractGenrator, input_text: str,
-                          input_image_url:str=None, input_image_data=None) -> str:
+                          input_image_url:str=None, input_image_data=None, response_format=None) -> str:
         """Generate a response for the given input text.
 
         Args:

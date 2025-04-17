@@ -142,20 +142,10 @@ def relationaldb_handler(config:dict) -> object:
     """
     try:
         text_database_name=str(config["RDBMS"]["TEXTDB"]["CLASS_NAME"])
-        rdbms_name=str(config["RDBMS"]["TEXTDB"]["RDBMS_NAME"])
-        username=str(config["RDBMS"]["TEXTDB"]["USERNAME"])
-        password=str(config["RDBMS_PASSWORD"]["TEXTDB_PASSWORD"])
-        host=str(config["RDBMS"]["TEXTDB"]["HOST"])
-        port=int(config["RDBMS"]["TEXTDB"]["PORT"])
-        database_name=str(config["RDBMS"]["TEXTDB"]["DATABASE_NAME"])
-        encoded_password = urllib.parse.quote_plus(password)
-        text_database_link  = \
-            f"{rdbms_name}://{username}:{encoded_password}@{host}:{port}/{database_name}"
-
         full_import_path = "backend.core.database"
         textdb_class = \
             getattr(importlib.import_module(full_import_path), text_database_name)
-        return textdb_class(text_database_link)
+        return textdb_class(config)
     except Exception as e:
         logging.exception("Exception in relationaldb_handler")
         handle_gracefully(e)
