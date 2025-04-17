@@ -1,4 +1,5 @@
 import argparse
+import sys
 import subprocess
 
 from dynaconf import Dynaconf
@@ -29,8 +30,21 @@ else:
 adapter_models_str = [f"{i}={j}" for i,j in adapter_path_map.items()]
 adapter_models_str = " ".join(adapter_models_str)
 if enable_lora:
-    vllm_serve_command = f"vllm serve {base_model} --enable-lora --max-model-len {max_model_len} --port {config.serve_config.port} --lora-modules {adapter_models_str}"
+    vllm_serve_command = f"vllm serve {base_model} --enable-lora --max-model-len {max_model_len} --port {config.serve_config.port} --lora-modules {adapter_models_str} --max-num-seqs 256 --gpu-memory-utilization 0.5"
 else:
     vllm_serve_command = f"vllm serve {base_model} --max-model-len {max_model_len} --port {config.serve_config.port}"
 
-subprocess.run(vllm_serve_command, shell = True, stdout = subprocess.PIPE, text = True, check = True)
+# subprocess.run(vllm_serve_command, shell = True, stdout = subprocess.PIPE, text = True, check = True, stderr = subprocess.PIPE)
+process = subprocess.Popen(
+    vllm_serve_command,
+    shell=True,
+    stdout=subprocess.PIPE,
+    stderr=subprocess.STDOUT,
+    text=True,
+    bufsize=1
+)
+# Then capture and log the output
+for line in process.stdout:
+    line = line.rstrip()
+    print(line)  
+    sys.stdout.flush() 
