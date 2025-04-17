@@ -255,6 +255,9 @@ class DZLLMAuditManagerHandler:
             else:
                 parameter_str = parameter
 
+            # Escape single quotes for SQL safety
+            parameter_str = parameter_str.replace("'", "''")
+            
             # Get username from session
             username = self.session.get("email")
             if not username:
