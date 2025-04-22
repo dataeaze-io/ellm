@@ -2,7 +2,7 @@ import functools
 import logging
 import time
 from typing import Callable, Any
-from timer import Timer
+from backend.utils.timer import Timer
 from rich.logging import RichHandler
 
 
