@@ -1,13 +1,9 @@
 from abc import ABC, abstractmethod
 from typing import Dict, NoReturn, Optional, List, Any
-
-from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text, Integer
-import psycopg2
-from psycopg2 import sql
-from psycopg2.extensions import ISOLATION_LEVEL_AUTOCOMMIT
-from urllib.parse import urlparse
+from zoneinfo import ZoneInfo
+from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text, Integer, select
 from datetime import datetime
-from sqlalchemy import TIMESTAMP, func, Time
+from sqlalchemy import TIMESTAMP, func, Time, DateTime
 import json
 from pathlib import Path
 import logging
@@ -49,22 +45,66 @@ class CompliDataBase(DzTextDB):
     class DocText(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
         text: str
+        created_at: datetime = Field(
+            default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata"))
+        )
+        modified_at: datetime = Field(
+            default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            sa_column=Column(
+                "modified_at",
+                DateTime,
+                onupdate=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            ),
+        )
         __table_args__ = {"extend_existing": True}
 
     class DocRelation(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
         parent_id: str
+        created_at: datetime = Field(
+            default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata"))
+        )
+        modified_at: datetime = Field(
+            default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            sa_column=Column(
+                "modified_at",
+                DateTime,
+                onupdate=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            ),
+        )
         __table_args__ = {"extend_existing": True}
 
     class DocMeta(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
         meta: Dict = Field(default={}, sa_column=Column("meta", JSON))
         regulator: str
+        created_at: datetime = Field(
+            default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata"))
+        )
+        modified_at: datetime = Field(
+            default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            sa_column=Column(
+                "modified_at",
+                DateTime,
+                onupdate=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            ),
+        )
         __table_args__ = {"extend_existing": True}
 
     class DocData(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
         content: bytes  # Store PDF as binary data
+        created_at: datetime = Field(
+            default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata"))
+        )
+        modified_at: datetime = Field(
+            default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            sa_column=Column(
+                "modified_at",
+                DateTime,
+                onupdate=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            ),
+        )
         __table_args__ = {"extend_existing": True}
     
     class DocUpload(SQLModel, table=True):
@@ -122,15 +162,17 @@ class CompliDataBase(DzTextDB):
 
     def __init__(
         self,
-        database_link: Optional[str] = None,
+        config: Optional[Dict[str, Any]] = None
     ) -> None:
 
-        self.database_link = database_link
-        result = urlparse(self.database_link)
         # Extract the database name
-        self.database_name = result.path.lstrip('/')
-        if not self.check_database(self.database_name):
-            self.create_new_database(new_database_name=self.database_name)
+        self.database_name = config['RDBMS']['TEXTDB']['DATABASE_NAME']
+        self.protocol = config['RDBMS']['TEXTDB']['PROTOCOL']
+        self.endpoint = config['RDBMS']['TEXTDB']['ENDPOINT']
+        self.default_database_name = config['RDBMS']['TEXTDB']['DEFAULT_DATABASE_NAME']
+        self.database_link = f"{self.protocol}://{self.endpoint}/{self.database_name}"
+        if not self.check_database(self.database_name, self.protocol, self.endpoint):
+            self.create_new_database(new_database_name=self.database_name, protocol=self.protocol, endpoint=self.endpoint)
         # Create the engine to perform operations on database
         self.engine = create_engine(self.database_link)
 
@@ -221,34 +263,27 @@ class CompliDataBase(DzTextDB):
         self,
         id: str,
         updates: Dict[str, str],
-        regulator:str
+        regulator: str
     ) -> None:
         with Session(self.engine) as session:
-            statement = text(f"SELECT * FROM docmeta d WHERE d.id = '{id}'")
-            delete_statement = text(f"DELETE FROM docmeta d WHERE d.id = '{id}'")
-
+            # Query using ORM
+            statement = select(self.DocMeta).where(self.DocMeta.id == id)
+            
             # Get the doc that is to be modified
-            results = session.exec(statement)
-            try:
-                doc = results.one()
-            except Exception:
+            doc = session.exec(statement).first()
+            if not doc:
                 return
-
-            # Extract contents from original doc
-            id = str(doc[0])
-            meta_data = dict(doc[1])
+            
+            # Update metadata dictionary
+            meta_data = dict(doc.meta)
             meta_data.update(updates)
-
-            # Create a modified doc
-            modified_doc = self.DocMeta(id=id, meta=meta_data, regulator=regulator)
-
-            # Delete the original doc
-            session.exec(delete_statement)
-
-            # Add the modified doc
-            session.add(modified_doc)
-
-            # Commit the changes
+            
+            # Update doc properties
+            doc.meta = meta_data
+            doc.regulator = regulator
+            
+            # Save changes
+            session.add(doc)
             session.commit()
 
     def get_text(
@@ -268,57 +303,51 @@ class CompliDataBase(DzTextDB):
         # print(res, "SQL query", flush=True)
         return res[0]
 
-    def check_database(self, database_name):
-
-        # Parse the connection string
-        result = urlparse(self.database_link)
-
-        # Extract the parameters
-        db_params = {
-            "dbname": "postgres",
-            "user": result.username,
-            "password": result.password,
-            "host": result.hostname
-        }
-
+    def check_database(self, database_name, protocol, endpoint):
+        
+        # Create a connection string for the default postgres database
+        database_link = f"{protocol}://{endpoint}/{self.default_database_name}"
+        
         try:
-            conn = psycopg2.connect(**db_params)
-            conn.set_isolation_level(ISOLATION_LEVEL_AUTOCOMMIT)  # To execute CREATE DATABASE command
-            cur = conn.cursor()
-            cur.execute(f"SELECT 1 FROM pg_database WHERE datname = '{database_name}';")
-            exists = cur.fetchone()
-
-            if exists:
-                print(f"Database '{database_name}' exists.")
-                return True
-            else:
-                print(f"Database '{database_name}' does not exist.")
+            # Create engine and session
+            engine = create_engine(database_link)
+            with Session(engine) as session:
+                # Query to check if database exists
+                query = text("SELECT 1 FROM pg_database WHERE datname = :database_name")
+                result = session.execute(query, {"database_name": database_name}).fetchone()
                 
-                return False
+                if result:
+                    print(f"Database '{database_name}' exists.")
+                    return True
+                else:
+                    print(f"Database '{database_name}' does not exist.")
+                    return False
+        except Exception as e:
+            print(f"An error occurred: {e}")
+            return False
+
+
+    def create_new_database(self, new_database_name, protocol, endpoint):
+        
+        # Create a connection string for the default postgres database
+        database_link = f"{protocol}://{endpoint}/{self.default_database_name}"
+        
+        try:
+            # Create engine with isolation_level="AUTOCOMMIT"
+            engine = create_engine(database_link, isolation_level="AUTOCOMMIT")
+            
+            # Use SQLAlchemy text() for safe query construction
+            create_db_query = text(f"CREATE DATABASE {new_database_name}")
+            
+            # Execute the query directly with the engine
+            with engine.connect() as connection:
+                connection.execute(create_db_query)
+            
+            print(f"Database '{new_database_name}' created successfully.")
+            return True
+        
         except Exception:
-            print("An error occurred")
-
-    def create_new_database(self, new_database_name):
-        result = urlparse(self.database_link)
-        # Extract the parameters
-        db_params = {
-            "user": result.username,
-            "password": result.password,
-            "host": result.hostname
-        }
-
-        # Connect to the default 'postgres' database to create a new database
-        conn = psycopg2.connect(dbname="postgres", **db_params)
-        conn.set_isolation_level(ISOLATION_LEVEL_AUTOCOMMIT)
-        cur = conn.cursor()
-
-        create_db_query = sql.SQL("CREATE DATABASE {}").format(sql.Identifier(new_database_name))
-        cur.execute(create_db_query)
-
-        print(f"Database '{new_database_name}' created successfully.")
-
-        cur.close()
-        conn.close()
+            return False
     
     def ingest_logs(
         self,
