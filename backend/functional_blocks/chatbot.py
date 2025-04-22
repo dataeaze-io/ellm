@@ -292,7 +292,6 @@ class DZCompliEazeChatBot(DzChatBot):
         decorated = self.auth_handler.login_required(view_func)
         if self.cfg.get("ENABLE_LICENSE_VALIDATION"):
             decorated = self.license_manage.license_validator(decorated)
-        print("decorated", decorated, flush=True)
         return decorated
 
 
