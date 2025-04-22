@@ -7,6 +7,8 @@ from datetime import datetime
 from backend.non_functional_block.data_pipeline.core.checklist_processor import ChecklistProcessor 
 from backend.non_functional_block.data_pipeline.core.checklist_rephrase import ChecklistRephraseProcessor
 
+from backend.utils.tracer import trace
+
 class RegulatorGenericPromptProcessor(DZPromptProcessor):
     def __init__(self, config, generator, prompts, connector, statedb_manager) -> None:
         self.config = config
@@ -26,6 +28,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         if prompt_name in self.prompts["graphdb"]:
             return self.prompts["graphdb"][prompt_name]
 
+    @trace
     def extract_action_from_section(self, all_sections, prompt, metadata):
         # json_obj = {}
         correct_circ_num = metadata.get('circular_number', None)
@@ -68,6 +71,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                     action["steps_id"] = f"{action_id}_steps"
         return data
     
+    @trace
     def process_text_prompt(self, file_text, metadata, prompt_name, file_info=None):
         try:
             if str(metadata["regulator_document_type"]) in self.config["REGULATOR_DOC_PROCESS_PROMPT"]:#["master_circulars", "master_directions", "upload_doc", "circulars"]:
@@ -176,6 +180,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
             print("An error occurred:")
         # return json_obj
     
+    @trace
     def process_graph_prompt(self, file_text, metadata, prompt_name):
         if str(metadata["regulator_document_type"]) != "circulars":
             return
