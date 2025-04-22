@@ -287,6 +287,14 @@ class DZCompliEazeChatBot(DzChatBot):
             }
         )
         self.app.register_blueprint(self.swaggerui_blueprint, url_prefix=self.SWAGGER_URL)
+        
+    def apply_decorators(self, view_func):
+        decorated = self.auth_handler.login_required(view_func)
+        if self.cfg.get("ENABLE_LICENSE_VALIDATION"):
+            decorated = self.license_manage.license_validator(decorated)
+        print("decorated", decorated, flush=True)
+        return decorated
+
 
     def register_routes(self: "DZCompliEazeChatBot") -> None:
         """Register routes for the Flask application.
@@ -300,10 +308,7 @@ class DZCompliEazeChatBot(DzChatBot):
             None
 
         """
-        self.app.route("/get_response", methods=["GET", "POST"])(self.license_manage.license_validator(
-            self.auth_handler.login_required(self.get_response)
-        ))
-        # self.app.route("/get_response", methods=["GET", "POST"])(self.auth_handler.login_required(self.get_response))
+        self.app.route("/get_response", methods=["GET", "POST"])(self.apply_decorators(self.get_response))
         self.app.route("/pdf/<id>", methods=["GET"])(
             self.auth_handler.login_required(self.get_pdf),
             # self.get_pdf
