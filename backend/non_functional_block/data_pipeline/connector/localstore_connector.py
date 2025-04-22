@@ -172,7 +172,8 @@ class LocalstoreConnector(AbstractConnector):
         print("**1",self.landing_folder_path, flush=True)
         files_to_be_processed = []
         for root, dirs, files in os.walk(self.landing_folder_path):
-            for file in files:
+            sorted_files = sorted(files, key=lambda f: os.path.getsize(os.path.join(root, f)))
+            for file in sorted_files:
                 if file.endswith(".pdf"):
                     files_to_be_processed.append(os.path.join(root, file))
         return files_to_be_processed

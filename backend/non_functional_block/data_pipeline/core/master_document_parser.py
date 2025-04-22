@@ -56,7 +56,7 @@ class MasterDocumentParser():
             
         return all_texts
     def extract_json(self, output):
-        start_markers = ["```json", "```"]
+        start_markers = ["##json format","#json format","#json","```json:", "```json", "```"]
         end_marker = "```"
 
         for start_marker in start_markers:
