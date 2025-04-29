@@ -264,12 +264,12 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
                     onMouseLeave={() => setTooltipFileVisible(false)}
                     className="info-icon"
                   />
-                  {tooltipFileVisible && <div className="file-tooltip">Please select a file (.pdf, .xls, or .xlsx)</div>}
+                  {tooltipFileVisible && <div className="file-tooltip">Please select a file (.pdf, .xls, .doc, docx or .xlsx)</div>}
             </label>
             <input
               ref={fileInputRef}
               type="file"
-              accept=".pdf,.xlsx"
+              accept=".pdf,.xlsx, .doc, .docx"
               onChange={handleFileUpload}
               className={`input-field ${errors.file ? 'input-error' : ''}`}
               required

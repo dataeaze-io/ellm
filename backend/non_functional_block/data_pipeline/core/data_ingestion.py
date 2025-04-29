@@ -76,6 +76,7 @@ class DataIngestion:
                 is_processed_in_all = all(self.connector.is_doc_id_processed(doc_id=doc_id, checkpoint_file=file) for file in all_files)
 
                 if is_processed_in_all:
+                    file = file.replace('.docx', '.pdf').replace('.doc', '.pdf')
                     self.connector.move_file_to_destination_folder(file)
                     # self.data_loader.move_to_data_folder(file_path=file, data_folder=self.data_loader.destination_folder)
             
