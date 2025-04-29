@@ -450,11 +450,11 @@ class DZCompliEazeChatBot(DzChatBot):
                             },
                             ), 400
             
-            if not file.filename.lower().endswith(('.pdf', '.xls', '.xlsx')):
+            if not file.filename.lower().endswith(('.pdf', '.xls', '.xlsx', '.doc', '.docx')):
                 return jsonify(
                         {
                             "content_type": "DzTextUiComponent",
-                            "content":{"asstresponse": "Only PDF, EXCEL files are allowed"},
+                            "content":{"asstresponse": "Only PDF, EXCEL and WORD DOC files are allowed"},
                             },
                             ), 400
             
@@ -604,7 +604,9 @@ class DZCompliEazeChatBot(DzChatBot):
         allowed_mime_types = {
             'application/pdf': 'pdf',
             'application/vnd.ms-excel': 'excel',
-            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'excel'
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'excel',
+            'application/msword': 'pdf', 
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'pdf'
         }
 
         file_type = allowed_mime_types.get(file_mime_type)

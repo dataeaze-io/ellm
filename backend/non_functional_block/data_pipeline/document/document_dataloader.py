@@ -2,11 +2,22 @@ from tqdm import tqdm
 from datasets import Dataset
 import concurrent.futures
 import os
+import logging
+from rich.logging import RichHandler
 
 from backend.non_functional_block.data_pipeline.core.dataloader import \
     DzDataLoader
 
 from backend.utils.tracer import trace
+
+FORMAT = "%(message)s"
+logging.basicConfig(
+    level=logging.INFO,
+    format=FORMAT,
+    datefmt="[%X]",
+    handlers=[RichHandler()]
+)  
+logger = logging.getLogger("rich")
 
 class DocumentDataLoader(DzDataLoader):
     def __init__(
@@ -20,6 +31,7 @@ class DocumentDataLoader(DzDataLoader):
     ) -> None:
         self.landing_folder = str(data_ingestion_config[data_ingestion_config['DESTINATION_TYPE']]['DESTINATION_FOLDER_PATH']+'/'+data_ingestion_config[data_ingestion_config['DESTINATION_TYPE']]['PDF_FOLDER_NAME'])
         self.destination_folder = str(data_ingestion_config[data_ingestion_config['DESTINATION_TYPE']]['DESTINATION_FOLDER_PATH']+'/'+data_ingestion_config[data_ingestion_config['DESTINATION_TYPE']]['PROCESSED_PDF_FOLDER'])
+        self.doc_folder_path = str(data_ingestion_config[data_ingestion_config['DESTINATION_TYPE']]['DESTINATION_FOLDER_PATH']+'/'+data_ingestion_config[data_ingestion_config['DESTINATION_TYPE']]['DOC_FOLDER_NAME'])
         self.data_ingestion_config = data_ingestion_config
         self.app_platform_config = app_platform_config
         self.embedding_model = embedding_model
@@ -53,6 +65,14 @@ class DocumentDataLoader(DzDataLoader):
     def __update_textdb(self, file ,metadata, regulator, file_info=None):
         if self.statedb_manager.check_file_ingested(doc_id=metadata['id']):
             return
+        if self.check_doc_file(file_path=file):
+            if self.convert_doc_to_pdf(file_path=file, doc_folder_path=self.doc_folder_path):
+                file = file.replace('.docx', '.pdf').replace('.doc', '.pdf')
+                logging.info("Converted %s", file)
+            else:
+                logging.error("Failed to convert %s to PDF", file)
+                return
+
         self.statedb_manager.insert_data(file ,metadata, regulator, file_info)
 
     @trace

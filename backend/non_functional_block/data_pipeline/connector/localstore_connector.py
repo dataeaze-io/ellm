@@ -31,12 +31,14 @@ class LocalstoreConnector(AbstractConnector):
 
         self.pdf_folder_name = self.config[self.config["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"]
         self.landing_folder_path = self.destination_folder_path + "/" + self.pdf_folder_name
+        self.doc_file_folder_path = self.destination_folder_path + "/" + self.config[self.config["DESTINATION_TYPE"]]["DOC_FOLDER_NAME"]
         self.processed_pdf_folder_name = self.config[self.config["DESTINATION_TYPE"]]["PROCESSED_PDF_FOLDER"]
         self.processed_pdf_folder_path = self.destination_folder_path + "/" + self.config[self.config["DESTINATION_TYPE"]]["PROCESSED_PDF_FOLDER"]
 
         self.master_pdf_section_name = self.config[self.config["DESTINATION_TYPE"]]["MASTER_PDF_SECTION_NAME"]
         self.master_pdf_section_path = self.destination_folder_path + "/" +  self.master_pdf_section_name
         self.create_folder_if_not_exists(self.landing_folder_path)
+        self.create_folder_if_not_exists(self.doc_file_folder_path)
         self.create_folder_if_not_exists(self.processed_pdf_folder_path) 
         self.create_folder_if_not_exists(self.master_pdf_section_path)
        
@@ -174,7 +176,7 @@ class LocalstoreConnector(AbstractConnector):
         for root, dirs, files in os.walk(self.landing_folder_path):
             sorted_files = sorted(files, key=lambda f: os.path.getsize(os.path.join(root, f)))
             for file in sorted_files:
-                if file.endswith(".pdf"):
+                if file.endswith((".pdf", ".doc", ".docx")):
                     files_to_be_processed.append(os.path.join(root, file))
         return files_to_be_processed
     

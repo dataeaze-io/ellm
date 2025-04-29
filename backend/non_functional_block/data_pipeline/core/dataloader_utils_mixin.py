@@ -1,9 +1,74 @@
 import hashlib
 import os
 import shutil
+import subprocess
+import shutil
+import logging
+from rich.logging import RichHandler
+from backend.utils.tracer import trace
+
+FORMAT = "%(message)s"
+logging.basicConfig(
+    level=logging.INFO,
+    format=FORMAT,
+    datefmt="[%X]",
+    handlers=[RichHandler()]
+)  
+logger = logging.getLogger("rich")
+
 
 class DataLoaderUtilsMixin:
 
+    @trace
+    def check_doc_file(self, file_path):
+        with open(file_path, 'rb') as f:
+            header = f.read(8)  # read first few bytes
+
+        if header.startswith(b'\xD0\xCF\x11\xE0'):
+            logging.info("DOC file detected")
+            # Check for DOC file
+            return True
+        
+        elif header.startswith(b'\x50\x4B\x03\x04'):
+            logging.info("DOCX file detected")  
+            # Check for DOCX file
+            with open(file_path, 'rb') as f:
+                f.seek(28)
+                if f.read(4) == b'word':
+                    return True
+        return False
+
+    @trace
+    def convert_doc_to_pdf(self, file_path: str, doc_folder_path:str) -> str:
+        """
+        Converts a Word document (DOC/DOCX) to a PDF using LibreOffice in headless mode.
+        Returns the file path of the converted PDF.
+        """
+        folder, filename = file_path.rsplit('/', 1)
+        shutil.move(file_path, doc_folder_path+"/"+filename)
+
+        output_folder = folder
+        
+        pdf_file_name = filename.replace('.docx', '.pdf').replace('.doc', '.pdf')
+        print("!!!!!!!!!!!",output_folder, flush=True)
+        print("!!!!!!!!!!!$$$$$$$$$$$",doc_folder_path+"/"+filename, flush=True)
+        command = [
+            'libreoffice',
+            '--headless',
+            "--convert-to", "pdf",
+            "--outdir", output_folder,
+            doc_folder_path+"/"+filename
+        ]
+
+        subprocess.run(command, check=False)
+        try:
+            subprocess.run(command, check=True)
+            logging.info("Converted %s to %s/%s", file_path, output_folder, pdf_file_name)
+            return True
+        except subprocess.CalledProcessError:
+            logging.error("Failed to convert %s to PDF", file_path)
+            return False
+    @trace
     def scan_landing_destination(self, connector):
         files_to_be_processed = []
         files = connector.list_files(self.landing_folder)
@@ -15,7 +80,7 @@ class DataLoaderUtilsMixin:
         
         return files_to_be_processed
 
-
+    @trace
     def move_to_data_folder(self, file_path: str, data_folder: str) -> None:
         file_name = os.path.basename(file_path)
         new_path = os.path.join(data_folder, file_name)
@@ -23,6 +88,7 @@ class DataLoaderUtilsMixin:
         # Move the file
         shutil.copy(file_path, new_path)
 
+    @trace
     def calculate_sha_hash_file(self, file_path):
         """Calculate the SHA-256 hash of a file."""
         sha256_hash = hashlib.sha256()
@@ -37,6 +103,7 @@ class DataLoaderUtilsMixin:
         # Use hashlib to generate a hash of the method information
         return hashlib.sha256(method_info.encode()).hexdigest()
 
+    @trace
     def is_file_present(self, data_folder: str, landing_pdf: str) -> bool:
         """Check if a PDF is already present in a folder based on SHA-256 hash."""
         new_pdf_hash = self.calculate_sha_hash_file(landing_pdf)
@@ -51,7 +118,7 @@ class DataLoaderUtilsMixin:
                     return True
         return False
     
-
+    @trace
     def extract_json(self, output):
         start_markers = ["##json format","#json format","#json","```json:", "```json", "```"]
         end_marker = "```"
