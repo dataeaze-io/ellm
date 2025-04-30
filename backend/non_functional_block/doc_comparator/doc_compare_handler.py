@@ -6,6 +6,8 @@ from flask import jsonify
 import json
 from backend.non_functional_block.rbac.rbac_handler import RBACManager
 from backend.non_functional_block.user_management.user_management_handler import DZUserManagementHandler
+from backend.non_functional_block.doc_comparator.excel_generation import ExcelGeneration
+
 logging.basicConfig(level=logging.INFO)
 
 class CompareDocHandler:
@@ -17,6 +19,7 @@ class CompareDocHandler:
         self.session=session
         self.rbac_handler = RBACManager(session=self.session, user_db=self.user_db,cfg=self.cfg)
         self.user_management_handler = DZUserManagementHandler(cfg=self.cfg,session=self.session, user_db=self.user_db)
+        self.excel_generation = ExcelGeneration()
         
     
     def browse_comparedoc_result(self: "CompareDocHandler") -> list:
@@ -139,7 +142,7 @@ class CompareDocHandler:
                     doc1_name = completed_result['doc1_name']
                     doc2_name = completed_result['doc2_name']
                     
-                    excel_base64 = self.comparedoc_obj.generate_excel_base64(df_existing_result, doc1_name, doc2_name)
+                    excel_base64 = self.excel_generation.generate_excel_base64(df_existing_result, doc1_name, doc2_name)
                     structure_response = self.comparedoc_obj.response_structure(
                         df_existing_result.to_dict(orient='records'),
                         doc1_id, 
