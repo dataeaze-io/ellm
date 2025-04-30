@@ -63,7 +63,6 @@ from backend.non_functional_block.rbac.access_required import api_access_require
 from backend.non_functional_block.doc_comparator.doc_compare_wrapper import CompareDocWrapper
 from backend.non_functional_block.doc_comparator.doc_compare_handler import CompareDocHandler
 from backend.non_functional_block.user_management.user_management_handler import DZUserManagementHandler
-from backend.utils.checklist_download_excel import ChecklistExcelGenerator
 
 class DZCompliEazeChatBot(DzChatBot):
     """Class representing the chatbot functionality."""
