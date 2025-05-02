@@ -1257,17 +1257,6 @@ class DZCompliEazeChatBot(DzChatBot):
         """Remove any potentially dangerous characters from the filename."""
         return re.sub(r'[^a-zA-Z0-9\-_]', '', filename)
 
-    def _is_path_safe(self, file_path: str, base_dir: str) -> bool:
-        file_path = os.path.abspath(file_path)
-        base_dir = os.path.abspath(base_dir)
-        return os.path.commonprefix([file_path, base_dir]) == base_dir
-
-    def _secure_write_file(self, file_path: str, content: bytes) -> None:
-        os.makedirs(os.path.dirname(file_path), exist_ok=True)
-        with open(file_path, 'wb') as f:
-            f.write(content)
-        os.chmod(file_path, 0o640)
-
     def _secure_read_file(self, file_path: str) -> bytes:
         with open(file_path, 'rb') as f:
             return f.read()
