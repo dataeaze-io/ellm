@@ -43,7 +43,7 @@ class Comparedoc(DZCommand):
                 self._parse_file_metadata(self.files)
                 self._clean_doc_names()
                 self.audit_document_access()
-                response = self.initiate_comparison(kwargs)
+                response = self.initiate_comparison()
                 return response, 202
         except Exception as e:
             logging.exception("Failed to initialize matcher/comparator/heading components.")
