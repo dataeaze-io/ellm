@@ -1152,27 +1152,26 @@ class DZCompliEazeChatBot(DzChatBot):
         pdf_file = os.path.join(output_folder, f"{base_name}.pdf")
         logging.info(f"Converted {input_file} to {pdf_file}")
         return pdf_file
-    
+
     def _process_document(
         self: "DZCompliEazeChatBot",
         doc_id: str,
         content: Union[str, bytes],
         doc_name: str,
-        folder_path: str,  # Not used for blob uploads but kept for compatibility.
+        folder_path: str,
         current_time: datetime,
         username: str,
         task_id: str
-        ) -> Tuple[str, Optional[object]]:
+        ) -> Tuple[str, object]:
         """
-        Processes a single document by uploading it to Azure Blob Storage.
-        If the document already exists (determined by its doc_id), its binary content is retrieved,
-        uploaded, and the blob URL is returned. For new documents, the content is uploaded, text is extracted,
-        and the document is inserted into the database.
+        Processes a single document by validating, converting if needed, and storing it in the database.
+        If the document already exists (determined by its doc_id), returns existing information.
+        For new documents, extracts text content and inserts the document into the database.
 
         Returns:
-            Tuple[str, Optional[object]]:
-                - Blob URL where the document is stored.
-                - Database entry for the document if newly added, otherwise None.
+            Tuple[str, object]:
+                - Status message about the document processing
+                - Database entry for the document if newly added, otherwise None
         """
         # Validate document ID
         if not self._is_valid_doc_id(doc_id):
@@ -1188,57 +1187,46 @@ class DZCompliEazeChatBot(DzChatBot):
 
         # For new documents, if it's a Word file, convert it to PDF first.
         if is_word:
-            upload_folder_path = self.cfg["DOCCOMPARE"]["UPLOAD_FOLDER"]
-
             # Write original Word content to a temporary file
-            safe_blob_name = f"{self._sanitize_filename(doc_id)}{file_extension}"
+            safe_filename = f"{self._sanitize_filename(doc_id)}{file_extension}"
+            word_file_path = os.path.join(folder_path, safe_filename)
             
-            with open(folder_path+'/'+safe_blob_name, 'wb') as f:
+            with open(word_file_path, 'wb') as f:
                 f.write(content)
+
             # Convert Word to PDF using LibreOffice
-            pdf_file_path = self._convert_word_to_pdf(folder_path+'/'+safe_blob_name, upload_folder_path)
-            with open(f"{pdf_file_path}",'rb') as f:
+            upload_folder_path = self.cfg["DOCCOMPARE"]["UPLOAD_FOLDER"]
+            pdf_file_path = self._convert_word_to_pdf(word_file_path, upload_folder_path)
+            
+            # Read the converted PDF content
+            with open(pdf_file_path, 'rb') as f:
                 content_bytes = f.read()
 
-            # with open(temp_word_path, 'wb') as f:
-            #     f.write(content_bytes)
-
-            # Wait for a few seconds to ensure the file is accessible
-            time.sleep(2)
-            
             # Update variables to process the PDF version
             is_pdf = True
             file_extension = '.pdf'
             doc_name = os.path.splitext(doc_name)[0] + '.pdf'
-            # Set the temporary file path to the PDF for text extraction later
             temp_file_path = pdf_file_path
         else:
-            # Handle PDF: for strings, get content from file, for bytes use directly.
+            # Handle PDF: for strings, get content from file, for bytes use directly
             if isinstance(content, bytes):
                 content_bytes = content
             else:
                 content_bytes = self.get_content(content)
+                
             # Write PDF to a temporary file for text extraction
-            safe_blob_name = f"{self._sanitize_filename(doc_id)}{file_extension}"
-            temp_file_path = os.path.join("/tmp", safe_blob_name)
+            safe_filename = f"{self._sanitize_filename(doc_id)}{file_extension}"
+            temp_file_path = os.path.join("/tmp", safe_filename)
             with open(temp_file_path, 'wb') as f:
                 f.write(content_bytes)
-
-        # Update safe blob name in case file_extension was updated
-        safe_blob_name = f"{self._sanitize_filename(doc_id)}{file_extension}"
 
         # Check if the document already exists in the database
         existing_binary = self.get_existing_binary(doc_id)
         if existing_binary:
-            blob_url = "NA"
-            logging.info(f"{doc_name} exists. Uploaded to {blob_url}")
-            return blob_url, None
+            status_message = f"{doc_name} already exists in the database."
+            return status_message, None
         else:
-            # Upload the document to Azure Blob Storage and get its URL
-            blob_url = "NA"
-            logging.info(f"{doc_name} uploaded to blob storage at {blob_url}")
-        
-            # Process text content from the temporary file (PDF processing)
+            # Process text content from the temporary file
             if is_pdf:
                 document_text = self.connector.get_pdf_text(temp_file_path)
             else:
@@ -1258,8 +1246,8 @@ class DZCompliEazeChatBot(DzChatBot):
             if doc_data:
                 self.commit_session(doc_data)
         
-            return blob_url, doc_data
-
+            status_message = f"{doc_name} processed and added to database."
+            return status_message, doc_data
 
     def _is_valid_doc_id(self, doc_id: str) -> bool:
         """Validate document ID format (assume xxHash output, 16 hex characters)."""
