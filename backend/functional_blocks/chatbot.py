@@ -381,10 +381,10 @@ class DZCompliEazeChatBot(DzChatBot):
             None
 
         """
-        # self.app.route("/get_response", methods=["GET", "POST"])(self.license_manage.license_validator(
-        #     self.auth_handler.login_required(self.get_response)
-        # ))
-        self.app.route("/get_response", methods=["GET", "POST"])(self.auth_handler.login_required(self.get_response))
+        self.app.route("/get_response", methods=["GET", "POST"])(self.license_manage.license_validator(
+            self.auth_handler.login_required(self.get_response)
+        ))
+        # self.app.route("/get_response", methods=["GET", "POST"])(self.auth_handler.login_required(self.get_response))
         self.app.route("/get_topic", methods=["POST"])(self.topic_list)
         self.app.route("/get_regulator")(self.get_regulator)
         self.app.route("/swagger.json", methods=["GET"])(self.swagger)
