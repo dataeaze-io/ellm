@@ -1,4 +1,5 @@
-import React, { useState, useRef, useEffect, Component } from "react";
+
+import React, { useState, useRef, useEffect, Component, useMemo } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faTrash } from "@fortawesome/free-solid-svg-icons";
 import MobileMenu from "./MobileMenu";
@@ -85,7 +86,7 @@ const ChatUI = () => {
   const [browseInputText, setBrowseInputText] = useState("");
   const [messages, setMessages] = useState([]);
   const [chatHistory, setChatHistory] = useState([]);
-  const [inputText, setInputText] = useState([]);
+  const [inputText, setInputText] = useState("");
   const [userMessage, setUserMessage] = useState([]);
   const [isLoading, setLoading] = useState(false);
   const [isBrowseLoading, setBrowseLoading] = useState(false);
@@ -1168,8 +1169,7 @@ const ChatUI = () => {
     // '/info',
   ];
   const [regulator, setRegulator] = useState("");
-  const [filteredSuggestions, setFilteredSuggestions] =
-    useState(allSuggestions);
+  const [filteredSuggestions, setFilteredSuggestions] = useState(allSuggestions);
   useEffect(() => {
     if (regulator === "RBI") {
       setFilteredSuggestions(rbiSuggestions);
@@ -1181,6 +1181,23 @@ const ChatUI = () => {
       setFilteredSuggestions(allSuggestions);
     }
   }, [regulator]);
+  // const handleInputChange = (event) => {
+  //   const newText = event.target.value;
+  //   setInputText(newText);
+  //   const filtered = filteredSuggestions.filter((suggestion) =>
+  //     suggestion.toLowerCase().includes(newText.toLowerCase())
+  //   );
+
+  //   setSuggestions(filtered);
+  //   setSuggestionsVisible(newText.trim() !== "" && filtered.length > 0);
+
+  //   if (newText.trim() === "" && messages.length === 0) {
+  //     setChatPlaceholder(placeholderText);
+  //   } else {
+  //     setChatPlaceholder(placeholderText);
+  //   }
+  // };
+  
   const handleInputChange = (event) => {
     const newText = event.target.value;
     setInputText(newText);
@@ -1206,13 +1223,13 @@ const ChatUI = () => {
       filtered = results.map(res => res.item.text);
     } else {
       filtered = filteredSuggestions.filter((suggestion) =>
-      suggestion.toLowerCase().includes(newText.toLowerCase())
-    );
+        suggestion.toLowerCase().includes(newText.toLowerCase())
+      );
     }
-
+  
     setSuggestions(filtered);
     setSuggestionsVisible(newText.trim() !== "" && filtered.length > 0);
-      setChatPlaceholder(placeholderText);
+    setChatPlaceholder(placeholderText);
   };
   
  
@@ -1226,6 +1243,8 @@ const ChatUI = () => {
     {
       field: "serialNumber",
       headerName: "Sr. No.",
+      flex:1,
+      width: 90,
       renderCell: (params) => params.row.serialNumber,
     },
 
@@ -1260,8 +1279,8 @@ const ChatUI = () => {
     {
       field: "subject",
       headerName: "Title",
-      flex: 1,
-      width: 90,
+      flex: 2,
+      width: 100,
       renderCell: (params) => (
         <div
           title={params.value}
@@ -3678,7 +3697,6 @@ const ChatUI = () => {
   }, []);
 
   useEffect(() => {
-    // Fetch audit admin status
     axios
       .get(config.RBAC_IS_AUDIT_ADMIN)
       .then((response) => {
@@ -5598,6 +5616,13 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
             >
               {!isDarkMode ? (
                 <>
+                 <button
+                    id="newchat"
+                    className="new-chat-button"
+                    onClick={handleNewChat}
+                  >
+                    + New Chat
+                  </button>
                   <div className="chat-history">
                     {chatHistory.map((chat, index) => (
                       <div
@@ -5620,13 +5645,13 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                       </div>
                     ))}
                   </div>
-                  <button
+                  {/* <button
                     id="newchat"
                     className="new-chat-button"
                     onClick={handleNewChat}
                   >
                     + New Chat
-                  </button>
+                  </button> */}
                   <div className="toggle-switch-container">
                     <span className={isDarkMode ? "" : "selected"}>Prompt</span>
                     <div className="toggle-switch" onClick={toggleDarkMode}>
@@ -5694,8 +5719,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
             onClose={() => setModalOpen(false)}
             data={modalData}
           />
-          <div
-            className={`chat-content ${
+          <div className={`chat-content ${
               isDarkMode ? "dark-mode" : "light-mode"
             } ${isSavingChat || ishistoryLoading ? "saving" : ""} ${
               isDarkMode ? "chat-content-browse" : "chat-content"
@@ -5883,7 +5907,6 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                                           }}
                                         />
                                       ) : (
-                                        // Safely extract and render text if it is a nested object
                                         JSON.stringify(message.text)
                                       )}
                                     </div>
@@ -6071,28 +6094,20 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                           <div className="message-actions">
                             <button
                               className={`icon-button ${thumbsUpClicked ? 'thumbs-up-active' : ''}`}
-                              // onClick={handleThumbsUpClick}
                               onClick={() => handleFeedback(index, "like")}
                             >
-                              {/* <ThumbsUp className="w-4 h-4 text-gray-500 thumbs-up-icon" /> */}
                               <ThumbsUp
                                 className="w-4 h-4 text-gray-500 thumbs-up-icon"
-                                // fill={thumbsUpClicked ? "#2EBDD1" : "none"}  
-                                // stroke={thumbsUpClicked ? "#2EBDD1" : "#000"}  
                                 fill={message.liked ? "#2EBDD1" : "none"}
                                 stroke={message.liked ? "#2EBDD1" : "#000"}
                               />
                             </button>
                             <button
                               className={`icon-button ml-2 ${thumbsDownClicked ? 'thumbs-down-active' : ''}`}
-                              // onClick={handleThumbsDownClick}
                               onClick={() => handleFeedback(index, "dislike")}
                             >
-                              {/* <ThumbsDown className="w-4 h-4 text-gray-500 thumbs-down-icon" /> */}
                               <ThumbsDown
                                 className="w-4 h-4 text-gray-500 thumbs-down-icon"
-                                // fill={thumbsDownClicked ? "#2EBDD1" : "none"}  
-                                // stroke={thumbsDownClicked ? "#2EBDD1" : "#000"} 
                                 fill={message.disliked ? "#2EBDD1" : "none"}
                                 stroke={message.disliked ? "#2EBDD1" : "#000"}
                               />
@@ -6101,9 +6116,6 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         )}
                         </div>
                       )}
-
-                        {/* Conditional rendering of the feedback modal */}
-                        {/* {feedbackFormVisible && ( */}
                         {feedbackFormVisible && (
                           <div className="modal-overlay-feedback">
                             <div className="modal-content-feedback">
@@ -6125,7 +6137,6 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                               </p>
                               <div className="modal-buttons-feedback">
                                 <button onClick={handleCloseModal}>Cancel</button>
-                                {/* <button onClick={handleLikeSubmit}>Submit</button> */}
                                 <button onClick={() => handleLikeSubmit(selectedFeedback.type === "like")}>Submit</button>
 
                               </div>
@@ -6162,8 +6173,6 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                                 value={dislikeDetails}
                                 onChange={(e) => setDislikeDetails(e.target.value)}
                               />
-
-                              {/* Conditionally render the "Correct Response" field */}
                               {dislikeOption === "Incorrect Response" && (
                                 <div>
                                   <label className="label-feed" htmlFor="correct-response">
@@ -6233,6 +6242,13 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                   )}
                   {!fileUploadVisible && (
                   <div className="input-box-container">
+                    <div
+                      className={`input-position-wrapper ${
+                        responseData?.messages?.length === 0 && messages.length === 0
+                          ? "centered-input"
+                          : "bottom-input"
+                      }`}
+                    >
                     <div className="input-content">
                       {hasRegulatorInList && (
                         <>
@@ -6250,7 +6266,18 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                           />
                         </>
                       )}
-                      <input
+                      {(String(inputText).startsWith("/circular")) && (
+                        <div className="tag-chip">
+                          /circular
+                          <span
+                            className="remove-tag"
+                            onClick={() => setInputText(inputText.replace("/circular", "").trim())}
+                          >
+                            ×
+                          </span>
+                        </div>
+                      )}
+                     <input
                         ref={inputRef}
                         type="text"
                         value={inputText}
@@ -6302,6 +6329,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                           />
                         </div>
                       </button>
+                    </div>
                     </div>
                     <button
                       className="clear-chat-button"
@@ -6444,9 +6472,19 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         className="arrow-icon"
                       />
                     </div>
-                    <label className="filter-label">
-                      Select timeframe for circulars to search
-                    </label>
+                    <div className="upload-btn-browse">
+                          <div style={{ flex: 1 }}>
+                            <label className="filter-label">
+                              Select timeframe for circulars to search
+                            </label>
+                          </div>
+                          {hasRegulatorInList && (
+                            <button onClick={handleIconClick} className="upload-button">
+                              Upload
+                            </button>
+                          )}
+                        </div>
+
                     <div className="date-picker-container">
                       <div className="date-picker-wrapper">
                         <DatePicker
@@ -6515,14 +6553,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                       >
                         Clear Search
                       </button>
-                      {hasRegulatorInList && (
-                        <button
-                          onClick={handleIconClick}
-                          className="upload-button"
-                        >
-                          Upload
-                        </button>
-                      )}
+                     
                       <button
                        onClick={() => handleBrowseSubmit()}
                         className="submitt-button"
@@ -6573,7 +6604,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                   )}
                   {viewMode === "list" && apiResponse.length > 0 && (
                     <div className="table-container1">
-                      <div style={{ height: 485, width: "1086px" }}>
+                      <div style={{ height: 485, width: "70vw" }}>
                         <DataGrid
                           rows={currentData}
                           columns={apiResponseColumns
