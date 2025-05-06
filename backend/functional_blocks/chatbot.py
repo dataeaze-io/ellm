@@ -1,34 +1,18 @@
 """Module for Chat Bot functionality."""
 
 import importlib
-import io
 from datetime import datetime
 from typing import Mapping
-import hashlib
-import os
-import time
-import pandas as pd
-from io import BytesIO
 from dynaconf import Dynaconf
-from flask import Flask, Response, jsonify, request, send_file, session
+from flask import Flask, Response, jsonify, request, session
 from flask_swagger_ui import get_swaggerui_blueprint
 import json
 import toml
-from threading import Thread
 import uuid
-from openpyxl import Workbook
-from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
-from openpyxl.utils import get_column_letter
 import pytz
-import random
-from sqlmodel import Session
 from typing import Union
 import logging
-from typing import Optional, Tuple
-import re
-import subprocess
-import xxhash
-from pathlib import Path
+from typing import Tuple
 from concurrent.futures import ThreadPoolExecutor
 from backend.core.chatbot import DzChatBot
 from backend.core.handler import (
@@ -59,12 +43,15 @@ from backend.non_functional_block.browse.browse_wrapper import (
 )
 
 from backend.non_functional_block.rbac.rbac_wrapper import RbacManagerWrapper
-from backend.non_functional_block.rbac.access_required import api_access_required
 from backend.non_functional_block.doc_comparator.doc_compare_wrapper import CompareDocWrapper
 from backend.non_functional_block.doc_comparator.doc_compare_handler import CompareDocHandler
 from backend.non_functional_block.user_management.user_management_handler import DZUserManagementHandler
 from backend.utils.checklist_download_excel import ChecklistExcelGenerator
 from backend.non_functional_block.document_uploader.document_uploader_wrapper import DocumentUploaderWrapper
+from backend.non_functional_block.document_uploader.get_pdf import GetPdf
+from backend.non_functional_block.doc_comparator.process_document import ProcessDocument
+
+logger = logging.getLogger(__name__)
 
 class DZCompliEazeChatBot(DzChatBot):
     """Class representing the chatbot functionality."""
@@ -100,52 +87,10 @@ class DZCompliEazeChatBot(DzChatBot):
         self.meter = meter
         self.audit = audit
         self.auth_handler = auth_handler
-        self.license_manage = LicenseManager(config=config, session=self.session)
-        self.connector = get_connector_handler(config=self.upload_cfg)
-        self.processor = get_file_processor_handler(file_type='pdf', chunk_size=self.upload_cfg['CHUNK_SIZE'], chunk_overlap=self.upload_cfg['CHUNK_OVERLAP'], connector=self.connector)
-        # self.processor = DocumentDataProcessor(chunk_size=self.upload_cfg['CHUNK_SIZE'], chunk_overlap=self.upload_cfg['CHUNK_OVERLAP'], connector=self.connector)
-        
-        self.embedding_model = embedding_handler(config=self.cfg)
-        self.vector_db = vectordb_handler(
-            config=self.cfg, embedding=self.embedding_model,
-        )
-        self.graph_db = graphdb_handler(config=self.cfg)
-        self.text_db = relationaldb_handler(config=self.cfg)
-        self.generator = generator_handler(config=self.cfg, text_db=self.text_db)
-        self.user_db = userdb_handler(config=self.cfg)
-        self.statedb_manager = DocumentStatedbManager(text_db=self.text_db, processor=self.processor, config_data_ingestion=self.upload_cfg, connector=self.connector)
-        self.rag = DZRAGHandler(
-            cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db,
-        )
-        self.node_creator = RegulatorNodeCreator(textdb=self.text_db)
-        self.edge_creator = RegulatorEdgeCreator(graph_db=self.graph_db)
-        self.node_resolver = node_resolver_handler(config=self.upload_cfg, text_db=self.text_db)
-        self.prompt_factory = prompt_factory_handler(config=self.upload_cfg)
-        self.prompt_processor = prompt_processor_handler(config=self.upload_cfg, generator=self.generator, prompts=self.prompt_factory.get_prompts(), connector=self.connector,statedb_manager=self.statedb_manager)
-        self.data_loader = data_loader_handler(config=self.upload_cfg,
-                                          statedb_manager=self.statedb_manager,
-                                          embedding_model=self.embedding_model,
-                                          data_ingestion_config=self.upload_cfg,
-                                          app_platform_config=self.cfg,
-                                          node_creator=self.node_creator,
-                                          edge_creator=self.edge_creator,
-                                          node_resolver=self.node_resolver,
-                                          prompt_processor=self.prompt_processor,connector=self.connector,vector_db=self.vector_db)
-
+        self._init_core_components()
+        self._init_data_pipeline_components()
+        self._init_handlers()
         self.register_routes()
-        self.rbac_manager = RbacManagerWrapper(
-            app = self.app,
-            session=self.session,
-            cfg=self.cfg,
-            user_db=self.user_db
-        )
-        # self.audit = DZLLMAuditManager(user_db=self.user_db,cfg=self.cfg,session=session)
-        self.browse = DZDocumentBrowse(cfg=self.cfg,
-                                       app=self.app,
-                                        session=session,
-                                        audit=self.audit)
-        self.user_management_handler = DZUserManagementHandler(cfg=self.cfg,session=self.session, user_db=self.user_db)
-
         self.register_commands(
             auth_handler=self.auth_handler,
             generator=self.generator,
@@ -161,13 +106,23 @@ class DZCompliEazeChatBot(DzChatBot):
             audit=self.audit,
         )
     
-        self.chat_history = DZChatHistory(cfg=self.cfg, user_db=self.user_db, app=app, session=self.session, circular_obj =self.commands.get("circular"))
         self.register_command_routes()
-        self.doc_compare_wrapper = CompareDocWrapper(session=self.session, app=self.app, cfg=self.cfg, text_db=self.text_db,comparedoc_obj =self.commands.get("comparedoc"),user_db=self.user_db)
-        self.doc_compare_handler = CompareDocHandler(text_db=self.text_db,comparedoc_obj =self.commands.get("comparedoc"), cfg = self.cfg,user_db=self.user_db,session=self.session)
-        self.check_excel_generator = ChecklistExcelGenerator(app=self.app)
-        self.document_uploader = DocumentUploaderWrapper(app=self.app,statedb_manager=self.statedb_manager, text_db=self.text_db,command=self.commands,session=self.session, connector=self.connector,upload_cfg=self.upload_cfg, data_loader=self.data_loader)
-        # Initialize an agent
+        self._init_additional_components()
+        
+    def _refresh_components(self, regulator_list) -> None:
+        """Refresh components with updated regulator list."""
+        self.vector_db = vectordb_handler(
+            self.cfg, self.embedding_model, regulator_list=regulator_list
+        )
+        
+        self.rag = DZRAGHandler(
+            cfg=self.cfg,
+            vector_db=self.vector_db,
+            generator=self.generator,
+            text_db=self.text_db,
+            graph_db=self.graph_db,
+        )
+        
         self.agent_worflow = workflow_handler(
             config=self.cfg,
             commands=self.commands,
@@ -180,9 +135,131 @@ class DZCompliEazeChatBot(DzChatBot):
             cfg=self.cfg,
             embedding_model=self.embedding_model,
             meter=self.meter,
-            audit=self.audit
+            audit=self.audit,
+        )
+        
+    def _init_core_components(self) -> None:
+        """Initialize core components."""
+        self.license_manage = LicenseManager(config=self.cfg, session=self.session)
+        self.embedding_model = embedding_handler(config=self.cfg)
+        self.vector_db = vectordb_handler(config=self.cfg, embedding=self.embedding_model)
+        self.graph_db = graphdb_handler(config=self.cfg)
+        self.text_db = relationaldb_handler(config=self.cfg)
+        self.generator = generator_handler(config=self.cfg, text_db=self.text_db)
+        self.user_db = userdb_handler(config=self.cfg)
+        self.rag = DZRAGHandler(
+            cfg=self.cfg,
+            vector_db=self.vector_db,
+            generator=self.generator,
+            text_db=self.text_db,
+            graph_db=self.graph_db,
+        )
+    
+    def _init_data_pipeline_components(self) -> None:
+        """Initialize data pipeline components."""
+        self.connector = get_connector_handler(config=self.upload_cfg)
+        self.processor = get_file_processor_handler(
+            file_type="pdf",
+            chunk_size=self.upload_cfg["CHUNK_SIZE"],
+            chunk_overlap=self.upload_cfg["CHUNK_OVERLAP"],
+            connector=self.connector,
+        )
+        self.statedb_manager = DocumentStatedbManager(
+            text_db=self.text_db,
+            processor=self.processor,
+            config_data_ingestion=self.upload_cfg,
+            connector=self.connector,
+        )
+        self.node_creator = RegulatorNodeCreator(textdb=self.text_db)
+        self.edge_creator = RegulatorEdgeCreator(graph_db=self.graph_db)
+        self.node_resolver = node_resolver_handler(config=self.upload_cfg, text_db=self.text_db)
+        self.prompt_factory = prompt_factory_handler(config=self.upload_cfg)
+        self.prompt_processor = prompt_processor_handler(
+            config=self.upload_cfg,
+            generator=self.generator,
+            prompts=self.prompt_factory.get_prompts(),
+            connector=self.connector,
+            statedb_manager=self.statedb_manager,
+        )
+        self.data_loader = data_loader_handler(
+            config=self.upload_cfg,
+            statedb_manager=self.statedb_manager,
+            embedding_model=self.embedding_model,
+            data_ingestion_config=self.upload_cfg,
+            app_platform_config=self.cfg,
+            node_creator=self.node_creator,
+            edge_creator=self.edge_creator,
+            node_resolver=self.node_resolver,
+            prompt_processor=self.prompt_processor,
+            connector=self.connector,
+            vector_db=self.vector_db,
         )
 
+    def _init_handlers(self) -> None:
+        """Initialize workflow handlers."""
+        self.agent_worflow = workflow_handler(
+            config=self.cfg,
+            commands=getattr(self, "commands", {}),
+            generator=self.generator,
+            vector_db=self.vector_db,
+            graph_db=self.graph_db,
+            text_db=self.text_db,
+            session=self.session,
+            rag=self.rag,
+            cfg=self.cfg,
+            embedding_model=self.embedding_model,
+            meter=self.meter,
+            audit=self.audit,
+        )
+        
+    def _init_additional_components(self) -> None:
+        """Initialize additional components."""
+        self.rbac_manager = RbacManagerWrapper(
+            app=self.app, session=self.session, cfg=self.cfg, user_db=self.user_db
+        )
+        self.browse = DZDocumentBrowse(
+            cfg=self.cfg, app=self.app, session=self.session, audit=self.audit
+        )
+        self.user_management_handler = DZUserManagementHandler(
+            cfg=self.cfg, session=self.session, user_db=self.user_db
+        )
+        self.chat_history = DZChatHistory(
+            cfg=self.cfg,
+            user_db=self.user_db,
+            app=self.app,
+            session=self.session,
+            circular_obj=self.commands.get("circular"),
+        )
+        self.doc_compare_wrapper = CompareDocWrapper(
+            session=self.session,
+            app=self.app,
+            cfg=self.cfg,
+            text_db=self.text_db,
+            comparedoc_obj=self.commands.get("comparedoc"),
+            user_db=self.user_db,
+        )
+        self.doc_compare_handler = CompareDocHandler(
+            text_db=self.text_db,
+            comparedoc_obj=self.commands.get("comparedoc"),
+            cfg=self.cfg,
+            user_db=self.user_db,
+            session=self.session,
+        )
+        self.check_excel_generator = ChecklistExcelGenerator(app=self.app)
+        self.document_uploader = DocumentUploaderWrapper(
+            app=self.app,
+            statedb_manager=self.statedb_manager,
+            text_db=self.text_db,
+            command=self.commands,
+            session=self.session,
+            connector=self.connector,
+            upload_cfg=self.upload_cfg,
+            data_loader=self.data_loader,
+        )
+        self.get_pdf = GetPdf(text_db=self.text_db, app=self.app, auth_handler=self.auth_handler)
+        self.process_doc = ProcessDocument(text_db = self.text_db,cfg = self.cfg,connector=self.connector)
+
+        
     def register_commands(self: "DZCompliEazeChatBot", **kwargs: Mapping) -> None:
         """Register commands in the chatbot application.
 
@@ -280,14 +357,15 @@ class DZCompliEazeChatBot(DzChatBot):
                         route,
                         methods=["GET", "POST"],
                     )
-        self.SWAGGER_URL = '/swagger'
+        # Set up Swagger UI
+        self._setup_swagger_ui()
+        
+    def _setup_swagger_ui(self) -> None:
+        """Set up Swagger UI for API documentation."""
+        self.SWAGGER_URL = "/swagger"
         self.API_URL = f'{self.cfg["DOMAIN"]}swagger.json'
         self.swaggerui_blueprint = get_swaggerui_blueprint(
-            self.SWAGGER_URL,
-            self.API_URL,
-            config={
-                'app_name': "complieaze"
-            }
+            self.SWAGGER_URL, self.API_URL, config={"app_name": "complieaze"}
         )
         self.app.register_blueprint(self.swaggerui_blueprint, url_prefix=self.SWAGGER_URL)
 
@@ -303,14 +381,10 @@ class DZCompliEazeChatBot(DzChatBot):
             None
 
         """
-        self.app.route("/get_response", methods=["GET", "POST"])(self.license_manage.license_validator(
-            self.auth_handler.login_required(self.get_response)
-        ))
-        # self.app.route("/get_response", methods=["GET", "POST"])(self.auth_handler.login_required(self.get_response))
-        self.app.route("/pdf/<id>", methods=["GET"])(
-            self.auth_handler.login_required(self.get_pdf),
-            # self.get_pdf
-        )
+        # self.app.route("/get_response", methods=["GET", "POST"])(self.license_manage.license_validator(
+        #     self.auth_handler.login_required(self.get_response)
+        # ))
+        self.app.route("/get_response", methods=["GET", "POST"])(self.auth_handler.login_required(self.get_response))
         self.app.route("/get_topic", methods=["POST"])(self.topic_list)
         self.app.route("/get_regulator")(self.get_regulator)
         self.app.route("/swagger.json", methods=["GET"])(self.swagger)
@@ -318,6 +392,149 @@ class DZCompliEazeChatBot(DzChatBot):
     def swagger(self):
         with open(self.cfg["SWAGGER_FILE"], 'r') as f:
             return jsonify(json.load(f)) 
+    
+    def _init_session_variables(self) -> None:
+        """Initialize session variables if they don't exist."""
+        if "history" not in self.session:
+            self.session["history"] = []
+        if "mode" not in self.session:
+            self.session["mode"] = "question"
+        if "topic" not in self.session:
+            self.session["topic"] = "global"
+        if "topics" not in self.session:
+            self.session["topics"] = None
+            
+    def _setup_regulators_and_components(self) -> None:
+        """Setup regulator list and refresh components if needed."""
+        # Get regulator list
+        regulator_list = self._get_regulator_list()
+        
+        # Set user LOB if username is available
+        username = self.session.get("email")
+        if username:
+            lob_str = self.user_management_handler.get_user_lob(username)
+            self.session["user_lob"] = lob_str if lob_str else ""
+            
+        # Refresh vector DB and RAG components with updated regulator list
+        self._refresh_components(regulator_list)
+        
+    def _get_regulator_list(self):
+        """Get the list of regulators from the session."""
+        if self.session is None or "topics" not in self.session:
+            return ["rbi"]
+            
+        regulator_list = self.session["topics"]
+        if not regulator_list:
+            return ["rbi"]
+            
+        return [i.lower() for i in regulator_list]
+    
+    def _get_user_input_from_request(self) -> str:
+        """Extract user input from the request."""
+        if request.is_json:
+            data = request.get_json()
+            user_input = data.get("user_input")
+        else:
+            user_input = request.form.get("user_input")
+            
+        if not user_input:
+            raise ValueError("user_input not found in request data.")
+            
+        return user_input
+    
+    def _handle_command(self, user_input: str) -> Response:
+        """Handle command inputs that start with /."""
+        # Parse command (remove leading / and split)
+        user_input_parts = user_input[1:].strip().split(" ")
+        command_name = user_input_parts[0].lower()
+        
+        # Validate command
+        valid_commands = {
+            "action", "changes", "chat", "checklist", "compliance", "help", 
+            "new", "references", "question", "search", "circular", "comparedoc"
+        }
+        
+        if command_name not in valid_commands:
+            return jsonify({
+                "content_type": "DzTextUiComponent",
+                "content": {
+                    "asstresponse": f"The {command_name} command is invalid. Please enter a valid command from the provided list: [ /compliance, /question, /changes, /references, /action, /circular, /comparedoc ].",
+                },
+            })
+            
+        # Special case for /circular with no args
+        if command_name == "circular" and len(user_input_parts) == 1:
+            return jsonify({
+                "content_type": "DzTextUiComponent",
+                "content": {
+                    "asstresponse": f"The {command_name} command is invalid. Please also provide the circular name after the command, such as: /circular DoR.REG/LIC.No.72/16.05.000/2023-24.",
+                },
+            })
+            
+        # Special case for /comparedoc (handle file uploads)
+        files = None
+        if command_name == "comparedoc":
+            try:
+                document1 = request.files["file1"]
+                document2 = request.files["file2"]
+                doc1_name = document1.filename
+                doc2_name = document2.filename
+                
+                result = self.upload_file(document1, document2, doc1_name, doc2_name)
+                if isinstance(result, tuple):
+                    upload_status, doc1_id, doc2_id, document1_path, document2_path, task_id = result
+                    files = f"Document 1 Path: {document1_path}, Document 2 Path: {document2_path}, doc1_id:{doc1_id}, doc2_id:{doc2_id}, doc1_name:{doc1_name}, doc2_name:{doc2_name}, task_id:{task_id}"
+                else:
+                    return result
+            except Exception as e:
+                return jsonify({"error": f"Error processing document upload: {str(e)}"}), 400
+        
+        # Execute command
+        command = self.commands.get(command_name)
+        if not command:
+            return jsonify({"error": f"Command handler for {command_name} not found"}), 404
+            
+        return command.run(
+            user_input=user_input_parts,
+            generator=self.generator,
+            session=self.session,
+            vector_db=self.vector_db,
+            cfg=self.cfg,
+            rag=self.rag,
+            graph_db=self.graph_db,
+            meter=self.meter,
+            text_db=self.text_db,
+            embedding_model=self.embedding_model,
+            audit=self.audit,
+            upload_cfg=self.upload_cfg,
+            files=files
+        )
+    
+    def _check_valid_commands(self,user_input):
+        valid_commands = {
+                "action",
+                "changes",
+                "chat",
+                "checklist",
+                "compliance",
+                "help",
+                # "info",
+                "new",
+                "references",
+                "question",
+                "search",
+                "circular",
+                "comparedoc",
+            }
+        if user_input[0].lower() not in valid_commands:
+            return jsonify(
+                {
+                    "content_type": "DzTextUiComponent",
+                    "content": {
+                        "asstresponse": f"The {user_input[0]} command is invalid. Please enter a valid command from the provided list: [ /compliance, /question, /changes, /references, /action, /circular,  /comparedoc ].", # /info, 
+                    },
+                },
+            )
         
     def get_response(self: "DZCompliEazeChatBot") -> jsonify:
         """Handle user input and returns appropriate responses.
@@ -330,208 +547,128 @@ class DZCompliEazeChatBot(DzChatBot):
         token = self.session["id_token"]
         token_expired = self.auth_handler.is_token_expired(token)
         print("is token_expired:",token_expired,flush=True)
-        if not token_expired:
-            
-            if "history" not in self.session:
-                self.session["history"] = []
-            if "mode" not in self.session:
-                self.session["mode"] = "question"
-            if "topic" not in self.session:
-                self.session["topic"] = "global"
-            if "topics" not in self.session:
-                self.session["topics"] = None
+        if token_expired:
+            return jsonify({"error": "Token expired. Please re-authenticate."}), 401
+        
+        # Initialize session variables if not present
+        self._init_session_variables()
+        self._setup_regulators_and_components()
 
-            response = None
-            files = None
+        response = None
+        files = None
+        try:
+            user_input = self._get_user_input_from_request()
+            if not user_input:
+                return jsonify({"error": "No user input provided."}), 400
+        except Exception as e:
+            return jsonify({"error": f"Error getting user input: {str(e)}"}), 400
+        
 
-            try:
-                if self.session is None:
-                    regulator_list = ["rbi"]
-                elif "topics" not in self.session:
-                    self.session["topics"] = None
-                    regulator_list = ["rbi"]
+        if user_input[0] == "/":
+            # user_input = user_input[1:].lower().split(" ")
+            user_input = user_input[1:].strip().split(" ")
+            if user_input[0].lower() == "circular" and len(user_input) == 1:
+                return jsonify(
+                    {
+                        "content_type": "DzTextUiComponent",
+                        "content": {
+                            "asstresponse": f"The {user_input[0]} command is invalid.Please also provide the circular name after the command, such as: /circular DoR.REG/LIC.No.72/16.05.000/2023-24.",
+                        },
+                    },
+                )
+            self._check_valid_commands(user_input)
+            if user_input[0].lower()=="comparedoc":
+                document1 = request.files['file1']
+                document2 = request.files['file2']
+                doc1_name = document1.filename
+                doc2_name = document2.filename
+                result = self.upload_file(document1, document2, doc1_name, doc2_name)
+                if isinstance(result,tuple):  # or check tuple length
+                    upload_status, doc1_id, doc2_id, document1_path, document2_path, task_id = result
                 else:
-                    regulator_list = self.session["topics"]
-                    if regulator_list is None or len(regulator_list) == 0 :
-                        regulator_list = ["rbi"]
-                    else:
-                        regulator_list = [ i.lower() for i in regulator_list]
+                    return result, 200                      
+                print(f"Upload Status: {upload_status}", flush=True)
+                print(f"Document 1 ID: {doc1_id}", flush=True)
+                print(f"Document 2 ID: {doc2_id}", flush=True)
+                print(f"Document 1 Path: {document1_path}", flush=True)
+                print(f"Document 2 Path: {document2_path}", flush=True)
+                files = f"Document 1 Path: {document1_path}, Document 2 Path: {document2_path}, doc1_id:{doc1_id},doc2_id:{doc2_id},doc1_name:{doc1_name},doc2_name:{doc2_name}, task_id:{task_id}"
 
-                self.vector_db = vectordb_handler(self.cfg, self.embedding_model,regulator_list=regulator_list)
-                username = self.session.get("email")
-                lob_str = self.user_management_handler.get_user_lob(username)
-                if lob_str:
-                    self.session["user_lob"] = lob_str
-                else:
-                    self.session["user_lob"] = ""
-                self.rag = DZRAGHandler(
-                cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db,
+            command = self.commands.get(user_input[0].lower())
+            response = command.run(
+                user_input=user_input,
+                generator=self.generator,
+                session=self.session,
+                vector_db=self.vector_db,
+                cfg=self.cfg,
+                rag=self.rag,
+                graph_db=self.graph_db,
+                meter=self.meter,
+                text_db=self.text_db,
+                # rag_isg=self.rag_isg,
+                embedding_model=self.embedding_model,
+                audit =self.audit,
+                upload_cfg = self.upload_cfg,
+                files = files
             )
 
-                self.agent_worflow = workflow_handler(
-                    config=self.cfg,
-                    commands=self.commands,
-                    generator=self.generator,
-                    vector_db=self.vector_db,
-                    graph_db=self.graph_db,
-                    text_db=self.text_db,
-                    session=self.session,
-                    rag=self.rag,
-                    cfg=self.cfg,
-                    embedding_model=self.embedding_model,
-                    meter=self.meter,
-                    audit = self.audit
-                )
-            except Exception as e:
-                return f"error getting in new session: {e!s}"
-            try:
-                # Attempt to retrieve user_input from JSON
-                if request.is_json:
-                    data = request.get_json()
-                    user_input = data.get("user_input")
-                else:
-                    # Fallback to form data
-                    user_input = request.form.get("user_input")
+        elif self.session["mode"] == "circularqa":
+            command = command_handler(self.session["mode"].capitalize())
+            response = command.run(
+                user_input=user_input,
+                generator=self.generator,
+                session=self.session,
+                vector_db=self.vector_db,
+                cfg=self.cfg,
+                rag=self.rag,
+                embedding_model=self.embedding_model,
+                meter=self.meter,
+                text_db=self.text_db,
+                graph_db=self.graph_db,
+                audit = self.audit,
+                upload_cfg = self.upload_cfg,
+                files=files
+            )
 
-                if not user_input:
-                    raise ValueError("user_input not found in request data.")
+        elif self.cfg["AGENT"]["ENABLED"].lower() == "true":
+            prompt = self.cfg["TEMPLATES"]["AGENT_PROMPT_TEMPLATE"]
+            response = self.agent_worflow.execute(user_query=user_input, prompt=prompt)
 
-                print("user_input:", user_input, flush=True)
-                print("First character/element:", user_input[0], flush=True)
-            except Exception as e:
-                return jsonify({"error": f"Error getting user input: {str(e)}"}), 400
+        elif self.session["mode"] == "search":
+            command = command_handler(self.session["mode"].capitalize())
+            response = command.run(
+                user_input=user_input,
+                generator=self.generator,
+                session=self.session,
+                vector_db=self.vector_db,
+                cfg=self.cfg,
+                rag=self.rag,
+                embedding_model=self.embedding_model,
+                meter=self.meter,
+                text_db=self.text_db,
+                audit = self.audit,
+                upload_cfg = self.upload_cfg,
+                files=files
+            )
 
-            if user_input[0] == "/":
-                # user_input = user_input[1:].lower().split(" ")
-                user_input = user_input[1:].strip().split(" ")
-                if user_input[0].lower() == "circular" and len(user_input) == 1:
-                    return jsonify(
-                        {
-                            "content_type": "DzTextUiComponent",
-                            "content": {
-                                "asstresponse": f"The {user_input[0]} command is invalid.Please also provide the circular name after the command, such as: /circular DoR.REG/LIC.No.72/16.05.000/2023-24.",
-                            },
-                        },
-                    )
-                valid_commands = {
-                    "action",
-                    "changes",
-                    "chat",
-                    "checklist",
-                    "compliance",
-                    "help",
-                    # "info",
-                    "new",
-                    "references",
-                    "question",
-                    "search",
-                    "circular",
-                    "comparedoc",
-                }
-                if user_input[0].lower() not in valid_commands:
-                    return jsonify(
-                        {
-                            "content_type": "DzTextUiComponent",
-                            "content": {
-                                "asstresponse": f"The {user_input[0]} command is invalid. Please enter a valid command from the provided list: [ /compliance, /question, /changes, /references, /action, /circular,  /comparedoc ].", # /info, 
-                            },
-                        },
-                    )
-                
-                if user_input[0].lower()=="comparedoc":
-                    document1 = request.files['file1']
-                    document2 = request.files['file2']
-                    doc1_name = document1.filename
-                    doc2_name = document2.filename
-                    result = self.upload_file(document1, document2, doc1_name, doc2_name)
-                    if isinstance(result,tuple):  # or check tuple length
-                        upload_status, doc1_id, doc2_id, document1_path, document2_path, task_id = result
-                    else:
-                        return result, 200                      
-                    print(f"Upload Status: {upload_status}", flush=True)
-                    print(f"Document 1 ID: {doc1_id}", flush=True)
-                    print(f"Document 2 ID: {doc2_id}", flush=True)
-                    print(f"Document 1 Path: {document1_path}", flush=True)
-                    print(f"Document 2 Path: {document2_path}", flush=True)
-                    files = f"Document 1 Path: {document1_path}, Document 2 Path: {document2_path}, doc1_id:{doc1_id},doc2_id:{doc2_id},doc1_name:{doc1_name},doc2_name:{doc2_name}, task_id:{task_id}"
-
-                command = self.commands.get(user_input[0].lower())
-                response = command.run(
-                    user_input=user_input,
-                    generator=self.generator,
-                    session=self.session,
-                    vector_db=self.vector_db,
-                    cfg=self.cfg,
-                    rag=self.rag,
-                    graph_db=self.graph_db,
-                    meter=self.meter,
-                    text_db=self.text_db,
-                    # rag_isg=self.rag_isg,
-                    embedding_model=self.embedding_model,
-                    audit =self.audit,
-                    upload_cfg = self.upload_cfg,
-                    files = files
-                )
-
-            elif self.session["mode"] == "circularqa":
-                command = command_handler(self.session["mode"].capitalize())
-                response = command.run(
-                    user_input=user_input,
-                    generator=self.generator,
-                    session=self.session,
-                    vector_db=self.vector_db,
-                    cfg=self.cfg,
-                    rag=self.rag,
-                    embedding_model=self.embedding_model,
-                    meter=self.meter,
-                    text_db=self.text_db,
-                    graph_db=self.graph_db,
-                    audit = self.audit,
-                    upload_cfg = self.upload_cfg,
-                    files=files
-                )
-
-            elif self.cfg["AGENT"]["ENABLED"].lower() == "true":
-                prompt = self.cfg["TEMPLATES"]["AGENT_PROMPT_TEMPLATE"]
-                response = self.agent_worflow.execute(user_query=user_input, prompt=prompt)
-
-            elif self.session["mode"] == "search":
-                command = command_handler(self.session["mode"].capitalize())
-                response = command.run(
-                    user_input=user_input,
-                    generator=self.generator,
-                    session=self.session,
-                    vector_db=self.vector_db,
-                    cfg=self.cfg,
-                    rag=self.rag,
-                    embedding_model=self.embedding_model,
-                    meter=self.meter,
-                    text_db=self.text_db,
-                    audit = self.audit,
-                    upload_cfg = self.upload_cfg,
-                    files=files
-                )
-
-            else:
-                command = command_handler(self.session["mode"].capitalize())
-                response = command.run(
-                    user_input=user_input,
-                    generator=self.generator,
-                    session=self.session,
-                    vector_db=self.vector_db,
-                    cfg=self.cfg,
-                    rag=self.rag,
-                    embedding_model=self.embedding_model,
-                    meter=self.meter,
-                    text_db=self.text_db,
-                    audit = self.audit,
-                    upload_cfg = self.upload_cfg,
-                    files=files
-                )
-
-            return response
         else:
-            return jsonify({"error": "Token expired. Please re-authenticate."}), 401
+            command = command_handler(self.session["mode"].capitalize())
+            response = command.run(
+                user_input=user_input,
+                generator=self.generator,
+                session=self.session,
+                vector_db=self.vector_db,
+                cfg=self.cfg,
+                rag=self.rag,
+                embedding_model=self.embedding_model,
+                meter=self.meter,
+                text_db=self.text_db,
+                audit = self.audit,
+                upload_cfg = self.upload_cfg,
+                files=files
+            )
+
+        return response
 
     def get_regulator(self:"DZCompliEazeChatBot") -> dict:
         """Get database statistics and the used regulator."""
@@ -539,24 +676,19 @@ class DZCompliEazeChatBot(DzChatBot):
             if self.session is None:
                 regulator = "RBI"
                 regulator_list = ["rbi"]
-                # regulators = "', '".join(regulator_list)
             elif "topics" not in self.session:
                 self.session["topics"] = None
                 regulator = "RBI"
                 regulator_list = ["rbi"]
-                # regulators = "', '".join(regulator_list)
             else:
                 regulator_list = self.session["topics"]
-                # regulator_list = helper.generate_regulator_list(session_dict=session_dict)
                 if regulator_list is None or len(regulator_list) == 0 :
                     regulator = "RBI"
                     regulator_list = ["rbi"]
-                    # regulators = "', '".join(regulator_list)
                 else:
                     regulator_list.sort()
                     regulator_list = [ i.replace(" ","_").lower() for i in regulator_list]
                     regulator = ",".join(regulator_list)
-                    # regulators = "', '".join(regulator_list)
             regulators = tuple(regulator_list)
             reg_query = """SELECT DISTINCT d.meta->>'regulator_document_type' AS regulator_document_type
             FROM docmeta d
@@ -586,13 +718,6 @@ class DZCompliEazeChatBot(DzChatBot):
             """
             latest_params = {'regulators':regulators}
             latest_circular = self.text_db.execute_query(query = latest_circular_query, params=latest_params)
-
-            # formatted_date = datetime.now(timezone("Asia/Kolkata")).date()
-            # dates_list = [d["meta"]["date"] for d in latest_circular]
-            # count_dates_list = ([datetime.strptime(i, "%d-%m-%Y").replace
-            #     (tzinfo=timezone("Asia/Kolkata")).date() for i in dates_list])
-            # diff_dates = [int((formatted_date - i).days) for i in count_dates_list]
-            # index_date = np.argmin(diff_dates)
             if len(latest_circular) > 0:
                 table_circular_number = latest_circular[0]["meta"].get("table_circular_number",'')
                 date = latest_circular[0]["meta"].get("date",'')
@@ -605,8 +730,13 @@ class DZCompliEazeChatBot(DzChatBot):
                 result_upper_dict = {k.title(): v for k, v in result_dict.items()}
 
             return jsonify({"regulator": regulator.replace("_"," ").upper(), "metadata": result_upper_dict})
-        except KeyError:
-            return jsonify({"error"})
+        except KeyError as e:
+            logger.error(f"KeyError occurred in get_regulator: {e}", exc_info=True)
+            return jsonify({"error": "Unable to retrieve regulator information at this time. Please try again later."}), 500
+        except Exception as e:
+            logger.error(f"Unexpected error in get_regulator: {e}", exc_info=True)
+            return jsonify({"error": "Unable to retrieve regulator information at this time. Please try again later."}), 500
+
 
 
     def get_topic_response(self: "DZCompliEazeChatBot", user_input: str) -> str:
@@ -648,79 +778,6 @@ class DZCompliEazeChatBot(DzChatBot):
         except KeyError as e:
             return f"An error occurred: {e}"
         return tex
-
-    def get_pdf(self, id):
-        try:
-            # First check if this ID exists in docmeta
-            check_file_query = f"SELECT meta FROM docmeta where id ='{id}';"
-            resp = self.text_db.execute_query(check_file_query)
-            mime_type = 'application/pdf'
-
-            if resp and len(resp) > 0 and resp[0].get('meta', {}).get('upload_type', '').lower() in ['rcm', 'excel']:
-                mime_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-
-            # Try to get from docdata first
-            pdf_query = f"SELECT id, content FROM docdata where id = '{id}';"
-            res = self.text_db.execute_query(pdf_query)
-            
-            pdf_content = None
-            if res and len(res) > 0 and "content" in res[0]:
-                pdf_content = res[0]["content"]
-                logging.info(f"Found content in docdata for id: {id}")
-            else:
-                logging.info(f"Content not found in docdata for id: {id}, checking doccompare")
-                
-                # Try direct access to doccompare table
-                # Check if the document exists first
-                check_doc_query = f"SELECT document_id FROM doccompare WHERE document_id = '{id}';"
-                doc_exists = self.text_db.execute_query(check_doc_query)
-                
-                if not doc_exists or len(doc_exists) == 0:
-                    logging.warning(f"Document ID {id} not found in doccompare table")
-                    return (
-                        jsonify({"message": f"Document ID {id} not found in our database."}),
-                        404,
-                    )
-                
-                # Now fetch the binary content
-                compare_query = f"SELECT binarycontent FROM doccompare WHERE document_id = '{id}';"
-                logging.info(f"Executing query: {compare_query}")
-                compare_res = self.text_db.execute_query(compare_query)
-                
-                if compare_res and len(compare_res) > 0:
-                    if "binarycontent" in compare_res[0]:
-                        pdf_content = compare_res[0]["binarycontent"]
-                        logging.info(f"Found binary content for id: {id}")
-                    else:
-                        logging.warning(f"binarycontent field not found in result. Fields: {list(compare_res[0].keys())}")
-                else:
-                    logging.warning(f"No results returned from doccompare query for id: {id}")
-            
-            if not pdf_content:
-                logging.warning(f"No PDF content found for id: {id}")
-                return (
-                    jsonify({"message": "Sorry, we do not have the requested PDF in our database."}),
-                    404,
-                )
-
-            # Convert the content to bytes and return the PDF as a response
-            try:
-                pdf_bytes = bytes(pdf_content)
-                logging.info(f"Successfully converted content to bytes for id: {id}")
-                return Response(pdf_bytes, mimetype=mime_type)
-            except Exception as byte_error:
-                logging.error(f"Error converting content to bytes: {str(byte_error)}")
-                return (
-                    jsonify({"message": f"Error processing document: {str(byte_error)}"}),
-                    500,
-                )
-
-        except Exception as e:
-            logging.error(f"Error in get_pdf for id {id}: {str(e)}", exc_info=True)
-            return (
-                jsonify({"message": f"An error occurred: {str(e)}"}),
-                500,
-            )
 
     def topic_list(self) -> None:
         """Session regulator list from user input."""
@@ -793,15 +850,15 @@ class DZCompliEazeChatBot(DzChatBot):
 
         doc_compare_folder_path = self.upload_cfg['LOCALSTORE']['DOCCOMPARE_FOLDER']
 
-        document1_content = self.get_content(document1)
-        document2_content = self.get_content(document2)
+        document1_content = self.process_doc.get_content(document1)
+        document2_content = self.process_doc.get_content(document2)
 
         if not document1_content or not document2_content:
             raise ValueError("Document content is empty or invalid.")
 
         # Generate SHA256 IDs
-        doc1_id = self._calculate_fast_hash(document1_content)
-        doc2_id = self._calculate_fast_hash(document2_content)
+        doc1_id = self.process_doc.calculate_fast_hash(document1_content)
+        doc2_id = self.process_doc.calculate_fast_hash(document2_content)
         existing_result = self.doc_compare_handler.get_result(doc1_id,doc2_id)
         if existing_result:
             print("Comparison result found in the database. Returning existing result.", flush=True)
@@ -822,12 +879,12 @@ class DZCompliEazeChatBot(DzChatBot):
         logging.info(f"Created new comparison task with ID: {task_id}")
         with ThreadPoolExecutor(max_workers=1) as executor:
             future_doc1 = executor.submit(
-                self._process_document,
+                self.process_doc.process_document,
                 doc1_id, document1_content, doc1_name, doc_compare_folder_path, current_time_ist, username, task_id
             )
             print("Document 1 processing task has been submitted.",flush=True)
             future_doc2 = executor.submit(
-                self._process_document,
+                self.process_doc.process_document,
                 doc2_id, document2_content, doc2_name, doc_compare_folder_path, current_time_ist, username, task_id
             )
             print("Document 2 processing task has been submitted.",flush=True)
@@ -836,191 +893,3 @@ class DZCompliEazeChatBot(DzChatBot):
         
         print("Both documents processed successfully!",flush=True)
         return ("Documents uploaded successfully", doc1_id, doc2_id, document1_path, document2_path,task_id)
-    
-    
-    def _convert_word_to_pdf(self, input_file: str, upload_folder) -> str:
-        """
-        Converts a Word document (DOC/DOCX) to a PDF using LibreOffice in headless mode.
-        Returns the file path of the converted PDF.
-        """
-        output_folder = upload_folder
-        command = [
-            'libreoffice',
-            '--headless',
-            "--convert-to", "pdf",
-            "--outdir", output_folder,
-            input_file
-        ]
-
-        subprocess.run(command, check=False)
-        base_name = os.path.splitext(os.path.basename(input_file))[0]
-        pdf_file = os.path.join(output_folder, f"{base_name}.pdf")
-        logging.info(f"Converted {input_file} to {pdf_file}")
-        return pdf_file
-
-    def _process_document(
-        self: "DZCompliEazeChatBot",
-        doc_id: str,
-        content: Union[str, bytes],
-        doc_name: str,
-        folder_path: str,
-        current_time: datetime,
-        username: str,
-        task_id: str
-        ) -> Tuple[str, object]:
-        """
-        Processes a single document by validating, converting if needed, and storing it in the database.
-        If the document already exists (determined by its doc_id), returns existing information.
-        For new documents, extracts text content and inserts the document into the database.
-
-        Returns:
-            Tuple[str, object]:
-                - Status message about the document processing
-                - Database entry for the document if newly added, otherwise None
-        """
-        # Validate document ID
-        if not self._is_valid_doc_id(doc_id):
-            raise ValueError("Invalid document ID format")
-        
-        # Determine file extension based on content
-        file_extension = self._get_file_extension(content)
-        is_pdf = file_extension.lower() == '.pdf'
-        is_word = file_extension.lower() in ['.doc', '.docx']
-
-        if not is_pdf and not is_word:
-            raise ValueError(f"Unsupported file type for {doc_name}: {file_extension}")
-
-        # For new documents, if it's a Word file, convert it to PDF first.
-        if is_word:
-            # Write original Word content to a temporary file
-            safe_filename = f"{self._sanitize_filename(doc_id)}{file_extension}"
-            word_file_path = os.path.join(folder_path, safe_filename)
-            
-            with open(word_file_path, 'wb') as f:
-                f.write(content)
-
-            # Convert Word to PDF using LibreOffice
-            upload_folder_path = self.cfg["DOCCOMPARE"]["UPLOAD_FOLDER"]
-            pdf_file_path = self._convert_word_to_pdf(word_file_path, upload_folder_path)
-            
-            # Read the converted PDF content
-            with open(pdf_file_path, 'rb') as f:
-                content_bytes = f.read()
-
-            # Update variables to process the PDF version
-            is_pdf = True
-            file_extension = '.pdf'
-            doc_name = os.path.splitext(doc_name)[0] + '.pdf'
-            temp_file_path = pdf_file_path
-        else:
-            # Handle PDF: for strings, get content from file, for bytes use directly
-            if isinstance(content, bytes):
-                content_bytes = content
-            else:
-                content_bytes = self.get_content(content)
-                
-            # Write PDF to a temporary file for text extraction
-            safe_filename = f"{self._sanitize_filename(doc_id)}{file_extension}"
-            temp_file_path = os.path.join("/tmp", safe_filename)
-            with open(temp_file_path, 'wb') as f:
-                f.write(content_bytes)
-
-        # Check if the document already exists in the database
-        existing_binary = self.get_existing_binary(doc_id)
-        if existing_binary:
-            status_message = f"{doc_name} already exists in the database."
-            return status_message, None
-        else:
-            # Process text content from the temporary file
-            if is_pdf:
-                document_text = self.connector.get_pdf_text(temp_file_path)
-            else:
-                document_text = ""
-            
-            # Prepare data for database insertion
-            doc_row = dict(
-                document_id=doc_id,
-                document_name=doc_name,
-                binarycontent=content_bytes,
-                uploaded_at=current_time,
-                uploader_name=username,
-                textcontent=document_text
-            )
-        
-            doc_data = self.text_db.DocCompare(**doc_row)
-            if doc_data:
-                self.commit_session(doc_data)
-        
-            status_message = f"{doc_name} processed and added to database."
-            return status_message, doc_data
-
-    def _is_valid_doc_id(self, doc_id: str) -> bool:
-        """Validate document ID format (assume xxHash output, 16 hex characters)."""
-        return bool(re.match(r'^[a-fA-F0-9]{16}$', doc_id))
-
-    def _sanitize_filename(self, filename: str) -> str:
-        """Remove any potentially dangerous characters from the filename."""
-        return re.sub(r'[^a-zA-Z0-9\-_]', '', filename)
-
-    def _secure_read_file(self, file_path: str) -> bytes:
-        with open(file_path, 'rb') as f:
-            return f.read()
-    
-    def _get_file_extension(self: "DZCompliEazeChatBot", content: Union[str, bytes]) -> str:
-        """
-        Determines the file extension based on the content.
-        For bytes, simple magic number checks are used.
-        """
-        if isinstance(content, str):
-            _, ext = os.path.splitext(content)
-            return ext if ext else ''
-        elif isinstance(content, bytes):
-            if content.startswith(b'%PDF'):
-                return '.pdf'
-            elif content.startswith(b'PK'):
-                return '.docx'
-            elif content.startswith(b'D0CF11E0'):
-                return '.doc'
-            else:
-                return ''
-        return ''
-
-    def get_content(self: "DZCompliEazeChatBot", doc: Union[str, bytes]) -> bytes:
-        if isinstance(doc, bytes):
-            return doc
-        content = doc.read()
-        if hasattr(doc, 'seek'):
-            doc.seek(0)
-        return content
-    
-    def get_existing_binary(self: "DZCompliEazeChatBot", doc_id: str) -> Optional[bytes]:
-        query = """
-            SELECT binarycontent
-            FROM DocCompare
-            WHERE document_id = :document_id
-            LIMIT 1;
-        """
-        result = self.text_db.execute_query(query, {'document_id': doc_id})
-        if result:
-            return result[0]['binarycontent']
-        return None
-
-    def _calculate_fast_hash(self: "DZCompliEazeChatBot", content: Union[str, bytes]) -> str:
-        if isinstance(content, str):
-            content = content.encode("utf-8")
-        elif not isinstance(content, bytes):
-            content = str(content).encode("utf-8")
-        return xxhash.xxh64(content).hexdigest()
-    
-    def commit_session(self: "DZCompliEazeChatBot", data) -> bool:
-        with Session(self.text_db.engine) as session:
-            session.add(data)
-            try:
-                session.commit()
-                print("commit successful", flush=True)
-                return True
-            except Exception as e:
-                session.rollback()
-                logging.error(f"Error committing session: {e}", exc_info=True)
-                return False
-    
