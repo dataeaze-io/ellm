@@ -318,6 +318,18 @@ class DZCompliEazeChatBot(DzChatBot):
         self.app.route("/check_status")(self.check_status)
         self.app.route("/download_excel", methods=["POST"])(self.download_excel)
         self.app.route("/swagger.json", methods=["GET"])(self.swagger)
+        self.app.route("/get_docs", methods = ["GET"])(self.get_docs)
+
+    def get_docs(self):
+        query = "select * from docmeta where meta ->> 'doc_type' = 'document'"
+        results = self.text_db.execute_query(query=query)
+        results_for_completion = []
+        for i in results:
+            meta = i['meta']
+            meta_filtered = {k: v for k, v in meta.items() if k in ['id', 'subject', 'date', 'norm_number', 'circular_number', 'table_circular_number']}
+            meta_filtered["regulator"] = i["regulator"]
+            results_for_completion.append(meta_filtered)
+        return jsonify(results_for_completion), 200
 
     def swagger(self):
         with open(self.cfg["SWAGGER_FILE"], 'r') as f:

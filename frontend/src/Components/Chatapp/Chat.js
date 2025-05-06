@@ -58,6 +58,8 @@ import MultiSelectDropdown from '../Admin/Multiselectdropdown';
 import CompareDocumentComponent from "./compare_doc"
 import Tooltip from "@mui/material/Tooltip";
 import config from "../../config";
+import Fuse from 'fuse.js';
+
 
 import {
   ThumbsUp,
@@ -152,6 +154,9 @@ const ChatUI = () => {
   const [comparisonResponse, setComparisonResponse] = useState([]); 
   const [CompareErrorMessage, setCompareErrorMessage] = useState(null);
   const [resultData, setResultData] = useState([]);
+  const [docData, setDocData] = useState(null);
+  const [circularSuggestions, setCircularSuggestions] = useState([]);
+
   
   
   const openPdfInModal = (pdfUrl) => {
@@ -715,7 +720,7 @@ const ChatUI = () => {
             </span>
           </button>
           <button className="box"
-            onClick={() => handleSendMessage("/circular DoR.REG/LIC.No.72/16.05.000/2023-24")}>
+            onClick={() => setInputText("/circular")}>
 
             <img
               src="/circular-icon.png"
@@ -1054,6 +1059,16 @@ const ChatUI = () => {
     setMobileMenuOpen(!isMobileMenuOpen);
   };
 
+  const circularsuggetions = [
+    "RBI/2023/01",
+    "RBI/2023/02",
+    "RBI/2023/03",
+    "SEBI/2023/01",
+    "SEBI/2023/02",
+    "SEBI/2023/03",
+    "Reorganisation of Districts in the State of Rajasthan – Review of Lead Bank Responsibility",
+  ];
+
   const allSuggestions = [
     "/question How often should IRRBB policies be reviewed?",
     "/question What is the limit for offline payment transactions as of 2024?",
@@ -1086,6 +1101,7 @@ const ChatUI = () => {
     "How should the request for closure of credit card be treated by the bank ?",
     "List all the circulars from last year.",
     "/help",
+    ...circularsuggetions
     // '/info',
   ];
 
@@ -1168,19 +1184,38 @@ const ChatUI = () => {
   const handleInputChange = (event) => {
     const newText = event.target.value;
     setInputText(newText);
-    const filtered = filteredSuggestions.filter((suggestion) =>
+  
+    let filtered = [];
+  
+    if (
+      newText.toLowerCase().startsWith("/circular") &&
+      circularSuggestions.length > 0
+    ) {
+      const keyword = newText.toLowerCase().replace("/circular", "").trim();
+  
+      // Create Fuse instance dynamically
+      const fuse = new Fuse(
+        circularSuggestions.map(text => ({ text })),
+        {
+          keys: ['text'],
+          threshold: 0.3,
+        }
+      );
+  
+      const results = fuse.search(keyword);
+      filtered = results.map(res => res.item.text);
+    } else {
+      filtered = filteredSuggestions.filter((suggestion) =>
       suggestion.toLowerCase().includes(newText.toLowerCase())
     );
+    }
 
     setSuggestions(filtered);
     setSuggestionsVisible(newText.trim() !== "" && filtered.length > 0);
-
-    if (newText.trim() === "" && messages.length === 0) {
       setChatPlaceholder(placeholderText);
-    } else {
-      setChatPlaceholder(placeholderText);
-    }
   };
+  
+ 
   const regulatorArray = regulator.split(",").map((reg) => reg.trim().toLowerCase());
 
   const hasRegulatorInList = !regulatorArray.every((reg) =>
@@ -3584,7 +3619,54 @@ const ChatUI = () => {
   const [isAuditAdmin, setIsAuditAdmin] = useState(false);
 
   useEffect(() => {
-    // Fetch super admin status
+    const fetchDoc = async () => {
+      try {
+        const response = await fetch('/get_docs');
+  
+        if (!response.ok) {
+          throw new Error(`HTTP error! Status: ${response.status}`);
+        }
+  
+        const data = await response.json();
+        console.log("✅ Raw API response:", data);
+  
+        if (!Array.isArray(data)) {
+          console.error("❌ API response is not an array");
+          return;
+        }
+  
+        // Filter based on selected regulator
+        const filteredDocs = data.filter(doc => doc.regulator?.toLowerCase() === regulator.toLowerCase());
+        console.log("🔍 Filtered docs for regulator:", regulator, filteredDocs);
+  
+        const suggestions = filteredDocs.flatMap((doc, index) => {
+          const entries = [
+            doc.table_circular_number,
+            doc.subject,
+            doc.circular_number
+          ]
+            .filter(Boolean)
+            .map(text => `/circular ${text}`);
+  
+          return entries;
+        });
+  
+        console.log("✅ Filtered circular suggestions:", suggestions);
+        setDocData(filteredDocs);
+        setCircularSuggestions(suggestions);
+      } catch (error) {
+        console.error('❌ Error fetching /get_docs:', error);
+      }
+    };
+  
+    if (regulator) {
+      fetchDoc();
+    }
+  }, [regulator]); 
+  
+  
+  
+  useEffect(() => {
     axios
       .get(config.RBAC_IS_SUPER_ADMIN)
       .then((response) => {
