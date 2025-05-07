@@ -4,6 +4,7 @@ import json
 from tqdm import tqdm
 import re
 import os
+from backend.utils.tracer import trace
 
 
 class MasterDocumentParser():
@@ -17,6 +18,7 @@ class MasterDocumentParser():
         self.string_match_prompt = string_match_prompt 
         self.recreation_prompt = recreation_prompt
 
+    @trace
     def process_pdf_in_chunks(self, file_path, chunk_size=25, remainder_threshold=10):
         all_texts = []
     # Open the PDF document
@@ -72,6 +74,7 @@ class MasterDocumentParser():
         result_text = output
         return result_text
 
+    @trace
     def extract_text_block(self, start, end, text, previous_index, start_offset=500, end_offset=50):
         start_pattern = start
         end_pattern = end
@@ -109,6 +112,7 @@ class MasterDocumentParser():
         else:
             return text[previous_index:].strip(), previous_index
 
+    @trace
     def extract_string_match(self, all_text):
 
         final_prompt = self.string_match_prompt.format(all_text=all_text)
@@ -122,11 +126,11 @@ class MasterDocumentParser():
         #         temperature=0.01
         #     )                                                              #gpt
         # response_content = response.choices[0].message.content
-        response_content = self.client.generate_response(final_prompt) #claude
+        response_content = self.client.generate_response(final_prompt, response_format="json") #claude
         
         print(response_content)
 
-        result = self.extract_json(response_content)
+        result = response_content#self.extract_json(response_content)
         try:
             result = json.loads(result)
             if isinstance(result, dict):
@@ -136,8 +140,10 @@ class MasterDocumentParser():
 
         return result
     
+    @trace
     def verify_string_match(self, text_result, result):
         latest_index = 0 
+        result = result[0].get('headers') or result[0].get('sections')
         for item in result:
             header = item['header']
             index_string_original = item['text']
@@ -149,11 +155,11 @@ class MasterDocumentParser():
             while index == -1:
                 end_prompt = self.recreation_prompt.format(header=header, header_string=index_string, text_result=text_result[latest_index:])
                 
-                test_response_content = self.client.generate_response(end_prompt)
+                test_response_content = self.client.generate_response(end_prompt, response_format="json")
 
                 print(test_response_content)
 
-                age_obj = self.extract_json(test_response_content)
+                age_obj = test_response_content#self.extract_json(test_response_content)
                 try:
                     age_obj = json.loads(age_obj)
                     new_header = age_obj['header']
@@ -174,7 +180,7 @@ class MasterDocumentParser():
 
         return result
 
-
+    @trace
     def extract_action_from_section(self, all_sections, prompt, metadata, regulator=None):
         json_obj = {}
         correct_circ_num = metadata["subject"]
@@ -203,12 +209,12 @@ class MasterDocumentParser():
             #     )
             
             # response_content = response.choices[0].message.content
-            response_content = self.client.generate_response(final_prompt)
+            response_content = self.client.generate_response(final_prompt, response_format="json")
 
 
             # print(response_content)
 
-            response_json = self.extract_json(response_content)
+            response_json = response_content#self.extract_json(response_content)
             response_json = json.loads(response_json)
             response_json['chapter_name'] = chapter_name
             # print(response_json)
@@ -227,6 +233,7 @@ class MasterDocumentParser():
 
         return json_obj
     
+    @trace
     def extract_section(self, file_text, metadata=None, regulator=None, page_count=5):
         # all_texts = self.process_pdf_in_chunks(file_path)
         # page_count = self.connector.get_page_count(file_path)
@@ -300,7 +307,7 @@ class MasterDocumentParser():
 
         return section_dict
 
-
+    @trace
     def process_long_pdf_in_chunks(self, doc_id):
         chunk_size = int(self.config["CHECKLIST_CHUNK_SIZE"])
         remainder_threshold = int(self.config["CHECKLIST_REMAINDER_THRESHOLD"])

@@ -1,5 +1,6 @@
 import json
 import os
+from backend.utils.tracer import trace
 
 class ChecklistRephraseProcessor:
     def __init__(self, generator, system_prompt = "You are an expert in Regulatory compliance", text_db=None, save_dir=None):
@@ -10,11 +11,12 @@ class ChecklistRephraseProcessor:
         self.action_steps_failures_file = 'action_steps_failures.txt'
         self.system_prompt = system_prompt
 
-        
+    @trace
     def load_checklist(self, checklist_json_path):
         with open(checklist_json_path) as f:
             return json.load(f)
         
+    @trace
     def extract_json(self, output):
         start_markers = ["```json", "```"]
         end_marker = "```"
@@ -32,6 +34,7 @@ class ChecklistRephraseProcessor:
         result_text = output
         return result_text
 
+    @trace
     def process_checklist(self, checklist_json_path, action_rephrase_prompt, step_rephrase_prompt, relevancy_prompt = "", meta=None, regulator=None):
         with open(self.action_item_failures_file, 'a') as item_fail_log, \
              open(self.action_steps_failures_file, 'a') as steps_fail_log:
@@ -69,6 +72,7 @@ class ChecklistRephraseProcessor:
             
         return checklist_json_path
     
+    @trace
     def process_relevancy(self, checklist_point, relevancy_prompt):
         relavancy = relevancy_prompt.format(checklist_point = checklist_point)
         final0 = [
@@ -79,13 +83,14 @@ class ChecklistRephraseProcessor:
                     ("human", relavancy),
                 ]
         try:
-            response = self.generator.generate_response(final0)
-            json_response = json.loads(self.extract_json(response))
+            response = self.generator.generate_response(final0, response_format="json")
+            json_response = json.loads(response)#json.loads(self.extract_json(response))
 
             return json_response.get('relevant', 'yes')
         except Exception:
             return 'yes'
 
+    @trace
     def process_action_item(self, action_item, log_file, action_rephrase_prompt):
         action_item_final_prompt = action_rephrase_prompt.format(checklist_point=action_item)
         final1 = [
@@ -97,9 +102,9 @@ class ChecklistRephraseProcessor:
                 ]
         
         try:
-            response = self.generator.generate_response(final1)
-            if '```' in response:
-                response = self.extract_json(response)
+            response = self.generator.generate_response(final1, response_format="json")
+            # if '```' in response:
+            #     response = self.extract_json(response)
             json_response = json.loads(response)
             return json_response.get('action_item', action_item)
         except Exception:
@@ -107,6 +112,7 @@ class ChecklistRephraseProcessor:
             log_file.write(f"Failed action_item: {action_item}\n")
             return action_item
 
+    @trace
     def process_action_steps(self, action_steps, log_file, step_rephrase_prompt):
         action_steps_final_prompt = step_rephrase_prompt.format(action_steps=action_steps)
         final2 = [
@@ -117,9 +123,9 @@ class ChecklistRephraseProcessor:
                     ("human", action_steps_final_prompt),
                 ]
         try:
-            response = self.generator.generate_response(final2)
-            if '```' in response:
-                response = self.extract_json(response)
+            response = self.generator.generate_response(final2, response_format="json")
+            # if '```' in response:
+            #     response = self.extract_json(response)
             json_response = json.loads(response)
             return json_response.get('action_steps', action_steps)
         except Exception:
@@ -127,7 +133,7 @@ class ChecklistRephraseProcessor:
             log_file.write(f"Failed action_steps: {action_steps}\n")
             return action_steps
 
-
+    @trace
     def save_updated_checklist(self, checklist, doc_id):
         os.makedirs(self.save_dir, exist_ok=True)
         updated_file_path = os.path.join(self.save_dir, f'{doc_id}.json')

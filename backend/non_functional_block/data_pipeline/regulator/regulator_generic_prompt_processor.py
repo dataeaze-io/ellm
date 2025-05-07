@@ -49,9 +49,9 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
             final_prompt = section_wise_prompt.format(context=extracted_text)
 
             # response_content = self.generator.invoke(final_prompt).content
-            response_content = self.generator.generate_response(final_prompt)
+            response_content = self.generator.generate_response(final_prompt, response_format="json")
 
-            response_json = self.extract_json(response_content)
+            response_json = response_content#self.extract_json(response_content)
             response_json = json.loads(response_json)
             response_json['chapter_name'] = chapter_name
             all_responses.append(response_json)
@@ -86,11 +86,11 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                         for j in file_info['column_list']:
                             content += j+': '+str(json.loads(text1[0]['text'])[j])+'\n'
                             content_dict[j] = str(json.loads(text1[0]['text'])[j])
-                        res1 = self.generator.generate_response(self.prompts['textdb']["create_checklist_prompt"].format(context=content))
-                        res1 = self.extract_json(res1)
+                        res1 = self.generator.generate_response(self.prompts['textdb']["create_checklist_prompt"].format(context=content), response_format="json")
+                        #res1 = self.extract_json(res1)
                         json_string = text1[0]['text']#json.dumps(context)
-                        action_steps = self.generator.generate_response(self.prompts['textdb']["action_steps_prompt"].format(checklist=res1, section_text=json_string))
-                        ac_res = self.extract_json(action_steps)
+                        action_steps = self.generator.generate_response(self.prompts['textdb']["action_steps_prompt"].format(checklist=res1, section_text=json_string), response_format="json")
+                        ac_res = action_steps #self.extract_json(action_steps)
                         action_steps = json.loads(ac_res)
                         action = json.loads(res1)
                         for c in action_steps['checklist']:
@@ -193,11 +193,11 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
 
     def _generate_json(self, pdf_text, final_prompt):
         final_prompt = final_prompt.format(context=pdf_text)
-        output = self.generator.generate_response(final_prompt)
+        output = self.generator.generate_response(final_prompt, response_format="json")
         print("generate_json:-",output)
         response_text = output
-        if "```" in response_text.strip():
-            response_text = self.extract_json(response_text)
+        # if "```" in response_text.strip():
+        #     response_text = self.extract_json(response_text)
         return response_text
     
     def _process_circular_number_response(self, response):
