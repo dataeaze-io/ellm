@@ -386,9 +386,21 @@ class Comparedoc(DZCommand):
 
         return df
 
-    def mark_clause_when_section_matches(self,df: pd.DataFrame) -> pd.DataFrame:
-        mask = df["section_name"] == df["doc1_clause"]
-        df.loc[mask, "doc1_clause_type"] = "clause"
+    def mark_clause_when_section_matches(self: "Comparedoc",df: pd.DataFrame) -> pd.DataFrame:
+        # First ensure df has the doc1_clause_type column
+        if "doc1_clause_type" not in df.columns:
+            df["doc1_clause_type"] = ""
+            
+        # Only perform the matching where section_name exists and is not NaN/None
+        if "section_name" in df.columns:
+            # Create a safe mask that checks if section_name and doc1_clause are both non-empty strings and equal
+            mask = (df["section_name"].notna() & 
+                    df["doc1_clause"].notna() & 
+                    (df["section_name"] == df["doc1_clause"]))
+                    
+            # Set doc1_clause_type to "clause" where the mask is True
+            df.loc[mask, "doc1_clause_type"] = "clause"
+            
         return df
 
     def cleanup_file_path(self,file_path):
@@ -417,11 +429,25 @@ class Comparedoc(DZCommand):
             # Convert to dictionary to ensure consistency
             rows_list.append(new_row)
             last_row = new_row
+            
+         # Create a default empty row if input_df was empty
+        if last_row is None:
+            # Create a default row with appropriate columns
+            default_columns = ["doc1_clause", "doc2_clause", "status", "Difference", 
+                            "Bullets", "score", "highlights", "doc1_image", "doc2_image",
+                            "doc1_page_num", "doc2_page_num", "section_name", "clause_id"]
+            last_row = {col: "" for col in default_columns}
+    
         
         # Now, for each extracted table, add new rows based on the status
         for i, table in enumerate(extracted_tables):
             comparison_index = i
-            new_row = last_row.copy()
+            # new_row = last_row.copy()
+            if isinstance(last_row, dict):
+                new_row = dict(last_row)
+            else:
+                new_row = last_row.copy()
+            
             table_status = extracted_tables[comparison_index][2]
             table_status_lower = table_status.lower() if isinstance(table_status, str) else ""
             doc1_page_number = table[5][0] 
