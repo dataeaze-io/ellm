@@ -8,11 +8,11 @@ class NpciPromptFactory(RegulatorPromptFactory):
                 input_variables=["context"],
                 template="""
                 The following text is a circular from NPCI. Could you read it and provide the following information in a JSON markdown? 
-                Wrap the JSON response in ```
-                1. `subject`: subject of the circular.(if applicable)
-                2. `date`: The date of the circular in the format dd-mm-yyyy(if applicable).
-                3. `circular_number`: The circular number (e.g., 'NPCI/UPI/OC-95/2020-21', 'NPCI/UPI/OC.No200/2024-25', 'NPCI/2024-25/RuPay/015', 'NPCI/2023-24/PD/008', 'NPCI/2023-24/OC/PD/006', etc.). (if applicable).
-
+                generate JSON
+                {{"subject": "subject of the circular.(if applicable). Otherwise return as 'Not applicable'.",
+                "date": "The date of the circular in the format dd-mm-yyyy(if applicable). Otherwise return as 'Not applicable'.",
+                "circular_number": "The circular number (e.g., 'NPCI/UPI/OC-95/2020-21', 'NPCI/UPI/OC.No200/2024-25', 'NPCI/2024-25/RuPay/015', 'NPCI/2023-24/PD/008', 'NPCI/2023-24/OC/PD/006', etc.). (if applicable). Otherwise return as 'Not applicable'.",
+                }}
                 Here is the circular:
                 {context}""")
         
