@@ -33,7 +33,7 @@ class ContactUs(ExposeAPIMixin):
                           view_func=self.submit_contactus_form,
                           app=self.app.app,
                           cfg=self.cfg,
-                          license_manage=self.app.chat_bot.license_manage,
+                          license_manager=self.app.chat_bot.license_manager,
                           auth_handler=self.app.authorize_google)
 
     def send_email(self: "ContactUs", body: str):

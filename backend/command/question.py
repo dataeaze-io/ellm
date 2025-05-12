@@ -6,6 +6,7 @@ from flask import jsonify, request
 
 from backend.core.command import DZCommand
 from backend.non_functional_block.rbac.access_required import access_required
+from backend.license_manager.billing_spike_guard import BillingSpikeException
 
 class Question(DZCommand):
     """Represents a question command class.
@@ -55,8 +56,16 @@ class Question(DZCommand):
             self.text_db = kwargs["text_db"]
             # self.audit = kwargs["audit"]
             session = kwargs["session"]
-            self.audit.audit_access({"question":question},use_function_name_as_class_name=False)
-            
+            audit_result = self.audit.audit_access({"question":question},use_function_name_as_class_name=False)
+            if not audit_result:
+                    return jsonify(
+                        {
+                            "content_type": "DzTextUiComponent",
+                            "content": {
+                                "asstresponse": "Usage limit exceeded. Upgrade your plan ."
+                            },
+                        }
+                    )
 
             if session is None:
                 regulator_list = ["rbi"]
@@ -131,6 +140,15 @@ class Question(DZCommand):
                     regulators.upper(),
                 ],
             )
+        
+        except BillingSpikeException as e:
+            return jsonify({
+                "content_type": "DzTextUiComponent",
+                "content": {
+                    "asstresponse": str(e),
+                }
+            })
+        
         except KeyError:
             print("key Error", flush=True)
             return jsonify(
@@ -141,8 +159,8 @@ class Question(DZCommand):
                     },
                 },
             )
-        except Exception:
-            print("EXception", flush=True)
+        except Exception as e:
+            print("EXception", e, flush=True)
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",

@@ -9,6 +9,8 @@ import fitz
 from backend.core.command import DZCommand
 from dynaconf import Dynaconf
 from flask import jsonify, request
+from backend.license_manager.billing_spike_guard import BillingSpikeException
+
 
 
 class Search(DZCommand):
@@ -91,6 +93,15 @@ class Search(DZCommand):
             return self.response_jsonify(
                 [response, citation[1], citation[2], citation[3], citation[4]],
             )
+        
+        except BillingSpikeException as e:
+            return jsonify({
+                "content_type": "DzTextUiComponent",
+                "content": {
+                    "asstresponse": str(e),
+                }
+            })
+            
         except KeyError:
             return jsonify(
                 {

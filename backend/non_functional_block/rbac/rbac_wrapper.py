@@ -13,7 +13,7 @@ class RbacManagerWrapper:
         cfg (Dynaconf): Configuration object containing RBAC rules, roles, and other settings.
         rbac_handler (RBACManager): Handles the core RBAC logic, such as adding roles, ACL rules, etc.
     """
-    def __init__(self, app, session: dict, cfg:Dynaconf,user_db: str):
+    def __init__(self, app, session: dict, cfg:Dynaconf,user_db: str, text_db: str):
         """
         Initializes the RBACManagerWrapper with a Flask app, session, and configuration.
         Registers all RBAC routes on the provided Flask app.
@@ -27,7 +27,8 @@ class RbacManagerWrapper:
         self.session = session
         self.cfg = cfg
         self.user_db=user_db
-        self.rbac_handler = RBACManager(session=session, user_db=self.user_db,cfg=self.cfg)
+        self.text_db=text_db
+        self.rbac_handler = RBACManager(session=session, user_db=self.user_db,cfg=self.cfg, text_db=self.text_db)
         self.app.before_request(self.set_super_admin_status)
         self.register_routes()
 
@@ -62,6 +63,27 @@ class RbacManagerWrapper:
         self.app.route("/rbac/select_regulator_access",methods=['GET'])(self.select_regulator_access)
         self.app.route("/get_username",methods=['GET'])(self.get_user_firstname)
         self.app.route("/rbac/is_audit_admin",methods=['GET'])(self.is_audit_admin)
+        self.app.route("/rbac/is_billing_admin",methods=['GET'])(self.is_billing_admin)
+        
+        self.app.route("/rbac/get_token_limit",methods=['GET'])(self.get_token_limit)
+        self.app.route("/rbac/change_token_limit",methods=['POST'])(self.change_token_limit)
+    
+    def get_token_limit(self: "RbacManagerWrapper"):
+        result = self.rbac_handler.get_token_limit()
+        print("RRRRRRRREESSSSSSSSSS: ", result, flush=True)
+        if result:
+            return jsonify(result)
+        return jsonify({"error": "Could not fetch token limit"}), 500
+    
+    def change_token_limit(self: "RbacManagerWrapper"):
+        data = request.get_json()
+        increment_by = data.get("increment_by")
+        if increment_by is None or not isinstance(increment_by, int):
+            return jsonify({"success": False, "message": "Invalid increment value"}), 400
+
+        result = self.rbac_handler.change_token_limit(increment_by)
+        return jsonify(result)
+
     
     def get_user_firstname(self:"RbacManagerWrapper"):
         """
@@ -562,4 +584,18 @@ class RbacManagerWrapper:
         else:
             return jsonify({'message': 'User is not a audit admin', 'is_audit_admin': False}), 200
 
-            
+    def is_billing_admin(self):
+        """
+        Checks if the current user is a billing admin.
+
+        Returns:
+            tuple: A JSON response with a message indicating whether the user is 
+                a super admin and the HTTP status code.
+        """
+        billing_admin_result = self.rbac_handler.check_billing_admin()
+        
+        # Access the count value correctly from the tuple
+        if billing_admin_result:
+            return jsonify({'message': 'User is a billing admin', 'is_billing_admin': True}), 200
+        else:
+            return jsonify({'message': 'User is not a billing admin', 'is_billing_admin': False}), 200

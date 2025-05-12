@@ -129,12 +129,81 @@ check_audit_admin_query ="""
                 FROM acl_rule
                 WHERE LOWER(username) = LOWER('{username}')
                 AND 'Audit Admin' = ANY(role);
-        """               
+        """
+check_billing_admin_query = """
+    SELECT COUNT(*)
+                FROM acl_rule
+                WHERE LOWER(username) = LOWER('{username}')
+                AND 'Billing Admin' = ANY(role);
+        """
+
+
+
+get_token_limit_query = """
+SELECT token_limit, max_token_value FROM token_limit_config LIMIT 1;
+"""
+
+update_token_limit_query = """
+UPDATE token_limit_config SET token_limit = {new_limit};
+"""
+
+get_total_output_tokens_query = """
+SELECT COALESCE(SUM(output), 0) AS total_output_tokens FROM doctoken;
+"""
+               
 class RBACManager:
-    def __init__(self:"RBACManager", session: dict, user_db: str,cfg: Dynaconf):
+    def __init__(self:"RBACManager", session: dict, user_db: str,cfg: Dynaconf, text_db:str):
         self.session = session
         self.user_db = user_db
         self.cfg = cfg
+        self.text_db = text_db
+        
+    
+    
+    def get_token_limit(self: "RBACManager") -> dict:
+        try:
+            limit_result = self.text_db.execute_query(get_token_limit_query)
+            token_usage_result = self.text_db.execute_query(get_total_output_tokens_query)
+
+            if limit_result:
+                row = limit_result[0]
+                output_tokens = token_usage_result[0].get("total_output_tokens", 0) if token_usage_result else 0
+
+                return {
+                    "token_limit": row.get("token_limit"),
+                    "max_token_value": row.get("max_token_value"),
+                    "output_tokens_used": output_tokens
+                }
+        except Exception as e:
+            print("Error fetching token limit:", e, flush=True)
+
+        return {"error": "Could not fetch token limit"}, 500
+
+
+    def change_token_limit(self: "RBACManager", increment_by: int) -> dict:
+        try:
+            # 1. Fetch current max_token_value using execute_query (read operation)
+            result = self.text_db.execute_query("SELECT max_token_value FROM token_limit_config LIMIT 1;")
+            if not result:
+                return {"success": False, "message": "No configuration found."}
+
+            current_max = result[0].get("max_token_value", 0)
+            new_max = current_max + increment_by
+
+            # 2. Manually use SQLAlchemy Session to perform the update (write operation)
+            from sqlmodel import Session, text
+            with Session(self.text_db.engine) as session:
+                update_stmt = text("UPDATE token_limit_config SET max_token_value = :new_max")
+                session.execute(update_stmt, {"new_max": new_max})
+                session.commit()
+
+            return {"success": True, "message": "Token limit incremented successfully"}
+        
+        except Exception as e:
+            print("Error incrementing token limit:", e, flush=True)
+            return {"success": False, "message": "Failed to update token limit"}
+
+
        
     
     def get_user_firstname(self:"RBACManager"):
@@ -767,6 +836,17 @@ class RBACManager:
     def check_audit_admin(self):
         username = self.session.get("email", "")
         query = check_audit_admin_query.format(username=username)
+        result = self.user_db.execute_query(query)
+        if result:
+            return bool(result and result[0][0] > 0)
+    
+    def check_billing_admin(self):
+        super_admin_result = self.check_super_admin()
+        if super_admin_result:
+            return True  # User is a super admin, return True for billing admin check
+
+        username = self.session.get("email", "")
+        query = check_billing_admin_query.format(username=username)
         result = self.user_db.execute_query(query)
         if result:
             return bool(result and result[0][0] > 0)

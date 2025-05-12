@@ -1,0 +1,52 @@
+REGULATOR = 'CUSTOM'
+
+CUSTOM_REGULATOR = "True"
+INGEST_ONLY_TEXTDB = "False"
+INCREMENTAL = "True"
+PAGES = "1"
+CHROME_DRIVER_PATH = ''
+REGULATOR_DOC_PROCESS_PROMPT = ["upload_doc"]
+DESTINATION_TYPE = 'LOCALSTORE'
+
+
+CHECKLIST_CHUNK_SIZE = 10
+CHECKLIST_REMAINDER_THRESHOLD = 2
+
+MERGE_COLUMNS = ['subject','date']
+
+CHUNK_SIZE = 500
+CHUNK_OVERLAP = 50
+
+[REGULATOR_DOC_TYPE] 
+master_directions = 'https://website.rbi.org.in/web/rbi/notifications/master-directions'
+master_circulars = 'https://website.rbi.org.in/web/rbi/notifications/master-circulars?delta=10&start=1'
+circulars = 'https://website.rbi.org.in/web/rbi/notifications/rbi-circulars'
+
+[LOCALSTORE]
+DESTINATION_FOLDER_PATH = '/home/azureuser/testing_landing/test_4'
+CSV_FILE_NAME = 'metadata.csv'
+PDF_FOLDER_NAME = 'landing_folder'
+PROCESSED_PDF_FOLDER = 'destination_folder'
+MASTER_PDF_SECTION_NAME = 'master_section'
+EMBEDDING_FOLDER = "embedding"
+TEMP_IMAGE_DIR = "/home/azureuser/testing_landing/tmp_dir"
+DOCCOMPARE_FOLDER = "/home/azureuser/testing_landing/doc_compare"
+DOCCOMPARE_FOLDER_RESULT = "/home/azureuser/testing_landing/doc_compare/result"
+
+[AZURESTORE]
+CONNECTION_STRING= 'DefaultEndpointsProtocol=https;AccountName=complieazesac;AccountKey=WJey31tPjC1T0P4YqN8PUUCDW5TbURJNvyjKjhgEhA6rG7VljXToTdj9mcmom/E3oJISMJRTXLgM+AStOeMR6Q==;EndpointSuffix=core.windows.net'
+DESTINATION_FOLDER_PATH= 'uploaddoc'
+CSV_FILE_NAME= 'metadata.csv'
+PDF_FOLDER_NAME= 'landing_folder'
+PROCESSED_PDF_FOLDER= 'destination_folder'
+MASTER_PDF_SECTION_NAME = 'master_section'
+EMBEDDING_FOLDER = "embedding"
+
+
+[PROMPTS]
+TEXTDB = ["create_checklist_prompt","summary_prompt"]
+GRAPHDB = ["kgraph"]
+
+[DATA_INGESTION]
+CONFIG_FILE = "/home/azureuser/config/azure_config.toml"
+SECRET_CONFIG_FILE = "/home/azureuser/config/.secrets.toml"

@@ -1,0 +1,53 @@
+REGULATOR = 'RBI'
+
+CUSTOM_REGULATOR = 'False'
+
+INCREMENTAL = "True"
+PAGES = "1"
+
+CHROME_DRIVER_PATH = '/home/ProdUser/chromedriver'
+
+#DESTINATION_TYPE = 'AZURESTORE'
+DESTINATION_TYPE = 'LOCALSTORE'
+
+MERGE_COLUMNS = ['subject','date']
+
+CHUNK_SIZE = 500
+CHUNK_OVERLAP = 50
+
+[REGULATOR_DOC_TYPE] 
+master_directions = 'https://website.rbi.org.in/web/rbi/notifications/master-directions'
+#master_circulars = 'https://website.rbi.org.in/web/rbi/notifications/master-circulars'
+#circulars = 'https://website.rbi.org.in/web/rbi/notifications/rbi-circulars'
+
+[LOCALSTORE]
+DESTINATION_FOLDER_PATH='/home/azureuser/local_store_folder'
+CSV_FILE_NAME='metadata.csv'
+PDF_FOLDER_NAME='landing_folder'
+PROCESSED_PDF_FOLDER='destination_folder'
+MASTER_PDF_SECTION_NAME = 'master_section'
+EMBEDDING_FOLDER = 'abc_rbi_embeddings'
+TEXTDB_BLOB_NAME = 'rbitextdb.sql'
+GRAPHDB_BLOB_NAME = '2025-01-28-neo4j-backup.csv'
+TEMP_IMAGE_DIR = "/home/azureuser/testing_landing/tmp_dir"
+
+[AZURESTORE]
+CONNECTION_STRING= 'DefaultEndpointsProtocol=https;AccountName=complieazesac;AccountKey=WJey31tPjC1T0P4YqN8PUUCDW5TbURJNvyjKjhgEhA6rG7VljXToTdj9mcmom/E3oJISMJRTXLgM+AStOeMR6Q==;EndpointSuffix=core.windows.net'
+DESTINATION_FOLDER_PATH= 'abc-database'
+CSV_FILE_NAME= 'metadata.csv'
+PDF_FOLDER_NAME= 'landing_folder'
+PROCESSED_PDF_FOLDER= 'destination_folder'
+MASTER_PDF_SECTION_NAME = 'master_section'
+EMBEDDING_FOLDER = "abc_rbi_embeddings"
+TEXTDB_BLOB_NAME = "rbitextdb.sql"
+GRAPHDB_BLOB_NAME = "rbi_sebi_combined_final_v3.csv"
+
+
+[PROMPTS]
+# TEXTDB = ["action_summary", "create_checklist_prompt", "summary_prompt","circular_number"]
+TEXTDB = ["create_checklist_prompt","summary_prompt","circular_number"]
+GRAPHDB = ["kgraph"]
+
+[DATA_INGESTION]
+CONFIG_FILE = "/home/azureuser/config/azure_config.toml"
+SECRET_CONFIG_FILE = "/home/azureuser/config/.secrets.toml"

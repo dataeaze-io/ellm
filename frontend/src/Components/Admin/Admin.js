@@ -56,6 +56,30 @@ const LOB = ['LOB 1', 'LOB 2', 'LOB 3', 'LOB 4', 'LOB 5'];
 const [usedCount, setUsedCount] = useState(0);
 const [totalCount, setTotalCount] = useState(0);
 
+
+const [currentLimit, setCurrentLimit] = useState(null);
+const [newLimit, setNewLimit] = useState('');
+const [maxValue, setMaxValue] = useState(null);
+const [outputTokensUsed, setOutputTokensUsed] = useState(0);
+const [isBillingAdmin, setIsBillingAdmin] = useState(false);
+
+
+
+
+useEffect(() => {
+  const fetchBillingAdminStatus = async () => {
+    try {
+      const response = await axios.get(config.IS_BILLING_ADMIN); // Replace with the correct API endpoint
+      setIsBillingAdmin(response.data.is_billing_admin);
+    } catch (error) {
+      console.error('Error fetching billing admin status:', error);
+    }
+  };
+
+  fetchBillingAdminStatus();
+}, []);
+
+
   const fetchUsers = async () => {
     try {
       const response = await fetch(config.USERS_LIST, {
@@ -151,7 +175,8 @@ const fetchlobs = async () => {
         fetchRoles(), 
         fetchOperations(),
         fetchRegulators(),
-        fetchlobs()
+        fetchlobs(),
+        fetchTokenLimit()
       ]);
     };
   
@@ -173,9 +198,14 @@ const fetchlobs = async () => {
         const data = await response.json();
         const regulatordata = Array.isArray(data) ? data : data?.regulators;
 
-        if (!Array.isArray(data) && !Array.isArray(regulatordata)) {
-            setError(true);
-            return;
+        // if (!Array.isArray(data) && !Array.isArray(regulatordata)) {
+        //     setError(true);
+        //     return;
+        // }
+
+        if (!Array.isArray(data) && !Array.isArray(regulatordata) && currentView !== 'Change Token Limit') {
+          setError(true);
+          return;
         }
 
         switch (currentView) {
@@ -213,6 +243,7 @@ const fetchlobs = async () => {
       case 'ACL': return config.RBAC_GET_ACL_RULES;
       case 'User Management': return config.USER_DETAILS;
       case 'Super Admins': return config.RBAC_GET_SUPER_ADMINS;
+      case 'Change Token Limit': return config.GET_TOKEN_LIMIT;
       default: return config.RBAC_GET_ROLES;
     }
   };
@@ -913,6 +944,79 @@ const toggleUserProfileDropdown = () => {
   setIsUserProfileDropdownOpen(!isUserProfileDropdownOpen);
 };
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+useEffect(() => {
+  if (currentView === 'Change Token Limit') {
+    fetchTokenLimit();
+  }
+}, [currentView]);
+
+const fetchTokenLimit = async () => {
+  try {
+    const response = await axios.get(config.GET_TOKEN_LIMIT);
+    const { token_limit, max_token_value, output_tokens_used } = response.data;
+    setCurrentLimit(token_limit);
+    setMaxValue(max_token_value);
+    setOutputTokensUsed(output_tokens_used); // ⬅️ NEW
+  } catch (err) {
+    toast.error('Error fetching token limit.');
+  }
+};
+
+const handleChangeTokenLimit = async () => {
+  const parsedLimit = parseInt(newLimit);
+
+  if (!parsedLimit || isNaN(parsedLimit)) {
+    toast.error("Please enter a valid token limit.");
+    return;
+  }
+
+  if (parsedLimit < 1000) {
+    toast.error("Token limit must be at least 1000.");
+    return;
+  }
+
+  setAdminFormLoading(true);
+  try {
+    const response = await axios.post(config.CHANGE_TOKEN_LIMIT, {
+      increment_by: parsedLimit,  // 🔄 changed from `token_limit` to `increment_by`
+    });
+
+    if (response.data.success) {
+      toast.success('Token limit updated successfully');
+      fetchTokenLimit(); // 🔄 refresh token limits from DB
+      setNewLimit('');
+    } else {
+      toast.error(response.data.message || 'Failed to update limit');
+    }
+  } catch (err) {
+    toast.error('Error updating token limit.');
+  }
+  setAdminFormLoading(false);
+};
+
+
+
+
+
+
+
+
+
+
+
 const [isSuperAdmin, setIsSuperAdmin] = useState(false);
 const [isAuditAdmin, setIsAuditAdmin] = useState(false);
 
@@ -1395,6 +1499,45 @@ const renderTableContent = () => {
             >
                 Generate Token
             </button>
+            {/* <button
+                className={`sidebar-button ${currentView === 'Change Token Limit' ? 'active' : ''}`}
+                onClick={() => {setCurrentView('Change Token Limit');
+                }}
+            >
+                Change Token Limit
+            </button> */}
+
+          {isBillingAdmin && !isSuperAdmin && currentView === 'Change Token Limit' && (
+            <div className='token-content'>
+              <h3>Change Token Limit</h3>
+              <p className='current-token-limit'>Current Max Token Limit: {maxValue}</p>
+              <p className='current-token-limit'>Output Tokens Used: {outputTokensUsed}</p>
+              <input
+                type="number"
+                className="limit-input"
+                min="1000"
+                placeholder="Add new token limit access >= 1000"
+                value={newLimit}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  if (/^\d*$/.test(value)) { // allow only digits
+                    setNewLimit(value);
+                  }
+                }}
+              />
+
+              <div className="token-buttons">
+                <button
+                  className="change-token-limit-button"
+                  onClick={handleChangeTokenLimit}
+                  disabled={!newLimit || parseInt(newLimit) < 1000}
+                >
+                  Update Token Limit
+                </button>
+              </div>
+            </div>
+          )}
+
             </nav>
 
         </aside>
@@ -1426,13 +1569,24 @@ const renderTableContent = () => {
             </div>
             <hr/>
         <div className='admin-table-container'>
-          {error ? (
-            <div className="error-message">Data not Found</div>
-          ) : AdminFormLoading ? (
-            <div className="admin-loader-container">
-              <div className="formloader"></div>
-            </div>
-          ) : (
+          {
+          // error ? (
+          //   <div className="error-message">Data not Found</div>
+          // ) : AdminFormLoading ? (
+          //   <div className="admin-loader-container">
+          //     <div className="formloader"></div>
+          //   </div>
+          // )
+          error ? (() => {
+                console.log('Error is:', error);
+                return <div className="error-message">Data not Found</div>;
+              })()
+            : AdminFormLoading ? (
+                <div className="admin-loader-container">
+                  <div className="formloader"></div>
+                </div>
+              )
+           : (
             <>
                     {currentView === 'Generate Token' ? (
                         <div className='token-content'>
@@ -1447,6 +1601,36 @@ const renderTableContent = () => {
                                 </button>
                             </div>
                         </div>
+                    ) : currentView === 'Change Token Limit' ? (
+                      <div className='token-content'>
+                        <h3>Change Token Limit</h3>
+                        {/* <p className='current-token-limit'>Current Max Token Limit: {currentLimit}</p> */}
+                        <p className='current-token-limit'>Current Max Token Limit: {maxValue}</p>
+                        <p className='current-token-limit'>Output Tokens Used: {outputTokensUsed}</p>
+                        <input
+                          type="number"
+                          className="limit-input"
+                          min="1000"
+                          placeholder="Add new token limit access >= 1000"
+                          value={newLimit}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            if (/^\d*$/.test(value)) { // allow only digits
+                              setNewLimit(value);
+                            }
+                          }}
+                        />
+
+                        <div className="token-buttons">
+                          <button
+                            className="change-token-limit-button"
+                            onClick={handleChangeTokenLimit}
+                            disabled={!newLimit || parseInt(newLimit) < 1000}
+                          >
+                            Update Token Limit
+                          </button>
+                        </div>
+                      </div>
                     ) : (
                       <table className="custom-table">
                       <thead className="custom-header">

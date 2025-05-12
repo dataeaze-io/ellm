@@ -57,7 +57,7 @@ get_user_list_with_lob_query = "SELECT user_name FROM cfg_users {where_clause}"
 class DZUserManagementHandler:
     """Class for handling user management operations."""
 
-    def __init__(self: "DZUserManagementHandler", cfg: Dynaconf,session, user_db:str) -> None:
+    def __init__(self: "DZUserManagementHandler", cfg: Dynaconf,session, user_db:str, text_db:str) -> None:
         """Initialize the UserManagementHandler with a StateDBManager instance.
 
         Parameters
@@ -72,10 +72,10 @@ class DZUserManagementHandler:
         self.smtp_password = cfg.get("SMTP.SMTP_PASSWORD")
         self.domain = cfg.get("DOMAIN")
         self.user_db =user_db
-        
+        self.text_db = text_db
         self.session = session
         self.cfg = cfg
-        self.rbac_handler = RBACManager(session=session, user_db=self.user_db,cfg=self.cfg)
+        self.rbac_handler = RBACManager(session=session, user_db=self.user_db,cfg=self.cfg, text_db=self.text_db)
 
     
     def is_invited_user(self, username):

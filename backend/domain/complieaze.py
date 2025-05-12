@@ -24,9 +24,17 @@ from flask_session import Session
 from werkzeug.middleware.proxy_fix import ProxyFix
 from backend.core.contactus import ContactUs
 from backend.core.handler import (
-    userdb_handler
+    userdb_handler,
+    relationaldb_handler
 )
 from backend.non_functional_block.rbac.access_required import api_access_required
+
+
+# from backend.license_manager.email_scheduler import start_email_scheduler
+from backend.license_manager.weekly_token_usage_report import EmailScheduler
+from backend.license_manager.exceed_token_usage_report import ExceedTokenUsageReportScheduler
+
+
 class DzComplieaze(DZApplication):
     """Custom Flask application class for DZComplieaze."""
 
@@ -79,6 +87,7 @@ class DzComplieaze(DZApplication):
         self.config_file = config_file
         self.secret_config_file = secret_config_file
         self.user_db = userdb_handler(config=self.cfg)
+        self.text_db = relationaldb_handler(config=self.cfg)
         meter = DZLLMMeteringManager(cfg=self.cfg,
                                      app = self.app,
                                      session=session,
@@ -90,7 +99,8 @@ class DzComplieaze(DZApplication):
         self.user_management = DZUserManagement(cfg=self.cfg,
                                                  app=self.app,
                                                  session=session,
-                                                 user_db=self.user_db)
+                                                 user_db=self.user_db,
+                                                 text_db=self.text_db)
         self.authorize_google = authentication_handler(cfg=self.cfg,
                                                  app=self.app, audit = self.audit,
                                                  user_management=self.user_management,
@@ -116,6 +126,17 @@ class DzComplieaze(DZApplication):
 
         self.register_routes()
         self.contactus = ContactUs(app=self)
+        
+        
+        
+        # # Initialize Weekly Token Email Scheduler
+        # self.email_scheduler = EmailScheduler(self.cfg, self.text_db)
+        # self.email_scheduler.start()  # <--- thread start (already perfect)
+
+        # # Initialize Exceed Token Email Scheduler
+        # self.exceed_email_scheduler = ExceedTokenUsageReportScheduler(self.cfg, self.text_db)
+        # self.exceed_email_scheduler.start()  # <--- CHANGE HERE! just .start()
+        
 
     def app_configuration(self: "DzComplieaze") -> None:
         """Configure the Flask application."""

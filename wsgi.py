@@ -2,9 +2,9 @@
 from backend.domain.complieaze import DzComplieaze
 import re
 
-config_file = "config/azure_config.toml"
+config_file = "/home/azureuser/new/ellm/config/azure_config.toml"
 
-secret_config_file = "config/.secrets.toml"
+secret_config_file = "/home/azureuser/new/ellm/config/.secrets.toml"
 secret_config_file = re.sub(r'[^a-zA-Z0-9\-_.\/]', '', secret_config_file)
 
 # print(__name__)

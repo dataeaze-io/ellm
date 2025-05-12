@@ -10,6 +10,7 @@ from flask import jsonify
 
 from backend.core.command import DZCommand
 from backend.non_functional_block.rbac.access_required import access_required
+from backend.license_manager.billing_spike_guard import BillingSpikeException
 
 
 class Compliance(DZCommand):
@@ -65,7 +66,16 @@ class Compliance(DZCommand):
                 regulator = regulator[0].lower() if regulator else "rbi"
             else:
                 regulator = regulator.lower()
-            self.audit.audit_access({"regulator":regulator},use_function_name_as_class_name=False)
+            audit_result = self.audit.audit_access({"regulator":regulator},use_function_name_as_class_name=False)
+            if not audit_result:
+                    return jsonify(
+                        {
+                            "content_type": "DzTextUiComponent",
+                            "content": {
+                                "asstresponse": "Usage limit exceeded. Upgrade your plan ."
+                            },
+                        }
+                    )
 
             if session is None:
                 regulator_list = ["rbi"]
@@ -155,6 +165,15 @@ class Compliance(DZCommand):
             return self.response_jsonify((circular_list, date_list, title_list,
                                             deadline_list, status_list,
                                             recipient_list, sender_list, pdf_url_list))
+        
+        except BillingSpikeException as e:
+            return jsonify({
+                "content_type": "DzTextUiComponent",
+                "content": {
+                    "asstresponse": str(e),
+                }
+            })
+            
         except KeyError as k:
             print(k, flush=True)
             return jsonify({

@@ -64,6 +64,11 @@ from backend.non_functional_block.doc_comparator.doc_compare_wrapper import Comp
 from backend.non_functional_block.doc_comparator.doc_compare_handler import CompareDocHandler
 from backend.non_functional_block.user_management.user_management_handler import DZUserManagementHandler
 
+
+from backend.license_manager.license_manager import LicenseManagerFactory
+from backend.core.dataingestion import DataIngestion
+from backend.license_manager.azure_license_manager import AzureLicenseManager
+from backend.license_manager.billing_spike_guard import BillingSpikeGuard, BillingSpikeException
 class DZCompliEazeChatBot(DzChatBot):
     """Class representing the chatbot functionality."""
 
@@ -98,7 +103,11 @@ class DZCompliEazeChatBot(DzChatBot):
         self.meter = meter
         self.audit = audit
         self.auth_handler = auth_handler
-        self.license_manage = LicenseManager(config=config, session=self.session)
+        # self.license_manage = LicenseManager(config=config, session=self.session)
+        self.text_db = relationaldb_handler(config=self.cfg)
+        self.billing_guard = BillingSpikeGuard()
+        self.license_manager = LicenseManagerFactory.get_license_manager(cfg=self.cfg, session=self.session, auth_handler=self.auth_handler, billing_guard=self.billing_guard, text_db=self.text_db)
+        self.data_ingestion = DataIngestion()
         self.connector = get_connector_handler(config=self.upload_cfg)
         self.processor = get_file_processor_handler(file_type='pdf', chunk_size=self.upload_cfg['CHUNK_SIZE'], chunk_overlap=self.upload_cfg['CHUNK_OVERLAP'], connector=self.connector)
         # self.processor = DocumentDataProcessor(chunk_size=self.upload_cfg['CHUNK_SIZE'], chunk_overlap=self.upload_cfg['CHUNK_OVERLAP'], connector=self.connector)
@@ -108,7 +117,6 @@ class DZCompliEazeChatBot(DzChatBot):
             config=self.cfg, embedding=self.embedding_model,
         )
         self.graph_db = graphdb_handler(config=self.cfg)
-        self.text_db = relationaldb_handler(config=self.cfg)
         self.generator = generator_handler(config=self.cfg, text_db=self.text_db)
         self.user_db = userdb_handler(config=self.cfg)
         self.statedb_manager = DocumentStatedbManager(text_db=self.text_db, processor=self.processor, config_data_ingestion=self.upload_cfg, connector=self.connector)
@@ -135,14 +143,15 @@ class DZCompliEazeChatBot(DzChatBot):
             app = self.app,
             session=self.session,
             cfg=self.cfg,
-            user_db=self.user_db
+            user_db=self.user_db,
+            text_db=self.text_db
         )
         # self.audit = DZLLMAuditManager(user_db=self.user_db,cfg=self.cfg,session=session)
         self.browse = DZDocumentBrowse(cfg=self.cfg,
                                        app=self.app,
                                         session=session,
                                         audit=self.audit)
-        self.user_management_handler = DZUserManagementHandler(cfg=self.cfg,session=self.session, user_db=self.user_db)
+        self.user_management_handler = DZUserManagementHandler(cfg=self.cfg,session=self.session, user_db=self.user_db, text_db=self.text_db)
 
         self.register_commands(
             auth_handler=self.auth_handler,
@@ -155,7 +164,7 @@ class DZCompliEazeChatBot(DzChatBot):
             cfg=self.cfg,
             app=self.app,
             text_db=self.text_db,
-            license_manage=self.license_manage,
+            license_manager=self.license_manager,
             audit=self.audit,
         )
     
@@ -225,6 +234,9 @@ class DZCompliEazeChatBot(DzChatBot):
             references=self.commands["references"],
             **kwargs,
         )
+    
+    def get_username(self):
+        return self.session.get("email")
 
     def register_command_routes(self: "DZCompliEazeChatBot") -> None:
         """Register routes for commands in the chatbot application.
@@ -300,9 +312,12 @@ class DZCompliEazeChatBot(DzChatBot):
             None
 
         """
-        self.app.route("/get_response", methods=["GET", "POST"])(self.license_manage.license_validator(
-            self.auth_handler.login_required(self.get_response)
-        ))
+       # self.app.route("/get_response", methods=["GET", "POST"])(self.license_manage.license_validator(
+         #   self.auth_handler.login_required(self.get_response)
+        #))
+        self.app.route("/get_response", methods=["GET", "POST"])(
+            self.auth_handler.login_required( self.license_manager.license_validator(self.get_response))
+        )
         # self.app.route("/get_response", methods=["GET", "POST"])(self.auth_handler.login_required(self.get_response))
         self.app.route("/pdf/<id>", methods=["GET"])(
             self.auth_handler.login_required(self.get_pdf),
@@ -318,6 +333,7 @@ class DZCompliEazeChatBot(DzChatBot):
         self.app.route("/check_status")(self.check_status)
         self.app.route("/download_excel", methods=["POST"])(self.download_excel)
         self.app.route("/swagger.json", methods=["GET"])(self.swagger)
+        self.app.route("/data_ingestion", methods=["POST"])(self.data_ingestion_api)
 
     def swagger(self):
         with open(self.cfg["SWAGGER_FILE"], 'r') as f:
@@ -491,12 +507,31 @@ class DZCompliEazeChatBot(DzChatBot):
                 pdf_path = f"{self.cfg['DOMAIN']}pdf/{pdf_id}"
                 checklist_creation_date = results[0]["meta"].get("checklist_timestamp","No Date")
                 res = command.response_jsonify((auditors_checklist, subject, pdf_path, checklist_creation_date, pdf_id))
-                self.audit.audit_access({"document_id":pdf_id,"subject":subject},use_function_name_as_class_name=True)
+                audit_result = self.audit.audit_access({"document_id":pdf_id,"subject":subject},use_function_name_as_class_name=True)
+                if not audit_result:
+                    return jsonify(
+                        {
+                            "content_type": "DzTextUiComponent",
+                            "content": {
+                                "asstresponse": "Usage limit exceeded. Upgrade your plan ."
+                            },
+                        }
+                    )
                 return res, 200
             else:
                 response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","taskID":task_id})
                 # response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","pdf_id":pdf_id})
                 self.text_db.create_upload_entry(task_id,"accepted",{'id':pdf_id})
+                audit_result = self.audit.audit_access({"document_id":pdf_id,"subject":subject},use_function_name_as_class_name=True)
+                if not audit_result:
+                    return jsonify(
+                        {
+                            "content_type": "DzTextUiComponent",
+                            "content": {
+                                "asstresponse": "Usage limit exceeded. Upgrade your plan ."
+                            },
+                        }
+                    )
                 process_thread = Thread(target=self.process_document, args=(file_content, pdf_id, subject, date, command, task_id, user_name, custom_regulator_name, file_info, file_extension))
                 process_thread.start()
                 
@@ -963,6 +998,8 @@ class DZCompliEazeChatBot(DzChatBot):
         token = self.session["id_token"]
         token_expired = self.auth_handler.is_token_expired(token)
         print("is token_expired:",token_expired,flush=True)
+        username = self.session.get("email")
+        generator =  generator_handler(config=self.cfg, text_db=self.text_db,username = username)
         if not token_expired:
             
             if "history" not in self.session:
@@ -998,13 +1035,13 @@ class DZCompliEazeChatBot(DzChatBot):
                 else:
                     self.session["user_lob"] = ""
                 self.rag = DZRAGHandler(
-                cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db,
+                cfg=self.cfg, vector_db=self.vector_db, generator=generator, text_db=self.text_db, graph_db=self.graph_db,
             )
 
                 self.agent_worflow = workflow_handler(
                     config=self.cfg,
                     commands=self.commands,
-                    generator=self.generator,
+                    generator=generator,
                     vector_db=self.vector_db,
                     graph_db=self.graph_db,
                     text_db=self.text_db,
@@ -1091,7 +1128,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 command = self.commands.get(user_input[0].lower())
                 response = command.run(
                     user_input=user_input,
-                    generator=self.generator,
+                    generator=generator,
                     session=self.session,
                     vector_db=self.vector_db,
                     cfg=self.cfg,
@@ -1110,7 +1147,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 command = command_handler(self.session["mode"].capitalize())
                 response = command.run(
                     user_input=user_input,
-                    generator=self.generator,
+                    generator=generator,
                     session=self.session,
                     vector_db=self.vector_db,
                     cfg=self.cfg,
@@ -1132,7 +1169,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 command = command_handler(self.session["mode"].capitalize())
                 response = command.run(
                     user_input=user_input,
-                    generator=self.generator,
+                    generator=generator,
                     session=self.session,
                     vector_db=self.vector_db,
                     cfg=self.cfg,
@@ -1149,7 +1186,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 command = command_handler(self.session["mode"].capitalize())
                 response = command.run(
                     user_input=user_input,
-                    generator=self.generator,
+                    generator=generator,
                     session=self.session,
                     vector_db=self.vector_db,
                     cfg=self.cfg,
@@ -1679,4 +1716,18 @@ class DZCompliEazeChatBot(DzChatBot):
                 session.rollback()
                 logging.error(f"Error committing session: {e}", exc_info=True)
                 return False
+    
+
+    def data_ingestion_api(self):
+        """
+        API endpoint to trigger the data ingestion script.
+        """
+        try:
+            # script_path = "/home/azureuser/scripts/setup_sebi_cron_job.sh"
+            script_path = "/home/azureuser/scripts/setup_database_update_cron_job.sh"
+            response = self.data_ingestion.execute_script(script_path)
+            return jsonify(response)
+        except Exception as e:
+            logging.error(f"API Error: {e}")
+            return jsonify({"status": "failed", "message": str(e)}), 500
     

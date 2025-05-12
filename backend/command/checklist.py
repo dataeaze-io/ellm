@@ -5,6 +5,7 @@ from typing import Mapping, Sequence
 from flask import jsonify
 
 from backend.core.command import DZCommand
+from backend.license_manager.billing_spike_guard import BillingSpikeException
 
 
 class Checklist(DZCommand):
@@ -51,6 +52,15 @@ class Checklist(DZCommand):
         try:
             user_input = cfg["TEMPLATES"]["CHECKLIST_TEMPLATE"].format(text=user_input)
             res = generator.generate_response(user_input)
+        
+        except BillingSpikeException as e:
+            return jsonify({
+                "content_type": "DzTextUiComponent",
+                "content": {
+                    "asstresponse": str(e),
+                }
+            })
+            
         except KeyError:
             res =  "Please make sure that you have \
                 something to convert into a checklist!!"

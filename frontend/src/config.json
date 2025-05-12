@@ -67,7 +67,11 @@
       "MICROSOFT_LOGOUT":"/microsoft/logout",
       "GOOGLE_LOGOUT":"/google/logout",
       "MICROSOFT_LOGIN":"/microsoft/login",
-      "RBAC_IS_AUDIT_ADMIN": "/rbac/is_audit_admin"
+      "RBAC_IS_AUDIT_ADMIN": "/rbac/is_audit_admin",
+      "GET_TOKEN_LIMIT": "/rbac/get_token_limit",
+      "CHANGE_TOKEN_LIMIT": "/rbac/change_token_limit",
+      "IS_BILLING_ADMIN" : "/rbac/is_billing_admin"
+
     },
     "production": {
       "CHAT_PAGE":"/chat",
@@ -137,7 +141,10 @@
       "MICROSOFT_LOGOUT":"/microsoft/logout",
       "GOOGLE_LOGOUT":"/google/logout",
       "MICROSOFT_LOGIN":"/microsoft/login",
-      "RBAC_IS_AUDIT_ADMIN": "/rbac/is_audit_admin"
+      "RBAC_IS_AUDIT_ADMIN": "/rbac/is_audit_admin",
+      "GET_TOKEN_LIMIT": "/rbac/get_token_limit",
+      "CHANGE_TOKEN_LIMIT": "/rbac/change_token_limit",
+      "IS_BILLING_ADMIN" : "/rbac/is_billing_admin"
 
 
     }

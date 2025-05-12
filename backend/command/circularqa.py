@@ -12,6 +12,7 @@ from langchain_community.vectorstores import FAISS
 from backend.core.command import DZCommand
 from backend.functional_blocks.advanced_retrieval import DZAdvancedRetrieval
 from backend.non_functional_block.rbac.access_required import access_required
+from backend.license_manager.billing_spike_guard import BillingSpikeException
 
 
 class Circularqa(DZCommand):
@@ -72,7 +73,16 @@ class Circularqa(DZCommand):
             metadatas_subset = session["metadatas_subset"]
             document_id=session["circularqa_id"]
             subject= session["subject"]
-            self.audit.audit_access({"document_id":document_id,"subject":subject},use_function_name_as_class_name=False)
+            audit_result = self.audit.audit_access({"document_id":document_id,"subject":subject},use_function_name_as_class_name=False)
+            if not audit_result:
+                    return jsonify(
+                        {
+                            "content_type": "DzTextUiComponent",
+                            "content": {
+                                "asstresponse": "Usage limit exceeded. Upgrade your plan ."
+                            },
+                        }
+                    )
             text_embedding_pairs = zip(texts_subset, text_embeddings_subset)
             if self.vectordb is not None:
                 del self.vectordb
@@ -106,6 +116,15 @@ class Circularqa(DZCommand):
             return self.response_jsonify(
                 [result, citation[1], citation[2], citation[3], citation[4], citation[5], qa_context_regulator],
             )
+        
+        except BillingSpikeException as e:
+            return jsonify({
+                "content_type": "DzTextUiComponent",
+                "content": {
+                    "asstresponse": str(e),
+                }
+            })
+            
         except KeyError:
             print("Error", flush=True)
             return jsonify(

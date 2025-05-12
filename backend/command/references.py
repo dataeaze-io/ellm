@@ -7,6 +7,7 @@ from typing import Mapping, Optional, Sequence
 from backend.core.command import DZCommand
 from flask import jsonify, request
 from backend.non_functional_block.rbac.access_required import access_required
+from backend.license_manager.billing_spike_guard import BillingSpikeException
 
 
 class References(DZCommand):
@@ -179,7 +180,16 @@ class References(DZCommand):
                         record["ReferredSubject"] if record["ReferredSubject"] else "No alternative title"
                     )
                     document_id = record.get("document_id", "")
-                    self.audit.audit_access({"document_id":document_id,"subject":record["CircularSubject"]},use_function_name_as_class_name=False)
+                    audit_result = self.audit.audit_access({"document_id":document_id,"subject":record["CircularSubject"]},use_function_name_as_class_name=False)
+                    if not audit_result:
+                        return jsonify(
+                            {
+                                "content_type": "DzTextUiComponent",
+                                "content": {
+                                    "asstresponse": "Usage limit exceeded. Upgrade your plan ."
+                                },
+                            }
+                        )
                     cur_path = f"{domain}/pdf/{document_id!s}" if document_id else None
 
                     current_document = {
@@ -231,6 +241,15 @@ class References(DZCommand):
                         },
                     },
                 )
+        
+        except BillingSpikeException as e:
+            return jsonify({
+                "content_type": "DzTextUiComponent",
+                "content": {
+                    "asstresponse": str(e),
+                }
+            })
+            
         except KeyError:
             return jsonify(
                 {

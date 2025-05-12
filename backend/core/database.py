@@ -3,7 +3,8 @@ from typing import Dict, NoReturn, Optional, List, Any
 from zoneinfo import ZoneInfo
 from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text, Integer, select
 from datetime import datetime
-from sqlalchemy import TIMESTAMP, func, Time, DateTime
+from sqlalchemy import TIMESTAMP, func, Time, DateTime, String, Integer, Column, Boolean
+from sqlalchemy.orm import sessionmaker
 import json
 from pathlib import Path
 import logging
@@ -134,11 +135,20 @@ class CompliDataBase(DzTextDB):
         
         __table_args__ = {"extend_existing": True}
 
+    # class DocToken(SQLModel, table=True):
+    #     id: int = Field(default=None, sa_column=Column(Integer, autoincrement=True, primary_key=True))
+    #     input: int = Field(default=None, sa_column=Column(Integer, nullable=False))
+    #     output: int = Field(default=None, sa_column=Column(Integer, nullable=False))
+    #     created_at: str = Field(default=None, sa_column=Column(TIMESTAMP, server_default=func.now()))
+
+    #     __table_args__ = {"extend_existing": True}
+    
     class DocToken(SQLModel, table=True):
         id: int = Field(default=None, sa_column=Column(Integer, autoincrement=True, primary_key=True))
         input: int = Field(default=None, sa_column=Column(Integer, nullable=False))
         output: int = Field(default=None, sa_column=Column(Integer, nullable=False))
         created_at: str = Field(default=None, sa_column=Column(TIMESTAMP, server_default=func.now()))
+        user_name: str = Field(default="", nullable=True)
 
         __table_args__ = {"extend_existing": True}
         
@@ -159,6 +169,39 @@ class CompliDataBase(DzTextDB):
 
 
         __table_args__ = {"extend_existing": True}
+    
+    class Token_Limit_Config(SQLModel, table=True):
+        __tablename__ = 'token_limit_config'
+        id: int = Field(default=None, sa_column=Column(Integer, autoincrement=True, primary_key=True))
+        token_limit: int = Field(default=0, sa_column=Column(Integer, nullable=False, server_default="0"))
+        max_token_value: int = Field(default=1000, sa_column=Column(Integer, nullable=False, server_default="1000"))
+
+        __table_args__ = {"extend_existing": True}
+    
+    class UsageEvent(SQLModel, table=True):
+        __tablename__ = 'usage_events'
+        id: int = Field(default=None, sa_column=Column(Integer, autoincrement=True, primary_key=True))
+        user_name: str = Field(default=None, sa_column=Column(String, nullable=True))  # Optional field for user name
+        resource_id: str = Field(default=None, sa_column=Column(String, nullable=False))  # Non-nullable field
+        dimension: str = Field(default=None, sa_column=Column(String, nullable=False))  # Non-nullable field
+        plan_id: str = Field(default=None, sa_column=Column(String, nullable=False))  # Non-nullable field
+        timestamp: datetime = Field(default=datetime.utcnow, sa_column=Column(DateTime, default=datetime.utcnow))  # Auto-set timestamp
+        is_usage_event_sent: bool = Field(default=False, sa_column=Column(Boolean, default=False))  # Boolean field for status
+
+        __table_args__ = {"extend_existing": True}
+
+        
+    class APIUsageTracker(SQLModel, table=True):
+        __tablename__ = 'api_usage_tracker'
+        id: int = Field(default=None, sa_column=Column(Integer, primary_key=True, autoincrement=True))
+        resource_id: str = Field(default=None, sa_column=Column(String, nullable=False))
+        dimension: str = Field(default=None, sa_column=Column(String, nullable=False))
+        plan_id: str = Field(default=None, sa_column=Column(String, nullable=False))
+        timestamp: datetime = Field(default=datetime.utcnow, sa_column=Column(DateTime, default=datetime.utcnow))  # Auto-set timestamp
+
+        __table_args__ = {"extend_existing": True}
+
+
 
     def __init__(
         self,
@@ -178,6 +221,33 @@ class CompliDataBase(DzTextDB):
 
         # Create all the tables that we have defined in the database
         SQLModel.metadata.create_all(self.engine)
+        
+        # Insert default data into the Token_Limit_Config table
+        self.insert_default_token_limit_config()
+
+    
+    def insert_default_token_limit_config(self):
+        """Inserts a default row into Token_Limit_Config after table creation."""
+        session = sessionmaker(bind=self.engine)()
+        try:
+            # Check if there are any records already
+            existing_config = session.query(self.Token_Limit_Config).first()
+            if existing_config is None:
+                # Insert default values if no record exists
+                new_token_limit_config = self.Token_Limit_Config(
+                    token_limit=0,
+                    max_token_value=1000
+                )
+                session.add(new_token_limit_config)
+                session.commit()
+                print("✅ Default Token_Limit_Config inserted successfully.")
+            else:
+                print("✅ Token_Limit_Config already exists.")
+        except Exception as e:
+            print(f"🚨 Error inserting Token_Limit_Config: {e}")
+            session.rollback()
+        finally:
+            session.close()
 
     def check_health(self):
         # Get the ids of docs from doctext

@@ -1,3 +1,4 @@
+
 import React, { useState, useRef, useEffect, Component } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faTrash } from "@fortawesome/free-solid-svg-icons";
@@ -58,6 +59,7 @@ import MultiSelectDropdown from '../Admin/Multiselectdropdown';
 import CompareDocumentComponent from "./compare_doc"
 import Tooltip from "@mui/material/Tooltip";
 import config from "../../config";
+import DataIngestionComponent from './DataIngestionComponent';
 
 import {
   ThumbsUp,
@@ -152,6 +154,7 @@ const ChatUI = () => {
   const [comparisonResponse, setComparisonResponse] = useState([]); 
   const [CompareErrorMessage, setCompareErrorMessage] = useState(null);
   const [resultData, setResultData] = useState([]);
+  const [showIngestionPopup, setShowIngestionPopup] = useState(false);
   
   
   const openPdfInModal = (pdfUrl) => {
@@ -3581,6 +3584,7 @@ const ChatUI = () => {
   //   }
   // };
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const [isBillingAdmin, setIsBillingAdmin] = useState(false);
   const [isAuditAdmin, setIsAuditAdmin] = useState(false);
 
   useEffect(() => {
@@ -3605,6 +3609,20 @@ const ChatUI = () => {
       .catch((error) => {
         console.error("Error fetching super admin status:", error);
       });
+  }, []);
+
+
+  useEffect(() => {
+    const fetchBillingAdminStatus = async () => {
+      try {
+        const response = await axios.get(config.IS_BILLING_ADMIN); // Replace with the correct API endpoint
+        setIsBillingAdmin(response.data.is_billing_admin);
+      } catch (error) {
+        console.error('Error fetching billing admin status:', error);
+      }
+    };
+  
+    fetchBillingAdminStatus();
   }, []);
 
   const controllerRefSend = useRef(null);
@@ -5721,7 +5739,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                     <div onClick={() => handleUserOptionClick("Logout")}>
                       Logout
                     </div>
-                    {isSuperAdmin && (
+                    {(isSuperAdmin || isBillingAdmin) && (
                       <div onClick={() => handleUserOptionClick("Admin")}>
                         Admin
                       </div>
@@ -5730,6 +5748,9 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                       <div onClick={() => handleUserOptionClick("Audit Dashboard")}>
                         Audit Dashboard
                       </div>
+                    )}
+                    {isSuperAdmin && (
+                      <div onClick={() => setShowIngestionPopup(true)}>Data Ingestion</div>
                     )}
                   </div>
                 )}
@@ -6341,6 +6362,9 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         Audit Dashboard
                       </div>
                     )}
+                    {isSuperAdmin && (
+                      <div onClick={() => setShowIngestionPopup(true)}>Data Ingestion</div>
+                    )}
                   </div>
                 )}
                   </div>
@@ -6624,6 +6648,10 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
         <div className="loader-containerr">
           <div className="loaderr"></div>
         </div>
+      )}
+      {/* Show Data Ingestion Popup */}
+        {showIngestionPopup && (
+          <DataIngestionComponent onClose={() => setShowIngestionPopup(false)} />
       )}
       <ToastContainer
         position="top-center"

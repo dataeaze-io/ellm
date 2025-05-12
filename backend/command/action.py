@@ -8,6 +8,7 @@ import re
 from backend.core.command import DZCommand
 from flask import jsonify, request
 from backend.non_functional_block.rbac.access_required import access_required
+from backend.license_manager.billing_spike_guard import BillingSpikeException
 
 
 class Action(DZCommand):
@@ -211,7 +212,18 @@ class Action(DZCommand):
             checklist = metadatas[0]["meta"]["auditor_checklist"]
             document_id = metadatas[0]["meta"]["id"]
             title = metadatas[0]["meta"]["subject"]
-            self.audit.audit_access({"document_id":document_id,"subject":title},use_function_name_as_class_name=False)
+            audit_result = self.audit.audit_access({"document_id":document_id,"subject":title},use_function_name_as_class_name=False)
+            print("audit result.........",audit_result,flush=True)
+            # If access not allowed, return early
+            if not audit_result:
+                return jsonify(
+                    {
+                        "content_type": "DzTextUiComponent",
+                        "content": {
+                            "asstresponse": "Usage limit exceeded. Upgrade your plan ."
+                        },
+                    }
+                )
             checklist_creation_date = metadatas[0]["meta"].get("checklist_timestamp","No Date")
             pdf_path = f"{domain}/pdf/{document_id!s}"
 
@@ -224,6 +236,14 @@ class Action(DZCommand):
             #             },
             #             )
 
+        except BillingSpikeException as e:
+            return jsonify({
+                "content_type": "DzTextUiComponent",
+                "content": {
+                    "asstresponse": str(e),
+                }
+            }) 
+            
         except KeyError:
             return jsonify(
                     {

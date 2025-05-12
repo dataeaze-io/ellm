@@ -10,6 +10,7 @@ from langchain.prompts.prompt import PromptTemplate
 
 from backend.core.command import DZCommand
 from backend.non_functional_block.rbac.access_required import access_required
+from backend.license_manager.billing_spike_guard import BillingSpikeException
 
 # from backend.domain.complieaze import DzComplieaze as application
 CIRC1_TEXT_QUERY = "SELECT text from doctext where id= '{start_node}'"
@@ -213,7 +214,18 @@ class Changes(DZCommand):
                 
                 result_json["circular"].append(current_document)
                 result = json.dumps(result_json)
-                self.audit.audit_access({"document_id":document_id, "subject":record["CircularName"]},use_function_name_as_class_name=False)
+                audit_result = self.audit.audit_access({"document_id":document_id, "subject":record["CircularName"]},use_function_name_as_class_name=False)
+                print("audit result.........",audit_result,flush=True)
+                # If access not allowed, return early
+                if not audit_result:
+                    return jsonify(
+                        {
+                            "content_type": "DzTextUiComponent",
+                            "content": {
+                                "asstresponse": "Usage limit exceeded. Upgrade your plan ."
+                            },
+                        }
+                    )
                 print(f"Final result: {result}", flush=True)
 
                 return jsonify(
@@ -229,6 +241,14 @@ class Changes(DZCommand):
                         "content":{"asstresponse": "No changes found [1]"},
                         },
                         )
+        except BillingSpikeException as e:
+            return jsonify({
+                "content_type": "DzTextUiComponent",
+                "content": {
+                    "asstresponse": str(e),
+                }
+            })
+            
         except KeyError:
             return jsonify(
                     {

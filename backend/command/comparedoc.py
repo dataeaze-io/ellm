@@ -25,7 +25,9 @@ import concurrent.futures
 from datetime import datetime
 from PIL import Image
 from backend.non_functional_block.rbac.access_required import access_required
-
+from backend.core.handler import (
+    generator_handler
+)
 class Comparedoc(DZCommand):
     def __init__(self):
         pass
@@ -38,6 +40,7 @@ class Comparedoc(DZCommand):
         try:
             with Timer("Comparedoc.run"):
                 self.generator = kwargs["generator"]
+                
                 self.upload_cfg=kwargs["upload_cfg"]
                 self.cfg  = kwargs["cfg"]
                 # self.doc_compare_folder_path =self.upload_cfg['LOCALSTORE']['DOCCOMPARE_FOLDER']
@@ -48,6 +51,7 @@ class Comparedoc(DZCommand):
                 self.text_db = kwargs["text_db"]
                 self.audit = kwargs["audit"]
                 files = kwargs["files"]
+               
                 result_dir = self.upload_cfg['LOCALSTORE']["DOCCOMPARE_FOLDER_RESULT"]
                 os.makedirs(result_dir, exist_ok=True)
                 self.matcher = ClauseMatcher(generator=self.generator,cfg = self.cfg)
@@ -80,13 +84,23 @@ class Comparedoc(DZCommand):
 
                 doc1_name =  os.path.splitext(doc1_name)[0]
                 doc2_name =  os.path.splitext(doc2_name)[0]
-                self.audit.audit_access(
+                audit_result = self.audit.audit_access(
                         {
                             "document_id": [doc1_id, doc2_id],  # Include both document IDs as a list
                             "subject": f"{doc1_name}, {doc2_name}",  # Include both document names
                         },
                         use_function_name_as_class_name=False
-                    )    
+                    )  
+                
+                if not audit_result:
+                    return jsonify(
+                        {
+                            "content_type": "DzTextUiComponent",
+                            "content": {
+                                "asstresponse": "Usage limit exceeded. Upgrade your plan ."
+                            },
+                        }
+                    )  
                 result = {}
                 logging.info(f"LOB Value: {lob}")
                 start_time = datetime.now().strftime('%H:%M:%S')

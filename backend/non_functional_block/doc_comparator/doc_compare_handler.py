@@ -15,12 +15,14 @@ class CompareDocHandler:
         self.cfg=cfg
         self.user_db=user_db
         self.session=session
-        self.rbac_handler = RBACManager(session=self.session, user_db=self.user_db,cfg=self.cfg)
-        self.user_management_handler = DZUserManagementHandler(cfg=self.cfg,session=self.session, user_db=self.user_db)
+        self.rbac_handler = RBACManager(session=self.session, user_db=self.user_db,cfg=self.cfg, text_db=self.text_db)
+        self.user_management_handler = DZUserManagementHandler(cfg=self.cfg,session=self.session, user_db=self.user_db, text_db=self.text_db)
         
     
     def browse_comparedoc_result(self: "CompareDocHandler") -> list:
         """Fetch comparison results filtered by user's LOB."""
+        print("SSSSSSSSSSSSSSSSSSSSSSEEEEEEEESION: ",self.session, flush=True)
+
         email = self.session.get("email")
         super_admin_result = self.rbac_handler.check_super_admin()
         if super_admin_result:

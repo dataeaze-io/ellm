@@ -72,7 +72,7 @@ psycopg2_binary = sys.argv[1] if len(sys.argv) > 1 else '.'
 a = Analysis(
     ['complieaze-webapp.py'],
     pathex=['backend', 'frontend/build'],
-    binaries=[(psycopg2_binary, 'psycopg2')],
+    binaries=[('/home/azureuser/miniconda3/envs/bot/lib/python3.11/site-packages/psycopg2', 'psycopg2')],
     datas=[
     ('backend', 'backend'),
     ('frontend/build', 'frontend/build'),
