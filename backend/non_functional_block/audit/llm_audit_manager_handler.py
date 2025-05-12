@@ -146,6 +146,7 @@ class DZLLMAuditManagerHandler:
         """
         self.user_db=user_db
         self.session=session
+        self.cfg = cfg
 
     def record_audit_event(self: "DZLLMAuditManagerHandler",user_id: str,
                            action: str, action_ts: str,
