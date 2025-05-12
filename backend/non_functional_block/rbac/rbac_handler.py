@@ -841,10 +841,6 @@ class RBACManager:
             return bool(result and result[0][0] > 0)
     
     def check_billing_admin(self):
-        super_admin_result = self.check_super_admin()
-        if super_admin_result:
-            return True  # User is a super admin, return True for billing admin check
-
         username = self.session.get("email", "")
         query = check_billing_admin_query.format(username=username)
         result = self.user_db.execute_query(query)
