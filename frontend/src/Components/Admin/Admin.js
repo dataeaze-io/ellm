@@ -64,22 +64,6 @@ const [outputTokensUsed, setOutputTokensUsed] = useState(0);
 const [isBillingAdmin, setIsBillingAdmin] = useState(false);
 
 
-
-
-useEffect(() => {
-  const fetchBillingAdminStatus = async () => {
-    try {
-      const response = await axios.get(config.IS_BILLING_ADMIN); // Replace with the correct API endpoint
-      setIsBillingAdmin(response.data.is_billing_admin);
-    } catch (error) {
-      console.error('Error fetching billing admin status:', error);
-    }
-  };
-
-  fetchBillingAdminStatus();
-}, []);
-
-
   const fetchUsers = async () => {
     try {
       const response = await fetch(config.USERS_LIST, {
@@ -1043,6 +1027,28 @@ const [isAuditAdmin, setIsAuditAdmin] = useState(false);
           console.error("Error fetching super admin status:", error);
         });
     }, []);
+
+    useEffect(() => {
+      const fetchBillingAdminStatus = async () => {
+        try {
+          const response = await axios.get(config.IS_BILLING_ADMIN); // Replace with the correct API endpoint
+          setIsBillingAdmin(response.data.is_billing_admin);
+        } catch (error) {
+          console.error('Error fetching billing admin status:', error);
+        }
+      };
+    
+      fetchBillingAdminStatus();
+    }, []);
+
+
+    useEffect(() => {
+      if (isBillingAdmin && !isSuperAdmin) {
+        setCurrentView('Change Token Limit');
+      }
+    }, [isBillingAdmin, isSuperAdmin]);
+  
+
   
 const handleUserOptionClick = async (option) => {
   switch (option) {
@@ -1460,85 +1466,68 @@ const renderTableContent = () => {
 
       <div className="admin-body-container">
         <aside className="sidebar">
-        <nav className="sidebar-menu">
-            <button
-                className={`sidebar-button ${currentView === 'Roles' ? 'active' : ''}`}
-                onClick={() => setCurrentView('Roles')}
-            >
-                Roles
-            </button>
-            <button
-                className={`sidebar-button ${currentView === 'Regulators' ? 'active' : ''}`}
-                onClick={() => setCurrentView('Regulators')}
-            >
-                Regulators
-            </button>
-            <button
-                className={`sidebar-button ${currentView === 'ACL' ? 'active' : ''}`}
-                onClick={() => setCurrentView('ACL')}
-            >
-                Access Control(ACL)
-            </button>
-            <button
-                className={`sidebar-button ${currentView === 'User Management' ? 'active' : ''}`}
-                onClick={() => setCurrentView('User Management')}
-            >
-                User Management
-            </button>
-            <button
-                className={`sidebar-button ${currentView === 'Super Admins' ? 'active' : ''}`}
-                onClick={() => setCurrentView('Super Admins')}
-            >
-                Super Admins
-            </button>
-            <button
-                className={`sidebar-button ${currentView === 'Generate Token' ? 'active' : ''}`}
-                onClick={() => {setCurrentView('Generate Token');
-                  handleGenerateToken(); 
-                }}
-            >
-                Generate Token
-            </button>
-            {/* <button
-                className={`sidebar-button ${currentView === 'Change Token Limit' ? 'active' : ''}`}
-                onClick={() => {setCurrentView('Change Token Limit');
-                }}
-            >
-                Change Token Limit
-            </button> */}
-
-          {isBillingAdmin && !isSuperAdmin && currentView === 'Change Token Limit' && (
-            <div className='token-content'>
-              <h3>Change Token Limit</h3>
-              <p className='current-token-limit'>Current Max Token Limit: {maxValue}</p>
-              <p className='current-token-limit'>Output Tokens Used: {outputTokensUsed}</p>
-              <input
-                type="number"
-                className="limit-input"
-                min="1000"
-                placeholder="Add new token limit access >= 1000"
-                value={newLimit}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  if (/^\d*$/.test(value)) { // allow only digits
-                    setNewLimit(value);
-                  }
-                }}
-              />
-
-              <div className="token-buttons">
+<nav className="sidebar-menu">
+            {/* If Super Admin, show all options */}
+            {isSuperAdmin && (
+              <>
                 <button
-                  className="change-token-limit-button"
-                  onClick={handleChangeTokenLimit}
-                  disabled={!newLimit || parseInt(newLimit) < 1000}
+                    className={`sidebar-button ${currentView === 'Roles' ? 'active' : ''}`}
+                    onClick={() => setCurrentView('Roles')}
                 >
-                  Update Token Limit
+                    Roles
                 </button>
-              </div>
-            </div>
-          )}
+                <button
+                    className={`sidebar-button ${currentView === 'Regulators' ? 'active' : ''}`}
+                    onClick={() => setCurrentView('Regulators')}
+                >
+                    Regulators
+                </button>
+                <button
+                    className={`sidebar-button ${currentView === 'ACL' ? 'active' : ''}`}
+                    onClick={() => setCurrentView('ACL')}
+                >
+                    Access Control(ACL)
+                </button>
+                <button
+                    className={`sidebar-button ${currentView === 'User Management' ? 'active' : ''}`}
+                    onClick={() => setCurrentView('User Management')}
+                >
+                    User Management
+                </button>
+                <button
+                    className={`sidebar-button ${currentView === 'Super Admins' ? 'active' : ''}`}
+                    onClick={() => setCurrentView('Super Admins')}
+                >
+                    Super Admins
+                </button>
+                <button
+                    className={`sidebar-button ${currentView === 'Generate Token' ? 'active' : ''}`}
+                    onClick={() => {
+                      setCurrentView('Generate Token');
+                      handleGenerateToken(); 
+                    }}
+                >
+                    Generate Token
+                </button>
+                <button
+                  className={`sidebar-button ${currentView === 'Change Token Limit' ? 'active' : ''}`}
+                  onClick={() => setCurrentView('Change Token Limit')}
+                >
+                  Change Token Limit
+                </button>
+              </>
+            )}
 
-            </nav>
+            {/* If Billing Admin (not Super Admin), show only Change Token Limit */}
+            {(isBillingAdmin && !isSuperAdmin) && (
+              <button
+                className={`sidebar-button ${currentView === 'Change Token Limit' ? 'active' : ''}`}
+                onClick={() => setCurrentView('Change Token Limit')}
+              >
+                Change Token Limit
+              </button>
+            )}
+          </nav>
 
         </aside>
 
@@ -1558,13 +1547,18 @@ const renderTableContent = () => {
       }
       onChange={(e) => handleSearch(e.target.value)}
     />
+{isSuperAdmin && (
+                  <>
+                    {currentView === 'Roles' && <button className='add-role-button' onClick={handleAddRoleClick}>Add Role</button>}
+                    {currentView === 'Regulators' && <button className='add-role-button' onClick={handleAddRegulatorClick} disabled={usedCount >= totalCount} 
+                    title={usedCount >= totalCount ? "Regulator add limit exceeded" : ""}>Add Regulator</button>}
+                    {currentView === 'ACL' && <button className='add-role-button' onClick={handleAddACLClick}>Add Access(ACL)</button>}
+                    {currentView === 'User Management' && <button className='add-role-button' onClick={handleAddUserClick}>Add User</button>}
+                    {currentView === 'Super Admins' && <button className='add-role-button' onClick={handleSuperAdminClick}>Add Super Admin</button>}
+                    {currentView === 'Generate Token' && <button className='add-role-button' onClick={handleGenerateToken}>Generate Token</button>}
+                  </>
+                )}
 
-              {currentView === 'Roles' && <button className='add-role-button'onClick={handleAddRoleClick}>Add Role</button>}
-              {currentView === 'Regulators' && <button className='add-role-button' onClick={handleAddRegulatorClick} disabled={usedCount >= totalCount} 
-              title={usedCount >= totalCount ? "Regulator add limit exceeded" : ""}>Add Regulator</button>}              {currentView === 'ACL' && <button className='add-role-button' onClick={handleAddACLClick}>Add Access(ACL)</button>}
-              {currentView === 'User Management' && <button className='add-role-button' onClick={handleAddUserClick}>Add User</button>}
-              {currentView === 'Super Admins' && <button className='add-role-button' onClick={handleSuperAdminClick}>Add Super Admin</button>}
-              {currentView === 'Generate Token' && <button className='add-role-button' onClick={handleGenerateToken}>Generate Token</button>}
             </div>
             </div>
             <hr/>
@@ -1588,7 +1582,7 @@ const renderTableContent = () => {
               )
            : (
             <>
-                    {currentView === 'Generate Token' ? (
+                    {currentView === 'Generate Token' && isSuperAdmin ?  (
                         <div className='token-content'>
                             <h3>Generate Token</h3>
                             <p className='token'>{token}</p>
