@@ -96,7 +96,10 @@ class Compliance(DZCommand):
             session = kwargs["session"]
             regulators = self.get_regulator(session)
             cfg = kwargs["cfg"]
-            metadatas =  self.text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'table_circular_number' IS NOT NULL and regulator IN ('{regulators}') AND (meta->>'date') ~ '^\d{{2}}-\d{{2}}-\d{{4}}$' ORDER BY TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC;""")
+            query="""
+            SELECT d.meta FROM docmeta d WHERE d.meta->>'table_circular_number' IS NOT NULL and regulator IN ('{regulators}') AND (meta->>'date') ~ '^\d{{2}}-\d{{2}}-\d{{4}}$' ORDER BY TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC;
+            """
+            metadatas =  self.text_db.execute_query(query.format(regulators=regulators))
             dates = [i["meta"]["date"] for i in metadatas]
             circular_nums = [i["meta"]["table_circular_number"] for i in metadatas]
             circular_titles = [i["meta"]["subject"] for i in metadatas]
