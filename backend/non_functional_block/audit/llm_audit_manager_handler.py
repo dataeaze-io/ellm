@@ -277,6 +277,36 @@ class DZLLMAuditManagerHandler:
             print("Traceback:", traceback.format_exc(), flush=True)
             return False
         
+    # def check_count(self, caller_identifier: str) -> bool:
+    #     """
+    #     Checks if the number of times a command has been executed is below the plan limit.
+
+    #     Args:
+    #         caller_identifier (str): The command to check, e.g., 'checklist', 'question'.
+
+    #     Returns:
+    #         bool: True if the usage is under the plan limit, False otherwise.
+    #     """
+    #     try:
+    #         # Fetch the count of times the command has been executed
+    #         query = f"SELECT COUNT(*) FROM user_audit WHERE command = '{caller_identifier}'"
+    #         result = self.user_db.execute_query(query)
+    #         usage_count = result[0][0] if result else 0
+            
+    #         if self.cfg.get("PLAN", "False") == "True":
+    #             # Get the allowed usage limit from config
+    #             plan_limit = self.cfg["BASIC_PLAN_COUNT"].get(caller_identifier)
+
+    #             if plan_limit is None:
+    #                 raise ValueError(f"No plan limit found for command '{caller_identifier}'")
+
+    #             # Compare usage against limit
+    #             return usage_count < plan_limit
+
+    #     except Exception as e:
+    #         print(f"Error checking command count: {e}")
+    #         return False
+    
     def check_count(self, caller_identifier: str) -> bool:
         """
         Checks if the number of times a command has been executed is below the plan limit.
@@ -285,28 +315,31 @@ class DZLLMAuditManagerHandler:
             caller_identifier (str): The command to check, e.g., 'checklist', 'question'.
 
         Returns:
-            bool: True if the usage is under the plan limit, False otherwise.
+            bool: True if the usage is under the plan limit or if plan is disabled, False otherwise.
         """
         try:
+            # Bypass check if PLAN is disabled
+            if self.cfg.get("PLAN", "False") != "True":
+                return True
+
             # Fetch the count of times the command has been executed
             query = f"SELECT COUNT(*) FROM user_audit WHERE command = '{caller_identifier}'"
             result = self.user_db.execute_query(query)
             usage_count = result[0][0] if result else 0
-            
-            if self.cfg.get("PLAN", "False") == "True":
-                # Get the allowed usage limit from config
-                plan_limit = self.cfg["BASIC_PLAN_COUNT"].get(caller_identifier)
 
-                if plan_limit is None:
-                    raise ValueError(f"No plan limit found for command '{caller_identifier}'")
+            # Get the allowed usage limit from config
+            plan_limit = self.cfg["BASIC_PLAN_COUNT"].get(caller_identifier)
+            if plan_limit is None:
+                raise ValueError(f"No plan limit found for command '{caller_identifier}'")
 
-                # Compare usage against limit
-                return usage_count < plan_limit
+            return usage_count < plan_limit
 
         except Exception as e:
-            print(f"Error checking command count: {e}")
+            print(f"Error checking command count: {e}", flush=True)
             return False
-    
+
+
+
     def process_where_clause(self, where_clause: str) -> Tuple[str, str]:
         """Helper method to process where clause and extract LOB conditions.
         

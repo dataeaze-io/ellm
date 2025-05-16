@@ -26,12 +26,13 @@ REGULATOR_LIMIT = "15"
 
 LOBS_LIST = ["ABFL", "ABSLI", "ABHFL", "ABSAMC", "ABCL", "ABFSSL", "ABHI", "ABML", "ABCD"]
 
-#OPERATIONS_LIST = ["action","changes","compliance", "references","question","circularqa","upload_doc","circular","browse_document"]
 OPERATIONS_LIST = ["action","changes","compliance", "references","question","circularqa","upload_doc","circular","browse_document",'billing_admin']
 
 PUBLIC_REGULATORS = ["RBI","SEBI"]
 
 CHECKLIST_COMMAND = ["action"]
+
+PLAN = "True"
 
 UPLOAD_PIPELINE_CONFIG = '/home/azureuser/config/upload_ingestion_config.toml'
 
@@ -69,6 +70,16 @@ SENDER_PASSWORD = "uxci ouzk trih nihs"
 RECEIVER_EMAIL = ["sharad.ugalmugle@dataeaze.io"]
 EXCEL_FILENAME = "hourly_token_usage.xlsx"
 
+[BASIC_PLAN_COUNT]
+checklist = 2
+question = 5
+changes = 2
+refernces = 2
+comparedoc = 10 
+action = 2
+compliance = 3
+circualr = 2
+upload_doc = 2
 
 [SMTP]
 SMTP_EMAIL = "avhadvaishnavi2024"         

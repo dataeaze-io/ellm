@@ -236,7 +236,7 @@ class CompliDataBase(DzTextDB):
                 # Insert default values if no record exists
                 new_token_limit_config = self.Token_Limit_Config(
                     token_limit=0,
-                    max_token_value=1000
+                    max_token_value=5000
                 )
                 session.add(new_token_limit_config)
                 session.commit()
