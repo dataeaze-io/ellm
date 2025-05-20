@@ -2,6 +2,7 @@
 
 import logging
 import pandas as pd
+from io import StringIO
 from flask import jsonify
 import json
 from backend.non_functional_block.rbac.rbac_handler import RBACManager
@@ -51,7 +52,7 @@ class CompareDocHandler:
     def get_count(self: "CompareDocHandler") -> int:
         """Get the count of comparison results."""
         try:
-            is_super_admin, lob_list = self._get_user_lob_info()
+            is_super_admin, lob_list = get_user_lob_info(session=self.session, rbac_handler=self.rbac_handler, user_management_handler=self.user_management_handler)
             if is_super_admin:
                 query = """
                 SELECT COUNT(*) 
@@ -108,7 +109,7 @@ class CompareDocHandler:
                     logging.info("Completed comparison result found in database")
                     payload = json.loads(completed_result['result'])
                     # Extract and convert the final_df JSON string to a DataFrame
-                    df_existing_result = pd.read_json(payload['final_df']) 
+                    df_existing_result = pd.read_json(StringIO(payload['final_df']))
                     # Extract pages_base64 from the payload
                     pages_base64 = payload['pages_base64']
                     
