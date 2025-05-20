@@ -7,6 +7,7 @@ import logging
 from backend.core.command import DZCommand
 from backend.non_functional_block.rbac.access_required import access_required
 from backend.utils.tracer import trace
+from backend.utils.get_regulators import get_regulators
 
 class Question(DZCommand):
     """Represents a question command class.
@@ -26,29 +27,6 @@ class Question(DZCommand):
 
     """
     
-    def get_regulators(self,session):
-        if session is None:
-                regulator_list = ["rbi"]
-                regulators = "', '".join(regulator_list)
-        else:
-            if "topics" not in session:
-                session["topics"] = None
-                regulator_list = ["rbi"]
-                regulators = "', '".join(regulator_list)
-            else:
-                regulator_list = session["topics"]
-                if regulator_list is None or len(regulator_list) == 0 :
-                    regulator_list = ["rbi"]
-                    regulators = "', '".join(regulator_list)
-                else:
-                    if len(regulator_list) > 1:
-                        regulator_list = [ i.lower() for i in regulator_list]
-                        regulators = "', '".join(regulator_list)
-                    else:
-                        regulator_list = [ i.lower() for i in regulator_list]
-                        regulators = "', '".join(regulator_list)
-        return regulators
-
     @access_required()
     @trace
     def run(self, **kwargs):
@@ -81,7 +59,7 @@ class Question(DZCommand):
             session = kwargs["session"]
             self.audit.audit_access({"question":question},use_function_name_as_class_name=False)
             
-            regulators = self.get_regulators(session)
+            regulators = get_regulators(session)
             print("regulator_in_question_mode",regulators,flush=True)
             rag = kwargs["rag"]
             cfg = kwargs["cfg"]
