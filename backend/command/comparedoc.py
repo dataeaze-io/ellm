@@ -171,6 +171,7 @@ class Comparedoc(DZCommand):
         # Randomly choose 'length' characters from the pool.
         return ''.join(random.choice(characters) for _ in range(length))
 
+    @trace
     def extract_clause(self: "Comparedoc",doc_id,text_db,cfg,result_dir):
         """
         Extracts clauses and related metadata from a document based on its ID.
@@ -197,7 +198,8 @@ class Comparedoc(DZCommand):
             json.dump(doc_result_dict, json_file)
         
         return extracted_data,doc_local_pdf_path,doc_table_placeholder_in_para_list,doc_analyze_read_result,doc_image_paths, doc_page_dimensions,doc_json_file_path
-       
+    
+    @trace    
     def get_matching_clause(self: "Comparedoc",RERA_data,Agreement_data):
         """
         Matches clauses between two datasets using rapidfuzz and retrieval logic.
@@ -213,20 +215,11 @@ class Comparedoc(DZCommand):
             RuntimeError: If clause matching fails.
         """
         try:
-            start_timestamp = datetime.now().timestamp()
-            print("Step 3 executing rapidfuzz timestamp", start_timestamp, flush =True)
             df_exact_matching, unmatched_rera, unmatched_agreement = self.matcher.rapidfuzz_match_clauses(
                 RERA_data=RERA_data,
                 Agreement_data=Agreement_data
             )
-            total_time = datetime.now().timestamp() - start_timestamp
-            print("STEP 3 END to extract time", total_time, flush =True)
-
-            start_timestamp = datetime.now().timestamp()
-            print("Step 4 identifying matching clauses timestamp", start_timestamp, flush =True)
             matching_list, matched_ids,df = self.matcher.match_retrieval_clauses(unmatched_rera,unmatched_agreement)
-            total_time = datetime.now().timestamp() - start_timestamp
-            print("STEP 4 END to extract time", total_time, flush =True)
             return df,df_exact_matching,matched_ids,unmatched_agreement
         except Exception as e:
             logging.exception("Clause matching failed")
@@ -339,32 +332,14 @@ class Comparedoc(DZCommand):
         """
         try:
             self.table_extract = TableExtract(cfg)
-            start_timestamp = datetime.now().timestamp()
-            print("Step 1 time start extract from doc1 timestamp", start_timestamp, flush =True)
             RERA_data,doc1_local_pdf_path,doc1_table_placeholder_in_para_list,doc1_analyze_read_result,doc1_image_paths, doc1_page_dimensions,doc1_json_file_path = self.extract_clause(doc1_id,text_db,cfg,result_dir)
-            total_time = datetime.now().timestamp() - start_timestamp
-            print("STEP 1 END to extract time", total_time, flush =True)
-
-            start_timestamp = datetime.now().timestamp()
-            print("Step 2 extract clause from doc2 timestamp", start_timestamp, flush =True)
             Agreement_data,doc2_local_pdf_path,doc2_table_placeholder_in_para_list,doc2_analyze_read_result,doc2_image_paths, doc2_page_dimensions,doc2_json_file_path = self.extract_clause(doc2_id,text_db,cfg,result_dir)
-            total_time = datetime.now().timestamp() - start_timestamp
-            print("STEP 2 END to extract time", total_time, flush =True)
             df,df_exact_matching,matched_ids,unmatched_agreement = self.get_matching_clause(RERA_data,Agreement_data)
             df = self.comparator.get_differences(df,matched_ids,unmatched_agreement,
                                                 doc1_json_file_path,doc2_json_file_path,
                                                 doc1_local_pdf_path,doc2_local_pdf_path)
-            total_time = datetime.now().timestamp() - start_timestamp
-            print("STEP 4 END to extract time", total_time, flush =True)
-            
-            
-            
-            start_timestamp = datetime.now().timestamp()
-            print("Step 5 compute_cdist_scores_rowwise timestamp", start_timestamp, flush =True)
             df = self.matcher.compute_cdist_scores_rowwise(df)
             df2 = pd.concat([df, df_exact_matching], ignore_index=True)
-            total_time = datetime.now().timestamp() - start_timestamp
-            print("STEP 5 END to extract time", total_time, flush =True)
             rename_dict = {
                     "Heading" : "section_name",
                     "Template":"doc1_clause",
@@ -375,30 +350,16 @@ class Comparedoc(DZCommand):
                 }
             
             df12 = df2.rename(columns=rename_dict)   
-            
-            start_timestamp = datetime.now().timestamp()
-            
-            print("Step 6 extracting for table timestamp", start_timestamp, flush =True)
+                        
             # Step: Process table from input document
             extracted_table = self.table_extract.extract_table_content_difference_for_all_tables(doc1_json_file_path,doc2_json_file_path,doc1_local_pdf_path,doc2_local_pdf_path)
             
             # Response from above method: idx, img, status, difference
             df12 = self.insert_processed_table_in_final_df(df12,extracted_table,doc1_table_placeholder_in_para_list)
-            
-            total_time = datetime.now().timestamp() - start_timestamp
-            print("STEP 6 END to extract time", total_time, flush =True)
-            
-            start_timestamp = datetime.now().timestamp()
-            print("Step 7 sorting final clauses timestamp", start_timestamp, flush =True)   
             df12,df_exact_matching = self.sort_clauses(df12,df_exact_matching)         
             # Since clause_id is numeric, sort df12 by clause_id using the standard sort
             df12 = df12.sort_values(by="clause_id").reset_index(drop=True)
-            final_df = self.sort_by_page_then_clause(df12)
-            total_time = datetime.now().timestamp() - start_timestamp
-            print("STEP 7 END to extract time", total_time, flush =True)
-            
-            start_timestamp = datetime.now().timestamp()
-        
+            final_df = self.sort_by_page_then_clause(df12)        
             final_df = self.mark_clause_when_section_matches(final_df)
             doc1_pages_structured = self.get_page_structure(doc1_image_paths,doc1_page_dimensions)
             doc2_pages_structured = self.get_page_structure(doc2_image_paths,doc2_page_dimensions)
@@ -490,7 +451,8 @@ class Comparedoc(DZCommand):
         for img_path in image_paths:
             if os.path.exists(img_path):
                 os.remove(img_path)
-                
+     
+    @trace           
     def insert_processed_table_in_final_df(self: "Comparedoc", input_df, extracted_tables, doc1_table_placeholder_in_para_list):
         # Insert extracted table images into final_df.
         # Expected columns include:
