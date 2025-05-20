@@ -262,7 +262,16 @@ const ChatUI = () => {
         setNoDataMessage("No documents found matching the search criteria.");
         setApiResponse([]);
       } else if (responseData.status === 403) {
-        toast.error("You don’t have access to this regulator.");
+        try {
+          const errorResponse = await response.json();
+          // Display the error message exactly as received from the API
+          const userMessage = errorResponse.error || "You don't have access to this regulator.";
+          
+          toast.error(userMessage);
+        } catch (e) {
+          // Fallback in case parsing JSON fails
+          toast.error("You don't have access to this regulator.");
+        }
       } else {
         setApiResponse(responseData);
       }
@@ -393,7 +402,17 @@ const ChatUI = () => {
         setNoDataMessage("No documents found matching the search criteria.");
         setApiResponse([]);
       } else if (responseData.status === 403) {
-        toast.error("You don’t have access to this regulator.");
+        try {
+          const errorResponse = await response.json();
+          // Display the error message exactly as received from the API
+          const userMessage = errorResponse.error || "You don't have access to this regulator.";
+          
+          toast.error(userMessage);
+        } catch (e) {
+          // Fallback in case parsing JSON fails
+          toast.error("You don't have access to this regulator.");
+        }
+        // toast.error("You don’t have access to this regulator.");
       } else {
         setApiResponse(responseData);
       }
@@ -3429,7 +3448,17 @@ const ChatUI = () => {
                 `Document ${title} already exists in the database. Switch to prompt window to see the results.`
             );
         } else if (response.status === 403) {
-            toast.error("You don’t have access to this regulator.");
+          try {
+            const errorResponse = await response.json();
+            // Display the error message exactly as received from the API
+            const userMessage = errorResponse.error || "You don't have access to this regulator.";
+            
+            toast.error(userMessage);
+          } catch (e) {
+            // Fallback in case parsing JSON fails
+            toast.error("You don't have access to this regulator.");
+          }
+            // toast.error("You don’t have access to this regulator.");
         } else {
             const responseData = await response.json();
             const content_type = responseData["content_type"];
@@ -3769,7 +3798,18 @@ const ChatUI = () => {
             } else if (response.status === 302) {
                 const redirectedUrl = response.headers.get("Location");
             } else if (response.status === 403) {
-                toast.error("You don’t have access to this regulator.");
+              try {
+                const errorResponse = await response.json();
+                // Display the error message exactly as received from the API
+                const userMessage = errorResponse.error || "You don't have access to this regulator.";
+                
+                toast.error(userMessage);
+              } catch (e) {
+                // Fallback in case parsing JSON fails
+                toast.error("You don't have access to this regulator.");
+              }
+
+                // toast.error("You don’t have access to this regulator.");
             } else {
                 console.error("Error:", response.statusText);
             }
@@ -3877,7 +3917,17 @@ const ChatUI = () => {
           }
         } 
         else if (response.status === 403) {
-            toast.error("You don’t have access to this regulator.");
+          try {
+            const errorResponse = await response.json();
+            // Display the error message exactly as received from the API
+            const userMessage = errorResponse.error || "You don't have access to this regulator.";
+            
+            toast.error(userMessage);
+          } catch (e) {
+            // Fallback in case parsing JSON fails
+            toast.error("You don't have access to this regulator.");
+          }
+            // toast.error("You don’t have access to this regulator.");
         }else {
             console.error("Failed to compare documents:", response.statusText);
         }

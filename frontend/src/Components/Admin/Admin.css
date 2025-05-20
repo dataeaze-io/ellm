@@ -695,3 +695,14 @@ border-radius: 20px;
     background-color: #ccc;
     cursor: not-allowed;
   }
+
+  /* Add to Admin.css if you want the new state-toggle button styled */
+.state-toggle-btn {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 4px;
+  background: #3f9ba1;
+  color: #fff;
+  cursor: pointer;
+}
+.state-toggle-btn:hover { opacity: 0.9; }

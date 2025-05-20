@@ -55,13 +55,17 @@ const [searchTerm, setSearchTerm] = useState('');
 const LOB = ['LOB 1', 'LOB 2', 'LOB 3', 'LOB 4', 'LOB 5'];
 const [usedCount, setUsedCount] = useState(0);
 const [totalCount, setTotalCount] = useState(0);
-
+const [userTokens, setUserTokens] = useState([]);
 
 const [currentLimit, setCurrentLimit] = useState(null);
 const [newLimit, setNewLimit] = useState('');
 const [maxValue, setMaxValue] = useState(null);
 const [outputTokensUsed, setOutputTokensUsed] = useState(0);
 const [isBillingAdmin, setIsBillingAdmin] = useState(false);
+
+const [isEditTokenOpen, setIsEditTokenOpen] = useState(false);
+const [editTokenUser, setEditTokenUser]   = useState(null);   // { username, … }
+const [editTokenValue, setEditTokenValue] = useState('');     // string so input works
 
 
   const fetchUsers = async () => {
@@ -119,6 +123,72 @@ const [isBillingAdmin, setIsBillingAdmin] = useState(false);
       console.error("Error fetching regulators:", err);
     }
   };
+
+  const fetchUserTokens = async () => {
+    try {
+      const { data } = await axios.get(config.RBAC_GET_USER_TOKENS);
+         const rows = (data.users || []).map((u) => ({
+            username: u.user_name,
+              tokens_used: u.tokens_used,
+              token_quota: u.token_limit,
+              state: u.state,
+            }));
+            setUserTokens(rows);
+        
+    } catch (err) {
+      console.error('Error fetching user tokens:', err);
+      toast.error('Failed to load user tokens.');
+    }
+  };
+
+  const handleEditUserToken = (user) => {
+    /*
+     * Provide your own modal or inline-edit logic here.
+     * For demo purposes we just show a toast.
+     */
+    setEditTokenUser(user);
+    setEditTokenValue(user.token_quota ?? '');
+    setIsEditTokenOpen(true);
+  };
+
+  const saveEditedToken = async () => {
+    if (editTokenValue === '') {
+      toast.error('Please enter a token quota');
+      return;
+    }
+  
+    setAdminFormLoading(true);
+    try {
+      const res = await fetch(config.RBAC_EDIT_USER_TOKEN_USAGE, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          user_name: editTokenUser.username,
+          token: Number(editTokenValue),
+        }),
+      });
+  
+      if (res.ok) {
+        toast.success('Token quota updated');
+        /* optimistic UI update */
+        setUserTokens((prev) =>
+          prev.map((u) =>
+            u.username === editTokenUser.username
+              ? { ...u, token_quota: Number(editTokenValue) }
+              : u
+          )
+        );
+        setIsEditTokenOpen(false);
+      } else {
+        const { error } = await res.json();
+        toast.error(error || 'Update failed. Try again.');
+      }
+    } catch (err) {
+      toast.error('Update failed. Try again.');
+    }
+    setAdminFormLoading(false);
+  };
+  
   
 const fetchOperations = async () => {
   try {
@@ -134,6 +204,75 @@ const fetchOperations = async () => {
     console.error("Error fetching operations:", err);
   }
 };
+
+const toggleUserState = async (username, newState) => {
+  // 1️⃣ ask confirmation -------------------------------------------------
+  const isConfirmed = await confirmAction(
+    `Do you really want to ${newState === 'pause' ? 'pause' : 'resume'} ${username}?`
+  );
+  if (!isConfirmed) return;
+
+  setAdminFormLoading(true);
+
+  try {
+    // 2️⃣ call the backend ------------------------------------------------
+    const res = await axios.post(config.RBAC_UPDATE_USER_TOKEN_STATE, {
+      user_name: username,
+      state: newState,
+    });
+
+    // 3️⃣ update UI + 4️⃣ show toast -------------------------------------
+    if (res.data?.success || res.data?.message) {
+      /* update state locally for instant feedback */
+      setUserTokens((prev) =>
+        prev.map((u) =>
+          u.username === username ? { ...u, state: newState } : u
+        )
+      );
+
+      toast.success(
+        `Token usage for ${username} is now ${newState === 'pause' ? 'paused' : 'resumed'}.`
+      );
+      
+      /* optional: refresh from DB to be 100 % accurate */
+      await fetchUserTokens();
+    } else {
+      toast.error(res.data?.error || 'Operation failed. Try again.');
+    }
+  } catch (err) {
+    console.error('State change error:', err);
+    toast.error('Operation failed. Try again.');
+  }
+
+  setAdminFormLoading(false);
+};
+
+const renderUserTokenRows = () =>
+  userTokens.map((ut, idx) => {
+    const nextState = ut.state === 'resume' ? 'pause' : 'resume';
+    return (
+      <tr key={idx}>
+        <td>{ut.username}</td>
+        <td>{ut.tokens_used}</td>
+        <td>{ut.token_quota ?? '-'}</td>
+        <td>
+          <button
+            className={`state-toggle-btn ${ut.state === 'resume' ? 'pause' : 'resume'}`}
+            onClick={() => toggleUserState(ut.username, nextState)}
+          >
+            {ut.state === 'resume' ? 'Pause' : 'Resume'}
+          </button>
+        </td>
+        <td>
+          <div className="action-buttons">
+            <button className="edit-button" onClick={() => handleEditUserToken(ut)}>
+              <img src="/edit.png" alt="Edit" className="action-icon" />
+            </button>
+          </div>
+        </td>
+      </tr>
+    );
+  });
 
 const fetchlobs = async () => {
   try {
@@ -176,6 +315,12 @@ const fetchlobs = async () => {
         
         if (currentView === 'Roles') {
             // await fetchOperations(); 
+        }
+        if (currentView === 'User Token') {
+          await fetchUserTokens();
+          setError(false);
+          setAdminFormLoading(false);
+          return;
         }
 
         const response = await fetch(endpoint);
@@ -228,6 +373,7 @@ const fetchlobs = async () => {
       case 'User Management': return config.USER_DETAILS;
       case 'Super Admins': return config.RBAC_GET_SUPER_ADMINS;
       case 'Change Token Limit': return config.GET_TOKEN_LIMIT;
+      case 'User Token': return config.RBAC_GET_USER_TOKENS;
       default: return config.RBAC_GET_ROLES;
     }
   };
@@ -478,6 +624,25 @@ const confirmDelete = (message) =>
       { autoClose: false, closeOnClick: false }
     );
   });
+
+  const confirmAction = (message) =>
+    new Promise((resolve) => {
+      toast(
+        <ConfirmationToast 
+          onConfirm={() => {
+            resolve(true);
+            toast.dismiss();
+          }}
+          onCancel={() => {
+            resolve(false);
+            toast.dismiss();
+          }}
+          message={message} 
+        />, 
+        { autoClose: false, closeOnClick: false }
+      );
+    });
+  
 
 
   const handleDeleteRole = async (roleId) => {
@@ -1382,6 +1547,50 @@ const renderTableContent = () => {
         </tr>
     ));
   }
+  if (currentView === 'User Token') {
+    return userTokens
+      .filter((ut) => ut.username.toLowerCase().includes(searchTerm))
+      .map((ut, idx) => {
+        const nextState = ut.state === 'resume' ? 'pause' : 'resume';
+        return (
+          <tr key={idx}>
+            <td>{ut.username}</td>
+            <td>{ut.tokens_used}</td>
+            <td>{ut.token_quota ?? '-'}</td>
+  
+            {/* ─── State toggle ─── */}
+            <td>
+              <button
+                className={`state-toggle-btn ${ut.state === 'resume' ? 'pause' : 'resume'}`}
+                onClick={() => toggleUserState(ut.username, nextState)}
+              >
+                {ut.state === 'resume' ? 'Pause' : 'Resume'}
+              </button>
+            </td>
+  
+            {/* ─── Edit / Delete ─── */}
+            <td>
+              <div className="action-buttons">
+                <button
+                  className="edit-button"
+                  onClick={() => handleEditUserToken(ut)}
+                >
+                  <img src="/edit.png" alt="Edit" className="action-icon" />
+                </button>
+                {/* <button
+                  className="delete-button"
+                  onClick={() => handleDeleteUserToken(ut)}
+                >
+                  <img src="/delete.png" alt="Delete" className="action-icon" />
+                </button> */}
+              </div>
+            </td>
+          </tr>
+        );
+      });
+  }
+  
+  
 
   return null;
 };
@@ -1515,17 +1724,32 @@ const renderTableContent = () => {
                 >
                   Change Token Limit
                 </button>
+                <button
+                  className={`sidebar-button ${currentView === 'User Token' ? 'active' : ''}`}
+                  onClick={() => setCurrentView('User Token')}
+                >
+                  User Token
+                  </button>
               </>
             )}
 
             {/* If Billing Admin (not Super Admin), show only Change Token Limit */}
             {(isBillingAdmin && !isSuperAdmin) && (
+              <>
               <button
                 className={`sidebar-button ${currentView === 'Change Token Limit' ? 'active' : ''}`}
                 onClick={() => setCurrentView('Change Token Limit')}
               >
                 Change Token Limit
               </button>
+              <button
+                className={`sidebar-button ${currentView === 'User Token' ? 'active' : ''}`}
+                onClick={() => handleUserOptionClick('User Token')}
+              >
+                User Token
+                </button>
+              </>
+              
             )}
           </nav>
 
@@ -1625,7 +1849,22 @@ const renderTableContent = () => {
                           </button>
                         </div>
                       </div>
-                    ) : (
+                    ) : currentView === 'User Token' ? (
+                      <table className="custom-table">
+                        <thead>
+                          <tr>
+                            <th onClick={() => handleSort('username')}>Username</th>
+                            <th onClick={() => handleSort('tokens_used')}>Used Tokens</th>
+                            <th onClick={() => handleSort('token_quota')}>Token Quota</th>
+                            <th onClick={() => handleSort('state')}>State</th>
+                            <th>Action</th>
+                          </tr>
+                        </thead>
+
+                        <tbody>{renderUserTokenRows()}</tbody>
+                      </table>
+                    ) :(
+                      
                       <table className="custom-table">
                       <thead className="custom-header">
                         <tr>
@@ -1965,7 +2204,12 @@ const renderTableContent = () => {
           ))}
         </div> */}
       </div>
-
+      <label>Configure Token:</label>
+      <textarea 
+        placeholder="Configure Token" 
+        value={email} 
+        onChange={(e) => setUserTokens(e.target.value)} 
+      />
       <div className="modal-footer">
         <button className="cancel-button" onClick={handleCloseAddUser}>Cancel</button>
         <button className="admin-submit-button" onClick={handleAddOrEditUser}>
