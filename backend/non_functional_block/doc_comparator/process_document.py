@@ -6,6 +6,7 @@ from typing import Union, Tuple, Optional
 import xxhash
 from sqlmodel import Session
 import subprocess
+from backend.utils.document_db_utils import DocumentDBUtils
 
 class ProcessDocument:
     def __init__(self,text_db, cfg, connector):
@@ -13,7 +14,8 @@ class ProcessDocument:
         self.cfg = cfg
         self.connector = connector
         self.upload_folder_path = self.cfg["DOCCOMPARE"]["UPLOAD_FOLDER"]
-    
+        self.db_utils = DocumentDBUtils(text_db)
+        
     def process_document(
         self: "ProcessDocument",
         doc_id: str,
@@ -81,7 +83,7 @@ class ProcessDocument:
                 f.write(content_bytes)
 
         # Check if the document already exists in the database
-        existing_binary = self.get_existing_binary(doc_id)
+        existing_binary = self.db_utils.get_existing_binary(doc_id)
         if existing_binary:
             status_message = f"{doc_name} already exists in the database."
             return status_message, None
@@ -104,7 +106,7 @@ class ProcessDocument:
         
             doc_data = self.text_db.DocCompare(**doc_row)
             if doc_data:
-                self.commit_session(doc_data)
+                self.db_utils.commit_session(doc_data)
         
             status_message = f"{doc_name} processed and added to database."
             return status_message, doc_data
@@ -167,18 +169,6 @@ class ProcessDocument:
         if hasattr(doc, 'seek'):
             doc.seek(0)
         return content
-    
-    def get_existing_binary(self: "ProcessDocument", doc_id: str) -> Optional[bytes]:
-        query = """
-            SELECT binarycontent
-            FROM DocCompare
-            WHERE document_id = :document_id
-            LIMIT 1;
-        """
-        result = self.text_db.execute_query(query, {'document_id': doc_id})
-        if result:
-            return result[0]['binarycontent']
-        return None
 
     def calculate_fast_hash(self: "ProcessDocument", content: Union[str, bytes]) -> str:
         if isinstance(content, str):
@@ -186,16 +176,3 @@ class ProcessDocument:
         elif not isinstance(content, bytes):
             content = str(content).encode("utf-8")
         return xxhash.xxh64(content).hexdigest()
-    
-    def commit_session(self: "ProcessDocument", data) -> bool:
-        with Session(self.text_db.engine) as session:
-            session.add(data)
-            try:
-                session.commit()
-                print("commit successful", flush=True)
-                return True
-            except Exception as e:
-                session.rollback()
-                logging.error(f"Error committing session: {e}", exc_info=True)
-                return False
-    
