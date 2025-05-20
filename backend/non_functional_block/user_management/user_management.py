@@ -113,9 +113,10 @@ class DZUserManagement:
             role = data.get("role")
             regulator = data.get("regulators")
             lob = data.get("lob")
+            token = data.get("token")
             lob_string = ','.join(lob)
             self.rbac_handler.add_acl_rule(invitee_email, role, regulator,lob_string)
-            result = self.handler.invite_user(invitee_email,firstname,lastname,invitation_status,lob_string)
+            result = self.handler.invite_user(invitee_email,firstname,lastname,invitation_status,lob_string,token)
             return jsonify(result)
         except KeyError:
             return jsonify({"error": "Error inviting user"}), 500

@@ -21,10 +21,10 @@ check_user_query_by_id = """SELECT user_id FROM cfg_users WHERE
 insert_user_query = """
             INSERT INTO cfg_users (user_name,
             firstname, lastname, creation_ts,
-            invitation_status,lob)
+            invitation_status,lob,token)
             VALUES ('{username}', '{firstname}',
             '{lastname}', '{creation_datetime}',
-            '{invitation_status}','{lob}')
+            '{invitation_status}','{lob}','{token}')
         """
 get_user_list_query ="SELECT user_name FROM cfg_users"
 get_user_details_query ="""SELECT * FROM cfg_users"""
@@ -92,7 +92,7 @@ class DZUserManagementHandler:
                     firstname: str,
                     lastname: str,
                     invitation_status: str,
-                    lob) -> int:
+                    lob,token) -> int:
         """Create a new user.
 
         Parameters
@@ -126,7 +126,8 @@ class DZUserManagementHandler:
                                                     lastname=lastname,
                                                     creation_datetime=creation_datetime,
                                                     invitation_status=invitation_status,
-                                                    lob=lob)
+                                                    lob=lob,
+                                                    token=token)
             result = self.user_db.execute_query(insert_query)
             if result:
                 return {"status": "created"}
@@ -356,7 +357,7 @@ class DZUserManagementHandler:
         except KeyError as e:
             return {"error": str(e)}
         
-    def invite_user(self:"DZUserManagementHandler",invitee_email: str,firstname,lastname,invitation_status,lob) -> dict:
+    def invite_user(self:"DZUserManagementHandler",invitee_email: str,firstname,lastname,invitation_status,lob,token) -> dict:
         """Invite a new user to the system.
 
         Parameters
@@ -382,7 +383,7 @@ class DZUserManagementHandler:
             # Get current datetime
             created_at = datetime.now(timezone("Asia/Kolkata")).strftime("%Y-%m-%d %H:%M:%S")
             inviter_email = self.session.get("email", "UNKNOWN") 
-            self.create_user(invitee_email,firstname,lastname,invitation_status,lob)
+            self.create_user(invitee_email,firstname,lastname,invitation_status,lob,token)
             
             # Insert the invitation into the database
             insert_query = insert_invitation_query.format(
