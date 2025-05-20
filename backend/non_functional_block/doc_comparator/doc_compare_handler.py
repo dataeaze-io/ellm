@@ -7,6 +7,7 @@ import json
 from backend.non_functional_block.rbac.rbac_handler import RBACManager
 from backend.non_functional_block.user_management.user_management_handler import DZUserManagementHandler
 from backend.non_functional_block.doc_comparator.excel_generation import ExcelGeneration
+from backend.utils.user_utils import get_user_lob_info
 
 logging.basicConfig(level=logging.INFO)
 
@@ -20,24 +21,10 @@ class CompareDocHandler:
         self.rbac_handler = RBACManager(session=self.session, user_db=self.user_db,cfg=self.cfg)
         self.user_management_handler = DZUserManagementHandler(cfg=self.cfg,session=self.session, user_db=self.user_db)
         self.excel_generation = ExcelGeneration()
-        
-    
-    def _get_user_lob_info(self):
-        """Helper method to get user LOB info and superadmin status."""
-        email = self.session.get("email")
-        is_super_admin = self.rbac_handler.check_super_admin()
-        lob_list = []
-        
-        if not is_super_admin:
-            lob_str = self.user_management_handler.get_user_lob(email)
-            logging.info(f"LOB: {lob_str}")
-            lob_list = [lob.strip() for lob in lob_str.split(",")] if lob_str else []
-            
-        return is_super_admin, lob_list
     
     def browse_comparedoc_result(self: "CompareDocHandler") -> list:
         """Fetch comparison results filtered by user's LOB."""
-        is_super_admin, lob_list = self._get_user_lob_info()
+        is_super_admin, lob_list = get_user_lob_info(session=self.session, rbac_handler=self.rbac_handler, user_management_handler=self.user_management_handler)
         if is_super_admin:
             query = """
             SELECT doc1_id, doc1_name, doc2_id, doc2_name, id, lob, status, username, date, start_time, end_time
