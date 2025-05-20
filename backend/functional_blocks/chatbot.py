@@ -511,27 +511,20 @@ class DZCompliEazeChatBot(DzChatBot):
         )
     
     def _check_valid_commands(self,user_input):
-        valid_commands = {
-                "action",
-                "changes",
-                "chat",
-                "checklist",
-                "compliance",
-                "help",
-                # "info",
-                "new",
-                "references",
-                "question",
-                "search",
-                "circular",
-                "comparedoc",
-            }
-        if user_input[0].lower() not in valid_commands:
+        valid_commands = self.cfg["COMMANDS"]["VALID_COMMANDS"]
+        valid_commands = set(cmd.lower() for cmd in self.cfg["COMMANDS"]["VALID_COMMANDS"])
+
+        command = user_input[0].lower()
+        if command not in valid_commands:
+            commands_list_str = ", ".join(f"/{cmd}" for cmd in valid_commands)
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
                     "content": {
-                        "asstresponse": f"The {user_input[0]} command is invalid. Please enter a valid command from the provided list: [ /compliance, /question, /changes, /references, /action, /circular,  /comparedoc ].", # /info, 
+                        "asstresponse": (
+                            f"The '{command}' command is invalid. "
+                            f"Please enter a valid command from the provided list: [ {commands_list_str} ]."
+                        ),
                     },
                 },
             )
@@ -582,7 +575,9 @@ class DZCompliEazeChatBot(DzChatBot):
                         },
                     },
                 )
-            self._check_valid_commands(user_input)
+            invalid_response = self._check_valid_commands(user_input)
+            if invalid_response:
+                return invalid_response
             if user_input[0].lower()=="comparedoc":
                 document1 = request.files['file1']
                 document2 = request.files['file2']
