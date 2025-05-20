@@ -92,7 +92,7 @@ class DZUserManagementHandler:
                     firstname: str,
                     lastname: str,
                     invitation_status: str,
-                    lob,token) -> int:
+                    lob) -> int:
         """Create a new user.
 
         Parameters
@@ -126,8 +126,7 @@ class DZUserManagementHandler:
                                                     lastname=lastname,
                                                     creation_datetime=creation_datetime,
                                                     invitation_status=invitation_status,
-                                                    lob=lob,
-                                                    token=token)
+                                                    lob=lob)
             result = self.user_db.execute_query(insert_query)
             if result:
                 return {"status": "created"}
@@ -383,7 +382,8 @@ class DZUserManagementHandler:
             # Get current datetime
             created_at = datetime.now(timezone("Asia/Kolkata")).strftime("%Y-%m-%d %H:%M:%S")
             inviter_email = self.session.get("email", "UNKNOWN") 
-            self.create_user(invitee_email,firstname,lastname,invitation_status,lob,token)
+            self.create_user(invitee_email,firstname,lastname,invitation_status,lob)
+            self.rbac_handler.create_entry_for_token(invitee_email,token)
             
             # Insert the invitation into the database
             insert_query = insert_invitation_query.format(

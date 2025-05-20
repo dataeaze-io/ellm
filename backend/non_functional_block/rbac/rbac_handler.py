@@ -1065,3 +1065,28 @@ class RBACManager:
         except Exception as e:
             print(f"Error deleting tokens: {str(e)}", flush=True)
             return {"error": "Exception occurred while deleting tokens."}
+    
+    def create_entry_for_token(self,email,token):
+        """Create a new entry for a token.
+        
+        Parameters
+        ----------
+        email : str
+            The email of the user.
+        token : str
+
+            The token to be created.
+        """
+        try:
+            create_entry_for_token_query = """
+            INSERT INTO user_token_quota (user_name, token_limit,state)
+            VALUES ('{email}', '{token}', 'resume')
+            """
+            query = create_entry_for_token_query.format(email=email, token=token)
+            print("query...", query, flush=True)
+            result = self.text_db.execute_query(query)
+            if result:
+                return {"success": True}
+        except Exception as e:
+            print(f"Error creating token entry: {str(e)}", flush=True)
+            return {"error": "Exception occurred while creating token entry."}

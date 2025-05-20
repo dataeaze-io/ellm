@@ -118,7 +118,8 @@ class DZUserManagement:
             self.rbac_handler.add_acl_rule(invitee_email, role, regulator,lob_string)
             result = self.handler.invite_user(invitee_email,firstname,lastname,invitation_status,lob_string,token)
             return jsonify(result)
-        except KeyError:
+        except KeyError as e:
+            print("KeyError - Missing key", e,flush=True)
             return jsonify({"error": "Error inviting user"}), 500
     
     def update_user_status(self: "DZUserManagement",
