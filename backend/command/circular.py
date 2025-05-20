@@ -10,7 +10,7 @@ from flask import jsonify
 from backend.core.command import DZCommand
 from backend.non_functional_block.rbac.access_required import access_required
 from backend.utils.tracer import trace
-
+from backend.utils.get_regulators import get_regulators
 logger = logging.getLogger(__name__)
 
 
@@ -72,7 +72,7 @@ class Circular(DZCommand):
         try:
             self.text_db = kwargs["text_db"]
             self.session = kwargs["session"]
-            regulators = self.get_regulator()
+            regulators = get_regulators(self.session)
             
             domain = self.cfg["DOMAIN"]
             # self.vector_db = kwargs['vector_db']
