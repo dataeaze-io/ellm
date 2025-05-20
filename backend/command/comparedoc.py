@@ -338,7 +338,6 @@ class Comparedoc(DZCommand):
         Process the comparison of two documents in the background.
         """
         try:
-            print("xsjbxjsbx",flush=True)
             self.table_extract = TableExtract(cfg)
             start_timestamp = datetime.now().timestamp()
             print("Step 1 time start extract from doc1 timestamp", start_timestamp, flush =True)
