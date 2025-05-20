@@ -17,7 +17,7 @@ class DocumentDBUtils:
             return result[0]['binarycontent']
         return None
 
-    def commit_document(self, document_data) -> bool:
+    def commit_session(self, document_data) -> bool:
         from sqlmodel import Session
         with Session(self.text_db.engine) as session:
             session.add(document_data)
