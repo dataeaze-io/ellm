@@ -302,24 +302,32 @@ class CompliDataBase(DzTextDB):
         self,
         query: Optional[str] = None,
         params: Optional[Dict[str, Any]] = None
-    ) -> List[Dict[str, Any]]:
-        
+    ) -> List[Dict[str, Any]]:    
         with Session(self.engine) as session:
-            if params is not None:
-                result = session.execute(text(query),params)
-            else:
-                result = session.execute(text(query))
-                
-            responses = result.fetchall()
-            lis = []
-            for i in responses:
-                dic = dict(zip(result.keys(), i))
-                lis.append(dic)
             try:
-                session.commit()
-            except Exception:
+                if params is not None:
+                    result = session.execute(text(query), params)
+                else:
+                    result = session.execute(text(query))
+                
+                # Check if this is a query that returns rows (like SELECT)
+                if result.returns_rows:
+                    responses = result.fetchall()
+                    lis = []
+                    for i in responses:
+                        dic = dict(zip(result.keys(), i))
+                        lis.append(dic)
+                    session.commit()
+                    return lis
+                else:
+                    # For UPDATE, INSERT, DELETE operations
+                    rowcount = result.rowcount
+                    session.commit()
+                    return {"success": True, "affected_rows": rowcount}
+                    
+            except Exception as e:
                 session.rollback()
-            return lis
+                return {"success": False, "error": str(e)}
 
     def get_metadata(
         self,
