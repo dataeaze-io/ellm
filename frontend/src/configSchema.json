@@ -75,7 +75,12 @@
           "RBAC_IS_AUDIT_ADMIN": { "type": "string" },
           "GET_TOKEN_LIMIT": { "type": "string" },
           "CHANGE_TOKEN_LIMIT": { "type": "string" },
-          "IS_BILLING_ADMIN" : { "type": "string" }
+          "IS_BILLING_ADMIN" : { "type": "string" },
+          "RBAC_GET_USER_TOKENS": { "type": "string" },
+          "RBAC_UPDATE_USER_TOKEN_STATE": { "type": "string" },
+          "RBAC_DELETE_USER_TOKEN_USAGE": { "type": "string" },
+          "RBAC_EDIT_USER_TOKEN_USAGE": { "type": "string" }
+
         },
         "additionalProperties": false
       },
@@ -152,7 +157,12 @@
           "RBAC_IS_AUDIT_ADMIN": { "type": "string" },
           "GET_TOKEN_LIMIT": { "type": "string" },
           "CHANGE_TOKEN_LIMIT": { "type": "string" },
-          "IS_BILLING_ADMIN" : { "type": "string" }
+          "IS_BILLING_ADMIN" : { "type": "string" },
+          "RBAC_GET_USER_TOKENS": { "type": "string" },
+          "RBAC_UPDATE_USER_TOKEN_STATE": { "type": "string" },
+          "RBAC_DELETE_USER_TOKEN_USAGE": { "type": "string" },
+          "RBAC_EDIT_USER_TOKEN_USAGE": { "type": "string" }
+
 
         },
         "additionalProperties": false

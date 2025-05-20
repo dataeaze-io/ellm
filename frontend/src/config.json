@@ -70,7 +70,13 @@
       "RBAC_IS_AUDIT_ADMIN": "/rbac/is_audit_admin",
       "GET_TOKEN_LIMIT": "/rbac/get_token_limit",
       "CHANGE_TOKEN_LIMIT": "/rbac/change_token_limit",
-      "IS_BILLING_ADMIN" : "/rbac/is_billing_admin"
+      "IS_BILLING_ADMIN" : "/rbac/is_billing_admin",
+      "RBAC_GET_USER_TOKENS": "/rbac/token_quota",
+      "RBAC_UPDATE_USER_TOKEN_STATE": "/rbac/update_user_token_state",
+      "RBAC_DELETE_USER_TOKEN_USAGE": "/rbac/delete_user_token_usage",
+      "RBAC_EDIT_USER_TOKEN_USAGE":"/rbac/edit_user_token_usage"
+
+
 
     },
     "production": {
@@ -144,9 +150,11 @@
       "RBAC_IS_AUDIT_ADMIN": "/rbac/is_audit_admin",
       "GET_TOKEN_LIMIT": "/rbac/get_token_limit",
       "CHANGE_TOKEN_LIMIT": "/rbac/change_token_limit",
-      "IS_BILLING_ADMIN" : "/rbac/is_billing_admin"
-
-
+      "IS_BILLING_ADMIN" : "/rbac/is_billing_admin",
+      "RBAC_GET_USER_TOKENS": "/rbac/token_quota",
+      "RBAC_UPDATE_USER_TOKEN_STATE": "/rbac/update_user_token_state",
+      "RBAC_DELETE_USER_TOKEN_USAGE": "/rbac/delete_user_token_usage",
+      "RBAC_EDIT_USER_TOKEN_USAGE":"/rbac/edit_user_token_usage"
     }
   }
   
