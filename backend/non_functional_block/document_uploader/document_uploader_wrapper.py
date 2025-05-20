@@ -3,8 +3,6 @@
 from datetime import datetime
 import hashlib
 import os
-import pandas as pd
-from io import BytesIO
 from flask import jsonify, request
 import json
 from threading import Thread
@@ -44,8 +42,7 @@ class DocumentUploaderWrapper:
         """
         self.app.route("/upload_doc/upload_file_type", methods=["POST"])(self.upload_file_type)
         self.app.route("/upload_doc", methods=["POST","GET"])(api_access_required()(self.upload_docs))
-        self.app.route("/upload_doc/get_excel_sheetname", methods=["POST",'GET'])(self.get_excel_sheetname)
-        self.app.route("/upload_doc/get_excel_sheet_columns", methods=["POST",'GET'])(self.get_excel_sheet_columns)
+  
         self.app.route("/check_status")(self.check_status)
         
     def _get_file_type(self, mimetype):
@@ -312,108 +309,3 @@ class DocumentUploaderWrapper:
             self.logger.exception(f"Error in check_status: {e}")
             return jsonify({'error': 'Unable to check document status at the moment.'}), 500
     
-    def get_excel_sheetname(self):
-        """
-        Endpoint to extract sheet names from an uploaded Excel file.
-
-        Returns
-        -------
-        Response
-            JSON response with list of sheet names or error message.
-        """
-        if 'file' not in request.files:
-            return jsonify({'error': 'No file part in the request'}), 400
-
-        file = request.files['file']
-
-        if file.filename == '':
-            return jsonify({'error': 'No file selected'}), 400
-
-        try:
-            # Read the uploaded file into a Pandas ExcelFile object
-            excel_file = pd.ExcelFile(BytesIO(file.read()))
-
-            # Get the sheet names
-            sheet_names = excel_file.sheet_names
-
-            return jsonify({'sheet_names': sheet_names}), 200
-        except Exception as e:
-            self.logger.exception(f"Error in get_excel_sheetname: {e}")
-            return jsonify({'error': 'Unable to read sheet names. Ensure the Excel file is valid.'}), 500
-    
-    def get_excel_sheet_columns(self):
-        """
-        Endpoint to extract column names from a specific sheet of an Excel file.
-
-        Request Form Parameters
-        -----------------------
-        sheet_name : str
-            Name of the Excel sheet.
-        header : str
-            Row number (1-indexed) to use as the header.
-
-        Returns
-        -------
-        Response
-            JSON with list of column names or error messages.
-        """
-        # Check if a file is included in the request
-        if 'file' not in request.files:
-            return jsonify({'error': 'No file part in the request'}), 400
-
-        file = request.files['file']
-
-        if file.filename == '':
-            return jsonify({'error': 'No file selected'}), 400
-
-        # Check if sheet_name is provided
-        sheet_name = request.form.get('sheet_name')
-        if not sheet_name:
-            return jsonify({'error': 'No sheet_name provided'}), 400
-
-        # Check if row_header_no is provided and valid
-        row_header_no = request.form.get('header')
-        if not row_header_no:
-            return jsonify({'error': 'No header provided'}), 400
-        
-        try:
-            row_header_no = int(row_header_no) - 1
-        except ValueError:
-            return jsonify({'error': 'header must be an integer'}), 400
-
-        try:
-            # Read the uploaded Excel file into a DataFrame
-            excel_file = pd.ExcelFile(BytesIO(file.read()))
-            
-            # Ensure the sheet exists
-            if sheet_name not in excel_file.sheet_names:
-                return jsonify({'error': f'Sheet "{sheet_name}" not found in the file'}), 400
-
-            # Read the sheet without setting a header
-            df = pd.read_excel(excel_file, sheet_name=sheet_name, header=None)
-            
-            # Ensure the row_header_no is within valid range
-            if row_header_no >= len(df):
-                return jsonify({'error': 'Invalid header: Exceeds total number of rows'}), 400
-
-            # Extract column names from the specified row
-            df.columns = df.iloc[row_header_no].astype(str)
-            df = df[row_header_no + 1:].reset_index(drop=True)  # Remove the header row from data
-            
-            # Get the column list
-            columns = df.columns.tolist()
-            
-            # Check if all columns are "nan"
-            if all(col.lower() == "nan" for col in columns):
-                return jsonify({'error': 'Invalid header row: Please select a correct header row to get column names.'}), 400
-            
-            columns = [col for col in columns if col != "nan"]
-
-            if any(str(col).startswith("Unnamed") for col in columns):
-                return jsonify({'error': 'Invalid format: Some columns are unnamed. Ensure the specified header row contains valid column names.'}), 400
-
-            return jsonify({'columns': columns}), 200
-        except Exception as e:
-            self.logger.exception(f"Error in get_excel_sheet_columns: {e}")
-            return jsonify({'Failed to extract columns. Please verify the header row and file format.'}), 500
-
