@@ -316,7 +316,7 @@ class Comparedoc(DZCommand):
         doc_pages_structured.sort(key=lambda x: x["page_num"])
         return doc_pages_structured
     
-    def clause_sorting(self: "Comparedoc",df12,df_exact_matching):
+    def sort_clauses(self: "Comparedoc",df12,df_exact_matching):
         if "clause_id" not in df12.columns:
             # Add clause_id from unmatched_rera or df_exact_matching
             if "clause_id" in df_exact_matching.columns:
@@ -391,7 +391,7 @@ class Comparedoc(DZCommand):
             
             start_timestamp = datetime.now().timestamp()
             print("Step 7 sorting final clauses timestamp", start_timestamp, flush =True)   
-            df12,df_exact_matching = self.clause_sorting(df12,df_exact_matching)         
+            df12,df_exact_matching = self.sort_clauses(df12,df_exact_matching)         
             # Since clause_id is numeric, sort df12 by clause_id using the standard sort
             df12 = df12.sort_values(by="clause_id").reset_index(drop=True)
             final_df = self.sort_by_page_then_clause(df12)
