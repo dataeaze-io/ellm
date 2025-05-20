@@ -9,7 +9,7 @@ from backend.core.command import DZCommand
 from flask import jsonify, request
 from backend.non_functional_block.rbac.access_required import access_required
 from backend.utils.tracer import trace
-
+from backend.utils.get_regulators import get_regulators
 
 class Action(DZCommand):
     """Represent an action command class.
@@ -50,33 +50,6 @@ class Action(DZCommand):
             return date_obj.strftime("%d-%m-%Y")
         except Exception:
             return date_str
-    
-    def get_regulators(self, session):
-        """Retrieve the list of regulators."""
-        if session is None:
-                regulator_list = ["rbi"]
-                regulators = "', '".join(regulator_list)
-        else:
-            if "topics" not in session:
-                session["topics"] = None
-                regulator_list = ["rbi"]
-                regulators = "', '".join(regulator_list)
-            else:
-                regulator_list = session["topics"]
-                if regulator_list is None or len(regulator_list) == 0 :
-                    regulator_list = ["rbi"]
-                    regulators = "', '".join(regulator_list)
-                else:
-                    if len(regulator_list) > 1:
-                        regulator_list.sort()
-                        regulator_list = [ i.replace(" ","_").lower() for i in regulator_list]
-                        regulators = "', '".join(regulator_list)
-                    else:
-                        regulator_list = [ i.replace(" ","_").lower() for i in regulator_list]
-                        regulators = "', '".join(regulator_list)
-        return regulators
-
-        
 
     @access_required()
     @trace
@@ -103,7 +76,7 @@ class Action(DZCommand):
         """
         try:
             session = kwargs["session"]
-            regulators = self.get_regulators(session)
+            regulators = get_regulators(session)
             self.text_db = kwargs["text_db"]
             cfg = kwargs["cfg"]
             domain = cfg["DOMAIN"]
