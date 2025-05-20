@@ -136,7 +136,7 @@ class Question(DZCommand):
                 ],
             )
         except KeyError as e:
-            logging.error(f"KeyError: {e}", flush=True)
+            logging.error(f"KeyError: {e}")
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
@@ -146,7 +146,7 @@ class Question(DZCommand):
                 },
             )
         except Exception as e:
-            logging.error(f"Exception: {e}", flush=True)
+            logging.error(f"Exception: {e}")
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
@@ -184,7 +184,7 @@ class Question(DZCommand):
                 },
             )
         except Exception as e:
-            logging.error(f"Exception: {e}", flush=True)
+            logging.error(f"Exception: {e}")
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
@@ -318,7 +318,7 @@ class Question(DZCommand):
             return (context, combined_date, combined_show_path, combined_page_nums, combined_doc_names, combined_doc_ids)
 
         except Exception as e:
-            logging.error(f"Error in get_citation: {e}", flush=True)
+            logging.error(f"Error in get_citation: {e}")
             return ("", [], [], [], [], [])
 
     def highlight_chunk(self, pdf_path, save_path, page_number, text_instances):
