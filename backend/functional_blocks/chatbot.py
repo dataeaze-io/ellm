@@ -545,9 +545,15 @@ class DZCompliEazeChatBot(DzChatBot):
 
         """
         token = self.session["id_token"]
+        if not token:
+            logging.warning("No id_token found in session")
+            return jsonify({"error": "Authentication token missing. Please log in."}), 401
+
         token_expired = self.auth_handler.is_token_expired(token)
-        print("is token_expired:",token_expired,flush=True)
+        logging.info(f"Token expired check: {token_expired}")
+
         if token_expired:
+            logging.warning("Token expired for session id_token")
             return jsonify({"error": "Token expired. Please re-authenticate."}), 401
         
         # Initialize session variables if not present
