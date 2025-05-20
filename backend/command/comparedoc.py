@@ -1,5 +1,5 @@
 from typing import Mapping
-from flask import jsonify
+from flask import jsonify, Response
 from backend.core.command import DZCommand
 import pandas as pd
 import re
@@ -120,7 +120,7 @@ class Comparedoc(DZCommand):
             logging.exception("Failed to audit document access")
             raise RuntimeError("Audit logging failed") from e
 
-    def initiate_comparison(self: "Comparedoc") -> jsonify:
+    def initiate_comparison(self: "Comparedoc") -> Response:
         """
         Starts document comparison in a background thread and returns an initial JSON response.
 
