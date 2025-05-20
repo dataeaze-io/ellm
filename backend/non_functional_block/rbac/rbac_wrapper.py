@@ -67,6 +67,10 @@ class RbacManagerWrapper:
         
         self.app.route("/rbac/get_token_limit",methods=['GET'])(self.get_token_limit)
         self.app.route("/rbac/change_token_limit",methods=['POST'])(self.change_token_limit)
+        self.app.route("/rbac/token_quota",methods=['GET'])(self.token_quota)
+        self.app.route("/rbac/update_user_token_state",methods=['POST'])(self.update_user_token_state)
+        self.app.route("/rbac/edit_user_token_usage",methods=['POST'])(self.edit_user_token)
+        self.app.route("/rbac/delete_user_token_usage", methods=['POST'])(self.delete_user_tokens)
     
     def get_token_limit(self: "RbacManagerWrapper"):
         result = self.rbac_handler.get_token_limit()
@@ -599,3 +603,87 @@ class RbacManagerWrapper:
             return jsonify({'message': 'User is a billing admin', 'is_billing_admin': True}), 200
         else:
             return jsonify({'message': 'User is not a billing admin', 'is_billing_admin': False}), 200
+        
+    
+    def token_quota(self:"RbacManagerWrapper"):
+        """
+        Retrieves the token limit for the current user.
+
+        Returns:
+            tuple: A JSON response containing the token limit and the HTTP status code.
+        """
+        total_token_used = self.rbac_handler.get_total_token_usage()
+    
+        # Get all users' quotas and usage information
+        users_data = self.rbac_handler.get_all_users_data()
+        
+        return jsonify({
+            'total_tokens_used': total_token_used,
+            'users': users_data
+        }), 200
+    
+    def update_user_token_state(self:"RbacManagerWrapper"):
+        """
+        Updates the token state for a user.
+
+        Returns:
+            tuple: A JSON response indicating success or failure of the update and a corresponding status code.
+        """
+        data = request.get_json()
+        print("DATA: ", data, flush=True)
+        user_id = data.get("user_name")
+        token_state = data.get("state")
+        
+        if not user_id or not token_state:
+            return jsonify({"success": False,
+                        "error": "user_name and valid state are required"}), 400
+        result = self.rbac_handler.update_user_token_state(user_id, token_state)
+        
+        if "error" in result:
+            return jsonify({"success": False, "error": result["error"]}), 500
+        if "warning" in result:
+            return jsonify({"success": True, "warning": result["warning"]}), 200
+            
+        return jsonify({"success": True,
+                    "message": "Token state updated successfully"}), 200
+    
+    def edit_user_token(self:"RbacManagerWrapper"):
+        """
+        Edits the token for a user.
+
+        Returns:
+            tuple: A JSON response indicating success or failure of the update and a corresponding status code.
+        """
+        data = request.get_json()
+        print("DATA: ", data, flush=True)
+        user_id = data.get("user_name")
+        token = data.get("token")
+        
+        if not user_id or not token:
+            return jsonify({"error": "User ID and token are required"}), 400
+        
+        result = self.rbac_handler.edit_user_token(user_id, token)
+        print("RESULT: ", result, flush=True)
+        if result:
+            return jsonify({"success": True,
+                    "message": "Token state updated successfully"}), 200
+    
+    def delete_user_tokens(self:"RbacManagerWrapper"):
+        """
+        Deletes the tokens for a user.
+
+        Returns:
+            tuple: A JSON response indicating success or failure of the deletion and a corresponding status code.
+        """
+        data = request.get_json()
+        user_id = data.get("user_name")
+        
+        if not user_id:
+            return jsonify({"error": "User ID is required"}), 400
+        
+        result = self.rbac_handler.delete_user_tokens(user_id)
+        
+        if result:
+            return jsonify({"message": "Tokens deleted successfully"}), 200
+        else:
+            return jsonify({"error": "Failed to delete tokens"}), 500
