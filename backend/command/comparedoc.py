@@ -309,22 +309,48 @@ class Comparedoc(DZCommand):
         doc_pages_structured.sort(key=lambda x: x["page_num"])
         return doc_pages_structured
     
-    def sort_clauses(self: "Comparedoc",df12,df_exact_matching):
-        if "clause_id" not in df12.columns:
-            # Add clause_id from unmatched_rera or df_exact_matching
-            if "clause_id" in df_exact_matching.columns:
-                # If clause_id is in df_exact_matching, merge it into df12
-                df12 = df12.merge(
-                    df_exact_matching[["Template", "clause_id"]],
+    def sort_clauses(
+        self: "Comparedoc",
+        df12: pd.DataFrame,
+        df_exact_matching: pd.DataFrame,
+        *,                              # ← everything after this is keyword-only
+        doc1_clause_col: str = "doc1_clause",
+        template_col: str = "Template",
+        clause_id_col: str = "clause_id",
+        ) -> tuple[pd.DataFrame, pd.DataFrame]:
+        """
+        Guarantee that *df12* has a column called *clause_id_col*.
+
+        • If the ID column is missing in *df12* but present in *df_exact_matching*,
+        pull it across by matching *doc1_clause_col* ↔ *template_col*.
+        • Otherwise synthesise an ID from the row index.
+
+        Returns
+        -------
+        (df12_with_ids, df_exact_matching)  # second item unchanged
+        """
+
+        # Fast-exit if IDs are already there
+        if clause_id_col in df12.columns:
+            return df12, df_exact_matching
+
+        # Try to import the IDs from df_exact_matching
+        if clause_id_col in df_exact_matching.columns:
+            df12 = (
+                df12.merge(
+                    df_exact_matching[[template_col, clause_id_col]],
                     how="left",
-                    left_on="doc1_clause",
-                    right_on="Template"
+                    left_on=doc1_clause_col,
+                    right_on=template_col,
                 )
-                df12.drop(columns=["Template"], inplace=True)  # Drop the redundant column
-            else:
-                # If clause_id is not available, create a placeholder (e.g., based on index)
-                df12["clause_id"] = df12.index
-        return df12,df_exact_matching
+                .drop(columns=[template_col])      # tidy up helper col
+            )
+        else:
+            # Fall back: make a synthetic ID
+            df12[clause_id_col] = df12.index
+
+        return df12, df_exact_matching
+
     
     def process_comparison(self: "Comparedoc", username:str,lob:str,file1: str, file2: str, doc1_id: str, doc2_id: str, doc1_name: str, doc2_name: str, result_dir: str, task_id: str,cfg, text_db) -> None:
         """
@@ -356,7 +382,14 @@ class Comparedoc(DZCommand):
             
             # Response from above method: idx, img, status, difference
             df12 = self.insert_processed_table_in_final_df(df12,extracted_table,doc1_table_placeholder_in_para_list)
-            df12,df_exact_matching = self.sort_clauses(df12,df_exact_matching)         
+            df12, df_exact_matching = self.sort_clauses(
+                    df12,
+                    df_exact_matching,
+                    doc1_clause_col="doc1_clause",     # optional – uses defaults shown
+                    template_col="Template",
+                    clause_id_col="clause_id",
+                )
+       
             # Since clause_id is numeric, sort df12 by clause_id using the standard sort
             df12 = df12.sort_values(by="clause_id").reset_index(drop=True)
             final_df = self.sort_by_page_then_clause(df12)        
