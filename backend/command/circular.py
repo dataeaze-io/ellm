@@ -150,7 +150,7 @@ class Circular(DZCommand):
             return jsonify(circular_response)
 
         except KeyError:
-            print("Error", flush=True)
+            logger.error("KeyError occurred while processing Circular command", exc_info=True)
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
