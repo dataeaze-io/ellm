@@ -47,7 +47,7 @@ from backend.non_functional_block.doc_comparator.doc_compare_wrapper import Comp
 from backend.non_functional_block.doc_comparator.doc_compare_handler import CompareDocHandler
 from backend.non_functional_block.user_management.user_management_handler import DZUserManagementHandler
 from backend.utils.checklist_download_excel import ChecklistExcelGenerator
-from backend.non_functional_block.document_uploader.document_uploader_wrapper import DocumentUploaderWrapper
+from backend.non_functional_block.document_uploader.document_uploader import DocumentUploaderWrapper
 from backend.non_functional_block.document_uploader.get_pdf import GetPdf
 from backend.non_functional_block.doc_comparator.process_document import ProcessDocument
 
