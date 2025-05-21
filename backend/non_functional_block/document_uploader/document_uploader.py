@@ -230,7 +230,7 @@ class DocumentUploaderWrapper:
             
             return file_info
         except Exception as e:
-            self.logger.error("Bad JSON in file_info: %s", err)
+            self.logger.error("Bad JSON in file_info: %s", e)
             self.logger.exception(f"Error in _prepare_excel_file_info: {e}")
             return None
     
