@@ -2,9 +2,8 @@ import os
 import re
 import logging
 from datetime import datetime
-from typing import Union, Tuple, Optional
+from typing import Union, Tuple
 import xxhash
-from sqlmodel import Session
 import subprocess
 from backend.utils.document_db_utils import DocumentDBUtils
 
