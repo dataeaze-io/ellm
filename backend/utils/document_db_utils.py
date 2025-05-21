@@ -18,7 +18,6 @@ class DocumentDBUtils:
         return None
 
     def commit_session(self, document_data) -> bool:
-        from sqlmodel import Session
         with Session(self.text_db.engine) as session:
             session.add(document_data)
             try:
