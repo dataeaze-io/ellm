@@ -13,6 +13,10 @@ from pathlib import Path
 import logging
 from backend.non_functional_block.rbac.access_required import api_access_required
 from backend.utils.tracer import trace
+from backend.non_functional_block.document_uploader.auditor_document_handler import AuditorDocumentHandler
+from backend.non_functional_block.data_pipeline.core.handler import (
+    get_file_processor_handler
+)
 
 class DocumentUploaderWrapper:
     """
@@ -33,7 +37,10 @@ class DocumentUploaderWrapper:
         self.upload_cfg = upload_cfg
         self.data_loader = data_loader
         self.statedb_manager=statedb_manager
+        self.processor = get_file_processor_handler(file_type='pdf', chunk_size=self.upload_cfg['CHUNK_SIZE'], chunk_overlap=self.upload_cfg['CHUNK_OVERLAP'], connector=self.connector)
+
         self.logger = logging.getLogger(__name__)
+        self.document_handler = AuditorDocumentHandler(text_db, command, upload_cfg)
         self.register_routes()
         
     def register_routes(self):
@@ -114,6 +121,119 @@ class DocumentUploaderWrapper:
         hash_obj.update(content)
         return hash_obj.hexdigest()
     
+    def _normalize_date(self, date):
+        """
+        Normalizes the date string to a standard format.
+
+        Parameters
+        ----------
+        date_str : str
+            Date string to normalize.
+
+        Returns
+        -------
+        str
+            Normalized date string.
+        """
+        try:
+            if len(date)==0:
+                date = pytz.timezone('Asia/Kolkata')
+                current_time_ist = datetime.now(date)
+                date = current_time_ist.strftime('%d-%m-%Y')
+            elif "/" in date:
+                date = date.replace("/","-")
+            print("setdate:-", date,type(date),len(date), flush=True)
+            return date
+        except ValueError:
+            return None
+        
+    def _create_error_response(self, message):
+        """
+        Creates standardized error response.
+        
+        Parameters
+        ----------
+        message : str
+            Error message
+            
+        Returns
+        -------
+        tuple
+            JSON response and status code
+        """
+        return jsonify({
+            "content_type": "DzTextUiComponent",
+            "content": {"asstresponse": message},
+        }), 400
+        
+    def _validate_file(self, file):
+        """
+        Validates uploaded file.
+        
+        Parameters
+        ----------
+        file : FileStorage
+            Uploaded file object
+            
+        Returns
+        -------
+        tuple or None
+            Error response tuple if validation fails, None if passes
+        """
+        if not file:
+            return self._create_error_response("No file part in the request")
+            
+        if file.filename == '':
+            return self._create_error_response("No file selected for uploading")
+            
+        if not file.filename.lower().endswith(('.pdf', '.xls', '.xlsx')):
+            return self._create_error_response("Only PDF, EXCEL files are allowed")
+            
+        return None
+    
+    def _prepare_excel_file_info(self, file, custom_regulator_name):
+        """
+        Feature-specific method for Excel file info preparation.
+        
+        Parameters
+        ----------
+        file : FileStorage
+            Uploaded file
+        custom_regulator_name : str
+            Regulator name
+            
+        Returns
+        -------
+        dict
+            Excel file info
+        """
+        try:
+            # Extract Excel-specific metadata
+            custom_regulator_name = request.form.get("selected Regulator", "")
+            custom_regulator = [i.replace(" ", "_").lower() for i in custom_regulator_name.split(",")]
+            
+            # Feature-specific logic for selecting regulator
+            prefixed_values = [item for item in custom_regulator if item != "internal_guidelines" and item.endswith("internal_guidelines")]
+            selected_value = random.choice(prefixed_values) if prefixed_values else "internal_guidelines"
+            custom_regulator_name = selected_value
+            
+            # Set processor for Excel files
+            self.statedb_manager.processor = get_file_processor_handler(file_type='excel', connector=self.connector)
+            
+            # Parse file info
+            file_info = request.form.get("file_info")
+            print("file_info", file_info, flush=True)
+            file_info = json.loads(file_info)
+            upload_type = "excel"
+            file_info.update({"upload_type": str(upload_type)})
+            file_info.update({"header_row_no": int(file_info['header'])-1})
+            
+            return file_info
+        except Exception as e:
+            self.logger.error("Bad JSON in file_info: %s", err)
+            self.logger.exception(f"Error in _prepare_excel_file_info: {e}")
+            return None
+    
     @trace  
     def upload_docs(self):
         """
@@ -131,39 +251,11 @@ class DocumentUploaderWrapper:
             custom_regulator_name = request.form.get("regulator", "")
             custom_regulator_name = custom_regulator_name.replace(" ", "_").lower()
             print("presetdate:-", date,type(date),len(date),"custom_regulator_name",custom_regulator_name, flush=True)
-            if len(date)==0:
-                date = pytz.timezone('Asia/Kolkata')
-                current_time_ist = datetime.now(date)
-                date = current_time_ist.strftime('%d-%m-%Y')
-            elif "/" in date:
-                date = date.replace("/","-")
-            print("setdate:-", date,type(date),len(date), flush=True)
-            
-            if 'file' not in request.files:
-                return jsonify(
-                        {
-                            "content_type": "DzTextUiComponent",
-                            "content":{"asstresponse": "No file part in the request"},
-                            },
-                            ), 400
-            
+            date = self._normalize_date(date)
             file = request.files['file']
-            
-            if file.filename == '':
-                return jsonify(
-                        {
-                            "content_type": "DzTextUiComponent",
-                            "content":{"asstresponse": "No file selected for uploading"},
-                            },
-                            ), 400
-            
-            if not file.filename.lower().endswith(('.pdf', '.xls', '.xlsx')):
-                return jsonify(
-                        {
-                            "content_type": "DzTextUiComponent",
-                            "content":{"asstresponse": "Only PDF, EXCEL files are allowed"},
-                            },
-                            ), 400
+            validation_error = self._validate_file(file)
+            if validation_error:
+                return validation_error
             
             if file.filename.lower().endswith(('.xls', '.xlsx')):
                 custom_regulator_name = request.form.get("selected Regulator", "")
@@ -171,7 +263,7 @@ class DocumentUploaderWrapper:
                 prefixed_values = [item for item in custom_regulator if item != "internal_guidelines" and item.endswith("internal_guidelines")]
                 selected_value = random.choice(prefixed_values) if prefixed_values else "internal_guidelines"
                 custom_regulator_name = selected_value#custom_regulator_name.replace(" ", "_").lower()
-                self.statedb_manager.processor = self.processor(file_type='excel', connector=self.connector)
+                self.statedb_manager.processor = get_file_processor_handler(file_type='excel', connector=self.connector)
                 file_info = request.form.get("file_info")
                 file_info=json.loads(file_info)
                 upload_type = "excel"#request.form.get("documentType")
@@ -185,19 +277,11 @@ class DocumentUploaderWrapper:
             file_extension = Path(file.filename.lower()).suffix
             file.seek(0)  # Reset the file pointer to the beginning
             task_id = str(uuid.uuid4())
-            existing_query = """SELECT * from docmeta where id=:pdfid"""
-            params = {'pdfid': pdf_id}
-            results = self.text_db.execute_query(query=existing_query, params=params)
             command = self.commands.get("action")
             user_name = self.session["user_name"]
-            if len(results) > 0 and results[0]['meta'].get('auditor_checklist', None) is not None:
-                subject = results[0]['meta']['subject']
-                auditors_checklist = results[0]['meta']['auditor_checklist']
-                pdf_path = f"{self.cfg['DOMAIN']}pdf/{pdf_id}"
-                checklist_creation_date = results[0]["meta"].get("checklist_timestamp","No Date")
-                res = self.commands.get("action").response_jsonify((auditors_checklist, subject, pdf_path, checklist_creation_date, pdf_id))
-                self.audit.audit_access({"document_id":pdf_id,"subject":subject},use_function_name_as_class_name=True)
-                return res, 200
+            existing_doc = self.document_handler.handle_existing_document(file_id=pdf_id)
+            if existing_doc:
+                return existing_doc
             else:
                 response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","taskID":task_id})
                 # response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","pdf_id":pdf_id})
@@ -207,12 +291,78 @@ class DocumentUploaderWrapper:
                 return response, 202
         except Exception as e:
             self.logger.exception(f"Error in upload_docs: {e}")
-            return jsonify(
-            {
-                "content_type": "DzTextUiComponent",
-                "content":{"asstresponse": "An error occurred while uploading the document. Please try again later.."},
-                },
-                ), 400
+            return self._create_error_response(
+                "An error occurred while uploading the document. Please try again later."
+            )
+    
+    def _get_current_timestamp(self):
+        """
+        Returns current timestamp in IST timezone.
+        s
+        Returns
+        -------
+        str
+            Current timestamp in DD-MM-YYYY HH:MM:SS format
+        """
+        ist_timezone = pytz.timezone('Asia/Kolkata')
+        current_time_ist = datetime.now(ist_timezone)
+        return current_time_ist.strftime('%d-%m-%Y %H:%M:%S')
+    
+    
+    def _create_metadata(self, file_id, subject, date, user_name, file_info):
+        """
+        Creates metadata for document.
+        
+        Parameters
+        ----------
+        file_id : str
+            File ID
+        subject : str
+            Document subject
+        date : str
+            Document date
+        user_name : str
+            Uploader username
+        file_info : dict or None
+            Additional file info
+            
+        Returns
+        -------
+        list
+            List containing metadata dict
+        """
+        checklist_timestamp = self._get_current_timestamp()
+        metadata = [{
+            "id": file_id,
+            "subject": subject,
+            "date": date,
+            "regulator_document_type": "upload_doc",
+            "document_uploader": user_name,
+            "checklist_timestamp": checklist_timestamp
+        }]
+        
+        if file_info is not None:
+            metadata[0].update(file_info)
+            
+        return metadata
+    
+    def _save_file(self, file_content, pdf_id,file_extension):
+        """
+        Saves the uploaded file to the specified path.
+
+        Parameters
+        ----------
+        file_content : bytes
+            Content of the uploaded file.
+        file_path : str
+            Path where the file will be saved.
+        file_extension : str
+            File extension (.pdf, .xls, .xlsx)
+        """
+        destination_folder = self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["DESTINATION_FOLDER_PATH"] + "/" + self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"]
+        file_path = [os.path.join(destination_folder, f"{pdf_id}"+f"{file_extension}")]
+        self.connector.save_pdf(file_content, file_path[0])
+        return file_path
     
     def process_document(self, file_content, pdf_id, subject, date, command, task_id, user_name, custom_regulator_name, file_info,file_extension):
         """
@@ -242,29 +392,52 @@ class DocumentUploaderWrapper:
             File extension (.pdf, .xls, .xlsx)
         """
         try:
-            destination_folder = self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["DESTINATION_FOLDER_PATH"] + "/" + self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"]
-            file_path = [os.path.join(destination_folder, f"{pdf_id}"+f"{file_extension}")]
-            self.connector.save_pdf(file_content, file_path[0])
-            ist_timezone = pytz.timezone('Asia/Kolkata')
-            current_time_ist = datetime.now(ist_timezone)
-            checklist_timestamp = current_time_ist.strftime('%d-%m-%Y %H:%M:%S')
-            metadata = [{"id": pdf_id, "subject": subject, "date": date, "regulator_document_type": "upload_doc", "document_uploader": user_name, "checklist_timestamp": checklist_timestamp}]
-            if file_info is not None:
-                metadata[0].update(file_info)
+            #save file
+            file_path =  self._save_file(file_content, pdf_id,file_extension)
+
+            #create metadata
+            metadata = self._create_metadata(pdf_id, subject, date, user_name, file_info)
+            
+            # Update task status
             self.text_db.update_upload_status(task_id,"processing",metadata[0])
+            
+            # Adjust file path for Azure storage if needed
             if self.upload_cfg["DESTINATION_TYPE"] == "AZURESTORE":
                 file_path = [self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"] + "/" + pdf_id + ".pdf"]
+            
+            #process document
             self.data_loader.run(files_to_be_processed=file_path, metas_to_be_processed=metadata, custom_regulator_name=custom_regulator_name, file_info=file_info)
+            
+            #update status and metadata
             status = {"status":"completed"}
             self.text_db.update_metadata(id=pdf_id,updates=status, regulator=custom_regulator_name)
-            # results = self.text_db.execute_query(query=existing_query, params=params)
-            # print("doc result", results,
-            self.text_db.update_upload_status(task_id,"completed",metadata[0])
+            self.text_db.update_upload_status(task_id, "completed", metadata[0])
 
         except Exception as e:
             self.logger.exception(f"Error in process_document: {e}")
             self.text_db.update_upload_status(task_id,"failed",{'id':pdf_id,'error':str(e)})
 
+    def _handle_completed_status(self, status_info):
+        """
+        Handles completed document status.
+        
+        Parameters
+        ----------
+        status_info : list
+            Status information
+            
+        Returns
+        -------
+        tuple
+            Response and status code
+        """
+        subject = status_info[0]['meta'].get('subject')
+        res = jsonify({
+            "content_type": "DzTextUiComponent",
+            "content": {"title": subject},
+        })
+        return res, 200
+    
     def check_status(self):
         """
         Endpoint to check the status of a previously uploaded document.
@@ -278,33 +451,17 @@ class DocumentUploaderWrapper:
             task_id = request.args.get('task_id')
             status_info = self.text_db.check_upload_status(task_id)
             if len(status_info) > 0:
-                if status_info[0]['status'] == 'completed':
-                    subject = status_info[0]['meta'].get('subject')
-                    res = jsonify(
-                        {
-                            "content_type": "DzTextUiComponent",
-                            "content":{"title": subject},
-                            },
-                            )
-                    return res, 200
-
-                elif status_info[0]['status'] == 'failed':
-                    return jsonify(
-                        {
-                            "content_type": "DzTextUiComponent",
-                            "content":{"asstresponse": "Error processing document, please try again later"},
-                            },
-                            ), 500
+                status = status_info[0]['status']
+                if status == 'completed':
+                    return self._handle_completed_status(status_info)
+                elif status == 'failed':
+                    return self._create_error_response("Error processing document, please try again later"), 500
 
                 else:
                     return jsonify({"status": "processing"}), 202
             else:
-                return jsonify(
-                {
-                    "content_type": "DzTextUiComponent",
-                    "content":{"asstresponse": "Error processing document, please try again later"},
-                    },
-                    ), 404
+                    return self._create_error_response("Error processing document, please try again later"), 404
+
         except Exception as e:
             self.logger.exception(f"Error in check_status: {e}")
             return jsonify({'error': 'Unable to check document status at the moment.'}), 500
