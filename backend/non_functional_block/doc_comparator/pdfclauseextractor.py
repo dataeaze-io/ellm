@@ -29,7 +29,6 @@ class PDFClauseExtractor(ClauseExtractor):
         self.file_path = file_path
         self.generator = generator 
         self.image_path = temp_image_dir
-        self.prompt = CompareDocPrompts()
     
     @staticmethod
     def encode_image(image_path: str) -> str:
