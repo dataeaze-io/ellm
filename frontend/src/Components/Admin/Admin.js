@@ -39,6 +39,8 @@ const [selectedACL, setSelectedACL] = useState(null);
   const [regulator, setRegulator] = useState('');
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
   const [isAddSuperAdminOpen, setIsAddSuperAdminOpen] = useState(false);
+  const [isChangeTokenLimitOpen, setIsChangeTokenLimitOpen] = useState(false);
+  const [isEditTokenQouta, setIsEditTokenQouta] = useState(false);
   const [superAdminEmail , setSuperAdminEmail] = useState('');
 const [userType, setUserType] = useState('add'); 
 const [firstName, setFirstName] = useState('');
@@ -62,11 +64,12 @@ const [newLimit, setNewLimit] = useState('');
 const [maxValue, setMaxValue] = useState(null);
 const [outputTokensUsed, setOutputTokensUsed] = useState(0);
 const [isBillingAdmin, setIsBillingAdmin] = useState(false);
-
+const [editUsername, setEditUsername] = useState('');
+const [tokenQuota, setTokenQuota] = useState('');
 const [isEditTokenOpen, setIsEditTokenOpen] = useState(false);
 const [editTokenUser, setEditTokenUser]   = useState(null);   // { username, … }
 const [editTokenValue, setEditTokenValue] = useState('');     // string so input works
-
+const [isconfiguredToken, setIsConfiguredToken] = useState([]);
 
   const fetchUsers = async () => {
     try {
@@ -141,14 +144,12 @@ const [editTokenValue, setEditTokenValue] = useState('');     // string so input
     }
   };
 
+
   const handleEditUserToken = (user) => {
-    /*
-     * Provide your own modal or inline-edit logic here.
-     * For demo purposes we just show a toast.
-     */
-    setEditTokenUser(user);
-    setEditTokenValue(user.token_quota ?? '');
-    setIsEditTokenOpen(true);
+    setIsEditTokenQouta(true);
+    setIsEditMode(true);
+    setEditUsername(user.username); // <- use username
+    setTokenQuota(user.token_quota || ''); // editable token quota
   };
 
   const saveEditedToken = async () => {
@@ -498,6 +499,13 @@ const handleSuperAdminClick = () => {
   setIsAddSuperAdminOpen(true);
 };
 
+const handlechangetokenlimit = () => {
+  setSuperAdminEmail('');
+  setIsEditMode(false);
+  setIsChangeTokenLimitOpen(true);
+};
+
+
 const handleInviteUserClick = () => {
     setEmail('');
     setIsEditMode(false);
@@ -532,6 +540,10 @@ const handleCloseAddSuperAdmin =() =>{
   setIsAddSuperAdminOpen(false);
   setSuperAdminEmail('')
 }
+const handleCloseTokenQouta =() =>{
+  setIsEditTokenQouta(false);
+  setEditUsername('')
+}
 const handleAddOrEditUser = async () => {
 
   if (!email || !role || selectedRegulators.length === 0) {
@@ -557,6 +569,7 @@ const handleAddOrEditUser = async () => {
           lob:selectedLOBs,
           role: role,
           regulators: formattedRegulators,  
+          token: isconfiguredToken
 
         };
     const method = 'POST';
@@ -1050,6 +1063,34 @@ const handleAddOrEditRegulator = async () => {
     }
   };
   
+  const editUserToken = async (username, tokenQuota) => {
+    try {
+      const response = await fetch(config.RBAC_EDIT_USER_TOKEN_USAGE, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          username: username,
+          token_quota: tokenQuota,
+        }),
+      });
+  
+      if (!response.ok) {
+        throw new Error('Failed to update token quota');
+      }
+  
+      const result = await response.json();
+      console.log('Token quota updated:', result);
+      await fetchUserTokens()
+  
+    } catch (error) {
+      console.error('Error updating token quota:', error);
+    }
+  };
+  
+
+
   const handleOpenAddACL = () => {
     setUsername('');
     setRole('');
@@ -1092,19 +1133,6 @@ const handleAddOrEditRegulator = async () => {
 const toggleUserProfileDropdown = () => {
   setIsUserProfileDropdownOpen(!isUserProfileDropdownOpen);
 };
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 useEffect(() => {
   if (currentView === 'Change Token Limit') {
@@ -1156,21 +1184,10 @@ const handleChangeTokenLimit = async () => {
   setAdminFormLoading(false);
 };
 
-
-
-
-
-
-
-
-
-
-
 const [isSuperAdmin, setIsSuperAdmin] = useState(false);
 const [isAuditAdmin, setIsAuditAdmin] = useState(false);
 
   useEffect(() => {
-    // Fetch super admin status
     axios
       .get(config.RBAC_IS_SUPER_ADMIN)
       .then((response) => {
@@ -1595,6 +1612,10 @@ const renderTableContent = () => {
   return null;
 };
 
+const handleCloseChangeTokenLimit =() =>{
+  setIsChangeTokenLimitOpen(false);
+  setEditUsername('')
+}
 
   
   return (
@@ -1719,12 +1740,6 @@ const renderTableContent = () => {
                     Generate Token
                 </button>
                 <button
-                  className={`sidebar-button ${currentView === 'Change Token Limit' ? 'active' : ''}`}
-                  onClick={() => setCurrentView('Change Token Limit')}
-                >
-                  Change Token Limit
-                </button>
-                <button
                   className={`sidebar-button ${currentView === 'User Token' ? 'active' : ''}`}
                   onClick={() => setCurrentView('User Token')}
                 >
@@ -1771,7 +1786,7 @@ const renderTableContent = () => {
       }
       onChange={(e) => handleSearch(e.target.value)}
     />
-{isSuperAdmin && (
+        {isSuperAdmin && (
                   <>
                     {currentView === 'Roles' && <button className='add-role-button' onClick={handleAddRoleClick}>Add Role</button>}
                     {currentView === 'Regulators' && <button className='add-role-button' onClick={handleAddRegulatorClick} disabled={usedCount >= totalCount} 
@@ -1780,6 +1795,7 @@ const renderTableContent = () => {
                     {currentView === 'User Management' && <button className='add-role-button' onClick={handleAddUserClick}>Add User</button>}
                     {currentView === 'Super Admins' && <button className='add-role-button' onClick={handleSuperAdminClick}>Add Super Admin</button>}
                     {currentView === 'Generate Token' && <button className='add-role-button' onClick={handleGenerateToken}>Generate Token</button>}
+                    {currentView === 'User Token' && <button className='add-role-button' onClick={handlechangetokenlimit}> Change Token Limit</button>}
                   </>
                 )}
 
@@ -1833,7 +1849,7 @@ const renderTableContent = () => {
                           value={newLimit}
                           onChange={(e) => {
                             const value = e.target.value;
-                            if (/^\d*$/.test(value)) { // allow only digits
+                            if (/^\d*$/.test(value)) { 
                               setNewLimit(value);
                             }
                           }}
@@ -2207,8 +2223,8 @@ const renderTableContent = () => {
       <label>Configure Token:</label>
       <textarea 
         placeholder="Configure Token" 
-        value={email} 
-        onChange={(e) => setUserTokens(e.target.value)} 
+        value={isconfiguredToken} 
+        onChange={(e) => setIsConfiguredToken(e.target.value)} 
       />
       <div className="modal-footer">
         <button className="cancel-button" onClick={handleCloseAddUser}>Cancel</button>
@@ -2254,6 +2270,103 @@ const renderTableContent = () => {
   </div>
 )}
 
+
+{isChangeTokenLimitOpen && (
+          <div className="add-regulator-modal">
+            <div className="add-regulator-form">
+              <div className='add-role-header'>
+                <h3>Change Token Limit</h3>
+                <button className="close-modal" onClick={handleCloseChangeTokenLimit}
+                >×</button>
+              </div>
+              <div className='token-content'>
+                <p className='current-token-limit'>Current Max Token Limit: {maxValue}</p>
+                <p className='current-token-limit'>Output Tokens Used: {outputTokensUsed}</p>
+                <input
+                  type="number"
+                  className="limit-input"
+                  min="1000"
+                  placeholder="Add new token limit access >= 1000"
+                  value={newLimit}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    if (/^\d*$/.test(value)) {
+                      setNewLimit(value);
+                    }
+                  }}
+                />
+
+                <div className="token-buttons">
+                  <button
+                    className="change-token-limit-button"
+                    onClick={handleChangeTokenLimit}
+                    disabled={!newLimit || parseInt(newLimit) < 1000}
+                  >
+                    Update Token Limit
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+
+{isEditTokenQouta && (
+  <div className="add-regulator-modal">
+    <div className="add-regulator-form">
+      <div className="add-role-header">
+        <h3>{isEditMode ? 'Edit Token Quota' : 'Add Super Admin'}</h3>
+        <button className="close-modal" onClick={handleCloseTokenQouta}>×</button>
+      </div>
+
+      <label>Username:</label>
+      {isEditMode ? (
+        <input
+          type="text"
+          value={editUsername}
+          readOnly
+          disabled={isEditMode}
+          className="admin-role"
+        />
+      ) : (
+        <select
+          className="acl-dropdown"
+          value={editUsername}
+          disabled={isEditMode}
+          onChange={(e) => setEditUsername(e.target.value)}
+        >
+          <option value="">Select User</option>
+          {userList.map(user => (
+            <option key={user.id} value={user.id}>{user.name}</option>
+          ))}
+        </select>
+      )}
+
+      <label>Token Quota:</label>
+      <input
+        type="number"
+        value={tokenQuota}
+         className="admin-role"
+        onChange={(e) => setTokenQuota(e.target.value)}
+        placeholder="Enter token quota"
+      />
+
+      <div className="modal-footer">
+        <button className="cancel-button" onClick={handleCloseTokenQouta}>Cancel</button>
+        <button
+          className="admin-submit-button"
+          onClick={() => {
+            editUserToken(editUsername, tokenQuota);
+            handleCloseTokenQouta();
+          }}
+        >
+          Edit Token Quota
+        </button>
+
+      </div>
+    </div>
+  </div>
+)}
 
 
 
