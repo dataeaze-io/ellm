@@ -3,6 +3,7 @@ import json
 import hmac
 import hashlib
 import base64
+import toml
 from typing import Dict, Any, Optional, Callable, List
 from datetime import datetime
 from backend.temporal_workflows.workflows.subscription_workflow import SubscriptionWorkflow
@@ -17,7 +18,7 @@ from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 
 # Create Base class for SQLAlchemy models
-Base = declarative_base()
+Base = declarative_base()  
 
 class WebhookEvent(Base):
     """Model to store webhook events from Azure Marketplace"""
@@ -379,11 +380,15 @@ def create_webhook_app(
 # Example usage
 if __name__ == "__main__":
     # Environment variables (should be properly set in production)
-    db_url = "postgresql://postgres:postgresPass@localhost:5432/user_textdb"
-    webhook_secret = "qVOeuN0BM1bxA9NtXvJPsT/3ojYdD6x3OqFNV1RJvFI="    #generated using : openssl rand -base64 32
-    tenant_id = "e4ca7ce8-c04d-4047-b712-020b9ab3fb1c"
-    client_id = "3d556c6c-5cfa-444c-af64-5768ac8ee114"
-    client_secret = "5mi8Q~1bMNlo1vXxbrUcHTRLf6-xN61mvAsmCcRh"
+    config_file = "webhook.toml"
+    # Load the config file
+    config = toml.load(config_file)
+
+    db_url = config["DATABASE_URL"]  # e.g., 'sqlite:///webhooks.db'
+    webhook_secret = config["WEBHOOK_SECRET"]   #generated using : openssl rand -base64 32
+    tenant_id =config["TENANT_ID"]
+    client_id = config["CLIENT_ID"]
+    client_secret = config["CLIENT_SECRET"]
     
     # Create the Flask app
     app = create_webhook_app(
