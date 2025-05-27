@@ -13,6 +13,8 @@ API_VERSION = "2018-08-31"
 
 
 PLATFORM = 'AZURE'
+TOKEN_USAGE_METRIC = "total"   # valid values: "input", "output", "total"
+
 #LICENSE_MANAGER_PLATFORM = 'AZURE'
 #DOMAIN = 'https://complieaze-ai.privatelink.search.windows.net'
 #DOMAIN = 'http://52.172.195.227:5000/'

@@ -847,30 +847,46 @@ class RBACManager:
         if result:
             return bool(result and result[0][0] > 0)
     
-    def get_user_token_usage(self,api: bool = False) -> int:
-        """Get the total token usage for a user.
+    def get_user_token_usage(self, api: bool = False) -> None:
+        """Get the token usage for a user.
 
-        Parameters
-        ----------
-        user_name : str
-            The username for which token usage is retrieved.
-
-        Returns
-        -------
-        int
-            The total token usage for the user.
-
-        """
+        If your CONFIG key TOKEN_USAGE_METRIC is set to 'input', 'output', or 'total',
+        this will return just that single number.  Otherwise it returns a dict
+        with all three metrics."""
 
         user_name = self.session.get('email')
-        print(f"User name: {user_name}",flush=True)    
-        query = """
-        SELECT COALESCE(SUM(input + output), 0) AS tokens_used
+        print(f"User name: {user_name}", flush=True)
+
+        # 1) Fetch all three at once:
+        query = f"""
+        SELECT
+        COALESCE(SUM(input),  0) AS input_tokens,
+        COALESCE(SUM(output), 0) AS output_tokens,
+        COALESCE(SUM(input + output), 0) AS total_tokens
         FROM doctoken
         WHERE user_name = '{user_name}'
         """
-        result = self.text_db.execute_query(query.format(user_name=user_name))
-        return result[0]['tokens_used'] if result else 0
+        result = self.text_db.execute_query(query)
+        if not result:
+            # no rows → zero everything
+            metrics = {"input":  0, "output": 0, "total": 0}
+        else:
+            row = result[0]
+            metrics = {
+                "input":  row["input_tokens"],
+                "output": row["output_tokens"],
+                "total":  row["total_tokens"],
+            }
+
+        # 2) If caller just wants one metric, read it from your config:
+        metric_name = self.cfg.get("TOKEN_USAGE_METRIC", "").lower()
+        if metric_name in metrics:
+            # return a single int
+            return metrics[metric_name]
+
+        # 3) Otherwise give them everything
+        return metrics
+
     
     def get_user_token_limit_and_state(self,api: bool = False) -> tuple[int | None, str | None]:
         """Get user token limit and state from user_token_quota table.
@@ -913,15 +929,41 @@ class RBACManager:
 
 
     def get_global_token_usage(self):
-        # Check global token limit exceeded (sum all usage)
+        """Get the global token usage across all users.
+
+        If your CONFIG key TOKEN_USAGE_METRIC is set to 'input', 'output', or 'total',
+        this will return just that single number.  Otherwise it returns a dict
+        with all three metrics."""
+        
+        # 1) Fetch all three metrics at once:
         query = """
-        SELECT COALESCE(SUM(input + output), 0) AS total_tokens_used
+        SELECT
+        COALESCE(SUM(input),  0) AS input_tokens,
+        COALESCE(SUM(output), 0) AS output_tokens,
+        COALESCE(SUM(input + output), 0) AS total_tokens
         FROM doctoken
         """
         result = self.text_db.execute_query(query)
-        global_usage = result[0]['total_tokens_used'] if result else 0
-        return global_usage
+        if not result:
+            # no rows → zero everything
+            metrics = {"input":  0, "output": 0, "total": 0}
+        else:
+            row = result[0]
+            metrics = {
+                "input":  row["input_tokens"],
+                "output": row["output_tokens"],
+                "total":  row["total_tokens"],
+            }
 
+        # 2) If caller just wants one metric, read it from your config:
+        metric_name = self.cfg.get("TOKEN_USAGE_METRIC", "").lower()
+        if metric_name in metrics:
+            # return a single int
+            return metrics[metric_name]
+
+        # 3) Otherwise give them everything
+        return metrics
+    
         
     def get_total_token_usage(self) -> int:
         """Get the total token usage across all users.
