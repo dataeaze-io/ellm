@@ -74,7 +74,6 @@ class RbacManagerWrapper:
     
     def get_token_limit(self: "RbacManagerWrapper"):
         result = self.rbac_handler.get_token_limit()
-        print("RRRRRRRREESSSSSSSSSS: ", result, flush=True)
         if result:
             return jsonify(result)
         return jsonify({"error": "Could not fetch token limit"}), 500
@@ -650,20 +649,17 @@ class RbacManagerWrapper:
     def edit_user_token(self:"RbacManagerWrapper"):
         """
         Edits the token for a user.
-
         Returns:
             tuple: A JSON response indicating success or failure of the update and a corresponding status code.
         """
         data = request.get_json()
-        print("DATA: ", data, flush=True)
-        user_id = data.get("user_name")
-        token = data.get("token")
+        user_id = data.get("username")
+        token = data.get("token_quota")
         
         if not user_id or not token:
             return jsonify({"error": "User ID and token are required"}), 400
         
         result = self.rbac_handler.edit_user_token(user_id, token)
-        print("RESULT: ", result, flush=True)
         if result:
             return jsonify({"success": True,
                     "message": "Token state updated successfully"}), 200
