@@ -21,10 +21,10 @@ check_user_query_by_id = """SELECT user_id FROM cfg_users WHERE
 insert_user_query = """
             INSERT INTO cfg_users (user_name,
             firstname, lastname, creation_ts,
-            invitation_status,lob,token)
+            invitation_status,lob)
             VALUES ('{username}', '{firstname}',
             '{lastname}', '{creation_datetime}',
-            '{invitation_status}','{lob}','{token}')
+            '{invitation_status}','{lob}')
         """
 get_user_list_query ="SELECT user_name FROM cfg_users"
 get_user_details_query ="""SELECT * FROM cfg_users"""
