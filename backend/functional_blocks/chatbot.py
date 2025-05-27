@@ -501,6 +501,8 @@ class DZCompliEazeChatBot(DzChatBot):
             results = self.text_db.execute_query(query=existing_query, params=params)
             command = self.commands.get("action")
             user_name = self.session["user_name"]
+            user_email = self.session["email"]
+            self.generator.set_username(user_name=user_email)
             if len(results) > 0 and results[0]['meta'].get('auditor_checklist', None) is not None:
                 subject = results[0]['meta']['subject']
                 auditors_checklist = results[0]['meta']['auditor_checklist']

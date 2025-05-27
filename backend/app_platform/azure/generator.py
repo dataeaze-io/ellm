@@ -621,6 +621,10 @@ class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
         
         self._text_db=text_db
         self._username=username
+    
+    def set_username(self, user_name):
+        self._username = user_name
+        print("UUUUUUSSSSSEEEERRRRname: ", self._username, flush=True)
 
 
     

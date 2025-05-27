@@ -34,7 +34,7 @@ PUBLIC_REGULATORS = ["RBI","SEBI"]
 
 CHECKLIST_COMMAND = ["action"]
 
-PLAN = "True"
+PLAN = "False"
 
 UPLOAD_PIPELINE_CONFIG = '/home/azureuser/config/upload_ingestion_config.toml'
 
