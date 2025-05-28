@@ -116,9 +116,9 @@ class ChecklistProcessor:
 
             try:
                 audit_steps_generation_start = time.perf_counter()
-                print("!!!!!!!!!!",system_final_steps_prompt, flush=True)
-                print("@@@@@@@",f"{type(system_final_steps_prompt)=}", flush=True)
-                print("$$$$$$",len(system_final_steps_prompt), flush=True)
+                print("System Final Steps prompt : ",system_final_steps_prompt, flush=True)
+                print("Type of System Final Steps prompt : ",f"{type(system_final_steps_prompt)=}", flush=True)
+                print("Length of System Final Steps prompt : ",len(system_final_steps_prompt), flush=True)
                 steps_response = self.llm.generate_response(messages=system_final_steps_prompt, model_name=self.config['GENERATOR']['AUDIT_MODEL_NAME'])
                 print("steps_response:", steps_response, flush=True)
                 # steps_results_chunk = json.loads(self.extract_json(steps_response))
