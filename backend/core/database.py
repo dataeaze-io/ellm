@@ -3,7 +3,7 @@ from typing import Dict, NoReturn, Optional, List, Any
 from zoneinfo import ZoneInfo
 from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text, Integer, select
 from datetime import datetime
-from sqlalchemy import TIMESTAMP, func, Time, DateTime, String, Integer, Column, Boolean
+from sqlalchemy import TIMESTAMP, func, Time, DateTime, String, Integer, Column, Boolean,Text,CheckConstraint
 from sqlalchemy.orm import sessionmaker
 import json
 from pathlib import Path
@@ -149,6 +149,7 @@ class CompliDataBase(DzTextDB):
         output: int = Field(default=None, sa_column=Column(Integer, nullable=False))
         created_at: str = Field(default=None, sa_column=Column(TIMESTAMP, server_default=func.now()))
         user_name: str = Field(default="", nullable=True)
+        func_name: str = Field(default="", sa_column=Column(String, nullable=False, server_default=""))
 
         __table_args__ = {"extend_existing": True}
         
@@ -201,6 +202,21 @@ class CompliDataBase(DzTextDB):
 
         __table_args__ = {"extend_existing": True}
 
+    class UserTokenQuota(SQLModel, table=True):
+        __tablename__ = "user_token_quota"  # 👈 match the existing table name exactly
+
+        user_name: str = Field(sa_column=Column(Text, primary_key=True))
+        token_limit: int = Field(sa_column=Column(Integer, nullable=False))
+        state: str = Field(
+            default="resume",
+            sa_column=Column(String(10), nullable=False, server_default="resume")
+        )
+        updated_at: str = Field(
+            default=None,
+            sa_column=Column(TIMESTAMP, nullable=False, server_default=func.now())
+        )
+
+        __table_args__ = {"extend_existing": True}
 
 
     def __init__(
