@@ -12,25 +12,19 @@ from tqdm import tqdm
 from backend.core.mixin_text_connection import MixinTestConnection
 from backend.core.vectordb import AbstractVectorDB
 
-logging.basicConfig(level=logging.INFO)
 
-
-
-class DzOpenSearchVectorSearch(AbstractVectorDB,MixinTestConnection,OpenSearchVectorSearch):
-    """A class for interacting with the OpenSearch Vector Search service.
+class DzFaiss(AbstractVectorDB,MixinTestConnection,FAISS):
+    """A class for interacting with the FAISS vector search engine.
 
     This class inherits from AbstractVectorDB for general vector database functionality,
-    MixinTestConnection for testing connection to the database,
-    and OpenSearchVectorSearch for
-    interfacing with the OpenSearch Vector Search service.
+    MixinTestConnection for testing connection to \
+        the database, and FAISS for interfacing
+    with the FAISS vector search engine.
 
     Args:
     ----
-        config (dict): A dictionary containing configuration parameters including
-            'VECTOR', 'OPENSEARCH_URL', 'INDEX_NAME', 'ACCESS_ID', 'REGION_NAME',
-            'BULK_SIZE', 'ENGINE', and 'PLATFORM' necessary for initializing the
-            OpenSearchVectorSearch instance.
-        embeddings (callable): A function for generating embeddings.
+        config (dict): A dictionary containing configuration parameters.
+        embeddings (callable): A model for generating.
 
     Attributes:
     ----------
@@ -38,11 +32,9 @@ class DzOpenSearchVectorSearch(AbstractVectorDB,MixinTestConnection,OpenSearchVe
 
     Methods:
     -------
-        __init__: Initializes the DzOpenSearchVectorSearch \
-            instance with the provided configuration.
-        query_similarity_search_with_score: \
-            Executes a similarity search query with scores.
-        test_connection: Tests the connection to the OpenSearch Vector Search service.
+    __init__: Initializes the DzFaiss instance with the provided configuration.
+    query_similarity_search_with_score: Executes a similarity search query with scores.
+    test_connection: Tests the connection to the FAISS vector search engine.
 
     """
 
@@ -98,13 +90,13 @@ class DzOpenSearchVectorSearch(AbstractVectorDB,MixinTestConnection,OpenSearchVe
             logging.exception("Exception in query_from_documents of DzBedrockChat:")
             return False
 
-    def query_similarity_search_with_score(self,query: str, k: int = 4) -> list:
+    def query_similarity_search_with_score(self:DzFaiss,query: str,k: int = 4) -> list:
         """Execute a similarity search query with scores.
 
         Args:
         ----
-            query (str): The query for which similarity search needs to be performed.
-            k (int, optional): The number of results to return. Defaults to 4.
+        query (str): The query for which similarity search needs to be performed.
+        k (int, optional): The number of results to return. Defaults to 4.
 
         Returns:
         -------
