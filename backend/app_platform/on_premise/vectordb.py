@@ -179,7 +179,7 @@ class DzOpenSearchVectorSearch(AbstractVectorDB,MixinTestConnection,OpenSearchVe
     def update_vectordb_using_embedidngs(self,regulator_name:str, dataset, batch_size:int=2000) -> None:
             
         index_name = f"{regulator_name.lower()}_index"
-        print("******************",index_name, flush=True)
+        print("Index Name : ",index_name, flush=True)
         if not self.index_exists(index_name):
             self.create_index(dimension=self._dimension,index_name=index_name)
         temp_vectordb = OpenSearchVectorSearch(opensearch_url= self.config["VECTOR"]["OPENSEARCH_ENDPOINT"],

@@ -53,7 +53,7 @@ class DataLoaderUtilsMixin:
     
 
     def extract_json(self, output):
-        print("************", output, flush=True)
+        print("Output : ", output, flush=True)
         try:
             result_text=json.loads(output)
             return result_text

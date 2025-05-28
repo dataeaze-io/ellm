@@ -110,33 +110,5 @@ class DzNeo4jGraph(AbstractGraphDB,MixinTestConnection):
 
         return final_dict
 
-    # def run_query(self: DzNeo4jGraph,query: str) -> list:
-    #     """Execute a Cypher query on the Neo4j Graph Database.
-
-    #     Args:
-    #     ----
-    #         query (str): The Cypher query to be executed.
-
-    #     Returns:
-    #     -------
-    #         list: A list of dictionaries representing the query results.
-
-    #     """
-    #     with self.driver.session() as session:
-    #         result=session.run(query)
     
-            
-    #     return result.data()
-    #     # return self.query(query)
-
-
-    # def test_connection(self: DzNeo4jGraph) -> bool:
-    #     """Test the connection to the Neo4j Graph Database.
-
-    #     Returns
-    #     -------
-    #         bool: True if connection succeeded, False otherwise.
-
-    #     """
-    #     return bool(self.run_query("MATCH (n) RETURN COUNT(n) AS count"))
 
