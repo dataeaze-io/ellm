@@ -572,10 +572,8 @@ class RBACManager:
         # Check if the user is already a Super Admin
         query = super_admin_check_query.format(username=username)
         result = self.user_db.execute_query(query)
-        print("result...",result)
         
         if result and result[0][0] > 0:  # Assuming result contains the count
-            print("11111111111111111")
             return {"message": f"User '{username}' is already a Super Admin."}
 
         query = lob_query.format(username=username)
