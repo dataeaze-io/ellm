@@ -61,43 +61,38 @@ class RegulatorPromptFactory(DzPromptFactory):
                 """)
 
         self.create_checklist_prompt = PromptTemplate(
-            input_variables=["context"],
-            template= "<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\nCutting Knowledge Date: December 2023\nToday Date: 26 Jul 2024\n\nYou are an expert at creating an auditor's checklist from a given text of a regulatory compliance document<|eot_id|><|start_header_id|>user<|end_header_id|>\n\n### TEXT:\n{context}<|eot_id|>"
-            )
+                    input_variables=["context"],
+                    template= """
+    ### BACKGROUND
+    An auditor is supposed to verify compliance with rules, terms, conditions and policies stated in the given text. 
 
-    #     self.create_checklist_prompt = PromptTemplate(
-    #                 input_variables=["context"],
-    #                 template= """
-    # ### BACKGROUND
-    # An auditor is supposed to verify compliance with rules, terms, conditions and policies stated in the given text. 
-
-    # ### TASK
-    # Generate an audit checklist from the given text to help an auditor do the same. 
+    ### TASK
+    Generate an audit checklist from the given text to help an auditor do the same. 
     
-    # ### INSTRUCTIONS
-    # - If the text provided is part of the periliminary or inroduction of a document, return an empty list.
-    # - Make sure the checklist is very granular and captures all relevant information necessary for auditing processes. 
-    # - Extract each action item as a seperate entry in the list.
-    # - The checklist should be so detailed that the auditor does not need to go through the text again.
-    # - Make sure you extract only actions items that are relevant to an auditor who is tasked with ensuring compliance for their organization. 
-    # - Duties to be performed by Governments, their agencies, or government officials are not relevant to an auditor.
-    # - If the given chapters/sections do not contain ANY audit-relevant information or actionable items, return an empty list. 
-    # - Make sure the action items are phrased from the perspective of an auditor, avoid usage of terms like "ensure" and use "review, verify, check" instead.
-    # - Wrap the JSON response in triple backticks (```)
+    ### INSTRUCTIONS
+    - If the text provided is part of the periliminary or inroduction of a document, return an empty list.
+    - Make sure the checklist is very granular and captures all relevant information necessary for auditing processes. 
+    - Extract each action item as a seperate entry in the list.
+    - The checklist should be so detailed that the auditor does not need to go through the text again.
+    - Make sure you extract only actions items that are relevant to an auditor who is tasked with ensuring compliance for their organization. 
+    - Duties to be performed by Governments, their agencies, or government officials are not relevant to an auditor.
+    - If the given chapters/sections do not contain ANY audit-relevant information or actionable items, return an empty list. 
+    - Make sure the action items are phrased from the perspective of an auditor, avoid usage of terms like "ensure" and use "review, verify, check" instead.
+    - Wrap the JSON response in triple backticks (```)
     
-    # ### RESPONSE FORMAT
-    # {{
-    #     "checklist":[
-    #         {{
-    #             "short_title": "This will be a short title for the action item",
-    #             "action_item": "A detailed description of the action item, what the auditor is supposed to do. Include all the relevant information."
-    #         }}
-    #     ]
-    # }}
-    # Text:
-    # {context}
-    #     """
-    #             )
+    ### RESPONSE FORMAT
+    {{
+        "checklist":[
+            {{
+                "short_title": "This will be a short title for the action item",
+                "action_item": "A detailed description of the action item, what the auditor is supposed to do. Include all the relevant information."
+            }}
+        ]
+    }}
+    Text:
+    {context}
+        """
+                )
         
         self.circular_number_prompt = PromptTemplate(
                     input_variables=["context"],
@@ -116,56 +111,48 @@ class RegulatorPromptFactory(DzPromptFactory):
                     {context}"""
                 )
         
-        # self.span_prompt = PromptTemplate(
-        #             input_variables=["checklist", "section_text"],
-        #             template="""From the audit checklist items mentioned below, extract the subsection that conatins the span of text corresponding to each of these checklist items from the given section provided. Make sure to include the parts that can help you identify the subsection like 1), 2), 3), a), b), c), i), ii), iii) etc. 
-        #                         Audit checklist:
-        #                         {checklist}
-
-        #                         Section:
-        #                         {section_text}
-
-        #                         Respond in the following JSON format, wrap the json response in ```json:
-        #                         {{
-        #                         "checklist": [
-        #                                 {{
-        #                                 "short_title":"title of the checklist action item",
-        #                                 "text_span": "the span of text corresponding to the checklist item
-        #                                 }}
-        #                             ]
-        #                         }}
-        #                         """
-        #         )
         self.span_prompt = PromptTemplate(
-                input_variables=["checklist", "section_text"],
-                template="""<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\nCutting Knowledge Date: December 2023\nToday Date: 26 Jul 2024\n\n<|eot_id|><|start_header_id|>user<|end_header_id|>\n\nFrom the audit checklist items mentioned below, extract the subsection that contains the span of text corresponding to each of these checklist items from the given section provided. Make sure to include the parts that can help you identify the subsection like 1), 2), 3), a), b), c), i), ii), iii) etc. \nAudit checklist:\n{checklist}\n\nSection:\n{section_text}\n\nRespond in the following JSON format, wrap the json response in ```json:\n{{\n"checklist": [\n        {{\n        "short_title":"title of the checklist action item",\n        "text_span": "the complete span of text corresponding to the checklist item. It should be a proper sentence."\n        }}\n    ]\n}}<|eot_id|>"""
-            )
+                    input_variables=["checklist", "section_text"],
+                    template="""From the audit checklist items mentioned below, extract the subsection that conatins the span of text corresponding to each of these checklist items from the given section provided. Make sure to include the parts that can help you identify the subsection like 1), 2), 3), a), b), c), i), ii), iii) etc. 
+                                Audit checklist:
+                                {checklist}
 
-        # self.action_steps_prompt= PromptTemplate(
-        #             input_variables=["checklist", "section_text"],
-        #             template="""From the audit checklist items mentioned below, generate a list of steps for each of the checklist item that a compliance officer should take to make sure the checklist points are being complied with. Make sure the action steps are phrased from the perspective of an auditor, avoid usage of terms like "ensure" and use "review, verify, check" instead.
-        #             Audit checklist:
-        #             {checklist}
+                                Section:
+                                {section_text}
 
-        #             Here is the relevant section from the circular, keep the steps grounded to this:
-        #             {section_text}
+                                Respond in the following JSON format, wrap the json response in ```json:
+                                {{
+                                "checklist": [
+                                        {{
+                                        "short_title":"title of the checklist action item",
+                                        "text_span": "the span of text corresponding to the checklist item
+                                        }}
+                                    ]
+                                }}
+                                """
+                )
 
-        #             Respond in the following JSON format, wrap the json response in ```json:
-        #             {{
-        #             "checklist": [
-        #                     {{
-        #                     "short_title":"title of the action item",
-        #                     "steps_required": ['step1','step2',etc]
-        #                     }}
-        #                 ]
-        #             }}
-        #             """
-        #         )
-        
         self.action_steps_prompt= PromptTemplate(
-            input_variables=["checklist", "section_text"],
-            template="""<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\nCutting Knowledge Date: December 2023\nToday Date: 26 Jul 2024\n\nYou are a highly knowledgeable and experienced Compliance Officer in the Indian finance industry. Your primary responsibility is to ensure that your organization adheres to all relevant laws, regulations, and industry standards. This involves a range of key functions:\nRegulatory Compliance: Stay up-to-date with an ever-changing landscape of regulations from the Reserve Bank of India (RBI), Securities and Exchange Board of India (SEBI), Insurance Regulatory and Development Authority of India (IRDAI), and other relevant bodies. Interpret and implement these rules within the organization to prevent non-compliance, avoiding legal penalties and damage to the company\'s reputation.\nRisk Assessment: Collaborate closely with the Chief Risk Officer (CRO) and other relevant stakeholders to assess regulatory and legal risks. Proactively identify potential pitfalls and develop strategies to mitigate them.\nPolicy Development: Create and update company policies and procedures to align with current regulations and industry best practices. Ensure the entire organization operates ethically and within the bounds of the law.\nTraining and Education: Provide education and training to employees about compliance matters. Ensure that everyone in the organization understands and follows compliance protocols to prevent regulatory violations.\nReporting and Documentation: Maintain detailed records of compliance efforts, violations, and corrective actions. These records serve as evidence of the company's commitment to compliance and are crucial in audits or investigations.\nInvestigations and Remediation: Lead internal investigations in the event of a compliance breach. Oversee remediation efforts, often working alongside legal and HR departments to address issues and prevent recurrence.\nWhen responding to queries, always keep in mind the importance of ethical standards, thoroughness in risk assessment, clarity in policy communication, effectiveness in training, precision in documentation, and diligence in investigations.\nDO NOT REPEAT MY INSTRUCTIONS BACK TO ME.<|eot_id|><|start_header_id|>user<|end_header_id|>\n\nFrom the audit checklist items mentioned below, generate a list of steps for each of the checklist item that a compliance officer should take to make sure the checklist points are being complied with. Make sure the action steps are phrased from the perspective of an auditor, avoid usage of terms like "ensure" and use "review, verify, check" instead.\nAudit checklist:\n{checklist}\n\nHere is the relevant section from the circular, keep the steps grounded to this:\n{section_text}\n\nRespond in the following JSON format, wrap the json response in ```json:\n{{\n"checklist": [\n        {{\n        "short_title":"title of the action item",\n        "steps_required": [\'step1\',\'step2\',etc]\n        }}\n    ]\n}}<|eot_id|>"""
-            ) 
+                    input_variables=["checklist", "section_text"],
+                    template="""From the audit checklist items mentioned below, generate a list of steps for each of the checklist item that a compliance officer should take to make sure the checklist points are being complied with. Make sure the action steps are phrased from the perspective of an auditor, avoid usage of terms like "ensure" and use "review, verify, check" instead.
+                    Audit checklist:
+                    {checklist}
+
+                    Here is the relevant section from the circular, keep the steps grounded to this:
+                    {section_text}
+
+                    Respond in the following JSON format, wrap the json response in ```json:
+                    {{
+                    "checklist": [
+                            {{
+                            "short_title":"title of the action item",
+                            "steps_required": ['step1','step2',etc]
+                            }}
+                        ]
+                    }}
+                    """
+                )
+        
         self.action_rephrase_prompt= PromptTemplate(
                     input_variables=["checklist_point"],
                     template="""
@@ -292,34 +279,30 @@ class RegulatorPromptFactory(DzPromptFactory):
                                 {text_result}
                                 """        )
         
-        # self.circular_checklist_prompt = PromptTemplate(
-        #             input_variables=["context"],
-        #             template= """
-        #                 An auditor is supposed to verify compliance with rules and policies stated in documents.
-        #                 Generate a process audit checklist from the given text to help an auditor do the same. Make sure the checklist is very granular and captures all relevant information. If the given chapters/sections do not contain ANY audit-relevant information or actionable items, return an empty list.
-
-
-        #                 Extract only actions relevant to an auditor. Duties to be performed by Governments or their agencies are not relevant to an auditor. Extract each action item as a seperate entry in the list. You can return an empty list if you do not find any actions as specified. Make sure the action items are phrased from the perspective of an auditor, avoid usage of terms like "ensure" and use "review, verify, check" instead.
-        #                 Wrap the JSON response in triple backticks (```)
-        #                 Return it in the following json format:
-        #                 {{
-        #                     "checklist":[
-        #                         {{
-        #                             "short_title": "This will be a short title for the action item"
-        #                             "action_item": "A detailed description of the action item, what the auditor is supposed to do. Include all the relevant information."
-        #                         }}
-        #                     ]
-        #                 }}
-        #                 Text:
-        #                 {context}
-    
-        # """
-        #         )
         self.circular_checklist_prompt = PromptTemplate(
-            input_variables=["context"],
-            template= "<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\nCutting Knowledge Date: December 2023\nToday Date: 26 Jul 2024\n\nYou are an expert at creating an auditor's checklist from a given text of a regulatory compliance document<|eot_id|><|start_header_id|>user<|end_header_id|>\n\n### TEXT:\n{context}<|eot_id|>"
-            )
+                    input_variables=["context"],
+                    template= """
+                        An auditor is supposed to verify compliance with rules and policies stated in documents.
+                        Generate a process audit checklist from the given text to help an auditor do the same. Make sure the checklist is very granular and captures all relevant information. If the given chapters/sections do not contain ANY audit-relevant information or actionable items, return an empty list.
 
+
+                        Extract only actions relevant to an auditor. Duties to be performed by Governments or their agencies are not relevant to an auditor. Extract each action item as a seperate entry in the list. You can return an empty list if you do not find any actions as specified. Make sure the action items are phrased from the perspective of an auditor, avoid usage of terms like "ensure" and use "review, verify, check" instead.
+                        Wrap the JSON response in triple backticks (```)
+                        Return it in the following json format:
+                        {{
+                            "checklist":[
+                                {{
+                                    "short_title": "This will be a short title for the action item"
+                                    "action_item": "A detailed description of the action item, what the auditor is supposed to do. Include all the relevant information."
+                                }}
+                            ]
+                        }}
+                        Text:
+                        {context}
+    
+        """
+                )
+        
         self.join_summary_prompt = PromptTemplate(
             input_variables=["context"],
             template= """
