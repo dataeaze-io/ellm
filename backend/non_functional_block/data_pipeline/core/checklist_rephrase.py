@@ -79,7 +79,7 @@ class ChecklistRephraseProcessor:
                     ("human", relavancy),
                 ]
         try:
-            response = self.generator.generate_response(final0)
+            response = self.generator.generate_response(messages = final0, model_name="regllm_base_model")
             json_response = json.loads(self.extract_json(response))
 
             return json_response.get('relevant', 'yes')
@@ -97,7 +97,7 @@ class ChecklistRephraseProcessor:
                 ]
         
         try:
-            response = self.generator.generate_response(final1)
+            response = self.generator.generate_response(messages=final1, model_name="regllm_base_model")
             if '```' in response:
                 response = self.extract_json(response)
             json_response = json.loads(response)
@@ -117,7 +117,7 @@ class ChecklistRephraseProcessor:
                     ("human", action_steps_final_prompt),
                 ]
         try:
-            response = self.generator.generate_response(final2)
+            response = self.generator.generate_response(messages=final2, model_name="regllm_base_model")
             if '```' in response:
                 response = self.extract_json(response)
             json_response = json.loads(response)
