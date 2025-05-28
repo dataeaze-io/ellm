@@ -556,6 +556,7 @@ from langchain_core.messages import HumanMessage
 
 from pydantic.v1 import PrivateAttr
 from openai import BadRequestError
+import inspect
 
 # from backend.license_manager.billing_spike_guard import BillingSpikeGuard
 from backend.license_manager.billing_spike_guard import BillingSpikeGuard, BillingSpikeException
@@ -565,7 +566,6 @@ billing_guard = BillingSpikeGuard()
 from flask import Flask, Response, jsonify, request, send_file, session
 from backend.utils.userinfo import get_current_user
 
-# print("SSSSSSSSSSSSSSSSSSS-----------------> ", session.get("email"), flush=True)
 class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
     """A class for interacting with the Azure Chat OpenAI model.
 
@@ -598,8 +598,6 @@ class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
     _username:any = PrivateAttr(default=None)
 
     def __init__(self:DzAzureChatOpenAI,config: dict, text_db=None, username=None) -> None:
-        # print("SSSSSSSSSSSSSSSSSSS-----------------> ", flask_session.get("email"), flush=True)
-
 
         platform_name:str  = str(config["PLATFORM"])
 
@@ -624,10 +622,30 @@ class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
     
     def set_username(self, user_name):
         self._username = user_name
-        print("UUUUUUSSSSSEEEERRRRname: ", self._username, flush=True)
+        
+    def get_caller_class_and_function(self):
+        skip_modules = {"tenacity", "retrying", "flask", "sqlalchemy"}
+        stack = inspect.stack()
 
+        for frame_info in stack[1:]:
+            module = frame_info.frame.f_globals.get("__name__", "")
+            function_name = frame_info.function
+            cls_instance = frame_info.frame.f_locals.get("self")
 
-    
+            # Skip if no instance or calling from this same class
+            if not cls_instance or cls_instance.__class__.__name__ == self.__class__.__name__:
+                continue
+
+            # Skip common utility/decorator modules
+            if any(skip in module for skip in skip_modules):
+                continue
+
+            # Found valid caller
+            class_name = cls_instance.__class__.__name__
+            return f"{class_name}.{function_name}"
+
+        return "UnknownCaller"
+
     @billing_guard.limit_check_decorator()
     @retry(wait=wait_random_exponential(min=1, max=60), stop=stop_after_attempt(10))
     def generate_response(self:DzAzureChatOpenAI, input_text:str, 
@@ -650,24 +668,23 @@ class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
         print("***************.......before  try......*******************", flush=True)
         print("**************input_text: ", input_text, flush=True)
         print("se*************", self._username,flush=True)
-        
+        caller_name = self.get_caller_class_and_function()
+        print("caller _function: ", caller_name, type(caller_name) ,flush=True)
+        user_name = self._username
+        print("user_name:",self._username,flush=True)
         try:
-            if self._username:
-                print("se*************", self._username,flush=True)
-                # print("se*************", self._session.get("email"),flush=True)
             if input_text is None:
                 raise ValueError("Input text can not be None, Provide a valid s string input")
             elif input_image_url is None and input_image_data is None: 
                 response = self.invoke(input_text)
                 
                 if self._text_db is not None:
-                    # user_name = self._session.get("email")
-                    user_name = self._username
-                    
-                    doc_row = dict(input= response.response_metadata.get('token_usage',{}).get('prompt_tokens',0),
-                        output= response.response_metadata.get('token_usage',{}).get('completion_tokens',0),
-                        user_name=user_name)
-                    # user_name=user_name
+                    doc_row = dict(
+                        input=response.response_metadata.get('token_usage', {}).get('prompt_tokens', 0),
+                        output=response.response_metadata.get('token_usage', {}).get('completion_tokens', 0),
+                        user_name=user_name,
+                        func_name=caller_name  # ✅ Ensure this sis a string
+                    )
                     
                     doctoken = self._text_db.DocToken(**doc_row)
                     with Session(self._text_db.engine) as session:
@@ -694,12 +711,14 @@ class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
                 
                 if self._text_db is not None:
                     # user_name = self._session.get("email")
-                    user_name = self._username
-                    doc_row = dict(input= response.response_metadata.get('token_usage',{}).get('prompt_tokens',0),
-                        output= response.response_metadata.get('token_usage',{}).get('completion_tokens',0),
-                        user_name=user_name),
+                    doc_row = dict(
+                        input=response.response_metadata.get('token_usage', {}).get('prompt_tokens', 0),
+                        output=response.response_metadata.get('token_usage', {}).get('completion_tokens', 0),
+                        user_name=user_name,
+                        func_name=caller_name
+                    )
+
                     # user_name=user_name
-                    
                     doctoken = self._text_db.DocToken(**doc_row)
                     with Session(self._text_db.engine) as session:
                         session.add(doctoken)
@@ -722,10 +741,11 @@ class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
                 
                 if self._text_db is not None:
                     # user_name = self._session.get("email")
-                    user_name = self._username
                     doc_row = dict(input= response.response_metadata.get('token_usage',{}).get('prompt_tokens',0),
                         output= response.response_metadata.get('token_usage',{}).get('completion_tokens',0),
-                        user_name=user_name)
+                        user_name=user_name,
+                        func_name=caller_name
+                        )
                     # user_name=user_name
                     
                     doctoken = self._text_db.DocToken(**doc_row)
