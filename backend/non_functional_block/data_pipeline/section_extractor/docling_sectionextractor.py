@@ -97,7 +97,7 @@ class DocumentExtractionClient:
             all_text = self.text_db.execute_query(doc_text_query)
             all_text = all_text[0]['text']
             all_texts.append(all_text)
-            print("Checkpoint-1")
+            print("Checkpoint : Processed all pages at once")
         else:
             # Process the PDF in chunks
             for start_page in range(0, total_pages, chunk_size):
