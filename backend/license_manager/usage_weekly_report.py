@@ -447,9 +447,6 @@ def fetch_weekly_token_usage():
 
 def generate_report_data(input_tokens, output_tokens):
     print("🧾 Generating billing data from token usage...")
-    input_cost = (input_tokens / 10000)
-    output_cost = (output_tokens / 10000)
-
     report = [{
         "Account Name": "ABCL",
         "Input Tokens": input_tokens,
