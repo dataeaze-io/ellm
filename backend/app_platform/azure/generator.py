@@ -671,6 +671,8 @@ class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
         caller_name = self.get_caller_class_and_function()
         print("caller _function: ", caller_name, type(caller_name) ,flush=True)
         user_name = self._username
+        if not user_name:
+            user_name = "data-ingestion"
         print("user_name:",self._username,flush=True)
         try:
             if input_text is None:
