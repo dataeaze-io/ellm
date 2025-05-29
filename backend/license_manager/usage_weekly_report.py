@@ -449,7 +449,6 @@ def generate_report_data(input_tokens, output_tokens):
     print("🧾 Generating billing data from token usage...")
     input_cost = (input_tokens / 10000)
     output_cost = (output_tokens / 10000)
-    total_cost = input_cost + output_cost
 
     report = [{
         "Account Name": "ABCL",

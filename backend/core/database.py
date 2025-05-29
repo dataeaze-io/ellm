@@ -3,7 +3,7 @@ from typing import Dict, NoReturn, Optional, List, Any
 from zoneinfo import ZoneInfo
 from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text, Integer, select
 from datetime import datetime
-from sqlalchemy import TIMESTAMP, func, Time, DateTime, String, Integer, Column, Boolean,Text
+from sqlalchemy import TIMESTAMP, func, Time, DateTime, String, Boolean,Text
 from sqlalchemy.orm import sessionmaker
 import json
 from pathlib import Path
