@@ -1,6 +1,4 @@
 import os
-import psutil
-import atexit
 import threading
 import time
 import smtplib

@@ -1,7 +1,6 @@
 from functools import wraps
 from sqlmodel import Session, text
 import logging
-from flask import jsonify
 
 
 class BillingSpikeException(Exception):
@@ -51,7 +50,7 @@ class BillingSpikeGuard:
 
                     if total_output_tokens >= max_token_limit:
                         # msg = f"Billing limit exceeded: {total_output_tokens} ≥ {max_token_limit}"
-                        msg = f"Token limit exceeded. Please contact your SuperAdmin."
+                        msg = "Token limit exceeded. Please contact your SuperAdmin."
                         print(f"[BillingSpikeGuard] {msg}", flush=True)
                         logging.error(msg)
                         raise BillingSpikeException(msg)

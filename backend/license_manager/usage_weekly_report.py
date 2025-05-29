@@ -460,7 +460,7 @@ def generate_report_data(input_tokens, output_tokens):
         # "Total Billing ($)": round(total_cost, 2)
     }]
 
-    print(f"✅ Report data generated for tokens.")
+    print("✅ Report data generated for tokens.")
     return report
 
 def save_to_excel(report_data, filename):

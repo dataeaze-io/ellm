@@ -6,7 +6,6 @@ from typing import Mapping, Sequence
 from backend.core.command import DZCommand
 from flask import jsonify, request
 from backend.license_manager.billing_spike_guard import BillingSpikeException
-from backend.license_manager.billing_spike_guard import BillingSpikeException
 
 
 class Chat(DZCommand):

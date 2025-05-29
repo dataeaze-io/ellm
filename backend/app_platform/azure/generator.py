@@ -563,8 +563,6 @@ from backend.license_manager.billing_spike_guard import BillingSpikeGuard, Billi
 # Instantiate the decorator with your desired limit
 billing_guard = BillingSpikeGuard()
 # print(f"[INIT] Billing guard created with limit = {billing_guard}", flush=True)
-from flask import Flask, Response, jsonify, request, send_file, session
-from backend.utils.userinfo import get_current_user
 
 class DzAzureChatOpenAI(AbstractGenrator,MixinTestConnection,AzureChatOpenAI):
     """A class for interacting with the Azure Chat OpenAI model.

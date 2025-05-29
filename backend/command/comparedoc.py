@@ -25,9 +25,6 @@ import concurrent.futures
 from datetime import datetime
 from PIL import Image
 from backend.non_functional_block.rbac.access_required import access_required
-from backend.core.handler import (
-    generator_handler
-)
 class Comparedoc(DZCommand):
     def __init__(self):
         pass

@@ -43,7 +43,6 @@ from backend.core.handler import (
 )
 from backend.functional_blocks.rag_handler import DZRAGHandler
 from backend.non_functional_block.chat_history.llm_chat_history import DZChatHistory
-from backend.license_manager.license_manager import LicenseManager
 from backend.non_functional_block.data_pipeline.document.document_statedb_manager import DocumentStatedbManager
 from backend.non_functional_block.data_pipeline.regulator.regulator_node_creator import RegulatorNodeCreator
 from backend.non_functional_block.data_pipeline.regulator.regulator_edge_creator import RegulatorEdgeCreator
@@ -67,8 +66,7 @@ from backend.non_functional_block.user_management.user_management_handler import
 
 from backend.license_manager.license_manager import LicenseManagerFactory
 from backend.core.dataingestion import DataIngestion
-from backend.license_manager.azure_license_manager import AzureLicenseManager
-from backend.license_manager.billing_spike_guard import BillingSpikeGuard, BillingSpikeException
+from backend.license_manager.billing_spike_guard import BillingSpikeGuard
 class DZCompliEazeChatBot(DzChatBot):
     """Class representing the chatbot functionality."""
 

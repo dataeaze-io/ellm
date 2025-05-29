@@ -31,8 +31,6 @@ from backend.non_functional_block.rbac.access_required import api_access_require
 
 
 # from backend.license_manager.email_scheduler import start_email_scheduler
-from backend.license_manager.weekly_token_usage_report import EmailScheduler
-from backend.license_manager.exceed_token_usage_report import ExceedTokenUsageReportScheduler
 
 
 class DzComplieaze(DZApplication):
