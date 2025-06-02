@@ -491,12 +491,12 @@ class DZCompliEazeChatBot(DzChatBot):
                 pdf_path = f"{self.cfg['DOMAIN']}pdf/{pdf_id}"
                 checklist_creation_date = results[0]["meta"].get("checklist_timestamp","No Date")
                 res = command.response_jsonify((auditors_checklist, subject, pdf_path, checklist_creation_date, pdf_id))
-                self.audit.audit_access({"document_id":pdf_id,"subject":subject},use_function_name_as_class_name=True)
                 return res, 200
             else:
                 response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","taskID":task_id})
                 # response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","pdf_id":pdf_id})
                 self.text_db.create_upload_entry(task_id,"accepted",{'id':pdf_id})
+                self.audit.audit_access({"document_id":pdf_id,"subject":subject},use_function_name_as_class_name=True)
                 process_thread = Thread(target=self.process_document, args=(file_content, pdf_id, subject, date, command, task_id, user_name, custom_regulator_name, file_info, file_extension))
                 process_thread.start()
                 
