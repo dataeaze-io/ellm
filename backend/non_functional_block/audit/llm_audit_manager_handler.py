@@ -29,6 +29,7 @@ audit_query = """
     INSERT INTO user_audit (username, regulator, command, parameter, timestamp)
     VALUES (:username, :regulator, :command, :parameter, NOW())
 """
+
 get_user_audit_query = """
 WITH filtered_cfg_users AS (
     SELECT DISTINCT user_name, lob
@@ -58,44 +59,46 @@ LIMIT  :per_page OFFSET :offset;
 """
 
 get_top_user_query = """
-            WITH filtered_invitations AS (
-                SELECT DISTINCT invitee_email
-                FROM user_invitations
-                {lob_condition}
-            ),
-            filtered_audit AS (
-                SELECT ua.*
-                FROM user_audit ua
-                INNER JOIN filtered_invitations fi ON ua.username = fi.invitee_email
-                {where_clause}
-            )
-            SELECT 
-                username,
-                COUNT(command) AS command_count,
-                ARRAY_AGG(DISTINCT regulator) AS regulators
-            FROM filtered_audit
-            GROUP BY username
-            ORDER BY command_count DESC
-            LIMIT 5;
-        """  
+WITH filtered_cfg_users AS (
+    SELECT DISTINCT user_name, lob
+    FROM   cfg_users
+    {lob_condition}
+),
+filtered_audit AS (
+    SELECT ua.*
+    FROM   user_audit ua
+    LEFT JOIN filtered_cfg_users fi
+           ON LOWER(ua.username) = LOWER(fi.user_name)
+    {where_clause}
+)
+SELECT  username,
+        COUNT(command)                 AS command_count,
+        ARRAY_AGG(DISTINCT regulator)  AS regulators
+FROM    filtered_audit
+GROUP BY username
+ORDER BY command_count DESC
+LIMIT 5;
+"""
+
 get_counts_query = """
-            WITH filtered_invitations AS (
-                SELECT DISTINCT invitee_email
-                FROM user_invitations
-                {lob_condition}
-            ),
-            filtered_audit AS (
-                SELECT ua.*
-                FROM user_audit ua
-                INNER JOIN filtered_invitations fi ON ua.username = fi.invitee_email
-                {where_clause}
-            )
-            SELECT 
-                COUNT(DISTINCT command) AS command_count,
-                COUNT(DISTINCT regulator) AS regulator_count,
-                COUNT(DISTINCT username) AS user_count
-            FROM filtered_audit;
-        """   
+WITH filtered_cfg_users AS (
+    SELECT DISTINCT user_name, lob
+    FROM   cfg_users
+    {lob_condition}
+),
+filtered_audit AS (
+    SELECT ua.*
+    FROM   user_audit ua
+    LEFT JOIN filtered_cfg_users fi
+           ON LOWER(ua.username) = LOWER(fi.user_name)
+    {where_clause}
+)
+SELECT  COUNT(DISTINCT command)    AS command_count,
+        COUNT(DISTINCT regulator)  AS regulator_count,
+        COUNT(DISTINCT username)   AS user_count
+FROM    filtered_audit;
+"""
+
 get_command_usage_query = """
 WITH filtered_cfg_users AS (
     SELECT DISTINCT user_name, lob
@@ -128,24 +131,25 @@ ORDER BY usage_count DESC;
 """
 
 get_regulator_usage_query = """
-            WITH filtered_invitations AS (
-                SELECT DISTINCT invitee_email
-                FROM user_invitations
-                {lob_condition}
-            ),
-            filtered_audit AS (
-                SELECT ua.*
-                FROM user_audit ua
-                INNER JOIN filtered_invitations fi ON ua.username = fi.invitee_email
-                {where_clause}
-            )
-            SELECT 
-                regulator,
-                COUNT(*) AS usage_count
-            FROM filtered_audit
-            GROUP BY regulator
-            ORDER BY usage_count DESC;
-        """
+WITH filtered_cfg_users AS (
+    SELECT DISTINCT user_name, lob
+    FROM   cfg_users
+    {lob_condition}
+),
+filtered_audit AS (
+    SELECT ua.*
+    FROM   user_audit ua
+    LEFT JOIN filtered_cfg_users fi
+           ON LOWER(ua.username) = LOWER(fi.user_name)
+    {where_clause}
+)
+SELECT  regulator,
+        COUNT(*) AS usage_count
+FROM    filtered_audit
+GROUP BY regulator
+ORDER BY usage_count DESC;
+"""
+
 total_log_count_query = """select count(*) from user_audit;"""
 
 
@@ -268,6 +272,9 @@ class DZLLMAuditManagerHandler:
             else:
                 parameter_str = parameter
 
+            # Escape single quotes for SQL safety
+            parameter_str = parameter_str.replace("'", "''")
+            
             # Get username from session
             username = self.session.get("email")
             if not username:
