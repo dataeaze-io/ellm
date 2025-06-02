@@ -21,29 +21,40 @@ class Changes(DZCommand):
     """A class representing a command to retrieve changes made to circular documents."""
     
     def __init__(self: "Changes", rule=None, methods=None, *args: Sequence, **kwargs: Mapping) -> None:
-        """Initializes a new instance of the Changes class.
-
-        Parameters
-        ----------
-        - cfg (Dynaconf): The configuration object.
-        - app (DZApplication): The application object.
-        - *args: Variable length argument list.
-        - **kwargs: Arbitrary keyword arguments.
-
-        Returns
-        -------
-        None
-        #
-
-        """
-        self.cfg = kwargs.get("cfg")
-
+        """Initializes a new instance of the Changes class."""
         super().__init__(*args, **kwargs)
 
-        self.graph_db = kwargs.get("graph_db")
-        self.generator = kwargs.get("generator")
-        self.text_db = kwargs.get("text_db")
-        self.audit = kwargs["audit"]
+        # Validate required components
+        try:
+            self.cfg = kwargs["cfg"]
+        except KeyError:
+            raise ValueError("Missing required configuration: 'cfg'")
+
+        try:
+            self.graph_db = kwargs["graph_db"]
+        except KeyError:
+            self.graph_db = None
+            # Optionally log a warning here
+            print("Warning: 'graph_db' not provided to Changes command.")
+
+        try:
+            self.generator = kwargs["generator"]
+        except KeyError:
+            self.generator = None
+            print("Warning: 'generator' not provided to Changes command.")
+
+        try:
+            self.text_db = kwargs["text_db"]
+        except KeyError:
+            self.text_db = None
+            print("Warning: 'text_db' not provided to Changes command.")
+
+        try:
+            self.audit = kwargs["audit"]
+        except KeyError:
+            self.audit = None
+            print("Warning: 'audit' not provided to Changes command.")
+
         with contextlib.suppress(Exception):
             self.add_endpoint(rule=rule, methods=methods, view_func=self.run, **kwargs)
 
