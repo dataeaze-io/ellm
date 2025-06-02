@@ -49,15 +49,15 @@ class Comparedoc(DZCommand):
             logging.exception("Failed to initialize matcher/comparator/heading components.")
             raise RuntimeError("Component initialization failed") from e
         
-    def _initialize_context(self: "Comparedoc", kwargs: Mapping) -> None:
+    def _initialize_context(self: "Comparedoc", context: Mapping) -> None:
         """Initialize required attributes from input kwargs."""
-        self.generator = kwargs["generator"]
-        self.upload_cfg = kwargs["upload_cfg"]
-        self.cfg = kwargs["cfg"]
+        self.generator = context["generator"]
+        self.upload_cfg = context["upload_cfg"]
+        self.cfg = context["cfg"]
         self.domain = self.cfg["DOMAIN"]
-        self.session = kwargs["session"]
-        self.text_db = kwargs["text_db"]
-        self.audit = kwargs["audit"]
+        self.session = context["session"]
+        self.text_db = context["text_db"]
+        self.audit = context["audit"]
 
         # Initialize document handlers
         self.matcher = ClauseMatcher(generator=self.generator, cfg=self.cfg)
