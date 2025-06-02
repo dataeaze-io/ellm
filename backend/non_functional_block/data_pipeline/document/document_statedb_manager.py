@@ -1,6 +1,7 @@
 from sqlmodel import Session
 from typing import Dict, Tuple
 from langchain_core.documents import Document
+from backend.utils.tracer import trace
 
 
 class DocumentStatedbManager():
@@ -61,10 +62,7 @@ class DocumentStatedbManager():
         else:
             return True
 
-        
-
-
-
+    @trace
     def insert_data(self, file_path: str, metadata: Dict[str, str], regulator: str, file_info=None):
         try:
             regulator = regulator.lower()
@@ -120,6 +118,7 @@ class DocumentStatedbManager():
 
     # def update_docmeta(self,doc_id, meta, regulator):
     #     self.text_db.update_metadata(id=doc_id, updates=meta, regulator=regulator)
+    @trace
     def update_docmeta(self, doc_id, meta, regulator):
         try:
             regulator = regulator.lower()
@@ -136,7 +135,7 @@ class DocumentStatedbManager():
             raise Exception(f"An error occurred while updating metadata for doc_id {doc_id}: {e}")
 
 
-
+    @trace
     def __insert_document(self, metadata, pages, file_path, regulator):
         document_id = str(metadata["id"])
         doc_data, doc_row, meta_row = self.__get_doc_entries(metadata = metadata, pages=pages, file_path=file_path, regulator = regulator)
@@ -146,7 +145,7 @@ class DocumentStatedbManager():
         with Session(self.text_db.engine) as session:
             self._commit_session(session, [text, meta, data], f"Skipped document {document_id}")
 
-
+    @trace
     def __insert_pages(self, pages, document_id, regulator):
         for page in pages:
             tex, relation, meta = self.__get_page_entries(
@@ -155,7 +154,7 @@ class DocumentStatedbManager():
             with Session(self.text_db.engine) as session:
                 self._commit_session(session, [tex, meta, relation], f"Skipped page:{page.metadata['page']} from document:{document_id}")
 
-
+    @trace
     def __insert_chunks(self, chunks, document_id, regulator):
         for ind, chunk in enumerate(chunks):
             tex, relation, meta = self.__get_chunk_entries(

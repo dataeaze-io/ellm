@@ -85,6 +85,20 @@ def get_data_processor_handler(config, **kwargs)->object:
             handle_gracefully(e)
             return False
     
+def get_section_extractor_handler(**kwargs)->object: 
+        try:
+            # config = kwargs['config']
+            full_import_path = \
+                f"backend.non_functional_block.data_pipeline.section_extractor.docling_sectionextractor"
+            
+            sectionextractor_class_name = "DoclingSectionextractor"
+            sectionextractor_class = getattr\
+                (importlib.import_module(full_import_path), sectionextractor_class_name)
+            return sectionextractor_class(**kwargs)
+        except Exception as e:
+            logging.exception("Exception in get_section_extractor_handler:")
+            handle_gracefully(e)
+            return False
 
 def get_file_processor_handler(file_type, **kwargs)->object:  
         try:
