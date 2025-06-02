@@ -1,7 +1,5 @@
 from backend.core.workflow import DzWorkflow
-from backend.functional_blocks.workflows.multiagent.langgraph.lang_graph import (
-    app as graph,
-)
+from backend.functional_blocks.workflows.multiagent.langgraph.lang_graph import DzGraph
 from flask import jsonify
 
 
@@ -13,12 +11,13 @@ class DzLanggraph(DzWorkflow):
         vector_db,
         graph_db,
         text_db,
-        metadata_df,
+        # metadata_df,
         session,
         rag,
         cfg,
         embedding_model,
         meter,
+        audit,
         **kwargs,
     ):
         self.commands = commands
@@ -31,11 +30,11 @@ class DzLanggraph(DzWorkflow):
         self.cfg = cfg
         self.embedding_model = embedding_model
         self.meter = meter
-        self.metadata_df = metadata_df
-        self.graph = graph
+        self.audit = audit
+        # self.metadata_df = metadata_df
+        self.graph = DzGraph(generator=generator).get_graph()
 
     def execute(self, user_query):
-        # print(self.graph)
         out = self.graph.invoke({"user_query": user_query})
         print("*" * 50)
         print(out, flush=True)
@@ -50,6 +49,7 @@ class DzLanggraph(DzWorkflow):
                     generator=self.generator,
                     text_db=self.text_db,
                     cfg=self.cfg,
+                    audit =self.audit,
                 )
 
             case "get_actions":
@@ -58,8 +58,9 @@ class DzLanggraph(DzWorkflow):
                 response = actions_instance.run(
                     context_document=context_document,
                     session=self.tsession,
-                    metadata_df=self.metadata_df,
+                    # metadata_df=self.metadata_df,
                     text_db=self.text_db,
+                    audit =self.audit,
                 )
             case "get_references":
                 reference_instance = self.commands["references"]
@@ -70,6 +71,7 @@ class DzLanggraph(DzWorkflow):
                     graph_db=self.graph_db,
                     text_db=self.text_db,
                     cfg=self.cfg,
+                    audit =self.audit,
                 )
             case "get_answer":
                 answer_instance = self.commands["question"]
@@ -84,6 +86,7 @@ class DzLanggraph(DzWorkflow):
                     vector_db=self.vector_db,
                     embedding_model=self.embedding_model,
                     text_db=self.text_db,
+                    audit =self.audit,
                 )
             case "get_list":
                 compliance_instance = self.commands["compliance"]
@@ -91,10 +94,11 @@ class DzLanggraph(DzWorkflow):
                 start_date = date_range[0]
                 end_date = date_range[1]
                 response = compliance_instance.run(
-                    metadata_df=self.metadata_df,
+                    # metadata_df=self.metadata_df,
                     text_db=self.text_db,
                     start_date=start_date,
                     end_date=end_date,
+                    audit =self.audit,
                 )
 
             case _:
