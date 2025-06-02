@@ -23,7 +23,7 @@ class DocumentUploaderWrapper:
     Wrapper class for DocumentUploader to handle file uploads.
     """
 
-    def __init__(self,app,statedb_manager,text_db,command,session,connector,upload_cfg,data_loader,cfg):
+    def __init__(self,app,statedb_manager,text_db,command,session,connector,upload_cfg,data_loader,cfg,audit):
         """
         Initialize the DocumentUploaderWrapper with a DocumentUploader instance.
 
@@ -38,6 +38,7 @@ class DocumentUploaderWrapper:
         self.data_loader = data_loader
         self.statedb_manager=statedb_manager
         self.cfg = cfg
+        self.audit = audit
         self.processor = get_file_processor_handler(file_type='pdf', chunk_size=self.upload_cfg['CHUNK_SIZE'], chunk_overlap=self.upload_cfg['CHUNK_OVERLAP'], connector=self.connector)
 
         self.logger = logging.getLogger(__name__)
@@ -287,6 +288,7 @@ class DocumentUploaderWrapper:
                 response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","taskID":task_id})
                 # response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","pdf_id":pdf_id})
                 self.text_db.create_upload_entry(task_id,"accepted",{'id':pdf_id})
+                self.audit.audit_access({"document_id":pdf_id,"subject":subject},use_function_name_as_class_name=True)
                 process_thread = Thread(target=self.process_document, args=(file_content, pdf_id, subject, date, command, task_id, user_name, custom_regulator_name, file_info, file_extension))
                 process_thread.start()
                 return response, 202

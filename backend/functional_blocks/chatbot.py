@@ -255,6 +255,8 @@ class DZCompliEazeChatBot(DzChatBot):
             connector=self.connector,
             upload_cfg=self.upload_cfg,
             data_loader=self.data_loader,
+            cfg = self.cfg,
+            audit = self.audit
         )
         self.get_pdf = GetPdf(text_db=self.text_db, app=self.app, auth_handler=self.auth_handler)
         self.process_doc = ProcessDocument(text_db = self.text_db,cfg = self.cfg,connector=self.connector)
