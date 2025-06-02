@@ -5,6 +5,7 @@ from datetime import datetime
 from typing import Union, Tuple
 import xxhash
 import subprocess
+import tempfile
 from backend.utils.document_db_utils import DocumentDBUtils
 
 class ProcessDocument:
@@ -47,53 +48,37 @@ class ProcessDocument:
         if not is_pdf and not is_word:
             raise ValueError(f"Unsupported file type for {doc_name}: {file_extension}")
 
-        # For new documents, if it's a Word file, convert it to PDF first.
-        if is_word:
-            # Write original Word content to a temporary file
-            safe_filename = f"{self._sanitize_filename(doc_id)}{file_extension}"
-            word_file_path = os.path.join(folder_path, safe_filename)
-            
-            with open(word_file_path, 'wb') as f:
-                f.write(content)
+        content_bytes = None
+        document_text = ""
+        temp_pdf_path = None
 
-            # Convert Word to PDF using LibreOffice
-            pdf_file_path = self._convert_word_to_pdf(word_file_path, self.upload_folder_path)
-            
-            # Read the converted PDF content
-            with open(pdf_file_path, 'rb') as f:
-                content_bytes = f.read()
+        try:
+            if is_word:
+                with tempfile.NamedTemporaryFile(delete=False, suffix=file_extension) as word_temp:
+                    word_temp.write(content)
+                    word_temp_path = word_temp.name
 
-            # Update variables to process the PDF version
-            is_pdf = True
-            file_extension = '.pdf'
-            doc_name = os.path.splitext(doc_name)[0] + '.pdf'
-            temp_file_path = pdf_file_path
-        else:
-            # Handle PDF: for strings, get content from file, for bytes use directly
-            if isinstance(content, bytes):
-                content_bytes = content
+                temp_pdf_path = self._convert_word_to_pdf(word_temp_path, tempfile.gettempdir())
+
+                with open(temp_pdf_path, 'rb') as pdf_file:
+                    content_bytes = pdf_file.read()
+
+                doc_name = os.path.splitext(doc_name)[0] + '.pdf'
+                file_extension = '.pdf'
+                is_pdf = True
             else:
-                content_bytes = self.get_content(content)
-                
-            # Write PDF to a temporary file for text extraction
-            safe_filename = f"{self._sanitize_filename(doc_id)}{file_extension}"
-            temp_file_path = os.path.join("/tmp", safe_filename)
-            with open(temp_file_path, 'wb') as f:
-                f.write(content_bytes)
+                content_bytes = content if isinstance(content, bytes) else self.get_content(content)
 
-        # Check if the document already exists in the database
-        existing_binary = self.db_utils.get_existing_binary(doc_id)
-        if existing_binary:
-            status_message = f"{doc_name} already exists in the database."
-            return status_message, None
-        else:
-            # Process text content from the temporary file
+                with tempfile.NamedTemporaryFile(delete=False, suffix=file_extension) as temp_file:
+                    temp_file.write(content_bytes)
+                    temp_pdf_path = temp_file.name
+
+            if self.db_utils.get_existing_binary(doc_id):
+                return f"{doc_name} already exists in the database.", None
+
             if is_pdf:
-                document_text = self.connector.get_pdf_text(temp_file_path)
-            else:
-                document_text = ""
-            
-            # Prepare data for database insertion
+                document_text = self.connector.get_pdf_text(temp_pdf_path)
+
             doc_row = dict(
                 document_id=doc_id,
                 document_name=doc_name,
@@ -102,13 +87,18 @@ class ProcessDocument:
                 uploader_name=username,
                 textcontent=document_text
             )
-        
+
             doc_data = self.text_db.DocCompare(**doc_row)
-            if doc_data:
-                self.db_utils.commit_session(doc_data)
-        
-            status_message = f"{doc_name} processed and added to database."
-            return status_message, doc_data
+            self.db_utils.commit_session(doc_data)
+
+            return f"{doc_name} processed and added to database.", doc_data
+
+        finally:
+            # Cleanup
+            if temp_pdf_path and os.path.exists(temp_pdf_path):
+                os.remove(temp_pdf_path)
+            if is_word and os.path.exists(word_temp_path):
+                os.remove(word_temp_path)
     
     def _convert_word_to_pdf(self, input_file: str, upload_folder) -> str:
         """
