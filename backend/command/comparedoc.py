@@ -309,7 +309,7 @@ class Comparedoc(DZCommand):
         doc_pages_structured.sort(key=lambda x: x["page_num"])
         return doc_pages_structured
     
-    def sort_clauses(
+    def ensure_clause_id_column(
         self: "Comparedoc",
         df12: pd.DataFrame,
         df_exact_matching: pd.DataFrame,
@@ -382,7 +382,7 @@ class Comparedoc(DZCommand):
             
             # Response from above method: idx, img, status, difference
             df12 = self.insert_processed_table_in_final_df(df12,extracted_table,doc1_table_placeholder_in_para_list)
-            df12, df_exact_matching = self.sort_clauses(
+            df12, df_exact_matching = self.ensure_clause_id_column(
                     df12,
                     df_exact_matching,
                     doc1_clause_col="doc1_clause",     # optional – uses defaults shown
