@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from typing import Dict, NoReturn, Optional, List, Any
 from zoneinfo import ZoneInfo
-from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text, Integer
+from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text, Integer, select
 from datetime import datetime
 from sqlalchemy import TIMESTAMP, func, Time, DateTime
 import json
@@ -46,12 +46,7 @@ class CompliDataBase(DzTextDB):
         id: str = Field(default=None, primary_key=True)
         text: str
         created_at: datetime = Field(
-            default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
-            sa_column=Column(
-                "created_at",
-                DateTime,
-                onupdate=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
-            ),
+            default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata"))
         )
         modified_at: datetime = Field(
             default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
@@ -67,12 +62,7 @@ class CompliDataBase(DzTextDB):
         id: str = Field(default=None, primary_key=True)
         parent_id: str
         created_at: datetime = Field(
-            default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
-            sa_column=Column(
-                "created_at",
-                DateTime,
-                onupdate=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
-            ),
+            default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata"))
         )
         modified_at: datetime = Field(
             default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
@@ -89,12 +79,7 @@ class CompliDataBase(DzTextDB):
         meta: Dict = Field(default={}, sa_column=Column("meta", JSON))
         regulator: str
         created_at: datetime = Field(
-            default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
-            sa_column=Column(
-                "created_at",
-                DateTime,
-                onupdate=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
-            ),
+            default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata"))
         )
         modified_at: datetime = Field(
             default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
@@ -110,12 +95,7 @@ class CompliDataBase(DzTextDB):
         id: str = Field(default=None, primary_key=True)
         content: bytes  # Store PDF as binary data
         created_at: datetime = Field(
-            default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
-            sa_column=Column(
-                "created_at",
-                DateTime,
-                onupdate=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
-            ),
+            default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata"))
         )
         modified_at: datetime = Field(
             default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
@@ -283,34 +263,27 @@ class CompliDataBase(DzTextDB):
         self,
         id: str,
         updates: Dict[str, str],
-        regulator:str
+        regulator: str
     ) -> None:
         with Session(self.engine) as session:
-            statement = text(f"SELECT * FROM docmeta d WHERE d.id = '{id}'")
-            delete_statement = text(f"DELETE FROM docmeta d WHERE d.id = '{id}'")
-
+            # Query using ORM
+            statement = select(self.DocMeta).where(self.DocMeta.id == id)
+            
             # Get the doc that is to be modified
-            results = session.exec(statement)
-            try:
-                doc = results.one()
-            except Exception:
+            doc = session.exec(statement).first()
+            if not doc:
                 return
-
-            # Extract contents from original doc
-            id = str(doc[0])
-            meta_data = dict(doc[1])
+            
+            # Update metadata dictionary
+            meta_data = dict(doc.meta)
             meta_data.update(updates)
-
-            # Create a modified doc
-            modified_doc = self.DocMeta(id=id, meta=meta_data, regulator=regulator)
-
-            # Delete the original doc
-            session.exec(delete_statement)
-
-            # Add the modified doc
-            session.add(modified_doc)
-
-            # Commit the changes
+            
+            # Update doc properties
+            doc.meta = meta_data
+            doc.regulator = regulator
+            
+            # Save changes
+            session.add(doc)
             session.commit()
 
     def get_text(

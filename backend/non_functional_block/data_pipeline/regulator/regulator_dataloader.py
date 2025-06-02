@@ -1,6 +1,9 @@
 from tqdm import tqdm
 from backend.non_functional_block.data_pipeline.document.document_dataloader import DocumentDataLoader
 import os
+
+from backend.utils.tracer import trace
+
 class RegulatorDataLoader(DocumentDataLoader):
     def __init__(
         self,
@@ -20,7 +23,7 @@ class RegulatorDataLoader(DocumentDataLoader):
                          vector_db=kwargs["vector_db"]
                          )
 
-
+    @trace
     def run(self, files_to_be_processed, metas_to_be_processed, custom_regulator_name=None, modify_textdb=False, file_info=None):
         try:
             super().run(files_to_be_processed, metas_to_be_processed, custom_regulator_name, modify_textdb, file_info)
