@@ -11,6 +11,7 @@ import logging
 from tqdm import tqdm
 from datetime import time
 
+
 class DzTextDB(ABC):
     class DocText(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
@@ -651,3 +652,18 @@ class CompliDataBase(DzTextDB):
                 logging.info(f"Updated comparison status for task_id: {task_id} to {status}")
         except Exception as e:
             logging.error(f"Failed to update comparison status for task_id {task_id}: {e}")
+            
+    def create_usage_entry(self, resource_id, dimension, plan_id, user_name=None):
+        now = datetime.utcnow()
+        with Session(self.engine) as session:
+            usage_entry = self.UsageEvent( user_name=user_name,
+                resource_id=resource_id,
+                dimension=dimension,
+                plan_id=plan_id,
+                timestamp=now,
+                is_usage_event_sent=False)
+            
+            session.add(usage_entry)
+            session.commit()
+            
+            
