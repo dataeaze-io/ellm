@@ -395,8 +395,6 @@ class DZCompliEazeChatBot(DzChatBot):
             self.auth_handler.login_required(self.get_pdf),
             # self.get_pdf
         )
-        self.app.route("/upload_doc/upload_file_type", methods=["POST"])(self.upload_file_type)
-        self.app.route("/upload_doc", methods=["POST","GET"])(api_access_required()(self.upload_docs))
         self.app.route("/get_topic", methods=["POST"])(self.topic_list)
         self.app.route("/get_regulator")(self.get_regulator)
         self.app.route("/swagger.json", methods=["GET"])(self.swagger)
