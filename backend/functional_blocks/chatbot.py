@@ -391,10 +391,6 @@ class DZCompliEazeChatBot(DzChatBot):
 
         """
         self.app.route("/get_response", methods=["GET", "POST"])(self.apply_decorators(self.get_response))
-        self.app.route("/pdf/<id>", methods=["GET"])(
-            self.auth_handler.login_required(self.get_pdf),
-            # self.get_pdf
-        )
         self.app.route("/get_topic", methods=["POST"])(self.topic_list)
         self.app.route("/get_regulator")(self.get_regulator)
         self.app.route("/swagger.json", methods=["GET"])(self.swagger)
