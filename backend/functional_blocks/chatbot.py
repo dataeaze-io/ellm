@@ -370,6 +370,13 @@ class DZCompliEazeChatBot(DzChatBot):
             self.SWAGGER_URL, self.API_URL, config={"app_name": "complieaze"}
         )
         self.app.register_blueprint(self.swaggerui_blueprint, url_prefix=self.SWAGGER_URL)
+        
+    def apply_decorators(self, view_func):
+        decorated = self.auth_handler.login_required(view_func)
+        if self.cfg.get("ENABLE_LICENSE_VALIDATION"):
+            decorated = self.license_manage.license_validator(decorated)
+        return decorated
+
 
     def register_routes(self: "DZCompliEazeChatBot") -> None:
         """Register routes for the Flask application.
@@ -383,10 +390,13 @@ class DZCompliEazeChatBot(DzChatBot):
             None
 
         """
-        self.app.route("/get_response", methods=["GET", "POST"])(self.license_manage.license_validator(
-            self.auth_handler.login_required(self.get_response)
-        ))
-        # self.app.route("/get_response", methods=["GET", "POST"])(self.auth_handler.login_required(self.get_response))
+        self.app.route("/get_response", methods=["GET", "POST"])(self.apply_decorators(self.get_response))
+        self.app.route("/pdf/<id>", methods=["GET"])(
+            self.auth_handler.login_required(self.get_pdf),
+            # self.get_pdf
+        )
+        self.app.route("/upload_doc/upload_file_type", methods=["POST"])(self.upload_file_type)
+        self.app.route("/upload_doc", methods=["POST","GET"])(api_access_required()(self.upload_docs))
         self.app.route("/get_topic", methods=["POST"])(self.topic_list)
         self.app.route("/get_regulator")(self.get_regulator)
         self.app.route("/swagger.json", methods=["GET"])(self.swagger)
