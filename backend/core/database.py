@@ -4,6 +4,7 @@ from zoneinfo import ZoneInfo
 from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text, Integer, select
 from datetime import datetime
 from sqlalchemy import TIMESTAMP, func, Time, DateTime
+from sqlalchemy.dialects.postgresql import JSONB
 import json
 from pathlib import Path
 import logging
@@ -23,7 +24,7 @@ class DzTextDB(ABC):
 
     class DocMeta(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
-        meta: Dict = Field(default={}, sa_column=Column("meta", JSON))
+        meta: Dict = Field(default={}, sa_column=Column("meta", JSONB))
         regulator: str
         __table_args__ = {"extend_existing": True}
 
@@ -76,7 +77,7 @@ class CompliDataBase(DzTextDB):
 
     class DocMeta(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
-        meta: Dict = Field(default={}, sa_column=Column("meta", JSON))
+        meta: Dict = Field(default={}, sa_column=Column("meta", JSONB))
         regulator: str
         created_at: datetime = Field(
             default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata"))
@@ -178,7 +179,66 @@ class CompliDataBase(DzTextDB):
 
         # Create all the tables that we have defined in the database
         SQLModel.metadata.create_all(self.engine)
+        
+        try:
+            self.ensure_meta_is_jsonb(self.engine)
+        except Exception as e:
+            logging.error("Error ensuring JSONB column: %s", e, exc_info=True)
 
+        try:
+            self.ensure_docmeta_indexes(self.engine)
+        except Exception as e:
+            logging.error("Error creating docmeta indexes: %s", e, exc_info=True)
+        
+
+    def ensure_meta_is_jsonb(self, engine, table_name: str = "docmeta", column_name: str = "meta"):
+        """
+        Checks if table_name.column_name is type 'json'; if so, ALTERs to 'jsonb'.
+        """
+        check_sql = (
+            "SELECT data_type FROM information_schema.columns "
+            "WHERE table_name = :table AND column_name = :column"
+        )
+        alter_sql = (
+            f"ALTER TABLE {table_name} ALTER COLUMN {column_name} TYPE jsonb USING {column_name}::jsonb"
+        )
+
+        # Use a transactional connection so DDL is committed
+        with engine.begin() as conn:
+            row = conn.execute(text(check_sql), {"table": table_name, "column": column_name}).fetchone()
+            if not row:
+                logging.warning(f"Column {table_name}.{column_name} not found.")
+                return
+            dtype = row[0]
+            if dtype.lower() == "json":
+                logging.info(f"Altering {table_name}.{column_name} from JSON to JSONB...")
+                conn.execute(text(alter_sql))
+                logging.info("Alteration complete.")
+            else:
+                logging.debug(f"{table_name}.{column_name} is already {dtype}; no action needed.")
+
+
+    def ensure_docmeta_indexes(self, engine):
+        """
+        Create all required indexes on docmeta if they do not exist.
+        """
+        stmts = [
+            "CREATE INDEX IF NOT EXISTS idx_docmeta_circular_number ON docmeta ((meta ->> 'table_circular_number'));",
+            "CREATE INDEX IF NOT EXISTS idx_docmeta_date ON docmeta ((meta ->> 'date'));",
+            "CREATE INDEX IF NOT EXISTS idx_docmeta_doc_type ON docmeta ((meta ->> 'doc_type'));",
+            "CREATE INDEX IF NOT EXISTS idx_docmeta_meta_gin ON docmeta USING gin (meta jsonb_path_ops);",
+            "CREATE INDEX IF NOT EXISTS idx_meta_gin_default ON docmeta USING gin (meta);",
+            "CREATE INDEX IF NOT EXISTS idx_docmeta_regulator ON docmeta (regulator);",
+            "CREATE INDEX IF NOT EXISTS idx_docmeta_regulator_doctype ON docmeta (regulator, (meta ->> 'doc_type'));",
+            "CREATE INDEX IF NOT EXISTS idx_docmeta_subject ON docmeta ((meta ->> 'subject'));",
+            "CREATE INDEX IF NOT EXISTS idx_meta_gin ON docmeta USING gin (meta jsonb_path_ops);"
+        ]
+
+        with engine.begin() as conn:
+            for sql in stmts:
+                conn.execute(text(sql))
+        logging.info("All docmeta indexes ensured.")
+        
     def check_health(self):
         # Get the ids of docs from doctext
         doc_ids_query = (
