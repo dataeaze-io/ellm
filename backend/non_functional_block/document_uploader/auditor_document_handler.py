@@ -5,10 +5,11 @@ class AuditorDocumentHandler:
     This is an example of how feature-specific code could be extracted.
     """
     
-    def __init__(self, text_db, commands, upload_cfg):
+    def __init__(self, text_db, commands, upload_cfg,cfg):
         self.text_db = text_db
         self.commands = commands
-        self.upload_cfg = upload_cfg
+        self.upload_cfg = upload_cfg,
+        self.cfg = cfg
     
     def _check_for_existing_document(self, file_id):
         """
@@ -46,7 +47,7 @@ class AuditorDocumentHandler:
         if len(results) > 0 and results[0]['meta'].get('auditor_checklist', None) is not None:
             subject = results[0]['meta']['subject']
             auditors_checklist = results[0]['meta']['auditor_checklist']
-            pdf_path = f"{self.upload_cfg['DOMAIN']}pdf/{file_id}"
+            pdf_path = f"{self.cfg['DOMAIN']}pdf/{file_id}"
             checklist_creation_date = results[0]["meta"].get("checklist_timestamp", "No Date")
             
             command = self.commands.get("action")

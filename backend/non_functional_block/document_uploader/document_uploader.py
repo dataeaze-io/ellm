@@ -23,7 +23,7 @@ class DocumentUploaderWrapper:
     Wrapper class for DocumentUploader to handle file uploads.
     """
 
-    def __init__(self,app,statedb_manager,text_db,command,session,connector,upload_cfg,data_loader):
+    def __init__(self,app,statedb_manager,text_db,command,session,connector,upload_cfg,data_loader,cfg):
         """
         Initialize the DocumentUploaderWrapper with a DocumentUploader instance.
 
@@ -37,10 +37,11 @@ class DocumentUploaderWrapper:
         self.upload_cfg = upload_cfg
         self.data_loader = data_loader
         self.statedb_manager=statedb_manager
+        self.cfg = cfg
         self.processor = get_file_processor_handler(file_type='pdf', chunk_size=self.upload_cfg['CHUNK_SIZE'], chunk_overlap=self.upload_cfg['CHUNK_OVERLAP'], connector=self.connector)
 
         self.logger = logging.getLogger(__name__)
-        self.document_handler = AuditorDocumentHandler(text_db, command, upload_cfg)
+        self.document_handler = AuditorDocumentHandler(text_db, command, upload_cfg,cfg)
         self.register_routes()
         
     def register_routes(self):
