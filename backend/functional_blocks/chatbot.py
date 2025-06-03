@@ -677,75 +677,65 @@ class DZCompliEazeChatBot(DzChatBot):
 
         return response
 
-    def get_regulator(self:"DZCompliEazeChatBot") -> dict:
+    def get_regulator(self: "DZCompliEazeChatBot") -> dict:
         """Get database statistics and the used regulator."""
         try:
-            if self.session is None:
-                regulator = "RBI"
+            # Determine regulators with simplified logic
+            if not hasattr(self, 'session') or self.session is None or 'topics' not in self.session or not self.session["topics"]:
                 regulator_list = ["rbi"]
-            elif "topics" not in self.session:
-                self.session["topics"] = None
-                regulator = "RBI"
-                regulator_list = ["rbi"]
+                regulator_display = "RBI"
             else:
-                regulator_list = self.session["topics"]
-                if regulator_list is None or len(regulator_list) == 0 :
-                    regulator = "RBI"
-                    regulator_list = ["rbi"]
-                else:
-                    regulator_list.sort()
-                    regulator_list = [ i.replace(" ","_").lower() for i in regulator_list]
-                    regulator = ",".join(regulator_list)
+                regulator_list = [i.replace(" ", "_").lower() for i in sorted(self.session["topics"])]
+                regulator_display = ",".join(regulator_list).replace("_", " ").upper()
+            
             regulators = tuple(regulator_list)
-            reg_query = """SELECT DISTINCT d.meta->>'regulator_document_type' AS regulator_document_type
-            FROM docmeta d
-            WHERE d.meta->>'doc_type' = 'document' and regulator IN :regulators;"""
-            reg_params = {'regulators':regulators}
-            results = self.text_db.execute_query(query=reg_query, params=reg_params)
-            result_dict = {}
-            list_of_doc_type=[]
-            for i in results:
-                list_of_doc_type.append(i["regulator_document_type"])
-
-            for entry in list_of_doc_type:
-                entry_query = """SELECT count(*) from docmeta d
-                    WHERE d.meta->>'regulator_document_type' = :entry and regulator IN :regulators ;"""
-                parameters = {'entry':entry,'regulators':regulators}
-                temp_results = self.text_db.execute_query(query = entry_query, params=parameters)
-                count = temp_results[0]
-                result_dict[entry] = count
-
-            latest_circular_query = """
-                SELECT d.meta
-                    FROM docmeta d
-                    WHERE d.meta->>'table_circular_number' IS NOT NULL 
-                    AND regulator IN :regulators
-                    ORDER BY TO_DATE(d.meta->>'date', 'DD-MM-YYYY') DESC
-                    LIMIT 1;
+            
+            # Get document types and counts in a single query
+            doc_type_query = """
+                SELECT 
+                    d.meta->>'regulator_document_type' AS regulator_document_type,
+                    COUNT(*) AS count
+                FROM docmeta d
+                WHERE d.meta->>'doc_type' = 'document' 
+                AND regulator IN :regulators
+                GROUP BY d.meta->>'regulator_document_type'
             """
-            latest_params = {'regulators':regulators}
-            latest_circular = self.text_db.execute_query(query = latest_circular_query, params=latest_params)
-            if len(latest_circular) > 0:
-                table_circular_number = latest_circular[0]["meta"].get("table_circular_number",'')
-                date = latest_circular[0]["meta"].get("date",'')
-                result_dict["Latest Circular"] = table_circular_number
-                result_dict["Latest Circular Date"] = date
-                result_upper_dict = {k.title(): v for k, v in result_dict.items()}
+            doc_type_results = self.text_db.execute_query(query=doc_type_query, params={'regulators': regulators})
+            # Build result dictionary
+            result_dict = {item["regulator_document_type"]: item["count"] for item in doc_type_results if item["regulator_document_type"]}
+            
+            # Get latest circular in a single query
+            latest_circular_query = """
+                SELECT 
+                    d.meta->>'table_circular_number' AS table_circular_number,
+                    d.meta->>'date' AS date
+                FROM docmeta d
+                WHERE d.meta->>'table_circular_number' IS NOT NULL 
+                AND regulator IN :regulators
+                ORDER BY TO_DATE(d.meta->>'date', 'DD-MM-YYYY') DESC
+                LIMIT 1
+            """
+            latest_circular = self.text_db.execute_query(query=latest_circular_query, params={'regulators': regulators})
+            
+            # Add latest circular info to results
+            if latest_circular:
+                result_dict["Latest Circular"] = latest_circular[0].get("table_circular_number", "")
+                result_dict["Latest Circular Date"] = latest_circular[0].get("date", "")
             else:
                 result_dict["Latest Circular"] = ""
                 result_dict["Latest Circular Date"] = ""
-                result_upper_dict = {k.title(): v for k, v in result_dict.items()}
-
-            return jsonify({"regulator": regulator.replace("_"," ").upper(), "metadata": result_upper_dict})
+           # Convert keys to title case
+            result_upper_dict = {k.title(): v for k, v in result_dict.items()}
+            
+            return jsonify({"regulator": regulator_display, "metadata": result_upper_dict})
+            
         except KeyError as e:
             logger.error(f"KeyError occurred in get_regulator: {e}", exc_info=True)
             return jsonify({"error": "Unable to retrieve regulator information at this time. Please try again later."}), 500
         except Exception as e:
             logger.error(f"Unexpected error in get_regulator: {e}", exc_info=True)
             return jsonify({"error": "Unable to retrieve regulator information at this time. Please try again later."}), 500
-
-
-
+        
     def get_topic_response(self: "DZCompliEazeChatBot", user_input: str) -> str:
         """Return responses based on the specified topic.
 
