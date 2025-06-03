@@ -10,7 +10,7 @@ from pathlib import Path
 import logging
 from tqdm import tqdm
 from datetime import time
-
+import logging
 
 class DzTextDB(ABC):
     class DocText(SQLModel, table=True):
@@ -234,7 +234,12 @@ class CompliDataBase(DzTextDB):
         if not self.check_database(self.database_name, self.protocol, self.endpoint):
             self.create_new_database(new_database_name=self.database_name, protocol=self.protocol, endpoint=self.endpoint)
         # Create the engine to perform operations on database
-        self.engine = create_engine(self.database_link)
+        # self.engine = create_engine(self.database_link)
+        self.engine = create_engine(
+            self.database_link,
+            pool_pre_ping=True,          # ✅ Test if connection is alive before using it
+            pool_recycle=1800,           # ✅ Recycle connections every 30 minutes            # ✅ (Optional) Temporary connections above pool size
+        )
 
         # Create all the tables that we have defined in the database
         SQLModel.metadata.create_all(self.engine)
@@ -655,15 +660,29 @@ class CompliDataBase(DzTextDB):
             
     def create_usage_entry(self, resource_id, dimension, plan_id, user_name=None):
         now = datetime.utcnow()
-        with Session(self.engine) as session:
-            usage_entry = self.UsageEvent( user_name=user_name,
-                resource_id=resource_id,
-                dimension=dimension,
-                plan_id=plan_id,
-                timestamp=now,
-                is_usage_event_sent=False)
-            
-            session.add(usage_entry)
-            session.commit()
+        retries = 3
+        delay = 2  # seconds
+
+        for attempt in range(retries):
+            try:
+                with Session(self.engine) as session:
+                    usage_entry = self.UsageEvent(
+                        user_name=user_name,
+                        resource_id=resource_id,
+                        dimension=dimension,
+                        plan_id=plan_id,
+                        timestamp=now,
+                        is_usage_event_sent=False
+                    )
+                    session.add(usage_entry)
+                    session.commit()
+                return  # ✅ Success
+            except Exception as e:
+                logging.error(f"🚨 Attempt {attempt+1} - Failed to record usage: {e}")
+                if attempt < retries - 1:
+                    time.sleep(delay * (2 ** attempt))  # Exponential backoff
+                else:
+                    raise
+
             
             
