@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from typing import Dict, NoReturn, Optional, List, Any
 from zoneinfo import ZoneInfo
-from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text, Integer, select
+from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text, Integer, select, String
 from datetime import datetime
 from sqlalchemy import TIMESTAMP, func, Time, DateTime
 import json
@@ -139,7 +139,14 @@ class CompliDataBase(DzTextDB):
         input: int = Field(default=None, sa_column=Column(Integer, nullable=False))
         output: int = Field(default=None, sa_column=Column(Integer, nullable=False))
         created_at: str = Field(default=None, sa_column=Column(TIMESTAMP, server_default=func.now()))
-
+        effective_start_time: str = Field(default=None, sa_column=Column(TIMESTAMP, nullable=True))
+        reported_to_azure: bool = Field(default=False, sa_column=Column(Boolean, server_default='false', nullable=False))
+        usage_event_id: str = Field(default=None, sa_column=Column(String(255), nullable=True))
+        azure_status: str = Field(default=None, sa_column=Column(String(50), nullable=True))
+        dimension: str = Field(default='token', sa_column=Column(String(100), server_default='token', nullable=False))
+        subscription_id: str = Field(default=None,sa_column=Column(String, nullable=True))
+        plan_id: str = Field(default=None, sa_column=Column(String(255), nullable=True))
+        
         __table_args__ = {"extend_existing": True}
         
     class CompareDocResult(SQLModel, table=True):
