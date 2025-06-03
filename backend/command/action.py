@@ -3,12 +3,13 @@
 from datetime import datetime
 from typing import Mapping, Optional, Sequence
 import re
-
+import logging
 
 from backend.core.command import DZCommand
 from flask import jsonify, request
 from backend.non_functional_block.rbac.access_required import access_required
-
+from backend.utils.tracer import trace
+from backend.utils.get_regulators import get_regulators
 
 class Action(DZCommand):
     """Represent an action command class.
@@ -51,6 +52,7 @@ class Action(DZCommand):
             return date_str
 
     @access_required()
+    @trace
     def run(self: "Action", context_document: Optional[str] = None, context_date: Optional[str] = None, **kwargs:Mapping) -> jsonify:
         """Execute the action command.
 
@@ -74,43 +76,13 @@ class Action(DZCommand):
         """
         try:
             session = kwargs["session"]
-            if session is None:
-                regulator_list = ["rbi"]
-                regulators = "', '".join(regulator_list)
-            else:
-                if "topics" not in session:
-                    session["topics"] = None
-                    regulator_list = ["rbi"]
-                    regulators = "', '".join(regulator_list)
-                else:
-                    regulator_list = session["topics"]
-                    if regulator_list is None or len(regulator_list) == 0 :
-                        regulator_list = ["rbi"]
-                        regulators = "', '".join(regulator_list)
-                    else:
-                        if len(regulator_list) > 1:
-                            regulator_list.sort()
-                            regulator_list = [ i.replace(" ","_").lower() for i in regulator_list]
-                            regulators = "', '".join(regulator_list)
-                        else:
-                            regulator_list = [ i.replace(" ","_").lower() for i in regulator_list]
-                            regulators = "', '".join(regulator_list)
-            # metadata_df = kwargs["metadata_df"]
+            regulators = get_regulators(session)
             self.text_db = kwargs["text_db"]
             cfg = kwargs["cfg"]
             domain = cfg["DOMAIN"]
-            # self.audit = kwargs["audit"]
-            # print("actions...",circular_number,context_date,flush=True)
-
-
             user_input = kwargs.get("user_input", None)
-            # print(user_input, flush=True)
             if user_input and len(user_input) > 1:
                 circular_number = " ".join(kwargs["user_input"][1:])
-                # circular_number = user_input[1]
-                # if len(user_input) > 2:
-                #     context_date = user_input[2].replace(".","-").replace("/","-")
-
             elif context_document:
                 circular_number = context_document
                 context_date = context_date
@@ -119,9 +91,7 @@ class Action(DZCommand):
                 circular_number = session.get("context_document", None)
                 context_date = session.get("context_date", None)
             try:
-                # print(4, flush=True)
                 circular_number = request.json["context_document"]
-                # print(circular_number)
             except Exception:
                 pass
 
@@ -132,8 +102,6 @@ class Action(DZCommand):
             metadatas = []
 
             if context_date is not None:
-                # query = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}' AND d.meta->>'date' = '{context_date}'; """
-                # query1 = query1.format(circular_number=circular_number,context_date=context_date)
                 query1 = self.build_query('norm_number', circular_number) +"OR REPLACE(d.meta->>'circular_number', ' ', '') LIKE '%{circular_number}')".format(circular_number=self.sanitize_input(circular_number))+ " AND d.meta->>'date' = '{0}'".format(self.sanitize_input(context_date)) + f"AND regulator IN ('{regulators}');"
                 metadatas =  self.text_db.execute_query(query1)
                 if len(metadatas) < 1:
@@ -148,64 +116,18 @@ class Action(DZCommand):
                                 },
                             },
                         )
-                    # query2 = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}' AND d.meta->>'date' = '{context_date}';"""
-                    # query2 = query2.format(circular_number=circular_number,context_date=context_date)
                     query2 = self.build_query('norm_number', circular_number) +"OR REPLACE(d.meta->>'circular_number', ' ', '') LIKE '%{circular_number}')".format(circular_number=self.sanitize_input(circular_number))+  " AND d.meta->>'date' = '{0}'".format(self.sanitize_input(context_date)) + f"AND regulator IN ('{regulators}');"
                     metadatas =  self.text_db.execute_query(query2)
             else:
-                # query3 = query3.format(circular_number=circular_number)
                 query3 = self.build_query('norm_number', circular_number) +"OR REPLACE(d.meta->>'circular_number', ' ', '') LIKE '%{circular_number}')".format(circular_number=self.sanitize_input(circular_number))+  f"AND regulator IN ('{regulators}');"
-                # query3 = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_number' = '{circular_number}';"""
                 metadatas =  self.text_db.execute_query(query3)
 
             if len(metadatas) < 1:
-                # query4 = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'norm_subject' = '{circular_number}';"""
-                # query4 = query4.format(circular_number=circular_number)
                 query4 = self.build_query('norm_subject', circular_number) +"OR REPLACE(d.meta->>'subject', ' ', '') LIKE '%{circular_number}')".format(circular_number=self.sanitize_input(circular_number))+  f"AND regulator IN ('{regulators}');"
 
                 metadatas =  self.text_db.execute_query(query4)
-            # print(metadatas, flush=True)
-            # rbi_doc_type = metadatas[0]["meta"]["regulator_document_type"]
-            # if rbi_doc_type.lower() == "circulars":
-            #     document_id = metadatas[0]["meta"]["id"]
-            #     table_cir_number = metadatas[0]["meta"]["table_circular_number"]
-            #     summary = metadatas[0]["meta"]["summary"]
-            #     subject = metadatas[0]["meta"]["subject"]
-            #     action_required = metadatas[0]["meta"]["ActionRequired"]
-            #     if action_required == "[]":
-            #         action_required = "Not Applicable"
-            #     if isinstance(action_required, str) and action_required.startswith("[") and action_required.endswith("]"):
-            #         try:
-            #             action_required = ast.literal_eval(action_required)
-            #         except Exception:
-            #             action_required = []
-            #     if isinstance(action_required, list):
-            #         if len(action_required) < 1:
-            #             action_required = "Not Applicable"
-            #         else:
-            #             action_required = "\n".join(f"{i + 1}. {item}" for i, item in enumerate(action_required))
-            #     previous_deadline = metadatas[0]["meta"]["PreviousDeadline"]
-            #     new_deadline = metadatas[0]["meta"]["NewDeadline"]
-            #     pdf_path = f"{domain}/pdf/{document_id!s}"
-            #     try:
-            #         if not (pd.notnull(action_required).any() and action_required != ""):
-            #             action_required = "No action mentioned"
-            #     except Exception:
-            #         if not (pd.notnull(action_required) and action_required != ""):
-            #             action_required = "No action mentioned"
-
-            #     if not (pd.notnull(previous_deadline) and previous_deadline != ""):
-            #         previous_deadline = "No Previous Deadline mentioned"
-
-            #     if not (pd.notnull(new_deadline) and new_deadline != ""):
-            #         new_deadline = "No New Deadline mentioned"
-
-            #     return self.response_jsonify(((action_required,previous_deadline,new_deadline, summary, table_cir_number), subject, pdf_path))
-            # else:
             latest_version = metadatas[0]["meta"].get("latest_version", None)
             if latest_version:
-                # query5 = f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'id' = '{latest_version}';"""
-                # query5 = query5.format(latest_version=latest_version)
                 query5 = self.build_query('id', latest_version)
                 metadatas =  self.text_db.execute_query(query5)
             checklist = metadatas[0]["meta"]["auditor_checklist"]
@@ -216,31 +138,25 @@ class Action(DZCommand):
             pdf_path = f"{domain}/pdf/{document_id!s}"
 
             return self.response_jsonify((checklist, title, pdf_path, checklist_creation_date, document_id))
-            # else:
-            #     return jsonify(
-            #         {
-            #             "content_type": "DzTextUiComponent",
-            #             "content":{"asstresponse": "No action items found"},
-            #             },
-            #             )
 
         except KeyError:
+            self.logger.info("Checklist not found for the requested document (KeyError).")
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
-                        "content":{"asstresponse": "No action items found"},
+                        "content":{"asstresponse": "No checklist has been created for this document yet."},
                         },
                         )
-        except Exception:
-            print("Error", flush=True)
+        except Exception as e:
+            self.logger.error(f"An error occurred while retrieving the checklist: {e}", exc_info=True)
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
-                        "content":{"asstresponse": "No action items found [2]"},
+                        "content":{"asstresponse": "Unable to retrieve checklist at this time. Please try again later."},
                         },
                         )
+            
     def convert_to_html(self, checklist_json):
-
         if isinstance(checklist_json, list):
             chapter_dict = {}
 
@@ -351,12 +267,12 @@ class Action(DZCommand):
 
                     },
                 })
-        except Exception:
-            print("Error", flush=True)
+        except Exception as e:
+            self.logger.error(f"An error occurred while preparing the response JSON: {e}", exc_info=True)
             jsonify(
                     {
                         "content_type": "DzTextUiComponent",
-                        "content":{"asstresponse": "No action items found"},
+                        "content":{"asstresponse": "Unable to retrieve checklist at this time. Please try again later."},
                         },
                         )
 
@@ -382,4 +298,6 @@ class Action(DZCommand):
         self.audit = kwargs["audit"]
         self.text_db = kwargs["text_db"]
         self.add_endpoint(rule=rule, methods=methods, view_func=self.run, **kwargs)
+        self.logger = logging.getLogger(__name__)
+
 

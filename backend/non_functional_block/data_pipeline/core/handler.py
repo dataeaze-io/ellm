@@ -89,7 +89,7 @@ def get_section_extractor_handler(**kwargs)->object:
         try:
             # config = kwargs['config']
             full_import_path = \
-                f"backend.non_functional_block.data_pipeline.section_extractor.docling_sectionextractor"
+                "backend.non_functional_block.data_pipeline.section_extractor.docling_sectionextractor"
             
             sectionextractor_class_name = "DoclingSectionextractor"
             sectionextractor_class = getattr\

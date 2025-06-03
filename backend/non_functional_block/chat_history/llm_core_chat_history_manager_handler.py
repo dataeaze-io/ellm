@@ -1,7 +1,6 @@
 """chat history handler module."""
 
 import json
-import ast
 from datetime import datetime
 from typing import Union,Dict
 
@@ -769,7 +768,7 @@ class DZChatHistoryHandler:
                 return result_dict
             return {"mode": None, "qa_context": None, "doc_id": None}
         except Exception:
-            print(f"Error in set_mode_in_session", flush=True)
+            print("Error in set_mode_in_session", flush=True)
             return {"mode": None, "qa_context": None, "doc_id": None}
 
     
@@ -803,7 +802,7 @@ class DZChatHistoryHandler:
                 return checklist_feedbacks
             return []
         except Exception:
-            print(f"Error in show_checklist_feedbacks", flush=True)
+            print("Error in show_checklist_feedbacks", flush=True)
             return []
     
     def show_checklist_point_feedbacks(self: "DZChatHistoryHandler", username: str, doc_id: str, checklist_id: str) -> list[dict]:
@@ -838,7 +837,7 @@ class DZChatHistoryHandler:
                 return checklist_feedbacks
             return []
         except Exception:
-            print(f"Error in show_checklist_point_feedbacks", flush=True)
+            print("Error in show_checklist_point_feedbacks", flush=True)
             return []
     
     def show_audit_steps_feedbacks(self: "DZChatHistoryHandler", username: str, doc_id: str, audit_steps_id: str) -> list[dict]:
@@ -873,5 +872,5 @@ class DZChatHistoryHandler:
                 return checklist_feedbacks
             return []
         except Exception:
-            print(f"Error in show_audit_steps_feedbacks", flush=True)
+            print("Error in show_audit_steps_feedbacks", flush=True)
             return []

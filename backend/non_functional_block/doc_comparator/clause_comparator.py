@@ -4,6 +4,7 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 import multiprocessing
 from backend.non_functional_block.doc_comparator.table_extraction import TableExtract
+from backend.utils.tracer import trace
 
 class ClauseComparator:
     def __init__(self, generator,cfg):
@@ -114,6 +115,7 @@ class ClauseComparator:
         except Exception as e:
             print(f"extract_similarity Error : {e}")
     
+    @trace
     def get_differences(self:"ClauseComparator", df: pd.DataFrame, matched_ids, unmatched_agreement,
                     doc1_json_file_path, doc2_json_file_path, doc1_local_pdf_path, doc2_local_pdf_path) -> pd.DataFrame:
         try:
@@ -153,8 +155,6 @@ class ClauseComparator:
         return clause.get("bb_box")
     
     def get_clause_type(self,clause):
-        print("clause",clause,flush=True)
-        print("clause.get('type')",clause.get("type"),flush=True)
         return clause.get("type")
     
     
