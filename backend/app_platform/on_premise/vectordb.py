@@ -15,14 +15,21 @@ from backend.core.vectordb import AbstractVectorDB
 
 class DzFaiss(AbstractVectorDB,MixinTestConnection,FAISS):
     """A class for interacting with the FAISS vector search engine.
+class DzFaiss(AbstractVectorDB,MixinTestConnection,FAISS):
+    """A class for interacting with the FAISS vector search engine.
 
     This class inherits from AbstractVectorDB for general vector database functionality,
+    MixinTestConnection for testing connection to \
+        the database, and FAISS for interfacing
+    with the FAISS vector search engine.
     MixinTestConnection for testing connection to \
         the database, and FAISS for interfacing
     with the FAISS vector search engine.
 
     Args:
     ----
+        config (dict): A dictionary containing configuration parameters.
+        embeddings (callable): A model for generating.
         config (dict): A dictionary containing configuration parameters.
         embeddings (callable): A model for generating.
 
@@ -32,6 +39,9 @@ class DzFaiss(AbstractVectorDB,MixinTestConnection,FAISS):
 
     Methods:
     -------
+    __init__: Initializes the DzFaiss instance with the provided configuration.
+    query_similarity_search_with_score: Executes a similarity search query with scores.
+    test_connection: Tests the connection to the FAISS vector search engine.
     __init__: Initializes the DzFaiss instance with the provided configuration.
     query_similarity_search_with_score: Executes a similarity search query with scores.
     test_connection: Tests the connection to the FAISS vector search engine.
@@ -91,10 +101,13 @@ class DzFaiss(AbstractVectorDB,MixinTestConnection,FAISS):
             return False
 
     def query_similarity_search_with_score(self:DzFaiss,query: str,k: int = 4) -> list:
+    def query_similarity_search_with_score(self:DzFaiss,query: str,k: int = 4) -> list:
         """Execute a similarity search query with scores.
 
         Args:
         ----
+        query (str): The query for which similarity search needs to be performed.
+        k (int, optional): The number of results to return. Defaults to 4.
         query (str): The query for which similarity search needs to be performed.
         k (int, optional): The number of results to return. Defaults to 4.
 
