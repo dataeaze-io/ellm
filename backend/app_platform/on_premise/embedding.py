@@ -3,6 +3,11 @@
 from __future__ import annotations
 
 from langchain_community.embeddings import HuggingFaceEmbeddings
+"""A class for interacting with the Hugging Face Embeddings model."""
+
+from __future__ import annotations
+
+from langchain_community.embeddings import HuggingFaceEmbeddings
 
 from backend.core.embedding import AbstractEmbeddings
 from backend.core.mixin_text_connection import MixinTestConnection
@@ -18,19 +23,31 @@ class DzBertEmbeddings(AbstractEmbeddings,MixinTestConnection,InfinityEmbeddings
     MixinTestConnection for testing connection to the model, \
         and HuggingFaceEmbeddings for
     interfacing with the Hugging Face Embeddings model.
+    MixinTestConnection for testing connection to the model, \
+        and HuggingFaceEmbeddings for
+    interfacing with the Hugging Face Embeddings model.
 
     Args:
     ----
         config (dict): A dictionary containing configuration parameters including
             'EMBEDDING' and 'MODEL_NAME' necessary for initializing \
                 the HuggingFaceEmbeddings instance.
+            'EMBEDDING' and 'MODEL_NAME' necessary for initializing \
+                the HuggingFaceEmbeddings instance.
 
     Attributes:
     ----------
         None
+        None
 
     Methods:
     -------
+        __init__: Initializes the DzHuggingFaceEmbeddings instance\
+            with the provided configuration.
+        get_embeddings: Retrieves embeddings for a given query from \
+            the Hugging Face Embeddings model.
+        test_connection: Tests the connection to the Hugging Face Embeddings model.
+
         __init__: Initializes the DzHuggingFaceEmbeddings instance\
             with the provided configuration.
         get_embeddings: Retrieves embeddings for a given query from \
@@ -55,9 +72,14 @@ class DzBertEmbeddings(AbstractEmbeddings,MixinTestConnection,InfinityEmbeddings
         -------
             str: The embeddings generated for the given query.
 
+            str: The embeddings generated for the given query.
+
         """
         return self.embed_query(query)
+        return self.embed_query(query)
 
+    def test_connection(self: DzHuggingFaceEmbeddings) -> bool:
+        """Test the connection to the Hugging Face Embeddings model.
     def test_connection(self: DzHuggingFaceEmbeddings) -> bool:
         """Test the connection to the Hugging Face Embeddings model.
 
@@ -65,6 +87,10 @@ class DzBertEmbeddings(AbstractEmbeddings,MixinTestConnection,InfinityEmbeddings
         -------
             bool: True if connection succeeded, False otherwise.
 
+
         """
+        return bool(self.get_embeddings("what"))
+
+
         return bool(self.get_embeddings("what"))
 
