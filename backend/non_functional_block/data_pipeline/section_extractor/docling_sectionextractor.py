@@ -1,8 +1,6 @@
 import requests
 import time
-import os
-from typing import List, Dict, Any, Optional
-from pathlib import Path
+from typing import List, Dict, Any
 from io import BytesIO
 from tqdm import tqdm
 

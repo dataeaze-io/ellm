@@ -1,13 +1,10 @@
 """A class for interacting with the OpenAI Chat model."""
 
 from __future__ import annotations
-from flask import Flask, Response, jsonify, request, send_file, session
 from backend.core.generator import AbstractGenrator
 from langchain_community.chat_models import ChatOpenAI
-from pydantic.v1 import PrivateAttr
 from pathlib import Path
 import base64
-from sqlmodel import Session
 import httpx
 from langchain_core.messages import HumanMessage
 

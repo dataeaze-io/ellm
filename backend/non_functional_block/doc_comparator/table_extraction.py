@@ -13,6 +13,7 @@ import random
 import string
 import math
 from backend.non_functional_block.doc_comparator.comparedoc_prompts import CompareDocPrompts
+from backend.utils.tracer import trace
 
 class TableExtract:
     def __init__(self,cfg):
@@ -336,6 +337,7 @@ class TableExtract:
 
     #     return FINAL_TABLE_COMPARE_ARRAY
     
+    @trace
     def extract_table_content_difference_for_all_tables(self, input_file1, input_file2, pdf_file1, pdf_file2):
         """
         Extracts and compares table content between two PDF documents.

@@ -7,11 +7,6 @@ from backend.core.mixin_text_connection import MixinTestConnection
 from langchain.embeddings.infinity import InfinityEmbeddings
 
 
-from tenacity import (
-    retry,
-    stop_after_attempt,
-    wait_random_exponential,
-)
 class DzBertEmbeddings(AbstractEmbeddings,MixinTestConnection,InfinityEmbeddings):
     """A class for generating text embeddings using a BERT-based model.
 
@@ -35,7 +30,6 @@ class DzBertEmbeddings(AbstractEmbeddings,MixinTestConnection,InfinityEmbeddings
     """
 
     def __init__(self, config) -> None:
-        model_name: str = str(config["MODEL_NAME"])
         # self.model = SentenceTransformer(model_name)
         super().__init__(model=str(config["MODEL_NAME"]), infinity_api_url=str(config["INFINITY_API_URL"]))
 

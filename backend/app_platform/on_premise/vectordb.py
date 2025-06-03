@@ -1,7 +1,6 @@
 
 import logging
 
-import boto3
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain_community.document_loaders import PyMuPDFLoader
 from langchain_community.vectorstores.opensearch_vector_search import (
@@ -10,7 +9,6 @@ from langchain_community.vectorstores.opensearch_vector_search import (
 from opensearchpy import RequestsHttpConnection
 from tqdm import tqdm
 
-from backend.core.handler import handle_gracefully
 from backend.core.mixin_text_connection import MixinTestConnection
 from backend.core.vectordb import AbstractVectorDB
 
@@ -70,7 +68,7 @@ class DzOpenSearchVectorSearch(AbstractVectorDB,MixinTestConnection,OpenSearchVe
                             http_auth=(self.config["VECTOR"]["HTTP_AUTH_USERNAME"], self.config["VECTOR"]["HTTP_AUTH_PASSWORD"]),)
 
 
-        except Exception as e:
+        except Exception:
             logging.exception("Exception in DzBedrockChat:")
 
     def query_from_documents(self,pdf_path:str, embedding_model:callable)-> any:
@@ -96,7 +94,7 @@ class DzOpenSearchVectorSearch(AbstractVectorDB,MixinTestConnection,OpenSearchVe
             return self.from_documents(chunks, embedding_model,\
                 index_name=self.config["VECTOR"]["CIRCULAR_INDEX"],opensearch_url=\
                     self.config["VECTOR"]["OPENSEARCH_URL"])
-        except Exception as e:
+        except Exception:
             logging.exception("Exception in query_from_documents of DzBedrockChat:")
             return False
 
@@ -116,7 +114,7 @@ class DzOpenSearchVectorSearch(AbstractVectorDB,MixinTestConnection,OpenSearchVe
         try:
             print("!!!!!!",query, flush=True)
             return self.similarity_search_with_score(query, k)
-        except Exception as e:
+        except Exception:
             logging.exception\
                 ("Exception in query_similarity_search_with_score of DzBedrockChat:")
             return False
@@ -131,7 +129,7 @@ class DzOpenSearchVectorSearch(AbstractVectorDB,MixinTestConnection,OpenSearchVe
         """
         try:
             return bool(self.query_similarity_search_with_score("what is credit card?", k=1))
-        except Exception as e:
+        except Exception:
             logging.exception("Exception in test_connection of DzBedrockChat:")
             return False
 
@@ -149,7 +147,7 @@ class DzOpenSearchVectorSearch(AbstractVectorDB,MixinTestConnection,OpenSearchVe
                 metadatas=metadata,
                 bulk_size=bulk_size,
             )
-        except Exception as e:
+        except Exception:
             logging.exception("Exception in update_vectordb of DzBedrockChat:")
             return False
     
