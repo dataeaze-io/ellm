@@ -1,12 +1,10 @@
 # from backend.non_functional_block.data_pipeline.regulators.sebi.prompt_factory import kgraph_prompt, checklist_prompt, action_plan_prompt
 from backend.non_functional_block.data_pipeline.core.prompt_processor import DZPromptProcessor
-from backend.non_functional_block.data_pipeline.core.master_document_parser import MasterDocumentParser
 import os
 import json
 
 # from backend.non_functional_block.data_pipeline.core.master_document_parser import MasterDocumentParser
 # from backend.non_functional_block.data_pipeline.core.master_document_parser_mineru import MasterDocumentParser
-import os
 import time
 from datetime import datetime
 from backend.non_functional_block.data_pipeline.section_extractor.docling_sectionextractor import  DocumentExtractionClient
@@ -16,13 +14,6 @@ from backend.non_functional_block.data_pipeline.core.checklist_processor import 
 from backend.non_functional_block.data_pipeline.core.checklist_rephrase import (
     ChecklistRephraseProcessor,
 )
-from backend.non_functional_block.data_pipeline.core.handler import (
-    get_section_extractor_handler,
-)
-from backend.non_functional_block.data_pipeline.core.prompt_processor import (
-    DZPromptProcessor,
-)
-from tqdm import tqdm
 import logging
 
 from backend.utils.tracer import trace
