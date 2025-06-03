@@ -185,6 +185,26 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
         """
         try:
             username = self.session.get("email")
+            subscription_id = self.user_management.get_user_sub_id(username)
+
+            # Variable to track subscription status from workflow
+            is_subscription_active = False
+
+            if subscription_id:
+                self.user_management.get_user_subscription_plan_id(subscription_id)
+
+                from backend.temporal_workflows.temporal_utils import TemporalUtils
+                temporal_utils = TemporalUtils()  # Get the singleton instance
+                
+                workflow_status = temporal_utils.query_workflow(
+                    subscription_id[0],
+                    "get_current_status"
+                )
+                
+                # Check if the status is one of the active statuses
+                is_subscription_active = workflow_status in ["Subscribed", "Active"]
+                print(f"Workflow subscription status for {username}: {workflow_status}", flush=True)
+
             # Check if the user is invited
             is_invited_user_response = self.user_management.is_invited_user(username)
 
