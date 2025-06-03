@@ -156,7 +156,9 @@ const ChatUI = () => {
   const [resultData, setResultData] = useState([]);
   const [docData, setDocData] = useState(null);
   const [circularSuggestions, setCircularSuggestions] = useState([]);
+  const [questionSuggestions, setQuestionSuggestions] = useState([]);
 
+  const recognitionRef = useRef(null)
   
   
   const openPdfInModal = (pdfUrl) => {
@@ -1070,17 +1072,17 @@ const ChatUI = () => {
   ];
 
   const allSuggestions = [
-    "/question How often should IRRBB policies be reviewed?",
-    "/question What is the limit for offline payment transactions as of 2024?",
-    "/question What is KYC?",
-    "/question What is AML?",
-    "/question What are the safeguards that banks should take for preventing misuse of lost/stolen cards?",
-    "/question List the steps that banks with foreign branches should do to translate their financial statements",
-    "/question What should banks do to obtain consent for sharing customer information?",
-    "/question What should banks do to ensure that the consumer knows about the calculation of finance charges?",
-    "/question What should banks do before reporting the default status of a credit card holder to CIBIL?",
-    "/question What should banks do so that the identity of the person withdrawing cash from the ATM can be established?",
-    "/question How should the request for closure of credit card be treated by the bank ?",
+    // "/question How often should IRRBB policies be reviewed?",
+    // "/question What is the limit for offline payment transactions as of 2024?",
+    // "/question What is KYC?",
+    // "/question What is AML?",
+    // "/question What are the safeguards that banks should take for preventing misuse of lost/stolen cards?",
+    // "/question List the steps that banks with foreign branches should do to translate their financial statements",
+    // "/question What should banks do to obtain consent for sharing customer information?",
+    // "/question What should banks do to ensure that the consumer knows about the calculation of finance charges?",
+    // "/question What should banks do before reporting the default status of a credit card holder to CIBIL?",
+    // "/question What should banks do so that the identity of the person withdrawing cash from the ATM can be established?",
+    // "/question How should the request for closure of credit card be treated by the bank ?",
     "/circular DoR.REG/LIC.No.72/16.05.000/2023-24",
     "/changes A.P. (DIR Series) Circular No. 13",
     "/checklist Master Direction on Information Technology Governance, Risk, Controls and Assurance Practices",
@@ -1106,17 +1108,17 @@ const ChatUI = () => {
   ];
 
   const rbiSuggestions = [
-    "/question How often should IRRBB policies be reviewed?",
-    "/question What is the limit for offline payment transactions as of 2024?",
-    "/question What is KYC?",
-    "/question What is AML?",
-    "/question What are the safeguards that banks should take for preventing misuse of lost/stolen cards?",
-    "/question List the steps that banks with foreign branches should do to translate their financial statements",
-    "/question What should banks do to obtain consent for sharing customer information?",
-    "/question What should banks do to ensure that the consumer knows about the calculation of finance charges?",
-    "/question What should banks do before reporting the default status of a credit card holder to CIBIL?",
-    "/question What should banks do so that the identity of the person withdrawing cash from the ATM can be established?",
-    "/question How should the request for closure of credit card be treated by the bank ?",
+    // "/question How often should IRRBB policies be reviewed?",
+    // "/question What is the limit for offline payment transactions as of 2024?",
+    // "/question What is KYC?",
+    // "/question What is AML?",
+    // "/question What are the safeguards that banks should take for preventing misuse of lost/stolen cards?",
+    // "/question List the steps that banks with foreign branches should do to translate their financial statements",
+    // "/question What should banks do to obtain consent for sharing customer information?",
+    // "/question What should banks do to ensure that the consumer knows about the calculation of finance charges?",
+    // "/question What should banks do before reporting the default status of a credit card holder to CIBIL?",
+    // "/question What should banks do so that the identity of the person withdrawing cash from the ATM can be established?",
+    // "/question How should the request for closure of credit card be treated by the bank ?",
     "/circular DoR.REG/LIC.No.72/16.05.000/2023-24",
     "/changes A.P. (DIR Series) Circular No. 13",
     "/checklist Master Direction on Information Technology Governance, Risk, Controls and Assurance Practices",
@@ -1142,13 +1144,13 @@ const ChatUI = () => {
   ];
 
   const sebiSuggestions = [
-    "/question What is the new requirement for fund managers of commodity-based funds like Gold ETFs and Silver ETFs?",
-    "/question What principle must stock exchanges follow when monitoring clients funds with stock brokers?",
-    "/question What change has SEBI made regarding the fit and proper text on contract notes?",
-    "/question When is the new effective date for top 100 listed entities to verify market rumours?",
-    "/question What is a Zero Coupon Zero Principal Instrument?",
-    "/question How long is the validity of the accreditation certificate if an applicant meets the eligibility criteria for each of the preceding two financial years?",
-    '/question What is the purpose of the "Aggregate Escrow Demat Account"?',
+    // "/question What is the new requirement for fund managers of commodity-based funds like Gold ETFs and Silver ETFs?",
+    // "/question What principle must stock exchanges follow when monitoring clients funds with stock brokers?",
+    // "/question What change has SEBI made regarding the fit and proper text on contract notes?",
+    // "/question When is the new effective date for top 100 listed entities to verify market rumours?",
+    // "/question What is a Zero Coupon Zero Principal Instrument?",
+    // "/question How long is the validity of the accreditation certificate if an applicant meets the eligibility criteria for each of the preceding two financial years?",
+    // '/question What is the purpose of the "Aggregate Escrow Demat Account"?',
     "/circular SEBI/HO/DDHS/DDHS-PoD-2/P/CIR/2024/108",
     "/references SEBI/HO/DDHS/DDHS-PoD-2/P/CIR/2024/115",
     "/changes SEBI/HO/DDHS/DDHS-PoD-2/P/CIR/2024/108",
@@ -1181,19 +1183,18 @@ const ChatUI = () => {
       setFilteredSuggestions(allSuggestions);
     }
   }, [regulator]);
+  
   const handleInputChange = (event) => {
     const newText = event.target.value;
     setInputText(newText);
   
     let filtered = [];
   
-    if (
-      newText.toLowerCase().startsWith("/circular") &&
-      circularSuggestions.length > 0
-    ) {
-      const keyword = newText.toLowerCase().replace("/circular", "").trim();
+    const lowerText = newText.toLowerCase().trim();
   
-      // Create Fuse instance dynamically
+    if (lowerText.startsWith("/circular") && circularSuggestions.length > 0) {
+      const keyword = lowerText.replace("/circular", "").trim();
+  
       const fuse = new Fuse(
         circularSuggestions.map(text => ({ text })),
         {
@@ -1204,16 +1205,34 @@ const ChatUI = () => {
   
       const results = fuse.search(keyword);
       filtered = results.map(res => res.item.text);
-    } else {
-      filtered = filteredSuggestions.filter((suggestion) =>
-      suggestion.toLowerCase().includes(newText.toLowerCase())
-    );
     }
-
+  
+    else if (lowerText.startsWith("/question") && questionSuggestions.length > 0) {
+      const keyword = lowerText.replace("/question", "").trim();
+  
+      const fuse = new Fuse(
+        questionSuggestions.map(text => ({ text })),
+        {
+          keys: ['text'],
+          threshold: 0.3,
+        }
+      );
+  
+      const results = fuse.search(keyword);
+      filtered = results.map(res => res.item.text);
+    }
+  
+    else {
+      filtered = filteredSuggestions.filter((suggestion) =>
+        suggestion.toLowerCase().includes(lowerText)
+      );
+    }
+  
     setSuggestions(filtered);
     setSuggestionsVisible(newText.trim() !== "" && filtered.length > 0);
-      setChatPlaceholder(placeholderText);
+    setChatPlaceholder(placeholderText);
   };
+  
   
  
   const regulatorArray = regulator.split(",").map((reg) => reg.trim().toLowerCase());
@@ -3664,6 +3683,22 @@ const ChatUI = () => {
     }
   }, [regulator]); 
   
+  useEffect(() => {
+    const fetchQuestions = async () => {
+      try {
+        const response = await fetch('/get_questions');
+        if (!response.ok) throw new Error('Network response was not ok');
+  
+        const data = await response.json();
+        const formatted = data.map(q => `/question ${q}`); // Prefix with /question
+        setQuestionSuggestions(formatted);
+      } catch (error) {
+        console.error('Error fetching questions:', error);
+      }
+    };
+  
+    fetchQuestions();
+  }, []);
   
   
   useEffect(() => {
