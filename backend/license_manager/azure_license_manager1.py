@@ -211,35 +211,19 @@ class AzureLicenseManager:
     # from sqlmodel import Session, text  # ✅ Add this at the top
 
     def record_usage(self, resource_id, dimension, plan_id, user_name=None):
+        """
+        Records a usage event in the database without a 'quantity' field.
+        """
         try:
-            now = datetime.datetime.utcnow()
-            insert_query = """
-                INSERT INTO usage_events (user_name, resource_id, dimension, plan_id, timestamp, is_usage_event_sent)
-                VALUES (:user_name, :resource_id, :dimension, :plan_id, :timestamp, :is_usage_event_sent);
-            """
-            with Session(self.text_db.engine) as session:  # ✅ FIXED: use Session from sqlmodel
-                session.execute(
-                    text(insert_query),
-                    {
-                        "user_name": user_name,
-                        "resource_id": resource_id,
-                        "dimension": dimension,
-                        "plan_id": plan_id,
-                        "timestamp": now,
-                        "is_usage_event_sent": False
-                    }
-                )
-                session.commit()
+            self._text_db.create_usage_entry(resource_id=resource_id,dimension=dimension,plan_id=plan_id,user_name=user_name)
 
-            print(f"✅✅✅✅ UsageEvent recorded for {resource_id} by {user_name}")
+            print(f"✅✅✅ UsageEvent recorded for {resource_id} by {user_name}")
             logger.info(
                 f"✅ UsageEvent recorded - ResourceID: {resource_id}, Dimension: {dimension}, "
                 f"PlanID: {plan_id}, User: {user_name}"
             )
         except Exception as e:
-            logger.error(f"❌ Error recording usage directly using Session(engine): {e}")
-
-
+            logger.error(f"❌ Error recording usage event: {e}")
 
 
     def license_validator(self, func):
