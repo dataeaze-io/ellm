@@ -9,9 +9,9 @@ from backend.core.handler import (
 )
 
 # Load configuration files
-config_file = "/home/azureuser/new/ellm/config/azure_config.toml"
+config_file = "/home/suyash/complieaze_marketplace/ellm/config/azure_config.toml"
 
-secret_config_file = "/home/azureuser/new/ellm/config/.secrets.toml"
+secret_config_file = "/home/suyash/complieaze_marketplace/ellm/config/.secrets.toml"
 secret_config_file = re.sub(r'[^a-zA-Z0-9\-_.\/]', '', secret_config_file)
 
 cfg = Dynaconf(settings_files=[config_file, secret_config_file])
@@ -43,11 +43,11 @@ def access_required():
                 return jsonify({"error": "You don’t have access to this regulator.", "status": 403}), 403
             # print("Access granted", access_result,flush=True)
             # Step 2: Check token limit after RBAC check
-            token_check_result = token_limit_checker()
-            print("Token check result:", token_check_result, flush=True)
-            if token_check_result:
-                # If token limit check fails, return the error response
-                return token_check_result
+            # token_check_result = token_limit_checker()
+            # print("Token check result:", token_check_result, flush=True)
+            # if token_check_result:
+            #     # If token limit check fails, return the error response
+            #     return token_check_result
             print("Access granted", access_result,flush=True)  # Return error if token limit exceeded
 
             return f(*args, **kwargs)

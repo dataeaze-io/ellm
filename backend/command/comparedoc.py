@@ -25,8 +25,14 @@ import concurrent.futures
 from datetime import datetime
 from PIL import Image
 from backend.non_functional_block.rbac.access_required import access_required
+from backend.core.handler import generator_handler
+
 class Comparedoc(DZCommand):
-    def __init__(self):
+    def __init__(self, **kwargs: Mapping):
+        print("usecase =======>>>>>>>", "COMPARE_DOCUMENT", flush=True)
+        self.cfg = kwargs["cfg"]
+        self.text_db = kwargs["text_db"]
+        self.generator = generator_handler(config=self.cfg, usecase="COMPARE_DOCUMENT", text_db=self.text_db)
         pass
     
     @access_required()    
@@ -36,7 +42,7 @@ class Comparedoc(DZCommand):
         """
         try:
             with Timer("Comparedoc.run"):
-                self.generator = kwargs["generator"]
+                # self.generator = kwargs["generator"]
                 
                 self.upload_cfg=kwargs["upload_cfg"]
                 self.cfg  = kwargs["cfg"]

@@ -7,7 +7,7 @@ from dynaconf import Dynaconf
 from langchain.retrievers.document_compressors import LLMChainFilter
 
 from backend.functional_blocks.advanced_retrieval import DZAdvancedRetrieval
-
+from backend.core.handler import generator_handler
 
 class DZRAGHandler:
     """Handles RAG (Retrieve and Generate) operations.
@@ -33,11 +33,14 @@ class DZRAGHandler:
         """
         self.cfg = cfg
         self.vector_db = vector_db
-        self.generator = generator
+        # self.generator = generator
         self.text_db = text_db
         self.graph_db = graph_db
         self.adv_texts = DZAdvancedRetrieval(self.text_db, self.graph_db)
         self.document_compressor = LLMChainFilter.from_llm(generator)
+        print("usecase =======>>>>>>>", "question_answering", flush=True)
+        self.generator = generator_handler(config=self.cfg, usecase="QUESTION_ANSWERING", text_db=self.text_db)
+        print("usecase.QUESTION_ANSWERING", self.cfg["USECASE.QUESTION_ANSWERING"], flush=True)
 
     def parse_date(self, date_str):
     # Define possible date formats

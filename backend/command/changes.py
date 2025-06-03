@@ -11,6 +11,7 @@ from langchain.prompts.prompt import PromptTemplate
 from backend.core.command import DZCommand
 from backend.non_functional_block.rbac.access_required import access_required
 from backend.license_manager.billing_spike_guard import BillingSpikeException
+from backend.core.handler import generator_handler
 
 # from backend.domain.complieaze import DzComplieaze as application
 CIRC1_TEXT_QUERY = "SELECT text from doctext where id= '{start_node}'"
@@ -284,8 +285,10 @@ class Changes(DZCommand):
         super().__init__(*args, **kwargs)
 
         self.graph_db = kwargs.get("graph_db")
-        self.generator = kwargs.get("generator")
+        # self.generator = kwargs.get("generator")
         self.text_db = kwargs.get("text_db")
+        print("usecase =======>>>>>>>", "REFERENCES_CHANGES", flush=True)
+        self.generator = generator_handler(config=self.cfg, usecase="REFERENCES_CHANGES", text_db=self.text_db)
         self.audit = kwargs["audit"]
         with contextlib.suppress(Exception):
             self.add_endpoint(rule=rule, methods=methods, view_func=self.run, **kwargs)

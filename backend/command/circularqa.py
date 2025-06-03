@@ -13,6 +13,7 @@ from backend.core.command import DZCommand
 from backend.functional_blocks.advanced_retrieval import DZAdvancedRetrieval
 from backend.non_functional_block.rbac.access_required import access_required
 from backend.license_manager.billing_spike_guard import BillingSpikeException
+from backend.core.handler import generator_handler
 
 
 class Circularqa(DZCommand):
@@ -66,7 +67,7 @@ class Circularqa(DZCommand):
             graph_db = kwargs["graph_db"]
             adv_texts = DZAdvancedRetrieval(self.text_db, graph_db)
             embedding_model = kwargs["embedding_model"]
-            generator = kwargs["generator"]
+            # generator = kwargs["generator"]
             texts_subset = session["texts_subset"]
             print("text subset...",texts_subset,flush=True)
             text_embeddings_subset = session["text_embeddings_subset"]
@@ -111,7 +112,7 @@ class Circularqa(DZCommand):
             context = "\n".join(context_list)
             user_input = (str(cfg["TEMPLATES"]["RAG_TEMPLATE"]).format
                           (context=context, question=kwargs["user_input"]))
-            result = generator.generate_response(user_input)
+            result = self.generator.generate_response(user_input)
             citation = self.get_citation(unique_id_list, cfg=cfg, text_db=self.text_db)
             return self.response_jsonify(
                 [result, citation[1], citation[2], citation[3], citation[4], citation[5], qa_context_regulator],
@@ -404,4 +405,9 @@ class Circularqa(DZCommand):
 
         """
         self.vectordb = None
+        print("usecase =======>>>>>>>", "question_answering", flush=True)
+        self.cfg = kwargs["cfg"]
+        self.text_db = kwargs["text_db"]
+        self.generator = generator_handler(config=self.cfg, usecase="QUESTION_ANSWERING", text_db=self.text_db)
+
         super().__init__(*args, **kwargs)

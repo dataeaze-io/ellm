@@ -208,7 +208,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 "changes", rule="/changes", methods=["GET", "POST"], **kwargs,
             ),
             "chat": command_handler("chat"),
-            "checklist": command_handler("checklist"),
+            "checklist": command_handler("checklist", **kwargs),
             "compliance": command_handler("compliance", **kwargs),
             "help": command_handler("help"),
             "info": command_handler("info"),
@@ -220,8 +220,8 @@ class DZCompliEazeChatBot(DzChatBot):
                 "question", rule="/question", methods=["GET", "POST"], **kwargs,
             ),
             "search": command_handler("search"),
-            "circularqa": command_handler("circularqa"),
-            "comparedoc": command_handler("comparedoc"),
+            "circularqa": command_handler("circularqa", **kwargs),
+            "comparedoc": command_handler("comparedoc", **kwargs),
         }
         self.commands["circular"] = command_handler(
             "circular",

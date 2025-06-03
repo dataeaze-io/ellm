@@ -161,6 +161,9 @@ class Question(DZCommand):
             )
         except Exception as e:
             print("EXception", e, flush=True)
+            import traceback
+            traceback.print_exc()  # print the full traceback to stderr
+            raise  # re-raise the exception to crash the program
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",

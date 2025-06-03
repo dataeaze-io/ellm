@@ -9,29 +9,39 @@ import urllib.parse
 logging.basicConfig(level=logging.INFO)
 
 
-def generator_handler(config: dict, text_db=None, username=None) -> object:
-    """Initialize and return a generator.
+import importlib
+import logging
 
-    Args:
-    ----
-        config (dict): Configuration parameters for initializing the generator.
-
-    Returns:
-    -------
-        obj: An instance of the generator class.
-
+def generator_handler(config: dict, text_db=None, username=None, usecase=None) -> object:
+    """
+    Initialize and return a generator for a given usecase (if provided), 
+    merging usecase config with default generator config.
     """
     try:
-        generator_name = "Dz" + str(config["GENERATOR"]["MODEL_API"])
-        full_import_path = \
-            f"backend.app_platform.{config['PLATFORM'].lower()}.generator"
-        generator_class = getattr\
-            (importlib.import_module(full_import_path), generator_name)
-        return generator_class(config, text_db, username)
+        # Start with the default generator config
+        generator_config = dict(config["GENERATOR"])
+        
+        # If a usecase is specified and exists, update generator_config with those overrides
+        if usecase and "USECASE" in config and usecase in config["USECASE"]:
+            print(f"Updating generator_config with USECASE.{usecase} config", config["USECASE"][usecase],  flush=True)
+            generator_config.update(config["USECASE"][usecase])
+
+        generator_name = "Dz" + str(generator_config["MODEL_API"])
+        full_import_path = f"backend.app_platform.{config['PLATFORM'].lower()}.generator"
+        generator_class = getattr(importlib.import_module(full_import_path), generator_name)
+        
+        # Build config as expected by generator class
+        class_config = {
+            "PLATFORM": config["PLATFORM"],
+            config["PLATFORM"]: config[config["PLATFORM"]],  # platform-specific keys
+            "GENERATOR": generator_config
+        }
+        return generator_class(class_config, text_db, username)
     except Exception as e:
         logging.exception("Exception in generator_handler")
         handle_gracefully(e)
         return False
+
 
 def embedding_handler(config: dict) -> object:
     """Initialize and return an embedding model.
