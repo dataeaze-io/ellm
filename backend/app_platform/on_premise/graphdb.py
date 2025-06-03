@@ -2,19 +2,17 @@
 
 from __future__ import annotations
 
-# from langchain_community.graphs.neo4j_graph import Neo4jGraph
-from neo4j import GraphDatabase
-from pathlib import Path
-from tqdm import tqdm
+from langchain_community.graphs.neo4j_graph import Neo4jGraph
+
 from backend.core.graphdb import AbstractGraphDB
 from backend.core.mixin_text_connection import MixinTestConnection
 
 
-class DzNeo4jGraph(AbstractGraphDB,MixinTestConnection):
+class DzNeo4jGraph(AbstractGraphDB,MixinTestConnection,Neo4jGraph):
     """A class for interacting with the Neo4j Graph Database.
 
-    This class inherits from AbstractGraphDB for general graph database functionality,
-    MixinTestConnection for testing connection to the database, and Neo4jGraph for
+    This class inherits from AbstractGraphDB for general graph database functionality
+    and MixinTestConnection for testing connection to the database, and Neo4jGraph for
     interfacing with the Neo4j Graph Database.
 
     Args:
@@ -38,18 +36,14 @@ class DzNeo4jGraph(AbstractGraphDB,MixinTestConnection):
     def __init__(self: DzNeo4jGraph, config: dict) -> None:
 
         platform_name  = config["PLATFORM"]
-        db_type  = config["GRAPH_DB"].upper()
-        password_type = db_type + "_PASSWORD"
-        db_name = db_type + "_GRAPH"
 
-        url=config[db_name]["URL"]
-        username=config[db_name]["USERNAME"]
-        password=config[platform_name][password_type]
-        self.driver=GraphDatabase.driver(url,auth=(username,password))
+        url=config["GRAPH"]["URL"]
+        username=config["GRAPH"]["USERNAME"]
+        password=config[platform_name]["NEO4J_PASSWORD"]
 
-        # super().__init__(url=url,username=username,password=password)
-    
-    def run_query(self: DzNeo4jGraph, query: str, params: dict = None) -> list:
+        super().__init__(url=url,username=username,password=password)
+
+    def run_query(self: DzNeo4jGraph,query: str) -> list:
         """Execute a Cypher query on the Neo4j Graph Database.
 
         Args:
@@ -61,15 +55,7 @@ class DzNeo4jGraph(AbstractGraphDB,MixinTestConnection):
             list: A list of dictionaries representing the query results.
 
         """
-        with self.driver.session() as session:
-            if params:
-                result = session.run(query, params)
-                data = result.data()  # This consumes the result
-            else:
-                result = session.run(query)
-                data = result.data()
-
-        return data
+        return self.query(query)
 
     def test_connection(self: DzNeo4jGraph) -> bool:
         """Test the connection to the Neo4j Graph Database.
@@ -79,36 +65,5 @@ class DzNeo4jGraph(AbstractGraphDB,MixinTestConnection):
             bool: True if connection succeeded, False otherwise.
 
         """
-        try:
-            results = self.run_query("MATCH (n) RETURN COUNT(n) AS count")
-            return bool(results)
-        except Exception:
-            print("Connection test failed")
-            return False
-
-    def check_graphdb_health(self, id_list):
-
-        print("Checking Graph ingestion health....", flush=True)
-        failed_list = []
-        succeeded_list = []
-        if isinstance(id_list,list):
-            all_doc_ids_ingested = id_list
-        else:
-            ingested_ids_path = Path(id_list)
-            all_doc_ids_ingested = ingested_ids_path.read_text().strip().split("\n")
-
-        with self.driver.session() as session:
-            for i in tqdm(all_doc_ids_ingested, total=len(all_doc_ids_ingested)):
-                result = session.run(f"match (n) where n.id='{i}' return n")
-                data = result.data()
-                if len(data) < 1:
-                    failed_list.append(i)
-                else:
-                    succeeded_list.append(i)
-        
-        final_dict = {'failed_ids':failed_list, 'failed_count':len(failed_list), 'successful_documents':succeeded_list,'success_count':len(succeeded_list)}
-
-        return final_dict
-
-    
+        return bool(self.query("MATCH (n) RETURN COUNT(n) AS count"))
 
