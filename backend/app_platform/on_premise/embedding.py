@@ -1,48 +1,41 @@
-"""A class for interacting with the Hugging Face Embeddings model."""
 
-from __future__ import annotations
-
-from langchain_community.embeddings import HuggingFaceEmbeddings
-
+# from sentence_transformers import SentenceTransformer
 from backend.core.embedding import AbstractEmbeddings
 from backend.core.mixin_text_connection import MixinTestConnection
+# from langchain_huggingface import HuggingFaceEmbeddings
+# from langchain_openai import OpenAIEmbeddings
+from langchain.embeddings.infinity import InfinityEmbeddings
 
 
-class DzHuggingFaceEmbeddings(AbstractEmbeddings,MixinTestConnection,\
-    HuggingFaceEmbeddings):
-    """A class for interacting with the Hugging Face Embeddings model.
+class DzBertEmbeddings(AbstractEmbeddings,MixinTestConnection,InfinityEmbeddings):
+    """A class for generating text embeddings using a BERT-based model.
 
     This class inherits from AbstractEmbeddings for general embedding functionality,
-    MixinTestConnection for testing connection to the model, \
-        and HuggingFaceEmbeddings for
-    interfacing with the Hugging Face Embeddings model.
+    and MixinTestConnection for testing connection to the embedding model.
 
     Args:
     ----
         config (dict): A dictionary containing configuration parameters including
-            'EMBEDDING' and 'MODEL_NAME' necessary for initializing \
-                the HuggingFaceEmbeddings instance.
+            'MODEL_NAME' which specifies the pre-trained BERT model to use.
 
     Attributes:
     ----------
-        None
+        model (SentenceTransformer): The BERT-based embedding model.
 
     Methods:
     -------
-        __init__: Initializes the DzHuggingFaceEmbeddings instance\
-            with the provided configuration.
-        get_embeddings: Retrieves embeddings for a given query from \
-            the Hugging Face Embeddings model.
-        test_connection: Tests the connection to the Hugging Face Embeddings model.
-
+        __init__: Initializes the DzBertEmbeddings instance with the provided configuration.
+        get_embeddings: Retrieves embeddings for a given query.
+        test_connection: Tests the connection to the BERT embedding model.
     """
 
-    def __init__(self: DzHuggingFaceEmbeddings,config: dict) -> None:
+    def __init__(self, config) -> None:
+        # self.model = SentenceTransformer(model_name)
+        super().__init__(model=str(config["MODEL_NAME"]), infinity_api_url=str(config["INFINITY_API_URL"]))
 
-        super().__init__(model_name = config["EMBEDDING"]["MODEL_NAME"])
-
-    def get_embeddings(self: DzHuggingFaceEmbeddings,query: str) -> str:
-        """Retrieve embeddings for a query from the Hugging Face Embeddings model.
+    # @retry(wait=wait_random_exponential(min=1, max=60), stop=stop_after_attempt(1))
+    def get_embeddings(self, query: str) -> list:
+        """Retrieve embeddings for a given query using the BERT-based model.
 
         Args:
         ----
@@ -50,18 +43,19 @@ class DzHuggingFaceEmbeddings(AbstractEmbeddings,MixinTestConnection,\
 
         Returns:
         -------
-            str: The embeddings generated for the given query.
-
+            list: The embeddings generated for the given query.
         """
-        return self.embed_query(query)
+        return self.embed_query(query)#self.encode(query, convert_to_numpy=True).tolist()
 
-    def test_connection(self: DzHuggingFaceEmbeddings) -> bool:
-        """Test the connection to the Hugging Face Embeddings model.
+    def test_connection(self) -> bool:
+        """Test the connection to the BERT embedding model.
 
         Returns
         -------
             bool: True if connection succeeded, False otherwise.
-
         """
-        return bool(self.get_embeddings("what"))
-
+        try:
+            test_embedding = self.get_embeddings("test")
+            return bool(test_embedding)
+        except Exception:
+            return False
