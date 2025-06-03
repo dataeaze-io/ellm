@@ -36,6 +36,13 @@ class SubscriptionWorkflow:
         self.is_suspended = False
         self.status_history = []  # Track status changes over time
 
+        # NEW: Token tracking and billing fields
+        self.current_token_count = 0  # Running counter for current period
+        self.last_usage_event_time = None  # When last usage was sent to Azure
+        self.last_usage_event_tokens = 0  # Token count for last usage event
+        self.total_tokens_sent_to_azure = 0  # Cumulative total
+        self.billing_events_history = []  # History of billing events
+
     @workflow.query
     def get_subscription_state(self) -> dict:
         """
@@ -58,9 +65,93 @@ class SubscriptionWorkflow:
             "reminder_sent": self.reminder_sent,
             "total_webhook_events": len(self.webhook_events),
             "last_webhook_event": self.webhook_events[-1].get("action") if self.webhook_events else None,
-            "status_history": self.status_history[-10:]  # Return last 10 status changes
+            "status_history": self.status_history[-10:],  # Return last 10 status changes
+
+            # NEW: Token tracking fields
+            "current_token_count": self.current_token_count,
+            "last_usage_event_time": self.last_usage_event_time.isoformat() if self.last_usage_event_time else None,
+            "last_usage_event_tokens": self.last_usage_event_tokens,
+            "total_tokens_sent_to_azure": self.total_tokens_sent_to_azure,
+            "billing_events_count": len(self.billing_events_history)
         }
 
+    @workflow.query
+    def get_token_usage_summary(self) -> dict:
+        """Query specifically for token usage information"""
+        return {
+            "subscription_id": self.subscription_id,
+            "current_token_count": self.current_token_count,
+            "last_usage_event_time": self.last_usage_event_time.isoformat() if self.last_usage_event_time else None,
+            "last_usage_event_tokens": self.last_usage_event_tokens,
+            "total_tokens_sent_to_azure": self.total_tokens_sent_to_azure,
+            "recent_billing_events": self.billing_events_history[-5:] if self.billing_events_history else []
+        }
+
+    @workflow.signal
+    async def increment_token_count(self, token_count: int):
+        """
+        Signal to increment the current token counter
+        This will be called from your log_tokens function
+        
+        Args:
+            token_count: Number of output tokens to add
+        """
+        self.current_token_count += token_count
+        workflow.logger.info(f"Token count incremented by {token_count}. Current total: {self.current_token_count}")
+
+    @workflow.signal
+    async def process_usage_billing_event(self, billing_event_data: Dict[str, Any]):
+        """
+        Signal handler for usage billing events from the billing workflow
+        
+        Args:
+            billing_event_data: Data about the usage event sent to Azure
+        """
+        try:
+            subscription_id = billing_event_data.get("subscription_id")
+            token_count = billing_event_data.get("token_count", 0)
+            event_timestamp = billing_event_data.get("event_timestamp")
+            usage_event_id = billing_event_data.get("usage_event_id")
+            azure_status = billing_event_data.get("azure_status")
+            
+            # Update billing tracking fields
+            self.last_usage_event_time = datetime.fromisoformat(event_timestamp.replace('Z', ''))
+            self.last_usage_event_tokens = token_count
+            self.total_tokens_sent_to_azure += token_count
+            
+            # Reset current token counter after billing event
+            self.current_token_count = 0
+            
+            # Add to billing events history
+            billing_event = {
+                "timestamp": event_timestamp,
+                "tokens_sent": token_count,
+                "usage_event_id": usage_event_id,
+                "azure_status": azure_status,
+                "current_token_count_before": self.current_token_count + token_count  # What it was before reset
+            }
+            
+            self.billing_events_history.append(billing_event)
+            
+            # Keep only last 50 billing events to prevent unlimited growth
+            if len(self.billing_events_history) > 50:
+                self.billing_events_history = self.billing_events_history[-50:]
+            
+            workflow.logger.info(
+                f"Processed billing event for subscription {subscription_id}: "
+                f"{token_count} tokens sent to Azure. Counter reset to 0."
+            )
+            
+            # Optional: Store billing event in database for persistence
+            # await workflow.execute_activity(
+            #     "store_billing_event",
+            #     args=[subscription_id, billing_event],
+            #     start_to_close_timeout=timedelta(minutes=1)
+            # )
+            
+        except Exception as e:
+            workflow.logger.error(f"Error processing billing event: {str(e)}")
+            
     @workflow.query
     def get_current_status(self) -> str:
         """
@@ -71,6 +162,15 @@ class SubscriptionWorkflow:
         """
         return self.subscription_status
 
+    @workflow.query
+    def get_plan_id(self) -> Optional[str]:
+        """
+        Query to get the current plan ID
+        
+        Returns:
+            str: Current plan ID or None if not set
+        """
+        return self.plan_id
 
     @workflow.query  
     def get_status_history(self) -> list:
@@ -149,19 +249,6 @@ class SubscriptionWorkflow:
                 args=[subscription_id, "Unsubscribed"],
                 start_to_close_timeout=timedelta(minutes=1)
             )
-            # Cancel the subscription in our system (backup to DB)
-            # await workflow.execute_activity(
-            #     "update_subscription_status",
-            #     args=[subscription_id, "Unsubscribed"],
-            #     start_to_close_timeout=timedelta(minutes=1)
-            # )
-            
-            # # Send final unsubscribe notification
-            # await workflow.execute_activity(
-            #     "send_unsubscribe_notification",
-            #     args=[subscription_id],
-            #     start_to_close_timeout=timedelta(minutes=1)
-            # )
             
             # Log termination reason
             workflow.logger.info(f"Subscription {subscription_id} unsubscribed - workflow will terminate")
@@ -249,13 +336,6 @@ class SubscriptionWorkflow:
             self.update_subscription_period(subscription_info)
             
             workflow.logger.info(f"Subscription {subscription_id} renewed - reminder system reset")
-        
-        # Store webhook event (existing logic)
-        # await workflow.execute_activity(
-        #     "store_webhook_event", 
-        #     args=[subscription_id, event_data],
-        #     start_to_close_timeout=timedelta(minutes=1)
-        # )
 
     def update_subscription_period(self, subscription_data: Dict[str, Any]):
         """Update subscription period from Azure data"""
@@ -454,13 +534,13 @@ class SubscriptionWorkflow:
                     start_to_close_timeout=timedelta(minutes=1)
                 )
                 
-                # Check subscription status periodically as a fallback
-                # subscription_status = await workflow.execute_activity(
-                #     "get_subscription_status_from_azure",
-                #     args=[self.subscription_id, self.access_token],
-                #     start_to_close_timeout=timedelta(minutes=1)
-                # )
-                subscription_status = "Subscribed"  # <------------------------------remove this line when using the actual activity
+                #Check subscription status periodically as a fallback
+                subscription_data = await workflow.execute_activity(
+                    "get_subscription_details",
+                    args=[self.subscription_id, self.access_token],
+                    start_to_close_timeout=timedelta(minutes=1)
+                )
+                subscription_status = subscription_data.get("saasSubscriptionStatus", "")
                 
                 if subscription_status == "Unsubscribed":
                     self.is_cancelled = True
