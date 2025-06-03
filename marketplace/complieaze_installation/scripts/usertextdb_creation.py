@@ -1,6 +1,5 @@
 from dynaconf import Dynaconf
 from sqlalchemy import create_engine, text
-import psycopg2
 import subprocess
 import os
 
@@ -67,29 +66,15 @@ def insert_user_data(email, engine):
 def create_database():
     """Create the database if it doesn't exist and load the SQL file into it."""
     try:
-        # Connect to the default database to create the target database
-        conn = psycopg2.connect(
-            dbname="postgres", user=db_user, password=db_password, host=db_host, port=db_port
-        )
-        conn.autocommit = True
-        cur = conn.cursor()
-
-        # Check if the database exists
-        cur.execute(f"SELECT 1 FROM pg_database WHERE datname = '{database_name}'")
-        exists = cur.fetchone()
-
-        if not exists:
-            # If the database does not exist, create it
-            print(f"Database {database_name} does not exist. Creating it...")
-            cur.execute(f"CREATE DATABASE {database_name}")
-            print(f"Database {database_name} created successfully.")
-        else:
-            print(f"Database {database_name} already exists.")
-
-        # Close the initial connection
-        cur.close()
-        conn.close()
-
+        default_engine = create_engine(f'postgresql://{db_user}:{db_password}@{db_host}:{db_port}/postgres', isolation_level="AUTOCOMMIT")
+        with default_engine.connect() as conn:
+            result = conn.execute(text("SELECT 1 FROM pg_database WHERE datname = :dbname"), {"dbname": database_name}).fetchone()
+            if not result:
+                print(f"Database {database_name} does not exist. Creating it...")
+                conn.execute(text(f"CREATE DATABASE {database_name}"))
+                print(f"Database {database_name} created successfully.")
+            else:
+                print(f"Database {database_name} already exists.")
     except Exception as e:
         print(f"Error creating database: {e}")
         
