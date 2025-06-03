@@ -19,7 +19,7 @@ from backend.non_functional_block.user_management.user_management import (
 )
 
 from dynaconf import Dynaconf
-from flask import Flask, jsonify, request, send_file, session
+from flask import Flask, jsonify, request, send_file, session, url_for, redirect
 from flask_session import Session 
 from werkzeug.middleware.proxy_fix import ProxyFix
 from backend.core.contactus import ContactUs
@@ -27,6 +27,9 @@ from backend.core.handler import (
     userdb_handler
 )
 from backend.non_functional_block.rbac.access_required import api_access_required
+from backend.temporal_workflows.api_service import LoginFlow
+from backend.saas_fulfillment_apis.azure_saas_apis import AzureSaaSManager
+
 class DzComplieaze(DZApplication):
     """Custom Flask application class for DZComplieaze."""
 
@@ -112,6 +115,10 @@ class DzComplieaze(DZApplication):
                                      app=self.app,
                                      cfg=self.cfg,
                                      user_db=self.user_db))
+        self.workflow = LoginFlow(cfg=self.cfg,
+                                session=session,
+                                user_db=self.user_db)
+        self.saas_manager = AzureSaaSManager(cfg= self.cfg, app=self.app, authorization =self.authorize_microsoft)
         self.app_configuration()
 
         self.register_routes()
@@ -169,6 +176,7 @@ class DzComplieaze(DZApplication):
         # self.app.route("/chat")(self.chat_display)
         self.app.route("/chat")(self.authorize_microsoft.login_required(self.chat_display))
         self.app.route("/")(self.index)
+        self.app.route("/saas_validation", endpoint="saas_validation")(self.workflow_validation)
         self.app.route("/access_denied")(self.error)
         self.app.route("/audit-dashboard")(api_access_required()(self.audit_dashboard))
         self.app.route("/admin")(self.authorize_microsoft.login_required(self.admin_page))
@@ -202,7 +210,29 @@ class DzComplieaze(DZApplication):
         return send_file("frontend/build/index.html")
 
 
-    def index(self: "DzComplieaze") -> None:
+    async def index(self: "DzComplieaze") -> None:
+        """Render the index page.
+
+        Args:
+        ----
+            None
+
+        Returns:
+        -------
+            flask.Response: The rendered index page.
+
+        """
+        valid = await self.workflow.validate_subscription()
+        print("valid", valid, flush=True)
+        if valid:
+            print("Subscription valid", flush=True)
+            return send_file("frontend/build/index.html")
+        else:
+            print("Subscription not valid", flush=True)
+            return redirect(url_for('saas_validation')) 
+
+        
+    def workflow_validation(self: "DzComplieaze") -> None:
         """Render the index page.
 
         Args:
