@@ -27,7 +27,8 @@ def generator_handler(config: dict, text_db=None) -> object:
             f"backend.app_platform.{config['PLATFORM'].lower()}.generator"
         generator_class = getattr\
             (importlib.import_module(full_import_path), generator_name)
-        return generator_class(config, text_db)
+        print("Generator class  : ", generator_class, flush=True)
+        return generator_class(config, text_db, user_db, subscription_id, subscription_plan_id)
     except Exception as e:
         logging.exception("Exception in generator_handler")
         handle_gracefully(e)
