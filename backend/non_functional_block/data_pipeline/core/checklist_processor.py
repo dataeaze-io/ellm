@@ -4,6 +4,7 @@ import os
 from tqdm import tqdm
 from tenacity import RetryError
 from backend.utils.tracer import trace
+import time
 
 class ChecklistProcessor:
     def __init__(self, generator, system_prompt, text_db = None, save_directory=None, chunk_size=10):
