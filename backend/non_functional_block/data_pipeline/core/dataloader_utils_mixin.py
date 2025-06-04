@@ -54,31 +54,18 @@ class DataLoaderUtilsMixin:
     
 
     def extract_json(self, output):
-        print("Output : ", output, flush=True)
-        try:
-            result_text=json.loads(output)
-            return result_text
-        except Exception as _:
-            pass
+        start_markers = ["##json format","#json format","#json","```json:", "```json", "```"]
+        end_marker = "```"
 
-        try:
-            start_markers = ["```json:","```json", "```","###"]
-            end_marker = "```"
+        for start_marker in start_markers:
+            start_index = output.lower().find(start_marker)
+            if start_index != -1:
+                start_index += len(start_marker)
+                content_after_start = output[start_index:]
+                end_index = content_after_start.find(end_marker)
+                if end_index != -1:
+                    result_text = content_after_start[:end_index].strip()
+                    return result_text
 
-            for start_marker in start_markers:
-                if start_marker =="###":
-                    end_marker="###"
-                start_index = output.lower().find(start_marker)
-                if start_index != -1:
-                    start_index += len(start_marker)
-                    content_after_start = output[start_index:]
-                    end_index = content_after_start.find(end_marker)
-                    if end_index != -1:
-                        result_text = content_after_start[:end_index].strip()
-                        return result_text
-
-            result_text=json.loads(output)
-            # result_text = output
-            return result_text
-        except Exception as e:
-            print('Exception in format',e,flush=True)
+        result_text = output
+        return result_text

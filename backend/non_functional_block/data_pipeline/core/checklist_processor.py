@@ -6,10 +6,9 @@ from tenacity import RetryError
 import time
 
 class ChecklistProcessor:
-    def __init__(self, generator, system_prompt, config, text_db = None, save_directory=None, chunk_size=10):
+    def __init__(self, generator, system_prompt, text_db = None, save_directory=None, chunk_size=10):
         self.llm = generator
         self.text_db = text_db
-        self.config = config
         self.directory_path = save_directory
         self.system_prompt = system_prompt
         self.chunk_size = chunk_size
@@ -20,34 +19,22 @@ class ChecklistProcessor:
             yield lst[i:i + n]
 
     def extract_json(self, output):
-        print("************", output, flush=True)
-        try:
-            result_text=json.loads(output)
-            return result_text
-        except Exception as _:
-            pass
+        """Extract JSON content from a string."""
+        start_markers = ["```json:","```json", "```"]
+        end_marker = "```"
 
-        try:
-            start_markers = ["```json:","```json", "```","###"]
-            end_marker = "```"
+        for start_marker in start_markers:
+            start_index = output.lower().find(start_marker)
+            if start_index != -1:
+                start_index += len(start_marker)
+                content_after_start = output[start_index:]
+                end_index = content_after_start.find(end_marker)
+                if end_index != -1:
+                    result_text = content_after_start[:end_index].strip()
+                    return result_text
 
-            for start_marker in start_markers:
-                if start_marker =="###":
-                    end_marker="###"
-                start_index = output.lower().find(start_marker)
-                if start_index != -1:
-                    start_index += len(start_marker)
-                    content_after_start = output[start_index:]
-                    end_index = content_after_start.find(end_marker)
-                    if end_index != -1:
-                        result_text = content_after_start[:end_index].strip()
-                        return result_text
-
-            result_text=json.loads(output)
-            # result_text = output
-            return result_text
-        except Exception as e:
-            print('Exception in format',e,flush=True)
+        result_text = output
+        return result_text
 
     def get_section_text(self, chapter_name, sections):
         """Get section text for the given chapter name."""
@@ -62,7 +49,6 @@ class ChecklistProcessor:
         steps_results = {"chapter_name": check_item['chapter_name'], "checklist": []}
 
         checklist_chunks = list(self.divide_chunks(check_item['checklist'], self.chunk_size))
-        span_generation_start = time.perf_counter()
         for chunk in checklist_chunks:
             checklist_text = str(chunk)
             final_span_prompt = span_prompt.format(checklist=checklist_text, section_text=section_text)
@@ -76,10 +62,9 @@ class ChecklistProcessor:
                         ]
 
             try:
-                span_response = self.llm.generate_response(final_span_prompt, model_name=self.config['GENERATOR']['SPAN_MODEL_NAME'])
-                print("span_response:", span_response, flush=True)
-                # span_results_chunk = json.loads(self.extract_json(span_response))
-                span_results_chunk = self.extract_json(span_response)
+                span_response = self.llm.generate_response(final_span_prompt)
+                # print("RESPONSE:", span_response)
+                span_results_chunk = json.loads(self.extract_json(span_response))
             except RetryError as retry_exc:
                  # Check if the RetryError was caused by a ValueError related to the content filter
                 cause = retry_exc.last_attempt.exception()
@@ -110,22 +95,13 @@ class ChecklistProcessor:
                     }
                 else:
                     raise
-            if span_results_chunk:
-                span_results["checklist"].extend(span_results_chunk['checklist'])
-                span_generation_end = time.perf_counter()
-                print("Time taken to generate span: ", span_generation_end - span_generation_start, flush = True)
+            
+            span_results["checklist"].extend(span_results_chunk['checklist'])
 
             try:
-                audit_steps_generation_start = time.perf_counter()
-                print("System Final Steps prompt : ",system_final_steps_prompt, flush=True)
-                print("Type of System Final Steps prompt : ",f"{type(system_final_steps_prompt)=}", flush=True)
-                print("Length of System Final Steps prompt : ",len(system_final_steps_prompt), flush=True)
-                steps_response = self.llm.generate_response(messages=system_final_steps_prompt, model_name=self.config['GENERATOR']['AUDIT_MODEL_NAME'])
-                print("steps_response:", steps_response, flush=True)
-                # steps_results_chunk = json.loads(self.extract_json(steps_response))
-                # if steps_response
-                steps_results_chunk = self.extract_json(steps_response)
-
+                steps_response = self.llm.generate_response(system_final_steps_prompt)
+                # print("RESPONSE:", steps_response)
+                steps_results_chunk = json.loads(self.extract_json(steps_response))
             except RetryError as retry_exc:
                  # Check if the RetryError was caused by a ValueError related to the content filter
                 cause = retry_exc.last_attempt.exception()
@@ -155,10 +131,8 @@ class ChecklistProcessor:
                     }
                 else:
                     raise
-            if steps_results_chunk:
-                steps_results["checklist"].extend(steps_results_chunk['checklist'])
-                audit_steps_generation_end = time.perf_counter()
-                print("Time taken to generate audit steps: ", audit_steps_generation_end - audit_steps_generation_start, flush = True)
+
+            steps_results["checklist"].extend(steps_results_chunk['checklist'])
 
         return span_results, steps_results
     
