@@ -395,6 +395,13 @@ class DZCompliEazeChatBot(DzChatBot):
         self.app.route("/get_regulator")(self.get_regulator)
         self.app.route("/swagger.json", methods=["GET"])(self.swagger)
         self.app.route("/get_docs", methods = ["GET"])(self.get_docs)
+        self.app.route("/get_questions",methods=["GET"])(self.get_questions)
+
+    def get_questions(self):
+        query = """ select question from questions;"""
+        result = self.text_db.execute_query(query)
+        result = [i['question'] for i in result]
+        return jsonify(result)
 
     def get_docs(self):
         query = "select * from docmeta where meta ->> 'doc_type' = 'document'"
