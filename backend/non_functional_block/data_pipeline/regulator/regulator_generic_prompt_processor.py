@@ -1,12 +1,11 @@
 # from backend.non_functional_block.data_pipeline.regulators.sebi.prompt_factory import kgraph_prompt, checklist_prompt, action_plan_prompt
 from backend.non_functional_block.data_pipeline.core.prompt_processor import DZPromptProcessor
-from backend.non_functional_block.data_pipeline.core.master_document_parser import MasterDocumentParser
 import os
 import json
 from datetime import datetime
 from backend.non_functional_block.data_pipeline.core.checklist_processor import ChecklistProcessor 
 from backend.non_functional_block.data_pipeline.core.checklist_rephrase import ChecklistRephraseProcessor
-
+from backend.non_functional_block.data_pipeline.core.master_document_parser import MasterDocumentParser
 from backend.utils.tracer import trace
 
 class RegulatorGenericPromptProcessor(DZPromptProcessor):

@@ -1,9 +1,12 @@
 """A class for interacting with the OpenAI Chat model."""
 from __future__ import annotations
-
-from langchain_community.chat_models import ChatOpenAI
-
 from backend.core.generator import AbstractGenrator
+from langchain_community.chat_models import ChatOpenAI
+from pathlib import Path
+import base64
+import httpx
+from langchain_core.messages import HumanMessage
+
 from backend.core.mixin_text_connection import MixinTestConnection
 
 
@@ -35,13 +38,23 @@ class DzChatOpenAI(AbstractGenrator,MixinTestConnection,ChatOpenAI):
     """
 
     def __init__(self: DzChatOpenAI,config: dict) -> None:
+    def __init__(self: DzChatOpenAI,config: dict) -> None:
 
+        platform_name  = config["PLATFORM"]
         platform_name  = config["PLATFORM"]
 
         open_ai_key= config[platform_name]["OPENAI_API_KEY"]
         model_name = config["GENERATOR"]["MODEL_NAME"]
+        open_ai_key= config[platform_name]["OPENAI_API_KEY"]
+        model_name = config["GENERATOR"]["MODEL_NAME"]
         temperature = config["GENERATOR"]["TEMPERATURE"]
         max_tokens = config["GENERATOR"]["MAX_TOKENS"]
+        super().__init__(openai_api_key=open_ai_key,
+                         model_name=model_name,
+                         temperature=temperature,
+                         max_tokens=max_tokens)
+
+    def generate_response(self: DzChatOpenAI, input_text: str) -> str:
         super().__init__(openai_api_key=open_ai_key,
                          model_name=model_name,
                          temperature=temperature,
@@ -60,6 +73,7 @@ class DzChatOpenAI(AbstractGenrator,MixinTestConnection,ChatOpenAI):
 
         """
         return self.predict(input_text)
+        return self.predict(input_text)
 
     def test_connection(self: DzChatOpenAI) -> bool:
         """Test the connection to the OpenAI Chat model.
@@ -69,6 +83,10 @@ class DzChatOpenAI(AbstractGenrator,MixinTestConnection,ChatOpenAI):
             bool: True if connection succeeded, False otherwise.
 
         """
+        return bool(self.invoke("What is openai?"))
+
+
+
         return bool(self.invoke("What is openai?"))
 
 
