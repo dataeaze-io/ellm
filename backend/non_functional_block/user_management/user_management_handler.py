@@ -9,49 +9,48 @@ from email.mime.multipart import MIMEMultipart
 import smtplib
 from backend.non_functional_block.rbac.rbac_handler import RBACManager
 
-
-check_user_query = """SELECT user_id FROM cfg_users WHERE
-                LOWER(user_name) = LOWER('{username}');"""
-                
+check_user_query = """SELECT user_id FROM cfg_users 
+WHERE LOWER(user_name) = LOWER(:username);
+"""
+               
 get_username_query  = """ SELECT user_name FROM cfg_users WHERE
-                user_id = '{user_id}';"""
+                user_id = :user_id;"""
                 
 check_user_query_by_id = """SELECT user_id FROM cfg_users WHERE
-                user_id = '{user_id}';"""
+                user_id = :user_id;"""
+
 insert_user_query = """
-            INSERT INTO cfg_users (user_name,
-            firstname, lastname, creation_ts,
-            invitation_status,lob)
-            VALUES ('{username}', '{firstname}',
-            '{lastname}', '{creation_datetime}',
-            '{invitation_status}','{lob}')
-        """
+INSERT INTO cfg_users (user_name, firstname, lastname, creation_ts, invitation_status, lob)
+                VALUES (:username, :firstname, :lastname, :creation_datetime, :invitation_status, :lob);
+                """
+                
 get_user_list_query ="SELECT user_name FROM cfg_users"
 get_user_details_query ="""SELECT * FROM cfg_users"""
-update_user_query = """UPDATE cfg_users SET firstname = '{firstname}',
-                lastname = '{lastname}', user_name = '{username}',
-                login_type = '{login_type}'
-                WHERE user_id = {user_id} """
+update_user_query = """
+                UPDATE cfg_users SET firstname = :firstname, lastname = :lastname, 
+                user_name = :username, invitation_status = :invitation_status
+                WHERE user_id = (SELECT user_id FROM cfg_users WHERE LOWER(user_name) = LOWER(:username));
+            """
 
-update_status_user_query = """UPDATE cfg_users SET firstname = '{firstname}',
-                lastname = '{lastname}',
-                invitation_status = '{invitation_status}'
-                WHERE LOWER(user_name) = LOWER('{username}') """
-
+update_status_user_query = """
+                UPDATE cfg_users SET firstname = :firstname, lastname = :lastname, 
+                user_name = :username, invitation_status = :invitation_status
+                WHERE user_id = (SELECT user_id FROM cfg_users WHERE LOWER(user_name) = LOWER(:username));
+            """
+            
 circular_actions_insert_query = """INSERT INTO circular_actions
 (user_id,circular_number,action_status,comment,date)
-VALUES( '{user_id}', '{circular_number}', '{action_status}',
-'{comment}','{date}')"""
+VALUES( :user_id, :circular_number, :action_status,:comment, :date)"""
 
 delete_user_query = """
-DELETE FROM cfg_users WHERE user_id = {user_id};
+DELETE FROM cfg_users WHERE user_id = :user_id;
 """
-
 
 insert_invitation_query = """
 INSERT INTO user_invitations (invitee_email, inviter_email,created_at)
-VALUES ('{invitee_email}','{inviter_email}', '{created_at}')
+VALUES (:invitee_email, :inviter_email, :created_at);
 """
+
 get_user_list_with_lob_query = "SELECT user_name FROM cfg_users {where_clause}"
 
 class DZUserManagementHandler:
@@ -79,8 +78,8 @@ class DZUserManagementHandler:
 
     
     def is_invited_user(self, username):
-        check_query = check_user_query.format(username=username)
-        existing_user = self.user_db.execute_query(check_query)
+        existing_user = self.user_db.execute_query(check_user_query, {"username": username})
+        # existing_user = self.user_db.execute_query(check_query)
         
         if existing_user: 
             return True
@@ -113,21 +112,22 @@ class DZUserManagementHandler:
 
         """
         try:
-            check_query = check_user_query.format(username=username)
-            existing_user = self.user_db.execute_query(check_query)
+            existing_user = self.user_db.execute_query(check_user_query, {"username": username})
             if existing_user:
                 return {"status": "existing"}
 
             # Insert new user
             creation_datetime = (datetime.now(timezone("Asia/Kolkata")).
                                 strftime("%Y-%m-%d %H:%M:%S"))
-            insert_query = insert_user_query.format(username=username,
-                                                    firstname=firstname,
-                                                    lastname=lastname,
-                                                    creation_datetime=creation_datetime,
-                                                    invitation_status=invitation_status,
-                                                    lob=lob)
-            result = self.user_db.execute_query(insert_query)
+            data = {
+             "username": username,
+                "firstname": firstname,
+                "lastname": lastname,
+                "creation_datetime": creation_datetime,
+                "invitation_status": invitation_status,
+                "lob": lob
+            }
+            result = self.user_db.execute_query(insert_user_query, data)
             if result:
                 return {"status": "created"}
             else:
@@ -165,18 +165,19 @@ class DZUserManagementHandler:
         """
         try:
             # Check if user exists by user_id
-            check_query = check_user_query.format(username=username)
-            existing_user = self.user_db.execute_query(check_query)
+            existing_user = self.user_db.execute_query(check_user_query, {"username": username})
+
             
             if not existing_user:
                 return {"status": "user_not_found"}
 
             # Update the user details
-            update_query = update_status_user_query.format(firstname=firstname,
-                                                    lastname=lastname,
-                                                    username=username,
-                                                    invitation_status=invitation_status)
-            result = self.user_db.execute_query(update_query)
+            result = self.user_db.execute_query(update_status_user_query, {
+                "firstname": firstname,
+                "lastname": lastname,
+                "username": username,
+                "invitation_status": invitation_status
+            })
             if result:
                 return {"status": "updated"}
             else:
@@ -203,8 +204,7 @@ class DZUserManagementHandler:
 
         # Construct the WHERE clause
         where_clause = "WHERE " + " AND ".join(filters) if filters else ""
-        query  = get_user_list_with_lob_query.format(where_clause=where_clause)
-        print(query,flush=True)
+        query  = get_user_list_with_lob_query.format(where_clause=where_clause) + " ORDER BY user_name ASC"
         return  [row[0] for row in
                 self.user_db.execute_query(query)]
        
@@ -257,16 +257,17 @@ class DZUserManagementHandler:
         None
 
         """
-        check_query = check_user_query.format(username=username)
-        existing_user = self.user_db.execute_query(check_query)
+        existing_user = self.user_db.execute_query(check_user_query, {"username": username})
+
         if existing_user:
             user_id = existing_user[0][0]
-            update_query = update_user_query.format(firstname=firstname,
-                                                        lastname=lastname,
-                                                        username=username,
-                                                        user_id=user_id,
-                                                        login_type=login_type)
-            self.user_db.execute_query(update_query)
+            self.user_db.execute_query(update_user_query, {
+                "firstname": firstname,
+                "lastname": lastname,
+                "username": username,
+                "login_type": login_type,
+                "user_id": user_id
+            })
             return {"status": "updated"}
            
         else:
@@ -286,27 +287,23 @@ class DZUserManagementHandler:
             A dictionary indicating success or an error message.
         """
         # Check if the user exists
-        check_query = check_user_query_by_id.format(user_id=user_id)
-        existing_user = self.user_db.execute_query(check_query)
+        existing_user = self.user_db.execute_query(check_user_query_by_id, {"user_id": user_id})
+
         
         if existing_user:
             try:
                 # Retrieve the username before deleting the user
-                username_query = get_username_query.format(user_id=user_id)
-                username_query_result = self.user_db.execute_query(username_query)
+                username_query_result = self.user_db.execute_query(get_username_query, {"user_id": user_id})
                 
                 if username_query_result:
                     # Assuming username_query_result returns a list of tuples (fetching the first result)
                     username = username_query_result[0][0]  # Extract the username
 
                     # Delete the user from the database
-                    query = delete_user_query.format(user_id=user_id)
-                    result = self.user_db.execute_query(query)
+                    result = self.user_db.execute_query(delete_user_query, {"user_id": user_id})
 
                     # Delete the ACL rule associated with the username
                     acl_result = self.rbac_handler.delete_acl_rule_by_username(username)
-                    print("acl_result", acl_result, flush=True)
-
                     if result and acl_result:
                         return {"message": "User deleted successfully"}
                     else:
@@ -348,11 +345,14 @@ class DZUserManagementHandler:
 
         """
         try:
-            query = circular_actions_insert_query.format(user_id=user_id,
-            circular_number=circular_number,
-            action_status=action_status,
-            comment=comment,date=date)
-            return self.user_db.execute_query(query)
+            params = {
+                "user_id": user_id,
+                "circular_number": circular_number,
+                "action_status": action_status,
+                "comment": comment,
+                "date": date
+            }
+            return self.user_db.execute_query(circular_actions_insert_query, params)
         except KeyError as e:
             return {"error": str(e)}
         
@@ -374,8 +374,8 @@ class DZUserManagementHandler:
         try:
             # Check if the invitee already exists
             invitee_email = invitee_email.strip()
-            check_query = check_user_query.format(username=invitee_email)
-            existing_user = self.user_db.execute_query(check_query)
+            existing_user = self.user_db.execute_query(check_user_query, {"username": invitee_email})
+
             if existing_user:
                 return {"status": "existing_user"}
             
@@ -385,13 +385,11 @@ class DZUserManagementHandler:
             self.create_user(invitee_email,firstname,lastname,invitation_status,lob)
             
             # Insert the invitation into the database
-            insert_query = insert_invitation_query.format(
-                invitee_email=invitee_email,
-                inviter_email=inviter_email,
-                created_at=created_at,
-                lob=lob
-            )
-            self.user_db.execute_query(insert_query)
+            self.user_db.execute_query(insert_invitation_query, {
+                "invitee_email": invitee_email,
+                "inviter_email": inviter_email,
+                "created_at": created_at
+            })
 
             # Send invitation email
             self.send_invitation_email(invitee_email)
@@ -483,18 +481,12 @@ class DZUserManagementHandler:
         user_lob_query = f"""
         SELECT lob FROM cfg_users WHERE LOWER(user_name) = LOWER('{username}');
         """
-        print("user_lob_query:", user_lob_query, flush=True)
-
         user_lob_result = self.user_db.execute_query(user_lob_query)
-        print("user_lob_result:", user_lob_result, flush=True)
-
         if user_lob_result:
             row = user_lob_result[0]
             print("row content:", row, type(row), flush=True)
 
             user_lob = list(row)  # tuple → list
-            print("user_lob (list):", user_lob, flush=True)
-
+            # Remove leading and trailing spaces from each LOB
             lob_str = ", ".join([str(lob).strip() for lob in user_lob])
-            print("lob_str (final):", lob_str, flush=True)
             return lob_str

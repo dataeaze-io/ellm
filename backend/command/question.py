@@ -3,9 +3,11 @@ import time
 
 import fitz
 from flask import jsonify, request
-
+import logging
 from backend.core.command import DZCommand
 from backend.non_functional_block.rbac.access_required import access_required
+from backend.utils.tracer import trace
+from backend.utils.get_regulators import get_regulators
 
 class Question(DZCommand):
     """Represents a question command class.
@@ -24,8 +26,9 @@ class Question(DZCommand):
         highlight_chunk: Highlights the relevant text chunk in the PDF document.
 
     """
-
+    
     @access_required()
+    @trace
     def run(self, **kwargs):
         """Executes the search command.
 
@@ -45,7 +48,6 @@ class Question(DZCommand):
         with contextlib.suppress(Exception):
             kwargs["user_input"] = request.json["user_input"]
         try:
-            print(kwargs["user_input"], flush=True)
             if kwargs["user_input"][0] == "/":
                 question = "".join(kwargs["user_input"][1:])
             else:
@@ -57,27 +59,7 @@ class Question(DZCommand):
             session = kwargs["session"]
             self.audit.audit_access({"question":question},use_function_name_as_class_name=False)
             
-
-            if session is None:
-                regulator_list = ["rbi"]
-                regulators = "', '".join(regulator_list)
-            else:
-                if "topics" not in session:
-                    session["topics"] = None
-                    regulator_list = ["rbi"]
-                    regulators = "', '".join(regulator_list)
-                else:
-                    regulator_list = session["topics"]
-                    if regulator_list is None or len(regulator_list) == 0 :
-                        regulator_list = ["rbi"]
-                        regulators = "', '".join(regulator_list)
-                    else:
-                        if len(regulator_list) > 1:
-                            regulator_list = [ i.lower() for i in regulator_list]
-                            regulators = "', '".join(regulator_list)
-                        else:
-                            regulator_list = [ i.lower() for i in regulator_list]
-                            regulators = "', '".join(regulator_list)
+            regulators = get_regulators(session)
             print("regulator_in_question_mode",regulators,flush=True)
             rag = kwargs["rag"]
             cfg = kwargs["cfg"]
@@ -131,8 +113,8 @@ class Question(DZCommand):
                     regulators.upper(),
                 ],
             )
-        except KeyError:
-            print("key Error", flush=True)
+        except KeyError as e:
+            logging.error(f"KeyError: {e}")
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
@@ -141,8 +123,8 @@ class Question(DZCommand):
                     },
                 },
             )
-        except Exception:
-            print("EXception", flush=True)
+        except Exception as e:
+            logging.error(f"Exception: {e}")
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
@@ -179,7 +161,8 @@ class Question(DZCommand):
                     },
                 },
             )
-        except Exception:
+        except Exception as e:
+            logging.error(f"Exception: {e}")
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
@@ -312,8 +295,8 @@ class Question(DZCommand):
             context = ""
             return (context, combined_date, combined_show_path, combined_page_nums, combined_doc_names, combined_doc_ids)
 
-        except Exception:
-            print("An error occurred", flush=True)
+        except Exception as e:
+            logging.error(f"Error in get_citation: {e}")
             return ("", [], [], [], [], [])
 
     def highlight_chunk(self, pdf_path, save_path, page_number, text_instances):
