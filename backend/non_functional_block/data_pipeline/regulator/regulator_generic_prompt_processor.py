@@ -5,7 +5,7 @@ import json
 from datetime import datetime
 from backend.non_functional_block.data_pipeline.core.checklist_processor import ChecklistProcessor 
 from backend.non_functional_block.data_pipeline.core.checklist_rephrase import ChecklistRephraseProcessor
-
+from backend.non_functional_block.data_pipeline.core.master_document_parser import MasterDocumentParser
 from backend.utils.tracer import trace
 
 class RegulatorGenericPromptProcessor(DZPromptProcessor):
