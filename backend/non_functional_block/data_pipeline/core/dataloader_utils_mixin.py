@@ -5,6 +5,7 @@ import subprocess
 import logging
 from rich.logging import RichHandler
 from backend.utils.tracer import trace
+import filetype
 
 FORMAT = "%(message)s"
 logging.basicConfig(
@@ -21,22 +22,14 @@ class DataLoaderUtilsMixin:
 
     @trace
     def check_doc_file(self, file_path):
-        with open(file_path, 'rb') as f:
-            header = f.read(8)  # read first few bytes
-
-        if header.startswith(b'\xD0\xCF\x11\xE0'):
-            logging.info("DOC file detected")
-            # Check for DOC file
+        kind = filetype.guess(file_path)
+        if kind.extension in ['doc', 'docx']:
+            logging.info(f"File {file_path} is a valid Word document.")
             return True
-        
-        elif header.startswith(b'\x50\x4B\x03\x04'):
-            logging.info("DOCX file detected")  
-            # Check for DOCX file
-            with open(file_path, 'rb') as f:
-                f.seek(28)
-                if f.read(4) == b'word':
-                    return True
-        return False
+        else:
+            logging.info(f"File {file_path} is not a valid Word document.")
+            return False
+
 
     @trace
     def convert_doc_to_pdf(self, file_path: str, doc_folder_path:str) -> str:
@@ -50,8 +43,6 @@ class DataLoaderUtilsMixin:
         output_folder = folder
         
         pdf_file_name = filename.replace('.docx', '.pdf').replace('.doc', '.pdf')
-        print("!!!!!!!!!!!",output_folder, flush=True)
-        print("!!!!!!!!!!!$$$$$$$$$$$",doc_folder_path+"/"+filename, flush=True)
         command = [
             'libreoffice',
             '--headless',
