@@ -37,7 +37,7 @@
 }
 
 .sign-up {
-  width: 25vw;
+  width: 30vw;
   display: flex;
   flex-direction: column;
   align-self: center;
@@ -224,7 +224,7 @@ text-decoration: none;
   display: flex;
   align-items: center; 
   justify-content: space-between; 
-  width: 27vw;
+  width: 30vw;
   /* gap: 50px; */
 }
 

@@ -3,10 +3,11 @@ import contextlib
 import json
 from datetime import datetime
 from typing import Mapping, Optional, Sequence
-
+import logging
 from backend.core.command import DZCommand
 from flask import jsonify, request
 from backend.non_functional_block.rbac.access_required import access_required
+from backend.utils.tracer import trace
 from backend.license_manager.billing_spike_guard import BillingSpikeException
 
 
@@ -47,22 +48,11 @@ class References(DZCommand):
                 result = text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{curr_name}' AND d.meta->>'date' = '{curr_date}';")
             if len(result) < 1:
                 result = text_db.execute_query(f"SELECT d.id from docmeta d WHERE d.meta->>'subject' = '{curr_name}';")
-        # pdf_paths = [
-        #         os.path.join(pdf_folder_path, str(i['id']) + ".pdf") for i in result
-        #     ]
-        # save_paths = [
-        #         os.path.join("/tmp", str(uuid.uuid4()) + ".pdf") for i in result
-        #     ]
-        # print(pdf_paths, flush=True)
-        # for ind in range(len(pdf_paths)):
-        #     doc = fitz.open(pdf_paths[ind])
-        #     doc.save(save_paths[ind], garbage=4, deflate=True, clean=True)
-        # file_names = [os.path.basename(i) for i in save_paths]
         return [
                 f"{domain}/pdf/{i['id']!s}"
-                # f"http://localhost:5000/pdf/{i['id']!s}"
                 for i in result
             ]
+        
     def convert_date_format(self, date_str):
     # Parse the date string into a datetime object
         if date_str is None:
@@ -75,6 +65,7 @@ class References(DZCommand):
             return date_str
 
     @access_required()
+    @trace
     def run(self: "References", context_document: Optional[str] = None, context_date: Optional[str] = None,
             **kwargs: Mapping) -> jsonify:
         """Execute the references command.
@@ -100,23 +91,13 @@ class References(DZCommand):
             self.graph_db = kwargs["graph_db"]
             session = kwargs["session"]
             self.text_db = kwargs["text_db"]
-            # self.audit = kwargs["audit"]
-            # cfg = kwargs["cfg"]
             domain = self.cfg["DOMAIN"]
             with contextlib.suppress(Exception):
                 context_document = request.json["context_document"]
 
             user_input = kwargs.get("user_input", None)
-            # print(user_input, flush=True)
             if user_input and len(user_input) > 1:
                 context = " ".join(kwargs["user_input"][1:])
-                # print(user_input, flush=True)
-                # context = user_input[1]
-                # if len(user_input) > 2:
-                #     context_date = user_input[2].replace(".","-").replace("/","-")
-                # print('qqqqqqqqq', kwargs['user_input'],context,context_date, flush=True)
-                # context= context.split(" ")[0]
-                # print('wwwwwwwww', context, flush=True)
             elif context_document:
                 context = context_document
                 context_date = context_date
@@ -155,7 +136,6 @@ class References(DZCommand):
                     n.circular_number AS Name, n.date AS Date, n.norm_number as ChangeNormName, n.id as ReferredDocumentId,n.subject as ReferredSubject,
                     r.explanation as Explanation,
                     labels(n) AS NodeLabels;"""
-            print(cypher_query, flush=True)
             data = self.graph_db.run_query(cypher_query)
             if len(data) < 1:
 
@@ -169,9 +149,7 @@ class References(DZCommand):
                     r.explanation as Explanation,
                     labels(n) AS NodeLabels;"""
                 data = self.graph_db.run_query(cypher_query)
-            print(data, flush=True)
             if len(data) >= 1:
-                print("111111111", flush=True)
                 for record in data:
                     Explanation = (
                         record["Explanation"] if record["Explanation"] else "Explanation not provided"
@@ -220,7 +198,6 @@ class References(DZCommand):
                     }
 
                     result_json["referredDocuments"].append(referred_document)
-                    print("QQQQQQQ", flush=True)
 
                 result_json["circular"].append(current_document)
 
@@ -259,7 +236,8 @@ class References(DZCommand):
                     },
                 },
             )
-        except Exception:
+        except Exception as e:
+            logging.error(f"Error in References command: {e}", exc_info=True)
             return jsonify(
                 {
                     "content_type": "DzReferencesUiComponent",

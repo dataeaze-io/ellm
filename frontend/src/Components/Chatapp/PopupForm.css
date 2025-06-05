@@ -15,8 +15,9 @@
   background: #fff;
   padding: 20px;
   border-radius: 8px;
-  width: 450px;
+  width: 50%;
   max-width: 90%;
+  /* height: 50%; */
   position: relative;
 }
 
@@ -26,7 +27,16 @@ h2 {
   margin-top: 0;
   color: black;
 }
-
+.upload-form{
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    max-width: 95%;
+    height: 80%;
+    gap: 15px;
+    padding: 20px;
+    width: 95%;
+}
 .form-group {
   display: flex;
   align-items: center;
@@ -71,8 +81,9 @@ h2 {
 
 .popup-submit-button {
   width: 100%;
-  padding: 10px;
+  /* padding: 10px; */
   margin-top: 10px;
+  height: 3.5vh;
   background-color: #3f9ba1;
   color: white;
   border: none;

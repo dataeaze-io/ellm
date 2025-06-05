@@ -7,10 +7,11 @@ from typing import Mapping, Sequence
 
 import pandas as pd
 from flask import jsonify
-
+import logging
 from backend.core.command import DZCommand
 from backend.non_functional_block.rbac.access_required import access_required
-from backend.license_manager.billing_spike_guard import BillingSpikeException
+from backend.utils.tracer import trace
+from backend.utils.get_regulators import get_regulatorsfrom backend.license_manager.billing_spike_guard import BillingSpikeException
 
 
 class Compliance(DZCommand):
@@ -30,7 +31,40 @@ class Compliance(DZCommand):
 
     """
 
+    def get_regulator(self,session):
+        regulator = session.get("topics") or ["rbi"]  # Default to 'rbi'
+        if isinstance(regulator, list):
+            regulator = regulator[0].lower() if regulator else "rbi"
+        else:
+            regulator = regulator.lower()
+        self.audit.audit_access({"regulator":regulator},use_function_name_as_class_name=False)
+
+        if session is None:
+            regulator_list = ["rbi"]
+            regulators = "', '".join(regulator_list)
+        else:
+            if "topics" not in session:
+                session["topics"] = None
+                regulator_list = ["rbi"]
+                regulators = "', '".join(regulator_list)
+            else:
+                regulator_list = session["topics"]
+                if regulator_list is None or len(regulator_list) == 0 :
+                    regulator_list = ["rbi"]
+                    regulators = "', '".join(regulator_list)
+                else:
+                    if len(regulator_list) > 1:
+                        regulator_list.sort()
+                        regulator_list = [ i.replace(" ","_").lower() for i in regulator_list]
+                        regulators = "', '".join(regulator_list)
+                    else:
+                        regulator_list = [ i.replace(" ","_").lower() for i in regulator_list]
+                        regulators = "', '".join(regulator_list)
+        
+        return regulators
+    
     @access_required()
+    @trace
     def run(self: Compliance, start_date: str | None = None,
             end_date: str | None = None, **kwargs: Mapping) -> jsonify:
         """Execute the compliance command.
@@ -61,45 +95,12 @@ class Compliance(DZCommand):
             self.text_db = kwargs["text_db"]
             # self.audit = kwargs["audit"]
             session = kwargs["session"]
-            regulator = session.get("topics") or ["rbi"]  # Default to 'rbi'
-            if isinstance(regulator, list):
-                regulator = regulator[0].lower() if regulator else "rbi"
-            else:
-                regulator = regulator.lower()
-            audit_result = self.audit.audit_access({"regulator":regulator},use_function_name_as_class_name=False)
-            if not audit_result:
-                    return jsonify(
-                        {
-                            "content_type": "DzTextUiComponent",
-                            "content": {
-                                "asstresponse": "Usage limit exceeded. Upgrade your plan ."
-                            },
-                        }
-                    )
-
-            if session is None:
-                regulator_list = ["rbi"]
-                regulators = "', '".join(regulator_list)
-            else:
-                if "topics" not in session:
-                    session["topics"] = None
-                    regulator_list = ["rbi"]
-                    regulators = "', '".join(regulator_list)
-                else:
-                    regulator_list = session["topics"]
-                    if regulator_list is None or len(regulator_list) == 0 :
-                        regulator_list = ["rbi"]
-                        regulators = "', '".join(regulator_list)
-                    else:
-                        if len(regulator_list) > 1:
-                            regulator_list.sort()
-                            regulator_list = [ i.replace(" ","_").lower() for i in regulator_list]
-                            regulators = "', '".join(regulator_list)
-                        else:
-                            regulator_list = [ i.replace(" ","_").lower() for i in regulator_list]
-                            regulators = "', '".join(regulator_list)
+            regulators = get_regulators(session)
             cfg = kwargs["cfg"]
-            metadatas =  self.text_db.execute_query(f"""SELECT d.meta FROM docmeta d WHERE d.meta->>'table_circular_number' IS NOT NULL and regulator IN ('{regulators}') AND (meta->>'date') ~ '^\d{{2}}-\d{{2}}-\d{{4}}$' ORDER BY TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC;""")
+            query="""
+            SELECT d.meta FROM docmeta d WHERE d.meta->>'table_circular_number' IS NOT NULL and regulator IN ('{regulators}') AND (meta->>'date') ~ '^\d{{2}}-\d{{2}}-\d{{4}}$' ORDER BY TO_DATE(meta->>'date', 'DD-MM-YYYY') DESC;
+            """
+            metadatas =  self.text_db.execute_query(query.format(regulators=regulators))
             dates = [i["meta"]["date"] for i in metadatas]
             circular_nums = [i["meta"]["table_circular_number"] for i in metadatas]
             circular_titles = [i["meta"]["subject"] for i in metadatas]
@@ -175,7 +176,7 @@ class Compliance(DZCommand):
             })
             
         except KeyError as k:
-            print(k, flush=True)
+            logging.error(f"KeyError: {k}", flush=True)
             return jsonify({
                 "content_type":"DzTextUiComponent",
                 "content":{
@@ -216,7 +217,8 @@ class Compliance(DZCommand):
                     },
                     })
 
-        except KeyError:
+        except KeyError as e:
+            logging.error(f"KeyError: {e}", flush=True)
             return jsonify({
                 "content_type":"DzTextUiComponent",
                 "content":{

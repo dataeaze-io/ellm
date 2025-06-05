@@ -9,126 +9,147 @@ from typing import List, Tuple, Dict, Any
 
 audit_insert_query ="""
 INSERT INTO user_actions_audit (user_id, action,
-action_ts, action_status, action_error, action_details,creation_ts,
-update_ts)VALUES ('{user_id}', '{action}', '{action_ts}',
-'{action_status}', '{action_error}', '{action_details}','{creation_ts}','{update_ts}')
+action_ts, action_status, action_error, action_details, creation_ts,
+update_ts) VALUES (:user_id, :action, :action_ts,
+:action_status, :action_error, :action_details, :creation_ts, :update_ts)
 """
+
 audit_select_query = """
 SELECT 1 FROM unique_users WHERE
-login_username = '{login_username}'
+login_username = :login_username
 """
+
 audit_record_insert_query = """
 INSERT INTO unique_users (login_type, login_username,
-first_login_date_ts)VALUES ('{login_type}',
-'{login_username}', '{login_date_ts}')
+first_login_date_ts) VALUES (:login_type,
+:login_username, :login_date_ts)
 """
+
 audit_query = """
-    INSERT INTO user_audit (username, regulator, command, parameter,timestamp)
-    VALUES ('{username}', '{regulator}', '{command}','{parameter}', NOW())
+    INSERT INTO user_audit (username, regulator, command, parameter, timestamp)
+    VALUES (:username, :regulator, :command, :parameter, NOW())
 """
+
 get_user_audit_query = """
-            WITH filtered_invitations AS (
-                SELECT DISTINCT invitee_email, lob
-                FROM user_invitations
-                {lob_condition}
-            ),
-            filtered_audit AS (
-                SELECT ua.*
-                FROM user_audit ua
-                INNER JOIN filtered_invitations fi ON ua.username = fi.invitee_email
-                {where_clause}
-            ),
-            total_logs AS (
-                SELECT COUNT(*) AS total_count
-                FROM filtered_audit
-            )
-            SELECT 
-                fa.*,
-                fi.lob,
-                tl.total_count
-            FROM filtered_audit fa
-            LEFT JOIN filtered_invitations fi ON fa.username = fi.invitee_email
-            CROSS JOIN total_logs tl
-            ORDER BY fa.timestamp DESC
-            LIMIT {per_page} OFFSET {offset};
-        """
+WITH filtered_cfg_users AS (
+    SELECT DISTINCT user_name, lob
+    FROM   cfg_users
+    {lob_condition}
+),
+filtered_audit AS (
+    SELECT ua.*
+    FROM   user_audit ua
+    LEFT JOIN filtered_cfg_users fi
+           ON LOWER(ua.username) = LOWER(fi.user_name)
+    {where_clause}
+),
+total_logs AS (
+    SELECT COUNT(*) AS total_count
+    FROM   filtered_audit
+)
+SELECT  fa.*,
+        fi.lob,
+        tl.total_count
+FROM    filtered_audit fa
+LEFT JOIN filtered_cfg_users fi
+       ON LOWER(fa.username) = LOWER(fi.user_name)
+CROSS JOIN total_logs tl
+ORDER BY fa.timestamp DESC
+LIMIT  :per_page OFFSET :offset;
+"""
+
 get_top_user_query = """
-            WITH filtered_invitations AS (
-                SELECT DISTINCT invitee_email
-                FROM user_invitations
-                {lob_condition}
-            ),
-            filtered_audit AS (
-                SELECT ua.*
-                FROM user_audit ua
-                INNER JOIN filtered_invitations fi ON ua.username = fi.invitee_email
-                {where_clause}
-            )
-            SELECT 
-                username,
-                COUNT(command) AS command_count,
-                ARRAY_AGG(DISTINCT regulator) AS regulators
-            FROM filtered_audit
-            GROUP BY username
-            ORDER BY command_count DESC
-            LIMIT 5;
-        """  
+WITH filtered_cfg_users AS (
+    SELECT DISTINCT user_name, lob
+    FROM   cfg_users
+    {lob_condition}
+),
+filtered_audit AS (
+    SELECT ua.*
+    FROM   user_audit ua
+    LEFT JOIN filtered_cfg_users fi
+           ON LOWER(ua.username) = LOWER(fi.user_name)
+    {where_clause}
+)
+SELECT  username,
+        COUNT(command)                 AS command_count,
+        ARRAY_AGG(DISTINCT regulator)  AS regulators
+FROM    filtered_audit
+GROUP BY username
+ORDER BY command_count DESC
+LIMIT 5;
+"""
+
 get_counts_query = """
-            WITH filtered_invitations AS (
-                SELECT DISTINCT invitee_email
-                FROM user_invitations
-                {lob_condition}
-            ),
-            filtered_audit AS (
-                SELECT ua.*
-                FROM user_audit ua
-                INNER JOIN filtered_invitations fi ON ua.username = fi.invitee_email
-                {where_clause}
-            )
-            SELECT 
-                COUNT(DISTINCT command) AS command_count,
-                COUNT(DISTINCT regulator) AS regulator_count,
-                COUNT(DISTINCT username) AS user_count
-            FROM filtered_audit;
-        """   
+WITH filtered_cfg_users AS (
+    SELECT DISTINCT user_name, lob
+    FROM   cfg_users
+    {lob_condition}
+),
+filtered_audit AS (
+    SELECT ua.*
+    FROM   user_audit ua
+    LEFT JOIN filtered_cfg_users fi
+           ON LOWER(ua.username) = LOWER(fi.user_name)
+    {where_clause}
+)
+SELECT  COUNT(DISTINCT command)    AS command_count,
+        COUNT(DISTINCT regulator)  AS regulator_count,
+        COUNT(DISTINCT username)   AS user_count
+FROM    filtered_audit;
+"""
+
 get_command_usage_query = """
-            WITH filtered_invitations AS (
-                SELECT DISTINCT invitee_email
-                FROM user_invitations
-                {lob_condition}
-            ),
-            filtered_audit AS (
-                SELECT ua.*
-                FROM user_audit ua
-                INNER JOIN filtered_invitations fi ON ua.username = fi.invitee_email
-                {where_clause}
-            )
-            SELECT 
-                command,
-                COUNT(*) AS usage_count
-            FROM filtered_audit
-            GROUP BY command
-            ORDER BY usage_count DESC;
-        """
+WITH filtered_cfg_users AS (
+    SELECT DISTINCT user_name, lob
+    FROM   cfg_users
+    {lob_condition}
+),
+filtered_audit AS (
+    SELECT ua.*
+    FROM   user_audit ua
+    LEFT JOIN filtered_cfg_users fi
+           ON LOWER(ua.username) = LOWER(fi.user_name)
+    {where_clause}
+),
+command_usage_agg AS (
+    SELECT command,
+           COUNT(*) AS usage_count
+    FROM filtered_audit
+    GROUP BY command
+),
+all_commands AS (
+    SELECT command
+    FROM unnest(:command_list) AS command
+)
+SELECT ac.command,
+       COALESCE(cua.usage_count, 0) AS usage_count
+FROM all_commands ac
+LEFT JOIN command_usage_agg cua
+  ON LOWER(ac.command) = LOWER(cua.command)
+ORDER BY usage_count DESC;
+"""
+
 get_regulator_usage_query = """
-            WITH filtered_invitations AS (
-                SELECT DISTINCT invitee_email
-                FROM user_invitations
-                {lob_condition}
-            ),
-            filtered_audit AS (
-                SELECT ua.*
-                FROM user_audit ua
-                INNER JOIN filtered_invitations fi ON ua.username = fi.invitee_email
-                {where_clause}
-            )
-            SELECT 
-                regulator,
-                COUNT(*) AS usage_count
-            FROM filtered_audit
-            GROUP BY regulator
-            ORDER BY usage_count DESC;
-        """
+WITH filtered_cfg_users AS (
+    SELECT DISTINCT user_name, lob
+    FROM   cfg_users
+    {lob_condition}
+),
+filtered_audit AS (
+    SELECT ua.*
+    FROM   user_audit ua
+    LEFT JOIN filtered_cfg_users fi
+           ON LOWER(ua.username) = LOWER(fi.user_name)
+    {where_clause}
+)
+SELECT  regulator,
+        COUNT(*) AS usage_count
+FROM    filtered_audit
+GROUP BY regulator
+ORDER BY usage_count DESC;
+"""
+
 total_log_count_query = """select count(*) from user_audit;"""
 
 
@@ -144,9 +165,26 @@ class DZLLMAuditManagerHandler:
             Configuration dictionary containing RDBMS information.
 
         """
-        self.user_db=user_db
-        self.session=session
+        self.user_db = user_db
+        self.session = session
         self.cfg = cfg
+        self.excluded_users: list[str] = [
+            u.lower() for u in self.cfg.get("AUDIT", {}).get("excluded_usernames", [])
+        ]
+
+        # Build a parameterized exclusion condition
+        self.excluded_usernames = []
+        self.username_exclusion_params = {}
+        if self.excluded_users:
+            for i, username in enumerate(self.excluded_users):
+                param_name = f"excluded_user_{i}"
+                self.excluded_usernames.append(f"LOWER(ua.username) NOT LIKE :{param_name}")
+                self.username_exclusion_params[param_name] = f"{username}%"
+                
+            self.username_exclusion = " AND ".join(self.excluded_usernames)
+        else:
+            self.username_exclusion = ""  # nothing to exclude
+
 
     def record_audit_event(self: "DZLLMAuditManagerHandler",user_id: str,
                            action: str, action_ts: str,
@@ -168,18 +206,23 @@ class DZLLMAuditManagerHandler:
             added parameters 'action_error','action_details','creation_ts','update_ts'.
 
         """
-        action_error=kwargs.get("action_error",str)
-        action_details=kwargs.get("action_details",str)
-        creation_ts=kwargs.get("creation_ts",str)
-        update_ts=kwargs.get("update_ts",str)
-        insert_query = audit_insert_query.format(user_id=user_id, action=action,
-                                                action_ts=action_ts,
-                                                action_status=action_status,
-                                                action_error=action_error,
-                                                action_details=action_details,
-                                                creation_ts=creation_ts,
-                                                update_ts=update_ts)
-        self.user_db.execute_query(insert_query)
+        action_error = kwargs.get("action_error", "")
+        action_details = kwargs.get("action_details", "")
+        creation_ts = kwargs.get("creation_ts", "")
+        update_ts = kwargs.get("update_ts", "")
+        
+        params = {
+            "user_id": user_id,
+            "action": action,
+            "action_ts": action_ts,
+            "action_status": action_status,
+            "action_error": action_error,
+            "action_details": action_details,
+            "creation_ts": creation_ts,
+            "update_ts": update_ts
+        }
+        
+        self.user_db.execute_query(audit_insert_query, params)
 
     def record_user_login(self: "DZLLMAuditManagerHandler",
                           login_type: str, login_username: str,
@@ -196,14 +239,16 @@ class DZLLMAuditManagerHandler:
             The timestamp when the login occurred.
 
         """
-        check_query = audit_select_query.format(login_username=login_username)
-        existing_user = self.user_db.execute_query(check_query)
+        check_params = {"login_username": login_username}
+        existing_user = self.user_db.execute_query(audit_select_query, check_params)
 
         if not existing_user:
-            insert_query = audit_record_insert_query.format(login_type=login_type,
-                                                            login_username=login_username,
-                                                            login_date_ts=login_date_ts)
-            self.user_db.execute_query(insert_query)
+            insert_params = {
+                "login_type": login_type,
+                "login_username": login_username,
+                "login_date_ts": login_date_ts
+            }
+            self.user_db.execute_query(audit_record_insert_query, insert_params)
             
     def audit_access(self: "DZLLMAuditManagerHandler", parameter: Any, use_function_name_as_class_name: bool = False) -> bool:
         """
@@ -227,6 +272,9 @@ class DZLLMAuditManagerHandler:
             else:
                 parameter_str = parameter
 
+            # Escape single quotes for SQL safety
+            parameter_str = parameter_str.replace("'", "''")
+            
             # Get username from session
             username = self.session.get("email")
             if not username:
@@ -257,11 +305,9 @@ class DZLLMAuditManagerHandler:
             caller_identifier = (
                 caller_name if use_function_name_as_class_name else class_name
             )
-            
             if not self.check_count(caller_identifier):
                 print(f"Usage limit exceeded for command: {caller_identifier}", flush=True)
                 return False
-            
             # Construct the audit query
             query = audit_query.format(
                 username=username,
@@ -350,16 +396,43 @@ class DZLLMAuditManagerHandler:
             Tuple[str, str]: Processed where clause and LOB condition
         """
         lob_condition = ""
-        if "LOWER(lob) IN" in where_clause:
-            conditions = where_clause.replace("WHERE ", "").split(" AND ")
-            lob_conditions = [c for c in conditions if "LOWER(lob) IN" in c]
-            where_conditions = [c for c in conditions if "LOWER(lob) IN" not in c]
+        params = {}
+        
+        # Check for LOB conditions
+        if where_clause and "LOWER(lob) IN" in where_clause:
+            print(f"Processing WHERE clause with LOB: {where_clause}", flush=True)
             
-            if lob_conditions:
-                lob_condition = f"WHERE {lob_conditions[0]}"
-                where_clause = "WHERE " + " AND ".join(where_conditions) if where_conditions else ""
-                
-        return where_clause, lob_condition
+            # Split into individual conditions
+            where_parts = where_clause.replace("WHERE ", "").split(" AND ")
+            lob_parts = []
+            other_parts = []
+            
+            # Separate LOB conditions from other conditions
+            for part in where_parts:
+                if "LOWER(lob) IN" in part:
+                    # Extract values from IN clause for parameterization
+                    import re
+                    values_match = re.search(r"IN \((.+?)\)", part)
+                    if values_match:
+                        lob_values = [v.strip("' ") for v in values_match.group(1).split(",")]
+                        params["lob_values"] = lob_values  # Pass as list, not tuple
+                        # PostgreSQL compatible IN clause with array parameter
+                        lob_parts.append("LOWER(lob) = ANY(:lob_values)")
+                else:
+                    # Handle other conditions - would need more complex parsing for full implementation
+                    other_parts.append(part)
+            
+            # Reconstruct the LOB condition - note that we're not adding "WHERE" here
+            # as it will be added in the template where needed
+            if lob_parts:
+                lob_condition = f" WHERE {' AND '.join(lob_parts)}"
+                print(f"Extracted LOB condition: {lob_condition}", flush=True)
+            
+            # Reconstruct the remaining WHERE clause
+            where_clause = f" WHERE {' AND '.join(other_parts)}" if other_parts else ""
+            print(f"Remaining WHERE clause: {where_clause}", flush=True)
+        
+        return where_clause, lob_condition, params
 
     def get_users_audit(self: "DZLLMAuditManagerHandler", where_clause: str, per_page: int, offset: int) -> Tuple[List[Dict[str, Any]], int]:
         """
@@ -373,10 +446,17 @@ class DZLLMAuditManagerHandler:
         Returns:
             Tuple[List[Dict[str, Any]], int]: A list of audit log dictionaries and the total count of logs.
         """
-        where_clause, lob_condition = self.process_where_clause(where_clause)
-        query = get_user_audit_query.format(where_clause=where_clause,per_page=per_page,offset=offset,lob_condition=lob_condition)
+        where_clause, lob_condition, params = self._merge_clauses(where_clause)
+        query = get_user_audit_query.format(where_clause=where_clause, lob_condition=lob_condition)
+        
+        # Add pagination parameters
+        params.update({
+            "per_page": per_page,
+            "offset": offset
+        })
+        
         # Execute the query
-        result = self.user_db.execute_query(query)
+        result = self.user_db.execute_query(query, params)
 
         if isinstance(result, list):
             # Convert query result rows to dictionaries
@@ -398,9 +478,9 @@ class DZLLMAuditManagerHandler:
         Returns:
             List[Dict[str, Any]]: A list of dictionaries containing top users and their command usage.
         """
-        where_clause, lob_condition = self.process_where_clause(where_clause)    
-        query = get_top_user_query.format(where_clause=where_clause,lob_condition=lob_condition)
-        result = self.user_db.execute_query(query)
+        where_clause, lob_condition, params = self._merge_clauses(where_clause)    
+        query = get_top_user_query.format(where_clause=where_clause, lob_condition=lob_condition)
+        result = self.user_db.execute_query(query, params)
         if isinstance(result, list):
             # If result is a list of Row objects, convert each Row to a dictionary
             top_users = [r._asdict() for r in result]
@@ -418,9 +498,9 @@ class DZLLMAuditManagerHandler:
         Returns:
             List[Dict[str, int]]: A list containing a dictionary with counts of commands, regulators, and users.
         """
-        where_clause, lob_condition = self.process_where_clause(where_clause)
-        query = get_counts_query.format(where_clause=where_clause,lob_condition=lob_condition)
-        result = self.user_db.execute_query(query)
+        where_clause, lob_condition, params = self._merge_clauses(where_clause)
+        query = get_counts_query.format(where_clause=where_clause, lob_condition=lob_condition)
+        result = self.user_db.execute_query(query, params)
 
         if isinstance(result, list) and result:
             audit_counts = [r._asdict() for r in result]
@@ -438,10 +518,17 @@ class DZLLMAuditManagerHandler:
         Returns:
             List[Dict[str, Any]]: A list of dictionaries containing commands and their usage counts.
         """
-        where_clause, lob_condition = self.process_where_clause(where_clause)   
+        where_clause, lob_condition, params = self._merge_clauses(where_clause)  
+        known_commands = self.cfg.get("OPERATIONS_LIST") 
+        known_commands = [cmd for cmd in known_commands if cmd.lower() != "audit-dashboard"]
+        
+        # Fix: PostgreSQL unnest function expects array parameter, not tuple
+        # Use array parameter instead of tuple for commands
+        params["command_list"] = known_commands
+        
         # Execute the query
-        query = get_command_usage_query.format(where_clause=where_clause,lob_condition=lob_condition,)
-        result = self.user_db.execute_query(query)   
+        query = get_command_usage_query.format(where_clause=where_clause, lob_condition=lob_condition)
+        result = self.user_db.execute_query(query, params)   
 
         if isinstance(result, list) and result:
             command_usage = [r._asdict() for r in result]
@@ -459,10 +546,10 @@ class DZLLMAuditManagerHandler:
         Returns:
             List[Dict[str, Any]]: A list of dictionaries containing regulators and their usage counts.
         """
-        where_clause, lob_condition = self.process_where_clause(where_clause)
+        where_clause, lob_condition, params = self._merge_clauses(where_clause)
         # Execute the query
-        query = get_regulator_usage_query.format(where_clause=where_clause,lob_condition=lob_condition,)
-        result = self.user_db.execute_query(query) 
+        query = get_regulator_usage_query.format(where_clause=where_clause, lob_condition=lob_condition)
+        result = self.user_db.execute_query(query, params) 
 
         if isinstance(result, list):
             # If result is a list of Row objects, convert each Row to a dictionary

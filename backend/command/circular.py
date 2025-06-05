@@ -4,11 +4,14 @@
 from datetime import datetime
 from typing import Mapping, Optional, Sequence
 import json
-
+import logging
 from flask import jsonify
 
 from backend.core.command import DZCommand
 from backend.non_functional_block.rbac.access_required import access_required
+from backend.utils.tracer import trace
+from backend.utils.get_regulators import get_regulators
+logger = logging.getLogger(__name__)
 from backend.license_manager.billing_spike_guard import BillingSpikeException
 
 
@@ -38,46 +41,46 @@ class Circular(DZCommand):
             return date_obj.strftime("%d-%-m-%Y")
         except Exception:
             return date_str
-
-    @access_required()
-    def run(self: "Circular", context_document: Optional[str] = None, context_date: Optional[str] = None,
-            **kwargs: Mapping) -> jsonify:
-        try:
-            # pdf_folder_path = cfg["DATA"]["RBI_PDFS_PATH"]
-            self.text_db = kwargs["text_db"]
-            # self.audit = kwargs["audit"]
-            # self.cfg = kwargs["cfg"]
-            self.session = kwargs["session"]
-            if self.session is None:
+    
+    def get_regulator(self):
+        if self.session is None:
+                regulator_list = ["rbi"]
+                regulators = "', '".join(regulator_list)
+        else:
+            if "topics" not in self.session:
+                self.session["topics"] = None
                 regulator_list = ["rbi"]
                 regulators = "', '".join(regulator_list)
             else:
-                if "topics" not in self.session:
-                    self.session["topics"] = None
+                regulator_list = self.session["topics"]
+                if regulator_list is None or len(regulator_list) == 0 :
                     regulator_list = ["rbi"]
                     regulators = "', '".join(regulator_list)
                 else:
-                    regulator_list = self.session["topics"]
-                    if regulator_list is None or len(regulator_list) == 0 :
-                        regulator_list = ["rbi"]
+                    if len(regulator_list) > 1:
+                        regulator_list.sort()
+                        regulator_list = [ i.replace(" ","_").lower() for i in regulator_list]
                         regulators = "', '".join(regulator_list)
                     else:
-                        if len(regulator_list) > 1:
-                            regulator_list.sort()
-                            regulator_list = [ i.replace(" ","_").lower() for i in regulator_list]
-                            regulators = "', '".join(regulator_list)
-                        else:
-                            regulator_list = [ i.replace(" ","_").lower() for i in regulator_list]
-                            regulators = "', '".join(regulator_list)
+                        regulator_list = [ i.replace(" ","_").lower() for i in regulator_list]
+                        regulators = "', '".join(regulator_list)
+        return regulators
+
+    @access_required()
+    @trace
+    def run(self: "Circular", context_document: Optional[str] = None, context_date: Optional[str] = None,
+            **kwargs: Mapping) -> jsonify:
+        try:
+            self.text_db = kwargs["text_db"]
+            self.session = kwargs["session"]
+            regulators = get_regulators(self.session)
+            
             domain = self.cfg["DOMAIN"]
             # self.vector_db = kwargs['vector_db']
             self.embedding_model = kwargs["embedding_model"]
             user_input = kwargs.get("user_input", None)
             if user_input and len(user_input) > 1:
                 context_document = " ".join(kwargs["user_input"][1:])
-                # context_document = user_input[1]
-                # if len(user_input) > 2:
-                #     context_date = user_input[2].replace(".","-").replace("/","-")
             self.session["qa_context_circular"] = context_document
             self.session["mode"] = "circularqa"
 
@@ -165,7 +168,7 @@ class Circular(DZCommand):
             })
             
         except KeyError:
-            print("Error", flush=True)
+            logger.error("KeyError occurred while processing Circular command", exc_info=True)
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
@@ -173,8 +176,8 @@ class Circular(DZCommand):
                         },
                         )
 
-        except Exception:
-            print("Error", flush=True)
+        except Exception as e:
+            logger.error(f"Error in Circular command: {e}", exc_info=True)
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
@@ -197,11 +200,8 @@ class Circular(DZCommand):
             print("text subset in session...",self.session["texts_subset"],flush=True)
             self.session["text_embeddings_subset"] = subset_embeddings
             
-        except Exception:
-            print("Error", flush=True)
-
-
-
+        except Exception as e:
+            logger.error(f"Error in build_vector_DB: {e}", exc_info=True)
 
     def __init__(self: "Circular", rule, methods,
                  *args: Sequence, **kwargs: Mapping) -> None:

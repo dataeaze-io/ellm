@@ -2,10 +2,14 @@
 
 import logging
 import pandas as pd
+from io import StringIO
 from flask import jsonify
 import json
 from backend.non_functional_block.rbac.rbac_handler import RBACManager
 from backend.non_functional_block.user_management.user_management_handler import DZUserManagementHandler
+from backend.non_functional_block.doc_comparator.excel_generation import ExcelGeneration
+from backend.utils.user_utils import get_user_lob_info
+
 logging.basicConfig(level=logging.INFO)
 
 class CompareDocHandler:
@@ -15,17 +19,14 @@ class CompareDocHandler:
         self.cfg=cfg
         self.user_db=user_db
         self.session=session
-        self.rbac_handler = RBACManager(session=self.session, user_db=self.user_db,cfg=self.cfg, text_db=self.text_db)
-        self.user_management_handler = DZUserManagementHandler(cfg=self.cfg,session=self.session, user_db=self.user_db, text_db=self.text_db)
-        
+        self.rbac_handler = RBACManager(session=self.session, user_db=self.user_db,cfg=self.cfg)
+        self.user_management_handler = DZUserManagementHandler(cfg=self.cfg,session=self.session, user_db=self.user_db)
+        self.excel_generation = ExcelGeneration()
     
     def browse_comparedoc_result(self: "CompareDocHandler") -> list:
         """Fetch comparison results filtered by user's LOB."""
-        print("SSSSSSSSSSSSSSSSSSSSSSEEEEEEEESION: ",self.session, flush=True)
-
-        email = self.session.get("email")
-        super_admin_result = self.rbac_handler.check_super_admin()
-        if super_admin_result:
+        is_super_admin, lob_list = get_user_lob_info(session=self.session, rbac_handler=self.rbac_handler, user_management_handler=self.user_management_handler)
+        if is_super_admin:
             query = """
             SELECT doc1_id, doc1_name, doc2_id, doc2_name, id, lob, status, username, date, start_time, end_time
             FROM comparedocresult
@@ -33,27 +34,17 @@ class CompareDocHandler:
             """
             result = self.text_db.execute_query(query)  # pass flat tuple
             return result
-        lob_str = self.user_management_handler.get_user_lob(email)  # e.g., "ABSAMC, LOB2"
-        logging.info(f"LOB: {lob_str}")
-
-        lob_list = [lob.strip() for lob in lob_str.split(",")] if lob_str else []
-        
-        logging.info(f"Retrieving comparison results for LOBs: {lob_list}")
-        # If not super admin, filter results by LOB
-        params = {}
-        for i, lob in enumerate(lob_list):
-            params[f"lob_{i}"] = lob
-
-        placeholders = ", ".join([f":lob_{i}" for i in range(len(lob_list))])
-        query = f"""
+        query = """
             SELECT doc1_id, doc1_name, doc2_id, doc2_name, id, lob, status, username, date, start_time, end_time
             FROM comparedocresult
-            WHERE lob IN ({placeholders})
+            WHERE lob IN ({})
             ORDER BY date DESC;
-        """
+        """.format(','.join([f":lob_{i}" for i in range(len(lob_list))]))
+        
+        params = {f"lob_{i}": lob for i, lob in enumerate(lob_list)}
+        
         try:
-            result = self.text_db.execute_query(query,params)  # pass flat tuple
-            return result
+            return self.text_db.execute_query(query, params)
         except Exception:
             logging.exception("Error fetching comparison results")
             return []
@@ -61,9 +52,8 @@ class CompareDocHandler:
     def get_count(self: "CompareDocHandler") -> int:
         """Get the count of comparison results."""
         try:
-            email = self.session.get("email")
-            super_admin_result = self.rbac_handler.check_super_admin()
-            if super_admin_result:
+            is_super_admin, lob_list = get_user_lob_info(session=self.session, rbac_handler=self.rbac_handler, user_management_handler=self.user_management_handler)
+            if is_super_admin:
                 query = """
                 SELECT COUNT(*) 
                 FROM comparedocresult;
@@ -72,43 +62,29 @@ class CompareDocHandler:
                 if result and len(result) > 0:
                     count = result[0]['count'] 
                     return count
-            lob_str = self.user_management_handler.get_user_lob(email)  # e.g., "ABSAMC, LOB2"
-            logging.info(f"LOB: {lob_str}")
-
-            lob_list = [lob.strip() for lob in lob_str.split(",")] if lob_str else []
-            
-            logging.info(f"Retrieving comparison results for LOBs: {lob_list}")
-            params = {}
-            placeholders = []
-            
-            for i, lob in enumerate(lob_list):
-                params[f"lob_{i}"] = lob  
-                placeholders.append(f"lob = :lob_{i}")
-            
-            where_clause = " OR ".join(placeholders)
-            query = f"""
-                SELECT COUNT(*) 
+            if not lob_list:
+                logging.info("No LOBs found for user")
+                return 0
+                
+            # Create proper IN clause for multiple LOBs
+            query = """
+                SELECT COUNT(*)
                 FROM comparedocresult
-                WHERE {where_clause};
-            """
-            logging.info(f"Count query: {query}")
-            logging.info(f"Count params: {params}")
+                WHERE lob IN ({});
+            """.format(','.join([f":lob_{i}" for i in range(len(lob_list))]))
+            
+            params = {f"lob_{i}": lob for i, lob in enumerate(lob_list)}
             
             result = self.text_db.execute_query(query, params)
-            logging.info(f"Raw result from query: {result}")
             
-            # Access the count value correctly from the dictionary
             if result and len(result) > 0:
-                count = result[0]['count']  # Use dictionary key instead of index
+                count = result[0]['count']
                 logging.info(f"Found {count} records for LOBs: {lob_list}")
                 return count
-            else:
-                logging.info(f"No results returned for LOBs: {lob_list}")
-                return 0
+            return 0
 
         except Exception as e:
-            logging.error(f"Actual error in database query: {e}")
-            print(f"Actual error in database query: {e}", flush=True)
+            logging.error(f"Error in get_count: {e}")
             return 0
             
     def get_result(self:"CompareDocHandler", doc1_id:str, doc2_id:str) -> list:
@@ -133,7 +109,7 @@ class CompareDocHandler:
                     logging.info("Completed comparison result found in database")
                     payload = json.loads(completed_result['result'])
                     # Extract and convert the final_df JSON string to a DataFrame
-                    df_existing_result = pd.read_json(payload['final_df']) 
+                    df_existing_result = pd.read_json(StringIO(payload['final_df']))
                     # Extract pages_base64 from the payload
                     pages_base64 = payload['pages_base64']
                     
@@ -141,7 +117,7 @@ class CompareDocHandler:
                     doc1_name = completed_result['doc1_name']
                     doc2_name = completed_result['doc2_name']
                     
-                    excel_base64 = self.comparedoc_obj.generate_excel_base64(df_existing_result, doc1_name, doc2_name)
+                    excel_base64 = self.excel_generation.generate_excel_base64(df_existing_result, doc1_name, doc2_name)
                     structure_response = self.comparedoc_obj.response_structure(
                         df_existing_result.to_dict(orient='records'),
                         doc1_id, 

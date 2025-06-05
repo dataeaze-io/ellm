@@ -5,16 +5,18 @@ import gc
 from typing import Mapping, Sequence
 
 import fitz
-
+import logging
 from flask import jsonify, request
 from langchain_community.vectorstores import FAISS
 
 from backend.core.command import DZCommand
 from backend.functional_blocks.advanced_retrieval import DZAdvancedRetrieval
 from backend.non_functional_block.rbac.access_required import access_required
+from backend.utils.tracer import trace
 from backend.license_manager.billing_spike_guard import BillingSpikeException
 from backend.core.handler import generator_handler
 
+logger = logging.getLogger(__name__)
 
 class Circularqa(DZCommand):
     """Represents a Circularqa command class.
@@ -35,6 +37,7 @@ class Circularqa(DZCommand):
     """
 
     @access_required()
+    @trace
     def run(self: "Circularqa", neighbors: int = 4, **kwargs: Mapping):
         """Execute the Circularqa command.
 
@@ -69,7 +72,6 @@ class Circularqa(DZCommand):
             embedding_model = kwargs["embedding_model"]
             # generator = kwargs["generator"]
             texts_subset = session["texts_subset"]
-            print("text subset...",texts_subset,flush=True)
             text_embeddings_subset = session["text_embeddings_subset"]
             metadatas_subset = session["metadatas_subset"]
             document_id=session["circularqa_id"]
@@ -136,8 +138,8 @@ class Circularqa(DZCommand):
                     },
                 },
             )
-        except Exception:
-            print("Error", flush=True)
+        except Exception as e:
+            logging.error(f"Error in Circularqa: {e}", exc_info=True)
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
@@ -228,7 +230,8 @@ class Circularqa(DZCommand):
                     },
                 },
             )
-        except Exception:
+        except Exception as e:
+            logging.error(f"Error in response_jsonify: {e}", exc_info=True)
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
@@ -364,8 +367,8 @@ class Circularqa(DZCommand):
             context = ""
             return (context, combined_date, combined_show_path, combined_page_nums, combined_doc_names, combined_doc_ids)
 
-        except Exception:
-            print("An error occurred:", flush=True)
+        except Exception as e:
+            logger.error(f"Error in get_citation: {e}", exc_info=True)
             return ("", [], [], [], [], [])
 
     def highlight_chunk(self: "Circularqa", pdf_path: str, save_path: str,
@@ -387,7 +390,8 @@ class Circularqa(DZCommand):
                 highlight = page.add_highlight_annot(inst)
                 highlight.update()
             doc.save(save_path, garbage=4, deflate=True, clean=True)
-        except Exception:
+        except Exception as e:
+            logger.error(f"Error in highlight_chunk: {e}", exc_info=True)
             doc.save(save_path, garbage=4, deflate=True, clean=True)
         return doc
 
