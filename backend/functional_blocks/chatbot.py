@@ -141,6 +141,7 @@ class DZCompliEazeChatBot(DzChatBot):
         self.graph_db = graphdb_handler(config=self.cfg)
         self.generator = generator_handler(config=self.cfg, text_db=self.text_db)
         self.user_db = userdb_handler(config=self.cfg)
+        self.text_db = relationaldb_handler(config=self.cfg)
         self.rag = DZRAGHandler(
             cfg=self.cfg,
             vector_db=self.vector_db,
@@ -148,6 +149,9 @@ class DZCompliEazeChatBot(DzChatBot):
             text_db=self.text_db,
             graph_db=self.graph_db,
         )
+        self.billing_guard = BillingSpikeGuard()
+        self.license_manager = LicenseManagerFactory.get_license_manager(cfg=self.cfg, session=self.session, auth_handler=self.auth_handler, billing_guard=self.billing_guard, text_db=self.text_db)
+        self.data_ingestion = DataIngestion()
     
     def _init_data_pipeline_components(self) -> None:
         """Initialize data pipeline components."""
