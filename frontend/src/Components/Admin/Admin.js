@@ -317,7 +317,7 @@ const fetchlobs = async () => {
         if (currentView === 'Roles') {
             // await fetchOperations(); 
         }
-        if (currentView === 'User Token') {
+        if (currentView === 'User Token Limit') {
           await fetchUserTokens();
           setError(false);
           setAdminFormLoading(false);
@@ -374,7 +374,7 @@ const fetchlobs = async () => {
       case 'User Management': return config.USER_DETAILS;
       case 'Super Admins': return config.RBAC_GET_SUPER_ADMINS;
       case 'Change Token Limit': return config.GET_TOKEN_LIMIT;
-      case 'User Token': return config.RBAC_GET_USER_TOKENS;
+      case 'User Token Limit': return config.RBAC_GET_USER_TOKENS;
       default: return config.RBAC_GET_ROLES;
     }
   };
@@ -1564,7 +1564,7 @@ const renderTableContent = () => {
         </tr>
     ));
   }
-  if (currentView === 'User Token') {
+  if (currentView === 'User Token Limit') {
     return userTokens
       .filter((ut) => ut.username.toLowerCase().includes(searchTerm))
       .map((ut, idx) => {
@@ -1740,10 +1740,10 @@ const handleCloseChangeTokenLimit =() =>{
                     Generate Token
                 </button>
                 <button
-                  className={`sidebar-button ${currentView === 'User Token' ? 'active' : ''}`}
-                  onClick={() => setCurrentView('User Token')}
+                  className={`sidebar-button ${currentView === 'User Token Limit' ? 'active' : ''}`}
+                  onClick={() => setCurrentView('User Token Limit')}
                 >
-                  User Token
+                  User Token Limit
                   </button>
               </>
             )}
@@ -1758,8 +1758,8 @@ const handleCloseChangeTokenLimit =() =>{
                 Change Token Limit
               </button>
               <button
-                className={`sidebar-button ${currentView === 'User Token' ? 'active' : ''}`}
-                onClick={() => handleUserOptionClick('User Token')}
+                className={`sidebar-button ${currentView === 'User Token Limit' ? 'active' : ''}`}
+                onClick={() => handleUserOptionClick('User Token Limit')}
               >
                 User Token
                 </button>
@@ -1774,6 +1774,12 @@ const handleCloseChangeTokenLimit =() =>{
         <div className='admin-container'>
             <div className='table-header'>
             <h3>{currentView === 'ACL' ? 'Access Control (ACL)' : currentView}</h3>
+            {currentView === 'User Token Limit' && (
+              <div className="token-info-box">
+                <p className="current-token">Global Token Limit: {maxValue}</p>
+                <p className="current-token">Token Consumed: {outputTokensUsed}</p>
+              </div>
+            )}
             <div className='search-container'>
     <input
       type='text'
@@ -1795,7 +1801,7 @@ const handleCloseChangeTokenLimit =() =>{
                     {currentView === 'User Management' && <button className='add-role-button' onClick={handleAddUserClick}>Add User</button>}
                     {currentView === 'Super Admins' && <button className='add-role-button' onClick={handleSuperAdminClick}>Add Super Admin</button>}
                     {currentView === 'Generate Token' && <button className='add-role-button' onClick={handleGenerateToken}>Generate Token</button>}
-                    {currentView === 'User Token' && <button className='add-role-button' onClick={handlechangetokenlimit}> Change Token Limit</button>}
+                    {currentView === 'User Token Limit' && <button className='add-role-button' onClick={handlechangetokenlimit}> Change Token Limit</button>}
                   </>
                 )}
 
@@ -1865,7 +1871,7 @@ const handleCloseChangeTokenLimit =() =>{
                           </button>
                         </div>
                       </div>
-                    ) : currentView === 'User Token' ? (
+                    ) : currentView === 'User Token Limit' ? (
                       <table className="custom-table">
                         <thead>
                           <tr>

@@ -9,9 +9,9 @@ from backend.core.handler import (
 )
 
 # Load configuration files
-config_file = "/home/suyash/complieaze_marketplace/ellm/config/azure_config.toml"
+config_file = "/home/azureuser/new/ellm/config/azure_config.toml"
 
-secret_config_file = "/home/suyash/complieaze_marketplace/ellm/config/.secrets.toml"
+secret_config_file = "/home/azureuser/new/ellm/config/.secrets.toml"
 secret_config_file = re.sub(r'[^a-zA-Z0-9\-_.\/]', '', secret_config_file)
 
 cfg = Dynaconf(settings_files=[config_file, secret_config_file])

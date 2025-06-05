@@ -179,6 +179,7 @@ def userdb_handler(config: dict) -> object:
     """
     try:
         # Extract database connection parameters from the config
+        print("CONFIG is:--> ", config["RDBMS"], flush=True)
         user_database_name = str(config["RDBMS"]["USER"]["CLASS_NAME"])
         rdbms_name = str(config["RDBMS"]["USER"]["RDBMS_NAME"])
         username = str(config["RDBMS"]["USER"]["USERNAME"])

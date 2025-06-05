@@ -706,3 +706,22 @@ border-radius: 20px;
   cursor: pointer;
 }
 .state-toggle-btn:hover { opacity: 0.9; }
+
+
+.token-info-box { 
+  display: flex;
+  gap: 10px;
+  /* background-color: #f9f9f9; */
+  /* border: 1px solid #ccc; */
+  border-radius: 10px;
+  /* box-shadow: 0 2px 6px #0000001a; */
+  margin-top: 10px;
+  /* max-width: fit-content; */
+  padding: 3px 10px;
+}
+
+.current-token {
+  margin: 6px 0;
+  font-weight: 500;
+  color: #333;
+}
