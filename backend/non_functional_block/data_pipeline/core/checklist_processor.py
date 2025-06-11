@@ -3,7 +3,9 @@ import copy
 import os
 from tqdm import tqdm
 from tenacity import RetryError
-from backend.utils.tracer import trace
+from backend.utils.tracer import trace_datapipeline
+from backend.non_functional_block.data_pipeline.utils.logging_config import logger
+
 
 class ChecklistProcessor:
     def __init__(self, generator, system_prompt, text_db = None, save_directory=None, chunk_size=10):
@@ -13,15 +15,16 @@ class ChecklistProcessor:
         self.system_prompt = system_prompt
         self.chunk_size = chunk_size
 
-    @trace
+    @trace_datapipeline(phase="data_ingestion")
     def divide_chunks(self, lst, n):
         """Divide the list into chunks of size n."""
         for i in range(0, len(lst), n):
             yield lst[i:i + n]
 
-    @trace
+    @trace_datapipeline(phase="data_ingestion")
     def extract_json(self, output):
         """Extract JSON content from a string."""
+        logger.bind(phase="data_ingestion").info(f"In extract_json method for {output}")
         start_markers = ["```json:","```json", "```"]
         end_marker = "```"
 
@@ -38,7 +41,7 @@ class ChecklistProcessor:
         result_text = output
         return result_text
 
-    @trace
+    @trace_datapipeline(phase="data_ingestion")
     def get_section_text(self, chapter_name, sections):
         """Get section text for the given chapter name."""
         for sec in sections:
@@ -46,7 +49,7 @@ class ChecklistProcessor:
                 return sec['text']
         return ""
 
-    @trace
+    @trace_datapipeline(phase="data_ingestion")
     def process_checklist_item(self, check_item, section_text, span_prompt, action_steps_prompt):
         """Process a single checklist item to extract spans and steps."""
         span_results = {"chapter_name": check_item['chapter_name'], "checklist": []}
@@ -73,6 +76,7 @@ class ChecklistProcessor:
                  # Check if the RetryError was caused by a ValueError related to the content filter
                 cause = retry_exc.last_attempt.exception()
                 if isinstance(cause, ValueError) and "content filter" in str(cause):
+                    logger.bind(phase="data_ingestion").info("Content filter triggered, assigning default 'Couldn't extract span message.")
         
                     print("Content filter triggered, assigning default 'Couldn't extract span message.")
                     # Manually construct steps_results_chunk to match the checklist structure
@@ -88,6 +92,7 @@ class ChecklistProcessor:
             except ValueError as value_err:
                  # Check if the RetryError was caused by a ValueError related to the content filter
                 if "content filter" in str(value_err):
+                    logger.bind(phase="data_ingestion").info("Content filter triggered, assigning default 'Couldn't extract span message.")
         
                     print("Content filter triggered, assigning default 'Couldn't extract span message.")
                     # Manually construct steps_results_chunk to match the checklist structure
@@ -109,7 +114,8 @@ class ChecklistProcessor:
             except RetryError as retry_exc:
                  # Check if the RetryError was caused by a ValueError related to the content filter
                 cause = retry_exc.last_attempt.exception()
-                if isinstance(cause, ValueError) and "content filter" in str(cause):       
+                if isinstance(cause, ValueError) and "content filter" in str(cause): 
+                    logger.bind(phase="data_ingestion").info("Content filter triggered, assigning default 'Couldn't extract steps' message.")      
                     print("Content filter triggered, assigning default 'Couldn't extract steps' message.")
                     # Manually construct steps_results_chunk to match the checklist structure
                     steps_results_chunk = {
@@ -124,6 +130,7 @@ class ChecklistProcessor:
             except ValueError as value_err:
                  # Check if the RetryError was caused by a ValueError related to the content filter
                 if "content filter" in str(value_err):
+                    logger.bind(phase="data_ingestion").info("Content filter triggered, assigning default 'Couldn't extract steps' message.")
         
                     print("Content filter triggered, assigning default 'Couldn't extract steps' message.")
                     # Manually construct steps_results_chunk to match the checklist structure
@@ -140,7 +147,7 @@ class ChecklistProcessor:
 
         return span_results, steps_results
     
-    @trace
+    @trace_datapipeline(phase="data_ingestion")
     def combine_results(self, span_results, steps_results, mapping_list, metadata=None, regulator=None):
         """Combine the span results with action items and steps."""
 
@@ -182,7 +189,7 @@ class ChecklistProcessor:
 
         return combined_dict
 
-    @trace
+    @trace_datapipeline(phase="data_ingestion")
     def main(self, section_json_path, checklist_path, span_prompt, action_steps_prompt, metadata=None, regulator=None):
         
         if metadata is not None:

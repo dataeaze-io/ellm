@@ -2,6 +2,8 @@ from sqlmodel import Session
 from typing import Dict, Tuple
 from langchain_core.documents import Document
 from backend.utils.tracer import trace
+from backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from backend.utils.tracer import trace_datapipeline
 
 
 class DocumentStatedbManager():
@@ -11,6 +13,7 @@ class DocumentStatedbManager():
         self.app_platform_config = config_data_ingestion
         self.connector = connector
 
+    @trace_datapipeline(phase="data_ingestion")
     def get_chunk_text(self, doc_id):
         query_template ="""
                             SELECT d.id, d.text FROM doctext d
@@ -22,6 +25,7 @@ class DocumentStatedbManager():
         metadatas = self.text_db.execute_query(query)
         return metadatas
     
+    @trace_datapipeline(phase="data_ingestion")
     def get_file_text(self, doc_id):
         query_template = """select text from doctext where id ='{doc_id}';"""
         query = query_template.format(doc_id=doc_id)
@@ -31,6 +35,7 @@ class DocumentStatedbManager():
         else:
             return text[0]['text']
         
+    @trace_datapipeline(phase="data_ingestion")
     def get_first_page_text(self, doc_id):
         query_template = """select text from doctext where id ='{doc_id}-0';"""
         query = query_template.format(doc_id=doc_id)
@@ -40,6 +45,7 @@ class DocumentStatedbManager():
         else:
             return text[0]['text']
         
+    @trace_datapipeline(phase="data_ingestion")
     def get_first_two_page_text(self, doc_id):
         doc_text=""
         try:
@@ -50,9 +56,10 @@ class DocumentStatedbManager():
                 doc_text+=text[0]['text']
         except Exception:
             print("Error occured while getting first two page text as file contain one page}")
+            raise
         return doc_text
 
-        
+    @trace_datapipeline(phase="data_ingestion")  
     def check_file_ingested(self, doc_id):
         query_template = """select id from docmeta where id ='{doc_id}';"""
         query = query_template.format(doc_id=doc_id)
@@ -62,7 +69,7 @@ class DocumentStatedbManager():
         else:
             return True
 
-    @trace
+    @trace_datapipeline(phase="data_ingestion")
     def insert_data(self, file_path: str, metadata: Dict[str, str], regulator: str, file_info=None):
         try:
             regulator = regulator.lower()
@@ -70,8 +77,10 @@ class DocumentStatedbManager():
             try:
                 document_id = str(metadata["id"])
             except KeyError:
+                logger.bind(phase="data_ingestion").error("KeyError: Document metadata does not contain a valid 'id'.")
                 raise KeyError("Document should have a valid 'id' in metadata.")
             except Exception as e:
+                logger.bind(phase="data_ingestion").error(f"Unexpected error while retrieving 'id' from metadata: {e}")
                 raise Exception(f"Unexpected error while retrieving 'id' from metadata: {e}")
 
             # Read the pages of the PDF file
@@ -81,61 +90,72 @@ class DocumentStatedbManager():
                 else:
                     pages = self.processor.read_file_pages(file_path=file_path)
             except FileNotFoundError:
+                logger.bind(phase="data_ingestion").error(f"FileNotFoundError: The file at {file_path} was not found.")
                 raise FileNotFoundError(f"The file at {file_path} was not found.")
             except Exception as e:
+                logger.bind(phase="data_ingestion").error(f"Failed to read file pages from {file_path}: {e}")
                 raise Exception(f"Failed to read file pages from {file_path}: {e}")
 
             # Parse the pages into chunks
             try:
                 chunks = self.processor.parse_file_pages(pages)
             except Exception as e:
+                logger.bind(phase="data_ingestion").error(f"Failed to parse file pages into chunks: {e}")
                 raise Exception(f"Failed to parse file pages into chunks: {e}")
 
             # Insert the document metadata
             try:
                 self.__insert_document(metadata=metadata, pages=pages,file_path=file_path, regulator=regulator)
             except Exception as e:
+                logger.bind(phase="data_ingestion").error(f"Failed to insert document metadata: {e}")
                 raise Exception(f"Failed to insert document metadata: {e}")
 
             # Insert the pages into the database
             try:
                 self.__insert_pages(pages=pages, document_id=document_id, regulator=regulator)
             except Exception as e:
+                logger.bind(phase="data_ingestion").error(f"Failed to insert pages for document_id '{document_id}': {e}")
                 raise Exception(f"Failed to insert pages for document_id '{document_id}': {e}")
 
             # Insert the parsed chunks into the database
             try:
                 self.__insert_chunks(chunks=chunks, document_id=document_id, regulator=regulator)
             except Exception as e:
+                logger.bind(phase="data_ingestion").error(f"Failed to insert chunks for document_id '{document_id}': {e}")
                 raise Exception(f"Failed to insert chunks for document_id '{document_id}': {e}")
             
+            self.text_db.update_reg_metadata(id=metadata['id'], is_intextdb=True)
             # self.connector.mark_doc_id_as_processed(document_id, "textdb_checkpoint_file.txt")
 
-        except Exception:
+        except Exception as e:
+            logger.bind(phase="data_ingestion").error(f"An error occurred during data insertion: {e}")
             # General exception handler for any unexpected errors
             print("An error occurred during data insertion ")
             raise
 
     # def update_docmeta(self,doc_id, meta, regulator):
     #     self.text_db.update_metadata(id=doc_id, updates=meta, regulator=regulator)
-    @trace
+    @trace_datapipeline(phase="data_ingestion")
     def update_docmeta(self, doc_id, meta, regulator):
         try:
             regulator = regulator.lower()
             # Attempt to update the document metadata
             self.text_db.update_metadata(id=doc_id, updates=meta, regulator=regulator)
-        except KeyError:
+        except KeyError as k:
+            logger.bind(phase="data_ingestion").error(f"KeyError for {doc_id}: {k}")
             # Handle the case where a required key is missing
             raise KeyError(f"Key error: Missing key in metadata for doc_id {doc_id}")
-        except ConnectionError:
+        except ConnectionError as c:
+            logger.bind(phase="data_ingestion").error(f"ConnectionError for {doc_id}: {c}")
             # Handle any connection issues with the database
             raise ConnectionError(f"Failed to connect to the database while updating metadata for doc_id {doc_id}")
         except Exception as e:
             # General exception handling for any other errors
+            logger.bind(phase="data_ingestion").error(f"An error occurred while updating metadata for doc_id {doc_id}: {e}")
             raise Exception(f"An error occurred while updating metadata for doc_id {doc_id}: {e}")
 
 
-    @trace
+    @trace_datapipeline(phase="data_ingestion")
     def __insert_document(self, metadata, pages, file_path, regulator):
         document_id = str(metadata["id"])
         doc_data, doc_row, meta_row = self.__get_doc_entries(metadata = metadata, pages=pages, file_path=file_path, regulator = regulator)
@@ -145,7 +165,7 @@ class DocumentStatedbManager():
         with Session(self.text_db.engine) as session:
             self._commit_session(session, [text, meta, data], f"Skipped document {document_id}")
 
-    @trace
+    @trace_datapipeline(phase="data_ingestion")
     def __insert_pages(self, pages, document_id, regulator):
         for page in pages:
             tex, relation, meta = self.__get_page_entries(
@@ -154,7 +174,7 @@ class DocumentStatedbManager():
             with Session(self.text_db.engine) as session:
                 self._commit_session(session, [tex, meta, relation], f"Skipped page:{page.metadata['page']} from document:{document_id}")
 
-    @trace
+    @trace_datapipeline(phase="data_ingestion")
     def __insert_chunks(self, chunks, document_id, regulator):
         for ind, chunk in enumerate(chunks):
             tex, relation, meta = self.__get_chunk_entries(
@@ -167,6 +187,7 @@ class DocumentStatedbManager():
             with Session(self.text_db.engine) as session:
                 self._commit_session(session, [tex, meta, relation], f"Skipped chunk:{ind} from page:{chunk.metadata['page']} from document:{document_id}")
 
+    @trace_datapipeline(phase="data_ingestion")
     def __get_doc_entries(self, metadata, pages, file_path, regulator):
         file_binary_content=self.processor.read_pdf_as_binary(pdf_path=file_path)
         document_id = str(metadata["id"])
@@ -180,6 +201,7 @@ class DocumentStatedbManager():
         meta_row = dict(id=document_id, meta=metadata, regulator=regulator)
         return doc_data, doc_row, meta_row
 
+    @trace_datapipeline(phase="data_ingestion")
     def __get_page_entries(
         self,
         page: Document,
@@ -201,6 +223,7 @@ class DocumentStatedbManager():
         doc_meta = self.text_db.DocMeta(**DocMetaRow)
         return doc_text, doc_relation, doc_meta
 
+    @trace_datapipeline(phase="data_ingestion")
     def __get_chunk_entries(
         self,
         chunk: Document,
@@ -240,7 +263,8 @@ class DocumentStatedbManager():
             for instance in instances:
                 session.add(instance)
             session.commit()
-        except Exception:
+        except Exception as e:
+            logger.bind(phase="data_ingestion").error(f"Error while committing session: {e}")
             print(log_message)
             with open("ingest_logs.txt", mode="a") as f:
                 f.write(log_message + " due to exception \n")
