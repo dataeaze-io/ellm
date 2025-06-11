@@ -4,6 +4,7 @@ import time
 from typing import Callable, Any
 from backend.utils.timer import Timer
 from rich.logging import RichHandler
+from backend.non_functional_block.data_pipeline.utils.logging_config import logger as data_pipeline_logger
 
 
 # logging.basicConfig(level=logging.INFO,                   
@@ -17,6 +18,42 @@ logging.basicConfig(
     handlers=[RichHandler()]
 )  
 logger = logging.getLogger("rich")
+
+def trace_datapipeline(phase: str = "data_scrapping") -> Callable:
+    """
+    Decorator factory to trace the execution time of a function using Timer class and catch exception.
+    """
+    def decorator(func: Callable) -> Callable:
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs) -> Any:
+            tmr = Timer(func.__name__, verbose=False)
+            tmr.start()
+
+            # Attempt to get class name from the first arg (typically 'self')
+            class_name = args[0].__class__.__name__ if args and hasattr(args[0], '__class__') else "Global"
+
+            data_pipeline_logger.bind(phase=phase).info(
+                f"Starting execution of {class_name}.{func.__name__}"
+            )
+            try:
+                return func(*args, **kwargs)
+            except Exception as e:
+                data_pipeline_logger.bind(phase=phase).error(
+                    f"Error in {class_name}.{func.__name__}: {e}"
+                )
+                raise
+            finally:
+                elapsed_time = tmr.stop()
+                data_pipeline_logger.bind(phase=phase).info(
+                    f"Finished executing {class_name}.{func.__name__}"
+                )
+                data_pipeline_logger.bind(phase=phase).info(
+                    f"Execution time: {elapsed_time:.4f} seconds for {class_name}.{func.__name__}"
+                )
+
+        return wrapper
+    return decorator
+
 
 def trace(func: Callable) -> Callable:
     """
