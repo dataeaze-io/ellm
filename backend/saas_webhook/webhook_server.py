@@ -1,3 +1,7 @@
+import sys
+import os
+sys.path.append(os.path.abspath(os.path.dirname(__file__) + "/.."))
+
 import os
 import json
 import hmac
@@ -6,7 +10,7 @@ import base64
 import toml
 from typing import Dict, Any, Optional, Callable, List
 from datetime import datetime
-from backend.temporal_workflows.workflows.subscription_workflow import SubscriptionWorkflow
+from temporal_workflows.workflows.subscription_workflow import SubscriptionWorkflow
 from temporalio.client import Client
 
 # For Flask implementation
@@ -335,7 +339,8 @@ def create_webhook_app(
         
 
         subscription_id = payload.get('subscriptionId')
-        print(f"Received webhook for subscription ID: {subscription_id}")
+        WebhookEvent = payload.get("action")
+        print(f"Received webhook for subscription ID: {subscription_id} with action: {WebhookEvent}")
 
         #---------------------------------------------Passing event info to the workflow of subscription id--------------------------------------------
         import asyncio
