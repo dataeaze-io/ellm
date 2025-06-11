@@ -22,6 +22,7 @@ class AzureSaaSManager:
         """
         self.cfg = cfg
         self.app = app
+        self._text_db= self.cfg["RDBMS.TEXTDB"]["DATABASE_NAME"]
         self.authorization = authorization
         self.tenant_id=self.cfg["AUTHENTICATION.MICROSOFT"]["TENANT_ID"]
         self.client_id=self.cfg["AUTHENTICATION.MICROSOFT"]["MICROSOFT_CONSUMER_KEY"]
@@ -185,7 +186,24 @@ class AzureSaaSManager:
         Returns:
             Dictionary containing the list of subscriptions
         """
-        return self._make_request("GET", "subscriptions")
+        # Get the original subscriptions data
+        subscriptions_data = self._make_request("GET", "subscriptions")
+        
+        # Get token usage for each subscription from the database
+        subscription_token_usage = self._get_subscription_token_usage()
+        
+        # Add token usage to each subscription
+        if "subscriptions" in subscriptions_data:
+            for subscription in subscriptions_data["subscriptions"]:
+                subscription_id = subscription.get("id")
+                if subscription_id in subscription_token_usage:
+                    # Add the token_usage key to the subscription dictionary
+                    subscription["token_usage"] = subscription_token_usage[subscription_id]
+                else:
+                    # If no usage found, default to 0
+                    subscription["token_usage"] = 0
+        
+        return subscriptions_data
     
     def get_subscription(self, subscription_id: str) -> Dict:
         """
@@ -316,6 +334,46 @@ class AzureSaaSManager:
             print(f"Error in get_all_subscriptions: {str(e)}")
             return jsonify({"error": str(e)}), 500
 
+    def _get_subscription_token_usage(self) -> Dict[str, int]:
+        """
+        Query the doctoken table to get total token usage for each subscription
+        
+        Returns:
+            Dictionary mapping subscription IDs to their total token usage
+        """
+        try:
+            db_url = f"postgresql://{self.cfg['RDBMS']['TEXTDB']['USERNAME']}:{self.cfg['RDBMS_PASSWORD']['TEXTDB_PASSWORD']}@{self.cfg['RDBMS']['TEXTDB']['HOST']}:{self.cfg['RDBMS']['TEXTDB']['PORT']}/{self.cfg['RDBMS']['TEXTDB']['DATABASE_NAME']}"
+            engine = create_engine(db_url)
+            
+            sql = text("""
+                SELECT 
+                    subscription_id, 
+                    COALESCE(SUM(output), 0) AS total_tokens 
+                FROM 
+                    doctoken 
+                WHERE 
+                    subscription_id IS NOT NULL 
+                GROUP BY 
+                    subscription_id
+            """)
+                
+            # Execute the query
+            with engine.connect() as connection:
+                result = connection.execute(sql)
+                # Convert results to dictionary
+                usage_dict = {
+                    str(row[0]): int(row[1]) 
+                    for row in result
+                }
+                
+            return usage_dict
+            
+        except Exception as e:
+            # Log the error but don't fail the entire API response
+            import logging
+            logging.error(f"Error fetching token usage: {str(e)}")
+            return {}
+        
 # Example usage
 if __name__ == "__main__":
     # Replace with your Azure AD tenant ID, client ID, and client secret
