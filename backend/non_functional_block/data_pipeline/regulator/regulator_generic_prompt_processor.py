@@ -6,8 +6,9 @@ import json
 from datetime import datetime
 from backend.non_functional_block.data_pipeline.core.checklist_processor import ChecklistProcessor 
 from backend.non_functional_block.data_pipeline.core.checklist_rephrase import ChecklistRephraseProcessor
+from backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
-from backend.utils.tracer import trace
+from backend.utils.tracer import trace_datapipeline
 
 class RegulatorGenericPromptProcessor(DZPromptProcessor):
     def __init__(self, config, generator, prompts, connector, statedb_manager) -> None:
@@ -28,7 +29,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         if prompt_name in self.prompts["graphdb"]:
             return self.prompts["graphdb"][prompt_name]
 
-    @trace
+    @trace_datapipeline(phase="data_ingestion")
     def extract_action_from_section(self, all_sections, prompt, metadata):
         # json_obj = {}
         correct_circ_num = metadata.get('circular_number', None)
@@ -56,9 +57,10 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
             response_json['chapter_name'] = chapter_name
             all_responses.append(response_json)
         json_obj['auditor_checklist'] = all_responses
-
+        logger.bind(phase="data_ingestion").info(f"Extracted JSON: {json_obj}")
         return json_obj
 
+    @trace_datapipeline(phase="data_ingestion")
     def generate_unique_ids_for_checklist(self,data):
         formatted_json = json.dumps(data, indent=4)
         data = json.loads(formatted_json)
@@ -71,9 +73,10 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                     action["steps_id"] = f"{action_id}_steps"
         return data
     
-    @trace
+    @trace_datapipeline(phase="data_ingestion")
     def process_text_prompt(self, file_text, metadata, prompt_name, file_info=None):
         try:
+            logger.bind(phase="data_ingestion").info(f"Processing text prompt: {prompt_name} for file: {metadata['id']}")
             if str(metadata["regulator_document_type"]) in self.config["REGULATOR_DOC_PROCESS_PROMPT"]:#["master_circulars", "master_directions", "upload_doc", "circulars"]:
                 if prompt_name == "create_checklist_prompt" and 'sheet_name' in metadata.keys():
                     page_count=self.statedb_manager.text_db.execute_query(f"""select count(*) from docmeta where id like '{metadata['id']}-%' and meta->>'doc_type'='page';""")
@@ -171,16 +174,18 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                         response = self.generator.generate_response(input_text)
                         json_obj = self._process_circular_number_response(response=response)
                         return json_obj
-                except Exception:
+                except Exception as e:
+                    logger.bind(phase="data_ingestion").error(f"Error while processing prompt: {prompt_name} for file: {metadata['id']}. Error: {str(e)}")
                     print("An error occurred:")
             else:
                 return
 
-        except Exception:
+        except Exception as e:
+            logger.bind(phase="data_ingestion").error(f"Error while processing prompt: {prompt_name} for file: {metadata['id']}. Error: {str(e)}")
             print("An error occurred:")
         # return json_obj
     
-    @trace
+    @trace_datapipeline(phase="data_ingestion")
     def process_graph_prompt(self, file_text, metadata, prompt_name):
         if str(metadata["regulator_document_type"]) != "circulars":
             return
@@ -190,16 +195,18 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         return response_text
     
 
-
+    @trace_datapipeline(phase="data_ingestion")
     def _generate_json(self, pdf_text, final_prompt):
         final_prompt = final_prompt.format(context=pdf_text)
         output = self.generator.generate_response(final_prompt, response_format="json")
+        logger.bind(phase="data_ingestion").info(f"generate_json:- {output}")
         print("generate_json:-",output)
         response_text = output
         # if "```" in response_text.strip():
         #     response_text = self.extract_json(response_text)
         return response_text
     
+    @trace_datapipeline(phase="data_ingestion")
     def _process_circular_number_response(self, response):
         json_obj = {"circular_number": response}
         if "\n" in response:
@@ -213,6 +220,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         json_obj["table_circular_number"] = correct_circ_num
         return json_obj
 
+    @trace_datapipeline(phase="data_ingestion")
     def __load_summary_response(self, response, metadata):
         summary_obj=json.loads(response)
         correct_circ_num = metadata.get('circular_number', None)
@@ -225,6 +233,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         # json_obj["norm_number"] = norm_number
         return json_obj
     
+    @trace_datapipeline(phase="data_ingestion")
     def __process_meta_response(self, meta, metadata):
         json_obj = json.loads(meta)
         if "circular_number" in metadata:

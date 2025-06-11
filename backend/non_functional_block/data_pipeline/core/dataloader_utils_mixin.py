@@ -5,6 +5,7 @@ import subprocess
 import logging
 from rich.logging import RichHandler
 from backend.utils.tracer import trace
+from backend.utils.tracer import trace_datapipeline
 
 FORMAT = "%(message)s"
 logging.basicConfig(
@@ -18,7 +19,7 @@ logger = logging.getLogger("rich")
 
 class DataLoaderUtilsMixin:
 
-    @trace
+    @trace_datapipeline(phase="data_ingestion")
     def check_doc_file(self, file_path):
         with open(file_path, 'rb') as f:
             header = f.read(8)  # read first few bytes
@@ -37,7 +38,7 @@ class DataLoaderUtilsMixin:
                     return True
         return False
 
-    @trace
+    @trace_datapipeline(phase="data_ingestion")
     def convert_doc_to_pdf(self, file_path: str, doc_folder_path:str) -> str:
         """
         Converts a Word document (DOC/DOCX) to a PDF using LibreOffice in headless mode.
@@ -67,7 +68,8 @@ class DataLoaderUtilsMixin:
         except subprocess.CalledProcessError:
             logging.error("Failed to convert %s to PDF", file_path)
             return False
-    @trace
+    
+    @trace_datapipeline(phase="data_ingestion")
     def scan_landing_destination(self, connector):
         files_to_be_processed = []
         files = connector.list_files(self.landing_folder)
@@ -79,7 +81,7 @@ class DataLoaderUtilsMixin:
         
         return files_to_be_processed
 
-    @trace
+    @trace_datapipeline(phase="data_ingestion")
     def move_to_data_folder(self, file_path: str, data_folder: str) -> None:
         file_name = os.path.basename(file_path)
         new_path = os.path.join(data_folder, file_name)
@@ -87,7 +89,7 @@ class DataLoaderUtilsMixin:
         # Move the file
         shutil.copy(file_path, new_path)
 
-    @trace
+    @trace_datapipeline(phase="data_ingestion")
     def calculate_sha_hash_file(self, file_path):
         """Calculate the SHA-256 hash of a file."""
         sha256_hash = hashlib.sha256()
@@ -96,13 +98,14 @@ class DataLoaderUtilsMixin:
                 sha256_hash.update(byte_block)
         return sha256_hash.hexdigest()
 
+    @trace_datapipeline(phase="data_ingestion")
     def calculate_sha_hash_string(self, string):
         # Convert the method information into a string
         method_info = f"{string}"
         # Use hashlib to generate a hash of the method information
         return hashlib.sha256(method_info.encode()).hexdigest()
 
-    @trace
+    @trace_datapipeline(phase="data_ingestion")
     def is_file_present(self, data_folder: str, landing_pdf: str) -> bool:
         """Check if a PDF is already present in a folder based on SHA-256 hash."""
         new_pdf_hash = self.calculate_sha_hash_file(landing_pdf)
@@ -117,7 +120,7 @@ class DataLoaderUtilsMixin:
                     return True
         return False
     
-    @trace
+    @trace_datapipeline(phase="data_ingestion")
     def extract_json(self, output):
         start_markers = ["##json format","#json format","#json","```json:", "```json", "```"]
         end_marker = "```"

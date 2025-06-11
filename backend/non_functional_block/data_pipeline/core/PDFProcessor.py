@@ -3,6 +3,8 @@ import base64
 from pdf2image import convert_from_path
 from langchain_community.document_loaders import PyPDFLoader
 from langchain.docstore.document import Document
+from backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from backend.utils.tracer import trace_datapipeline
 
 
 class ScannedDocumentTextExtractor:
@@ -21,6 +23,7 @@ class ScannedDocumentTextExtractor:
         self.images = []
         self.base64_images = []
 
+    @trace_datapipeline(phase="data_ingestion")
     @staticmethod
     def encode_image(image_path):
         """
@@ -32,12 +35,14 @@ class ScannedDocumentTextExtractor:
         with open(image_path, "rb") as image_file:
             return base64.b64encode(image_file.read()).decode('utf-8')
 
+    @trace_datapipeline(phase="data_ingestion")
     def convert_pdf_to_images(self):
         """
         Convert each page of the PDF document into an image.
         """
         self.images = convert_from_path(self.pdf_path)
 
+    @trace_datapipeline(phase="data_ingestion")
     def extract_text_from_images(self):
         """
         Extract text from each image using Azure OpenAI.
@@ -69,6 +74,7 @@ class ScannedDocumentTextExtractor:
 
         return extracted_texts
 
+    @trace_datapipeline(phase="data_ingestion")
     def cleanup(self):
         """
         Remove the temporary images directory and its contents.
@@ -88,6 +94,7 @@ class PDFProcessor:
         self.generator = generator
         self.temp_image_dir = temp_image_dir
 
+    @trace_datapipeline(phase="data_ingestion")
     def is_scanned_pdf(self):
         """
         Determine if the PDF is a scanned document by attempting text extraction
@@ -106,6 +113,7 @@ class PDFProcessor:
         except Exception:
             pass
 
+    @trace_datapipeline(phase="data_ingestion")
     def process_with_scanned_document_loader(self):
         """
         Process scanned PDFs using the ScannedDocumentTextExtractor class.
@@ -122,6 +130,7 @@ class PDFProcessor:
         extractor.cleanup()
         return extracted_texts
 
+    @trace_datapipeline(phase="data_ingestion")
     def process_with_digital_pdf_loader(self):
         """
         Process digital PDFs using PyPDFLoader.
@@ -133,6 +142,7 @@ class PDFProcessor:
         # return [(idx + 1, page.page_content) for idx, page in enumerate(pages)]
         return pages
     
+    @trace_datapipeline(phase="data_ingestion")
     def process_pdf(self, pdf_path):
         """
         Main method to process the PDF based on its type.
@@ -141,8 +151,10 @@ class PDFProcessor:
         """
         self.pdf_path = pdf_path
         if self.is_scanned_pdf():
+            logger.bind(phase="data_ingestion").info("Detected a scanned PDF. Using GPT-4 Vision for text extraction.")
             print("Detected a scanned PDF. Using GPT-4 Vision for text extraction.")
             return self.process_with_scanned_document_loader()
         else:
+            logger.bind(phase="data_ingestion").info("Detected a digital PDF. Using PyPDFLoader for text extraction.")
             print("Detected a digital PDF. Using PyPDFLoader for text extraction.")
             return self.process_with_digital_pdf_loader()
