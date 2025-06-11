@@ -109,8 +109,8 @@ class DZCompliEazeChatBot(DzChatBot):
         )
         self.graph_db = graphdb_handler(config=self.cfg)
         self.text_db = relationaldb_handler(config=self.cfg)
-        self.generator = generator_handler(config=self.cfg, text_db=self.text_db)
         self.user_db = userdb_handler(config=self.cfg)
+        self.generator = generator_handler(config=self.cfg, text_db=self.text_db, user_db = self.user_db)
         self.statedb_manager = DocumentStatedbManager(text_db=self.text_db, processor=self.processor, config_data_ingestion=self.upload_cfg, connector=self.connector)
         self.rag = DZRAGHandler(
             cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db,
@@ -485,6 +485,14 @@ class DZCompliEazeChatBot(DzChatBot):
             results = self.text_db.execute_query(query=existing_query, params=params)
             command = self.commands.get("action")
             user_name = self.session["user_name"]
+            
+            print("from chatbot - subscription id: ",self.session["subscription_id"], flush=True)
+            print("from chatbot - subscription_plan_id: ",self.session["subscription_plan_id"], flush=True)
+            print("from chatbot - textdb and type of text db : ", self.text_db, type(self.text_db), flush=True)
+            self.generator.set_subscription_id(self.session["subscription_id"])
+            self.generator.set_subscription_plan_id(self.session["subscription_plan_id"])
+            self.generator.set_textdb(self.text_db)
+
             if len(results) > 0 and results[0]['meta'].get('auditor_checklist', None) is not None:
                 subject = results[0]['meta']['subject']
                 auditors_checklist = results[0]['meta']['auditor_checklist']
@@ -943,8 +951,8 @@ class DZCompliEazeChatBot(DzChatBot):
             # Return the output as a downloadable file
             return send_file(output, download_name=f"{subject}.xlsx", as_attachment=True)
 
-        except Exception:
-            print("Error", flush=True)
+        except Exception as e:
+            print(f"Error is : {str(e)}", flush=True)
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
@@ -963,6 +971,9 @@ class DZCompliEazeChatBot(DzChatBot):
         token = self.session["id_token"]
         token_expired = self.auth_handler.is_token_expired(token)
         print("is token_expired:",token_expired,flush=True)
+        subscription_id = self.session.get("subscription_id")
+        subscription_plan_id = self.session.get("subscription_plan_id")
+        generator = generator_handler(config=self.cfg, text_db=self.text_db, user_db = self.user_db, subscription_id=subscription_id, subscription_plan_id=subscription_plan_id)
         if not token_expired:
             
             if "history" not in self.session:
@@ -1004,7 +1015,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 self.agent_worflow = workflow_handler(
                     config=self.cfg,
                     commands=self.commands,
-                    generator=self.generator,
+                    generator=generator,
                     vector_db=self.vector_db,
                     graph_db=self.graph_db,
                     text_db=self.text_db,
@@ -1091,7 +1102,8 @@ class DZCompliEazeChatBot(DzChatBot):
                 command = self.commands.get(user_input[0].lower())
                 response = command.run(
                     user_input=user_input,
-                    generator=self.generator,
+                    # generator=self.generator,
+                    generator = generator,
                     session=self.session,
                     vector_db=self.vector_db,
                     cfg=self.cfg,
@@ -1110,7 +1122,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 command = command_handler(self.session["mode"].capitalize())
                 response = command.run(
                     user_input=user_input,
-                    generator=self.generator,
+                    generator=generator,
                     session=self.session,
                     vector_db=self.vector_db,
                     cfg=self.cfg,
@@ -1132,7 +1144,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 command = command_handler(self.session["mode"].capitalize())
                 response = command.run(
                     user_input=user_input,
-                    generator=self.generator,
+                    generator=generator,
                     session=self.session,
                     vector_db=self.vector_db,
                     cfg=self.cfg,
@@ -1149,7 +1161,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 command = command_handler(self.session["mode"].capitalize())
                 response = command.run(
                     user_input=user_input,
-                    generator=self.generator,
+                    generator=generator,
                     session=self.session,
                     vector_db=self.vector_db,
                     cfg=self.cfg,
