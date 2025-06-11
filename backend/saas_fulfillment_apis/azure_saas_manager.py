@@ -5,6 +5,8 @@ import json
 import time
 from typing import Dict, List, Optional, Union, Any
 from flask import jsonify
+from sqlalchemy import create_engine
+from sqlalchemy import  text
 
 class AzureSaaSManager:
     """
