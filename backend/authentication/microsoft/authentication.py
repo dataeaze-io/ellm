@@ -16,7 +16,7 @@ from backend.non_functional_block.user_management.user_management import (
 )
 from dynaconf import Dynaconf
 from flask import Flask, jsonify, redirect, request, session, url_for
-from flask_oauthlib.client import OAuth
+from authlib.integrations.flask_client import OAuth
 
 
 
@@ -53,18 +53,16 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
         self.user_management = user_management
         self.session = session
         self.azure_oauth=OAuth(app)
-        self.microsoft = self.azure_oauth.remote_app(
-            "microsoft",
-            consumer_key=self.cfg["AUTHENTICATION"]["MICROSOFT"]["MICROSOFT_CONSUMER_KEY"],
-            consumer_secret=self.cfg["MICROSOFT"]["MICROSOFT_CONSUMER_SECRET"],
-            request_token_params={"scope": "openid User.Read User.ReadBasic.All"},
-            base_url = self.cfg["AUTHENTICATION"]["MICROSOFT"]["BASE_URL"],
-            request_token_url=None,
-            access_token_method="POST",
+        self.microsoft = self.azure_oauth.register(
+            name='microsoft',
+            client_id=self.cfg["AUTHENTICATION"]["MICROSOFT"]["MICROSOFT_CONSUMER_KEY"],
+            client_secret=self.cfg["MICROSOFT"]["MICROSOFT_CONSUMER_SECRET"],
             access_token_url=self.cfg["AUTHENTICATION"]["MICROSOFT"]["ACCESS_TOKEN_URL"],
             authorize_url=self.cfg["AUTHENTICATION"]["MICROSOFT"]["AUTHORIZE_URL"],
+            api_base_url= self.cfg["AUTHENTICATION"]["MICROSOFT"]["BASE_URL"],
+            client_kwargs={"scope": "openid User.Read User.ReadBasic.All"},
+            jwks_uri=self.cfg["AUTHENTICATION"]["MICROSOFT"]["JWKS_URI"],   
         )
-        self.microsoft.tokengetter(self.get_microsoft_oauth_token)
         self.register_routes()
         
     def login(self) -> None:
@@ -91,9 +89,9 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
         try:
                 self.app.config["SESSION_COOKIE_NAME"] = "microsoft-login-session"
                 self.app.config["SESSION_PERMANENT"] = True
-                #redirect_uri = url_for("authorize_microsoft", _external=True, _scheme="https")
                 redirect_uri = self.cfg["AUTHENTICATION"]["MICROSOFT"]["REDIRECT_URI"]
-                return self.microsoft.authorize(callback=redirect_uri)
+                return self.microsoft.authorize_redirect(redirect_uri)
+
         except KeyError as e:
             return f"Error in login: {e}"
 
@@ -127,37 +125,29 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
         """Handle the response after successful authorization from Microsoft."""
         try:
             audit = self.audit
-            response = self.microsoft.authorized_response()
-            
-            if response is None or 'error' in response:
-                error_description = response.get('error_description', 'No additional details.')
+            #response = self.microsoft.authorized_response()
+            token = self.microsoft.authorize_access_token()
+
+            if token is None or 'error' in token:
+                error_description = token.get('error_description', 'No additional details.')
                 return f'Error during login: {error_description}'
 
-            # Access token handling
-            # self.session['microsoft_token'] = (response['access_token'], '')
-            access_token = response.get('access_token')
+        
+            access_token = token.get('access_token')
             if access_token:
                 self.session['microsoft_token'] = access_token
             else:
                 return 'Error: Access token not found in response'
 
-            id_token = response.get('id_token')
+            id_token = token.get('id_token')
             self.session["id_token"] = id_token
             self.session["authenticated"] = True
 
             self.session.permanent=True
-
-            user_info = self.microsoft.get("me")
-
-            # user_info = user_info.raw_data.decode("utf-8")
-            # user_info = json.loads(user_info)
-            user_info = user_info.data
-            # user_info = self.get_user_info(response['access_token']) 
+            
+            user_info_response = self.microsoft.get("me")
+            user_info = user_info_response.json()
             username = user_info.get("userPrincipalName")
-            # firstname, lastname = user_info.get("displayName", "").split(' ',1)
-            # display_name = user_info.get("displayName", "").split(' ')
-            # firstname = display_name[0] if len(display_name) > 0 else ''
-            # lastname = display_name[1] if len(display_name) > 1 else ''
             login_type = "Microsoft"
             self.session["email"]=user_info.get("userPrincipalName", "")
             self.session["user_name"]=user_info.get("displayName", "")
@@ -165,14 +155,14 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
             self.session["login_type"] = "Microsoft"
             if username:
                 result = self.check_invitation_and_redirect()
-                # is_invited_user_response = self.user_management.is_invited_user(username)
                 audit.record_user_login(login_type, username)
                 return result
             else:
                 return redirect(url_for("login_microsoft"))
-            #redirect_uri = self.cfg["AUTHENTICATION"]["AUTHORIZED_REDIRECT_URI"]
             return redirect(self.redirect_uri)
         except Exception as e:
+            import traceback
+            traceback.print_exc()
             return f"Error: {str(e)}. Please try refreshing the page."
     
     def check_invitation_and_redirect(self) -> str:
