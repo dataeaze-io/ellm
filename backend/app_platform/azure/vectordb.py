@@ -5,7 +5,7 @@ import json
 from tqdm import tqdm
 from backend.core.mixin_text_connection import MixinTestConnection
 from backend.core.vectordb import AbstractVectorDB
-
+from backend.utils.tracer import trace_datapipeline
 
 from langchain.vectorstores.azuresearch import AzureSearch
 
@@ -139,6 +139,7 @@ class DzAzureSearch(AbstractVectorDB,MixinTestConnection,AzureSearch):
     def update_vectordb(self: AbstractVectorDB) -> None:
         pass
 
+    @trace_datapipeline(phase="data_ingestion")
     def update_vectordb_using_embedidngs(self:DzAzureSearch,regulator_name:str, dataset, batch_size:int=2000) -> None:
             
         index_name = f"{regulator_name.lower()}_index"
@@ -242,6 +243,7 @@ class DzAzureSearch(AbstractVectorDB,MixinTestConnection,AzureSearch):
             print("in vector db....",flush=True)                        
         return subset_embeddings,subset_text,subset_metadata
 
+    @trace_datapipeline(phase="data_ingestion")
     def check_id_exists(self, ids_list, regulator_name):
         # ids_list should be the chunk IDs not the docIds.
         print("Checking Vector ingestion health....", flush=True)
