@@ -4,7 +4,7 @@ from backend.non_functional_block.doc_comparator.doc_compare_handler import Comp
 from flask import Response
 import logging
 from datetime import datetime, time
-
+from backend.utils.tracer import trace
 class CompareDocWrapper:
     def __init__(self:"CompareDocWrapper",
                  session: session,
@@ -37,7 +37,8 @@ class CompareDocWrapper:
         self.app.route("/browse_comparedoc_result", methods=["GET"])(self.browse_comparedoc_result)
         self.app.route("/get_comparedoc_result", methods=["POST"])(self.get_result)
         self.app.route("/comparedoc_check_status", methods=["POST"])(self.comparedoc_check_status)
-        
+    
+    @trace    
     def browse_comparedoc_result(self: "CompareDocWrapper") -> Response:
         """
         Browse comparison document result.
@@ -59,10 +60,6 @@ class CompareDocWrapper:
 
                 item["doc1_url"] = f"{self.domain}/pdf/{item['doc1_id']}"
                 item["doc2_url"] = f"{self.domain}/pdf/{item['doc2_id']}"
-
-            # Logging the updated result
-            logging.info(f"Updated result with URLs: {result}")
-
             response = {
                 "result": result,
                 "count": count,
@@ -72,6 +69,7 @@ class CompareDocWrapper:
             logging.exception("Error browsing document comparison result")
             return jsonify({"error": "Internal server error"}), 500
     
+    @trace
     def get_result(self:"CompareDocWrapper") -> Response:
         """
         Get comparison result between two documents.
