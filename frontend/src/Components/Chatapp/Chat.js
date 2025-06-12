@@ -1,4 +1,3 @@
-
 import React, { useState, useRef, useEffect, Component, useMemo } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faTrash } from "@fortawesome/free-solid-svg-icons";
@@ -60,8 +59,10 @@ import CompareDocumentComponent from "./compare_doc"
 import Tooltip from "@mui/material/Tooltip";
 import config from "../../config";
 import Fuse from 'fuse.js';
-
-
+import { FiLogOut } from "react-icons/fi"; 
+import { MdAdminPanelSettings } from "react-icons/md"; 
+import { BsClipboardData } from "react-icons/bs"; 
+import { faInfoCircle } from '@fortawesome/free-solid-svg-icons';
 import {
   ThumbsUp,
   ThumbsDown,
@@ -95,7 +96,7 @@ const ChatUI = () => {
   const [activeChatIndex, setActiveChatIndex] = useState(null);
   const chatContainerRef = useRef(null);
   const [isLogoutVisible, setIsLogoutVisible] = useState(false);
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [isPromptMode, setIsPromptMode] = useState(true); 
   const [isMobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [suggestions, setSuggestions] = useState([]);
   const [responseData, setResponseData] = useState(null);
@@ -121,8 +122,7 @@ const ChatUI = () => {
   const [topicsByRegulator, setTopicsByRegulator] = useState({});
   const [errorMessage, setErrorMessage] = useState(null);
   const [isErrorModalOpen, setIsErrorModalOpen] = useState(false);
-  const [isUserProfileDropdownOpen, setIsUserProfileDropdownOpen] =
-    useState(false);
+  const [isUserProfileDropdownOpen, setIsUserProfileDropdownOpen] = useState(false);
   const [isCommentFormOpen, setIsCommentFormOpen] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState("");
@@ -158,6 +158,8 @@ const ChatUI = () => {
   const [docData, setDocData] = useState(null);
   const [circularSuggestions, setCircularSuggestions] = useState([]);
   const [questionSuggestions, setQuestionSuggestions] = useState([]);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [chatSearchTerm, setChatSearchTerm] = useState('');
 
   const recognitionRef = useRef(null)
   
@@ -187,10 +189,10 @@ const ChatUI = () => {
     if (circularNumberMatch) {
       const extractedCircularNumber = circularNumberMatch[1];
       handleSendMessage(`/circular ${extractedCircularNumber}`);
-      setIsDarkMode(false);
+      setIsPromptMode(false);
     } else {
       handleSendMessage(`/circular ${circularString}`);
-      setIsDarkMode(false);
+      setIsPromptMode(false);
     }
     scrollToBottom();
   };
@@ -1902,11 +1904,23 @@ const ChatUI = () => {
     openPdfInModal(pdfUrl);
   };
 
+  const [compareTableComponent, setCompareTableComponent] = useState(null);
+
+  const handleUploadFilesClick = () => {
+    const newMessage = {
+      isUser: true,
+      text: "/comparedoc_upload"
+    };
+    setMessages((prevMessages) => [...prevMessages, newMessage]);
+    setFileUploadVisible(true);
+  };
+  
+  
   class DzCompareTableUiComponent extends DzUiComponent {
     constructor() {
       super();
     }
-  
+
     async fetchData() {
       setLoading(true);
       setCompareErrorMessage("");
@@ -2013,8 +2027,13 @@ const ChatUI = () => {
       let botResponse = {
         text: (
           <div>
-      
-            <div style={{ height: "auto", width: "auto",alignSelf: "center" }}>
+            <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "10px" }}>
+              <button className="compare-button" onClick={handleUploadFilesClick}>
+                Upload Files
+              </button>
+            </div>
+    
+            <div style={{ height: "auto", width: "auto", alignSelf: "center" }}>
               <DataGrid
                 rows={compareTableData}
                 columns={columns}
@@ -2030,7 +2049,8 @@ const ChatUI = () => {
       setMessages((prevMessages) => [...prevMessages, botResponse]);
     }
   }
-
+ 
+  
   class DzTableUiComponent extends DzUiComponent {
     constructor() {
       super();
@@ -3749,7 +3769,7 @@ const ChatUI = () => {
         }
   
         setUserMessage(originalMessage);
-        if (textToSend.startsWith("/comparedoc")) {
+        if (textToSend.startsWith("/comparedoc_upload")) {
             setFileUploadVisible(true);
             setCompareButtonVisible(true);
             setUserMessage(originalMessage);
@@ -5207,19 +5227,20 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
         break;
 
       case "Prompt":
-        setIsDarkMode(true);
+        setIsPromptMode(true);
         break;
 
       case "Admin":
         window.location.href = config.ADMIN_PAGE;
         break;
 
+        
       case 'Audit Dashboard':
         window.location.href = config.AUDIT_DASHBOARD_PAGE;
         break;
 
       case "Browse":
-        setIsDarkMode(false);
+        setIsPromptMode(false);
         break;
 
       // case 'Multiple Regulator':
@@ -5231,16 +5252,20 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
         break;
     }
   };
-  const toggleDarkMode = () => {
-    setIsDarkMode((prevMode) => {
-      if (!prevMode) {
-        handleBrowseSubmit();
-      }
-      return !prevMode;
-    });
-
-    // console.log(isDarkMode ? 'Switched to Prompt' : 'Switched to Browse');
+  const switchToPrompt = () => {
+    if (!isPromptMode) {
+      setIsPromptMode(true); // Switch to Prompt mode
+    }
   };
+  
+  const switchToBrowse = () => {
+    if (isPromptMode) {
+      setIsPromptMode(false); // Switch to Browse mode
+      handleBrowseSubmit();   // Only call this when switching to Browse
+    }
+  };
+  
+  
 
   const handleDocumentClick = (event) => {
     if (event.target.closest(".user-profile-container") === null) {
@@ -5276,6 +5301,46 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
   const handleEndDateChange = (date) => {
     setEndDate(date);
   };
+
+  useEffect(() => {
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (SpeechRecognition) {
+      const recognition = new SpeechRecognition();
+      recognition.lang = "en-US";
+      recognition.interimResults = false;
+      recognition.continuous = false;
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        setInputText((prevText) => prevText + " " + transcript);
+      };
+
+      recognition.onend = () => {
+        setIsListening(false);
+      };
+
+      recognition.onerror = () => {
+        setIsListening(false);
+      };
+
+      recognitionRef.current = recognition;
+    }
+  }, []);
+
+  const handleMicClick = () => {
+    if (recognitionRef.current) {
+      if (!isListening) {
+        recognitionRef.current.start();
+        setIsListening(true);
+      } else {
+        recognitionRef.current.stop();
+        setIsListening(false);
+      }
+    }
+  };
+
 
   const [userDetails, setUserDetails] = useState(null);
   useEffect(() => {
@@ -5399,9 +5464,9 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
     const firstRow = (
       <div key="top-row" className="metadata-pair">
         <span className="key1">Browse Context: </span>
-        <span className="value">{displayRegulator}</span>
+        <span className="value-Header">{displayRegulator}</span>
         <span className="key1">QA Context: </span>
-        <span className="value" title={qaContextValue}>
+        <span className="value-Header" title={qaContextValue}>
           {qaContextValueTruncated}
         </span>
       </div>
@@ -5496,100 +5561,11 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
   };
   
   
-  // const renderMetadataRows = (contextLengthLimit = 70) => {
-  //   const rows = [];
-  //   const displayRegulator =
-  //     regulator === "CUSTOM" ? "INTERNAL GUIDELINES" : regulator;
-  //   const qaContextValueTruncated =
-  //     qaContextValue.length > contextLengthLimit
-  //       ? `${qaContextValue.slice(0, contextLengthLimit)}...`
-  //       : qaContextValue;
+  const [isChatHistoryOpen, setChatHistoryOpen] = useState(false);
 
-  //   const firstRow = (
-  //     <div key="top-row" className="metadata-pair">
-  //       <span className="key1">Browse Context: </span>
-  //       <span className="value">{regulator}</span>
-  //       <span className="key1">QA Context: </span>
-  //       <span className="value" title={qaContextValue}>
-  //         {qaContextValueTruncated}
-  //       </span>
-  //     </div>
-  //   );
-
-  //   rows.push(
-  //     <div key="first-row" className="row">
-  //       {firstRow}
-  //       <button className="toggle-link" onClick={() => setShowMore(!showMore)}>
-  //         {showMore ? "Less..." : "More..."}
-  //       </button>
-  //     </div>
-  //   );
-
-  //   if (showMore) {
-  //     rows.push(
-  //       <div key="summary-section" className="row-summary">
-  //         <h3>Summary of Documents</h3>
-  //         <div className="summary-section">
-  //           <div className="section">
-  //             <h4>Count of Documents</h4>
-  //             <div className="table-row1">
-  //               <div className="metadata-pair-count">
-  //                 <span className="key">Circulars:</span>
-  //                 <span className="value">{renderCountValue("Circulars")}</span>
-  //               </div>
-  //               <div className="metadata-pair-count">
-  //                 <span className="key">Master Circulars:</span>
-  //                 <span className="value">
-  //                   {renderCountValue("Master_Circulars")}
-  //                 </span>
-  //               </div>
-  //               <div className="metadata-pair-count">
-  //                 <span className="key">Master Directions:</span>
-  //                 <span className="value">
-  //                   {renderCountValue("Master_Directions")}
-  //                 </span>
-  //               </div>
-  //             </div>
-  //             <div className="table-row2">
-  //               <div className="metadata-pair-count">
-  //                 <span className="key">Acts:</span>
-  //                 <span className="value">{renderCountValue("Acts")}</span>
-  //               </div>
-  //               <div className="metadata-pair-count">
-  //                 <span className="key">Regulations:</span>
-  //                 <span className="value">
-  //                   {renderCountValue("Regulations")}
-  //                 </span>
-  //               </div>
-  //               <div className="metadata-pair-count">
-  //                 <span className="key">Rules:</span>
-  //                 <span className="value">{renderCountValue("Rules")}</span>
-  //               </div>
-  //             </div>
-  //           </div>
-
-  //           <div className="section">
-  //             <h4>Latest Circular</h4>
-  //             <div className="metadata-pair">
-  //               <span className="key">Latest Circular Name:</span>
-  //               <span className="value">
-  //                 {renderLatestValue("Latest Circular")}
-  //               </span>
-  //             </div>
-  //             <div className="metadata-pair">
-  //               <span className="key">Latest Circular Date:</span>
-  //               <span className="value">
-  //                 {formatDate(renderLatestValue("Latest Circular Date"))}
-  //               </span>
-  //             </div>
-  //           </div>
-  //         </div>
-  //       </div>
-  //     );
-  //   }
-
-  //   return rows;
-  // };
+  const toggleChatHistory = () => {
+    setChatHistoryOpen((prev) => !prev);
+  };
 
   return (
     <div>
@@ -5604,7 +5580,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
         </div>
       )}
       <div
-        className={`chat-container ${isDarkMode ? "dark-mode" : "light-mode"} ${
+        className={`chat-container ${isPromptMode ? "dark-mode" : "light-mode"} ${
           isSavingChat || ishistoryLoading ? "saving" : ""
         }`}
       >
@@ -5619,134 +5595,115 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
           />
         )}
         <div className="body-container">
-          <div className="sidebar-container">
-            <div className="complieaze-logo">
-              {/* <a href="https://complieaze.ai" target="_blank" rel="noopener noreferrer"> */}
-              <div className="logo">
-                <span style={{ color: "#3F9BA1" }}>Compli</span>
-                <span style={{ color: "#000" }}>eaze</span>
-              </div>
-              {/* </a> */}
-              <h2 className="titlee">Regulatory compliance assistant</h2>
-            </div>
-            <div
-              className={`sidebar ${isDarkMode ? "dark-mode" : "light-mode"}`}
-            >
-              {!isDarkMode ? (
-                <>
-                 <button
-                    id="newchat"
-                    className="new-chat-button"
-                    onClick={handleNewChat}
-                  >
-                    + New Chat
-                  </button>
-                  <div className="chat-history">
-                    {chatHistory.map((chat, index) => (
-                      <div
-                        key={index}
-                        className={`chat-history-entry ${
-                          index === activeChatIndex ? "active" : ""
-                        }`}
-                        onClick={() => handleChatHistoryClick(index)}
-                      >
-                        {chat.name}
+        <div className="sidebar-container">
+      <div className="complieaze-logo">
+        <div className="logo">
+          <span style={{ color: "#3F9BA1" }}>Compli</span>
+          <span style={{ color: "#000" }}>eaze</span>
+        </div>
+        <h2 className="titlee">Regulatory compliance assistant</h2>
+      </div>
 
-                        {index === activeChatIndex && (
-                          <button
-                            className="delete-button"
-                            onClick={(event) => handleDeleteChat(index, event)}
-                          >
-                            <FontAwesomeIcon icon={faTrash} />
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                  {/* <button
-                    id="newchat"
-                    className="new-chat-button"
-                    onClick={handleNewChat}
-                  >
-                    + New Chat
-                  </button> */}
-                  <div className="toggle-switch-container">
-                    <span className={isDarkMode ? "" : "selected"}>Prompt</span>
-                    <div className="toggle-switch" onClick={toggleDarkMode}>
-                      <div
-                        className={`toggle-button ${
-                          isDarkMode ? "browse" : "prompt"
-                        }`}
-                      ></div>
-                    </div>
-                    <span className={isDarkMode ? "selected" : ""}>Browse</span>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="chat-history">
-                    {chatHistory.map((chat, index) => (
-                      <div
-                        key={index}
-                        className={`chat-history-entry ${
-                          index === activeChatIndex ? "active" : ""
-                        }`}
-                        onClick={() => handleChatHistoryClick(index)}
-                      >
-                        {chat.name}
-                        {index === activeChatIndex && (
-                          <button
-                            className="delete-button"
-                            onClick={(event) => handleDeleteChat(index, event)}
-                          >
-                            <FontAwesomeIcon icon={faTrash} />
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                  {/* <button id="newchat" className="new-chat-button" onClick={handleNewChat}>
-          + New Chat
-        </button> */}
-                  <div className="toggle-switch-container">
-                    <span className={isDarkMode ? "" : "selected"}>Prompt</span>
-                    <div className="toggle-switch" onClick={toggleDarkMode}>
-                      <div
-                        className={`toggle-button ${
-                          isDarkMode ? "browse" : "prompt"
-                        }`}
-                      ></div>
-                    </div>
-                    <span className={isDarkMode ? "selected" : ""}>Browse</span>
-                  </div>
-                </>
-              )}
-            </div>
+      <div className={`sidebar ${isPromptMode ? "dark-mode" : "light-mode"}`}>
+        {isPromptMode && (
+          <button
+            id="newchat"
+            className="new-chat-button"
+            onClick={handleNewChat}
+          >
+            + New Chat
+          </button>
+        )}
 
-            <div className="dataeaze-logo">
-              product by{" "}
-              <img
-                src="/dataease-logo.png"
-                className="footer-image-dataeaze"
-                alt="User"
+
+        <button className="browse-mode-button" onClick={switchToPrompt}>
+           Prompt
+        </button>
+
+        <button className="browse-mode-button" onClick={switchToBrowse}>
+          Browse
+        </button>
+
+
+        <button className="browse-mode-button" onClick={fetchComparedDocResults}>
+          Compare Doc
+        </button>
+        
+        <div className="chat-history-dropdown">
+          <button
+            className="dropdown-toggle"
+            onClick={toggleChatHistory}
+          >
+            {isChatHistoryOpen ? "▼ Chat History" : "► Chat History"}
+          </button>
+
+          {isChatHistoryOpen && (
+            <div className="chat-history">
+              <input
+                type="text"
+                className="chat-history-search-bar"
+                placeholder="Search chat name..."
+                value={chatSearchTerm}
+                onChange={(e) => setChatSearchTerm(e.target.value)}
               />
+
+                  {chatHistory
+                    .filter(chat =>
+                      chat.name.toLowerCase().includes(chatSearchTerm.toLowerCase())
+                    )
+                    .map((chat, index) => (
+                      <div
+                        key={index}
+                        className={`chat-history-entry ${
+                          index === activeChatIndex ? "active" : ""
+                        }`}
+                        onClick={() => handleChatHistoryClick(index)}
+                      >
+                        {chat.name}
+                        {index === activeChatIndex && (
+                          <button
+                            className="delete-button"
+                            onClick={(event) => handleDeleteChat(index, event)}
+                          >
+                            <FontAwesomeIcon icon={faTrash} />
+                          </button>
+                        )}
+                      </div>
+                  ))}
+
             </div>
-          </div>
+          )}
+        </div>
+
+      </div>
+
+  
+
+      <div className="dataeaze-logo">
+        product by{" "}
+        <img
+          src="/dataease-logo.png"
+          className="footer-image-dataeaze"
+          alt="User"
+        />
+      </div>
+    </div>
           <Modal
             isOpen={modalOpen}
             onClose={() => setModalOpen(false)}
             data={modalData}
           />
           <div className={`chat-content ${
-              isDarkMode ? "dark-mode" : "light-mode"
+              isPromptMode ? "dark-mode" : "light-mode"
             } ${isSavingChat || ishistoryLoading ? "saving" : ""} ${
-              isDarkMode ? "chat-content-browse" : "chat-content"
+              isPromptMode ? "chat-content-browse" : "chat-content"
             }`}
           >
-            {!isDarkMode ? (
+            {isPromptMode ? (
               <>
                 <div className="header-content">
                   <div className="header-text">{renderMetadataRows()}</div>
+                  <FontAwesomeIcon icon={faInfoCircle} className="info-icon" />
                   <button
                     className="regulator-button"
                     variant="outlined"
@@ -5764,7 +5721,15 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         <CloseIcon />
                       </IconButton>
 
-                            <div className="checkbox-container">
+                            <div className="checkbox-container-regulator">
+                            <input
+                              type="text"
+                              className="regulator-search-bar"
+                              placeholder="Search regulators..."
+                              value={searchTerm}
+                              onChange={(e) => setSearchTerm(e.target.value)}
+                            />
+
                             <label className="checkbox-item">
                             <input
                               type="checkbox"
@@ -5774,21 +5739,26 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                             Select All
                           </label>
                               <div className="checkbox-items-grid">
-                            {regulators.map((regulator, index) => (
-                                  <label
-                                key={index}
-                                    className="checkbox-item"
-                                    title={regulator} // Tooltip for the full name
-                                   >
-                                  <input
-                                    type="checkbox"
-                                    value={regulator}
-                                    onChange={() => handleRegulatorChange(regulator)}
-                                    checked={selectedRegulator.includes(regulator)}
-                                />
-                             {regulator.length > 25 ? `${regulator.slice(0, 25)}...` : regulator}
-                                </label>
-                              ))}
+                              {regulators
+                                  .filter((regulator) =>
+                                    regulator.toLowerCase().includes(searchTerm.toLowerCase())
+                                  )
+                                  .map((regulator, index) => (
+                                    <label
+                                      key={index}
+                                      className="checkbox-item"
+                                      title={regulator}
+                                    >
+                                      <input
+                                        type="checkbox"
+                                        value={regulator}
+                                        onChange={() => handleRegulatorChange(regulator)}
+                                        checked={selectedRegulator.includes(regulator)}
+                                      />
+                                      {regulator.length > 25 ? `${regulator.slice(0, 25)}...` : regulator}
+                                    </label>
+                                ))}
+
                         </div>
                     </div>
 
@@ -5843,15 +5813,18 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                 {isUserProfileDropdownOpen && (
                   <div className="user-profile-dropdown">
                     <div onClick={() => handleUserOptionClick("Logout")}>
+                    <FiLogOut className="dropdown-icon" />
                       Logout
                     </div>
                     {isSuperAdmin && (
                       <div onClick={() => handleUserOptionClick("Admin")}>
+                        <MdAdminPanelSettings className="dropdown-icon" />
                         Admin
                       </div>
                     )}
                     {(isSuperAdmin || isAuditAdmin) && (
                       <div onClick={() => handleUserOptionClick("Audit Dashboard")}>
+                         <BsClipboardData className="dropdown-icon" />
                         Audit Dashboard
                       </div>
                     )}
@@ -5869,84 +5842,6 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                     {chatPlaceholder}
                   </div>
                   <div className="chat-messages" ref={chatContainerRef}>
-                    <div className="chat-history-response">
-                      {responseData &&
-                      responseData.messages &&
-                      responseData.messages.length > 0 ? (
-                        responseData.messages.map(
-                          (messageGroup, groupIndex) => (
-                            <div key={groupIndex}>
-                              {messageGroup.chat.map((message, index) => (
-                                <div
-                                  key={index}
-                                  className={`message ${
-                                    message.isUser
-                                      ? "user-message"
-                                      : "bot-message"
-                                  }`}
-                                >
-                                  <div
-                                    className={`message-content ${
-                                      message.isUser
-                                        ? "user-content"
-                                        : "bot-content"
-                                    }`}
-                                  >
-                                    {message.isUser ? (
-                                      <div className="user-icon">
-                                        <img
-                                          src="/account_circle.png"
-                                          alt="User"
-                                        />
-                                      </div>
-                                    ) : (
-                                      <div className="bot-icon">
-                                        <img
-                                          src="bot-removebg-preview.png"
-                                          alt="Bot"
-                                        />
-                                      </div>
-                                    )}
-                                    <div
-                                      className={`message-text ${
-                                        message.isUser
-                                          ? "user-text"
-                                          : "bot-text"
-                                      }`}
-                                    >
-                                      {typeof message.text === "string" ? (
-                                        message.text
-                                      ) : message.text?.type === "span" ? (
-                                        <div
-                                          dangerouslySetInnerHTML={{
-                                            __html:
-                                              message.text.props.children[1]
-                                                .props.children,
-                                          }}
-                                        />
-                                      ) : (
-                                        JSON.stringify(message.text)
-                                      )}
-                                    </div>
-                                  </div>
-                                  {!message.isUser && (
-                                    <hr
-                                      className={`message-divider ${
-                                        message.isUser
-                                          ? "user-divider"
-                                          : "bot-divider"
-                                      }`}
-                                    />
-                                  )}
-                                </div>
-                              ))}
-                            </div>
-                          )
-                        )
-                      ) : (
-                        <div></div>
-                      )}
-                    </div>
 
                     {messages.map((message, index) => (
                       <div
@@ -6084,13 +5979,6 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                       onClick={() => handleCompareDocuments1(file1, file2)}
                     >
                       Compare Documents
-                    </button>
-                    <button
-                      type="button"
-                      className="compare-button"
-                      onClick={fetchComparedDocResults}
-                    >
-                      Show Result
                     </button>
                     </div>
                     {CompareErrorMessage && <p className="error-message">{CompareErrorMessage}</p>}
@@ -6260,13 +6148,13 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                   )}
                   {!fileUploadVisible && (
                   <div className="input-box-container">
-                    <div
-                      className={`input-position-wrapper ${
-                        responseData?.messages?.length === 0 && messages.length === 0
-                          ? "centered-input"
-                          : "bottom-input"
-                      }`}
-                    >
+                      <FontAwesomeIcon
+                        icon={faMicrophone}
+                        className={`mic-icon ${isListening ? "listening" : ""}`}
+                        onClick={handleMicClick}
+                        title="Speak"
+                        style={{ marginRight: "10px", cursor: "pointer", color: isListening ? "red" : "#333" }}
+                      />
                     <div className="input-content">
                       {hasRegulatorInList && (
                         <>
@@ -6348,7 +6236,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         </div>
                       </button>
                     </div>
-                    </div>
+                   
                     <button
                       className="clear-chat-button"
                       onClick={() => {
@@ -6492,9 +6380,9 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                     </div>
                     <div className="upload-btn-browse">
                           <div style={{ flex: 1 }}>
-                            <label className="filter-label">
-                              Select timeframe for circulars to search
-                            </label>
+                    <label className="filter-label">
+                      Select timeframe for circulars to search
+                    </label>
                           </div>
                           {hasRegulatorInList && (
                             <button onClick={handleIconClick} className="upload-button">

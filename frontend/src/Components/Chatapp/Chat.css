@@ -14,6 +14,30 @@
   border-style: solid;
   border-color: var(--gray, #E6EBF0);
 }
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  background-color: #e0e0e0;
+  color: #333;
+  padding: 5px 10px;
+  border-radius: 16px;
+  font-size: 0.9em;
+  margin-right: 10px;
+  margin-bottom: 5px;
+}
+
+.remove-tag {
+  margin-left: 8px;
+  font-size: 1.1em;
+  cursor: pointer;
+  color: #999;
+  font-weight: bold;
+}
+
+.remove-tag:hover {
+  color: #f00;
+}
+
 .attachment-icon {
 position: absolute;
 left: 3.7%;
@@ -232,10 +256,10 @@ gap: 30px;
   align-items: center;
 }
 .filter-label {
-font-size: 18px;
-font-weight: 600;
-font-family: 'Manrope', sans-serif;
-color: #333;
+  font-size: 18px;
+  font-weight: 600;
+  font-family: 'Manrope', sans-serif;
+  color: #333;
   flex: 1;
   text-align: center;
   margin: 0;
@@ -432,7 +456,7 @@ cursor: pointer;
   border-radius: 4px;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
   max-width: 400px;
-  width: 200px;
+  width: auto;
 }
 
 .regulator-submit-button {
@@ -774,10 +798,12 @@ letter-spacing: 0px;
 opacity: 1;
 margin-right: 5px;
 }
-.checkbox-container {
+.checkbox-container-regulator {
   display: flex;
   flex-direction: column;
   gap: 8px; 
+  height: 244px;
+  overflow: auto;
 }
 
 .checkbox-item {
@@ -785,7 +811,6 @@ margin-right: 5px;
   align-items: center;
   width: fit-content; 
   white-space: normal; 
-  overflow: hidden; 
   text-overflow: ellipsis; 
   cursor: pointer;
 }
@@ -795,10 +820,30 @@ margin-right: 5px;
 }
 
 .checkbox-items-grid {
-  display: grid;
+  display: block;
   grid-template-columns: repeat(2, 100px); 
   gap: 8px;
 }
+.chat-history-search-bar {
+  width: 100%;
+  padding: 6px 10px;
+  margin-bottom: 10px;
+  font-size: 0.9em;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+
+.regulator-search-bar {
+  width: 100%;
+  padding: 6px 10px;
+  margin-bottom: 10px;
+  font-size: 0.9em;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+
 
 .bottom-left-logo {
 width: 70px;
@@ -931,14 +976,29 @@ font-size: 11px;
 font-family: 'Manrope';
 color: #7B818A;
 }
+.dropdown-icon {
+  margin-right: 8px;
+  vertical-align: middle;
+  font-size: 18px;
+}
 
-.value {
+.value-Header{
 font-weight: 500;
 margin-right: 10px; 
 white-space: nowrap; 
 font-size: 14px;
 font-family: 'Manrope';
 color: #20324E;
+display: inline-block;
+  padding: 4px 10px;
+  margin: -2px 6px 4px 0;
+  background-color: #91d0d4;
+  border-radius: 16px;
+  font-size: 0.85rem;
+  color: black;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
 }
 .metadata-pair {
 position: relative;
@@ -1017,9 +1077,10 @@ padding: 10px ;
 border: none; 
 border-radius: 4px; 
 cursor: pointer; 
-position: absolute;
+margin-left: 3%;
+/* position: absolute;
 top: 13px;
-right: 85px;
+right: 85px; */
 display: inline-block; 
 /* margin-top: 15px;  */
 align-self: center;
@@ -1699,6 +1760,34 @@ font-size: 20px;
 
 } */
 
+.mic-icon {
+  font-size: 2rem;
+  transition: color 0.3s;
+  color: #3f9ba1 !important;
+}
+
+.mic-icon.listening {
+  color: red;
+}
+.chat-history-dropdown .dropdown-toggle {
+  background: none;
+  border: none;
+  font-weight: bold;
+  font-size: 1em;
+  cursor: pointer;
+  padding: 10px 0;
+  text-align: left;
+}
+
+.browse-mode-button {
+  margin-top: 10px;
+  padding: 6px 12px;
+  background-color: #3f9ba1;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
 
 .file-upload{
   display: flex;
@@ -2107,6 +2196,7 @@ height: 20px;
 Width:18.33px;
 Height:18.33px;
 color: #727784;
+align-self: center;
 }
 
 .box code {
