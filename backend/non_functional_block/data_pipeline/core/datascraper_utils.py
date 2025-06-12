@@ -10,7 +10,7 @@ from dateutil import parser
 import nest_asyncio
 from pyppeteer import launch
 from selenium.webdriver.chrome.service import Service
-
+import fitz
 import hashlib
 import logging
 from tenacity import retry, stop_after_attempt, wait_random_exponential
@@ -23,37 +23,12 @@ def fetch_url(url):
     headers = {
         "User-Agent": "Mozilla/5.0"
     }
-    print("Trying to fetch the URL...")
+    logger.bind(phase="data_scrapping").info("Fetching URL: %s", url)
     try:
         response = requests.get(url, headers=headers, timeout=10)
     except Exception:
         raise Exception
     return response
-# def download_pdf_from_url(url: str, pdf_save_location: str, connector) -> bool:
-#     """Download and save the pdf to a pdf_location."""
-#     try:
-#         print("$$$$10",url, pdf_save_location, flush=True)
-#         # Sending a GET request to download the content of the PDF
-#         response = requests.get(url, stream=True)
-
-#         # Check if the request was successful (status code 200)
-#         if response.status_code != 200:
-#             return False
-
-#         # Check if the content type is PDF
-#         content_type = response.headers.get("Content-Type", "")
-#         if "application/pdf" not in content_type:
-#             return False
-
-#         # Writing the content to a PDF file in the specified save location
-#         # with open(pdf_save_location, "wb") as pdf_file:
-#         #     pdf_file.write(response.content)
-#         connector.save_pdf(response.content, pdf_save_location)
-#         return True
-#     except requests.RequestException:
-#         return False
-#     except OSError:
-#         return False
 
 @trace_datapipeline(phase="data_scrapping")
 def download_pdf_from_url(url: str, pdf_save_location: str, connector) -> bool:
@@ -70,25 +45,47 @@ def download_pdf_from_url(url: str, pdf_save_location: str, connector) -> bool:
     """
     try:
         # Fetch the URL content using fetch_url with retry logic
-        response = fetch_url(url)
+        try:
+            response = fetch_url(url)
+        except Exception as e:
+            logger.bind(phase="data_scrapping").info(f"Failed to fetch URL: {e}")
+            return (False, "PDF URL fetch failed.")
+
 
         # Check if the content type is PDF
         content_type = response.headers.get("Content-Type", "")
         if "application/pdf" in content_type:
             # Save the PDF content using the connector
+            logger.bind(phase="data_scrapping").info(f"content length {len(response.content)}.")
+            if len(response.content) == 0:
+                logger.bind(phase="data_scrapping").info("Empty PDF content received.")
+                return (False, "Empty PDF content received.")
+            if not response.content.startswith(b'%PDF-'):
+                logger.bind(phase="data_scrapping").info("Content doesn't start with PDF magic bytes.")
+                return (False, "Content doesn't start with PDF magic bytes.")
+            try:
+                pdf_document = fitz.open(stream=response.content, filetype="pdf")
+                num_pages = pdf_document.page_count
+                pdf_document.close()
+                if num_pages == 0:
+                    logger.bind(phase="data_scrapping").info("PDF has no pages.")
+                    return (False, "PDF has no pages.")
+            except Exception as e:
+                logger.bind(phase="data_scrapping").info(f"Failed to open PDF document: {e}")
+                pdf_document.close()
+                return (False, str(e))
             connector.save_pdf(response.content, pdf_save_location)
             logger.bind(phase="data_scrapping").info(f"PDF downloaded successfully and saved to {pdf_save_location}.")
-            print(f"PDF downloaded successfully and saved to {pdf_save_location}.")
-            return True
+            return (True,)
         else:
             logger.bind(phase="data_scrapping").info("The URL does not contain a valid PDF.")
-            print("The URL does not contain a valid PDF.")
-            return False
+            return (False, "The URL does not contain a valid PDF.")
     except Exception as e:
         logger.bind(phase="data_scrapping").info(f"Failed to download the PDF: {e}")
-        print(f"Failed to download the PDF: {e}")
-        return False
+        return (False, str(e))
     
+
+@trace_datapipeline(phase="data_scrapping")
 def convert_date_format(date_str):
     try:
         # Check if the date_str is just a year
@@ -96,35 +93,39 @@ def convert_date_format(date_str):
             return str(date_str)
 
         # Attempt to parse the date string
-        date_obj = parser.parse(date_str,dayfirst=True)
+        date_obj = parser.parse(date_str, dayfirst=True)
         
         # Convert to DD-MM-YYYY format
         return str(date_obj.strftime('%d-%m-%Y'))
     except ValueError:
-        # If it doesn't match any expected format, raise an error
-        raise ValueError("Date format not recognized")
+        # If it doesn't match any expected format, return as is
+        return date_str
 
-
+@trace_datapipeline(phase="data_scrapping")
 async def download_pdf_from_html_text(url, output_path):
-    nest_asyncio.apply()
-    
-    """If pdf link is not present, functions converts the text to pdf and downloads the pdf"""
-    browser = await launch()
-    page = await browser.newPage()
-    await page.goto(url, {'waitUntil': 'networkidle2'})
+    try:
+        nest_asyncio.apply()
+        
+        """If pdf link is not present, functions converts the text to pdf and downloads the pdf"""
+        browser = await launch()
+        page = await browser.newPage()
+        await page.goto(url, {'waitUntil': 'networkidle2'})
 
-    # Select the specific section by class name and extract its HTML
-    section_html = await page.evaluate('''() => {
-        const section = document.querySelector('.main_section');
-        return section.innerHTML;
-    }''')
+        # Select the specific section by class name and extract its HTML
+        section_html = await page.evaluate('''() => {
+            const section = document.querySelector('.main_section');
+            return section.innerHTML;
+        }''')
 
-    # Load the extracted HTML into the page
-    await page.setContent(section_html)
+        # Load the extracted HTML into the page
+        await page.setContent(section_html)
 
-    # Generate PDF from the modified page content
-    await page.pdf({'path': output_path, 'format': 'A4'})
-    await browser.close()
+        # Generate PDF from the modified page content
+        await page.pdf({'path': output_path, 'format': 'A4'})
+        await browser.close()
+    except Exception as e:
+        logger.bind(phase="data_scrapping").error(f"Error in download_pdf_from_html_text: {e}")
+        return (None, str(e))
 
 @trace_datapipeline(phase="data_scrapping")
 def generate_id_from_name_date_html_link(date_str,circular_name,html_link):
@@ -139,31 +140,42 @@ def generate_id_from_name_date_html_link(date_str,circular_name,html_link):
 
 @trace_datapipeline(phase="data_scrapping")
 async def generate_id_from_html_text(url):
-    nest_asyncio.apply()
-    
-    """If pdf link is not present, functions converts the text to pdf and downloads the pdf"""
-    browser = await launch()
-    page = await browser.newPage()
-    await page.goto(url, {'waitUntil': 'networkidle2'})
+    browser = None
+    try:    
+        """If pdf link is not present, functions converts the text to pdf and downloads the pdf"""
+        browser = await launch(headless=True, args=['--no-sandbox', '--disable-setuid-sandbox'])
+        page = await browser.newPage()
+        await page.goto(url, {'waitUntil': 'networkidle2', 'timeout': 30000})
 
-    # Select the specific section by class name and extract its HTML
-    section_html = await page.evaluate('''() => {
-        const section = document.querySelector('.main_section');
-        return section.innerHTML;
-    }''')
-    
-    # # Generate the SHA-256 hash of the section HTML content
-    hash_object = hashlib.sha256()
-    hash_object.update(section_html.encode('utf-8'))
-    pdf_hash = hash_object.hexdigest()
-    
-    # pdf_save = output_path + "/" + pdf_hash + ".pdf"
+        # Select the specific section by class name and extract its HTML
+        section_html = await page.evaluate('''() => {
+            const section = document.querySelector('.main_section');
+            return section ? section.innerHTML : null;
+        }''')
+        
+        if not section_html:
+            raise ValueError("Could not find .main_section element on the page")
+        
+        # Generate the SHA-256 hash of the section HTML content
+        hash_object = hashlib.sha256()
+        hash_object.update(section_html.encode('utf-8'))
+        pdf_hash = hash_object.hexdigest()
+        logger.bind(phase="data_scrapping").info(f"Generated PDF hash using html: {pdf_hash}")
+        
+        return (pdf_hash,)
+        
+    except Exception as e:
+        logger.bind(phase="data_scrapping").info(f"Error in generate_id_from_html_text: {e}")
+        return (None, str(e))
+    finally:
+        # Proper cleanup
+        if browser:
+            try:
+                await browser.close()
+            except Exception as cleanup_error:
+                logger.bind(phase="data_scrapping").info(f"Error closing browser: {cleanup_error}")
 
-    # Load the extracted HTML into the page
-    await page.setContent(section_html)
-    await browser.close()
-    return pdf_hash
-
+@trace_datapipeline(phase="data_scrapping")
 def generate_pdf_id_from_url(pdf_url: str) -> str:
     """
     Generate a SHA-256 hash for the content of a PDF from a URL.
@@ -175,56 +187,30 @@ def generate_pdf_id_from_url(pdf_url: str) -> str:
         str: The SHA-256 hash of the PDF content if successful, None otherwise.
     """
     try:
-        # Fetch the URL content using fetch_url with retry logic
-        response = fetch_url(pdf_url)
+        try:
+            response = fetch_url(pdf_url)
+        except Exception as e:
+            logger.bind(phase="data_scrapping").error(f"Failed to fetch URL: {e}")
+            return (None, "PDF URL fetch failed.")
 
         # Validate that the response contains a PDF
         if response.headers.get('Content-Type') == 'application/pdf':
             pdf_content = response.content
+            if len(pdf_content) == 0:
+                logger.bind(phase="data_scrapping").error("Empty PDF content received.")
 
             # Calculate SHA-256 hash of the PDF content
             hash_object = hashlib.sha256()
             hash_object.update(pdf_content)
             pdf_hash = hash_object.hexdigest()
-            print(f"Generated PDF hash: {pdf_hash}")
-            return pdf_hash
+            logger.bind(phase="data_scrapping").info(f"Generated PDF hash: {pdf_hash}")
+            return (pdf_hash,)
         else:
-            print("The response does not contain a valid PDF.")
-            return None
+            logger.bind(phase="data_scrapping").error("The response does not contain a valid PDF OR Network Issue.")
+            return (None, "The response does not contain a valid PDF OR Network Issue.")
     except Exception as e:
-        logger.bind(phase="data_scrapping").info(f"Failed to generate PDF hash: {e}")
-        print(f"Failed to generate PDF hash: {e}")
+        logger.bind(phase="data_scrapping").error(f"Failed to generate PDF hash: {e}")
         return None
-
-# def generate_pdf_id_from_url(pdf_url):
-#     # Download PDF content
-#     response = requests.get(pdf_url)
-#     # Check if the response contains PDF content
-#     if response.headers.get('Content-Type') == 'application/pdf':
-#         pdf_content = response.content
-        
-#         # Calculate SHA-256 hash
-#         hash_object = hashlib.sha256()
-#         hash_object.update(pdf_content)
-#         pdf_hash = hash_object.hexdigest()
-        
-#         return pdf_hash
-    
-#     # If the content is not PDF, return None
-#     return None
-
-# def generate_pdf_id_from_url(pdf_url):
-#     # Download PDF content
-
-#     response = requests.get(pdf_url)
-#     pdf_content = response.content
-
-#     # Calculate SHA-256 hash
-#     hash_object = hashlib.sha256()
-#     hash_object.update(pdf_content)
-#     pdf_hash = hash_object.hexdigest()
-
-#     return pdf_hash 
 
 
 @trace_datapipeline(phase="data_scrapping")
