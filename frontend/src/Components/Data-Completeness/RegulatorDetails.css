@@ -1,0 +1,58 @@
+.regulator-details-container {
+    padding: 20px;
+    font-family: Arial, sans-serif;
+    margin-top: 5%;
+  }
+  .scrollable-table {
+    max-height: 400px; 
+    overflow-y: auto;
+  }
+  .regulator-box {
+    background-color: #ddd;
+    padding: 10px;
+    width: fit-content;
+    margin-bottom: 10px;
+  }
+  
+  .details-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  
+  .details-table th,
+  .details-table td {
+    border: 1px solid #999;
+    padding: 10px;
+    text-align: left;
+  }
+  
+  .details-btn {
+    background: transparent;
+    color: blue;
+    border: none;
+    cursor: pointer;
+  }
+  .centered-spinner,
+.centered-message {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 150px; /* adjust as needed to center within sub-table */
+  font-size: 16px;
+  color: #555;
+}
+
+.spinner {
+  border: 4px solid #eee;
+  border-top: 4px solid #3b82f6;
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

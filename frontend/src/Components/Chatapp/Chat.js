@@ -5103,6 +5103,10 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
       case "Browse":
         setIsDarkMode(false);
         break;
+      case "Data Completeness":
+          window.location.href = config.DATA_COMPLETENESS;
+          break;
+  
 
       // case 'Multiple Regulator':
       //   setIsUserProfileDropdownOpen(false);
@@ -5731,7 +5735,11 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         Audit Dashboard
                       </div>
                     )}
+                     <div onClick={() => handleUserOptionClick("Data Completeness")}>
+                        Data Completeness
+                      </div>
                   </div>
+                  
                 )}
               </div>
 
@@ -6341,6 +6349,9 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         Audit Dashboard
                       </div>
                     )}
+                    <div onClick={() => handleUserOptionClick("Data Completeness")}>
+                        Data Completeness
+                      </div>
                   </div>
                 )}
                   </div>
