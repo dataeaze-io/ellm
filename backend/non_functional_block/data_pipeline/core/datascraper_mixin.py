@@ -12,15 +12,18 @@ import nest_asyncio
 from pyppeteer import launch
 
 import hashlib
+from backend.utils.tracer import trace_datapipeline
 
 
 class DzDataScraperMixin:
 
+    @trace_datapipeline(phase="data_scrapping")
     def get_bs_object(self, url: str) -> BeautifulSoup:
         response = urlopen(url)
         soup = BeautifulSoup(response, "html.parser")
         return soup
 
+    @trace_datapipeline(phase="data_scrapping")
     def parse_local_html(
         self,
         file_path: str
@@ -29,6 +32,7 @@ class DzDataScraperMixin:
         bs = BeautifulSoup(file, "html.parser")
         return bs
 
+    @trace_datapipeline(phase="data_scrapping")
     def download_pdf_from_url(self, url: str, pdf_save_location: str) -> bool:
         """Download and save the pdf to a pdf_location."""
         try:
@@ -52,7 +56,8 @@ class DzDataScraperMixin:
             return False
         except OSError:
             return False
-        
+    
+    @trace_datapipeline(phase="data_scrapping")
     def convert_date_format(self, date_str):
         try:
             # Check if the date_str is just a year
@@ -68,7 +73,7 @@ class DzDataScraperMixin:
             # If it doesn't match any expected format, raise an error
             raise ValueError("Date format not recognized")
 
-
+    @trace_datapipeline(phase="data_scrapping")
     async def download_pdf_from_html_text(self, url, output_path):
         nest_asyncio.apply()
         
@@ -90,6 +95,7 @@ class DzDataScraperMixin:
         await page.pdf({'path': output_path, 'format': 'A4'})
         await browser.close()
     
+    @trace_datapipeline(phase="data_scrapping")
     def generate_id_from_name_date(self, date_str,circular_name):
 
         # Step 2: Combine inputs
@@ -100,6 +106,7 @@ class DzDataScraperMixin:
         unique_num = hashlib.sha256(combined_string.encode()).hexdigest()
         return unique_num
     
+    @trace_datapipeline(phase="data_scrapping")
     def generate_pdf_id_from_url(self, pdf_url):
         # Download PDF content
 
@@ -114,7 +121,7 @@ class DzDataScraperMixin:
         return pdf_hash 
 
 
-
+    @trace_datapipeline(phase="data_scrapping")
     def get_driver(self,
             headless:bool = True
             ) -> webdriver.chrome.webdriver.WebDriver:

@@ -15,7 +15,8 @@ import hashlib
 import logging
 from tenacity import retry, stop_after_attempt, wait_random_exponential
 logging.basicConfig(level=logging.INFO)
-
+from backend.utils.tracer import trace_datapipeline
+from backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 @retry(stop=stop_after_attempt(12), wait=wait_random_exponential(multiplier=1, max=10))
 def fetch_url(url):
@@ -54,6 +55,7 @@ def fetch_url(url):
 #     except OSError:
 #         return False
 
+@trace_datapipeline(phase="data_scrapping")
 def download_pdf_from_url(url: str, pdf_save_location: str, connector) -> bool:
     """
     Download a PDF from a URL and save it using a connector.
@@ -75,12 +77,15 @@ def download_pdf_from_url(url: str, pdf_save_location: str, connector) -> bool:
         if "application/pdf" in content_type:
             # Save the PDF content using the connector
             connector.save_pdf(response.content, pdf_save_location)
+            logger.bind(phase="data_scrapping").info(f"PDF downloaded successfully and saved to {pdf_save_location}.")
             print(f"PDF downloaded successfully and saved to {pdf_save_location}.")
             return True
         else:
+            logger.bind(phase="data_scrapping").info("The URL does not contain a valid PDF.")
             print("The URL does not contain a valid PDF.")
             return False
     except Exception as e:
+        logger.bind(phase="data_scrapping").info(f"Failed to download the PDF: {e}")
         print(f"Failed to download the PDF: {e}")
         return False
     
@@ -121,6 +126,7 @@ async def download_pdf_from_html_text(url, output_path):
     await page.pdf({'path': output_path, 'format': 'A4'})
     await browser.close()
 
+@trace_datapipeline(phase="data_scrapping")
 def generate_id_from_name_date_html_link(date_str,circular_name,html_link):
 
     # Step 2: Combine inputs
@@ -131,6 +137,7 @@ def generate_id_from_name_date_html_link(date_str,circular_name,html_link):
     unique_num = hashlib.sha256(combined_string.encode()).hexdigest()
     return unique_num
 
+@trace_datapipeline(phase="data_scrapping")
 async def generate_id_from_html_text(url):
     nest_asyncio.apply()
     
@@ -185,6 +192,7 @@ def generate_pdf_id_from_url(pdf_url: str) -> str:
             print("The response does not contain a valid PDF.")
             return None
     except Exception as e:
+        logger.bind(phase="data_scrapping").info(f"Failed to generate PDF hash: {e}")
         print(f"Failed to generate PDF hash: {e}")
         return None
 
@@ -219,7 +227,7 @@ def generate_pdf_id_from_url(pdf_url: str) -> str:
 #     return pdf_hash 
 
 
-
+@trace_datapipeline(phase="data_scrapping")
 def get_driver(
         config,
         headless:bool = True
