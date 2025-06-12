@@ -1,7 +1,8 @@
 """A class for interacting with the Azure Chat OpenAI model."""
 from __future__ import annotations
 
-from langchain_community.chat_models.azure_openai import AzureChatOpenAI
+#from langchain_community.chat_models.azure_openai import AzureChatOpenAI
+from langchain_openai import AzureChatOpenAI 
 from backend.core.generator import AbstractGenrator
 from backend.core.mixin_text_connection import MixinTestConnection
 from tenacity import retry, stop_after_attempt, wait_random_exponential
@@ -30,14 +31,24 @@ class DzAzureChatOpenAI(AbstractGenrator, MixinTestConnection, AzureChatOpenAI):
         openai_api_version:str = str(config["GENERATOR"]["OPENAI_API_VERSION"])
         temperature:float = float(config["GENERATOR"]["TEMPERATURE"])
         max_tokens:int = int(config["GENERATOR"]["MAX_TOKENS"])
-
+        # super().__init__(
+        #     azure_endpoint=azure_endpoint,
+        #     openai_api_key=azure_key,
+        #     azure_deployment=azure_deployment,
+        #     api_version=openai_api_version,
+        #     temperature=temperature,
+        #     max_tokens=max_tokens,
+        #     # model_kwargs={
+        #     #     "chunk_size": chunk_size
+        #     # }
+        # )
         super().__init__(
+            api_key=azure_key,  
             azure_endpoint=azure_endpoint,
-            api_key=azure_key,
             azure_deployment=azure_deployment,
-            openai_api_version=openai_api_version,
+            api_version=openai_api_version,
             temperature=temperature,
-            max_tokens=max_tokens,
+            max_tokens=max_tokens
         )
         self._text_db = text_db
 
