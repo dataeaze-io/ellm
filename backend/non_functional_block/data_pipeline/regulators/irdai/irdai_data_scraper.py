@@ -3,8 +3,11 @@ import pandas as pd
 
 
 from backend.non_functional_block.data_pipeline.core.abstract_datascraper import AbstractDataScraper
+from backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 from backend.non_functional_block.data_pipeline.core.datascraper_utils import get_driver
+from backend.utils.tracer import trace_datapipeline
+
 
 class IrdaiDataScraper(AbstractDataScraper):
     def __init__(self,config,doc_type, link):
@@ -17,6 +20,7 @@ class IrdaiDataScraper(AbstractDataScraper):
         self.regulator = self.config['REGULATOR']
         self.metadata_column = ['subject', 'sub_title', 'circular_number', 'date','pdf_link','html_link']
 
+    @trace_datapipeline(phase="data_scrapping")
     def __scrape_table(self, html):
         try:
             bs = BeautifulSoup(html, 'html.parser')
@@ -54,11 +58,12 @@ class IrdaiDataScraper(AbstractDataScraper):
                 pdf_links.append(pdf_link)
                 html_links.append(html_link)
             return Short_Description, titles, circular_numbers, dates, pdf_links, html_links
-        except Exception:
+        except Exception as e:
+            logger.bind(phase="data_scrapping").error(f"scrape table error: {e}")
             print("scrape table error")
             return [], [], [], [], [], []
 
-
+    @trace_datapipeline(phase="data_scrapping")
     def __scrape_all_pages(self, link,regulator_doc_type,regulator):
         driver = get_driver(self.config)
         next_page = True

@@ -7,6 +7,8 @@ from selenium.webdriver.support import expected_conditions as EC
 # from selenium.webdriver.support.wait import WebDriverWait
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.common.exceptions import ElementClickInterceptedException
+from backend.utils.tracer import trace_datapipeline
+from backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 
 from backend.non_functional_block.data_pipeline.core.abstract_datascraper import AbstractDataScraper
@@ -25,8 +27,8 @@ class RbiDataScraper(AbstractDataScraper):
         self.regulator = self.config['REGULATOR']
         self.metadata_column = ["subject","html_link","date","pdf_link","regulator","regulator_document_type"]
         
-    
-    def scrape_rbi_table(self,html):
+    @trace_datapipeline(phase="data_scrapping")
+    def scrape_rbi_table(self, html):
         try:
             # bs = get_bs_object(html)
             bs = BeautifulSoup(html, 'html.parser')
@@ -147,6 +149,7 @@ class RbiDataScraper(AbstractDataScraper):
         df['regulator_document_type'] = regulator_doc_type
         return df
         
+    @trace_datapipeline(phase="data_scrapping")
     def get_new_df(self):
         # dataframes = []
         # for doc_type, link in tqdm(self.circular_dict.items(),desc="Scraping data", unit=self.regulator):

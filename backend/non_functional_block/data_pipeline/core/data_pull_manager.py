@@ -9,12 +9,10 @@ import logging
 from backend.non_functional_block.data_pipeline.core.datascraper_utils import handle_gracefully, generate_pdf_id_from_url,\
       download_pdf_from_url, download_pdf_from_html_text, generate_id_from_html_text
 
-
-logging.basicConfig(level=logging.INFO)
-
-logging.basicConfig(level=logging.INFO)
+from backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 
+from backend.utils.tracer import trace_datapipeline
 
 class DataPullManager():
     def __init__(self,config:dict, textdb, doc_type, link):
@@ -25,9 +23,10 @@ class DataPullManager():
         results = self.textdb.execute_query("SELECT id FROM docmeta where meta->>'doc_type' = 'document'")
         self.textdb_doc_ids = [i['id'] for i in results]
         
-        
+    @trace_datapipeline(phase="data_scrapping")
     def get_scraper(self)->object:
         try:
+            logger.bind(phase="data_scrapping").info(f"In Data Pull Manager get_scraper method for {self.config['REGULATOR']}")
             full_import_path = f"backend.non_functional_block.data_pipeline.regulators.{self.config['REGULATOR'].lower()}.{self.config['REGULATOR'].lower()}_data_scraper"
             
             scraper_class_name = f"{self.config['REGULATOR'].capitalize()}DataScraper"
@@ -36,17 +35,18 @@ class DataPullManager():
             # print(scraper_class)
             return scraper_class(config=self.config, doc_type=self.doc_type, link=self.link)
         except Exception as e:
-            logging.exception("Exception in get_scraper:")
+            logger.bind(phase="data_scrapping").error(f"Failed to get scraper for {self.config['REGULATOR']}: {e}")
             handle_gracefully(e)
             return False
 
     
 
-
-
+    @trace_datapipeline(phase="data_scrapping")
     def generate_id_and_download_pdf(self,df_to_process,connector, metadata_column):
         try:
             pdf_folder_path = connector.get_destination_pdf_folder_path()
+            logger.bind(phase="data_scrapping").info(f"Dataframe to process {df_to_process}")
+            logger.bind(phase="data_scrapping").info(f"Dataframe shape {df_to_process.shape}")
             print("df_to_process!!", df_to_process, flush=True)
 
             # Initialize CSV path and check if it exists
@@ -94,7 +94,7 @@ class DataPullManager():
         
 
     def run(self,connector):
-
+        logger.bind(phase="data_scrapping").info("In Data Pull Manager run method")
         scraper = self.get_scraper()
         df_new = scraper.get_new_df()
 

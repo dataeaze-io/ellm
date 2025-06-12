@@ -5,6 +5,8 @@ from urllib.request import urlopen
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.wait import WebDriverWait
+from backend.utils.tracer import trace_datapipeline
+from backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 
 from backend.non_functional_block.data_pipeline.core.abstract_datascraper import AbstractDataScraper
@@ -83,6 +85,7 @@ class SebiDataScraper(AbstractDataScraper):
         df['regulator_document_type'] = regulator_doc_type
         return df
         
+    @trace_datapipeline(phase="data_scrapping")
     def get_new_df(self):
         # dataframes = []
         # for doc_type, link in tqdm(self.circular_dict.items(),desc="Scraping data", unit=self.regulator):
@@ -90,8 +93,9 @@ class SebiDataScraper(AbstractDataScraper):
         combined_df = self.scrape_all_pages(link=self.link, regulator_doc_type=self.doc_type,regulator=self.regulator)
         # combined_df = pd.concat(dataframes, ignore_index=True)
         return combined_df
-
-    def get_pdf_link(self,html_link):
+    
+    @trace_datapipeline(phase="data_scrapping")
+    def get_pdf_link(self, html_link):
 
         def fix_sebi_url_scheme(url):
             """Functions corrects the sebi pdf url if not in proper format"""
