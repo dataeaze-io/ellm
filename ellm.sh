@@ -46,6 +46,26 @@ function install_deps() {
     cd -
 }  
 
+function uv_sync_deps() {
+    echo "🔧 Installing dependencies using uv..."
+
+    if ! command -v uv &> /dev/null; then
+        echo "🚫 uv not found. Installing uv using pip..."
+        pip install uv || {
+            echo "❌ Failed to install uv. Make sure pip is working."
+            exit 1
+        }
+    fi
+
+    uv sync || {
+        echo "❌ uv sync failed. Check your pyproject.toml for errors."
+        exit 1
+    }
+
+    echo "✅ Dependencies installed using uv."
+    echo "👉 To activate the environment, run: source .venv/bin/activate"
+}
+
 
 
 
@@ -56,7 +76,8 @@ function backend_start() {
         echo "Killing the process already running on ${BACKEND_PORT}"
         kill -9 $(lsof -t -i :${BACKEND_PORT})
         cd $BACKEND_PATH
-        conda activate ${MENV_NAME}
+        #conda activate ${MENV_NAME}
+        source .venv/bin/activate
         # nohup gunicorn --bind "0.0.0.0:${BACKEND_PORT}" --timeout 180 wsgi:app &
         # nohup gunicorn --bind "0.0.0.0:${BACKEND_PORT}" -w ${NUM_WORKERS} --timeout 180 --certfile=/etc/letsencrypt/live/complieaze.ai/fullchain.pem --keyfile=/etc/letsencrypt/live/complieaze.ai/privkey.pem wsgi:flask_app &
         nohup gunicorn --bind "0.0.0.0:${BACKEND_PORT}" -w ${NUM_WORKERS} --timeout 60000  wsgi:flask_app &
@@ -64,7 +85,7 @@ function backend_start() {
         # cd ..
     else
         cd $BACKEND_PATH
-        conda activate ${MENV_NAME}
+        #conda activate ${MENV_NAME}
         # nohup gunicorn --bind "0.0.0.0:${BACKEND_PORT}" --timeout 180 wsgi:app &
         nohup gunicorn --bind "0.0.0.0:${BACKEND_PORT}" -w ${NUM_WORKERS} --timeout 60000  wsgi:flask_app &
         # nohup sudo python gunicorn -w 4 -b :${PDF_SERVER_PORT} --certfile=/etc/letsencrypt/live/complieaze.ai/fullchain.pem --keyfile=/etc/letsencrypt/live/complieaze.ai/privkey.pem pdfview:application &
@@ -138,6 +159,9 @@ fi
 command="$1"  
 echo ${command}
 case ${command} in
+    "uv-sync")
+    uv_sync_deps
+    ;;
     "install")
         install_deps
         ;;
