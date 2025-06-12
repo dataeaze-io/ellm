@@ -30,41 +30,140 @@ class RbiDataScraper(AbstractDataScraper):
     @trace_datapipeline(phase="data_scrapping")
     def scrape_rbi_table(self, html):
         try:
-            # bs = get_bs_object(html)
             bs = BeautifulSoup(html, 'html.parser')
             table = bs.find_all('div', class_="notification-row-each-inner")
-            subject = [row.find('span', class_='mtm_list_item_heading truncatedContent font-resized').get_text(strip=True) for row in table]
-            html_links = [row.find('a').get('href') for row in table]
-            dates = [convert_date_format(row.find('span').get_text(strip=True)) for row in table]
-            pdf_links = [row.find('a', class_='matomo_download').get('href') for row in table]
-            # print('dates:',table[0].find('span').get_text(strip=True),flush=True)
-
-            return subject, html_links, dates, pdf_links
-        except Exception:
-            print("scrape table error")
-            return [], [], [], []
-    
-    def scrape_circulars_rbi_table(self,html):
-        try:
-            # bs = get_bs_object(html)
-            bs = BeautifulSoup(html, 'html.parser')
-            row = bs.find_all('td', class_="font-resized")
-            subject = [row[i].get_text() for i in range(3, len(row), 5)]
-            html_links = [row[i].find('a').attrs['href'] for i in range(0, len(row), 5)]
-            dates = [convert_date_format(row[i].get_text()) for i in range(1, len(row), 5)]
-            pdf_links = [self.get_pdf_circular_link(i) for i in html_links]
+            
+            subject = []
+            html_links = []
+            dates = []
+            pdf_links = []
+            
+            for row in table:
+                # Handle subject with error checking
+                subject_elem = row.find('span', class_='mtm_list_item_heading truncatedContent font-resized')
+                print("subject", subject_elem,flush=True)
+                if subject_elem:
+                    subject.append(subject_elem.get_text(strip=True))
+                else:
+                    subject.append('')
+                
+                # Handle html links with error checking
+                link_elem = row.find('a')
+                if link_elem and link_elem.get('href'):
+                    html_links.append(link_elem.get('href'))
+                else:
+                    html_links.append('')
+                
+                # Handle dates with error checking
+                date_elem = row.find('span')
+                if date_elem:
+                    try:
+                        dates.append(convert_date_format(date_elem.get_text(strip=True)))
+                    except ValueError:
+                        dates.append('')
+                else:
+                    dates.append('')
+                
+                # Handle pdf links with error checking
+                pdf_elem = row.find('a', class_='matomo_download')
+                if pdf_elem and pdf_elem.get('href'):
+                    pdf_links.append(pdf_elem.get('href'))
+                else:
+                    pdf_links.append('')
             
             return subject, html_links, dates, pdf_links
-        except Exception:
-            print("scrape table error")
+        except Exception as e:
+            logger.bind(phase="data_scrapping").error(f"scrape table error: {e}")
+            return [], [], [], []
+        
+    
+    @trace_datapipeline(phase="data_scrapping")
+    def scrape_circulars_rbi_table(self, html):
+        try:
+            bs = BeautifulSoup(html, 'html.parser')
+            rows = bs.find_all('td', class_="font-resized")
+            
+            subject = []
+            html_links = []
+            dates = []
+            pdf_links = []
+            
+            # Process in groups of 5 as per the original logic
+            for i in range(0, len(rows), 5):
+                # Extract HTML links with error checking
+                try:
+                    link_elem = rows[i].find('a') if i < len(rows) else None
+                    if link_elem and link_elem.get('href'):
+                        html_links.append(link_elem.get('href'))
+                    else:
+                        html_links.append('')
+                except Exception as e:
+                    logger.bind(phase="data_scrapping").error(f"Error extracting HTML link at index {i}: {e}")
+                    html_links.append('')
+                
+                # Extract dates with error checking
+                try:
+                    date_elem = rows[i+1] if i+1 < len(rows) else None
+                    if date_elem:
+                        try:
+                            dates.append(convert_date_format(date_elem.get_text(strip=True)))
+                        except ValueError:
+                            dates.append('')
+                    else:
+                        dates.append('')
+                except Exception as e:
+                    logger.bind(phase="data_scrapping").error(f"Error extracting date at index {i+1}: {e}")
+                    dates.append('')
+                
+                # Extract subjects with error checking
+                try:
+                    subject_elem = rows[i+3] if i+3 < len(rows) else None
+                    print("subject", subject_elem,flush=True)
+                    if subject_elem:
+                        subject.append(subject_elem.get_text(strip=True))
+                    else:
+                        subject.append('')
+                except Exception as e:
+                    logger.bind(phase="data_scrapping").error(f"Error extracting subject at index {i+3}: {e}")
+                    subject.append('')
+            
+            # Process PDF links after HTML links are extracted
+            for link in html_links:
+                try:
+                    if link:
+                        pdf_links.append(self.get_pdf_circular_link(link))
+                    else:
+                        pdf_links.append('')
+                except Exception as e:
+                    print(f"Error getting PDF link for {link}: {e}", flush=True)
+                    pdf_links.append('')
+            
+            return subject, html_links, dates, pdf_links
+        except Exception as e:
+            logger.bind(phase="data_scrapping").error(f"scrape_circulars_rbi_table error: {e}")
             return [], [], [], []
     
-    def get_pdf_circular_link(self,html_link):
-        circular_source = urlopen(html_link)
-        bs = BeautifulSoup(circular_source, 'html.parser')
-        pdf_link = bs.find_all('div', class_ = 'download-pdf-wrapper')[0].find('a').attrs['href']
-        return pdf_link
+    @trace_datapipeline(phase="data_scrapping")
+    def get_pdf_circular_link(self, html_link):
+        try:
+            circular_source = urlopen(html_link)
+            bs = BeautifulSoup(circular_source, 'html.parser')
+            download_wrapper = bs.find_all('div', class_='download-pdf-wrapper')
+            
+            if download_wrapper and len(download_wrapper) > 0:
+                pdf_link_elem = download_wrapper[0].find('a')
+                if pdf_link_elem and pdf_link_elem.attrs.get('href'):
+                    return pdf_link_elem.attrs['href']
+            
+            # If we get here, something is missing
+            logger.bind(phase="data_scrapping").error("PDF link not found in the circular page")
+            return None
+        except Exception as e:
+            logger.bind(phase="data_scrapping").error(f"Error getting PDF link: {e}")
+            return None
+
     
+    @trace_datapipeline(phase="data_scrapping")
     def scrape_all_pages(self,link,regulator_doc_type,regulator):
         next_page = True
         count = 0
@@ -124,15 +223,7 @@ class RbiDataScraper(AbstractDataScraper):
                     driver.execute_script("arguments[0].click();", next_button)  # JavaScript click as fallback
                 except Exception:
                     break
-                
-              
-
-#                 try: next_button = driver.find_element(by = By.CSS_SELECTOR, value = 'span[title = Next]')
-#                 try: next_button = next_button = driver.find_element(By.ID, 'fehs____')
-#                 except: break
-                
-                
-                
+                           
         all_subjects = []
         all_html_links = []
         all_dates = []
@@ -155,6 +246,5 @@ class RbiDataScraper(AbstractDataScraper):
         # for doc_type, link in tqdm(self.circular_dict.items(),desc="Scraping data", unit=self.regulator):
             # print(doc_type,link)
         combined_df = self.scrape_all_pages(link=self.link, regulator_doc_type=self.doc_type,regulator=self.regulator)
-        # combined_df = pd.concat(dataframes, ignore_index=True)
         return combined_df
 
