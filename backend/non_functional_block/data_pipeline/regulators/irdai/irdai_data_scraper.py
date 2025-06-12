@@ -60,7 +60,6 @@ class IrdaiDataScraper(AbstractDataScraper):
             return Short_Description, titles, circular_numbers, dates, pdf_links, html_links
         except Exception as e:
             logger.bind(phase="data_scrapping").error(f"scrape table error: {e}")
-            print("scrape table error")
             return [], [], [], [], [], []
 
     @trace_datapipeline(phase="data_scrapping")
@@ -141,6 +140,7 @@ class IrdaiDataScraper(AbstractDataScraper):
         df['regulator_document_type'] = regulator_doc_type
         return df
     
+    @trace_datapipeline(phase="data_scrapping")
     def get_new_df(self):
         combined_df = self.__scrape_all_pages(link=self.link, regulator_doc_type=self.doc_type,regulator=self.regulator)
         return combined_df

@@ -191,9 +191,8 @@ class DataIngestion:
                 logger.bind(phase="data_completeness_validation", document_ids=document_ids).info(f"Validating specific document IDs | IDs={document_ids}")
             else:
                 logger.bind(phase="data_completeness_validation").info(f"Validating all documents for regulator | {regulator}")
-                documents_database = self.text_db.execute_query("SELECT id FROM docmeta where meta->>'doc_type' = 'document' AND meta->>'regulator_document_type'='regulations' AND LOWER(regulator) = :regulator;", params={'regulator': regulator})
+                documents_database = self.text_db.execute_query("SELECT id FROM docmeta where meta->>'doc_type' = 'document' AND LOWER(regulator) = :regulator;", params={'regulator': regulator})
                 logger.bind(phase="data_completeness_validation").info(f"Fetched {len(documents_database)} documents for validation from text_db")
-                # documents_database = [{"id":"52d77653d96691f50e92d8de693f98c5291e605a1a17140a5cb6544f1f7a449b"},{"id":"97eee3b8b8d6bafa5e4bedf427d4639a632fcd46fe7009d5db26213536c02444"},{"id":"feac9b227de4cb976330f351c65ac50b172c954543bd43974d6611177f52c3ef"}]
             for document in documents_database:
                 regulator_document_type = self.text_db.execute_query("SELECT meta->>'regulator_document_type' AS regulator_document_type FROM docmeta WHERE id = :doc_id;", params={'doc_id': document['id']})
                 text_db = self.text_db.execute_query("SELECT id FROM docmeta WHERE id = :doc_id;", params={'doc_id': document['id']})
