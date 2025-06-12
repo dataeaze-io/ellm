@@ -10,6 +10,7 @@ from backend.non_functional_block.doc_comparator.comparedoc_prompts import Compa
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_core.vectorstores import InMemoryVectorStore
 from langchain_core.documents import Document
+from backend.utils.tracer import trace
 
 class ClauseMatcher:
     def __init__(self,generator,cfg):
@@ -80,6 +81,7 @@ class ClauseMatcher:
             print(f"Error normalizing clause: {e}")
             return "" 
     
+    @trace
     def rapidfuzz_match_clauses(
         self: "ClauseMatcher",
         RERA_data,
@@ -364,7 +366,8 @@ class ClauseMatcher:
             return document_list
         except Exception as e:
             print(f"Error converting clauses to documents: {e}", flush=True)
-        
+    
+    @trace
     def match_retrieval_clauses(self, template_clauses, agreement_clauses: List[str]):
         """
         Matches template clauses with agreement clauses using vector similarity search.
@@ -377,7 +380,6 @@ class ClauseMatcher:
             
         # Check for empty input early to avoid later errors.
         if not template_clauses or not agreement_clauses:
-            print("DEBUG: One or both clause lists are empty. Returning empty results.", flush=True)
             empty_df = pd.DataFrame(columns=[
                 'Template', 'Agreement', 'Heading', "doc2_page_num", "doc2_bb",
                 "doc1_page_num", "doc1_bb", 'doc1_clause_type', 'doc2_clause_type', 'clause_id'
@@ -393,7 +395,6 @@ class ClauseMatcher:
             matched_indices = []
 
             for idx, tpl in enumerate(template_clauses):
-                print(f"DEBUG: Processing template clause index {idx} of {len(template_clauses)}", flush=True)
                 clause_text = tpl.get("clause", "")
                 clause_id = tpl.get("id", None)
                 doc1_page_num = tpl.get("page_num", None)
@@ -585,6 +586,7 @@ class ClauseMatcher:
         df['clause_id'] = clause_id_list 
         return df
     
+    @trace
     def compute_cdist_scores_rowwise(self:"ClauseMatcher",df:pd.DataFrame) -> pd.DataFrame:
         """
         Computes a row-by-row fuzzy score (Template i vs Agreement i)
