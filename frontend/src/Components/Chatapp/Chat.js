@@ -490,7 +490,7 @@ const ChatUI = () => {
     return (
       <div className="containerr">
         <div className="row1">
-          <button className="box"
+          <button className="box disabled-box"
           onClick={() => handleSendMessage("/question How often should IRRBB guidelines be reviewed?")}>
             <img
               src="/question-icon.png"
@@ -538,7 +538,7 @@ const ChatUI = () => {
               </ul>
             </span>
           </button>
-          <button className="box"
+          <button className="box disabled-box"
           onClick={() => handleSendMessage("/references DoR.RET.REC.59/12.01.001/2023-24")}>
 
             <img
@@ -587,7 +587,7 @@ const ChatUI = () => {
               </ul>
             </span>
           </button>
-          <button className="box"
+          <button className="box disabled-box"
           onClick={() => handleSendMessage("/changes A.P. (DIR Series) Circular No. 13")}>
 
             <img src="/changes-icon.png" alt="Question Icon" className="icon" />
@@ -678,7 +678,7 @@ const ChatUI = () => {
               </ul>
             </span>
           </button>
-          <button className="box"
+          <button className="box disabled-box"
             onClick={() => handleSendMessage("/browse")}>
 
             <img
@@ -714,7 +714,7 @@ const ChatUI = () => {
               </ul>
             </span>
           </button>
-          <button className="box"
+          <button className="box disabled-box"
             onClick={() => handleSendMessage("/circular DoR.REG/LIC.No.72/16.05.000/2023-24")}>
 
             <img
@@ -765,7 +765,7 @@ const ChatUI = () => {
               </ul>
             </span>
           </button>
-          <button className="box"
+          <button className="box disabled-box"
             onClick={() => handleSendMessage("/comparedoc")}>
 
             <img
@@ -5640,7 +5640,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         <CloseIcon />
                       </IconButton>
 
-                            <div className="checkbox-container">
+                            <div className="checkbox-container-regulator">
                             <label className="checkbox-item">
                             <input
                               type="checkbox"

@@ -7,6 +7,8 @@ import LandingPage from './Components/Landing_Page/Landing_Page';
 import ErrorPage from './Components/Error/Error';
 import Audit from './Components/Audit/Audit';
 import config from './config'
+import Validation from './Components/Login/saas_deployment'; 
+
 // import SignInPage from './Components/Register/Register';
 
 function App() {
@@ -20,7 +22,8 @@ function App() {
           <Route path={config.LANDING_PAGE}exact component={LandingPage} />
           <Route path={config.ADMIN_PAGE} exact component={Admin} />
           <Route path={config.AUDIT_DASHBOARD_PAGE} exact component={Audit}/>
-           <Route path={config.LOGIN_PAGE}component={Login} /> 
+          <Route path={config.SAAS_VALIDATION} exact component={Validation}/>
+          <Route path={config.LOGIN_PAGE}component={Login} /> 
         </Switch>
       </Router>
     </div>

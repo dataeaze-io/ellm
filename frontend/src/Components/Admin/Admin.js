@@ -23,6 +23,7 @@ const RBACPage = () => {
   const [regulatorsList, setRegulatorsList] = useState([]);
   const [users, setUsers] = useState([]);
   const [superAdmin, setSuperAdmin] = useState([]);
+  const [subscription, setSubscription] = useState([]);
   const [roleTitle, setRoleTitle] = useState('');
   const [roleDescription, setRoleDescription] = useState('');
   const [selectedOperations, setSelectedOperations] = useState([]);
@@ -55,6 +56,8 @@ const [searchTerm, setSearchTerm] = useState('');
 const LOB = ['LOB 1', 'LOB 2', 'LOB 3', 'LOB 4', 'LOB 5'];
 const [usedCount, setUsedCount] = useState(0);
 const [totalCount, setTotalCount] = useState(0);
+const [subscriptionManageOpen, setSubscriptionManageOpen] = useState(false);
+const [selectedSubscriptionDetails, setSelectedSubscriptionDetails] = useState(null);
 
   const fetchUsers = async () => {
     try {
@@ -80,7 +83,9 @@ const [totalCount, setTotalCount] = useState(0);
       console.error("Error fetching users:", err);
     }
   };
-  
+  const handleCloseManageSubscription = () => {
+    setSubscriptionManageOpen(false);
+  };
   const fetchRoles = async () => {
     try {
       const response = await fetch(config.RBAC_GET_ROLES);
@@ -139,6 +144,28 @@ const fetchlobs = async () => {
   }
 };
 
+const fetchSubscription = async () => {
+  setAdminFormLoading(true);
+  try {
+    const response = await fetch(config.SAAS_SUBSCRIPTION);
+    const data = await response.json();
+    console.log('Fetched subscription data:', data);
+
+    if (data?.subscriptions) {
+      setSubscription(data.subscriptions);
+    } else {
+      console.warn('No subscriptions found in response');
+      setSubscription([]);
+    }
+
+    setError(false);
+  } catch (error) {
+    console.error('Error fetching subscription data:', error);
+    setError(true);
+  }
+  setAdminFormLoading(false);
+};
+
   const handleSearch = (value) => {
     setSearchTerm(value.toLowerCase());
   };
@@ -151,7 +178,8 @@ const fetchlobs = async () => {
         fetchRoles(), 
         fetchOperations(),
         fetchRegulators(),
-        fetchlobs()
+        fetchlobs(),
+        fetchSubscription()
       ]);
     };
   
@@ -171,6 +199,7 @@ const fetchlobs = async () => {
 
         const response = await fetch(endpoint);
         const data = await response.json();
+        console.log('Fetched data:', data);
         const regulatordata = Array.isArray(data) ? data : data?.regulators;
 
         if (!Array.isArray(data) && !Array.isArray(regulatordata)) {
@@ -194,6 +223,11 @@ const fetchlobs = async () => {
             case 'Super Admins':
                 setSuperAdmin(data);
                 break;
+            // case 'Subscription':
+            //   console.log('Subscription data:', data);
+            //   setSubscription(data.subscriptions || []);
+            //   console.log('Subscription state:', subscription);
+            //     break;
             default:
                 setRoles(data); 
                 break;
@@ -213,9 +247,52 @@ const fetchlobs = async () => {
       case 'ACL': return config.RBAC_GET_ACL_RULES;
       case 'User Management': return config.USER_DETAILS;
       case 'Super Admins': return config.RBAC_GET_SUPER_ADMINS;
+      // case 'Subscription': return config.SAAS_SUBSCRIPTION;
       default: return config.RBAC_GET_ROLES;
     }
   };
+
+  useEffect(() => {
+    console.log("Subscription updated:", subscription);
+  }, [subscription]);
+
+  const hardcodedResponse = {
+    subscriptions: [
+      {
+        allowedCustomerOperations: ["Delete", "Read", "Update"],
+        autoRenew: false,
+        beneficiary: {
+          emailId: "sharad.ugalmugle@dataeaze.io",
+        },
+        created: "2025-01-23T05:34:53.4925485Z",
+        id: "df3544af-27b9-4ac2-cc2d-933f0f7bcdee",
+        name: "complieaze_saas_test",
+        planId: "complieaze_saas_plan_id12345",
+        saasSubscriptionStatus: "Unsubscribed",
+        term: {
+          endDate: "2025-02-22T00:00:00Z",
+          startDate: "2025-01-23T00:00:00Z",
+        },
+      },
+      {
+        allowedCustomerOperations: ["Delete", "Read", "Update"],
+        autoRenew: false,
+        beneficiary: {
+          emailId: "pratik.sakhare@dataeaze.io",
+        },
+        created: "2025-05-19T11:24:14.8509809Z",
+        id: "ae9a2dce-0196-4f5a-df2a-f6b174b204a6",
+        name: "Complieaze-test-subscription_13",
+        planId: "complieaze_saas_test_plan_2",
+        saasSubscriptionStatus: "Subscribed",
+        term: {
+          endDate: "2025-06-18T00:00:00Z",
+          startDate: "2025-05-19T00:00:00Z",
+        },
+      },
+    ],
+  };
+  
   const fetchUserList = async () => {
     try {
       const response = await fetch(config.USERS_LIST);
@@ -1053,6 +1130,18 @@ const sortedData = (data, key) => {
     return 0;
   });
 };
+const handleSubscriptionManageClick = async (subscriptionId) => {
+  try {
+    const response = await fetch(`/get_subscription/${subscriptionId}`);
+    const data = await response.json();
+    setSelectedSubscriptionDetails(data);
+    setSubscriptionManageOpen(true);
+  } catch (error) {
+    console.error("Failed to fetch subscription details:", error);
+  }
+  setSubscriptionManageOpen(true);
+};
+
 
 const renderTableContent = () => {
   const sortedRoles = sortedData(roles, 'role');
@@ -1060,6 +1149,9 @@ const renderTableContent = () => {
   const sortedACL = sortedData(acls, 'username');
   const sortedUsers = sortedData(users, 'user_name');
   const sortedSuperAdmin = sortedData(superAdmin, 'username');
+  console.log(subscription)
+  const sortedSubscriptions = sortedData(subscription, 'name');
+  console.log(sortedSubscriptions)
 
   if (currentView === 'Roles') {
     return sortedRoles.filter((role) =>
@@ -1273,6 +1365,73 @@ const renderTableContent = () => {
     ));
   }
 
+  // if (currentView === 'Subscription') {
+  //   return sortedSubscriptions.filter((sub) =>
+  //     (sub.beneficiary?.emailId?.toLowerCase() || '').includes(searchTerm)
+  //   ).map((sub, index) => (
+  //     <tr key={index}>
+  //       <td>{sub.beneficiary?.emailId || 'N/A'}</td>
+  //       <td>{sub.name || 'N/A'}</td>
+  //       <td>{sub.planId || 'N/A'}</td>
+  //       <td>
+  //         <div className="chips-container">
+  //           {sub.allowedCustomerOperations?.map((op, i) => {
+  //             const isEven = i % 2 === 0;
+  //             const chipClass = isEven ? 'read-chip' : 'write-chip';
+  //             return (
+  //               <span key={i} className={`chip ${chipClass}`}>
+  //                 {op}
+  //               </span>
+  //             );
+  //           })}
+  //         </div>
+  //       </td>
+  //       <td>{sub.autoRenew ? 'Yes' : 'No'}</td>
+  //       <td>{new Date(sub.created).toLocaleDateString()}</td>
+  //       <td>
+  //         <div className="action-buttons">
+  //           <button className="delete-button" onClick={() => handleDeleteSuperAdmin(sub.id)}>
+  //             <img src="/delete.png" alt="delete" className="action-icon" />
+  //           </button>
+  //         </div>
+  //       </td>
+  //     </tr>
+  //   ));
+  // }
+  if (currentView === 'Subscription') {
+    console.log(sortedSubscriptions)
+    const subscriptions = sortedSubscriptions?.subscriptions || [];
+
+  
+    const filtered = sortedSubscriptions.filter((sub) =>
+      (sub.beneficiary?.emailId?.toLowerCase() || '').includes(searchTerm.toLowerCase())
+    );
+  
+    return filtered.map((sub, index) => (
+      <tr key={index}>
+        <td>{sub.beneficiary?.emailId || 'N/A'}</td>
+        <td>{sub.name || 'N/A'}</td>
+        <td>{sub.planId || 'N/A'}</td>
+        <td>{sub.saasSubscriptionStatus || 'N/A'}</td>
+        {/* <td>{sub.autoRenew ? 'Yes' : 'No'}</td>
+        <td>{sub.saasSubscriptionStatus || 'N/A'}</td> */}
+        <td>{new Date(sub.term?.startDate).toLocaleDateString()}</td>
+        <td>{new Date(sub.term?.endDate).toLocaleDateString()}</td>
+        <td>{sub.token_usage || '0'}</td>
+
+        {/* <td>{new Date(sub.created).toLocaleDateString()}</td> */}
+        <td>
+          <div className="action-buttons" >
+            <button className='manage-btn' onClick={() =>  handleSubscriptionManageClick(sub.id)}>
+             Manage
+            </button>
+          </div>
+        </td>
+      </tr>
+    ));
+  }
+  
+
   return null;
 };
 
@@ -1304,6 +1463,9 @@ const renderTableContent = () => {
                       </div>
                     )}
                   </div> */}
+                  <div className='admin-header-text'>
+                    <h3>Admin Page</h3>
+                  </div>
                   <div className="user-profile-container">
                 {userDetails ? (
                   <>
@@ -1395,6 +1557,13 @@ const renderTableContent = () => {
             >
                 Generate Token
             </button>
+            <button
+                className={`sidebar-button ${currentView === 'Subscription' ? 'active' : ''}`}
+                onClick={() => {setCurrentView('Subscription');
+                }}
+            >
+                Subscription
+            </button>
             </nav>
 
         </aside>
@@ -1418,7 +1587,8 @@ const renderTableContent = () => {
 
               {currentView === 'Roles' && <button className='add-role-button'onClick={handleAddRoleClick}>Add Role</button>}
               {currentView === 'Regulators' && <button className='add-role-button' onClick={handleAddRegulatorClick} disabled={usedCount >= totalCount} 
-              title={usedCount >= totalCount ? "Regulator add limit exceeded" : ""}>Add Regulator</button>}              {currentView === 'ACL' && <button className='add-role-button' onClick={handleAddACLClick}>Add Access(ACL)</button>}
+              title={usedCount >= totalCount ? "Regulator add limit exceeded" : ""}>Add Regulator</button>}            
+                {currentView === 'ACL' && <button className='add-role-button' onClick={handleAddACLClick}>Add Access(ACL)</button>}
               {currentView === 'User Management' && <button className='add-role-button' onClick={handleAddUserClick}>Add User</button>}
               {currentView === 'Super Admins' && <button className='add-role-button' onClick={handleSuperAdminClick}>Add Super Admin</button>}
               {currentView === 'Generate Token' && <button className='add-role-button' onClick={handleGenerateToken}>Generate Token</button>}
@@ -1452,7 +1622,7 @@ const renderTableContent = () => {
                       <thead className="custom-header">
                         <tr>
                           <th onClick={() => handleSort('username')}>
-                            {currentView === 'ACL' || currentView === 'User Management' ? 'Username' : currentView}
+                            {currentView === 'ACL' || currentView === 'User Management' || currentView === 'Subscription' ? 'Username' : currentView}
                             <span className={`sort-icons ${sortConfig.key === 'username' && sortConfig.direction}`}>
                               <i className="fas fa-arrow-up"></i>
                               <i className="fas fa-arrow-down"></i>
@@ -1547,6 +1717,62 @@ const renderTableContent = () => {
                               </span>
                             </th>
                           )}
+                          {currentView === 'Subscription' && (
+                            <>
+                              {/* <th onClick={() => handleSort('username')}>
+                                Username
+                                <span className={`sort-icons ${sortConfig.key === 'username' && sortConfig.direction}`}>
+                                  <i className="fas fa-arrow-up"></i>
+                                  <i className="fas fa-arrow-down"></i>
+                                </span>
+                              </th> */}
+                              <th onClick={() => handleSort('id')}>
+                                Subscription Name
+                                <span className={`sort-icons ${sortConfig.key === 'id' && sortConfig.direction}`}>
+                                  <i className="fas fa-arrow-up"></i>
+                                  <i className="fas fa-arrow-down"></i>
+                                </span>
+                              </th>
+                              
+                              <th onClick={() => handleSort('name')}>
+                                Subscription ID
+                                <span className={`sort-icons ${sortConfig.key === 'name' && sortConfig.direction}`}>
+                                  <i className="fas fa-arrow-up"></i>
+                                  <i className="fas fa-arrow-down"></i>
+                                </span>
+                              </th>
+                              <th onClick={() => handleSort('status')}>
+                                Subscription Status
+                                <span className={`sort-icons ${sortConfig.key === 'status' && sortConfig.direction}`}>
+                                  <i className="fas fa-arrow-up"></i>
+                                  <i className="fas fa-arrow-down"></i>
+                                </span>
+                              </th>
+                              <th onClick={() => handleSort('validFrom')}>
+                                Valid From
+                                <span className={`sort-icons ${sortConfig.key === 'validFrom' && sortConfig.direction}`}>
+                                  <i className="fas fa-arrow-up"></i>
+                                  <i className="fas fa-arrow-down"></i>
+                                </span>
+                              </th>
+                              <th onClick={() => handleSort('validUpto')}>
+                                Valid Upto
+                                <span className={`sort-icons ${sortConfig.key === 'validUpto' && sortConfig.direction}`}>
+                                  <i className="fas fa-arrow-up"></i>
+                                  <i className="fas fa-arrow-down"></i>
+                                </span>
+                              </th>
+                               <th onClick={() => handleSort('tokenUsed')}>
+                                Token Usage
+                                <span className={`sort-icons ${sortConfig.key === 'tokenUsed' && sortConfig.direction}`}>
+                                  <i className="fas fa-arrow-up"></i>
+                                  <i className="fas fa-arrow-down"></i>
+                                </span>
+                              </th>
+                              
+                            </>
+                          )}
+
                           <th>Actions</th>
                         </tr>
                       </thead>
@@ -1832,6 +2058,33 @@ const renderTableContent = () => {
   </div>
 )}
 
+{subscriptionManageOpen && selectedSubscriptionDetails && (
+  <div className="add-regulator-modal">
+    <div className="add-regulator-form">
+      <div className="add-role-header">
+        <h3>Subscription Details</h3>
+        <button className="close-modal" onClick={handleCloseManageSubscription}>×</button>
+      </div>
+
+      <div className="subscription-details">
+        <div className="detail-row"><span className="label">Name:</span> {selectedSubscriptionDetails.name}</div>
+        <div className="detail-row"><span className="label">Email:</span> {selectedSubscriptionDetails.beneficiary?.emailId}</div>
+        <div className="detail-row"><span className="label">Plan ID:</span> {selectedSubscriptionDetails.planId}</div>
+        <div className="detail-row"><span className="label">Offer ID:</span> {selectedSubscriptionDetails.offerId}</div>
+        <div className="detail-row"><span className="label">Publisher ID:</span> {selectedSubscriptionDetails.publisherId}</div>
+        <div className="detail-row"><span className="label">Subscription Status:</span> {selectedSubscriptionDetails.saasSubscriptionStatus}</div>
+        <div className="detail-row"><span className="label">Auto Renew:</span> {selectedSubscriptionDetails.autoRenew ? 'Yes' : 'No'}</div>
+        <div className="detail-row"><span className="label">Start Date:</span> {new Date(selectedSubscriptionDetails.term.startDate).toLocaleDateString()}</div>
+        <div className="detail-row"><span className="label">End Date:</span> {new Date(selectedSubscriptionDetails.term.endDate).toLocaleDateString()}</div>
+        <div className="detail-row"><span className="label">Allowed Operations:</span> {selectedSubscriptionDetails.allowedCustomerOperations.join(', ')}</div>
+      </div>
+
+      <div className="modal-footer">
+        <button className="cancel-button-admin" onClick={handleCloseManageSubscription}>Close</button>
+      </div>
+    </div>
+  </div>
+)}
 
 
 

@@ -4,6 +4,7 @@
       "ADMIN_PAGE":"/admin",
       "ACCESS_DENIED_PAGE":"/access_denied",
       "LANDING_PAGE":"/landingpage",
+      "VALIDATION":"/validation",
       "AUDIT_DASHBOARD_PAGE":"/audit-dashboard",
       "LOGIN_PAGE":"/",
       "RESPONSE_API": "/get_response",
@@ -67,13 +68,17 @@
       "MICROSOFT_LOGOUT":"/microsoft/logout",
       "GOOGLE_LOGOUT":"/google/logout",
       "MICROSOFT_LOGIN":"/microsoft/login",
-      "RBAC_IS_AUDIT_ADMIN": "/rbac/is_audit_admin"
+      "RBAC_IS_AUDIT_ADMIN": "/rbac/is_audit_admin",
+      "SAAS_SUBSCRIPTION": "/saas_subscriptions",
+      "SAAS_VALIDATION": "/saas_validation"
+
     },
     "production": {
       "CHAT_PAGE":"/chat",
       "ADMIN_PAGE":"/admin",
       "ACCESS_DENIED_PAGE":"/access_denied",
       "LANDING_PAGE":"/landingpage",
+      "VALIDATION":"/validation",
       "AUDIT_DASHBOARD_PAGE":"/audit-dashboard",
       "LOGIN_PAGE":"/",
       "RESPONSE_API": "/get_response",
@@ -137,9 +142,9 @@
       "MICROSOFT_LOGOUT":"/microsoft/logout",
       "GOOGLE_LOGOUT":"/google/logout",
       "MICROSOFT_LOGIN":"/microsoft/login",
-      "RBAC_IS_AUDIT_ADMIN": "/rbac/is_audit_admin"
-
-
+      "RBAC_IS_AUDIT_ADMIN": "/rbac/is_audit_admin",
+      "SAAS_SUBSCRIPTION": "/saas_subscriptions",
+      "SAAS_VALIDATION": "/saas_validation"
     }
   }
   
