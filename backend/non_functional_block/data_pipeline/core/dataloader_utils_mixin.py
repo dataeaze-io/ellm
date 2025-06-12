@@ -2,19 +2,8 @@ import hashlib
 import os
 import shutil
 import subprocess
-import logging
-from rich.logging import RichHandler
-from backend.utils.tracer import trace
 from backend.utils.tracer import trace_datapipeline
-
-FORMAT = "%(message)s"
-logging.basicConfig(
-    level=logging.INFO,
-    format=FORMAT,
-    datefmt="[%X]",
-    handlers=[RichHandler()]
-)  
-logger = logging.getLogger("rich")
+from backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 
 class DataLoaderUtilsMixin:
@@ -25,12 +14,10 @@ class DataLoaderUtilsMixin:
             header = f.read(8)  # read first few bytes
 
         if header.startswith(b'\xD0\xCF\x11\xE0'):
-            logging.info("DOC file detected")
             # Check for DOC file
             return True
         
         elif header.startswith(b'\x50\x4B\x03\x04'):
-            logging.info("DOCX file detected")  
             # Check for DOCX file
             with open(file_path, 'rb') as f:
                 f.seek(28)
@@ -50,8 +37,7 @@ class DataLoaderUtilsMixin:
         output_folder = folder
         
         pdf_file_name = filename.replace('.docx', '.pdf').replace('.doc', '.pdf')
-        print("!!!!!!!!!!!",output_folder, flush=True)
-        print("!!!!!!!!!!!$$$$$$$$$$$",doc_folder_path+"/"+filename, flush=True)
+        logger.bind(phase="data_ingestion").info("Converting %s to PDF", doc_folder_path+"/"+filename)
         command = [
             'libreoffice',
             '--headless',
@@ -63,10 +49,9 @@ class DataLoaderUtilsMixin:
         subprocess.run(command, check=False)
         try:
             subprocess.run(command, check=True)
-            logging.info("Converted %s to %s/%s", file_path, output_folder, pdf_file_name)
             return True
         except subprocess.CalledProcessError:
-            logging.error("Failed to convert %s to PDF", file_path)
+            logger.bind(phase="data_ingestion").error("Failed to convert %s to PDF", file_path)
             return False
     
     @trace_datapipeline(phase="data_ingestion")
