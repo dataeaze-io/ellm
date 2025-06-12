@@ -3,6 +3,7 @@ import copy
 import os
 from tqdm import tqdm
 from tenacity import RetryError
+import time
 
 class ChecklistProcessor:
     def __init__(self, generator, system_prompt, text_db = None, save_directory=None, chunk_size=10):

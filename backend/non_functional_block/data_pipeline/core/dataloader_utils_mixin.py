@@ -1,20 +1,7 @@
 import hashlib
 import os
 import shutil
-import subprocess
-import logging
-from rich.logging import RichHandler
-from backend.utils.tracer import trace
-
-FORMAT = "%(message)s"
-logging.basicConfig(
-    level=logging.INFO,
-    format=FORMAT,
-    datefmt="[%X]",
-    handlers=[RichHandler()]
-)  
-logger = logging.getLogger("rich")
-
+import json
 
 class DataLoaderUtilsMixin:
 
