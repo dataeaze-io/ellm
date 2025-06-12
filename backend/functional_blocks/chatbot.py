@@ -63,7 +63,7 @@ from backend.non_functional_block.rbac.access_required import api_access_require
 from backend.non_functional_block.doc_comparator.doc_compare_wrapper import CompareDocWrapper
 from backend.non_functional_block.doc_comparator.doc_compare_handler import CompareDocHandler
 from backend.non_functional_block.user_management.user_management_handler import DZUserManagementHandler
-
+from backend.non_functional_block.regulator_dashboard.regulator_completeness import DZRegulatorCompleteness
 class DZCompliEazeChatBot(DzChatBot):
     """Class representing the chatbot functionality."""
 
@@ -129,7 +129,7 @@ class DZCompliEazeChatBot(DzChatBot):
                                           edge_creator=self.edge_creator,
                                           node_resolver=self.node_resolver,
                                           prompt_processor=self.prompt_processor,connector=self.connector,vector_db=self.vector_db)
-
+        self.regulator_completeness = DZRegulatorCompleteness(session=self.session,app=self.app,cfg=self.cfg)
         self.register_routes()
         self.rbac_manager = RbacManagerWrapper(
             app = self.app,
