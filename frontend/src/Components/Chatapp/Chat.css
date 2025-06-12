@@ -234,10 +234,11 @@ gap: 30px;
 .filter-label {
 font-size: 18px;
 font-weight: 600;
-margin-bottom: 8px;
-display: block;
 font-family: 'Manrope', sans-serif;
 color: #333;
+  flex: 1;
+  text-align: center;
+  margin: 0;
 }
 .browsee-dropdown {
 width: 16vw;
@@ -1576,7 +1577,13 @@ overflow: auto;
 background-color: rgb(0, 0, 0);
 background-color: rgba(0, 0, 0, 0.4);
 }
-
+.upload-btn-browse {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  position: relative;
+}
 .metadatamodal-content {
 background-color: #fefefe;
 margin: 15% auto;
@@ -1697,6 +1704,7 @@ font-size: 20px;
   display: flex;
   width: 50%;
   align-self: center;
+  justify-content: center;
   gap: 15px;
 }
 .compare-button {

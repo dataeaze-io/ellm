@@ -120,6 +120,13 @@ class DZLLMAuditManager:
         except Exception as e:
             print(f"Exception in audit_access: {e}", flush=True)
             raise
+    
+    def _normalise_regulator(self: "DZLLMAuditManager",name: str) -> str:
+        """
+        Convert a UI label like 'ABHFL Internal Guidelines' to the DB slug
+        'abhfl_internal_guidelines'.
+        """
+        return name.strip().lower().replace(" ", "_")
 
     def get_users_audit(self: "DZLLMAuditManager"):
         data = request.get_json()
@@ -145,11 +152,14 @@ class DZLLMAuditManager:
             commands = ", ".join(f"LOWER('{cmd}')" for cmd in command_filter)
             filters.append(f"LOWER(command) IN ({commands})")
         if regulator_filter:
-            regulators = ", ".join(f"LOWER('{reg}')" for reg in regulator_filter)
+            regulators = ", ".join(
+                f"LOWER('{self._normalise_regulator(reg)}')" for reg in regulator_filter
+            )
             filters.append(f"LOWER(regulator) IN ({regulators})")
         if lob_filter:
-            lobs = ", ".join(f"LOWER('{lob}')" for lob in lob_filter)
+            lobs = ", ".join(f"'{lob.lower()}'" for lob in lob_filter)
             filters.append(f"LOWER(lob) IN ({lobs})")
+        
 
         where_clause = "WHERE " + " AND ".join(filters) if filters else ""
         offset = (page - 1) * per_page
@@ -197,11 +207,14 @@ class DZLLMAuditManager:
                 commands = ", ".join(f"LOWER('{cmd}')" for cmd in command_filter)
                 filters.append(f"LOWER(command) IN ({commands})")
             if regulator_filter:
-                regulators = ", ".join(f"LOWER('{reg}')" for reg in regulator_filter)
+                regulators = ", ".join(
+                    f"LOWER('{self._normalise_regulator(reg)}')" for reg in regulator_filter
+                )
                 filters.append(f"LOWER(regulator) IN ({regulators})")
             if lob_filter:
-                lobs = ", ".join(f"LOWER('{lob}')" for lob in lob_filter)
+                lobs = ", ".join(f"'{lob.lower()}'" for lob in lob_filter)
                 filters.append(f"LOWER(lob) IN ({lobs})")
+            
 
             where_clause = "WHERE " + " AND ".join(filters) if filters else ""
             top_users = self.audit.get_top_users(where_clause) or []
@@ -307,6 +320,10 @@ class DZLLMAuditManager:
                     "timestamp": pd.to_datetime([item.get("timestamp") for item in data]),
                     "parameter": pd.Series([item.get("parameter") for item in data],dtype = str)
                 })
+                rename_map = {"action": "checklist", "compliance": "browse"}
+                df["command"] = df["command"].apply(
+                    lambda x: rename_map.get(str(x).lower(), x)
+                )
 
                 # Handle the timestamp column: ensure it's timezone-naive and then convert it to a formatted string.
                 if "timestamp" in df.columns:
@@ -319,12 +336,41 @@ class DZLLMAuditManager:
                         lambda x: x.strftime("%a, %d %b %Y %H:%M:%S GMT") if pd.notnull(x) else ""
                     )
 
-                # Function to format the "Details" column
                 def format_details(parameter):
-                    if isinstance(parameter, dict):
-                        filtered_params = {key: value for key, value in parameter.items() 
-                                        if 'document_url' not in key.lower() and 'url' not in key.lower()}
-                        return "\n".join([f"{key}: {value}" for key, value in filtered_params.items()])
+                    """
+                    Return a human‑readable string for the Details column.
+
+                    • Looks for a key named 'subject' (any capitalisation).  
+                    • Falls back to the first key that is **not** 'document_id' if no subject is present.
+                    """
+                    # Try to evaluate the string as a dictionary if it's not already a dict
+                    if isinstance(parameter, str):
+                        try:
+                            # Try to safely evaluate the string as a Python literal
+                            import ast
+                            parameter = ast.literal_eval(parameter)
+                        except (ValueError, SyntaxError):
+                            # If evaluation fails, return the string as is
+                            return parameter
+                    
+                    if not isinstance(parameter, dict):
+                        return str(parameter)
+
+                    # 1️⃣  Find an explicit subject (case‑insensitive)
+                    for k, v in parameter.items():
+                        if k.lower() == "subject":
+                            return f"Subject: {v}"
+
+                    # 2️⃣  Otherwise use the first available field (except document_id)
+                    for k, v in parameter.items():
+                        if k.lower() != "document_id":
+                            pretty_key = k.replace("_", " ").title()
+                            return f"{pretty_key}: {v}"
+
+                    # 3️⃣ If there's a document_id but no other fields
+                    if "document_id" in parameter:
+                        return f"Document ID: {parameter['document_id']}"
+
                     return ""
 
                 df["Details"] = df["parameter"].apply(format_details)
@@ -354,7 +400,7 @@ class DZLLMAuditManager:
                     if column == "Details":
                         worksheet.set_column(col_num, col_num, 70, details_format)
                     elif column == "Date & Time":
-                        worksheet.set_column(col_num, col_num, 25, timestamp_format)
+                        worksheet.set_column(col_num, col_num, 30, timestamp_format)
                     elif column == "username":
                         worksheet.set_column(col_num, col_num, 30, cell_format)
                     else:
@@ -380,10 +426,15 @@ class DZLLMAuditManager:
                 
             elif report_type == "command_usage":
                 command_data = []
+                mapping = {"action": "checklist", "compliance": "browse"}
+
                 for item in data:
+                    raw_cmd = item.get("command", "")        # e.g. "action"
+                    display_cmd = mapping.get(raw_cmd.lower(), raw_cmd)
+
                     command_data.append({
-                        "Command": item.get("command", ""),
-                        "Usage Count": item.get("usage_count", 0)
+                        "Command": display_cmd,
+                        "Usage Count": item.get("usage_count")
                     })
                     
                 commands_df = pd.DataFrame({
@@ -440,9 +491,11 @@ class DZLLMAuditManager:
                 summary_data = [
                     {"Description": "Total Users accessed the application", "Value": user_count},
                     {"Description": "Total Checklists generated", "Value": get_command_usage("action")},
-                    {"Description": "Total Documents browsed", "Value": get_command_usage("browse_document")},
+                    {"Description": "Total Documents browsed through browse window", "Value": get_command_usage("browse_document")},
+                    {"Description": "Total Documents browsed through prompt window", "Value": get_command_usage("compliance")},
                     {"Description": "Total Changes in documents referred to", "Value": get_command_usage("changes")},
                     {"Description": "Total References in documents referred to", "Value": get_command_usage("references")},
+                    {"Description": "Total Documents pairs compared", "Value": get_command_usage("comparedoc")},
                     {"Description": "Total Documents uploaded", "Value": get_command_usage("upload_docs") if get_command_usage("upload_docs") > 0 else 0}
                 ]
                 

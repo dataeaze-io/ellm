@@ -61,40 +61,6 @@ class DZStateDBManager:
         except KeyError:
             logging.exception("Error creating connection")
 
-    # def execute_query(self: DZStateDBManager, query: str) -> int | list[tuple] | None:
-    #     """Execute a SQL query on the database.
-
-    #     Args:
-    #     ----
-    #         query : str
-    #             The SQL query to execute.
-
-    #     Returns:
-    #     -------
-    #         Optional[int | list[tuple]]:
-    #         The result of the query. If the query is an INSERT, UPDATE,
-    #         or DELETE, return the count of affected rows. If the query
-    #         is a SELECT, return a list of rows.
-
-    #     """
-    #     try:
-    #         if self.Session is None:
-    #             self.create_connection()
-    #         session = self.Session()
-    #         result_set = session.execute(text(query))
-    #         if any(qtype in query.upper() for qtype in ["INSERT", "UPDATE", "DELETE"]):
-    #             session.commit()
-    #             return result_set.rowcount
-    #         if "SELECT" in query.upper():
-    #             return result_set.fetchall()
-    #     except KeyError:
-    #         if session:
-    #             session.rollback()
-    #         logging.exception("Error executing query")
-    #     finally:
-    #         if session:
-                # session.close()
-            
     def execute_query(
         self: "DZStateDBManager",
         query: str,
