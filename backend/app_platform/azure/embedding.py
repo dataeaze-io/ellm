@@ -1,8 +1,8 @@
 """A class for interacting with the Azure OpenAI Embeddings service."""
 from __future__ import annotations
 
-from langchain_community.embeddings import AzureOpenAIEmbeddings
-
+# from langchain_community.embeddings import AzureOpenAIEmbeddings
+from langchain_openai import AzureOpenAIEmbeddings
 from backend.core.embedding import AbstractEmbeddings
 from backend.core.mixin_text_connection import MixinTestConnection
 
@@ -45,12 +45,11 @@ class DzAzureOpenAIEmbeddings(AbstractEmbeddings,MixinTestConnection,\
         azure_key:str = str(config[platform_name]["AZURE_EMBED_KEY"])
         azure_deployment:str = str(config["EMBEDDING"]["AZURE_DEPLOYMENT"])
         openai_api_version:str = str(config["EMBEDDING"]["OPENAI_API_VERSION"])
-
-
         super().__init__(azure_endpoint = azure_endpoint,
                          api_key=azure_key,
                          azure_deployment = azure_deployment,
-                         openai_api_version=openai_api_version)
+                         api_version=openai_api_version,
+        )  
 
     def get_embeddings(self:DzAzureOpenAIEmbeddings,query:str) -> str:
         """Retrieve embeddings for a given query from the Azure OpenAI Embeddings.
