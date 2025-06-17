@@ -1,7 +1,6 @@
 """user management handler module."""
 
 from datetime import datetime
-
 from dynaconf import Dynaconf
 from pytz import timezone
 from email.mime.text import MIMEText
@@ -381,7 +380,7 @@ class DZUserManagementHandler:
             
             # Get current datetime
             created_at = datetime.now(timezone("Asia/Kolkata")).strftime("%Y-%m-%d %H:%M:%S")
-            inviter_email = self.session.get("email", "UNKNOWN") 
+            inviter_email = self.smtp_email
             self.create_user(invitee_email,firstname,lastname,invitation_status,lob)
             
             # Insert the invitation into the database
@@ -398,8 +397,8 @@ class DZUserManagementHandler:
 
             return {"status": "invited"}
 
-        except Exception:
-            print("Error in invite_user", flush=True)
+        except Exception as e:
+            print(f"Error in invite_use : {str(e)}", flush=True)
             return {"status": "error", "message": "Error in invite user"}
 
 
@@ -466,13 +465,13 @@ class DZUserManagementHandler:
             server.login(self.smtp_email, self.smtp_password)
             
             server.send_message(msg)
-        
+        except Exception as e:
+            print(f"An error occurred while sending the invitation email : {str(e)}", flush=True)
+            raise
         except smtplib.SMTPException:
             print("SMTP error occurred", flush=True)
             raise
-        except Exception:
-            print("An error occurred while sending the invitation email", flush=True)
-            raise
+        
         finally:
             if server:
                 print("Closing SMTP connection", flush=True)
@@ -498,3 +497,44 @@ class DZUserManagementHandler:
             lob_str = ", ".join([str(lob).strip() for lob in user_lob])
             print("lob_str (final):", lob_str, flush=True)
             return lob_str
+    
+    def get_user_sub_id(self,username):
+        """Fetch user's subscription ID from database and add it to the session."""
+
+        #<<<pudate this query & fetch sub id from subscription_details instead of user_subscription
+        user_sub_id_query = f"""
+        SELECT subscription_id FROM subscription_details WHERE LOWER(username) = LOWER('{username}') and status IN ('Subscribed', 'Active') ; 
+        """
+
+        #get subscrpition id from temporal flow itself
+        
+        print("user_sub_id_query:", user_sub_id_query, flush=True)
+
+        user_sub_id_result = self.user_db.execute_query(user_sub_id_query)
+        print("user_sub_id_result:", user_sub_id_result, flush=True)
+
+        if user_sub_id_result:
+            row = user_sub_id_result[0]
+            print("row content:", row, type(row), flush=True)
+            return row
+        else:
+            print("No subscription ID found for the user.", flush=True)
+            return None
+        
+    def get_user_subscription_plan_id(self,sub_id):
+        """Fetch user's plan ID from database and add it to the session."""
+        user_plan_id_query = f"""
+        SELECT plan_id FROM subscription_details WHERE LOWER(subscription_id) = LOWER('{sub_id[0]}') ; 
+        """
+        print("user_plan_id_query:", user_plan_id_query, flush=True)
+        try:
+            user_plan_id_result = self.user_db.execute_query(user_plan_id_query)
+            row = user_plan_id_result[0]
+        
+
+            if user_plan_id_result:
+                row = user_plan_id_result[0]
+                print("row content:", row, type(row), flush=True)
+                return row
+        except Exception as e:
+            print(f"Error while fetching plan id : {str(e)}", flush=True)
