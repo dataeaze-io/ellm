@@ -118,7 +118,7 @@ class DzComplieaze(DZApplication):
         self.workflow = LoginFlow(cfg=self.cfg,
                                 session=session,
                                 user_db=self.user_db)
-        self.saas_manager = AzureSaaSManager(cfg= self.cfg, app=self.app, authorization =self.authorize_microsoft)
+        self.saas_manager = AzureSaaSManager(cfg= self.cfg,session=session, app=self.app, authorization =self.authorize_microsoft)
         self.app_configuration()
 
         self.register_routes()
