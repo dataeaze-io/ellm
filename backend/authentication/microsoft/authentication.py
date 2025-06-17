@@ -207,12 +207,18 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
 
             # Check if the user is invited
             is_invited_user_response = self.user_management.is_invited_user(username)
+            
+            self.user_management.ensure_regulator_access(username=username)
 
             # If user is invited, redirect to the authorized URI
-            if is_invited_user_response.get("invited"):
-                self.audit.handle_login(username,None)
-                return redirect(self.redirect_uri)
+            if subscription_id and is_subscription_active:
+                print(f"User {username} has a valid subscription.", flush=True)
+                if is_invited_user_response.get("invited"):
+                    print(f"User {username} is invited.", flush=True)
+                    self.audit.handle_login(username,None)
+                    return redirect(self.redirect_uri)
             else:
+                print(f"User {username} does not have a valid subscription.", flush=True)
                 self.audit.handle_login(username,"error")
                 return redirect(self.error_redirect_uri)
 
