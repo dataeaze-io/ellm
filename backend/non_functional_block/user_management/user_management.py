@@ -338,6 +338,73 @@ class DZUserManagement:
         except KeyError:
             return jsonify({"error"}), 500
 
+    def get_user_sub_id(self:"DZUserManagement",username) -> str:
+        """Get the subscription id of the user.
 
+        Returns
+        -------
+            json: Subscription id
+
+        """
+        try:
+            sub_id = self.handler.get_user_sub_id(username)
+            self.session["subscription_id"] = sub_id
+            return sub_id
+        except KeyError:
+            return jsonify({"error"}), 500
+        
+    def get_user_subscription_plan_id(self:"DZUserManagement",sub_id) -> None:
+        """Get the subscription plan of the user.
+
+        Returns
+        -------
+            json: Subscription plan
+
+        """
+        try:
+            sub_plan = self.handler.get_user_subscription_plan_id(sub_id)
+
+            #query the workflow for the current plan ID
+            from backend.temporal_workflows.temporal_utils import TemporalUtils
+            temporal_utils = TemporalUtils()  # Get the singleton instance
+            
+            workflow_plan_id = temporal_utils.query_workflow(
+                sub_id[0],
+                "get_plan_id"  # This matches the query method in your workflow
+            )
+            print(f"Workflow plan ID: {workflow_plan_id}")
+            self.session["subscription_plan_id"] = workflow_plan_id
+        except KeyError:
+            return jsonify({"error"}), 500
     
 
+    
+    def ensure_regulator_access(self: "DZUserManagement", username: str) -> bool:
+        """Ensure that the user has access to the regulator with their first name.
+
+        Parameters
+        ----------
+        firstname : str
+            The first name of the user.
+
+        Returns
+        -------
+        bool
+            True if the user has access, False otherwise.
+        """
+        try:
+            workspace = f'{username}_workspace'
+            print(f"Ensuring access for user: {username}, Workspace: {workspace}", flush=True)
+            if self.rbac_handler.check_duplicate_regulator(workspace):
+                if self.rbac_handler.verify_acl_rule(username, workspace):
+                    return True
+                else:
+                    self.rbac_handler.add_acl_rule(username, "Regulator Admin", workspace, None)
+                    return True
+            else:
+                self.rbac_handler.add_regulator(workspace, "creating a separate workspace for the user", None)
+                self.rbac_handler.add_acl_rule(username, "Regulator Admin", workspace, None)
+                return True
+        except Exception as e:
+            print(f"Error ensuring regulator access: {e}", flush=True)
+            return jsonify({"error": "Error ensuring regulator access"}), 500
