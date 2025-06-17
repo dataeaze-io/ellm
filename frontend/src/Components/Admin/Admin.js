@@ -2077,6 +2077,7 @@ const renderTableContent = () => {
         <div className="detail-row"><span className="label">Start Date:</span> {new Date(selectedSubscriptionDetails.term.startDate).toLocaleDateString()}</div>
         <div className="detail-row"><span className="label">End Date:</span> {new Date(selectedSubscriptionDetails.term.endDate).toLocaleDateString()}</div>
         <div className="detail-row"><span className="label">Allowed Operations:</span> {selectedSubscriptionDetails.allowedCustomerOperations.join(', ')}</div>
+        <div className="detail-row"><span className="label">Token usage:</span> {selectedSubscriptionDetails.token_usage}</div>
       </div>
 
       <div className="modal-footer">
