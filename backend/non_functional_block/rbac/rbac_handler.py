@@ -19,6 +19,14 @@ delete_acl_rule_query = """DELETE FROM acl_rule WHERE acl_id = '{acl_id}';"""
 delete_acl_rule_by_username_query = """
 DELETE FROM acl_rule WHERE LOWER(username) = LOWER('{username}');
 """
+verify_acl_rule_query = """
+            SELECT EXISTS (
+                SELECT 1 
+                FROM acl_rule 
+                WHERE LOWER(username) = LOWER('{username}') 
+                AND '{regulator}' = ANY(regulator)
+            );
+        """
 edit_acl_rule_query = """UPDATE acl_rule 
                         SET role = '{role_str}', regulator = '{regulator_str}',username = '{username}'
                         WHERE acl_id = '{acl_id}';"""
@@ -137,7 +145,7 @@ class RBACManager:
         self.cfg = cfg
        
     
-    def get_user_firstname(self:"RBACManager"):
+    def get_user_firstname(self:"RBACManager") -> dict | None:
         """
         Retrieves the first and last name of a user based on their email address stored in the session.
 
@@ -158,6 +166,22 @@ class RBACManager:
                 "lastname": lastname[0].upper() + lastname[1:]
             }
         return None
+    
+    def verify_acl_rule(self: "RBACManager", username: str, regulator:str | list[str]) -> bool:
+        """Verify if an ACL rule exists for a given username and regulator.
+
+        Args:
+            username (str): The username to check.
+            regulator (str): The regulator to check.
+
+        Returns:
+            bool: True if the ACL rule exists, False otherwise.
+        """
+        #write and format the query to check if the user has access to the regulator
+
+        verify_acl_rule = verify_acl_rule_query.format(username=username, regulator=regulator)
+        result = self.user_db.execute_query(verify_acl_rule)
+        return bool(result and result[0][0])
     
     def add_acl_rule(self: "RBACManager", username: str, role: str | list[str], regulator: str | list[str],lob=None) -> dict:
         """Add a new ACL rule.
@@ -365,10 +389,28 @@ class RBACManager:
             existing_regulator_count = existing_regulator_count_result[0][0] if existing_regulator_count_result else 0
             limit_regulator_count = self.cfg["REGULATOR_LIMIT"]
             return regulators,existing_regulator_count,limit_regulator_count
-        except Exception:
+        except Exception as e:
+            print(f"Error retrieving regulators: {str(e)}", flush=True)
             return []
 
-    
+    #function to check whether regulator already exists or not
+    def check_duplicate_regulator(self:"RBACManager", regulator: str) -> bool:
+        """Check if a regulator already exists in the database.
+
+        Args:
+            regulator (str): The name of the regulator to check.
+
+        Returns:
+            bool: True if the regulator exists, False otherwise.
+        """
+        try:
+            query = check_duplicate_regulator_query.format(regulator=regulator)
+            result = self.user_db.execute_query(query)
+            return bool(result)  # Return True if result is not empty
+        except Exception as e:
+            print(f"Error checking duplicate regulator: {e}", flush=True)
+            return False
+        
     def add_regulator(self:"RBACManager", regulator: str, description: str, LOB: str) -> dict:
         """Add a new regulator.
 
