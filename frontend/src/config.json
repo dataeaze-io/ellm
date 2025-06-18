@@ -2,7 +2,7 @@
     "development": {
       "CHAT_PAGE":"/chat",
       "ADMIN_PAGE":"/admin",
-      "DATA_COMPLETENESS": "/data_completeness",
+      "DATA_COMPLETENESS": "/serve_frontend",
       "ACCESS_DENIED_PAGE":"/access_denied",
       "LANDING_PAGE":"/landingpage",
       "AUDIT_DASHBOARD_PAGE":"/audit-dashboard",
@@ -72,7 +72,7 @@
     },
     "production": {
       "CHAT_PAGE":"/chat",
-      "DATA_COMPLETENESS": "/data_completeness",
+      "DATA_COMPLETENESS": "/serve_frontend",
       "ADMIN_PAGE":"/admin",
       "ACCESS_DENIED_PAGE":"/access_denied",
       "LANDING_PAGE":"/landingpage",
