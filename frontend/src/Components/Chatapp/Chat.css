@@ -778,7 +778,24 @@ margin-right: 5px;
   flex-direction: column;
   gap: 8px; 
 }
-
+.token-usage-header {
+  background-color: #66b9be;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    color: #333;
+    display: inline-block;
+    font-size: 14px;
+    position: absolute;
+    height: fit-content;
+    top: 17px;
+    width: auto;
+    max-width: 160px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 6px 12px;
+    right: 15%;
+}
 .checkbox-item {
   display: flex;
   align-items: center;

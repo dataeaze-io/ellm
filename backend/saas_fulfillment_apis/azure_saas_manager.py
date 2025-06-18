@@ -3,7 +3,7 @@ import requests
 import msal
 import json
 import time
-from typing import Dict, List, Optional, Union, Any
+from typing import Dict,  Optional
 from flask import jsonify
 from sqlalchemy import create_engine
 from sqlalchemy import  text
@@ -13,7 +13,7 @@ class AzureSaaSManager:
     A comprehensive wrapper for the Azure Marketplace SaaS Fulfillment API
     """
     
-    def __init__(self, cfg, app, authorization=None ):
+    def __init__(self, cfg, session, app, authorization=None ):
         """
         Initialize the Azure SaaS Manager
         
@@ -24,6 +24,7 @@ class AzureSaaSManager:
         """
         self.cfg = cfg
         self.app = app
+        self.session = session
         self._text_db= self.cfg["RDBMS.TEXTDB"]["DATABASE_NAME"]
         self.authorization = authorization
         self.tenant_id=self.cfg["AUTHENTICATION.MICROSOFT"]["TENANT_ID"]
@@ -42,6 +43,7 @@ class AzureSaaSManager:
         #api to get subscription details so pass subscription id to the function
 
         self.app.route("/get_subscription/<subscription_id>")(self.get_subscription)
+        self.app.route("/get_user_token_usage")(self.get_user_token_usage) 
         # self.app.route("/saas_subscriptions/<subscription_id>")(self.get_subscription)
         # self.app.route("/saas_subscriptions")(self.authorization.login_required(self.saas_subscriptions)) 
     
@@ -217,7 +219,50 @@ class AzureSaaSManager:
         Returns:
             Subscription details
         """
-        return self._make_request("GET", f"subscriptions/{subscription_id}")
+        subscription_data =  self._make_request("GET", f"subscriptions/{subscription_id}")
+        subscription_token_usage = self._get_token_usage(subscription_id)
+        subscription_data["token_usage"] = subscription_token_usage.get(subscription_id,0)
+        return subscription_data
+
+    def _get_token_usage(self, subscription_id:str) -> Dict[str, int]:
+        """
+        Query the doctoken table to get total token usage for each subscription
+        
+        Returns:
+            Dictionary mapping subscription IDs to their total token usage
+        """
+        try:
+            db_url = f"postgresql://{self.cfg['RDBMS']['TEXTDB']['USERNAME']}:{self.cfg['RDBMS_PASSWORD']['TEXTDB_PASSWORD']}@{self.cfg['RDBMS']['TEXTDB']['HOST']}:{self.cfg['RDBMS']['TEXTDB']['PORT']}/{self.cfg['RDBMS']['TEXTDB']['DATABASE_NAME']}"
+            engine = create_engine(db_url)
+            
+            sql = text(f"""
+                SELECT 
+                    subscription_id, 
+                    COALESCE(SUM(output), 0) AS total_tokens 
+                FROM 
+                    doctoken 
+                WHERE 
+                    subscription_id = '{subscription_id}'
+                GROUP BY 
+                    subscription_id
+            """)
+                
+            # Execute the query
+            with engine.connect() as connection:
+                result = connection.execute(sql)
+                usage_dict = {
+                    str(row[0]): int(row[1]) 
+                    for row in result
+                }
+                
+            return usage_dict
+            
+        except Exception as e:
+            # Log the error but don't fail the entire API response
+            print(f"Error in get_token_usage : {str(e)}", flush=True)
+            import logging
+            logging.error(f"Error fetching token usage: {str(e)}")
+            return 0
     
     def activate_subscription(self, subscription_id: str, plan_id: Optional[str] = None) -> Dict:
         """
@@ -371,6 +416,53 @@ class AzureSaaSManager:
             return usage_dict
             
         except Exception as e:
+            # Log the error but don't fail the entire API response
+            import logging
+            logging.error(f"Error fetching token usage: {str(e)}")
+            return {}
+        
+    def get_user_token_usage(self) -> int:
+        """
+        Get the token usage for a specific user
+        
+        Returns:
+            Dictionary mapping user IDs to their token usage
+        """
+        # Placeholder for actual implementation
+        # This should query the database or API to get user-specific token usage
+        try:
+            db_url = f"postgresql://{self.cfg['RDBMS']['TEXTDB']['USERNAME']}:{self.cfg['RDBMS_PASSWORD']['TEXTDB_PASSWORD']}@{self.cfg['RDBMS']['TEXTDB']['HOST']}:{self.cfg['RDBMS']['TEXTDB']['PORT']}/{self.cfg['RDBMS']['TEXTDB']['DATABASE_NAME']}"
+            engine = create_engine(db_url)
+            print("Here....")
+            subscription_id = self.session.get("subscription_id")
+            # subscription_id = ("",)
+            print("subscription_id", subscription_id, flush=True)
+            sql = text(f"""
+                SELECT 
+                    subscription_id, 
+                    COALESCE(SUM(output), 0) AS total_tokens 
+                FROM 
+                    doctoken 
+                WHERE 
+                    subscription_id = '{subscription_id[0]}'
+                GROUP BY 
+                    subscription_id
+            """)
+            # print("sql", sql, flush=True)
+            # Execute the query
+            with engine.connect() as connection:
+                result = connection.execute(sql)
+                print("result", result, flush=True)
+                count = result.fetchone()  # Move this inside the with block
+                total_count = count[1] if count else 0
+            
+            print("result", total_count, flush=True)
+            response = {"token_usage": total_count}
+            return response
+             
+            
+        except Exception as e:
+            print(f"Error in get_user_token_usage: {str(e)}", flush=True)
             # Log the error but don't fail the entire API response
             import logging
             logging.error(f"Error fetching token usage: {str(e)}")

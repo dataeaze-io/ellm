@@ -447,6 +447,26 @@ const ChatUI = () => {
       document.removeEventListener('mousedown', handleOutsideClick);
     };
   }, []);
+  const [tokenUsage, setTokenUsage] = useState(null);
+
+useEffect(() => {
+  fetch('/get_user_token_usage', {
+    method: 'GET', 
+    headers: {
+      'Content-Type': 'application/json',
+    },
+  })
+    .then(res => {
+      if (!res.ok) throw new Error('Failed to fetch token usage');
+      return res.json();
+    })
+    .then(data => {
+      setTokenUsage(data.token_usage); 
+    })
+    .catch(error => {
+      console.error('Error fetching token usage:', error);
+    });
+}, []);
   const graphLayout2D = {
     title: "Document Similarity Graph",
     autosize: true,
@@ -5623,6 +5643,13 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
               <>
                 <div className="header-content">
                   <div className="header-text">{renderMetadataRows()}</div>
+                  {tokenUsage !== null && (
+                    <Tooltip title={`Full Value: ${tokenUsage}`} arrow placement="top">
+                      <div className="token-usage-header">
+                        Token Usage: <strong>{String(tokenUsage)}</strong>
+                      </div>
+                    </Tooltip>
+                  )}
                   <button
                     className="regulator-button"
                     variant="outlined"
