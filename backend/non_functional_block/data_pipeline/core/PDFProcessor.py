@@ -1,9 +1,273 @@
 import os
+import re
 import base64
+import traceback
 from pdf2image import convert_from_path
 from langchain_community.document_loaders import PyPDFLoader
 from langchain.docstore.document import Document
+import requests
+from typing import List, Dict, Any
+import time
+from io import BytesIO
 
+class PPStructV3ScannedDocumentTextExtractor:
+
+    def __init__(self, config):
+        self.config = config 
+        self.base_url = config["PDF_PROCESSOR"]["BASE_URL"]
+        self.api_key = config["PDF_PROCESSOR"]["API_KEY"]
+ 
+    def extract_pages(self, pdf_path, poll_interval: int = 2) -> Dict[str, Any]:
+        """
+        Extract sections from documents.
+        
+        Args:
+            file_paths: List of paths to PDF files
+            poll_interval: Seconds to wait between polling for task status
+            
+        Returns:
+            The extraction results
+        """
+        # Start extraction task
+        try:
+            file_id = os.path.splitext(os.path.basename(pdf_path))[0]
+            with open(pdf_path, "rb") as f:
+                file_binary = f.read()
+
+            file_base64 = base64.b64encode(file_binary).decode('utf-8')
+            files  = [{"file": (f"{file_id}.pdf", file_base64, "application/pdf")}]
+            task_id = self._start_extraction_task(files)
+            
+            while True:
+                status = self._check_task_status(task_id)
+                if status.get("status") == "COMPLETED":
+                    output = status.get('output', {})
+                    page_list = self.get_pages(output)
+                    page_docs = []
+                    for ind, page in enumerate(page_list):
+                        page_text = page.get("text", "").strip()
+                        page_idx = page.get("idx", ind)
+                        doc = Document(page_content=page_text, metadata={"page": page_idx})
+                        page_docs.append(doc)
+                    if self.config["PDF_PROCESSOR"]["PROCESS_SECTIONS"]:
+                        if self.config["PDF_PROCESSOR"]["PAGES_AS_SECTIONS"]:
+                            section_list = []
+                            for ind, page in enumerate(page_list):
+                                page_text = page.get("text", "").strip()
+                                page_idx = page.get("idx", ind)
+                                section_list.append({"chapter_name": f"Page {page_idx}", "text": page_text})
+                        else:
+                            section_list = self.get_section(output)
+                        return page_docs, section_list
+                    else:
+                        return page_docs
+                elif status.get("status") in ["IN_QUEUE", "IN_PROGRESS"]:
+                    pass
+                elif status.get("error") is not None:
+                    raise Exception(f"Extraction failed: {status.get('message')}")
+                time.sleep(poll_interval)
+        except Exception as e:
+            print("Error occurred inside scanned document extraction method:")
+            print(f"Exception type: {type(e).__name__}")
+            print(f"Exception message: {str(e)}")
+            print("Full traceback:")
+            print(traceback.format_exc())
+    
+    def _start_extraction_task(self, file_paths: List[str]) -> str:
+        """Upload files and start extraction task."""
+        try:
+            data = { 'input': { "file_data":file_paths[0]['file'][1]} }
+            headers = { 'Content-Type': 'application/json', 'Authorization': self.api_key }
+            # response = requests.post('https://api.runpod.ai/v2/9qzw7fo36p7i1v/run', headers=headers, json=data)
+            response = requests.post(self.base_url + '/run', headers=headers, json=data)
+            response.raise_for_status()
+            result = response.json()
+            if "error" in result:
+                raise Exception(result["error"])
+            task_id = response.json().get("id")
+            return task_id
+        finally:
+            pass
+
+    def _check_task_status(self, task_id: str) -> Dict[str, Any]:
+        """Check the status of an extraction task."""
+        headers = { 'Content-Type': 'application/json', 'Authorization': self.api_key }
+        response = requests.get(self.base_url + f"/status/{task_id}", headers = headers)
+        # response = requests.get(f"{self.base_url}/tasks/{task_id}")
+        response.raise_for_status()
+        return response.json()
+
+    def clean_unicode(self, text: str) -> str:
+        """
+        Cleans unwanted Unicode characters, LaTeX-style formatting, and encoding issues.
+        """
+        # Remove non-ASCII characters
+        text = re.sub(r"[^\x00-\x7F]+", "", text)
+
+        # Replace problematic LaTeX patterns
+        text = re.sub(r"\$(\d+)\^\{\\mathrm\{(\w+)\}\}\$", r"\1\2", text)
+        text = re.sub(r"\$(\d+)\^\{\\mathtt\{(\w+)\}\}\$", r"\1\2", text)
+        text = re.sub(r"\\cdot", "·", text)
+        text = re.sub(r"(\d+)\{\}(\d+)~\\mathsf\{pm\}", r"\1:\2 PM", text)
+
+        # Replace common problematic escape sequences
+        replacements = { r"\$\&\$": "&", r'\\"': '"', r"\\\)": ")", r"\\\(": "(", r"\\n": " ", r"\\t": " ", r"\\\\": "", r"\\": "", }
+        for pattern, replacement in replacements.items():
+            text = re.sub(pattern, replacement, text)
+
+        # Attempt to fix JSON-like structures
+        text = re.sub(r"(\w+):", r'"\1":', text)  # Add quotes around keys
+        text = re.sub(r",\s*}", "}", text)  # Remove trailing commas in objects
+        text = re.sub(r",\s*]", "]", text)  # Remove trailing commas in arrays
+
+        # Remove excess whitespace
+        text = re.sub(r"\s+", " ", text).strip()
+
+        return text
+
+    def clean_section_list(self, section_list: List[Dict[str, str]]):
+        cleaned_section_list = []
+        for section in section_list:
+            text = section.get("text")
+            chapter_name = section.get("chapter_name")
+            if text == "" or chapter_name == "":
+                pass
+            else:
+                text = text.strip()
+                text = self.clean_unicode(text)
+                cleaned_section_list.append({"chapter_name": chapter_name, "text": text})
+        return cleaned_section_list
+    
+    def parse_merged_parsing_res(self, parsing_res_list: List[Dict[str, str]]):
+        ignore_labels = ["table", "footnote", "seal", "formula", "algorithm"]
+        title_labels = ["paragraph_title", "doc_title"]
+        section_list = []
+        chapter_name = ""
+        text = ""
+        for ind, block in enumerate(parsing_res_list):
+            curr_label = block.get("block_label")
+            curr_text = block.get("block_content")
+            if curr_label in title_labels:
+                section_list.append({"chapter_name": chapter_name, "text": text})
+                chapter_name = curr_text
+                text = ""
+                continue
+            if curr_label in ignore_labels:
+                continue
+            text += block.get("block_content")
+            text += "\n"
+        section_list.append({"chapter_name": chapter_name, "text": text})
+        section_list = self.clean_section_list(section_list)
+        return section_list 
+
+    def get_section(self, output):
+        merged_parsing_res_list = []
+        output = sorted(output.items(), key = lambda x: int(x[0]))
+        for page_num, page_data in output:
+            layout_parsing_res = page_data.get("parsing_res_list")
+            merged_parsing_res_list.extend(layout_parsing_res)
+        section_list = self.parse_merged_parsing_res(merged_parsing_res_list)
+        return section_list
+
+    def get_pages(self, output):
+        page_list = []
+        for page_num, page_data in output.items():
+            ocr_res = page_data.get("overall_ocr_res")
+            rec_texts = ocr_res.get("rec_texts")
+            text = "\n".join(rec_texts)
+            page_list.append({"text": text, "idx" : int(page_num)})
+        return sorted(page_list, key = lambda x: x.get("idx"))
+
+class DoclingScannedDocumentTextExtractor:
+    """
+    Class to extract text from scanned PDF documents using Azure OpenAI.
+    """
+
+
+    def __init__(self, config):
+        self.base_url = config["PDF_PROCESSOR"]["BASE_URL"] 
+
+
+    def extract_pages(self, pdf_path, poll_interval: int = 2) -> Dict[str, Any]:
+        """
+        Extract pages from PDF stored in DB.
+        """
+        
+        #file_id = '1afce2c6'  # Or any test UUID present in DB
+        #result = execute_query(f"select content from dodata where id='{file_id}';")
+        #file_binary = result[0]['content']
+        
+        print("PDF path:", pdf_path, flush=True)
+
+        file_id = os.path.splitext(os.path.basename(pdf_path))[0]
+        #print("File ID:", file_id, flush=True)
+        # Read the binary content of the file
+        with open(pdf_path, "rb") as f:
+            file_binary = f.read()
+
+
+        files = [{"file": (f"{file_id}.pdf", BytesIO(file_binary), "application/pdf")}]
+
+        #print("Files for extract_pages:", files, flush=True)
+        task_id = self._start_extraction_task(files)
+        print("Task ID:", task_id, flush=True)
+        #while True:
+        #    status = self._check_task_status(task_id)
+        #    if status.get("status") == "completed":
+        #        return status.get("result", {})
+        #    elif status.get("status") == "error":
+        #        raise Exception(f"Extraction failed: {status.get('message')}")
+        #    time.sleep(poll_interval)
+        
+        while True:
+            #print("Inside loop...", flush=True)
+            status = self._check_task_status(task_id)
+            #print("Status:", status, flush=True)
+            if status.get("status") == "completed":
+                result_pages = status.get("result", {}).get(f"{file_id}.pdf", [])
+
+                extracted_docs = []
+                for idx, page in enumerate(result_pages):
+                    page_text = page.get("text", "").strip()
+                    doc = Document(page_content=page_text, metadata={"page": idx})
+                    extracted_docs.append(doc)
+                    #print("doc: ", doc, flush=True)
+
+                return extracted_docs
+
+            elif status.get("status") == "error":
+                raise Exception(f"Extraction failed: {status.get('message')}")
+            time.sleep(poll_interval)
+
+    def _start_extraction_task(self, file_paths: List[Dict[str, Any]]) -> str:
+        """
+        Upload files and start extraction task based on task_type.
+        """
+        files = []
+        for path in file_paths:
+            files.append(('files', path['file']))
+
+        endpoint = "/extract-pages/" 
+        print(f"Sending request to {self.base_url}{endpoint}", flush=True)
+
+        try:
+            response = requests.post(f"{self.base_url}{endpoint}", files=files)
+            response.raise_for_status()
+            result = response.json()
+            print("Task started:", result, flush=True)
+            if "error" in result:
+                raise Exception(result["error"])
+            return result["task_id"]
+        finally:
+            for file_tuple in files:
+                if hasattr(file_tuple[1], 'close'):
+                    file_tuple[1].close()
+
+    def _check_task_status(self, task_id: str) -> Dict[str, Any]:
+        """Poll the task status from the server."""
+        response = requests.get(f"{self.base_url}/tasks/{task_id}")
+        response.raise_for_status()
+        return response.json()
 
 class ScannedDocumentTextExtractor:
     def __init__(self, generator, pdf_path, temp_image_dir):
@@ -53,14 +317,17 @@ class ScannedDocumentTextExtractor:
 
             # Encode the image to base64
             base64_image = self.encode_image(image_path)
-
+            print("here--------------------------------------------")
             # Prepare the messages for the API call
             input_text = """You are an AI assistant for document analysis. Extract the text from the given image.
                              Extract and output only the text content visible in the image. 
                              Do not include any additional comments, explanations, or formatting in your response.
                             """
 
-            response = self.generator.generate_response(input_text=input_text, input_image_data=base64_image)
+            print("Checkpoint 1", flush=True)
+            response = self.generator.generate_response(input_text=input_text, input_image_data=base64_image, model_name="phi_base_model")
+            print("Checkpoint 2", flush=True)
+
             # Extract the text from the response
             extracted_text = response 
             # extracted_texts.append((idx + 1, extracted_text))
@@ -77,7 +344,7 @@ class ScannedDocumentTextExtractor:
         shutil.rmtree(self.temp_image_dir)
 
 class PDFProcessor:
-    def __init__(self, generator, temp_image_dir):
+    def __init__(self, generator, temp_image_dir, config):
         """
         Initialize the PDFProcessor with paths and Generator.
         
@@ -87,6 +354,7 @@ class PDFProcessor:
         """
         self.generator = generator
         self.temp_image_dir = temp_image_dir
+        self.config = config
 
     def is_scanned_pdf(self):
         """
@@ -99,6 +367,7 @@ class PDFProcessor:
             # Attempt text extraction using PyPDFLoader
             loader = PyPDFLoader(self.pdf_path)
             pages = loader.load()
+            print("pages", pages, flush=True)
             if any(len(page.page_content.strip()) > 20 for page in pages):
                 return False  # Found significant text content
             else:
@@ -122,6 +391,37 @@ class PDFProcessor:
         extractor.cleanup()
         return extracted_texts
 
+    def process_with_pipeline_scanned_document_loader(self):
+        """
+        Process scanned PDFs using the Docling API.
+
+        :return: Extracted texts from the scanned PDF.
+        """
+        # Assuming docling_api is a function that handles the API call
+        # and returns the extracted text.
+        print("Processing with Docling API", flush=True)
+        # extractor = DoclingScannedDocumentTextExtractor(
+        #     base_url="http://34.171.196.17:5001"
+        # )
+        if self.config['PDF_PROCESSOR']['TEXT_EXTRACTOR_NAME'] == "PPStruct":
+            extractor = PPStructV3ScannedDocumentTextExtractor(config = self.config)
+            extracted_texts = extractor.extract_pages(self.pdf_path)
+        elif self.config['PDF_PROCESSOR']['TEXT_EXTRACTOR_NAME'] == "Docling":
+            extractor = DoclingScannedDocumentTextExtractor(base_url=self.config['PDF_PROCESSOR']['BASE_URL'])
+            extracted_texts = extractor.extract_pages(self.pdf_path)
+        else:
+            extractor = ScannedDocumentTextExtractor(
+                generator=self.generator,
+                pdf_path=self.pdf_path,
+                temp_image_dir=self.temp_image_dir
+            )
+            extracted_texts = extractor.extract_text_from_images()
+
+        print("---------------------------------------------------------")
+        print(f"Text extracted from the PDF using {self.config['PDF_PROCESSOR']['TEXT_EXTRACTOR_NAME']} :", extracted_texts, flush=True)
+        return extracted_texts
+
+    
     def process_with_digital_pdf_loader(self):
         """
         Process digital PDFs using PyPDFLoader.
@@ -131,6 +431,7 @@ class PDFProcessor:
         loader = PyPDFLoader(self.pdf_path)
         pages = loader.load()
         # return [(idx + 1, page.page_content) for idx, page in enumerate(pages)]
+        print("pages", pages, flush=True)
         return pages
     
     def process_pdf(self, pdf_path):
@@ -140,9 +441,15 @@ class PDFProcessor:
         :return: Extracted texts from the PDF.
         """
         self.pdf_path = pdf_path
-        if self.is_scanned_pdf():
-            print("Detected a scanned PDF. Using GPT-4 Vision for text extraction.")
-            return self.process_with_scanned_document_loader()
+
+        # check if the text extractor name is PPStruct, if yes then always use the pipeline scanned document loader
+        if self.config['PDF_PROCESSOR']['TEXT_EXTRACTOR_NAME'] == "PPStruct":
+            return self.process_with_pipeline_scanned_document_loader()
         else:
-            print("Detected a digital PDF. Using PyPDFLoader for text extraction.")
-            return self.process_with_digital_pdf_loader()
+            if self.is_scanned_pdf():
+                print("Detected a scanned PDF. Using GPT-4 Vision for text extraction.")
+                # return self.process_with_scanned_document_loader()
+                return self.process_with_pipeline_scanned_document_loader() 
+            else:
+                print("Detected a digital PDF. Using PyPDFLoader for text extraction.")
+                return self.process_with_digital_pdf_loader()

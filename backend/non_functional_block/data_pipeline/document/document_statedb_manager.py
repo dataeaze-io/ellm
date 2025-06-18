@@ -2,7 +2,7 @@ from sqlmodel import Session
 from typing import Dict, Tuple
 from langchain_core.documents import Document
 from backend.utils.tracer import trace
-
+import logging
 
 class DocumentStatedbManager():
     def __init__(self, text_db, processor, connector, config_data_ingestion) -> None:
@@ -62,15 +62,19 @@ class DocumentStatedbManager():
         else:
             return True
 
-    @trace
+    #@trace
     def insert_data(self, file_path: str, metadata: Dict[str, str], regulator: str, file_info=None):
         try:
             regulator = regulator.lower()
             # Validate that metadata contains a valid "id"
+           
             try:
                 document_id = str(metadata["id"])
+                logging.info(f"Inserting data into textdb for document {document_id}")
             except KeyError:
+                logging.error("Document should have a valid 'id' in metadata.")
                 raise KeyError("Document should have a valid 'id' in metadata.")
+        
             except Exception as e:
                 raise Exception(f"Unexpected error while retrieving 'id' from metadata: {e}")
 
@@ -80,9 +84,15 @@ class DocumentStatedbManager():
                     pages = self.processor.read_file_pages(file_path=file_path, file_info=file_info)
                 else:
                     pages = self.processor.read_file_pages(file_path=file_path)
+                if isinstance(pages, tuple):
+                    sections = pages[1]
+                    pages = pages[0]
+                else:
+                    sections = None
             except FileNotFoundError:
                 raise FileNotFoundError(f"The file at {file_path} was not found.")
             except Exception as e:
+                print("Error occurred while reading file pages: ", str(e))
                 raise Exception(f"Failed to read file pages from {file_path}: {e}")
 
             # Parse the pages into chunks
@@ -108,6 +118,16 @@ class DocumentStatedbManager():
                 self.__insert_chunks(chunks=chunks, document_id=document_id, regulator=regulator)
             except Exception as e:
                 raise Exception(f"Failed to insert chunks for document_id '{document_id}': {e}")
+            
+            # insert sections if they are extracted in the document loader stage
+            try:
+                if sections:
+                    sections_entry = {"sections" : sections}
+                    self.update_docmeta(doc_id = document_id, meta = sections_entry, regulator = regulator)
+                else:
+                    pass
+            except Exception as e:
+                raise Exception(f"Failed to insert sections for document_id '{document_id}': {e}")
             
             # self.connector.mark_doc_id_as_processed(document_id, "textdb_checkpoint_file.txt")
 
@@ -240,12 +260,40 @@ class DocumentStatedbManager():
             for instance in instances:
                 session.add(instance)
             session.commit()
-        except Exception:
+        except Exception as e:
             print(log_message)
+            print(f"Error occurred: {str(e)}")
             with open("ingest_logs.txt", mode="a") as f:
                 f.write(log_message + " due to exception \n")
             session.rollback()
 
+    def get_current_run_id(self) -> int:
+        """Fetches the latest run_id from pipeline_runs."""
+        query = """
+        SELECT run_id FROM pipeline_runs 
+        ORDER BY start_time DESC 
+        LIMIT 1;
+        """
+        run_id = self.text_db.execute_query(query)  # Assuming fetchval gets a single value
+        return run_id
 
+    def start_data_pipeline(self):
+        query = """
+        INSERT INTO pipeline_runs 
+        DEFAULT VALUES 
+        RETURNING run_id;
+        """
+        run_id = self.text_db.execute_query(query)
+        return run_id
+
+
+    def update_pipeline_run_details(
+        self,
+        doc_id : int,
+        checkpoint : str
+    ) -> None:
+        run_id = self.get_current_run_id()
+        query = f"""update pipeline_run_details set {checkpoint} = 't' where run_id = {run_id} and doc_id = {doc_id}"""
+        self.execute_query(query=query)
 
 
