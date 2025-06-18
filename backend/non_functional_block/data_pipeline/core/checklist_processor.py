@@ -1,13 +1,18 @@
-import json
 import copy
+import itertools
+import json
 import os
-from tqdm import tqdm
+import time
+
 from tenacity import RetryError
+from tqdm import tqdm
+
 
 class ChecklistProcessor:
-    def __init__(self, generator, system_prompt, text_db = None, save_directory=None, chunk_size=10):
+    def __init__(self, generator, system_prompt, config, text_db = None, save_directory=None, chunk_size=1):
         self.llm = generator
         self.text_db = text_db
+        self.config = config
         self.directory_path = save_directory
         self.system_prompt = system_prompt
         self.chunk_size = chunk_size
@@ -17,23 +22,53 @@ class ChecklistProcessor:
         for i in range(0, len(lst), n):
             yield lst[i:i + n]
 
+    # def extract_json(self, output):
+    #     """Extract JSON content from a string."""
+    #     start_markers = ["```json:","```json", "```"]
+    #     end_marker = "```"
+
+    #     for start_marker in start_markers:
+    #         start_index = output.lower().find(start_marker)
+    #         if start_index != -1:
+    #             start_index += len(start_marker)
+    #             content_after_start = output[start_index:]
+    #             end_index = content_after_start.find(end_marker)
+    #             if end_index != -1:
+    #                 result_text = content_after_start[:end_index].strip()
+    #                 return result_text
+
+    #     result_text = output
+    #     return result_text
+
     def extract_json(self, output):
-        """Extract JSON content from a string."""
-        start_markers = ["```json:","```json", "```"]
-        end_marker = "```"
+        # print("************", output, flush=True)
+        try:
+            result_text=json.loads(output)
+            return result_text
+        except Exception as _:
+            pass
 
-        for start_marker in start_markers:
-            start_index = output.lower().find(start_marker)
-            if start_index != -1:
-                start_index += len(start_marker)
-                content_after_start = output[start_index:]
-                end_index = content_after_start.find(end_marker)
-                if end_index != -1:
-                    result_text = content_after_start[:end_index].strip()
-                    return result_text
+        try:
+            start_markers = ["```json:","```json", "```","###"]
+            end_marker = "```"
 
-        result_text = output
-        return result_text
+            for start_marker in start_markers:
+                if start_marker =="###":
+                    end_marker="###"
+                start_index = output.lower().find(start_marker)
+                if start_index != -1:
+                    start_index += len(start_marker)
+                    content_after_start = output[start_index:]
+                    end_index = content_after_start.find(end_marker)
+                    if end_index != -1:
+                        result_text = content_after_start[:end_index].strip()
+                        return result_text
+
+            result_text=json.loads(output)
+            # result_text = output
+            return result_text
+        except Exception as e:
+            print('Exception in format',e,flush=True)
 
     def get_section_text(self, chapter_name, sections):
         """Get section text for the given chapter name."""
@@ -48,6 +83,7 @@ class ChecklistProcessor:
         steps_results = {"chapter_name": check_item['chapter_name'], "checklist": []}
 
         checklist_chunks = list(self.divide_chunks(check_item['checklist'], self.chunk_size))
+        span_generation_start = time.perf_counter()
         for chunk in checklist_chunks:
             checklist_text = str(chunk)
             final_span_prompt = span_prompt.format(checklist=checklist_text, section_text=section_text)
@@ -61,9 +97,10 @@ class ChecklistProcessor:
                         ]
 
             try:
-                span_response = self.llm.generate_response(final_span_prompt)
-                # print("RESPONSE:", span_response)
-                span_results_chunk = json.loads(self.extract_json(span_response))
+                span_response = self.llm.generate_response(final_span_prompt, model_name=self.config['GENERATOR']['SPAN_MODEL_NAME'])
+                print("span_response:", span_response, flush=True)
+                # span_results_chunk = json.loads(self.extract_json(span_response))
+                span_results_chunk = self.extract_json(span_response)
             except RetryError as retry_exc:
                  # Check if the RetryError was caused by a ValueError related to the content filter
                 cause = retry_exc.last_attempt.exception()
@@ -94,13 +131,23 @@ class ChecklistProcessor:
                     }
                 else:
                     raise
-            
-            span_results["checklist"].extend(span_results_chunk['checklist'])
+            if span_results_chunk:
+                span_results["checklist"].extend(span_results_chunk['checklist'])
+                span_generation_end = time.perf_counter()
+                print("Time taken to generate span: ", span_generation_end - span_generation_start, flush = True)
 
             try:
-                steps_response = self.llm.generate_response(system_final_steps_prompt)
-                # print("RESPONSE:", steps_response)
-                steps_results_chunk = json.loads(self.extract_json(steps_response))
+                print("!!!!!!!!!!",system_final_steps_prompt, flush=True)
+                print("@@@@@@@",f"{type(system_final_steps_prompt)=}", flush=True)
+                print("$$$$$$",len(system_final_steps_prompt), flush=True)
+                print("!!!!!!!!!!", final_steps_prompt, flush = True)
+                # steps_response = self.llm.generate_response(messages=system_final_steps_prompt, model_name=self.config['GENERATOR']['AUDIT_MODEL_NAME'])
+                steps_response = self.llm.generate_response(final_steps_prompt, model_name=self.config['GENERATOR']['AUDIT_MODEL_NAME'])
+                print("steps_response:", steps_response, flush=True)
+                # steps_results_chunk = json.loads(self.extract_json(steps_response))
+                # if steps_response
+                steps_results_chunk = self.extract_json(steps_response)
+
             except RetryError as retry_exc:
                  # Check if the RetryError was caused by a ValueError related to the content filter
                 cause = retry_exc.last_attempt.exception()
@@ -130,8 +177,8 @@ class ChecklistProcessor:
                     }
                 else:
                     raise
-
-            steps_results["checklist"].extend(steps_results_chunk['checklist'])
+            if steps_results_chunk:
+                steps_results["checklist"].extend(steps_results_chunk['checklist'])
 
         return span_results, steps_results
     
@@ -176,7 +223,7 @@ class ChecklistProcessor:
 
         return combined_dict
 
-    def main(self, section_json_path, checklist_path, span_prompt, action_steps_prompt, metadata=None, regulator=None):
+    def main_old(self, section_json_path, checklist_path, span_prompt, action_steps_prompt, metadata=None, regulator=None):
         
         if metadata is not None:
             document_id = metadata['id']
@@ -240,3 +287,162 @@ class ChecklistProcessor:
         checklist_path["auditor_checklist"] = final_checklist
         return checklist_path
     
+    @staticmethod
+    def batched(iterable, batch_size):
+        """Batch an iterable into chunks of specified size"""
+        iterator = iter(iterable)
+        while True:
+            batch = list(itertools.islice(iterator, batch_size))
+            if not batch:
+                break
+            yield batch
+
+    def process_batched(self, triplets: list[tuple[str, str, list[dict]]], prompt, model_name):
+        chapter_name_usecase_mapping = {}
+        for batch in self.batched(triplets, self.chunk_size):
+            chapter_names = [item[0] for item in batch]
+            section_texts = [item[1] for item in batch]
+            checklists = [item[2] for item in batch]
+            prompt_formatted = [prompt.format(checklist=checklist, section_text=section_text) for checklist, section_text in zip(checklists, section_texts)]
+            responses = self.llm.generate_response(prompt_formatted, model_name=model_name, batched = True)
+            responses_json = [self.extract_json(response) for response in responses]
+            responses_json_cleaned = [response if isinstance(response, dict) else {"checklist": []} for response in responses_json]
+            for chapter_name, response in zip(chapter_names, responses_json_cleaned):
+                chapter_name_usecase_mapping[chapter_name] = response["checklist"]
+        return chapter_name_usecase_mapping
+
+    def main(self, section_json_path, checklist_path, span_prompt, action_steps_prompt, metadata=None, regulator=None):
+        # if metadata is not None:
+        #     document_id = metadata['id']
+        # else:
+        #     document_id = None
+
+        if isinstance(section_json_path, list):
+            section = section_json_path
+        else:
+            with open(section_json_path, 'r') as file:
+                section = json.load(file)
+
+        # read the checklist
+        if isinstance(checklist_path, dict):
+            checklist = checklist_path["auditor_checklist"]
+        else:
+            with open(checklist_path, 'r') as file:
+                checklist = json.load(file)
+                checklist = checklist["auditor_checklist"]
+
+        # read the sections
+        if isinstance(section_json_path, list):
+            sections = section_json_path
+        else:
+            with open(section_json_path, 'r') as file:
+                section_json_path = json.load(file)
+                sections = section_json_path["sections"]
+
+
+        # create a chapter_name -> text mapping
+        chapter_name_section_text_mapping = {}
+        for section in sections:
+            chapter_name_section_text_mapping[section["chapter_name"]] = section["text"]
+
+        # create a chapter_name -> checklist mapping 
+        chapter_name_checklist_mapping = {}
+        for item in checklist:
+            chapter_name_checklist_mapping[item["chapter_name"]] = item["checklist"]
+
+
+        # combined_results = []
+        # for chapter_name, checklist in chapter_name_checklist_mapping.items():
+        #     short_title_action_item_mapping = {item["short_title"]: item["action_item"] for item in checklist}
+        #     chapter_checklist = []
+        #     for short_title, action_item in short_title_action_item_mapping.items():
+        #         action_item = action_item
+        #         text_span = ""
+        #         steps = []
+        #         chapter_checklist.append({
+        #             "short_title": short_title,
+        #             "action_item": action_item,
+        #             "text_span": text_span,
+        #             "steps": steps
+        #         })
+        #     combined_results.append({
+        #         "chapter_name": chapter_name,
+        #         "checklist": chapter_checklist
+        #     })
+        # checklist_path["auditor_checklist"] = combined_results
+        # print("combined_results without spans and steps: ", checklist_path, flush=True)
+        # return checklist_path 
+        
+        # create (chapter_name, section_text, checklist) triplets
+        if self.config["GENERATOR"]["SPAN_AUDIT_BATHCED"]:
+            triplets = []
+            for chapter_name, checklist in chapter_name_checklist_mapping.items():
+                checklist_str = json.dumps(checklist, indent = 2)
+                triplets.append((chapter_name, chapter_name_section_text_mapping[chapter_name], checklist_str))
+            
+            # process spans
+            chapter_name_span_results_mapping = self.process_batched(triplets, span_prompt, self.config['GENERATOR']['SPAN_MODEL_NAME'])
+
+            # process audit steps
+            chapter_name_steps_results_mapping = self.process_batched(triplets, action_steps_prompt, self.config['GENERATOR']['AUDIT_MODEL_NAME'])
+        else:
+            # process spans
+            chapter_name_span_results_mapping = {}
+            for chapter_name, checklist in chapter_name_checklist_mapping.items():
+                # query section text
+                section_text = chapter_name_section_text_mapping[chapter_name]
+                # query span prompt
+                checklist_str = json.dumps(checklist, indent = 2)
+                span_infer_prompt = span_prompt.format(checklist=checklist_str, section_text=section_text)
+                # query span model
+                span_response = self.llm.generate_response(span_infer_prompt, model_name=self.config['GENERATOR']['SPAN_MODEL_NAME'])
+                # extract the structured output in a python dict
+                span_response_json = self.extract_json(span_response)
+                # handle the case where the response is not a valid json
+                if not isinstance(span_response_json, dict):
+                    span_response_json = {"checklist": []}
+                chapter_name_span_results_mapping[chapter_name] = span_response_json["checklist"]
+            
+                
+            # process audit steps
+            chapter_name_steps_results_mapping = {}
+            for chapter_name, checklist in chapter_name_checklist_mapping.items():
+                # query section text
+                section_text = chapter_name_section_text_mapping[chapter_name]
+                # action steps prompt
+                checklist_str = json.dumps(checklist, indent = 2)
+                action_steps_infer_prompt = action_steps_prompt.format(checklist=checklist_str, section_text=section_text)
+                # query action steps model
+                action_steps_response = self.llm.generate_response(action_steps_infer_prompt, model_name=self.config['GENERATOR']['AUDIT_MODEL_NAME'])
+                # extract the structured output in a python dict
+                action_steps_response_json = self.extract_json(action_steps_response)
+                # handle the case where the response is not a valid json
+                if not isinstance(action_steps_response_json, dict):
+                    action_steps_response_json = {"checklist": []}
+                chapter_name_steps_results_mapping[chapter_name] = action_steps_response_json["checklist"]
+    
+        # combine results
+        combined_results = []
+        for chapter_name, checklist in chapter_name_checklist_mapping.items():
+            short_title_action_item_mapping = {item["short_title"]: item["action_item"] for item in checklist}
+            short_title_span_mapping = {item["short_title"]: item["text_span"] for item in chapter_name_span_results_mapping[chapter_name]}
+            short_title_steps_mapping = {item["short_title"]: item["steps"] for item in chapter_name_steps_results_mapping[chapter_name]}
+            chapter_checklist = []
+            for short_title, action_item in short_title_action_item_mapping.items():
+                action_item = action_item
+                text_span = short_title_span_mapping.get(short_title, "")
+                steps = short_title_steps_mapping.get(short_title, [])
+                chapter_checklist.append({
+                    "short_title": short_title,
+                    "action_item": action_item,
+                    "text_span": text_span,
+                    "steps": steps
+                })
+            combined_results.append({
+                "chapter_name": chapter_name,
+                "checklist": chapter_checklist
+            })
+
+        checklist_path["auditor_checklist"] = combined_results
+        print("final checklist: ", checklist_path, flush = True)
+        return checklist_path 
