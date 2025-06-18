@@ -109,7 +109,7 @@ class DZRAGHandler:
             print("CHUNK IDS", chunk_ids, flush=True)
             user_input = (str(self.cfg["TEMPLATES"]["RAG_TEMPLATE"]).format
                           (context=context, question=question))
-            if self.cfg["GENERATOR"]["MODEL_ID"].startswith("meta.llama3"):
+            if self.cfg["GENERATOR"]["MODEL_NAME"]=='regllm_base_model' or self.cfg["GENERATOR"]["MODEL_ID"].startswith("meta.llama3"):
                 user_input = (str(self.cfg["TEMPLATES"]["RAG_TEMPLATE_LLAMA3"]).format(context=context, question=question))
                 print(user_input, flush = True)
             system_prompt = self.cfg["TEMPLATES"]["SYSTEM_PROMPT_RAG"]
