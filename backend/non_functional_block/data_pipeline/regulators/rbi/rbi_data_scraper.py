@@ -9,6 +9,7 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.common.exceptions import ElementClickInterceptedException
 from backend.utils.tracer import trace_datapipeline
 from backend.non_functional_block.data_pipeline.utils.logging_config import logger
+import cchardet
 
 
 from backend.non_functional_block.data_pipeline.core.abstract_datascraper import AbstractDataScraper
@@ -147,7 +148,14 @@ class RbiDataScraper(AbstractDataScraper):
     def get_pdf_circular_link(self, html_link):
         try:
             circular_source = urlopen(html_link)
-            bs = BeautifulSoup(circular_source, 'html.parser')
+            # bs = BeautifulSoup(circular_source, 'html.parser')
+            raw_html = circular_source.read()
+
+            # Use cchardet to detect encoding
+            detected_encoding = cchardet.detect(raw_html)['encoding']
+
+            # Decode bytes and parse with BeautifulSoup
+            bs = BeautifulSoup(raw_html.decode(detected_encoding, errors='ignore'), 'html.parser')
             download_wrapper = bs.find_all('div', class_='download-pdf-wrapper')
             
             if download_wrapper and len(download_wrapper) > 0:

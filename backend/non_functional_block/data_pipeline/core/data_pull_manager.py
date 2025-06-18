@@ -101,7 +101,7 @@ class DataPullManager():
                 elif pdf_link.endswith('.html') or pdf_link.endswith('.HTML'):
                     try:
                         logger.bind(phase="data_scrapping").info(f"Processing HTML link {pdf_link} for doc_id {doc_id}")
-                        doc_id_response = asyncio.run(generate_id_from_html_text(pdf_link))
+                        doc_id_response = asyncio.run(generate_id_from_html_text(pdf_link, self.config))
                         logger.bind(phase="data_scrapping").info(f"Generated doc_id_response {doc_id_response} for HTML link {pdf_link}")
                         doc_id= doc_id_response[0]
                         if doc_id == None:

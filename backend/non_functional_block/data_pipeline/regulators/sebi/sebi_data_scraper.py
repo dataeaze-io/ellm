@@ -7,6 +7,7 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.wait import WebDriverWait
 from backend.utils.tracer import trace_datapipeline
 from backend.non_functional_block.data_pipeline.utils.logging_config import logger
+import cchardet
 
 
 from backend.non_functional_block.data_pipeline.core.abstract_datascraper import AbstractDataScraper
@@ -33,14 +34,14 @@ class SebiDataScraper(AbstractDataScraper):
             
             # Check if table exists
             if table is None:
-                print("No table found with id 'sample_1'", flush=True)
+                logger.bind(phase="data_scrapping").error("No table found with id 'sample_1'")
                 return [], [], [], []
             
             tbody = table.find("tbody")
             
             # Check if tbody exists, fallback to table if not
             if tbody is None:
-                print("No tbody found, searching directly in table", flush=True)
+                logger.bind(phase="data_scrapping").error("No tbody found, searching directly in table")
                 rows = table.find_all("tr")
             else:
                 rows = tbody.find_all("tr")
@@ -165,10 +166,17 @@ class SebiDataScraper(AbstractDataScraper):
             
         try:
             circular_source = urlopen(html_link)
-            bs_ = BeautifulSoup(circular_source, 'html.parser')
+            raw_html = circular_source.read()
+
+            # Detect encoding using cchardet
+            encoding = cchardet.detect(raw_html)['encoding'] or 'utf-8'
+
+            # Decode bytes using detected encoding
+            decoded_html = raw_html.decode(encoding, errors='ignore')
+
+            bs_ = BeautifulSoup(decoded_html, 'html.parser')
             pdf_link = bs_.find("iframe")
-            
-            # Check if iframe exists and has src attribute
+
             if pdf_link is None or 'src' not in pdf_link.attrs:
                 logger.bind(phase="data_scrapping").error(f"No PDF link found in the iframe for {html_link}")
                 return html_link

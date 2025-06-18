@@ -23,6 +23,21 @@ class ChecklistProcessor:
             yield lst[i:i + n]
 
     @trace_datapipeline(phase="data_ingestion")
+    def parse_response(self, response: str, use_extractor: bool = False) -> dict:
+        """Parse the response string to JSON.
+
+        Args:
+            response (str): The raw response string.
+            use_extractor (bool): Whether to extract JSON before loading.
+
+        Returns:
+            dict: Parsed JSON object.
+        """
+        if use_extractor:
+            response = self.extract_json(response)
+        return json.loads(response)
+
+    @trace_datapipeline(phase="data_ingestion")
     def extract_json(self, output):
         """Extract JSON content from a string."""
         logger.bind(phase="data_ingestion").info(f"In extract_json method for {output}")
@@ -72,7 +87,7 @@ class ChecklistProcessor:
             try:
                 span_response = self.llm.generate_response(final_span_prompt, response_format="json")
                 # print("RESPONSE:", span_response)
-                span_results_chunk = json.loads(span_response)#json.loads(self.extract_json(span_response))
+                span_results_chunk = self.parse_response(span_response) #json.loads(self.extract_json(span_response))
             except RetryError as retry_exc:
                  # Check if the RetryError was caused by a ValueError related to the content filter
                 cause = retry_exc.last_attempt.exception()
@@ -111,7 +126,7 @@ class ChecklistProcessor:
             try:
                 steps_response = self.llm.generate_response(system_final_steps_prompt, response_format="json")
                 # print("RESPONSE:", steps_response)
-                steps_results_chunk = json.loads(steps_response)#json.loads(self.extract_json(steps_response))
+                steps_results_chunk = self.parse_response(steps_response) #json.loads(self.extract_json(steps_response))
             except RetryError as retry_exc:
                  # Check if the RetryError was caused by a ValueError related to the content filter
                 cause = retry_exc.last_attempt.exception()

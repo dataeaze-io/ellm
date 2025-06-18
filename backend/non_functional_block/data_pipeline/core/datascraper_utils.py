@@ -10,7 +10,8 @@ from dateutil import parser
 import nest_asyncio
 from pyppeteer import launch
 from selenium.webdriver.chrome.service import Service
-import fitz
+# import fitz
+import pymupdf as fitz
 import hashlib
 import logging
 from tenacity import retry, stop_after_attempt, wait_random_exponential
@@ -139,13 +140,16 @@ def generate_id_from_name_date_html_link(date_str,circular_name,html_link):
     return unique_num
 
 @trace_datapipeline(phase="data_scrapping")
-async def generate_id_from_html_text(url):
+async def generate_id_from_html_text(url, config):
     browser = None
     try:    
         """If pdf link is not present, functions converts the text to pdf and downloads the pdf"""
-        browser = await launch(headless=True, args=['--no-sandbox', '--disable-setuid-sandbox'])
+        extra_args = config.get('BROWSER_LAUNCH_ARGS', ['--no-sandbox', '--disable-setuid-sandbox'])
+        browser = await launch(headless=True, args=extra_args)
         page = await browser.newPage()
-        await page.goto(url, {'waitUntil': 'networkidle2', 'timeout': 30000})
+        timeout = config.get('BROWSER_NAVIGATION_TIMEOUT_MS', 30000)
+        waituntil = config.get("BROWSER_WAIT_UNTIL_STATE", "networkidle2")
+        await page.goto(url, {'waitUntil': waituntil, 'timeout': timeout})
 
         # Select the specific section by class name and extract its HTML
         section_html = await page.evaluate('''() => {

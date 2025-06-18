@@ -13,6 +13,7 @@ from pyppeteer import launch
 
 import hashlib
 from backend.utils.tracer import trace_datapipeline
+import cchardet
 
 
 class DzDataScraperMixin:
@@ -20,7 +21,12 @@ class DzDataScraperMixin:
     @trace_datapipeline(phase="data_scrapping")
     def get_bs_object(self, url: str) -> BeautifulSoup:
         response = urlopen(url)
-        soup = BeautifulSoup(response, "html.parser")
+        raw_html = response.read()  # Read as bytes
+
+        encoding = cchardet.detect(raw_html)['encoding'] or 'utf-8'
+        decoded_html = raw_html.decode(encoding, errors='ignore')
+
+        soup = BeautifulSoup(decoded_html, "html.parser")
         return soup
 
     @trace_datapipeline(phase="data_scrapping")
@@ -28,8 +34,12 @@ class DzDataScraperMixin:
         self,
         file_path: str
         ) -> BeautifulSoup:
-        file = open(file_path, mode = 'r').read()
-        bs = BeautifulSoup(file, "html.parser")
+        with open(file_path, 'rb') as f:
+            raw_html = f.read()
+        encoding = cchardet.detect(raw_html)['encoding'] or 'utf-8'
+        decoded_html = raw_html.decode(encoding, errors='ignore')
+
+        bs = BeautifulSoup(decoded_html, "html.parser")
         return bs
 
     @trace_datapipeline(phase="data_scrapping")

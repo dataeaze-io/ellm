@@ -71,67 +71,61 @@ class DocumentStatedbManager():
 
     @trace_datapipeline(phase="data_ingestion")
     def insert_data(self, file_path: str, metadata: Dict[str, str], regulator: str, file_info=None):
+        regulator = regulator.lower()
+        # Validate that metadata contains a valid "id"
         try:
-            regulator = regulator.lower()
-            # Validate that metadata contains a valid "id"
-            try:
-                document_id = str(metadata["id"])
-            except KeyError:
-                logger.bind(phase="data_ingestion").error("KeyError: Document metadata does not contain a valid 'id'.")
-                raise KeyError("Document should have a valid 'id' in metadata.")
-            except Exception as e:
-                logger.bind(phase="data_ingestion").error(f"Unexpected error while retrieving 'id' from metadata: {e}")
-                raise Exception(f"Unexpected error while retrieving 'id' from metadata: {e}")
-
-            # Read the pages of the PDF file
-            try:
-                if file_info is not None:
-                    pages = self.processor.read_file_pages(file_path=file_path, file_info=file_info)
-                else:
-                    pages = self.processor.read_file_pages(file_path=file_path)
-            except FileNotFoundError:
-                logger.bind(phase="data_ingestion").error(f"FileNotFoundError: The file at {file_path} was not found.")
-                raise FileNotFoundError(f"The file at {file_path} was not found.")
-            except Exception as e:
-                logger.bind(phase="data_ingestion").error(f"Failed to read file pages from {file_path}: {e}")
-                raise Exception(f"Failed to read file pages from {file_path}: {e}")
-
-            # Parse the pages into chunks
-            try:
-                chunks = self.processor.parse_file_pages(pages)
-            except Exception as e:
-                logger.bind(phase="data_ingestion").error(f"Failed to parse file pages into chunks: {e}")
-                raise Exception(f"Failed to parse file pages into chunks: {e}")
-
-            # Insert the document metadata
-            try:
-                self.__insert_document(metadata=metadata, pages=pages,file_path=file_path, regulator=regulator)
-            except Exception as e:
-                logger.bind(phase="data_ingestion").error(f"Failed to insert document metadata: {e}")
-                raise Exception(f"Failed to insert document metadata: {e}")
-
-            # Insert the pages into the database
-            try:
-                self.__insert_pages(pages=pages, document_id=document_id, regulator=regulator)
-            except Exception as e:
-                logger.bind(phase="data_ingestion").error(f"Failed to insert pages for document_id '{document_id}': {e}")
-                raise Exception(f"Failed to insert pages for document_id '{document_id}': {e}")
-
-            # Insert the parsed chunks into the database
-            try:
-                self.__insert_chunks(chunks=chunks, document_id=document_id, regulator=regulator)
-            except Exception as e:
-                logger.bind(phase="data_ingestion").error(f"Failed to insert chunks for document_id '{document_id}': {e}")
-                raise Exception(f"Failed to insert chunks for document_id '{document_id}': {e}")
-            
-            self.text_db.update_reg_metadata(id=metadata['id'], is_intextdb=True)
-            # self.connector.mark_doc_id_as_processed(document_id, "textdb_checkpoint_file.txt")
-
+            document_id = str(metadata["id"])
+        except KeyError:
+            logger.bind(phase="data_ingestion").error("KeyError: Document metadata does not contain a valid 'id'.")
+            raise KeyError("Document should have a valid 'id' in metadata.")
         except Exception as e:
-            logger.bind(phase="data_ingestion").error(f"An error occurred during data insertion: {e}")
-            # General exception handler for any unexpected errors
-            print("An error occurred during data insertion ")
-            raise
+            logger.bind(phase="data_ingestion").error(f"Unexpected error while retrieving 'id' from metadata: {e}")
+            raise Exception(f"Unexpected error while retrieving 'id' from metadata: {e}")
+
+        # Read the pages of the PDF file
+        try:
+            if file_info is not None:
+                pages = self.processor.read_file_pages(file_path=file_path, file_info=file_info)
+            else:
+                pages = self.processor.read_file_pages(file_path=file_path)
+        except FileNotFoundError:
+            logger.bind(phase="data_ingestion").error(f"FileNotFoundError: The file at {file_path} was not found.")
+            raise FileNotFoundError(f"The file at {file_path} was not found.")
+        except Exception as e:
+            logger.bind(phase="data_ingestion").error(f"Failed to read file pages from {file_path}: {e}")
+            raise Exception(f"Failed to read file pages from {file_path}: {e}")
+
+        # Parse the pages into chunks
+        try:
+            chunks = self.processor.parse_file_pages(pages)
+        except Exception as e:
+            logger.bind(phase="data_ingestion").error(f"Failed to parse file pages into chunks: {e}")
+            raise Exception(f"Failed to parse file pages into chunks: {e}")
+
+        # Insert the document metadata
+        try:
+            self.__insert_document(metadata=metadata, pages=pages,file_path=file_path, regulator=regulator)
+        except Exception as e:
+            logger.bind(phase="data_ingestion").error(f"Failed to insert document metadata: {e}")
+            raise Exception(f"Failed to insert document metadata: {e}")
+
+        # Insert the pages into the database
+        try:
+            self.__insert_pages(pages=pages, document_id=document_id, regulator=regulator)
+        except Exception as e:
+            logger.bind(phase="data_ingestion").error(f"Failed to insert pages for document_id '{document_id}': {e}")
+            raise Exception(f"Failed to insert pages for document_id '{document_id}': {e}")
+
+        # Insert the parsed chunks into the database
+        try:
+            self.__insert_chunks(chunks=chunks, document_id=document_id, regulator=regulator)
+        except Exception as e:
+            logger.bind(phase="data_ingestion").error(f"Failed to insert chunks for document_id '{document_id}': {e}")
+            raise Exception(f"Failed to insert chunks for document_id '{document_id}': {e}")
+        
+        self.text_db.update_reg_metadata(id=metadata['id'], is_intextdb=True)
+        # self.connector.mark_doc_id_as_processed(document_id, "textdb_checkpoint_file.txt")
+
 
     # def update_docmeta(self,doc_id, meta, regulator):
     #     self.text_db.update_metadata(id=doc_id, updates=meta, regulator=regulator)
