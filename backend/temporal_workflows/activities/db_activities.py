@@ -217,7 +217,7 @@ async def store_plan_details(plan_details):
         cursor.close()
         conn.close()
         
-        activity.logger.info(f"All the plan details are maintained in the database")
+        activity.logger.info("All the plan details are maintained in the database")
         return True
     except Exception as e:
         activity.logger.error(f"Error storing user subscription: {e}")

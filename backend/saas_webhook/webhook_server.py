@@ -8,13 +8,13 @@ import hmac
 import hashlib
 import base64
 import toml
-from typing import Dict, Any, Optional, Callable, List
+from typing import Dict, Any, Optional, Callable
 from datetime import datetime
 from temporal_workflows.workflows.subscription_workflow import SubscriptionWorkflow
 from temporalio.client import Client
 
 # For Flask implementation
-from flask import Flask, request, jsonify, Response
+from flask import Flask, request, jsonify
 
 # For database operations (using SQLAlchemy as an example)
 from sqlalchemy import create_engine, Column, Integer, String, DateTime, Text

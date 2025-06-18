@@ -1,7 +1,4 @@
 from flask import Flask, request, jsonify
-import os
-from dotenv import load_dotenv
-from typing import Dict, Any
 from dynaconf import Dynaconf
 from backend.saas_fulfillment_apis.azure_saas_manager import AzureSaaSManager
 

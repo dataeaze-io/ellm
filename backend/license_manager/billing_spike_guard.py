@@ -1,7 +1,6 @@
 from functools import wraps
 from sqlmodel import Session, text
 import logging
-from flask import jsonify
 from contextlib import contextmanager
 
 class BillingSpikeException(Exception):

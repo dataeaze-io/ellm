@@ -1,9 +1,9 @@
 import sys
 import os
 sys.path.append(os.path.abspath(os.path.dirname(__file__) + "/../../.."))
-print(os.path.abspath(os.path.dirname(__file__)), flush=True)
+# print(os.path.abspath(os.path.dirname(__file__)), flush=True)
 
-from flask import session, request, jsonify
+from flask import session
 import re
 from dynaconf import Dynaconf
 from temporalio import activity

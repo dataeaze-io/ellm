@@ -363,7 +363,7 @@ class DZUserManagement:
         """
         try:
             sub_plan = self.handler.get_user_subscription_plan_id(sub_id)
-
+            print(f"Subscription plan from DB: {sub_plan}", flush=True)
             #query the workflow for the current plan ID
             from backend.temporal_workflows.temporal_utils import TemporalUtils
             temporal_utils = TemporalUtils()  # Get the singleton instance

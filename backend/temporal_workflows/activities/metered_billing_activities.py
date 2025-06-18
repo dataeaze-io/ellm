@@ -1,26 +1,21 @@
 # activities/billing_activities.py
 
 import requests
-import toml
 import os
 import sys
-import json
-from datetime import datetime, timedelta
+from datetime import datetime
 import uuid
 import logging
 from typing import List, Dict, Optional, Any
 import psycopg2
 from dataclasses import dataclass
 import msal
-import configparser
 from temporalio import activity
 from temporalio.client import Client
 
 current_dir = os.path.dirname(os.path.abspath(__file__))
 workflows_dir = os.path.join(current_dir, '..', 'workflows')
 sys.path.insert(0, workflows_dir)
-
-from subscription_workflow import SubscriptionWorkflow
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)

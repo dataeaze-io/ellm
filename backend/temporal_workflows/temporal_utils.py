@@ -2,7 +2,7 @@
 
 import asyncio
 import concurrent.futures
-from typing import Any, Optional, Dict, Union
+from typing import Any, Union
 from temporalio.client import Client
 
 class TemporalUtils:

@@ -1,5 +1,4 @@
-from flask import Flask, request, jsonify
-import os
+from flask import request, jsonify
 from temporalio.client import Client
 from backend.temporal_workflows.workflows.subscription_workflow import SubscriptionWorkflow
 # from workflows.subscription_workflow import SubscriptionWorkflow
