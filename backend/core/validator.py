@@ -94,7 +94,7 @@ def validate_data_paths(config: dict) -> bool:
         # Track if any validation fails
         validation_status = True
 
-        if config.get("PLATFORM") == "ON_PREMISE":
+        if config.get("PLATFORM") == "ON_PREMISE1":
             index_path = config.get("VECTOR", {}).get("INDEX_PATH") + "/index.faiss"
             pkl_path = config.get("VECTOR", {}).get("INDEX_PATH") + "/index.faiss"
             path_to_check = {"vector_index_path": \
