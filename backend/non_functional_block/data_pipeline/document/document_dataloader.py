@@ -2,6 +2,7 @@ from tqdm import tqdm
 from datasets import Dataset
 import concurrent.futures
 import os
+import logging 
 
 from backend.non_functional_block.data_pipeline.core.dataloader import \
     DzDataLoader
@@ -36,6 +37,7 @@ class DocumentDataLoader(DzDataLoader):
                     total=len(files_to_be_processed),
                     desc="Ingesting Data in textDB and embedding",
                 ):
+            logging.info(f"Inserting data into textdb for document {file}")
             if os.path.splitext(os.path.basename(file))[0] == metadata["id"]:
                 if modify_textdb:
                     continue
@@ -49,15 +51,17 @@ class DocumentDataLoader(DzDataLoader):
                         self.__update_textdb(file ,metadata, self.data_ingestion_config["REGULATOR"])
                         self.__update_vectordb(doc_id = metadata["id"], regulator=self.data_ingestion_config["REGULATOR"])
 
-    @trace
+    #@trace
     def __update_textdb(self, file ,metadata, regulator, file_info=None):
         if self.statedb_manager.check_file_ingested(doc_id=metadata['id']):
+            #self.statedb_manager.update_pipeline_run_details("text_db")
             return
         self.statedb_manager.insert_data(file ,metadata, regulator, file_info)
 
-    @trace
+    #@trace
     def __update_vectordb(self, doc_id, regulator):
         if self.connector.is_doc_id_processed(str(doc_id), "embedding_checkpoint.txt"):
+            #self.statedb_manager.update_pipeline_run_details("vector_db")
             print(f"Document ID {str(doc_id)} has already been processed for vectordb. Skipping.")
         else:
             regulator = regulator.lower()
@@ -93,9 +97,9 @@ class DocumentDataLoader(DzDataLoader):
                         raise Exception(f"Failed during concurrent processing: {e}")
 
                     chunk_dataset = Dataset.from_dict(results)
-                    if not self.vector_db.check_index_exists(index_name=f"{regulator}_index"):
-                        self.vector_db.create_index(index_name=f"{regulator}_index")
+                    # if not self.vector_db.check_index_exists(index_name=f"{regulator}_index"):
+                    #     self.vector_db.create_index(index_name=f"{regulator}_index")
                     self.vector_db.update_vectordb_using_embedidngs(regulator_name=regulator,dataset=chunk_dataset)
                     self.connector.mark_doc_id_as_processed(str(doc_id), "embedding_checkpoint.txt")
-                except Exception:
-                    print("Error While ingesting data in vectordb ")
+                except Exception as e:
+                    print("Error While ingesting data in vectordb ",e, flush=True)
