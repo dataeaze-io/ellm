@@ -5,7 +5,8 @@ import json
 from datetime import datetime
 from backend.non_functional_block.data_pipeline.core.checklist_processor import ChecklistProcessor 
 from backend.non_functional_block.data_pipeline.core.checklist_rephrase import ChecklistRephraseProcessor
-from backend.non_functional_block.data_pipeline.core.master_document_parser import MasterDocumentParserfrom backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from backend.non_functional_block.data_pipeline.core.master_document_parser import MasterDocumentParser
+from backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 from backend.utils.tracer import trace_datapipeline
 

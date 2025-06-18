@@ -176,7 +176,7 @@ class LocalstoreConnector(AbstractConnector):
         for root, dirs, files in os.walk(self.landing_folder_path):
             sorted_files = sorted(files, key=lambda f: os.path.getsize(os.path.join(root, f)))
             for file in sorted_files:
-                if file.endswith(self.app_platform_config["SUPPORTED_FILE_EXTENSIONS"]):
+                if file.endswith(tuple(self.app_platform_config["SUPPORTED_FILE_EXTENSIONS"])):
                     files_to_be_processed.append(os.path.join(root, file))
         return files_to_be_processed
     
