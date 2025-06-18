@@ -3,12 +3,14 @@ from typing import Dict, NoReturn, Optional, List, Any
 from zoneinfo import ZoneInfo
 from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text, Integer, select, String
 from datetime import datetime
-from sqlalchemy import TIMESTAMP, func, Time, DateTime
+from sqlalchemy import TIMESTAMP, func, Time, DateTime, Boolean
 import json
 from pathlib import Path
 import logging
 from tqdm import tqdm
 from datetime import time
+
+from backend.utils.tracer import trace
 
 class DzTextDB(ABC):
     class DocText(SQLModel, table=True):
@@ -235,6 +237,7 @@ class CompliDataBase(DzTextDB):
     #             session.rollback()
     #         return lis
     
+    @trace
     def execute_query(
         self,
         query: Optional[str] = None,
@@ -300,6 +303,21 @@ class CompliDataBase(DzTextDB):
         query = f"""SELECT id, text FROM doctext WHERE id = '{id}'"""
         res = self.execute_query(query=query)
         return res[0]
+
+    def get_sections(
+        self,
+        id: Optional[str] = None,
+    ) -> Dict[str, str]:
+        try:
+            sections = self.execute_query(f"select meta ->> 'sections' as sections from docmeta where id = '{id}'")
+        except Exception:
+            return False
+        if len(sections) > 0:
+            section_str = sections[0]['sections']
+            section_lis = json.loads(section_str)
+            return section_lis
+        else:
+            return False
 
     def get_parent(
         self,

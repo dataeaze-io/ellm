@@ -6,6 +6,9 @@ import json
 from datetime import datetime
 from backend.non_functional_block.data_pipeline.core.checklist_processor import ChecklistProcessor 
 from backend.non_functional_block.data_pipeline.core.checklist_rephrase import ChecklistRephraseProcessor
+from backend.non_functional_block.data_pipeline.core.handler import (
+    get_section_extractor_handler,
+)
 
 from backend.utils.tracer import trace
 
@@ -16,8 +19,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         self.prompts = prompts
         self.connector = connector
         self.statedb_manager = statedb_manager
-        self.master_parser = MasterDocumentParser(config=config, generator=generator, connector=connector, string_match_prompt=self.prompts['textdb']['string_match_prompt'], recreation_prompt=self.prompts['textdb']['recreation_prompt'], text_db=self.statedb_manager.text_db)
-        self.checklist_processor = ChecklistProcessor(generator=generator, system_prompt=self.prompts['textdb']['system_prompt'])
+        self.master_parser = get_section_extractor_handler(config=config, connector=connector, text_db=self.statedb_manager.text_db)
         self.checklist_rephrase_processor = ChecklistRephraseProcessor(generator=generator)
 
     def _get_text_prompt(self, prompt_name):
@@ -112,9 +114,22 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                         final_checklist.append({'chapter_name':f'{int(i)+1}'+'_row','checklist':combined_checklist['checklist']})
                     return ({"auditor_checklist":final_checklist},)
                 elif prompt_name == "create_checklist_prompt":
-                    print("in create_checklist_prompt", metadata['id'],flush=True)
-                    metadata = self.statedb_manager.text_db.execute_query(f"select meta from docmeta where id = '{metadata['id']}'")[0]["meta"]
-                    all_sections = self.master_parser.extract_section(file_text, metadata)
+                    metadata = self.statedb_manager.text_db.execute_query(
+                        f"select meta from docmeta where id = '{metadata['id']}'"
+                    )[0]["meta"]
+
+                    section_extraction_start = time.perf_counter()
+                    # check if the sections are already extracted
+                    extracted_sections = self.statedb_manager.text_db.get_sections(id = metadata["id"])
+                    if not extracted_sections:
+                        extracted_sections = self.master_parser.extract_section(metadata)
+                    else:
+                        extracted_sections = {metadata["id"] : extracted_sections}
+                    # print("All sections : ", extracted_sections, flush = True)
+                    section_extraction_end = time.perf_counter()
+
+                    all_sections = dict(sections= extracted_sections[f'{metadata["id"]}'])
+ 
                     new_file_path = metadata['id'] + ".json"
 
                     # Extract just the file name from the new file path
