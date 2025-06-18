@@ -343,7 +343,16 @@ class DZCompliEazeChatBot(DzChatBot):
             self.text_db.update_upload_status(task_id,"processing",metadata[0])
             if self.upload_cfg["DESTINATION_TYPE"] == "AZURESTORE":
                 file_path = [self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"] + "/" + pdf_id + ".pdf"]
+            
+            start_time = time.time()
+            print("Start time for run method : ", start_time, flush=True)
             self.data_loader.run(files_to_be_processed=file_path, metas_to_be_processed=metadata, custom_regulator_name=custom_regulator_name, file_info=file_info)
+            end_time= time.time()
+            print("End time for run method : ",end_time, flush=True)
+            processing_time = end_time - start_time
+            process_time = {"processing_time":processing_time}
+            self.text_db.update_metadata(id=pdf_id,updates=process_time, regulator=custom_regulator_name)
+            print(f"Processing time for run method for documet {pdf_id}: ", end_time - start_time, flush=True)
             # existing_query = """SELECT * from docmeta where id=:pdfid"""
             # params = {'pdfid': pdf_id}
             status = {"status":"completed"}
