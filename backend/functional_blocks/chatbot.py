@@ -300,9 +300,12 @@ class DZCompliEazeChatBot(DzChatBot):
             None
 
         """
-        self.app.route("/get_response", methods=["GET", "POST"])(self.license_manage.license_validator(
+        # self.app.route("/get_response", methods=["GET", "POST"])(self.license_manage.license_validator(
+        #     self.auth_handler.login_required(self.get_response)
+        # ))
+        self.app.route("/get_response", methods=["GET", "POST"])(
             self.auth_handler.login_required(self.get_response)
-        ))
+        )
         # self.app.route("/get_response", methods=["GET", "POST"])(self.auth_handler.login_required(self.get_response))
         self.app.route("/pdf/<id>", methods=["GET"])(
             self.auth_handler.login_required(self.get_pdf),
