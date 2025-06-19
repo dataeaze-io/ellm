@@ -5,8 +5,8 @@ class RegulatorPromptFactory(DzPromptFactory):
 
         self.kgraph_prompt = PromptTemplate(input_variables=["context"], template="""
                 Extract the required information from the given circular and respond in the JSON markdown format specified below.
-                Wrap the JSON response in ```
-                ##JSON FORMAT
+                
+                generate JSON
                 {{
                 "referredDocuments":
                 [
@@ -49,9 +49,9 @@ class RegulatorPromptFactory(DzPromptFactory):
         self.summary_prompt = PromptTemplate(
                 input_variables=["context"],
                 template="""
-                Please generate a short consise summary of the given text in one paragraph and respond in the following json format. Wrap the JSON response in ```
+                Please generate a short consise summary of the given text in one paragraph and respond in the following json format.
                 
-                JSON FORMAT
+                generate JSON
                 {{
                 "summary": "A concise summary of the text in one paragraph."
                 }}
@@ -78,9 +78,8 @@ class RegulatorPromptFactory(DzPromptFactory):
     - Duties to be performed by Governments, their agencies, or government officials are not relevant to an auditor.
     - If the given chapters/sections do not contain ANY audit-relevant information or actionable items, return an empty list. 
     - Make sure the action items are phrased from the perspective of an auditor, avoid usage of terms like "ensure" and use "review, verify, check" instead.
-    - Wrap the JSON response in triple backticks (```)
     
-    ### RESPONSE FORMAT
+    generate JSON
     {{
         "checklist":[
             {{
@@ -120,7 +119,7 @@ class RegulatorPromptFactory(DzPromptFactory):
                                 Section:
                                 {section_text}
 
-                                Respond in the following JSON format, wrap the json response in ```json:
+                                generate JSON
                                 {{
                                 "checklist": [
                                         {{
@@ -141,7 +140,7 @@ class RegulatorPromptFactory(DzPromptFactory):
                     Here is the relevant section from the circular, keep the steps grounded to this:
                     {section_text}
 
-                    Respond in the following JSON format, wrap the json response in ```json:
+                    generate JSON
                     {{
                     "checklist": [
                             {{
@@ -157,29 +156,28 @@ class RegulatorPromptFactory(DzPromptFactory):
                     input_variables=["checklist_point"],
                     template="""
                         Example 1:
-                        From the checklist point generated for a specifc document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee, avoid usage of terms like "ensure" and use "review, verify, check" instead. Wrap the json response in triple backticks (```).
+                        From the checklist point generated for a specifc document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee, avoid usage of terms like "ensure" and use "review, verify, check" instead.
+                        generate JSON
                         Checklist point:
                         Ensure that finance is extended to borrowers who propose to let out the purchased house on a rental basis due to posting outside headquarters or employer-provided accommodation.
                         Rephrased point:
-                        ```json
                         {{
                         "action_item":"Review loan records to verify that finance was extended only to borrowers who intended to let out the purchased house on a rental basis due to posting outside headquarters or employer-provided accommodation."
                         }}
-                        ```
 
                         Example 2:
-                        From the checklist point generated for a specifc document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee, avoid usage of terms like "ensure" and use "review, verify, check" instead. Wrap the json response in triple backticks (```).
+                        From the checklist point generated for a specifc document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee, avoid usage of terms like "ensure" and use "review, verify, check" instead.
+                        generate JSON
                         Checklist point:
                         Ensure that a copy of the sanctioned plan by a competent authority is obtained before sanctioning a home loan for construction on a plot owned by the applicant.
                         Rephrased point:
-                        ```json
                         {{
                         "action_item":"Verify that a copy of the sanctioned plan from a competent authority is on file before the home loan for construction on a plot owned by the applicant is sanctioned."
                         }}
-                        ```
 
                         From the checklist point generated for a specifc document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee, avoid usage of terms like "ensure" and use "review, verify, check" instead.
-                        Wrap the json response in triple backticks (```). 
+                        
+                        generate JSON
                         Checklist point:
                         {checklist_point}
                         Rephrased point:
@@ -191,28 +189,26 @@ class RegulatorPromptFactory(DzPromptFactory):
                     template="""
                             Example 1:
                             From the action steps generated for a specific document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee, avoid usage of terms like "ensure" and use "review, verify, check" instead.
-                            Wrap the json response in triple backticks (```).
+                            generate JSON
                             Action steps:
                             [Ensure that finance is extended to borrowers who propose to let out the purchased house on a rental basis due to posting outside headquarters or employer-provided accommodation.]
                             Rephrased action steps:
-                            ```json
                             {{
                                 "action_steps":["Review loan records and verify that finance is only extended to borrowers who propose to let out the purchased house on a rental basis due to posting outside headquarters or employer-provided accommodation."]
                             }}
-                            ```
 
                             Example 2:
-                            From the action steps generated for a specific document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee, avoid usage of terms like "ensure" and use "review, verify, check" instead. Wrap the json response in triple backticks (```).
+                            From the action steps generated for a specific document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee, avoid usage of terms like "ensure" and use "review, verify, check" instead.
+                            generate JSON
                             Action steps:
                             ["Ensure that the loan application clearly states the intended use of the property.", "Verify that the property is meant for residential use.", "Ensure no loans are given if the applicant intends to use the residential property for commercial purposes."]
                             Rephrased action steps:
-                            ```json
                             {{
                                 "action_steps":["Review loan applications to confirm that the intended use of the property is clearly stated.","Verify that the stated intended use of the property aligns with residential purposes.", "Confirm that no loans have been approved for applicants intending to use the residential property for commercial purposes."]
                             }}
-                            ```
 
-                            From the action steps generated for a specific document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee, avoid usage of terms like "ensure" and use "review, verify, check" instead. Wrap the json response in triple backticks (```).
+                            From the action steps generated for a specific document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee, avoid usage of terms like "ensure" and use "review, verify, check" instead.
+                            generate JSON
                             Action steps:
                             {action_steps}
                             Rephrased action steps:
@@ -234,7 +230,9 @@ class RegulatorPromptFactory(DzPromptFactory):
                                                 template="""
                         Can you go through the following checklist point and determine whether it is relevant to an auditor who is verifying complaince with regulations. Duties to be performed by Government organizations are not relevant to an auditor.
 
-                        Please respond only in the prescribed JSON format. Wrap the JSON response in triple backticks (```).
+                        Please respond only in the prescribed JSON format.
+                        
+                        generate JSON
                         {{
                             "relevant":"yes or no depending on your conlusion"
                             }}
@@ -248,8 +246,8 @@ class RegulatorPromptFactory(DzPromptFactory):
                                 Extract the headers for all the MAIN sections that are present in the body of the provided text. Do not extract the headers from the index of the document.
                                 For each of the headers get a short chunk of text that is unique from under the headers' section, that is not the header itself, that can be used for string matching in the original text.
                                 Return your response in the prescribed json format.
-                                Wrap the json in ```.
-                                JsonFormat:
+                                
+                                generate JSON
                                 {{
                                 "header" : "actual header of the section (include the complete header)",
                                 "text" : "short chunk of text to match the header by."
@@ -268,8 +266,8 @@ class RegulatorPromptFactory(DzPromptFactory):
                                 Only provide one new suggestion. 
                                 Do not repeat the original header and header string in your response. 
                                 The string does not have to be a complete sentence. 
-                                Wrap the json in ```.
-                                JsonFormat:
+                                
+                                generate JSON
                                 {{
                                 "header" : "{header}",
                                 "text" : "new short chunk of text to match the header by."
@@ -287,8 +285,8 @@ class RegulatorPromptFactory(DzPromptFactory):
 
 
                         Extract only actions relevant to an auditor. Duties to be performed by Governments or their agencies are not relevant to an auditor. Extract each action item as a seperate entry in the list. You can return an empty list if you do not find any actions as specified. Make sure the action items are phrased from the perspective of an auditor, avoid usage of terms like "ensure" and use "review, verify, check" instead.
-                        Wrap the JSON response in triple backticks (```)
-                        Return it in the following json format:
+                        
+                        generate JSON
                         {{
                             "checklist":[
                                 {{
@@ -308,17 +306,15 @@ class RegulatorPromptFactory(DzPromptFactory):
             template= """
                 I am providing you summaries created from different parts of the same document.
                 Please generate a short consise summary from the given summaries that can encapsulate all the information and respond in the following json format. 
-                Wrap the JSON response in ```
                 
-                JSON FORMAT
+                generate JSON
                 {{
                 "summary": "A concise summary created from all the summaries provided, in one paragraph."
                 }}
 
                 Summaries:
                 {context}
-                """
-        )
+                """)
         
     def get_prompts(self):
         return {"textdb":{"action_summary": self.action_plan_prompt, "summary_prompt":self.summary_prompt, "join_summary_prompt":self.join_summary_prompt,

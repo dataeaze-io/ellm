@@ -1,5 +1,7 @@
 import json
 from src.backend.non_functional_block.data_pipeline.core.edge_creator import DzEdgeCreator
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from src.backend.utils.tracer import trace_datapipeline
 
 class RegulatorEdgeCreator(DzEdgeCreator):
     """
@@ -40,6 +42,7 @@ class RegulatorEdgeCreator(DzEdgeCreator):
         self.graph_db = graph_db
         self.failed_queries = []
 
+    @trace_datapipeline(phase="data_ingestion")
     def create_edges(self, **kwargs):
         """
         Generates and executes the query strings for creating edges in the graph database.
@@ -60,9 +63,11 @@ class RegulatorEdgeCreator(DzEdgeCreator):
         all_queries = self.create_reference_queries(json_data=kwargs["json_data"], all_queries = kwargs["all_queries"])
         all_queries = self.create_changes_queries(json_data=kwargs["json_data"], all_queries=all_queries)
         all_queries_string = "\n".join(all_queries)
+        logger.bind(phase="data_ingestion").info("All queries: %s", all_queries_string)
         self.execute_cypher_queries(all_queries_string, self.graph_db)
         return all_queries_string
 
+    @trace_datapipeline(phase="data_ingestion")
     def create_reference_queries(self, json_data, all_queries):
         """
         Generates query strings for creating 'refers_to' relationships between documents.
@@ -110,9 +115,10 @@ class RegulatorEdgeCreator(DzEdgeCreator):
             refer_circular_query = f'MERGE (c{c}:{refer_upper_case} {{{metadata_str}}})'
             refer_rela_query = f'MERGE (c1)-[:refers_to {{explanation: "{ref_explanation}"}}]->(c{c})'
             all_queries.extend([refer_circular_query, refer_rela_query]) 
+            logger.bind(phase="data_ingestion").info("references all_queries query: %s", all_queries)
         return all_queries 
  
-
+    @trace_datapipeline(phase="data_ingestion")
     def create_changes_queries(self, json_data, all_queries):
         """
         Generates query strings for creating 'makes_changes_to' relationships between documents.
@@ -162,13 +168,14 @@ class RegulatorEdgeCreator(DzEdgeCreator):
                     metadata_str += ", "
             change_circular_query = f'MERGE (c{c}:{change_upper_case} {{{metadata_str}}})'
             change_rela_query = f"MERGE (c1)-[:makes_changes_to]->(c{c})"
-            all_queries.extend([change_circular_query, change_rela_query])  
+            all_queries.extend([change_circular_query, change_rela_query]) 
+            logger.bind(phase="data_ingestion").info("changes all_queries query: %s", all_queries) 
         return all_queries
         # except Exception as e:
         #     print("Exception", e)
         #     return f"Exception {e}"          
 
-    
+    @trace_datapipeline(phase="data_ingestion")
     def execute_cypher_queries(self, all_queries_string, graph_db):
         """
         Executes the generated Cypher queries in the graph database and logs any failed queries.
@@ -215,6 +222,7 @@ class RegulatorEdgeCreator(DzEdgeCreator):
         with open("failed_queries.json", "w") as json_file:
             json.dump({"failed_queries": self.failed_queries}, json_file)
 
+    @trace_datapipeline(phase="data_ingestion")
     def separate_merge_queries(self, query):
         """
         Separates the given query string into individual MERGE queries.

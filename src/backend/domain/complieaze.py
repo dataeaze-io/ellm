@@ -116,6 +116,20 @@ class DzComplieaze(DZApplication):
 
         self.register_routes()
         self.contactus = ContactUs(app=self)
+        
+    def serve_frontend(self: "DzComplieaze") -> None:
+        """Render the index page.
+
+        Args:
+        ----
+            None
+
+        Returns:
+        -------
+            flask.Response: The rendered admin page.
+
+        """
+        return send_file("frontend/build/index.html")
 
     def app_configuration(self: "DzComplieaze") -> None:
         """Configure the Flask application."""
@@ -175,6 +189,7 @@ class DzComplieaze(DZApplication):
         self.app.route("/update-session", methods=["POST"])(self.update_session)
         self.app.route("/generate_token", methods = ["POST"])(self.generate_token)
         self.app.route("/logout_type", methods = ["POST"])(self.authentication_type)
+        self.app.route("/serve_frontend")(self.authorize_microsoft.login_required(self.serve_frontend))
 
     def authentication_type(self: "DzComplieaze"):
         authentication_type = session.get("login_type", "")
