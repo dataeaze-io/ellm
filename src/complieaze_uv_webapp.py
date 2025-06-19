@@ -69,8 +69,8 @@ def create_app():
     print(get_version(), flush=True)
     
     # Configuration files
-    config_file = "/home/vaishnavi/Dataeaze/doc_comparator/config/azure_config.toml"
-    secret_config_file = "/home/vaishnavi/Dataeaze/doc_comparator/config/.secrets.toml"
+    config_file = "config/azure_config.toml"
+    secret_config_file = "config/.secrets.toml"
     
     # Sanitize the secret config file path
     secret_config_file = re.sub(r'[^a-zA-Z0-9\-_.\/]', '', secret_config_file)
