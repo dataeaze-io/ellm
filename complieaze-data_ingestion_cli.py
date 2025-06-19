@@ -2,8 +2,8 @@ import argparse
 import toml
 import logging
 import pkgutil
-from backend.non_functional_block.data_pipeline.core.data_ingestion import DataIngestion
-from backend.non_functional_block.data_pipeline.core.data_dump_ingest import DataDumpIngest
+from src.backend.non_functional_block.data_pipeline.core.data_ingestion import DataIngestion
+from src.backend.non_functional_block.data_pipeline.core.data_dump_ingest import DataDumpIngest
 from tqdm import tqdm
 logging.basicConfig(level=logging.INFO)
 
