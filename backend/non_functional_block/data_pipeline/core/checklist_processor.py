@@ -3,6 +3,7 @@ import copy
 import os
 from tqdm import tqdm
 from tenacity import RetryError
+from backend.utils.tracer import trace
 import time
 from backend.utils.tracer import trace_datapipeline
 from backend.non_functional_block.data_pipeline.utils.logging_config import logger
@@ -16,11 +17,13 @@ class ChecklistProcessor:
         self.system_prompt = system_prompt
         self.chunk_size = chunk_size
 
+
     @trace_datapipeline(phase="data_ingestion")
     def divide_chunks(self, lst, n):
         """Divide the list into chunks of size n."""
         for i in range(0, len(lst), n):
             yield lst[i:i + n]
+
 
     @trace_datapipeline(phase="data_ingestion")
     def parse_response(self, response: str, use_extractor: bool = False) -> dict:
@@ -57,6 +60,7 @@ class ChecklistProcessor:
         result_text = output
         return result_text
 
+
     @trace_datapipeline(phase="data_ingestion")
     def get_section_text(self, chapter_name, sections):
         """Get section text for the given chapter name."""
@@ -64,6 +68,7 @@ class ChecklistProcessor:
             if sec['chapter_name'] == chapter_name:
                 return sec['text']
         return ""
+
 
     @trace_datapipeline(phase="data_ingestion")
     def process_checklist_item(self, check_item, section_text, span_prompt, action_steps_prompt):
@@ -87,6 +92,7 @@ class ChecklistProcessor:
             try:
                 span_response = self.llm.generate_response(final_span_prompt, response_format="json")
                 # print("RESPONSE:", span_response)
+
                 span_results_chunk = self.parse_response(span_response) #json.loads(self.extract_json(span_response))
             except RetryError as retry_exc:
                  # Check if the RetryError was caused by a ValueError related to the content filter
@@ -126,6 +132,7 @@ class ChecklistProcessor:
             try:
                 steps_response = self.llm.generate_response(system_final_steps_prompt, response_format="json")
                 # print("RESPONSE:", steps_response)
+
                 steps_results_chunk = self.parse_response(steps_response) #json.loads(self.extract_json(steps_response))
             except RetryError as retry_exc:
                  # Check if the RetryError was caused by a ValueError related to the content filter
@@ -163,6 +170,7 @@ class ChecklistProcessor:
 
         return span_results, steps_results
     
+
     @trace_datapipeline(phase="data_ingestion")
     def combine_results(self, span_results, steps_results, mapping_list, metadata=None, regulator=None):
         """Combine the span results with action items and steps."""
@@ -204,6 +212,7 @@ class ChecklistProcessor:
                 json.dump(results_copy, final_file, indent=4)
 
         return combined_dict
+
 
     @trace_datapipeline(phase="data_ingestion")
     def main(self, section_json_path, checklist_path, span_prompt, action_steps_prompt, metadata=None, regulator=None):

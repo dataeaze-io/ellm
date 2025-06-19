@@ -199,6 +199,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
     def _generate_json(self, pdf_text, final_prompt):
         final_prompt = final_prompt.format(context=pdf_text)
         output = self.generator.generate_response(final_prompt, response_format="json")
+
         logger.bind(phase="data_ingestion").info(f"generate_json:- {output}")
         print("generate_json:-",output)
         response_text = output
