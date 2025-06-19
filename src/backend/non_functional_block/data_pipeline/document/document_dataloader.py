@@ -11,6 +11,7 @@ from src.backend.non_functional_block.data_pipeline.utils.logging_config import 
 
 
 
+
 class DocumentDataLoader(DzDataLoader):
     def __init__(
         self,

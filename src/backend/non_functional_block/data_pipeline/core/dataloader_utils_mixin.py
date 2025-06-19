@@ -15,16 +15,19 @@ class DataLoaderUtilsMixin:
             header = f.read(8)  # read first few bytes
 
         if header.startswith(b'\xD0\xCF\x11\xE0'):
+
             # Check for DOC file
             return True
         
         elif header.startswith(b'\x50\x4B\x03\x04'):
+
             # Check for DOCX file
             with open(file_path, 'rb') as f:
                 f.seek(28)
                 if f.read(4) == b'word':
                     return True
         return False
+
 
     @trace_datapipeline(phase="data_ingestion")
     def convert_doc_to_pdf(self, file_path: str, doc_folder_path:str) -> str:
