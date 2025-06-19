@@ -27,6 +27,61 @@ flex-direction: column;
 padding-left: 28px;
 width: 15.9vw;
 }
+.token-header{
+  display: flex;
+}
+.manage-btn{
+  color: #006d72;
+  padding: 10px;
+}
+.subscription-details {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  font-size: 0.95rem;
+  color: #333;
+}
+
+.detail-row {
+  display: flex;
+  gap: 8px;
+  line-height: 1.4;
+}
+
+.detail-row .label {
+  font-weight: 600;
+  min-width: 150px;
+  color: #444;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 25px;
+}
+
+.cancel-button-admin {
+  padding: 8px 16px;
+  background-color: #d33;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: background-color 0.2s;
+}
+
+.cancel-button-admin:hover {
+  background-color: #b22;
+}
+.admin-header-text{
+    display: flex;
+    width: 81vw;
+    height: 8vh;
+    justify-content: center;
+    text-align: center;
+    align-items: center;
+}
 .sidebar {
   width: 15.9vw;
 padding: 16px;

@@ -1,10 +1,12 @@
 from backend.non_functional_block.data_pipeline.regulator.regulator_generic_prompt_processor import RegulatorGenericPromptProcessor
 import json
+from backend.utils.tracer import trace_datapipeline
 
 class IrdaiPromptProcessor(RegulatorGenericPromptProcessor):
     def __init__(self, config, generator, prompts, connector, statedb_manager) -> None:
         super().__init__(config=config, generator=generator, prompts=prompts, connector=connector, statedb_manager=statedb_manager)
 
+    @trace_datapipeline(phase="data_ingestion")
     def process_text_prompt(self, file_text, metadata, prompt_name, file_info=None):
         response = super().process_text_prompt(file_text, metadata, prompt_name, file_info)
         try:

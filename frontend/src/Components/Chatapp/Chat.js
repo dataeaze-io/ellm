@@ -1,4 +1,3 @@
-
 import React, { useState, useRef, useEffect, Component, useMemo } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faTrash } from "@fortawesome/free-solid-svg-icons";
@@ -60,8 +59,10 @@ import CompareDocumentComponent from "./compare_doc"
 import Tooltip from "@mui/material/Tooltip";
 import config from "../../config";
 import Fuse from 'fuse.js';
-
-
+import { FiLogOut } from "react-icons/fi"; 
+import { MdAdminPanelSettings } from "react-icons/md"; 
+import { BsClipboardData } from "react-icons/bs"; 
+import { faInfoCircle } from '@fortawesome/free-solid-svg-icons';
 import {
   ThumbsUp,
   ThumbsDown,
@@ -95,7 +96,7 @@ const ChatUI = () => {
   const [activeChatIndex, setActiveChatIndex] = useState(null);
   const chatContainerRef = useRef(null);
   const [isLogoutVisible, setIsLogoutVisible] = useState(false);
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [isPromptMode, setIsPromptMode] = useState(true); 
   const [isMobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [suggestions, setSuggestions] = useState([]);
   const [responseData, setResponseData] = useState(null);
@@ -121,8 +122,7 @@ const ChatUI = () => {
   const [topicsByRegulator, setTopicsByRegulator] = useState({});
   const [errorMessage, setErrorMessage] = useState(null);
   const [isErrorModalOpen, setIsErrorModalOpen] = useState(false);
-  const [isUserProfileDropdownOpen, setIsUserProfileDropdownOpen] =
-    useState(false);
+  const [isUserProfileDropdownOpen, setIsUserProfileDropdownOpen] = useState(false);
   const [isCommentFormOpen, setIsCommentFormOpen] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState("");
@@ -157,7 +157,11 @@ const ChatUI = () => {
   const [resultData, setResultData] = useState([]);
   const [docData, setDocData] = useState(null);
   const [circularSuggestions, setCircularSuggestions] = useState([]);
+  const [questionSuggestions, setQuestionSuggestions] = useState([]);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [chatSearchTerm, setChatSearchTerm] = useState('');
 
+  const recognitionRef = useRef(null)
   
   
   const openPdfInModal = (pdfUrl) => {
@@ -185,10 +189,10 @@ const ChatUI = () => {
     if (circularNumberMatch) {
       const extractedCircularNumber = circularNumberMatch[1];
       handleSendMessage(`/circular ${extractedCircularNumber}`);
-      setIsDarkMode(false);
+      setIsPromptMode(false);
     } else {
       handleSendMessage(`/circular ${circularString}`);
-      setIsDarkMode(false);
+      setIsPromptMode(false);
     }
     scrollToBottom();
   };
@@ -281,70 +285,6 @@ const ChatUI = () => {
     }
   };
 
-  // const handleBrowseSubmit1 = async () => {
-  //   setCurrentPage(0);
-  //   console.log("getting called");
-  //   controllerRefBrowse.current = new AbortController();
-  //   const signal = controllerRefBrowse.current.signal;
-  //   const payload = {
-  //     pageSize: rowsPerPage,
-  //     currentPage: currentPage + 1,
-  //   };
-  //   if (selectedTopic) payload.topic = selectedTopic;
-  //   if (startDate) payload.startDate = format(startDate, "dd-MM-yyyy");
-  //   if (endDate) payload.endDate = format(endDate, "dd-MM-yyyy");
-  //   if (selectedOption && browseInputText) {
-  //     let inputText = browseInputText;
-  //     if (selectedOption.toLowerCase().replace(/ /g, "_") === "circular_number") {
-  //       inputText = inputText.replace(/\\n/g, "\n");
-  //     }
-  //     payload[selectedOption.toLowerCase().replace(/ /g, "_")] = inputText;
-  //   }
-  //   setBrowseLoading(true);
-  //   setApiResponse([]);
-  //   setNoDataMessage("");
-  //   try {
-  //     const response = await axios.post(config.BROWSE_DOCUMENT, payload, { signal });
-  //     const responseData = response.data;
-  
-  //     // Extract total_count from the first object in the response
-  //     if (Array.isArray(responseData) && responseData.length > 0) {
-  //       const { total_count } = responseData[0];
-  //       setTotalDataCount(total_count || 0); // Set total_count or default to 0 if undefined
-  //     }
-  
-  //     if (
-  //       Array.isArray(responseData) &&
-  //       responseData.length === 1 &&
-  //       typeof responseData[0] === "string" &&
-  //       responseData[0].includes("No documents found matching the search criteria.")
-  //     ) {
-  //       setNoDataMessage("No documents found matching the search criteria.");
-  //       setApiResponse([]);
-  //     } else if (
-  //       typeof responseData === "string" &&
-  //       responseData.includes("No documents found matching the search criteria.")
-  //     ) {
-  //       setNoDataMessage("No documents found matching the search criteria.");
-  //       setApiResponse([]);
-  //     } else if (Array.isArray(responseData) && responseData.length === 0) {
-  //       setNoDataMessage("No documents found matching the search criteria.");
-  //     } else if (responseData.status === 403) {
-  //       toast.error("You don’t have access to this regulator.");
-  //     } else {
-  //       setApiResponse(responseData);
-  //     }
-  //   } catch (error) {
-  //     if (error.name === "CanceledError") {
-  //       console.log("Request canceled");
-  //     } else {
-  //       console.error("Error submitting browse data:", error);
-  //       setNoDataMessage("An error occurred while searching for documents.");
-  //     }
-  //   } finally {
-  //     setBrowseLoading(false);
-  //   }
-  // };
   
   const handleBrowseSubmit1 = async (page = 0, pageSize = rowsPerPage) => {
     console.log("Fetching data for page:", page + 1);
@@ -881,23 +821,6 @@ const ChatUI = () => {
   }, [selectedRegulator, regulators]);
 
 
-  // const regulators = ['RBI', 'SEBI', 'INTERNAL GUIDELINES'];
-
-  // const handleRegulatorChange = useCallback(
-  //   debounce((event) => {
-  //     const { value } = event.target;
-  //     setSelectedRegulator(typeof value === 'string' ? value.split(',') : value);
-  //   }, 300), // 300ms debounce
-  //   []
-  // );
- 
-  // const handleRegulatorChange = useCallback(
-  //   debounce((newSelectedOptions) => {
-  //     console.log("Updated Selected Regulators:", newSelectedOptions);
-  //     setSelectedRegulator(newSelectedOptions);
-  //   }, 300), // 300ms debounce
-  //   []
-  // );
   const fetchTopics = async () => {
     try {
       const payloadRegulators = selectedRegulator.map((regulator) => regulator);
@@ -977,19 +900,7 @@ const ChatUI = () => {
   const handleCloseForm = () => {
     setShowRegulatorForm(false);
   };
-  // const fetchRegulators = async () => {
-  //   try {
-  //     const response = await fetch("/rbac/select_regulator_access");
-  //     const data = await response.json();
-  //     const regulatorList = data.regulators.map((regulator) => ({
-  //       name: regulator,
-  //     }));
-
-  //     setRegulators(regulatorList);
-  //   } catch (error) {
-  //     console.error("Error fetching regulators:", error);
-  //   }
-  // };
+ 
   const fetchRegulators = async () => {
     try {
       const response = await fetch(config.SELECT_REGULATOR_ACCESS);
@@ -1181,22 +1092,6 @@ const ChatUI = () => {
       setFilteredSuggestions(allSuggestions);
     }
   }, [regulator]);
-  // const handleInputChange = (event) => {
-  //   const newText = event.target.value;
-  //   setInputText(newText);
-  //   const filtered = filteredSuggestions.filter((suggestion) =>
-  //     suggestion.toLowerCase().includes(newText.toLowerCase())
-  //   );
-
-  //   setSuggestions(filtered);
-  //   setSuggestionsVisible(newText.trim() !== "" && filtered.length > 0);
-
-  //   if (newText.trim() === "" && messages.length === 0) {
-  //     setChatPlaceholder(placeholderText);
-  //   } else {
-  //     setChatPlaceholder(placeholderText);
-  //   }
-  // };
   
   const handleInputChange = (event) => {
     const newText = event.target.value;
@@ -1210,7 +1105,6 @@ const ChatUI = () => {
     ) {
       const keyword = newText.toLowerCase().replace("/circular", "").trim();
   
-      // Create Fuse instance dynamically
       const fuse = new Fuse(
         circularSuggestions.map(text => ({ text })),
         {
@@ -1376,18 +1270,7 @@ const ChatUI = () => {
         ]
       : []),
   ];
-  // const handleSelectAllChange = useCallback(
-  //   debounce(() => {
-  //     if (isSelectAll) {
-  //       setSelectedRegulator([]); 
-  //     } else {
-  //       setSelectedRegulator(regulators); 
-  //     }
-  //     setIsSelectAll(!isSelectAll);
-  //   }, 300), 
-  //   [isSelectAll, regulators] 
-  // );
-
+  
   const transformApiResponse = (apiResponse) => {
     const transformedData = apiResponse.map((item, index) => {
       let circularNumber;
@@ -1694,7 +1577,6 @@ const ChatUI = () => {
         comparisonResult: null,
       };
   
-      // Bind the transform method to the current instance of the class
       this.transform = this.transform.bind(this);
     }
   
@@ -1900,11 +1782,23 @@ const ChatUI = () => {
     openPdfInModal(pdfUrl);
   };
 
+  const [compareTableComponent, setCompareTableComponent] = useState(null);
+
+  const handleUploadFilesClick = () => {
+    const newMessage = {
+      isUser: true,
+      text: "/comparedoc_upload"
+    };
+    setMessages((prevMessages) => [...prevMessages, newMessage]);
+    setFileUploadVisible(true);
+  };
+  
+  
   class DzCompareTableUiComponent extends DzUiComponent {
     constructor() {
       super();
     }
-  
+
     async fetchData() {
       setLoading(true);
       setCompareErrorMessage("");
@@ -2011,8 +1905,13 @@ const ChatUI = () => {
       let botResponse = {
         text: (
           <div>
-      
-            <div style={{ height: "auto", width: "auto",alignSelf: "center" }}>
+            <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "10px" }}>
+              <button className="compare-button" onClick={handleUploadFilesClick}>
+                Upload Files
+              </button>
+            </div>
+    
+            <div style={{ height: "auto", width: "auto", alignSelf: "center" }}>
               <DataGrid
                 rows={compareTableData}
                 columns={columns}
@@ -2028,7 +1927,8 @@ const ChatUI = () => {
       setMessages((prevMessages) => [...prevMessages, botResponse]);
     }
   }
-
+ 
+  
   class DzTableUiComponent extends DzUiComponent {
     constructor() {
       super();
@@ -2361,7 +2261,6 @@ const ChatUI = () => {
   ) => {
     console.log("Clicked:", { id, type, value, fieldType, feedback_category_checklist, feedback_details_checklist, feedback_category_audit, feedback_details_audit });
   
-    // Update messages
     setMessages((prevMessages) => {
       const updatedMessages = prevMessages.map((message) =>
         message.id === id
@@ -2371,8 +2270,7 @@ const ChatUI = () => {
       console.log("Updated Messages:", updatedMessages);
       return updatedMessages;
     });
-  
-    // Prepare feedback data
+
     const feedbackData = {
       document_id,
       type,
@@ -2384,7 +2282,6 @@ const ChatUI = () => {
     setSelectedFeedback(feedbackData);
     console.log("Selected Feedback:", feedbackData);
   
-    // Handle forms and text for like and dislike
     if (type === "like") {
       setFeedbackFormVisible(true);
       setDislikeFormVisible(false);
@@ -2404,13 +2301,11 @@ const ChatUI = () => {
       setDislikeFormVisible(true);
     }
   
-    // Prepare the payload: send only one key, checklist_id or audit_steps_id
     const payload = {
       doc_id: document_id,
       ...(fieldType === "ChecklistPoint" ? { checklist_id: id } : { audit_steps_id: id }),
     };
   
-    // API Call to fetch feedback (called every time, for both like and dislike)
     fetch(config.SHOW_INSTANT_CHECKLIST_FEEDBACK, {
       method: "POST",
       headers: {
@@ -3364,80 +3259,7 @@ const ChatUI = () => {
       isProcessing = false;
     }
   };
-  // const handleFormSubmit = async (formData) => {
-  //   setLoading(true);
-  //   setBrowseLoading(true);
-    
-  //   try {
-  //     // Log formData to verify its structure
-  //     for (var pair of formData.entries()) {
-  //       console.log(pair[0], pair[1]);
-  //     }
-  
-  
-  //     const response = await fetch("/upload_doc", {
-  //       method: "POST",
-  //       body: formData,
-  //     });
-  
-  //     // Check if the response is not JSON
-  //     const contentType = response.headers.get("content-type");
-  //     if (!contentType || !contentType.includes("application/json")) {
-  //       const errorText = await response.text(); // Get the HTML or text error response
-  //       console.error("Server returned an HTML error response:", errorText);
-  //       throw new Error("Unexpected server response. Please try again.");
-  //     }
-  
-  //     // Handle response based on status
-  //     if (response.status === 202) {
-  //       alert("Upload accepted, processing will complete soon.");
-  //       const responseData = await response.json();
-  //       const taskID = responseData.taskID;
-  
-  //       // Start polling to check for completion
-  //       await handleBrowseSubmit();
-  //       pollStatus(taskID);
-  
-  //     } else if (response.status === 200) {
-  //       alert("Upload accepted, processing will complete soon.");
-  //       const responseData = await response.json();
-  //       const content_type = responseData["content_type"];
-  //       const content = responseData["content"];
-  //       const title = content["title"];
-  //       const dzAuditorComponent = UIComponentFactory(content_type);
-  //       dzAuditorComponent.transform(responseData);
-  //       alert(
-  //         `Document ${title} already exists in the database. Switch to prompt window to see the results.`
-  //       );
-  
-  //     } else if (response.status === 403) {
-  //       toast.error("You don’t have access to this regulator.");
-  
-  //     } else {
-  //       const responseData = await response.json();
-  //       const content_type = responseData["content_type"];
-  //       const dzAuditorComponent = UIComponentFactory(content_type);
-  //       dzAuditorComponent.transform(responseData);
-  //       alert("Error processing data");
-  //       await handleBrowseSubmit();
-  //     }
-  
-  //   } catch (error) {
-  //     // Log the full error for debugging purposes
-  //     console.error("Error in submission:", error);
-  
-  //     // User-friendly alert for unexpected server responses or network issues
-  //     if (error instanceof TypeError) {
-  //       alert("Network error. Please check your internet connection.");
-  //     } else {
-  //       alert(`Error submitting data: ${error.message}`);
-  //     }
-  
-  //   } finally {
-  //     setLoading(false);
-  //     setBrowseLoading(false);
-  //   }
-  // };
+
   const handleFormSubmit = async (formData) => {
     setLoading(true);
     setBrowseLoading(true);
@@ -3503,54 +3325,7 @@ const ChatUI = () => {
     }
 };
   
-  
-  // const handleFormSubmit = async (formData) => {
-  //   setLoading(true);
-  //   setBrowseLoading(true);
-  //   try {
-  //     const response = await fetch("/upload_doc", {
-  //       method: "POST",
-  //       body: formData,
-  //     });
-
-  //     if (response.status === 202) {
-  //       alert("Upload accepted, processing will complete soon.");
-  //       const responseData = await response.json();
-  //       const taskID = responseData.taskID;
-  //       // const pdfID = responseData.pdf_id;
-  //       // Start polling to check for completion
-  //       await handleBrowseSubmit();
-  //       pollStatus(taskID);
-  //     } else if (response.status === 200) {
-  //       alert("Upload accepted, processing will complete soon.");
-  //       const responseData = await response.json();
-  //       const content_type = responseData["content_type"];
-  //       const content = responseData["content"];
-  //       const title = content["title"];
-  //       const dzAuditorComponent = UIComponentFactory(content_type);
-  //       dzAuditorComponent.transform(responseData);
-  //       alert(
-  //         `Document ${title} already exists in the database. Switch to prompt window to see the results.`
-  //       );
-  //     } else if (response.status === 403) {
-  //       toast.error("You don’t have access to this regulator.");
-  //     } else {
-  //       const responseData = await response.json();
-  //       const content_type = responseData["content_type"];
-  //       const dzAuditorComponent = UIComponentFactory(content_type);
-  //       dzAuditorComponent.transform(responseData);
-  //       alert("Error processing data");
-  //       await handleBrowseSubmit();
-  //     }
-  //   } catch (error) {
-  //     console.log(formData)
-  //     console.error("Error:", error);
-  //     alert("Error submitting data");
-  //   } finally {
-  //     setLoading(false);
-  //     setBrowseLoading(false);
-  //   }
-  // };
+ 
   const handleFileChange = async (e) => {
     const files = e.target.files;
     setSelectedFiles([...files]);
@@ -3577,63 +3352,6 @@ const ChatUI = () => {
 
   const [circularNumberr, setCirNumber] = useState("");
   const [qaContextValue, setQAContext] = useState("");
-
-  // const handleSendMessage = async (message = null) => {
-  // const originalMessage = typeof message === 'string' ? message.trim() : String(inputText || '').trim();
-  // let textToSend = originalMessage; // Display original message to user
-
-  //   try {
-  //     const sessionToken = document.cookie.replace(
-  //       /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
-  //       '$1'
-  //     );
-
-  //   // Modify message for the API payload only
-  //     if (textToSend.includes('/browse')) {
-  //       textToSend = '/compliance';
-  //     } else if (textToSend.toLowerCase().includes('/checklist')) {
-  //       textToSend = textToSend.replace(/\/checklist/gi, '/action');
-  //     }
-
-  //   if (originalMessage !== '') {
-  //     console.log(originalMessage)
-  //     const userMessage = { text: originalMessage, isUser: true };
-  //     console.log(userMessage)
-  //       setMessages((prevMessages) => [...prevMessages, userMessage]);
-  //       setLoading(true);
-  //       setInputText('');
-  //       setSuggestionsVisible(false);
-
-  //       const response = await fetch('/get_response', {
-  //         method: 'POST',
-  //         headers: {
-  //           'Content-Type': 'application/json',
-  //           'X-CSRF-Token': sessionToken,
-  //         },
-  //       body: JSON.stringify({ user_input: textToSend }),
-  //       });
-
-  //       if (response.ok) {
-  //         const Response_body = await response.json();
-  //         const content = Response_body['content'];
-  //         const content_type = Response_body['content_type'];
-  //         const Component = UIComponentFactory(content_type);
-  //         Component.transform(Response_body);
-  //       } else if (response.status === 302) {
-  //         const redirectedUrl = response.headers.get('Location');
-  //       } else if (response.status === 403) {
-  //         // Show toast notification if access is forbidden
-  //         toast.error('You don’t have access to this regulator.');
-  //       } else {
-  //         console.error('Error:', response.statusText);
-  //       }
-  //     }
-  //   } catch (error) {
-  //     console.error('Error:', error);
-  //   } finally {
-  //     setLoading(false);
-  //   }
-  // };
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [isAuditAdmin, setIsAuditAdmin] = useState(false);
 
@@ -3731,7 +3449,7 @@ const ChatUI = () => {
         }
   
         setUserMessage(originalMessage);
-        if (textToSend.startsWith("/comparedoc")) {
+        if (textToSend.startsWith("/comparedoc_upload")) {
             setFileUploadVisible(true);
             setCompareButtonVisible(true);
             setUserMessage(originalMessage);
@@ -4673,108 +4391,10 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
   const [isSavingChat, setIsSavingChat] = useState(false);
 
 
-  // const handleNewChat = async () => {
-  //   try {
-  //     if (messages.length > 0) {
-  //       setIsSavingChat(true);
-
-  //     const sanitizedMessages = messages.map((message) => ({
-  //       text: message.text,
-  //       isUser: message.isUser,
-  //       contentType: message.contentType || null, 
-  //       additionalInfo: message.additionalInfo || null, 
-  //     }));
-
-  //       let saveChatResponse = null;
-  
-  //       if (!chatApiResponse) {
-  //         console.error("chatApiResponse is not available.");
-  //         setIsSavingChat(false);
-  //         return;
-  //       }
-  
-  //       if (activeChatIndex !== null) {
-  //         if (
-  //           Number.isInteger(activeChatIndex) &&
-  //           activeChatIndex >= 0 &&
-  //           activeChatIndex < chatHistory.length
-  //         ) {
-  //           const chatAtIndex = chatHistory[activeChatIndex];
-  //           const updatedChat = {
-  //             id: chatAtIndex.id,
-  //             name: chatAtIndex.name,
-  //           };
-  
-  //           saveChatResponse = await fetch("/save_chat", {
-  //             method: "POST",
-  //             headers: {
-  //               "Content-Type": "application/json",
-  //             },
-  //             body: JSON.stringify({
-  //               chatId: updatedChat.id,
-  //               chatName: updatedChat.name,
-  //               chatApiResponse, 
-  //             }),
-  //           });
-  //         } else {
-  //           throw new Error("Invalid active chat index");
-  //         }
-  //       } else {
-  //         const firstUserMessage = messages.find((message) => message.isUser);
-  //         const chatName = firstUserMessage ? firstUserMessage.text : "New Chat";
-  
-  //         saveChatResponse = await fetch("/save_chat", {
-  //           method: "POST",
-  //           headers: {
-  //             "Content-Type": "application/json",
-  //           },
-  //           body: JSON.stringify({
-  //             chatName: chatName,
-  //             chatApiResponse, 
-  //           }),
-  //         });
-  //         setChatHistory([{ name: chatName }, ...chatHistory]);
-  //       }
-  
-  //       if (saveChatResponse && saveChatResponse.ok) {
-  //         const savedChatData = await saveChatResponse.json();
-  //         await fetch(`/get_chatnames?chatId=${savedChatData.chatId}`, {
-  //           method: "GET",
-  //           headers: {
-  //             "Content-Type": "application/json",
-  //           },
-  //         });
-  //         alert("Chat saved successfully!");
-  //         window.location.reload();
-  //       } else {
-  //         const errorText = saveChatResponse
-  //           ? await saveChatResponse.text()
-  //           : "Unknown error";
-  //         console.error("Error in save_chat:", errorText);
-  //       }
-  //       setIsSavingChat(false);
-  //       setResponseData(null);
-  //       setMessages([]);
-  //         setchatApiResponse([]);
-  //       setChatPlaceholder(placeholderText);
-  //     } else {
-  //       setMessages([]);
-  //       setResponseData(null);
-  //         setchatApiResponse([]);
-  //       setActiveChatIndex(null);
-  //       setChatPlaceholder(placeholderText);
-  //     }
-  //   } catch (error) {
-  //     setIsSavingChat(false);
-  //     console.error("Error in handleNewChat:", error);
-  //   }
-  // };
   const handleNewChat = async () => {
     try {
       if (messages.length > 0) {
         setIsSavingChat(true);
-  
-        // Sanitize messages
         const sanitizedMessages = messages.map((message) => ({
           text: message.text,
           isUser: message.isUser,
@@ -4785,8 +4405,6 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
         console.log("Before fetching chatApiResponse:", chatApiResponse);
   
         let effectiveChatApiResponse = chatApiResponse;
-  
-        // Fetch chat history if chatApiResponse is empty
         if (!chatApiResponse || chatApiResponse.length === 0) {
           try {
             const historyResponse = await fetch(config.HISTORY_API, {
@@ -4798,7 +4416,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
   
             if (historyResponse.ok) {
               const chatHistoryResponse = await historyResponse.json();
-              effectiveChatApiResponse = chatHistoryResponse; // Use fetched data
+              effectiveChatApiResponse = chatHistoryResponse; 
               console.log("Fetched chat history:", chatHistoryResponse);
             } else {
               console.error("Failed to fetch chat history.");
@@ -4836,7 +4454,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
               body: JSON.stringify({
                 chatId: updatedChat.id,
                 chatName: updatedChat.name,
-                chatApiResponse: effectiveChatApiResponse, // Use effective chatApiResponse
+                chatApiResponse: effectiveChatApiResponse, 
               }),
             });
           } else {
@@ -4853,7 +4471,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
             },
             body: JSON.stringify({
               chatName: chatName,
-              chatApiResponse: effectiveChatApiResponse, // Use effective chatApiResponse
+              chatApiResponse: effectiveChatApiResponse, 
             }),
           });
           setChatHistory([{ name: chatName }, ...chatHistory]);
@@ -4878,13 +4496,12 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
         setIsSavingChat(false);
         setResponseData(null);
         setMessages([]);
-        setchatApiResponse([]); // Clear chatApiResponse for new chats
+        setchatApiResponse([]); 
         setChatPlaceholder(placeholderText);
       } else {
-        // Reset state if no messages
         setMessages([]);
         setResponseData(null);
-        setchatApiResponse([]); // Clear chatApiResponse
+        setchatApiResponse([]); 
         setActiveChatIndex(null);
         setChatPlaceholder(placeholderText);
       }
@@ -5189,20 +4806,25 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
         break;
 
       case "Prompt":
-        setIsDarkMode(true);
+        setIsPromptMode(true);
         break;
 
       case "Admin":
         window.location.href = config.ADMIN_PAGE;
         break;
 
+        
       case 'Audit Dashboard':
         window.location.href = config.AUDIT_DASHBOARD_PAGE;
         break;
 
       case "Browse":
-        setIsDarkMode(false);
+        setIsPromptMode(false);
         break;
+      case "Data Completeness":
+          window.location.href = config.DATA_COMPLETENESS;
+          break;
+  
 
       // case 'Multiple Regulator':
       //   setIsUserProfileDropdownOpen(false);
@@ -5213,16 +4835,20 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
         break;
     }
   };
-  const toggleDarkMode = () => {
-    setIsDarkMode((prevMode) => {
-      if (!prevMode) {
-        handleBrowseSubmit();
-      }
-      return !prevMode;
-    });
-
-    // console.log(isDarkMode ? 'Switched to Prompt' : 'Switched to Browse');
+  const switchToPrompt = () => {
+    if (!isPromptMode) {
+      setIsPromptMode(true); 
+    }
   };
+  
+  const switchToBrowse = () => {
+    if (isPromptMode) {
+      setIsPromptMode(false); 
+      handleBrowseSubmit(); 
+    }
+  };
+  
+  
 
   const handleDocumentClick = (event) => {
     if (event.target.closest(".user-profile-container") === null) {
@@ -5258,6 +4884,46 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
   const handleEndDateChange = (date) => {
     setEndDate(date);
   };
+
+  useEffect(() => {
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (SpeechRecognition) {
+      const recognition = new SpeechRecognition();
+      recognition.lang = "en-US";
+      recognition.interimResults = false;
+      recognition.continuous = false;
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        setInputText((prevText) => prevText + " " + transcript);
+      };
+
+      recognition.onend = () => {
+        setIsListening(false);
+      };
+
+      recognition.onerror = () => {
+        setIsListening(false);
+      };
+
+      recognitionRef.current = recognition;
+    }
+  }, []);
+
+  const handleMicClick = () => {
+    if (recognitionRef.current) {
+      if (!isListening) {
+        recognitionRef.current.start();
+        setIsListening(true);
+      } else {
+        recognitionRef.current.stop();
+        setIsListening(false);
+      }
+    }
+  };
+
 
   const [userDetails, setUserDetails] = useState(null);
   useEffect(() => {
@@ -5346,7 +5012,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
   const [showModal, setShowModal] = useState(false);
 
   const renderCountValue = (key) => {
-    return metadata[key]?.count || 0;
+    return metadata[key] || 0;
   };
 
   const renderLatestValue = (key) => {
@@ -5381,9 +5047,9 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
     const firstRow = (
       <div key="top-row" className="metadata-pair">
         <span className="key1">Browse Context: </span>
-        <span className="value">{displayRegulator}</span>
+        <span className="value-Header">{displayRegulator}</span>
         <span className="key1">QA Context: </span>
-        <span className="value" title={qaContextValue}>
+        <span className="value-Header" title={qaContextValue}>
           {qaContextValueTruncated}
         </span>
       </div>
@@ -5478,100 +5144,11 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
   };
   
   
-  // const renderMetadataRows = (contextLengthLimit = 70) => {
-  //   const rows = [];
-  //   const displayRegulator =
-  //     regulator === "CUSTOM" ? "INTERNAL GUIDELINES" : regulator;
-  //   const qaContextValueTruncated =
-  //     qaContextValue.length > contextLengthLimit
-  //       ? `${qaContextValue.slice(0, contextLengthLimit)}...`
-  //       : qaContextValue;
+  const [isChatHistoryOpen, setChatHistoryOpen] = useState(false);
 
-  //   const firstRow = (
-  //     <div key="top-row" className="metadata-pair">
-  //       <span className="key1">Browse Context: </span>
-  //       <span className="value">{regulator}</span>
-  //       <span className="key1">QA Context: </span>
-  //       <span className="value" title={qaContextValue}>
-  //         {qaContextValueTruncated}
-  //       </span>
-  //     </div>
-  //   );
-
-  //   rows.push(
-  //     <div key="first-row" className="row">
-  //       {firstRow}
-  //       <button className="toggle-link" onClick={() => setShowMore(!showMore)}>
-  //         {showMore ? "Less..." : "More..."}
-  //       </button>
-  //     </div>
-  //   );
-
-  //   if (showMore) {
-  //     rows.push(
-  //       <div key="summary-section" className="row-summary">
-  //         <h3>Summary of Documents</h3>
-  //         <div className="summary-section">
-  //           <div className="section">
-  //             <h4>Count of Documents</h4>
-  //             <div className="table-row1">
-  //               <div className="metadata-pair-count">
-  //                 <span className="key">Circulars:</span>
-  //                 <span className="value">{renderCountValue("Circulars")}</span>
-  //               </div>
-  //               <div className="metadata-pair-count">
-  //                 <span className="key">Master Circulars:</span>
-  //                 <span className="value">
-  //                   {renderCountValue("Master_Circulars")}
-  //                 </span>
-  //               </div>
-  //               <div className="metadata-pair-count">
-  //                 <span className="key">Master Directions:</span>
-  //                 <span className="value">
-  //                   {renderCountValue("Master_Directions")}
-  //                 </span>
-  //               </div>
-  //             </div>
-  //             <div className="table-row2">
-  //               <div className="metadata-pair-count">
-  //                 <span className="key">Acts:</span>
-  //                 <span className="value">{renderCountValue("Acts")}</span>
-  //               </div>
-  //               <div className="metadata-pair-count">
-  //                 <span className="key">Regulations:</span>
-  //                 <span className="value">
-  //                   {renderCountValue("Regulations")}
-  //                 </span>
-  //               </div>
-  //               <div className="metadata-pair-count">
-  //                 <span className="key">Rules:</span>
-  //                 <span className="value">{renderCountValue("Rules")}</span>
-  //               </div>
-  //             </div>
-  //           </div>
-
-  //           <div className="section">
-  //             <h4>Latest Circular</h4>
-  //             <div className="metadata-pair">
-  //               <span className="key">Latest Circular Name:</span>
-  //               <span className="value">
-  //                 {renderLatestValue("Latest Circular")}
-  //               </span>
-  //             </div>
-  //             <div className="metadata-pair">
-  //               <span className="key">Latest Circular Date:</span>
-  //               <span className="value">
-  //                 {formatDate(renderLatestValue("Latest Circular Date"))}
-  //               </span>
-  //             </div>
-  //           </div>
-  //         </div>
-  //       </div>
-  //     );
-  //   }
-
-  //   return rows;
-  // };
+  const toggleChatHistory = () => {
+    setChatHistoryOpen((prev) => !prev);
+  };
 
   return (
     <div>
@@ -5586,7 +5163,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
         </div>
       )}
       <div
-        className={`chat-container ${isDarkMode ? "dark-mode" : "light-mode"} ${
+        className={`chat-container ${isPromptMode ? "dark-mode" : "light-mode"} ${
           isSavingChat || ishistoryLoading ? "saving" : ""
         }`}
       >
@@ -5601,134 +5178,115 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
           />
         )}
         <div className="body-container">
-          <div className="sidebar-container">
-            <div className="complieaze-logo">
-              {/* <a href="https://complieaze.ai" target="_blank" rel="noopener noreferrer"> */}
-              <div className="logo">
-                <span style={{ color: "#3F9BA1" }}>Compli</span>
-                <span style={{ color: "#000" }}>eaze</span>
-              </div>
-              {/* </a> */}
-              <h2 className="titlee">Regulatory compliance assistant</h2>
-            </div>
-            <div
-              className={`sidebar ${isDarkMode ? "dark-mode" : "light-mode"}`}
-            >
-              {!isDarkMode ? (
-                <>
-                 <button
-                    id="newchat"
-                    className="new-chat-button"
-                    onClick={handleNewChat}
-                  >
-                    + New Chat
-                  </button>
-                  <div className="chat-history">
-                    {chatHistory.map((chat, index) => (
-                      <div
-                        key={index}
-                        className={`chat-history-entry ${
-                          index === activeChatIndex ? "active" : ""
-                        }`}
-                        onClick={() => handleChatHistoryClick(index)}
-                      >
-                        {chat.name}
+        <div className="sidebar-container">
+      <div className="complieaze-logo">
+        <div className="logo">
+          <span style={{ color: "#3F9BA1" }}>Compli</span>
+          <span style={{ color: "#000" }}>eaze</span>
+        </div>
+        <h2 className="titlee">Regulatory compliance assistant</h2>
+      </div>
 
-                        {index === activeChatIndex && (
-                          <button
-                            className="delete-button"
-                            onClick={(event) => handleDeleteChat(index, event)}
-                          >
-                            <FontAwesomeIcon icon={faTrash} />
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                  {/* <button
-                    id="newchat"
-                    className="new-chat-button"
-                    onClick={handleNewChat}
-                  >
-                    + New Chat
-                  </button> */}
-                  <div className="toggle-switch-container">
-                    <span className={isDarkMode ? "" : "selected"}>Prompt</span>
-                    <div className="toggle-switch" onClick={toggleDarkMode}>
-                      <div
-                        className={`toggle-button ${
-                          isDarkMode ? "browse" : "prompt"
-                        }`}
-                      ></div>
-                    </div>
-                    <span className={isDarkMode ? "selected" : ""}>Browse</span>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="chat-history">
-                    {chatHistory.map((chat, index) => (
-                      <div
-                        key={index}
-                        className={`chat-history-entry ${
-                          index === activeChatIndex ? "active" : ""
-                        }`}
-                        onClick={() => handleChatHistoryClick(index)}
-                      >
-                        {chat.name}
-                        {index === activeChatIndex && (
-                          <button
-                            className="delete-button"
-                            onClick={(event) => handleDeleteChat(index, event)}
-                          >
-                            <FontAwesomeIcon icon={faTrash} />
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                  {/* <button id="newchat" className="new-chat-button" onClick={handleNewChat}>
-          + New Chat
-        </button> */}
-                  <div className="toggle-switch-container">
-                    <span className={isDarkMode ? "" : "selected"}>Prompt</span>
-                    <div className="toggle-switch" onClick={toggleDarkMode}>
-                      <div
-                        className={`toggle-button ${
-                          isDarkMode ? "browse" : "prompt"
-                        }`}
-                      ></div>
-                    </div>
-                    <span className={isDarkMode ? "selected" : ""}>Browse</span>
-                  </div>
-                </>
-              )}
-            </div>
+      <div className={`sidebar ${isPromptMode ? "dark-mode" : "light-mode"}`}>
+        {isPromptMode && (
+          <button
+            id="newchat"
+            className="new-chat-button"
+            onClick={handleNewChat}
+          >
+            + New Chat
+          </button>
+        )}
 
-            <div className="dataeaze-logo">
-              product by{" "}
-              <img
-                src="/dataease-logo.png"
-                className="footer-image-dataeaze"
-                alt="User"
+
+        <button className="browse-mode-button" onClick={switchToPrompt}>
+           Prompt
+        </button>
+
+        <button className="browse-mode-button" onClick={switchToBrowse}>
+          Browse
+        </button>
+
+
+        <button className="browse-mode-button" onClick={fetchComparedDocResults}>
+          Compare Doc
+        </button>
+        
+        <div className="chat-history-dropdown">
+          <button
+            className="dropdown-toggle"
+            onClick={toggleChatHistory}
+          >
+            {isChatHistoryOpen ? "▼ Chat History" : "► Chat History"}
+          </button>
+
+          {isChatHistoryOpen && (
+            <div className="chat-history">
+              <input
+                type="text"
+                className="chat-history-search-bar"
+                placeholder="Search chat name..."
+                value={chatSearchTerm}
+                onChange={(e) => setChatSearchTerm(e.target.value)}
               />
+
+                  {chatHistory
+                    .filter(chat =>
+                      chat.name.toLowerCase().includes(chatSearchTerm.toLowerCase())
+                    )
+                    .map((chat, index) => (
+                      <div
+                        key={index}
+                        className={`chat-history-entry ${
+                          index === activeChatIndex ? "active" : ""
+                        }`}
+                        onClick={() => handleChatHistoryClick(index)}
+                      >
+                        {chat.name}
+                        {index === activeChatIndex && (
+                          <button
+                            className="delete-button"
+                            onClick={(event) => handleDeleteChat(index, event)}
+                          >
+                            <FontAwesomeIcon icon={faTrash} />
+                          </button>
+                        )}
+                      </div>
+                  ))}
+
             </div>
-          </div>
+          )}
+        </div>
+
+      </div>
+
+  
+
+      <div className="dataeaze-logo">
+        product by{" "}
+        <img
+          src="/dataease-logo.png"
+          className="footer-image-dataeaze"
+          alt="User"
+        />
+      </div>
+    </div>
           <Modal
             isOpen={modalOpen}
             onClose={() => setModalOpen(false)}
             data={modalData}
           />
           <div className={`chat-content ${
-              isDarkMode ? "dark-mode" : "light-mode"
+              isPromptMode ? "dark-mode" : "light-mode"
             } ${isSavingChat || ishistoryLoading ? "saving" : ""} ${
-              isDarkMode ? "chat-content-browse" : "chat-content"
+              isPromptMode ? "chat-content-browse" : "chat-content"
             }`}
           >
-            {!isDarkMode ? (
+            {isPromptMode ? (
               <>
                 <div className="header-content">
                   <div className="header-text">{renderMetadataRows()}</div>
+                  <FontAwesomeIcon icon={faInfoCircle} className="model-info-icon" />
                   <button
                     className="regulator-button"
                     variant="outlined"
@@ -5746,7 +5304,15 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         <CloseIcon />
                       </IconButton>
 
-                            <div className="checkbox-container">
+                            <div className="checkbox-container-regulator">
+                            <input
+                              type="text"
+                              className="regulator-search-bar"
+                              placeholder="Search regulators..."
+                              value={searchTerm}
+                              onChange={(e) => setSearchTerm(e.target.value)}
+                            />
+
                             <label className="checkbox-item">
                             <input
                               type="checkbox"
@@ -5756,21 +5322,26 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                             Select All
                           </label>
                               <div className="checkbox-items-grid">
-                            {regulators.map((regulator, index) => (
-                                  <label
-                                key={index}
-                                    className="checkbox-item"
-                                    title={regulator} // Tooltip for the full name
-                                   >
-                                  <input
-                                    type="checkbox"
-                                    value={regulator}
-                                    onChange={() => handleRegulatorChange(regulator)}
-                                    checked={selectedRegulator.includes(regulator)}
-                                />
-                             {regulator.length > 25 ? `${regulator.slice(0, 25)}...` : regulator}
-                                </label>
-                              ))}
+                              {regulators
+                                  .filter((regulator) =>
+                                    regulator.toLowerCase().includes(searchTerm.toLowerCase())
+                                  )
+                                  .map((regulator, index) => (
+                                    <label
+                                      key={index}
+                                      className="checkbox-item"
+                                      title={regulator}
+                                    >
+                                      <input
+                                        type="checkbox"
+                                        value={regulator}
+                                        onChange={() => handleRegulatorChange(regulator)}
+                                        checked={selectedRegulator.includes(regulator)}
+                                      />
+                                      {regulator.length > 25 ? `${regulator.slice(0, 25)}...` : regulator}
+                                    </label>
+                                ))}
+
                         </div>
                     </div>
 
@@ -5825,19 +5396,26 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                 {isUserProfileDropdownOpen && (
                   <div className="user-profile-dropdown">
                     <div onClick={() => handleUserOptionClick("Logout")}>
+                    <FiLogOut className="dropdown-icon" />
                       Logout
                     </div>
                     {isSuperAdmin && (
                       <div onClick={() => handleUserOptionClick("Admin")}>
+                        <MdAdminPanelSettings className="dropdown-icon" />
                         Admin
                       </div>
                     )}
                     {(isSuperAdmin || isAuditAdmin) && (
                       <div onClick={() => handleUserOptionClick("Audit Dashboard")}>
+                         <BsClipboardData className="dropdown-icon" />
                         Audit Dashboard
                       </div>
                     )}
+                     <div onClick={() => handleUserOptionClick("Data Completeness")}>
+                        Data Completeness
+                      </div>
                   </div>
+                  
                 )}
               </div>
 
@@ -5851,84 +5429,6 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                     {chatPlaceholder}
                   </div>
                   <div className="chat-messages" ref={chatContainerRef}>
-                    <div className="chat-history-response">
-                      {responseData &&
-                      responseData.messages &&
-                      responseData.messages.length > 0 ? (
-                        responseData.messages.map(
-                          (messageGroup, groupIndex) => (
-                            <div key={groupIndex}>
-                              {messageGroup.chat.map((message, index) => (
-                                <div
-                                  key={index}
-                                  className={`message ${
-                                    message.isUser
-                                      ? "user-message"
-                                      : "bot-message"
-                                  }`}
-                                >
-                                  <div
-                                    className={`message-content ${
-                                      message.isUser
-                                        ? "user-content"
-                                        : "bot-content"
-                                    }`}
-                                  >
-                                    {message.isUser ? (
-                                      <div className="user-icon">
-                                        <img
-                                          src="/account_circle.png"
-                                          alt="User"
-                                        />
-                                      </div>
-                                    ) : (
-                                      <div className="bot-icon">
-                                        <img
-                                          src="bot-removebg-preview.png"
-                                          alt="Bot"
-                                        />
-                                      </div>
-                                    )}
-                                    <div
-                                      className={`message-text ${
-                                        message.isUser
-                                          ? "user-text"
-                                          : "bot-text"
-                                      }`}
-                                    >
-                                      {typeof message.text === "string" ? (
-                                        message.text
-                                      ) : message.text?.type === "span" ? (
-                                        <div
-                                          dangerouslySetInnerHTML={{
-                                            __html:
-                                              message.text.props.children[1]
-                                                .props.children,
-                                          }}
-                                        />
-                                      ) : (
-                                        JSON.stringify(message.text)
-                                      )}
-                                    </div>
-                                  </div>
-                                  {!message.isUser && (
-                                    <hr
-                                      className={`message-divider ${
-                                        message.isUser
-                                          ? "user-divider"
-                                          : "bot-divider"
-                                      }`}
-                                    />
-                                  )}
-                                </div>
-                              ))}
-                            </div>
-                          )
-                        )
-                      ) : (
-                        <div></div>
-                      )}
-                    </div>
 
                     {messages.map((message, index) => (
                       <div
@@ -6066,13 +5566,6 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                       onClick={() => handleCompareDocuments1(file1, file2)}
                     >
                       Compare Documents
-                    </button>
-                    <button
-                      type="button"
-                      className="compare-button"
-                      onClick={fetchComparedDocResults}
-                    >
-                      Show Result
                     </button>
                     </div>
                     {CompareErrorMessage && <p className="error-message">{CompareErrorMessage}</p>}
@@ -6242,13 +5735,13 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                   )}
                   {!fileUploadVisible && (
                   <div className="input-box-container">
-                    <div
-                      className={`input-position-wrapper ${
-                        responseData?.messages?.length === 0 && messages.length === 0
-                          ? "centered-input"
-                          : "bottom-input"
-                      }`}
-                    >
+                      <FontAwesomeIcon
+                        icon={faMicrophone}
+                        className={`mic-icon ${isListening ? "listening" : ""}`}
+                        onClick={handleMicClick}
+                        title="Speak"
+                        style={{ marginRight: "10px", cursor: "pointer", color: isListening ? "red" : "#333" }}
+                      />
                     <div className="input-content">
                       {hasRegulatorInList && (
                         <>
@@ -6330,7 +5823,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         </div>
                       </button>
                     </div>
-                    </div>
+                   
                     <button
                       className="clear-chat-button"
                       onClick={() => {
@@ -6451,6 +5944,9 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         Audit Dashboard
                       </div>
                     )}
+                    <div onClick={() => handleUserOptionClick("Data Completeness")}>
+                        Data Completeness
+                      </div>
                   </div>
                 )}
                   </div>
@@ -6474,9 +5970,9 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                     </div>
                     <div className="upload-btn-browse">
                           <div style={{ flex: 1 }}>
-                            <label className="filter-label">
-                              Select timeframe for circulars to search
-                            </label>
+                    <label className="filter-label">
+                      Select timeframe for circulars to search
+                    </label>
                           </div>
                           {hasRegulatorInList && (
                             <button onClick={handleIconClick} className="upload-button">

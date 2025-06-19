@@ -72,7 +72,9 @@
           "MICROSOFT_LOGOUT": { "type": "string" },
           "GOOGLE_LOGOUT": { "type": "string" },
           "MICROSOFT_LOGIN": { "type": "string" },
-          "RBAC_IS_AUDIT_ADMIN": { "type": "string" }
+          "RBAC_IS_AUDIT_ADMIN": { "type": "string" },
+          "DATA_COMPLETENESS": { "type": "string" }
+
         },
         "additionalProperties": false
       },
@@ -146,7 +148,8 @@
           "MICROSOFT_LOGOUT": { "type": "string" },
           "GOOGLE_LOGOUT": { "type": "string" },
           "MICROSOFT_LOGIN": { "type": "string" },
-          "RBAC_IS_AUDIT_ADMIN": { "type": "string" }
+          "RBAC_IS_AUDIT_ADMIN": { "type": "string" },
+          "DATA_COMPLETENESS": { "type": "string" }
         },
         "additionalProperties": false
       }
