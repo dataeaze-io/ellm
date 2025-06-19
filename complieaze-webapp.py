@@ -1,4 +1,4 @@
-from backend.domain.complieaze import DzComplieaze
+from src.backend.domain.complieaze import DzComplieaze
 import multiprocessing
 import gunicorn.app.base
 import argparse
