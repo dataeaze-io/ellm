@@ -1,4 +1,5 @@
 from backend.non_functional_block.data_pipeline.core.node_creator import DzNodeCreator
+from backend.utils.tracer import trace_datapipeline
 
 
 class RegulatorNodeCreator(DzNodeCreator):
@@ -31,6 +32,7 @@ class RegulatorNodeCreator(DzNodeCreator):
         self.textdb = textdb
         self.keys_to_update = keys_to_update
 
+    @trace_datapipeline(phase="data_ingestion")
     def create_node(self, **kwargs):
         """
         Generates the query strings for creating nodes and relationships in the graph database.
