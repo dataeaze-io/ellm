@@ -2,6 +2,7 @@ import hashlib
 import os
 import shutil
 import subprocess
+
 from backend.utils.tracer import trace_datapipeline
 from backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
@@ -37,6 +38,7 @@ class DataLoaderUtilsMixin:
         output_folder = folder
         
         pdf_file_name = filename.replace('.docx', '.pdf').replace('.doc', '.pdf')
+
         logger.bind(phase="data_ingestion").info("Converting %s to PDF", doc_folder_path+"/"+filename)
         command = [
             'libreoffice',
@@ -49,6 +51,7 @@ class DataLoaderUtilsMixin:
         subprocess.run(command, check=False)
         try:
             subprocess.run(command, check=True)
+
             return True
         except subprocess.CalledProcessError:
             logger.bind(phase="data_ingestion").error("Failed to convert %s to PDF", file_path)
@@ -66,6 +69,7 @@ class DataLoaderUtilsMixin:
         
         return files_to_be_processed
 
+
     @trace_datapipeline(phase="data_ingestion")
     def move_to_data_folder(self, file_path: str, data_folder: str) -> None:
         file_name = os.path.basename(file_path)
@@ -73,6 +77,7 @@ class DataLoaderUtilsMixin:
 
         # Move the file
         shutil.copy(file_path, new_path)
+
 
     @trace_datapipeline(phase="data_ingestion")
     def calculate_sha_hash_file(self, file_path):
@@ -90,6 +95,7 @@ class DataLoaderUtilsMixin:
         # Use hashlib to generate a hash of the method information
         return hashlib.sha256(method_info.encode()).hexdigest()
 
+
     @trace_datapipeline(phase="data_ingestion")
     def is_file_present(self, data_folder: str, landing_pdf: str) -> bool:
         """Check if a PDF is already present in a folder based on SHA-256 hash."""
@@ -105,6 +111,7 @@ class DataLoaderUtilsMixin:
                     return True
         return False
     
+
     @trace_datapipeline(phase="data_ingestion")
     def extract_json(self, output):
         start_markers = ["##json format","#json format","#json","```json:", "```json", "```"]

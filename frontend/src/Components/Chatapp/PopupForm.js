@@ -271,8 +271,7 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
             <input
               ref={fileInputRef}
               type="file"
-              accept=".pdf,.xlsx,.doc,.docx"
-
+              accept=".pdf,.xlsx, .doc, .docx"
               onChange={handleFileUpload}
               className={`input-field ${errors.file ? 'input-error' : ''}`}
               required

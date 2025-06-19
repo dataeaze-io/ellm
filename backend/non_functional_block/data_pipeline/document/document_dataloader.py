@@ -2,11 +2,13 @@ from tqdm import tqdm
 from datasets import Dataset
 import concurrent.futures
 import os
+
 from backend.non_functional_block.data_pipeline.core.dataloader import \
     DzDataLoader
 
 from backend.utils.tracer import trace_datapipeline
 from backend.non_functional_block.data_pipeline.utils.logging_config import logger
+
 
 
 class DocumentDataLoader(DzDataLoader):
@@ -19,9 +21,19 @@ class DocumentDataLoader(DzDataLoader):
         connector,
         vector_db
     ) -> None:
-        self.landing_folder = str(data_ingestion_config[data_ingestion_config['DESTINATION_TYPE']]['DESTINATION_FOLDER_PATH']+'/'+data_ingestion_config[data_ingestion_config['DESTINATION_TYPE']]['PDF_FOLDER_NAME'])
-        self.destination_folder = str(data_ingestion_config[data_ingestion_config['DESTINATION_TYPE']]['DESTINATION_FOLDER_PATH']+'/'+data_ingestion_config[data_ingestion_config['DESTINATION_TYPE']]['PROCESSED_PDF_FOLDER'])
-        self.doc_folder_path = str(data_ingestion_config[data_ingestion_config['DESTINATION_TYPE']]['DESTINATION_FOLDER_PATH']+'/'+data_ingestion_config[data_ingestion_config['DESTINATION_TYPE']]['DOC_FOLDER_NAME'])
+        self.landing_folder = os.path.join(
+            str(data_ingestion_config[data_ingestion_config['DESTINATION_TYPE']]['DESTINATION_FOLDER_PATH']),
+            str(data_ingestion_config[data_ingestion_config['DESTINATION_TYPE']]['PDF_FOLDER_NAME'])
+        )
+        self.destination_folder = os.path.join(
+            str(data_ingestion_config[data_ingestion_config['DESTINATION_TYPE']]['DESTINATION_FOLDER_PATH']),
+            str(data_ingestion_config[data_ingestion_config['DESTINATION_TYPE']]['PROCESSED_PDF_FOLDER'])
+        )
+        self.doc_folder_path = os.path.join(
+            str(data_ingestion_config[data_ingestion_config['DESTINATION_TYPE']]['DESTINATION_FOLDER_PATH']),
+            str(data_ingestion_config[data_ingestion_config['DESTINATION_TYPE']]['DOC_FOLDER_NAME'])
+        )
+
         self.data_ingestion_config = data_ingestion_config
         self.app_platform_config = app_platform_config
         self.embedding_model = embedding_model
@@ -54,6 +66,7 @@ class DocumentDataLoader(DzDataLoader):
 
     @trace_datapipeline(phase="data_ingestion")
     def __update_textdb(self, file ,metadata, regulator, file_info=None):
+
         try:
             if self.statedb_manager.check_file_ingested(doc_id=metadata['id']):
                 return

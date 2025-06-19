@@ -1,5 +1,6 @@
 import json
 import os
+
 from backend.utils.tracer import trace_datapipeline
 
 class ChecklistRephraseProcessor:
@@ -11,11 +12,13 @@ class ChecklistRephraseProcessor:
         self.action_steps_failures_file = 'action_steps_failures.txt'
         self.system_prompt = system_prompt
 
+
     @trace_datapipeline(phase="data_ingestion")
     def load_checklist(self, checklist_json_path):
         with open(checklist_json_path) as f:
             return json.load(f)
         
+
     @trace_datapipeline(phase="data_ingestion")
     def extract_json(self, output):
         start_markers = ["```json", "```"]
@@ -33,6 +36,7 @@ class ChecklistRephraseProcessor:
 
         result_text = output
         return result_text
+
 
     @trace_datapipeline(phase="data_ingestion")
     def process_checklist(self, checklist_json_path, action_rephrase_prompt, step_rephrase_prompt, relevancy_prompt = "", meta=None, regulator=None):
@@ -72,6 +76,7 @@ class ChecklistRephraseProcessor:
             
         return checklist_json_path
     
+
     @trace_datapipeline(phase="data_ingestion")
     def process_relevancy(self, checklist_point, relevancy_prompt):
         relavancy = relevancy_prompt.format(checklist_point = checklist_point)
@@ -89,6 +94,7 @@ class ChecklistRephraseProcessor:
             return json_response.get('relevant', 'yes')
         except Exception:
             return 'yes'
+
 
     @trace_datapipeline(phase="data_ingestion")
     def process_action_item(self, action_item, log_file, action_rephrase_prompt):
@@ -112,6 +118,7 @@ class ChecklistRephraseProcessor:
             log_file.write(f"Failed action_item: {action_item}\n")
             return action_item
 
+
     @trace_datapipeline(phase="data_ingestion")
     def process_action_steps(self, action_steps, log_file, step_rephrase_prompt):
         action_steps_final_prompt = step_rephrase_prompt.format(action_steps=action_steps)
@@ -132,6 +139,7 @@ class ChecklistRephraseProcessor:
             print(response)
             log_file.write(f"Failed action_steps: {action_steps}\n")
             return action_steps
+
 
     @trace_datapipeline(phase="data_ingestion")
     def save_updated_checklist(self, checklist, doc_id):
