@@ -52,7 +52,7 @@ from src.backend.non_functional_block.document_uploader.get_pdf import GetPdf
 from src.backend.non_functional_block.doc_comparator.process_document import ProcessDocument
 
 logger = logging.getLogger(__name__)
-
+from backend.non_functional_block.regulator_dashboard.regulator_completeness import DZRegulatorCompleteness
 class DZCompliEazeChatBot(DzChatBot):
     """Class representing the chatbot functionality."""
 
@@ -174,6 +174,7 @@ class DZCompliEazeChatBot(DzChatBot):
         self.edge_creator = RegulatorEdgeCreator(graph_db=self.graph_db)
         self.node_resolver = node_resolver_handler(config=self.upload_cfg, text_db=self.text_db)
         self.prompt_factory = prompt_factory_handler(config=self.upload_cfg)
+        self.regulator_completeness = DZRegulatorCompleteness(session=self.session,app=self.app,cfg=self.cfg)
         self.prompt_processor = prompt_processor_handler(
             config=self.upload_cfg,
             generator=self.generator,

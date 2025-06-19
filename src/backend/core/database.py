@@ -4,11 +4,16 @@ from zoneinfo import ZoneInfo
 from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text, Integer, select
 from datetime import datetime
 from sqlalchemy import TIMESTAMP, func, Time, DateTime
+from sqlalchemy import JSON, DateTime, Integer, String, Text, Boolean
+from backend.non_functional_block.data_pipeline.utils.logging_config import logger
+
 import json
 from pathlib import Path
 import logging
 from tqdm import tqdm
 from datetime import time
+import uuid
+from uuid import UUID
 
 class DzTextDB(ABC):
     class DocText(SQLModel, table=True):
@@ -159,6 +164,62 @@ class CompliDataBase(DzTextDB):
 
 
         __table_args__ = {"extend_existing": True}
+        
+        
+
+    class RegDocMeta(SQLModel, table=True):
+        pk_id: Optional[int] = Field(default=None, primary_key=True)
+
+        id: Optional[str] = Field(
+            default=None,
+            sa_column=Column("id", Text, nullable=True, unique=True, autoincrement=False)
+        )
+        meta: Dict = Field(sa_column=Column("meta", JSON))
+
+        is_invalid: Optional[bool] = Field(
+            default=None, sa_column=Column(Boolean, nullable=True)
+        )
+        is_intextdb: Optional[bool] = Field(
+            default=False, sa_column=Column(Boolean, nullable=True)
+        )
+        is_invectordb: Optional[bool] = Field(
+            default=False, sa_column=Column(Boolean, nullable=True)
+        )
+        is_textdb_prompt_processed: Optional[bool] = Field(
+            default=False, sa_column=Column(Boolean, nullable=True)
+        )
+        is_textdb_checklist_processed: Optional[bool] = Field(
+            default=False, sa_column=Column(Boolean, nullable=True)
+        )
+        is_textdb_summary_processed: Optional[bool] = Field(
+            default=False, sa_column=Column(Boolean, nullable=True)
+        )
+        is_ingraphdb: Optional[bool] = Field(
+            default=False, sa_column=Column(Boolean, nullable=True)
+        )
+
+        invalid_reason: Optional[str] = Field(
+            default=None, sa_column=Column(Text, nullable=True)
+        )
+
+        regulator: Optional[str] = Field(
+            default=None, sa_column=Column(Text, nullable=True)
+        )
+
+        created_at: datetime = Field(
+            default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata"))
+        )
+
+        modified_at: datetime = Field(
+            default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata")),
+            sa_column=Column("modified_at", DateTime)
+        )
+
+        __table_args__ = {"extend_existing": True}
+
+
+
+
 
     def __init__(
         self,
@@ -282,6 +343,50 @@ class CompliDataBase(DzTextDB):
             doc.meta = meta_data
             doc.regulator = regulator
             
+            # Save changes
+            session.add(doc)
+            session.commit()
+            
+    def update_reg_metadata(
+        self,
+        id: str,
+        is_intextdb: str= None,
+        is_invectordb: str= None,
+        is_ingraphdb: str= None,
+        is_textdb_prompt_processed: str= None,
+        is_textdb_checklist_processed: str=None,
+        is_textdb_summary_processed: str=None
+        
+    ) -> None:
+        with Session(self.engine) as session:
+            # Query using ORM
+            statement = select(self.RegDocMeta).where(self.RegDocMeta.id == id)
+            
+            # Get the doc that is to be modified
+            doc = session.exec(statement).first()
+            if not doc:
+                return
+            
+            # Update doc properties
+            if is_textdb_prompt_processed is not None:
+                logger.bind(phase="data_completeness_validation").info(f"Updating textdb prompt processed status for id: {id}")
+                doc.is_textdb_prompt_processed = is_textdb_prompt_processed
+            if is_intextdb is not None:
+                logger.bind(phase="data_completeness_validation").info(f"Updating intextdb status for id: {id}")
+                doc.is_intextdb = is_intextdb  
+            if is_invectordb is not None:
+                logger.bind(phase="data_completeness_validation").info(f"Updating invectordb status for id: {id}")
+                doc.is_invectordb = is_invectordb
+            if is_ingraphdb is not None:
+                logger.bind(phase="data_completeness_validation").info(f"Updating ingraphdb status for id: {id}")
+                doc.is_ingraphdb = is_ingraphdb     
+            if is_textdb_checklist_processed is not None:
+                logger.bind(phase="data_completeness_validation").info(f"Updating textdb checklist processed status for id: {id}")
+                doc.is_textdb_checklist_processed = is_textdb_checklist_processed  
+            if is_textdb_summary_processed is not None:
+                logger.bind(phase="data_completeness_validation").info(f"Updating textdb summary processed status for id: {id}")
+                print("Updating textdb summary processed status", flush=True)
+                doc.is_textdb_summary_processed = is_textdb_summary_processed       
             # Save changes
             session.add(doc)
             session.commit()

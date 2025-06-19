@@ -1,6 +1,7 @@
 import json
 from src.backend.non_functional_block.data_pipeline.core.node_resolver import DzNodeResolver
 from dateutil import parser
+from backend.utils.tracer import trace_datapipeline
 
 class DocumentIdentifierNodeResolver(DzNodeResolver):
     """
@@ -32,6 +33,7 @@ class DocumentIdentifierNodeResolver(DzNodeResolver):
         self.text_db = text_db
         self.keys_to_update = keys_to_update 
 
+    @trace_datapipeline(phase="data_ingestion")
     def convert_date_format(self, date_str):
         try:
             # Check if the date_str is just a year
@@ -47,6 +49,7 @@ class DocumentIdentifierNodeResolver(DzNodeResolver):
             # If it doesn't match any expected format, return date
             return date_str
 
+    @trace_datapipeline(phase="data_ingestion")
     def resolve_nodes(self, **kwargs):
         """
         Processes the provided JSON data to resolve document identifiers and update the corresponding metadata.

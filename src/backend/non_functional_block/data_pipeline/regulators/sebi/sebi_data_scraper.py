@@ -1,3 +1,4 @@
+import cchardet
 from bs4 import BeautifulSoup 
 import time
 import pandas as pd
@@ -5,6 +6,8 @@ from urllib.request import urlopen
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.wait import WebDriverWait
+from backend.utils.tracer import trace_datapipeline
+from backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 
 from src.backend.non_functional_block.data_pipeline.core.abstract_datascraper import AbstractDataScraper
@@ -23,22 +26,75 @@ class SebiDataScraper(AbstractDataScraper):
         self.metadata_column = ["subject","html_link","date","pdf_link","regulator","regulator_document_type"]
         
     
-    def scrape_table(self,html):
+    @trace_datapipeline(phase="data_scrapping")
+    def scrape_table(self, html):
         try:
             bs = BeautifulSoup(html, 'html.parser')
-            table = bs.find("table", {"id" : "sample_1"})
-            rows = table.find("tbody").find_all("tr")
-            a_tags = [i.find("a") for i in rows]
-            html_links = [i.attrs.get('href') for i in a_tags]
-            subject = [i.text for i in a_tags]
-            dates = [convert_date_format(i.find("td").text) for i in rows]
-            pdf_links = [self.get_pdf_link(i) for i in html_links]
+            table = bs.find("table", {"id": "sample_1"})
+            
+            # Check if table exists
+            if table is None:
+                logger.bind(phase="data_scrapping").error("No table found with id 'sample_1'")
+                return [], [], [], []
+            
+            tbody = table.find("tbody")
+            
+            # Check if tbody exists, fallback to table if not
+            if tbody is None:
+                logger.bind(phase="data_scrapping").error("No tbody found, searching directly in table")
+                rows = table.find_all("tr")
+            else:
+                rows = tbody.find_all("tr")
+            
+            # Check if rows exist
+            if not rows:
+                logger.bind(phase="data_scrapping").error("No rows found in table")
+                return [], [], [], []
+            
+            # Extract data with additional safety checks
+            a_tags = []
+            html_links = []
+            subject = []
+            dates = []
+            
+            for row in rows:
+                # Find anchor tag
+                a_tag = row.find("a")
+                if a_tag:
+                    a_tags.append(a_tag)
+                    html_links.append(a_tag.attrs.get('href', ''))
+                    subject.append(a_tag.text.strip())
+                    
+                    # Find first td for date
+                    first_td = row.find("td")
+                    if first_td:
+                        dates.append(convert_date_format(first_td.text.strip()))
+                    else:
+                        dates.append('')
+                else:
+                    # Skip rows without anchor tags
+                    continue
+            
+            # Get PDF links
+            pdf_links = []
+            for link in html_links:
+                try:
+                    pdf_link = self.get_pdf_link(link) if link else ''
+                    pdf_links.append(pdf_link)
+                except Exception as pdf_error:
+                    logger.bind(phase="data_scrapping").error(f"Error getting PDF link for {link}: {pdf_error}")
+                    pdf_links.append('')
+            
+            logger.bind(phase="data_scrapping").info(f"Successfully scraped {len(subject)} items")
             return subject, html_links, dates, pdf_links
-        except Exception:
-            print("scrape table error")
+            
+        except Exception as e:
+            logger.bind(phase="data_scrapping").error(f"scrape table error: {e}")
+            # Optional: print more debug info
+            logger.bind(phase="data_scrapping").error(f"HTML preview: {html[:200] if html else 'No HTML'}")
             return [], [], [], []
 
-    
+    @trace_datapipeline(phase="data_scrapping")
     def scrape_all_pages(self,link,regulator_doc_type,regulator):
         next_page = True
 
@@ -46,10 +102,11 @@ class SebiDataScraper(AbstractDataScraper):
         dic = {}
         driver = get_driver(config=self.config)
         driver.get(link)
+                
         while next_page:
             source = driver.page_source
             try:
-                pagination = WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.CLASS_NAME, "pagination")))
+                pagination = WebDriverWait(driver, 15).until(EC.presence_of_element_located((By.CLASS_NAME, "pagination")))
                 print(pagination)
             finally:
                 subject, html_links, dates, pdf_links = self.scrape_table(source)
@@ -83,6 +140,7 @@ class SebiDataScraper(AbstractDataScraper):
         df['regulator_document_type'] = regulator_doc_type
         return df
         
+    @trace_datapipeline(phase="data_scrapping")
     def get_new_df(self):
         # dataframes = []
         # for doc_type, link in tqdm(self.circular_dict.items(),desc="Scraping data", unit=self.regulator):
@@ -90,8 +148,9 @@ class SebiDataScraper(AbstractDataScraper):
         combined_df = self.scrape_all_pages(link=self.link, regulator_doc_type=self.doc_type,regulator=self.regulator)
         # combined_df = pd.concat(dataframes, ignore_index=True)
         return combined_df
-
-    def get_pdf_link(self,html_link):
+    
+    @trace_datapipeline(phase="data_scrapping")
+    def get_pdf_link(self, html_link):
 
         def fix_sebi_url_scheme(url):
             """Functions corrects the sebi pdf url if not in proper format"""
@@ -107,37 +166,25 @@ class SebiDataScraper(AbstractDataScraper):
             
         try:
             circular_source = urlopen(html_link)
-            bs_ = BeautifulSoup(circular_source, 'html.parser')
+            raw_html = circular_source.read()
+
+            # Detect encoding using cchardet
+            encoding = cchardet.detect(raw_html)['encoding'] or 'utf-8'
+
+            # Decode bytes using detected encoding
+            decoded_html = raw_html.decode(encoding, errors='ignore')
+
+            bs_ = BeautifulSoup(decoded_html, 'html.parser')
             pdf_link = bs_.find("iframe")
-            pdf_link = pdf_link['src'].replace("../../../web/?file=","")
+
+            if pdf_link is None or 'src' not in pdf_link.attrs:
+                logger.bind(phase="data_scrapping").error(f"No PDF link found in the iframe for {html_link}")
+                return html_link
+                
+            pdf_link = pdf_link['src'].replace("../../../web/?file=", "")
             pdf_link = fix_sebi_url_scheme(pdf_link)
             return pdf_link
-        except Exception:
-            return html_link
-        
-    
-    # def download_pdf(self,df_to_process,destination_path,id_list)-> pd.DataFrame:
-    #     df_to_process = df_to_process.reset_index(drop=True)
-        
-    #     url = df_to_process['html_link'][0]
-    #     pdf_link = self.get_pdf_link(url)
-    #     if pdf_link != 'NA':
-    #         df_to_process.loc[:, 'pdf_link'] = ''
-    #         df_to_process.loc[0, 'pdf_link'] = pdf_link
-    #         id = generate_pdf_id_from_url(pdf_link)
-    #         if id in id_list:
-    #             id = generate_id_from_name_date_html_link(date_str=df_to_process['date'][0],circular_name=df_to_process['subject'][0],html_link=df_to_process['html_link'][0])
-    #         df_to_process.loc[:, 'id'] = ''
-    #         df_to_process.loc[0, 'id'] = id
-    #         pdf_save_location = destination_path + "/" + id + ".pdf"
-    #         download_pdf_from_url(pdf_link, pdf_save_location)
-    #     else:
-    #         df_to_process.loc[:, 'pdf_link'] = ''
-    #         df_to_process.loc[0, 'pdf_link'] = df_to_process['html_link'][0]
-    #         id = generate_id_from_name_date_html_link(date_str=df_to_process['date'][0],circular_name=df_to_process['subject'][0],html_link=df_to_process['html_link'][0])
-    #         df_to_process.loc[:, 'id'] = ''
-    #         df_to_process.loc[0, 'id'] = id
-    #         pdf_save_location = destination_path + "/" + id + ".pdf"
-    #         asyncio.get_event_loop().run_until_complete(download_pdf_from_html_text(url,pdf_save_location))
             
-    #     return df_to_process
+        except Exception as e:
+            logger.bind(phase="data_scrapping").error(f"Error getting PDF link: {e}")
+            return html_link

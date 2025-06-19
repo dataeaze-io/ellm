@@ -4,6 +4,8 @@ from langchain_core.documents import Document
 
 from src.backend.non_functional_block.data_pipeline.core.dataprocessor import \
     DzDocumentProcessor
+from backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from backend.utils.tracer import trace_datapipeline
 
 
 class DocumentDataProcessor(DzDocumentProcessor):
@@ -48,6 +50,7 @@ class DocumentDataProcessor(DzDocumentProcessor):
         self.chunk_overlap = chunk_overlap
         self.connector = connector
 
+    @trace_datapipeline(phase="data_ingestion")
     def read_file_pages(self, file_path: str) -> List[Document]:
         """
         Reads the pages of a PDF file and returns them as a list of Document objects.
@@ -70,10 +73,13 @@ class DocumentDataProcessor(DzDocumentProcessor):
         FileNotFoundError
             If the specified file does not exist.
         """
+        logger.bind(phase="data_ingestion").info(f"Reading PDF file: {file_path}")
         pages = self.connector.read_pdf_pages(file_path)
+        logger.bind(phase="data_ingestion").info(f"Loaded {len(pages)} pages from PDF file.")
         
         return pages
 
+    @trace_datapipeline(phase="data_ingestion")
     def parse_file_pages(self, pages: List[Document]) -> List[Document]:
         """
         Splits the pages of a PDF file into smaller text chunks and returns them as a list of Document objects.
@@ -91,12 +97,16 @@ class DocumentDataProcessor(DzDocumentProcessor):
         List[Document]
             A list of Document objects representing the smaller text chunks of the PDF file.
         """
+        logger.bind(phase="data_ingestion").info(f"Splitting {len(pages)} pages into smaller text chunks.")
         chunks = self.text_splitter.split_documents(pages)
+        logger.bind(phase="data_ingestion").info(f"Split into {len(chunks)} text chunks.")
         return chunks
     
+    @trace_datapipeline(phase="data_ingestion")
     def read_pdf_as_binary(self, pdf_path: str):
         pdf_content = self.connector.get_pdf_as_binary(pdf_path)
         return pdf_content
     
+    @trace_datapipeline(phase="data_ingestion")
     def preprocess_text(self, text):
         return text
