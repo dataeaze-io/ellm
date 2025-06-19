@@ -2,11 +2,12 @@ from tqdm import tqdm
 from datasets import Dataset
 import concurrent.futures
 import os
-
 from backend.non_functional_block.data_pipeline.core.dataloader import \
     DzDataLoader
 
-from backend.utils.tracer import trace
+from backend.utils.tracer import trace_datapipeline
+from backend.non_functional_block.data_pipeline.utils.logging_config import logger
+
 
 class DocumentDataLoader(DzDataLoader):
     def __init__(
@@ -20,6 +21,7 @@ class DocumentDataLoader(DzDataLoader):
     ) -> None:
         self.landing_folder = str(data_ingestion_config[data_ingestion_config['DESTINATION_TYPE']]['DESTINATION_FOLDER_PATH']+'/'+data_ingestion_config[data_ingestion_config['DESTINATION_TYPE']]['PDF_FOLDER_NAME'])
         self.destination_folder = str(data_ingestion_config[data_ingestion_config['DESTINATION_TYPE']]['DESTINATION_FOLDER_PATH']+'/'+data_ingestion_config[data_ingestion_config['DESTINATION_TYPE']]['PROCESSED_PDF_FOLDER'])
+        self.doc_folder_path = str(data_ingestion_config[data_ingestion_config['DESTINATION_TYPE']]['DESTINATION_FOLDER_PATH']+'/'+data_ingestion_config[data_ingestion_config['DESTINATION_TYPE']]['DOC_FOLDER_NAME'])
         self.data_ingestion_config = data_ingestion_config
         self.app_platform_config = app_platform_config
         self.embedding_model = embedding_model
@@ -29,8 +31,9 @@ class DocumentDataLoader(DzDataLoader):
         connector.initialize_checkpoint_file("textdb_checkpoint_file.txt")
         connector.initialize_checkpoint_file("embedding_checkpoint.txt")
 
-    @trace
+    @trace_datapipeline(phase="data_ingestion")
     def run(self, files_to_be_processed, metas_to_be_processed, custom_regulator_name=None, modify_textdb=False, file_info = None):
+        logger.bind(phase="data_ingestion").info("In Document Data Loader run method")
         for file, metadata in tqdm(
                     zip(files_to_be_processed, metas_to_be_processed),
                     total=len(files_to_be_processed),
@@ -49,16 +52,29 @@ class DocumentDataLoader(DzDataLoader):
                         self.__update_textdb(file ,metadata, self.data_ingestion_config["REGULATOR"])
                         self.__update_vectordb(doc_id = metadata["id"], regulator=self.data_ingestion_config["REGULATOR"])
 
-    @trace
+    @trace_datapipeline(phase="data_ingestion")
     def __update_textdb(self, file ,metadata, regulator, file_info=None):
-        if self.statedb_manager.check_file_ingested(doc_id=metadata['id']):
-            return
-        self.statedb_manager.insert_data(file ,metadata, regulator, file_info)
+        try:
+            if self.statedb_manager.check_file_ingested(doc_id=metadata['id']):
+                return
+            if self.check_doc_file(file_path=file):
+                if self.convert_doc_to_pdf(file_path=file, doc_folder_path=self.doc_folder_path):
+                    file = file.replace('.docx', '.pdf').replace('.doc', '.pdf')
+                    logger.bind(phase="data_ingestion").info("Converted %s to PDF", file)
+                else:
+                    logger.bind(phase="data_ingestion").error("Failed to convert %s to PDF", file)
+                    return
 
-    @trace
+            self.statedb_manager.insert_data(file ,metadata, regulator, file_info)
+            logger.bind(phase="data_ingestion").info("File %s ingested successfully", file)
+        except Exception as e:
+            logger.bind(phase="data_ingestion").error("Error while updating textdb: %s", str(e))
+            raise
+
+    @trace_datapipeline(phase="data_ingestion")
     def __update_vectordb(self, doc_id, regulator):
         if self.connector.is_doc_id_processed(str(doc_id), "embedding_checkpoint.txt"):
-            print(f"Document ID {str(doc_id)} has already been processed for vectordb. Skipping.")
+            logger.bind(phase="data_ingestion").info(f"Document ID {str(doc_id)} has already been processed for vectordb. Skipping.")
         else:
             regulator = regulator.lower()
             query_template ="""
@@ -77,6 +93,7 @@ class DocumentDataLoader(DzDataLoader):
                             emb = self.embedding_model.get_embeddings(item["text"])
                             return item["id"], item["text"], emb
                         except Exception as e:
+                            logger.bind(phase="data_ingestion").error(f"Error processing item {item['id']}: {e}")
                             raise Exception(f"Failed to process item with id {item['id']}: {e}")
 
                     results = {"id": [], "text": [], "embedding": []}
@@ -90,12 +107,15 @@ class DocumentDataLoader(DzDataLoader):
                                 results["text"].append(item_text)
                                 results["embedding"].append(item_emb)
                     except Exception as e:
+                        logger.bind(phase="data_ingestion").error(f"Error during concurrent processing: {e}")
                         raise Exception(f"Failed during concurrent processing: {e}")
 
                     chunk_dataset = Dataset.from_dict(results)
                     if not self.vector_db.check_index_exists(index_name=f"{regulator}_index"):
                         self.vector_db.create_index(index_name=f"{regulator}_index")
                     self.vector_db.update_vectordb_using_embedidngs(regulator_name=regulator,dataset=chunk_dataset)
+                    self.statedb_manager.text_db.update_reg_metadata(id=doc_id, is_invectordb=True)
                     self.connector.mark_doc_id_as_processed(str(doc_id), "embedding_checkpoint.txt")
-                except Exception:
-                    print("Error While ingesting data in vectordb ")
+                    logger.bind(phase="data_ingestion").info(f"Document ID {str(doc_id)} successfully ingested into vectordb.")
+                except Exception as e:
+                    logger.bind(phase="data_ingestion").error(f"Error while ingesting data in vectordb: {e}")

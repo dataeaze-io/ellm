@@ -8,6 +8,7 @@ from pathlib import Path
 from tqdm import tqdm
 from backend.core.graphdb import AbstractGraphDB
 from backend.core.mixin_text_connection import MixinTestConnection
+from backend.utils.tracer import trace_datapipeline
 
 
 class DzNeo4jGraph(AbstractGraphDB,MixinTestConnection):
@@ -86,29 +87,32 @@ class DzNeo4jGraph(AbstractGraphDB,MixinTestConnection):
             print("Connection test failed")
             return False
 
+    @trace_datapipeline(phase="data_ingestion")
     def check_graphdb_health(self, id_list):
+        try:
 
-        print("Checking Graph ingestion health....", flush=True)
-        failed_list = []
-        succeeded_list = []
-        if isinstance(id_list,list):
-            all_doc_ids_ingested = id_list
-        else:
-            ingested_ids_path = Path(id_list)
-            all_doc_ids_ingested = ingested_ids_path.read_text().strip().split("\n")
+            failed_list = []
+            succeeded_list = []
+            if isinstance(id_list,list):
+                all_doc_ids_ingested = id_list
+            else:
+                ingested_ids_path = Path(id_list)
+                all_doc_ids_ingested = ingested_ids_path.read_text().strip().split("\n")
 
-        with self.driver.session() as session:
-            for i in tqdm(all_doc_ids_ingested, total=len(all_doc_ids_ingested)):
-                result = session.run(f"match (n) where n.id='{i}' return n")
-                data = result.data()
-                if len(data) < 1:
-                    failed_list.append(i)
-                else:
-                    succeeded_list.append(i)
-        
-        final_dict = {'failed_ids':failed_list, 'failed_count':len(failed_list), 'successful_documents':succeeded_list,'success_count':len(succeeded_list)}
+            with self.driver.session() as session:
+                for i in tqdm(all_doc_ids_ingested, total=len(all_doc_ids_ingested)):
+                    result = session.run(f"match (n) where n.id='{i}' return n")
+                    data = result.data()
+                    if len(data) < 1:
+                        failed_list.append(i)
+                    else:
+                        succeeded_list.append(i)
+            
+            final_dict = {'failed_ids':failed_list, 'failed_count':len(failed_list), 'successful_documents':succeeded_list,'success_count':len(succeeded_list)}
 
-        return final_dict
+            return final_dict
+        except Exception as e:
+            raise Exception(f"Error checking graph database health: {e}")
 
     # def run_query(self: DzNeo4jGraph,query: str) -> list:
     #     """Execute a Cypher query on the Neo4j Graph Database.

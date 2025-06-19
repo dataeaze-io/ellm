@@ -8,11 +8,11 @@ class IrdaiPromptFactory(RegulatorPromptFactory):
                 input_variables=["context"],
                 template="""
                 The following text is a circular from IRDAI. Could you read it and provide the following information in a JSON markdown? 
-                Wrap the JSON response in ```
-                1. `subject`: subject of the circular.(if applicable). Otherwise return as 'Not applicable'.
-                2. `date`: The date of the circular in the format dd-mm-yyyy(if applicable). Otherwise return as 'Not applicable'.
-                3. `circular_number`: The circular number (e.g., 'IRDAI/Life/CIR/Misc/41/2/2024', 'IRDAI/F&I/CIR/Misc/119/9/2024', 'IRDAI/NL/CIR/MISC/116/9/2024', 'IRDAI/HLT/CIR/PRO/84/5/2024', 'IRDAI/ACTL/MSTCIR/MISC/89/6/2024', etc.). (if applicable). Otherwise return as 'Not applicable'.
-
+                generate JSON
+                {{"subject": "subject of the circular.(if applicable). Otherwise return as 'Not applicable'.",
+                "date": "The date of the circular in the format dd-mm-yyyy(if applicable). Otherwise return as 'Not applicable'.",
+                "circular_number": "The circular number (e.g., 'IRDAI/Life/CIR/Misc/41/2/2024', 'IRDAI/F&I/CIR/Misc/119/9/2024', 'IRDAI/NL/CIR/MISC/116/9/2024', 'IRDAI/HLT/CIR/PRO/84/5/2024', 'IRDAI/ACTL/MSTCIR/MISC/89/6/2024', etc.). (if applicable). Otherwise return as 'Not applicable'."
+                }}
                 Here is the circular:
                 {context}""")
         
