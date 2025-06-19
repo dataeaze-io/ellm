@@ -6,6 +6,7 @@ from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
 from dateutil import parser
+import xxhash
 
 import nest_asyncio
 from pyppeteer import launch
@@ -160,11 +161,15 @@ async def generate_id_from_html_text(url, config):
         if not section_html:
             raise ValueError("Could not find .main_section element on the page")
         
-        # Generate the SHA-256 hash of the section HTML content
-        hash_object = hashlib.sha256()
+        hash_object = xxhash.xxh64()
         hash_object.update(section_html.encode('utf-8'))
         pdf_hash = hash_object.hexdigest()
-        logger.bind(phase="data_scrapping").info(f"Generated PDF hash using html: {pdf_hash}")
+        logger.bind(phase="data_scrapping").info(f"Generated PDF hash using xxhash64: {pdf_hash}")
+        # Generate the SHA-256 hash of the section HTML content
+        # hash_object = hashlib.sha256()
+        # hash_object.update(section_html.encode('utf-8'))
+        # pdf_hash = hash_object.hexdigest()
+        # logger.bind(phase="data_scrapping").info(f"Generated PDF hash using html: {pdf_hash}")
         
         return (pdf_hash,)
         
@@ -202,12 +207,18 @@ def generate_pdf_id_from_url(pdf_url: str) -> str:
             pdf_content = response.content
             if len(pdf_content) == 0:
                 logger.bind(phase="data_scrapping").error("Empty PDF content received.")
-
-            # Calculate SHA-256 hash of the PDF content
-            hash_object = hashlib.sha256()
+                
+            # Calculate xxHash64 of the PDF content
+            hash_object = xxhash.xxh64()
             hash_object.update(pdf_content)
             pdf_hash = hash_object.hexdigest()
-            logger.bind(phase="data_scrapping").info(f"Generated PDF hash: {pdf_hash}")
+            logger.bind(phase="data_scrapping").info(f"Generated PDF hash using xxhash64: {pdf_hash}")
+
+            # Calculate SHA-256 hash of the PDF content
+            # hash_object = hashlib.sha256()
+            # hash_object.update(pdf_content)
+            # pdf_hash = hash_object.hexdigest()
+            # logger.bind(phase="data_scrapping").info(f"Generated PDF hash: {pdf_hash}")
             return (pdf_hash,)
         else:
             logger.bind(phase="data_scrapping").error("The response does not contain a valid PDF OR Network Issue.")
