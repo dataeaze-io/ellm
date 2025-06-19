@@ -151,3 +151,5 @@ audit_checklist_dataset_2.jsonl
 audit_checklist_dataset_3.jsonl
 audit_checklist_dataset_4.jsonl
 audit_checklist_dataset.jsonl
+# Vim swap files
+*.swp

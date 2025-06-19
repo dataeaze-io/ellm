@@ -1,5 +1,5 @@
 
-from backend.domain.complieaze import DzComplieaze
+from src.backend.domain.complieaze import DzComplieaze
 import re
 
 config_file = "config/azure_config.toml"
