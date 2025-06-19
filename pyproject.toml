@@ -13,6 +13,7 @@ authors = [
 ]
 keywords = ["ai", "compliance", "legal", "nlp"]
 classifiers = [
+    "Private :: Do Not Upload",
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
     "Topic :: Software Development :: Libraries :: Python Modules",
