@@ -4,6 +4,7 @@ import json
 from tqdm import tqdm
 import re
 import os
+
 from backend.non_functional_block.data_pipeline.utils.logging_config import logger
 from backend.utils.tracer import trace_datapipeline
 
@@ -18,6 +19,7 @@ class MasterDocumentParser():
         self.save_dir = save_dir
         self.string_match_prompt = string_match_prompt 
         self.recreation_prompt = recreation_prompt
+
 
     @trace_datapipeline(phase="data_ingestion")
     def process_pdf_in_chunks(self, file_path, chunk_size=25, remainder_threshold=10):
@@ -79,6 +81,7 @@ class MasterDocumentParser():
         result_text = output
         return result_text
 
+
     @trace_datapipeline(phase="data_ingestion")
     def extract_text_block(self, start, end, text, previous_index, start_offset=500, end_offset=50):
         start_pattern = start
@@ -117,6 +120,7 @@ class MasterDocumentParser():
         else:
             return text[previous_index:].strip(), previous_index
 
+
     @trace_datapipeline(phase="data_ingestion")
     def extract_string_match(self, all_text):
 
@@ -132,6 +136,7 @@ class MasterDocumentParser():
         #     )                                                              #gpt
         # response_content = response.choices[0].message.content
         response_content = self.client.generate_response(final_prompt, response_format="json") #claude
+
         logger.bind(phase="data_ingestion").info(f"Response content: {response_content}")
         
         print(response_content)
@@ -146,6 +151,7 @@ class MasterDocumentParser():
 
         return result
     
+
     @trace_datapipeline(phase="data_ingestion")
     def verify_string_match(self, text_result, result):
         logger.bind(phase="data_ingestion").info(f"In verify_string_match method for {result}")
@@ -163,6 +169,7 @@ class MasterDocumentParser():
                 end_prompt = self.recreation_prompt.format(header=header, header_string=index_string, text_result=text_result[latest_index:])
                 
                 test_response_content = self.client.generate_response(end_prompt, response_format="json")
+
                 logger.bind(phase="data_ingestion").info(f"Test response content: {test_response_content}")
 
                 print(test_response_content)
@@ -187,6 +194,7 @@ class MasterDocumentParser():
             latest_index = index
 
         return result
+
 
     @trace_datapipeline(phase="data_ingestion")
     def extract_action_from_section(self, all_sections, prompt, metadata, regulator=None):
@@ -241,6 +249,7 @@ class MasterDocumentParser():
 
         return json_obj
     
+
     @trace_datapipeline(phase="data_ingestion")
     def extract_section(self, file_text, metadata=None, regulator=None, page_count=5):
         # all_texts = self.process_pdf_in_chunks(file_path)
@@ -314,6 +323,7 @@ class MasterDocumentParser():
                 json.dump(all_sections, json_file, indent=4)
 
         return section_dict
+
 
     @trace_datapipeline(phase="data_ingestion")
     def process_long_pdf_in_chunks(self, doc_id):
