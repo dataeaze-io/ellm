@@ -9,7 +9,7 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [
-    {name = "Vaishnavi Avhad" , email = "contact@dataeaze.com"},
+    {name = "Vaishnavi Avhad" , email = "vaishnavi.avhad@dataeaze.com"},
 ]
 keywords = ["ai", "compliance", "legal", "nlp"]
 classifiers = [
