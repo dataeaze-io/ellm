@@ -2,10 +2,25 @@ REGULATOR = 'RBI'
 CHROME_DRIVER_PATH = ''
 INCREMENTAL = "True"
 PAGES = "1"
+CUSTOM_REGULATOR = 'False'
 
 DESTINATION_TYPE = 'LOCAL'
 
 MERGE_COLUMNS = ['subject','html_link','date','pdf_link','regulator','regulator_document_type']
+
+CHECKLIST_CHUNK_SIZE = 10
+CHECKLIST_REMAINDER_THRESHOLD = 2
+
+CHUNK_SIZE = 500
+CHUNK_OVERLAP = 50
+
+BROWSER_LAUNCH_ARGS = ["--no-sandbox", "--disable-setuid-sandbox"]
+BROWSER_NAVIGATION_TIMEOUT_MS = 30000
+BROWSER_WAIT_UNTIL_STATE = "networkidle2"
+
+INGEST_ONLY_TEXTDB = "False"
+
+REGULATOR_DOC_PROCESS_PROMPT = ["", ""]
 
 [REGULATOR_DOC_TYPE] 
 #circulars =  'https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=1&ssid=7&smid=0'

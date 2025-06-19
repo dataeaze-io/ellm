@@ -18,6 +18,7 @@ from backend.non_functional_block.data_pipeline.document.document_statedb_manage
 # from backend.non_functional_block.data_pipeline.document.document_dataprocessor import DocumentDataProcessor
 from backend.non_functional_block.data_pipeline.core.data_pull_manager import DataPullManager
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 class DataIngestion:
     def __init__(self, config_data_ingestion) -> None:
@@ -48,12 +49,15 @@ class DataIngestion:
     
     def pull_data(self, doc_type, link):
         try:
+            logger.bind(phase="data_scrapping").info("Data Scrapping started.")
             data_pull_manager = DataPullManager(config=self.config_data_ingestion, textdb=self.text_db, doc_type=doc_type, link=link)
             c=self.connector
             data_pull_manager.run(connector=c)
             logging.info("Data pulling completed successfully.")
+            logger.bind(phase="data_scrapping").info("Data Scrapping completed successfully.")
         except Exception as pull_data_error:
             logging.error(f"Error during data pulling: {pull_data_error}")
+            logger.bind(phase="data_scrapping").error(f"Error during data pulling: {str(pull_data_error)}")
 
     def __get_files_metadata_to_process(self):
         files_to_be_processed = self.connector.get_files_to_be_processed()
@@ -65,6 +69,11 @@ class DataIngestion:
             ingestion_script_id = str(datetime.now())
             files, metadatas = self.__get_files_metadata_to_process()
             self.data_loader.run(files_to_be_processed=files, metas_to_be_processed=metadatas)
+            metadata_id = [{'id':i['id']} for i in metadatas]
+            print("metadata ids", metadata_id, flush=True)
+            self.validate_completeness(document_ids=metadata_id)
+            # print("metadata ids", metadata_id, flush=True)
+            
 
             for file, metadata in tqdm(
                         zip(files, metadatas),
@@ -147,7 +156,79 @@ class DataIngestion:
         files_to_be_processed = self.connector.get_files_to_be_processed()
         files, metadatas = self.connector.get_metadatas_to_be_processed(files_to_be_processed, metadatas)
         self.data_loader.run(files_to_be_processed=files, metas_to_be_processed=metadatas, modify_textdb=True)
+        
+        
+    def validate_completeness(self, document_ids:list = None):
+        """
+        Validates the completeness of documents by checking their presence across
+        different components of the data pipeline: text database, vector database, and graph database.
+        
+        If `document_ids` is provided, it will validate only those specific documents.
+        Otherwise, it fetches all documents of type 'document' for the configured regulator
+        from the text database and performs completeness checks.
 
+        The following validations are performed for each document:
+        - Checks if the 'auditor_checklist' field is present in `meta` (text_db).
+        - Checks if the 'summary' field is present in `meta` (text_db).
+        - Checks for associated chunk IDs in the vector database.
+        - Checks if the document exists in the graph database.
+
+        Based on the checks, the method updates the `docmeta` table with the following flags:
+        - is_textdb_checklist_processed
+        - is_textdb_summary_processed
+        - is_invectordb
+        - is_ingraphdb
+
+        Args:
+            document_ids (list, optional): List of document IDs to validate. If None, all applicable documents for
+            the regulator are fetched and validated.
+        """
+        try:
+            logger.bind(phase="data_completeness_validation").info("Data Completenaess Validation started")
+            regulator = self.config_data_ingestion["REGULATOR"].lower()
+            if document_ids is not None:
+                documents_database = document_ids
+                logger.bind(phase="data_completeness_validation", document_ids=document_ids).info(f"Validating specific document IDs | IDs={document_ids}")
+            else:
+                logger.bind(phase="data_completeness_validation").info(f"Validating all documents for regulator | {regulator}")
+                documents_database = self.text_db.execute_query("SELECT id FROM docmeta where meta->>'doc_type' = 'document' AND LOWER(regulator) = :regulator;", params={'regulator': regulator})
+                logger.bind(phase="data_completeness_validation").info(f"Fetched {len(documents_database)} documents for validation from text_db")
+            for document in documents_database:
+                regulator_document_type = self.text_db.execute_query("SELECT meta->>'regulator_document_type' AS regulator_document_type FROM docmeta WHERE id = :doc_id;", params={'doc_id': document['id']})
+                text_db = self.text_db.execute_query("SELECT id FROM docmeta WHERE id = :doc_id;", params={'doc_id': document['id']})
+                if text_db:
+                    logger.bind(phase="data_completeness_validation").info(f"Document found in text_db | document id = {document['id']}")
+                    self.text_db.update_reg_metadata(id=document['id'], is_intextdb=True)
+                textdb_prompt_checklist = self.text_db.execute_query("SELECT CASE WHEN meta::jsonb ? 'auditor_checklist' THEN true ELSE false END AS has_auditor_checklist FROM docmeta WHERE id = :doc_id;", params={'doc_id': document['id']})
+                textdb_prompt_summary = self.text_db.execute_query("SELECT CASE WHEN meta::jsonb ? 'summary' THEN true ELSE false END AS has_summary FROM docmeta WHERE id = :doc_id;", params={'doc_id': document['id']})
+                document_chunk_id = self.text_db.execute_query("""SELECT id, regulator FROM docmeta WHERE meta->>'doc_type' = 'chunk' AND id::text LIKE :doc_id;""", params={'doc_id': document['id']+'-%-%-%'})
+                logger.bind(phase="data_completeness_validation").info(f"Validating document | document id = {document['id']}")
+                logger.bind(phase="data_completeness_validation").info(f"Checklist and Summary flags | textdb_prompt_checklist={textdb_prompt_checklist} | textdb_prompt_summary={textdb_prompt_summary}")
+                chunk_ids_list = [i['id'] for i in document_chunk_id]
+                vec_response = self.vector_db.check_id_exists(ids_list=chunk_ids_list, regulator_name=regulator)
+                graph_response = self.graph_db.check_graphdb_health(id_list=[document['id']])
+                logger.bind(phase="data_completeness_validation").info(f"Vector and Graph DB checks | vec_response={vec_response} | graph_response={graph_response}")
+                if vec_response['failed_count'] > 0:
+                    logger.bind(phase="data_completeness_validation").error(f"Vector DB check failed | {document['id']}")
+                if graph_response['failed_count'] > 0:
+                    logger.bind(phase="data_completeness_validation").error(f"Graph DB check failed | {document['id']}")
+                if textdb_prompt_checklist[0]['has_auditor_checklist']:
+                    logger.bind(phase="data_completeness_validation").info(f"Checklist processed for document | {document['id']}")
+                    self.text_db.update_reg_metadata(id=document['id'], is_textdb_checklist_processed=True)
+                if textdb_prompt_summary[0]['has_summary']:
+                    logger.bind(phase="data_completeness_validation").info(f"Summary processed for document | {document['id']}")
+                    self.text_db.update_reg_metadata(id=document['id'], is_textdb_summary_processed=True)
+                if vec_response['failed_count'] == 0:
+                    logger.bind(phase="data_completeness_validation").info(f"Vector DB processed for document | {document['id']}")
+                    self.text_db.update_reg_metadata(id=document['id'], is_invectordb=True)
+                if regulator_document_type[0]['regulator_document_type'] != 'circulars':
+                    self.text_db.update_reg_metadata(id=document['id'], is_ingraphdb=True)    
+                elif regulator_document_type[0]['regulator_document_type'] == 'circulars' and graph_response['failed_count'] == 0:
+                    logger.bind(phase="data_completeness_validation").info(f"Graph DB processed for document | {document['id']}")
+                    self.text_db.update_reg_metadata(id=document['id'], is_ingraphdb=True)
+        except Exception as e:
+            logger.bind(phase="data_completeness_validation").error(f"Error during data completeness validation | {str(e)}")
+                
 
 
 
