@@ -1,3 +1,4 @@
+import cchardet
 from bs4 import BeautifulSoup 
 import time
 import pandas as pd
@@ -7,7 +8,6 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.wait import WebDriverWait
 from backend.utils.tracer import trace_datapipeline
 from backend.non_functional_block.data_pipeline.utils.logging_config import logger
-import cchardet
 
 
 from backend.non_functional_block.data_pipeline.core.abstract_datascraper import AbstractDataScraper

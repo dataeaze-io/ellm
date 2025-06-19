@@ -1,6 +1,7 @@
 from urllib.request import urlopen
 
 import requests
+import cchardet
 from bs4 import BeautifulSoup
 
 from selenium import webdriver
@@ -13,7 +14,6 @@ from pyppeteer import launch
 
 import hashlib
 from backend.utils.tracer import trace_datapipeline
-import cchardet
 
 
 class DzDataScraperMixin:
