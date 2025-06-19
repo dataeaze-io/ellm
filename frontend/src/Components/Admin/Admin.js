@@ -1304,6 +1304,9 @@ const renderTableContent = () => {
                       </div>
                     )}
                   </div> */}
+                  <div className='admin-header-text'>
+                    <h3>Admin Page</h3>
+                  </div>
                   <div className="user-profile-container">
                 {userDetails ? (
                   <>
