@@ -25,7 +25,6 @@ from azure.search.documents.indexes.models import (
     ExhaustiveKnnAlgorithmConfiguration
 ) 
 from pathlib import Path
-from src.backend.utils.tracer import trace_datapipeline
 
 class DzAzureSearch(AbstractVectorDB,MixinTestConnection,AzureSearch):
     """A class for interacting with the Azure Search Vector Database.

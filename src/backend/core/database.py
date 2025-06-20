@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo
 from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text, Integer, select
 from datetime import datetime
 from sqlalchemy import TIMESTAMP, func, Time, DateTime
-from sqlalchemy import JSON, DateTime, Integer, String, Text, Boolean
+from sqlalchemy import JSON, Integer, String, Text, Boolean
 from backend.non_functional_block.data_pipeline.utils.logging_config import logger
 from sqlalchemy.orm import sessionmaker
 
@@ -13,8 +13,6 @@ from pathlib import Path
 import logging
 from tqdm import tqdm
 from datetime import time
-import uuid
-from uuid import UUID
 
 class DzTextDB(ABC):
     class DocText(SQLModel, table=True):

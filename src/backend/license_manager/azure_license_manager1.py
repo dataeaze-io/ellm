@@ -5,7 +5,6 @@ from sqlalchemy import Column, Integer, String, DateTime, Boolean
 from sqlalchemy.orm import declarative_base
 from flask import session as flask_session
 from flask import jsonify
-import time
 
 Base = declarative_base()
 logger = logging.getLogger(__name__)

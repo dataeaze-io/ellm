@@ -19,7 +19,7 @@ from src.backend.non_functional_block.user_management.user_management import (
 )
 from flask import send_from_directory
 from dynaconf import Dynaconf
-from flask import Flask, jsonify, request, send_file, session
+from flask import Flask, jsonify, request, session
 from flask_session import Session 
 from werkzeug.middleware.proxy_fix import ProxyFix
 from src.backend.core.contactus import ContactUs

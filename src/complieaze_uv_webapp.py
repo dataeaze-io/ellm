@@ -4,7 +4,6 @@ ELLM Web Application Entry Point
 """
 
 import sys
-import os
 from pathlib import Path
 import multiprocessing
 import gunicorn.app.base
