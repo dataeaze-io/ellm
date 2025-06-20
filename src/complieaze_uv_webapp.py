@@ -143,12 +143,9 @@ def main():
         print(f"Failed to create application: {e}")
         sys.exit(1)
     
-    # Configure Gunicorn options
-    if args.debug:
-        print("Running in debug mode...")
-        app.run(host=args.host, port=args.port, debug=True)
-    else:
-        options = {
+
+    
+    options = {
             'bind': f'{args.host}:{args.port}',
             'workers': args.workers,
             'timeout': args.timeout,
@@ -159,11 +156,11 @@ def main():
             'keepalive': 2,
         }
         
-        print(f"Starting ELLM server on {args.host}:{args.port}")
-        print(f"Workers: {args.workers}, Timeout: {args.timeout}s")
-        
-        # Start the Gunicorn server
-        StandaloneApplication(app, options).run()
+    print(f"Starting ELLM server on {args.host}:{args.port}")
+    print(f"Workers: {args.workers}, Timeout: {args.timeout}s")
+    
+    # Start the Gunicorn server
+    StandaloneApplication(app, options).run()
 
 
 if __name__ == '__main__':
