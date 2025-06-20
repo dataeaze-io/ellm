@@ -9,9 +9,9 @@ from src.backend.core.handler import (
 )
 
 # Load configuration files
-config_file = "/home/vaishnavi/Dataeaze/doc_comparator/config/azure_config.toml"
+config_file = "config/azure_config.toml"
 
-secret_config_file = "/home/vaishnavi/Dataeaze/doc_comparator/config/.secrets.toml"
+secret_config_file = "config/.secrets.toml"
 secret_config_file = re.sub(r'[^a-zA-Z0-9\-_.\/]', '', secret_config_file)
 
 cfg = Dynaconf(settings_files=[config_file, secret_config_file])
