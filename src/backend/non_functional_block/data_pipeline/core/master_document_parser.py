@@ -7,18 +7,21 @@ import os
 
 from src.backend.utils.tracer import trace_datapipeline
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from src.backend.core.handler import generator_handler
 
 
 class MasterDocumentParser():
-    def __init__(self, config, generator,connector, string_match_prompt, recreation_prompt, text_db=None, save_dir=None) -> None:
+    def __init__(self, config, general_config,generator,connector, string_match_prompt, recreation_prompt, text_db=None, save_dir=None) -> None:
         self.config = config
         self.all_responses = []
         self.connector = connector
-        self.client = generator
+        # self.client = generator
         self.text_db = text_db
         self.save_dir = save_dir
         self.string_match_prompt = string_match_prompt 
         self.recreation_prompt = recreation_prompt
+        self.default_generator = generator_handler(config=general_config, usecase="DEFAULT", text_db=self.text_db)
+        self.checklist_generator = generator_handler(config=general_config, usecase="CHECKLIST_CREATION", text_db=self.text_db)
 
 
     @trace_datapipeline(phase="data_ingestion")
@@ -135,7 +138,8 @@ class MasterDocumentParser():
         #         temperature=0.01
         #     )                                                              #gpt
         # response_content = response.choices[0].message.content
-        response_content = self.client.generate_response(final_prompt, response_format="json") #claude
+        # response_content = self.client.generate_response(final_prompt, response_format="json") #claude
+        response_content = self.default_generator.generate_response(final_prompt, response_format="json") #claude
 
         logger.bind(phase="data_ingestion").info(f"Response content: {response_content}")
         
@@ -167,8 +171,9 @@ class MasterDocumentParser():
             item['offset'] = 0
             while index == -1:
                 end_prompt = self.recreation_prompt.format(header=header, header_string=index_string, text_result=text_result[latest_index:])
-                
-                test_response_content = self.client.generate_response(end_prompt, response_format="json")
+                # test_response_content = self.clent.generate_response(end_prompt, response_format="json")
+
+                test_response_content = self.default_generator.generate_response(end_prompt, response_format="json")
 
                 logger.bind(phase="data_ingestion").info(f"Test response content: {test_response_content}")
 
@@ -225,7 +230,8 @@ class MasterDocumentParser():
             #     )
             
             # response_content = response.choices[0].message.content
-            response_content = self.client.generate_response(final_prompt, response_format="json")
+            # response_content = self.client.generate_response(final_prompt, response_format="json")
+            response_content = self.checklist_generator.generate_response(final_prompt, response_format="json")
 
 
             # print(response_content)
