@@ -11,6 +11,8 @@ from langchain.prompts.prompt import PromptTemplate
 from src.backend.core.command import DZCommand
 from src.backend.non_functional_block.rbac.access_required import access_required
 from src.backend.utils.tracer import trace
+from src.backend.license_manager.billing_spike_guard import BillingSpikeException
+from src.backend.core.handler import generator_handler
 
 # from src.backend.domain.complieaze import DzComplieaze as application
 CIRC1_TEXT_QUERY = "SELECT text from doctext where id= '{start_node}'"
@@ -38,16 +40,17 @@ class Changes(DZCommand):
             print("Warning: 'graph_db' not provided to Changes command.")
 
         try:
-            self.generator = kwargs["generator"]
-        except KeyError:
-            self.generator = None
-            print("Warning: 'generator' not provided to Changes command.")
-
-        try:
             self.text_db = kwargs["text_db"]
         except KeyError:
             self.text_db = None
             print("Warning: 'text_db' not provided to Changes command.")
+
+        try:
+            # self.generator = kwargs["generator"]
+            self.generator = generator_handler(config=self.cfg, usecase="REFERENCES_CHANGES", text_db=self.text_db)
+        except KeyError:
+            self.generator = None
+            print("Warning: 'generator' not provided to Changes command.")
 
         try:
             self.audit = kwargs["audit"]
@@ -237,8 +240,17 @@ class Changes(DZCommand):
                 
                 result_json["circular"].append(current_document)
                 result = json.dumps(result_json)
-                self.audit.audit_access({"document_id":document_id, "subject":record["CircularName"]},use_function_name_as_class_name=False)
+                audit_result = self.audit.audit_access({"document_id":document_id, "subject":record["CircularName"]},use_function_name_as_class_name=False)
                 print(f"Final result: {result}", flush=True)
+                if not audit_result:
+                    return jsonify(
+                        {
+                            "content_type": "DzTextUiComponent",
+                            "content": {
+                                "asstresponse": "Usage limit exceeded. Upgrade your plan ."
+                            },
+                        }
+                    )
 
                 return jsonify(
                     {
@@ -253,6 +265,14 @@ class Changes(DZCommand):
                         "content":{"asstresponse": "No changes found [1]"},
                         },
                         )
+                
+        except BillingSpikeException as e:
+            return jsonify({
+                "content_type": "DzTextUiComponent",
+                "content": {
+                    "asstresponse": str(e),
+                }
+            })
         except KeyError:
             return jsonify(
                     {

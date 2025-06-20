@@ -11,6 +11,8 @@ from src.backend.core.command import DZCommand
 from src.backend.non_functional_block.rbac.access_required import access_required
 from src.backend.utils.tracer import trace
 from src.backend.utils.get_regulators import get_regulators
+from src.backend.license_manager.billing_spike_guard import BillingSpikeException
+
 logger = logging.getLogger(__name__)
 
 
@@ -111,7 +113,16 @@ class Circular(DZCommand):
             circular_number = metadatas[0]["meta"]["table_circular_number"]
             subject = metadatas[0]["meta"]["subject"]
             self.session["subject"]=subject
-            self.audit.audit_access({"document_id":pdf_id,"subject":subject},use_function_name_as_class_name=False)
+            audit_result = self.audit.audit_access({"document_id":pdf_id,"subject":subject},use_function_name_as_class_name=False)
+            if not audit_result:
+                return jsonify(
+                    {
+                        "content_type": "DzTextUiComponent",
+                        "content": {
+                            "asstresponse": "Usage limit exceeded. Upgrade your plan ."
+                        },
+                    }
+                )
             date = metadatas[0]["meta"]["date"]
             regulator  = metadatas[0]["regulator"]
             regulator = regulator.upper()
@@ -148,7 +159,14 @@ class Circular(DZCommand):
                 "content_type": "DzCircularUiComponent",
             }
             return jsonify(circular_response)
-
+        
+        except BillingSpikeException as e:
+            return jsonify({
+                "content_type": "DzTextUiComponent",
+                "content": {
+                    "asstresponse": str(e),
+                }
+            })
         except KeyError:
             logger.error("KeyError occurred while processing Circular command", exc_info=True)
             return jsonify(

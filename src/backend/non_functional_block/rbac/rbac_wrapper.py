@@ -13,7 +13,7 @@ class RbacManagerWrapper:
         cfg (Dynaconf): Configuration object containing RBAC rules, roles, and other settings.
         rbac_handler (RBACManager): Handles the core RBAC logic, such as adding roles, ACL rules, etc.
     """
-    def __init__(self, app, session: dict, cfg:Dynaconf,user_db: str):
+    def __init__(self, app, session: dict, cfg:Dynaconf,user_db: str,text_db: str):
         """
         Initializes the RBACManagerWrapper with a Flask app, session, and configuration.
         Registers all RBAC routes on the provided Flask app.
@@ -27,7 +27,8 @@ class RbacManagerWrapper:
         self.session = session
         self.cfg = cfg
         self.user_db=user_db
-        self.rbac_handler = RBACManager(session=session, user_db=self.user_db,cfg=self.cfg)
+        self.text_db=text_db
+        self.rbac_handler = RBACManager(session=session, user_db=self.user_db,cfg=self.cfg, text_db=self.text_db)
         self.app.before_request(self.set_super_admin_status)
         self.register_routes()
 
@@ -62,6 +63,14 @@ class RbacManagerWrapper:
         self.app.route("/rbac/select_regulator_access",methods=['GET'])(self.select_regulator_access)
         self.app.route("/get_username",methods=['GET'])(self.get_user_firstname)
         self.app.route("/rbac/is_audit_admin",methods=['GET'])(self.is_audit_admin)
+        
+        self.app.route("/rbac/is_billing_admin",methods=['GET'])(self.is_billing_admin)
+        self.app.route("/rbac/get_token_limit",methods=['GET'])(self.get_token_limit)
+        self.app.route("/rbac/change_token_limit",methods=['POST'])(self.change_token_limit)
+        self.app.route("/rbac/token_quota",methods=['GET'])(self.token_quota)
+        self.app.route("/rbac/update_user_token_state",methods=['POST'])(self.update_user_token_state)
+        self.app.route("/rbac/edit_user_token_usage",methods=['POST'])(self.edit_user_token)
+        self.app.route("/rbac/delete_user_token_usage", methods=['POST'])(self.delete_user_tokens)
     
     def get_user_firstname(self:"RbacManagerWrapper"):
         """
@@ -562,4 +571,114 @@ class RbacManagerWrapper:
         else:
             return jsonify({'message': 'User is not a audit admin', 'is_audit_admin': False}), 200
 
+    def get_token_limit(self: "RbacManagerWrapper"):
+        result = self.rbac_handler.get_token_limit()
+        if result:
+            return jsonify(result)
+        return jsonify({"error": "Could not fetch token limit"}), 500
+    
+    def change_token_limit(self: "RbacManagerWrapper"):
+        data = request.get_json()
+        increment_by = data.get("increment_by")
+        if increment_by is None or not isinstance(increment_by, int):
+            return jsonify({"success": False, "message": "Invalid increment value"}), 400
+
+        result = self.rbac_handler.change_token_limit(increment_by)
+        return jsonify(result)
+    
+    def is_billing_admin(self):
+        """
+        Checks if the current user is a billing admin.
+
+        Returns:
+            tuple: A JSON response with a message indicating whether the user is 
+                a super admin and the HTTP status code.
+        """
+        billing_admin_result = self.rbac_handler.check_billing_admin()
+        
+        # Access the count value correctly from the tuple
+        if billing_admin_result:
+            return jsonify({'message': 'User is a billing admin', 'is_billing_admin': True}), 200
+        else:
+            return jsonify({'message': 'User is not a billing admin', 'is_billing_admin': False}), 200
+        
+    
+    def token_quota(self:"RbacManagerWrapper"):
+        """
+        Retrieves the token limit for the current user.
+
+        Returns:
+            tuple: A JSON response containing the token limit and the HTTP status code.
+        """
+        total_token_used = self.rbac_handler.get_total_token_usage()
+    
+        # Get all users' quotas and usage information
+        users_data = self.rbac_handler.get_all_users_data()
+        
+        return jsonify({
+            'total_tokens_used': total_token_used,
+            'users': users_data
+        }), 200
+    
+    def update_user_token_state(self:"RbacManagerWrapper"):
+        """
+        Updates the token state for a user.
+
+        Returns:
+            tuple: A JSON response indicating success or failure of the update and a corresponding status code.
+        """
+        data = request.get_json()
+        print("DATA: ", data, flush=True)
+        user_id = data.get("user_name")
+        token_state = data.get("state")
+        
+        if not user_id or not token_state:
+            return jsonify({"success": False,
+                        "error": "user_name and valid state are required"}), 400
+        result = self.rbac_handler.update_user_token_state(user_id, token_state)
+        
+        if "error" in result:
+            return jsonify({"success": False, "error": result["error"]}), 500
+        if "warning" in result:
+            return jsonify({"success": True, "warning": result["warning"]}), 200
             
+        return jsonify({"success": True,
+                    "message": "Token state updated successfully"}), 200
+    
+    def edit_user_token(self:"RbacManagerWrapper"):
+        """
+        Edits the token for a user.
+        Returns:
+            tuple: A JSON response indicating success or failure of the update and a corresponding status code.
+        """
+        data = request.get_json()
+        user_id = data.get("username")
+        token = data.get("token_quota")
+        
+        if not user_id or not token:
+            return jsonify({"error": "User ID and token are required"}), 400
+        
+        result = self.rbac_handler.edit_user_token(user_id, token)
+        if result:
+            return jsonify({"success": True,
+                    "message": "Token state updated successfully"}), 200
+    
+    def delete_user_tokens(self:"RbacManagerWrapper"):
+        """
+        Deletes the tokens for a user.
+
+        Returns:
+            tuple: A JSON response indicating success or failure of the deletion and a corresponding status code.
+        """
+        data = request.get_json()
+        user_id = data.get("user_name")
+        
+        if not user_id:
+            return jsonify({"error": "User ID is required"}), 400
+        
+        result = self.rbac_handler.delete_user_tokens(user_id)
+        
+        if result:
+            return jsonify({"message": "Tokens deleted successfully"}), 200
+        else:
+            return jsonify({"error": "Failed to delete tokens"}), 500

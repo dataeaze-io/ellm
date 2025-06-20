@@ -13,7 +13,8 @@ from src.backend.core.command import DZCommand
 from src.backend.functional_blocks.advanced_retrieval import DZAdvancedRetrieval
 from src.backend.non_functional_block.rbac.access_required import access_required
 from src.backend.utils.tracer import trace
-
+from src.backend.license_manager.billing_spike_guard import BillingSpikeException
+from src.backend.core.handler import generator_handler
 logger = logging.getLogger(__name__)
 
 class Circularqa(DZCommand):
@@ -68,13 +69,22 @@ class Circularqa(DZCommand):
             graph_db = kwargs["graph_db"]
             adv_texts = DZAdvancedRetrieval(self.text_db, graph_db)
             embedding_model = kwargs["embedding_model"]
-            generator = kwargs["generator"]
+            # generator = kwargs["generator"]
             texts_subset = session["texts_subset"]
             text_embeddings_subset = session["text_embeddings_subset"]
             metadatas_subset = session["metadatas_subset"]
             document_id=session["circularqa_id"]
             subject= session["subject"]
-            self.audit.audit_access({"document_id":document_id,"subject":subject},use_function_name_as_class_name=False)
+            audit_result = self.audit.audit_access({"document_id":document_id,"subject":subject},use_function_name_as_class_name=False)
+            if not audit_result:
+                    return jsonify(
+                        {
+                            "content_type": "DzTextUiComponent",
+                            "content": {
+                                "asstresponse": "Usage limit exceeded. Upgrade your plan ."
+                            },
+                        }
+                    )
             text_embedding_pairs = zip(texts_subset, text_embeddings_subset)
             if self.vectordb is not None:
                 del self.vectordb
@@ -103,11 +113,19 @@ class Circularqa(DZCommand):
             context = "\n".join(context_list)
             user_input = (str(cfg["TEMPLATES"]["RAG_TEMPLATE"]).format
                           (context=context, question=kwargs["user_input"]))
-            result = generator.generate_response(user_input)
+            result = self.generator.generate_response(user_input)
             citation = self.get_citation(unique_id_list, cfg=cfg, text_db=self.text_db)
             return self.response_jsonify(
                 [result, citation[1], citation[2], citation[3], citation[4], citation[5], qa_context_regulator],
             )
+            
+        except BillingSpikeException as e:
+            return jsonify({
+                "content_type": "DzTextUiComponent",
+                "content": {
+                    "asstresponse": str(e),
+                }
+            })
         except KeyError as e:
             logging.error(f"KeyError in Circularqa: {e}", exc_info=True)
             return jsonify(
@@ -389,4 +407,8 @@ class Circularqa(DZCommand):
 
         """
         self.vectordb = None
+        print("usecase =======>>>>>>>", "question_answering", flush=True)
+        self.cfg = kwargs["cfg"]
+        self.text_db = kwargs["text_db"]
+        self.generator = generator_handler(config=self.cfg, usecase="QUESTION_ANSWERING", text_db=self.text_db)
         super().__init__(*args, **kwargs)

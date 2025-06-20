@@ -18,7 +18,8 @@ class LocalstoreConnector(AbstractConnector):
         self.config = config
         self.app_platform_config = Dynaconf(settings_files=[self.config["DATA_INGESTION"]["CONFIG_FILE"], self.config["DATA_INGESTION"]["SECRET_CONFIG_FILE"]])
 
-        self.generator = generator_handler(config=self.app_platform_config)
+        # self.generator = generator_handler(config=self.app_platform_config)
+        self.generator = generator_handler(config=self.app_platform_config,text_db=self.text_db, usecase="DEFAULT")
         self.pdf_processor = PDFProcessor(self.generator, temp_image_dir=self.config['LOCALSTORE']["TEMP_IMAGE_DIR"])
 
         self.destination_folder_path = self.config['LOCALSTORE']['DESTINATION_FOLDER_PATH']

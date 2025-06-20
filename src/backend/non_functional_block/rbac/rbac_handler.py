@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from dynaconf import Dynaconf
 import traceback
+from sqlmodel import Session, text
 
 get_acl_rule_query = "SELECT * FROM acl_rule;"
 add_acl_rule_query = """INSERT INTO acl_rule (username, role, regulator, lob)
@@ -105,11 +106,31 @@ check_audit_admin_query = """SELECT COUNT(*)
                             AND 'Audit Admin' = ANY(role);"""
 
 
+
+check_billing_admin_query = """
+    SELECT COUNT(*)
+                FROM acl_rule
+                WHERE LOWER(username) = LOWER('{username}')
+                AND 'Billing Admin' = ANY(role);
+        """
+
+get_token_limit_query = """
+SELECT token_limit, max_token_value FROM token_limit_config LIMIT 1;
+"""
+
+update_token_limit_query = """
+UPDATE token_limit_config SET token_limit = {new_limit};
+"""
+
+get_total_output_tokens_query = """
+SELECT COALESCE(SUM(output), 0) AS total_output_tokens FROM doctoken;
+"""
 class RBACManager:
-    def __init__(self: "RBACManager", session: dict, user_db: str, cfg: Dynaconf):
+    def __init__(self: "RBACManager", session: dict, user_db: str, cfg: Dynaconf,text_db:str):
         self.session = session
         self.user_db = user_db
         self.cfg = cfg
+        self.text_db = text_db
        
     
     def get_user_firstname(self:"RBACManager"):
@@ -774,3 +795,340 @@ class RBACManager:
         # Check if result is not empty and process it
         if result:
             return bool(result and result[0][0] > 0)
+        
+
+    def get_token_limit(self: "RBACManager") -> dict:
+        try:
+            limit_result = self.text_db.execute_query(get_token_limit_query)
+            token_usage_result = self.text_db.execute_query(get_total_output_tokens_query)
+
+            if limit_result:
+                row = limit_result[0]
+                output_tokens = token_usage_result[0].get("total_output_tokens", 0) if token_usage_result else 0
+
+                return {
+                    "token_limit": row.get("token_limit"),
+                    "max_token_value": row.get("max_token_value"),
+                    "output_tokens_used": output_tokens
+                }
+        except Exception as e:
+            print("Error fetching token limit:", e, flush=True)
+
+        return {"error": "Could not fetch token limit"}, 500
+
+
+    def change_token_limit(self: "RBACManager", increment_by: int) -> dict:
+        try:
+            # 1. Fetch current max_token_value using execute_query (read operation)
+            result = self.text_db.execute_query("SELECT max_token_value FROM token_limit_config LIMIT 1;")
+            if not result:
+                return {"success": False, "message": "No configuration found."}
+
+            current_max = result[0].get("max_token_value", 0)
+            new_max = current_max + increment_by
+
+            # 2. Manually use SQLAlchemy Session to perform the update (write operation)
+            with Session(self.text_db.engine) as session:
+                update_stmt = text("UPDATE token_limit_config SET max_token_value = :new_max")
+                session.execute(update_stmt, {"new_max": new_max})
+                session.commit()
+
+            return {"success": True, "message": "Token limit incremented successfully"}
+        
+        except Exception as e:
+            print("Error incrementing token limit:", e, flush=True)
+            return {"success": False, "message": "Failed to update token limit"}
+
+    
+    def check_billing_admin(self):
+        username = self.session.get("email", "")
+        query = check_billing_admin_query.format(username=username)
+        result = self.user_db.execute_query(query)
+        if result:
+            return bool(result and result[0][0] > 0)
+    
+    def get_user_token_usage(self, api: bool = False) -> None:
+        """Get the token usage for a user.
+
+        If your CONFIG key TOKEN_USAGE_METRIC is set to 'input', 'output', or 'total',
+        this will return just that single number.  Otherwise it returns a dict
+        with all three metrics."""
+
+        user_name = self.session.get('email')
+        print(f"User name: {user_name}", flush=True)
+
+        # 1) Fetch all three at once:
+        query = f"""
+        SELECT
+        COALESCE(SUM(input),  0) AS input_tokens,
+        COALESCE(SUM(output), 0) AS output_tokens,
+        COALESCE(SUM(input + output), 0) AS total_tokens
+        FROM doctoken
+        WHERE user_name = '{user_name}'
+        """
+        result = self.text_db.execute_query(query)
+        if not result:
+            # no rows → zero everything
+            metrics = {"input":  0, "output": 0, "total": 0}
+        else:
+            row = result[0]
+            metrics = {
+                "input":  row["input_tokens"],
+                "output": row["output_tokens"],
+                "total":  row["total_tokens"],
+            }
+
+        # 2) If caller just wants one metric, read it from your config:
+        metric_name = self.cfg.get("TOKEN_USAGE_METRIC", "").lower()
+        if metric_name in metrics:
+            # return a single int
+            return metrics[metric_name]
+
+        # 3) Otherwise give them everything
+        return metrics
+
+    
+    def get_user_token_limit_and_state(self,api: bool = False) -> tuple[int | None, str | None]:
+        """Get user token limit and state from user_token_quota table.
+
+        Parameterss
+        ----------
+        user_name : str
+            The username for which token limit and state are retrieved.
+
+        Returns
+        -------
+        tuple
+            A tuple containing the token limit and state of the user.
+
+        """
+        user_name = self.session.get('email')
+        query = """
+        SELECT token_limit, state FROM user_token_quota WHERE user_name = '{user_name}'
+        """
+        result = self.text_db.execute_query(query.format(user_name=user_name))
+        if not result:
+            return None, None
+        return result[0]['token_limit'], result[0]['state']
+    
+    def get_global_token_limit(self) -> int | None:
+        """Get global token limit from token_limit_config table.
+
+        Returns
+        -------
+        int | None
+            The global token limit.
+
+        """
+        query = """
+        SELECT max_token_value FROM token_limit_config LIMIT 1
+        """
+        result = self.text_db.execute_query(query)
+        print(f"Global token limit result: {result}", flush=True)
+        return result[0]['max_token_value'] if result else None
+
+
+    def get_global_token_usage(self):
+        """Get the global token usage across all users.
+
+        If your CONFIG key TOKEN_USAGE_METRIC is set to 'input', 'output', or 'total',
+        this will return just that single number.  Otherwise it returns a dict
+        with all three metrics."""
+        
+        # 1) Fetch all three metrics at once:
+        query = """
+        SELECT
+        COALESCE(SUM(input),  0) AS input_tokens,
+        COALESCE(SUM(output), 0) AS output_tokens,
+        COALESCE(SUM(input + output), 0) AS total_tokens
+        FROM doctoken
+        """
+        result = self.text_db.execute_query(query)
+        if not result:
+            # no rows → zero everything
+            metrics = {"input":  0, "output": 0, "total": 0}
+        else:
+            row = result[0]
+            metrics = {
+                "input":  row["input_tokens"],
+                "output": row["output_tokens"],
+                "total":  row["total_tokens"],
+            }
+
+        # 2) If caller just wants one metric, read it from your config:
+        metric_name = self.cfg.get("TOKEN_USAGE_METRIC", "").lower()
+        if metric_name in metrics:
+            # return a single int
+            return metrics[metric_name]
+
+        # 3) Otherwise give them everything
+        return metrics
+    
+        
+    def get_total_token_usage(self) -> int:
+        """Get the total token usage across all users.
+
+        Returns
+        -------
+        int
+            The total token usage across all users.
+        """
+        query = """
+        SELECT COALESCE(SUM(input + output), 0) AS tokens_used 
+        FROM doctoken
+        """
+        result = self.text_db.execute_query(query)
+        return result[0]['tokens_used'] if result else 0
+
+
+    def get_all_users_data(self) -> list[dict]:
+        """Get complete token quota and usage data for all users.
+
+        Returns
+        -------
+        list
+            A list of dictionaries containing user_name, token_limit, state, and tokens_used for each user.
+        """
+        # First, get all users' quota information
+        quota_query = """
+        SELECT user_name, token_limit, state FROM user_token_quota
+        """
+        quota_result = self.text_db.execute_query(quota_query)
+        
+        # Get usage for each user and combine with quota information
+        users_data = []
+        for user_data in quota_result:
+            # Get token usage for this specific user
+            usage_query = """
+            SELECT COALESCE(SUM(input + output), 0) AS tokens_used
+            FROM doctoken
+            WHERE user_name = '{user_name}'
+            """
+            usage_result = self.text_db.execute_query(usage_query.format(user_name=user_data['user_name']))
+            tokens_used = usage_result[0]['tokens_used'] if usage_result else 0
+            
+            users_data.append({
+                'user_name': user_data['user_name'],
+                'token_limit': user_data['token_limit'],
+                'state': user_data['state'],
+                'tokens_used': tokens_used
+            })
+        
+        return users_data
+    
+    def update_user_token_state(self: "RBACManager", user_name: str, state: str) -> dict:
+        """Update the token state for a user.
+
+        Parameters
+        ----------
+        user_name : str
+            The username for which the token state is updated.
+        state : str
+            The new state to set for the user.
+
+        Returns
+        -------
+        dict
+            A dictionary indicating success or failure of the operation.
+        """
+        try:
+            # For SQLAlchemy text() with psycopg2, use :param format for parameters
+            update_user_token_state_query = """
+            UPDATE user_token_quota
+            SET state = :state
+            WHERE user_name = :user_name
+            """
+            
+            # Pass parameters as a dictionary
+            params = {"state": state, "user_name": user_name}
+            print("query...", update_user_token_state_query, flush=True)
+            result = self.text_db.execute_query(update_user_token_state_query, params)
+            print("result...", result, flush=True)
+            if result:
+                return {"success": True}
+        except Exception as e:
+            print(f"Error updating token state: {str(e)}", flush=True)
+            return {"error": f"Exception occurred while updating token state: {str(e)}"}
+    
+    def edit_user_token(self: "RBACManager", user_name: str, token_limit: int) -> dict:
+        """Edit the token limit for a user.
+
+        Parameters
+        ----------
+        user_name : str
+            The username for which the token limit is updated.
+        token_limit : int
+            The new token limit to set for the user.
+
+        Returns
+        -------
+        dict
+            A dictionary indicating success or failure of the operation.
+        """
+        try:
+            edit_user_token_query = """
+            UPDATE user_token_quota
+            SET token_limit = {token_limit}
+            WHERE user_name = '{user_name}'
+            """
+            query = edit_user_token_query.format(user_name=user_name, token_limit=token_limit)
+            result = self.text_db.execute_query(query)
+            if result:
+                return {"success": True}
+        except Exception as e:
+            print(f"Error updating token limit: {str(e)}", flush=True)
+            return {"error": "Exception occurred while updating token limit."}
+        
+    def delete_user_tokens(self: "RBACManager", user_name: str) -> dict:
+        """Delete all tokens for a user.
+
+        Parameters
+        ----------
+        user_name : str
+            The username for which the tokens are deleted.
+
+        Returns
+        -------
+        dict
+            A dictionary indicating success or failure of the operation.
+        """
+        try:
+            delete_user_tokens_query = """
+            DELETE FROM doctoken
+            WHERE user_name = :user_name
+            """
+            params = {"user_name": user_name}
+            result = self.text_db.execute_query(delete_user_tokens_query, params)
+            print("result...", result, flush=True)
+            if result:
+                return {"message": f"All tokens for user '{user_name}' have been deleted."}
+            else:
+                return {"error": "Failed to delete tokens."}
+        except Exception as e:
+            print(f"Error deleting tokens: {str(e)}", flush=True)
+            return {"error": "Exception occurred while deleting tokens."}
+    
+    def create_entry_for_token(self,email,token):
+        """Create a new entry for a token.
+        
+        Parameters
+        ----------
+        email : str
+            The email of the user.
+        token : str
+
+            The token to be created.
+        """
+        try:
+            create_entry_for_token_query = """
+            INSERT INTO user_token_quota (user_name, token_limit,state)
+            VALUES ('{email}', '{token}', 'resume')
+            """
+            query = create_entry_for_token_query.format(email=email, token=token)
+            print("query...", query, flush=True)
+            result = self.text_db.execute_query(query)
+            if result:
+                return {"success": True}
+        except Exception as e:
+            print(f"Error creating token entry: {str(e)}", flush=True)
+            return {"error": "Exception occurred while creating token entry."}

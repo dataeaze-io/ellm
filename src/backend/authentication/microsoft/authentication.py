@@ -149,7 +149,8 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
             user_info = user_info_response.json()
             username = user_info.get("userPrincipalName")
             login_type = "Microsoft"
-            self.session["email"]=user_info.get("userPrincipalName", "")
+            # self.session["email"]=user_info.get("userPrincipalName", "")
+            self.session["email"] = user_info.get("mail") if user_info.get("mail") else (user_info.get("userPrincipalName") or "")
             self.session["user_name"]=user_info.get("displayName", "")
             self.session["profile"] = user_info
             self.session["login_type"] = "Microsoft"

@@ -27,7 +27,7 @@ from src.backend.core.handler import (
 )
 from src.backend.functional_blocks.rag_handler import DZRAGHandler
 from src.backend.non_functional_block.chat_history.llm_chat_history import DZChatHistory
-from src.backend.license_manager.license_manager import LicenseManager
+# from src.backend.license_manager.license_manager import LicenseManager
 from src.backend.non_functional_block.data_pipeline.document.document_statedb_manager import DocumentStatedbManager
 from src.backend.non_functional_block.data_pipeline.regulator.regulator_node_creator import RegulatorNodeCreator
 from src.backend.non_functional_block.data_pipeline.regulator.regulator_edge_creator import RegulatorEdgeCreator
@@ -50,9 +50,14 @@ from src.backend.utils.checklist_download_excel import ChecklistExcelGenerator
 from src.backend.non_functional_block.document_uploader.document_uploader import DocumentUploaderWrapper
 from src.backend.non_functional_block.document_uploader.get_pdf import GetPdf
 from src.backend.non_functional_block.doc_comparator.process_document import ProcessDocument
+from src.backend.license_manager.license_manager import LicenseManagerFactory
+from src.backend.core.dataingestion import DataIngestion
+from src.backend.license_manager.billing_spike_guard import BillingSpikeGuard
+from backend.non_functional_block.regulator_dashboard.regulator_completeness import DZRegulatorCompleteness
 
 logger = logging.getLogger(__name__)
-from backend.non_functional_block.regulator_dashboard.regulator_completeness import DZRegulatorCompleteness
+
+
 class DZCompliEazeChatBot(DzChatBot):
     """Class representing the chatbot functionality."""
 
@@ -102,7 +107,7 @@ class DZCompliEazeChatBot(DzChatBot):
             cfg=self.cfg,
             app=self.app,
             text_db=self.text_db,
-            license_manage=self.license_manage,
+            license_manager=self.license_manager,
             audit=self.audit,
         )
     
@@ -114,11 +119,13 @@ class DZCompliEazeChatBot(DzChatBot):
         self.vector_db = vectordb_handler(
             self.cfg, self.embedding_model, regulator_list=regulator_list
         )
+        username = self.session.get("email")
+        generator =  generator_handler(config=self.cfg, usecase='DEFAULT', text_db=self.text_db,username = username)
         
         self.rag = DZRAGHandler(
             cfg=self.cfg,
             vector_db=self.vector_db,
-            generator=self.generator,
+            generator=generator,
             text_db=self.text_db,
             graph_db=self.graph_db,
         )
@@ -126,7 +133,7 @@ class DZCompliEazeChatBot(DzChatBot):
         self.agent_worflow = workflow_handler(
             config=self.cfg,
             commands=self.commands,
-            generator=self.generator,
+            generator=generator,
             vector_db=self.vector_db,
             graph_db=self.graph_db,
             text_db=self.text_db,
@@ -137,15 +144,19 @@ class DZCompliEazeChatBot(DzChatBot):
             meter=self.meter,
             audit=self.audit,
         )
+        return generator
         
     def _init_core_components(self) -> None:
         """Initialize core components."""
-        self.license_manage = LicenseManager(config=self.cfg, session=self.session)
+        # self.license_manage = LicenseManager(config=self.cfg, session=self.session)
         self.embedding_model = embedding_handler(config=self.cfg)
         self.vector_db = vectordb_handler(config=self.cfg, embedding=self.embedding_model)
         self.graph_db = graphdb_handler(config=self.cfg)
         self.text_db = relationaldb_handler(config=self.cfg)
-        self.generator = generator_handler(config=self.cfg, text_db=self.text_db)
+        # self.generator = generator_handler(config=self.cfg, text_db=self.text_db)
+        self.generator = None
+        self.upload_doc_generator = generator_handler(config=self.cfg, usecase="CHECKLIST_CREATION", text_db=self.text_db)
+
         self.user_db = userdb_handler(config=self.cfg)
         self.rag = DZRAGHandler(
             cfg=self.cfg,
@@ -154,6 +165,9 @@ class DZCompliEazeChatBot(DzChatBot):
             text_db=self.text_db,
             graph_db=self.graph_db,
         )
+        self.billing_guard = BillingSpikeGuard()
+        self.license_manager = LicenseManagerFactory.get_license_manager(cfg=self.cfg, session=self.session, auth_handler=self.auth_handler, billing_guard=self.billing_guard, text_db=self.text_db)
+        self.data_ingestion = DataIngestion()
     
     def _init_data_pipeline_components(self) -> None:
         """Initialize data pipeline components."""
@@ -216,13 +230,13 @@ class DZCompliEazeChatBot(DzChatBot):
     def _init_additional_components(self) -> None:
         """Initialize additional components."""
         self.rbac_manager = RbacManagerWrapper(
-            app=self.app, session=self.session, cfg=self.cfg, user_db=self.user_db
+            app=self.app, session=self.session, cfg=self.cfg, user_db=self.user_db,text_db=self.text_db
         )
         self.browse = DZDocumentBrowse(
             cfg=self.cfg, app=self.app, session=self.session, audit=self.audit
         )
         self.user_management_handler = DZUserManagementHandler(
-            cfg=self.cfg, session=self.session, user_db=self.user_db
+            cfg=self.cfg, session=self.session, user_db=self.user_db,text_db=self.text_db
         )
         self.chat_history = DZChatHistory(
             cfg=self.cfg,
@@ -257,7 +271,8 @@ class DZCompliEazeChatBot(DzChatBot):
             upload_cfg=self.upload_cfg,
             data_loader=self.data_loader,
             cfg = self.cfg,
-            audit = self.audit
+            audit = self.audit,
+            prompt_processor = self.prompt_processor
         )
         self.get_pdf = GetPdf(text_db=self.text_db, app=self.app, auth_handler=self.auth_handler)
         self.process_doc = ProcessDocument(text_db = self.text_db,cfg = self.cfg,connector=self.connector)
@@ -375,7 +390,7 @@ class DZCompliEazeChatBot(DzChatBot):
     def apply_decorators(self, view_func):
         decorated = self.auth_handler.login_required(view_func)
         if self.cfg.get("ENABLE_LICENSE_VALIDATION"):
-            decorated = self.license_manage.license_validator(decorated)
+            decorated = self.license_manager.license_validator(decorated)
         return decorated
 
 
@@ -396,6 +411,8 @@ class DZCompliEazeChatBot(DzChatBot):
         self.app.route("/get_regulator")(self.get_regulator)
         self.app.route("/swagger.json", methods=["GET"])(self.swagger)
         self.app.route("/get_docs", methods = ["GET"])(self.get_docs)
+        self.app.route("/data_ingestion", methods=["POST"])(self.data_ingestion_api)
+        self.app.route("/models_info", methods=["POST"])(self.models_info_api)
 
     def get_docs(self):
         query = "select * from docmeta where meta ->> 'doc_type' = 'document'"
@@ -435,7 +452,8 @@ class DZCompliEazeChatBot(DzChatBot):
             self.session["user_lob"] = lob_str if lob_str else ""
             
         # Refresh vector DB and RAG components with updated regulator list
-        self._refresh_components(regulator_list)
+        generator = self._refresh_components(regulator_list)
+        return generator
         
     def _get_regulator_list(self):
         """Get the list of regulators from the session."""
@@ -570,7 +588,7 @@ class DZCompliEazeChatBot(DzChatBot):
         
         # Initialize session variables if not present
         self._init_session_variables()
-        self._setup_regulators_and_components()
+        generator = self._setup_regulators_and_components()
 
         response = None
         files = None
@@ -617,7 +635,7 @@ class DZCompliEazeChatBot(DzChatBot):
             command = self.commands.get(user_input[0].lower())
             response = command.run(
                 user_input=user_input,
-                generator=self.generator,
+                generator=generator,
                 session=self.session,
                 vector_db=self.vector_db,
                 cfg=self.cfg,
@@ -636,7 +654,7 @@ class DZCompliEazeChatBot(DzChatBot):
             command = command_handler(self.session["mode"].capitalize())
             response = command.run(
                 user_input=user_input,
-                generator=self.generator,
+                generator=generator,
                 session=self.session,
                 vector_db=self.vector_db,
                 cfg=self.cfg,
@@ -658,7 +676,7 @@ class DZCompliEazeChatBot(DzChatBot):
             command = command_handler(self.session["mode"].capitalize())
             response = command.run(
                 user_input=user_input,
-                generator=self.generator,
+                generator=generator,
                 session=self.session,
                 vector_db=self.vector_db,
                 cfg=self.cfg,
@@ -675,7 +693,7 @@ class DZCompliEazeChatBot(DzChatBot):
             command = command_handler(self.session["mode"].capitalize())
             response = command.run(
                 user_input=user_input,
-                generator=self.generator,
+                generator=generator,
                 session=self.session,
                 vector_db=self.vector_db,
                 cfg=self.cfg,
@@ -903,3 +921,39 @@ class DZCompliEazeChatBot(DzChatBot):
         
         print("Both documents processed successfully!",flush=True)
         return ("Documents uploaded successfully", doc1_id, doc2_id, document1_path, document2_path,task_id)
+
+    def get_username(self):
+        return self.session.get("email")
+    
+    def data_ingestion_api(self):
+        """
+        API endpoint to trigger the data ingestion script.
+        """
+        try:
+            # script_path = "/home/azureuser/scripts/setup_sebi_cron_job.sh"
+            script_path = "/home/azureuser/scripts/setup_database_update_cron_job.sh"
+            response = self.data_ingestion.execute_script(script_path)
+            return jsonify(response)
+        except Exception as e:
+            logging.error(f"API Error: {e}")
+            return jsonify({"status": "failed", "message": str(e)}), 500
+    
+    def models_info_api(self):
+        """s
+        API endpoint to fetch model configuration information for various use cases.
+        Returns:
+            JSON response with model names or error message on failure.
+        """
+        try:
+            data = {
+                "question_answering": self.cfg["USECASE"]["QUESTION_ANSWERING"]["MODEL_NAME"],
+                "changes_references": self.cfg["USECASE"]["REFERENCES_CHANGES"]["MODEL_NAME"],
+                "checklist_creation": self.cfg["USECASE"]["CHECKLIST_CREATION"]["MODEL_NAME"],
+                "compare_doc": self.cfg["USECASE"]["COMPARE_DOCUMENT"]["MODEL_NAME"]
+            }
+            return jsonify({"status": "success", "models": data}), 200
+        except Exception as e:
+            logging.error(f"[models_info_api] Error occurred: {e}", exc_info=True)
+            return jsonify({"status": "failed", "message": "Unable to fetch model information", "error": str(e)}), 500
+
+    

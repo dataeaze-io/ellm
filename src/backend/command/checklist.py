@@ -5,6 +5,8 @@ from typing import Mapping, Sequence
 from flask import jsonify
 
 from src.backend.core.command import DZCommand
+from src.backend.license_manager.billing_spike_guard import BillingSpikeException
+from src.backend.core.handler import generator_handler
 
 
 class Checklist(DZCommand):
@@ -46,15 +48,26 @@ class Checklist(DZCommand):
         """
         session = kwargs["session"]
         user_input=session["history"][0][1]
-        generator = kwargs["generator"]
+        # generator = kwargs["generator"]
         cfg = kwargs["cfg"]
         try:
             user_input = cfg["TEMPLATES"]["CHECKLIST_TEMPLATE"].format(text=user_input)
-            res = generator.generate_response(user_input)
+            res = self.generator.generate_response(user_input)
         except KeyError:
             res =  "Please make sure that you have \
                 something to convert into a checklist!!"
 
+        except BillingSpikeException as e:
+            return jsonify({
+                "content_type": "DzTextUiComponent",
+                "content": {
+                    "asstresponse": str(e),
+                }
+            })
+        except KeyError:
+            res =  "Please make sure that you have \
+                something to convert into a checklist!!"
+                 
         return jsonify({
                 "content_type":"DzTextUiComponent",
                 "content":{
@@ -75,4 +88,6 @@ class Checklist(DZCommand):
             None
 
         """
+        self.cfg = kwargs["cfg"]
+        self.generator = generator_handler(config=self.cfg, usecase="CHECKLIST_CREATION")
         super().__init__(*args, **kwargs)

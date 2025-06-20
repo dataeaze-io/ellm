@@ -4,7 +4,8 @@ from flask import session, jsonify, request
 from dynaconf import Dynaconf
 import re
 from src.backend.core.handler import (
-    userdb_handler
+    userdb_handler,
+    relationaldb_handler
 )
 
 # Load configuration files
@@ -15,8 +16,9 @@ secret_config_file = re.sub(r'[^a-zA-Z0-9\-_.\/]', '', secret_config_file)
 
 cfg = Dynaconf(settings_files=[config_file, secret_config_file])
 user_db = userdb_handler(config=cfg)
+text_db = relationaldb_handler(config=cfg)
 
-rbac_manager = RBACManager(session=session, user_db=user_db,cfg=cfg)
+rbac_manager = RBACManager(session=session, user_db=user_db,cfg=cfg,text_db=text_db)
 
 def access_required():
     """Decorator to enforce access control."""
@@ -40,6 +42,14 @@ def access_required():
                 print("Access denied", flush=True)
                 return jsonify({"error": "Access denied", "status": 403}), 403
 
+            # Step 2: Check token limit after RBAC check
+            token_check_result = token_limit_checker()
+            print("Token check result:", token_check_result, flush=True)
+            if token_check_result:
+                # If token limit check fails, return the error response
+                return token_check_result
+            print("Access granted", access_result,flush=True)  # Return error if token limit exceeded
+
             return f(*args, **kwargs)
         return decorated_function
     return decorator
@@ -62,6 +72,97 @@ def api_access_required():
                 print("Access denied", flush=True)
                 return jsonify({"error": "Access denied", "status": 403}), 403
 
+            token_check_result = token_limit_checker()
+            print("Token check result:", token_check_result, flush=True)
+            if token_check_result:
+                # If token limit check fails, return the error response
+                return token_check_result
+            print("Access granted", access_result,flush=True)
             return f(*args, **kwargs)
         return decorated_function
     return decorator
+
+
+def check_global_limit():
+    try:
+        # Get global limit
+        global_limit = rbac_manager.get_global_token_limit()
+        print(f"Global token limit: {global_limit}", flush=True)
+        if global_limit is None:
+            return jsonify({
+                "error": "System configuration error: global token limit is not set. Please report this issue to the system administrator."
+            }), 500
+        
+        
+        global_usage = rbac_manager.get_global_token_usage()
+        print(f"Global token usage: {global_usage}", flush=True)
+        print(f"Global token limit: {global_limit}", flush=True)
+        
+        # Handle case where global_usage might be a dict (same as tokens_used)
+        if isinstance(global_usage, dict):
+            # Default to 'total' tokens if no specific metric is configured
+            actual_global_usage = global_usage.get('total', 0)
+        else:
+            actual_global_usage = global_usage
+        
+        print(f"Actual global usage: {actual_global_usage}", flush=True)
+        
+        if actual_global_usage >= global_limit:
+            return jsonify({
+                "error": "The organization-wide token quota has been reached. Please contact your administrator to increase the limit or wait until the quota resets."
+            }), 403
+        return None
+    except Exception as e:
+        print(f"Error in check_global_limit: {str(e)}", flush=True)
+        return jsonify({
+            "error": "Error checking global token limit",
+            "status": 500
+        }), 500
+    
+def token_limit_checker():
+    try:
+        # Check if the function is a method of a class
+        # Get user usage, limit and state
+        is_super_admin = rbac_manager.check_super_admin()
+        print(f"Is super admin: {is_super_admin}", flush=True)
+        
+        if is_super_admin:
+            return check_global_limit()
+        
+        tokens_used = rbac_manager.get_user_token_usage()
+        print(f"Tokens used: {tokens_used}", flush=True)
+        token_limit, state = rbac_manager.get_user_token_limit_and_state()
+        print(f"Token limit: {token_limit}, State: {state}", flush=True)
+        
+        if token_limit is None:
+            return jsonify({
+                "error": "Please contact your administrator to set your token usage quota."
+            }), 403
+        
+        if state != 'resume':
+            return jsonify({
+                "error": "Your account is currently paused. Please contact support or your administrator to resume access."
+            }), 403
+        
+        # Handle case where tokens_used might be a dict
+        if isinstance(tokens_used, dict):
+            # Default to 'total' tokens if no specific metric is configured
+            actual_tokens_used = tokens_used.get('total', 0)
+        else:
+            actual_tokens_used = tokens_used
+        
+        print(f"Actual tokens used: {actual_tokens_used}", flush=True)
+        print(f"Token limit: {token_limit}", flush=True)
+        # Check user token limit exceeded
+        if actual_tokens_used >= token_limit:
+            return jsonify({
+                "error": "You have reached your token quota. Please wait until your quota resets or contact your administrator for an increase."
+            }), 403
+        
+        return check_global_limit()
+    except Exception as e:
+        print(f"Error in token_limit_checker: {str(e)}", flush=True)
+        return jsonify({
+            "error": "Error checking token limits",
+            "status": 500
+        }), 500

@@ -25,6 +25,7 @@ from datetime import datetime
 from PIL import Image
 from src.backend.non_functional_block.rbac.access_required import access_required
 from src.backend.utils.tracer import trace
+from src.backend.core.handler import generator_handler
 
 class Comparedoc(DZCommand):
     def __init__(self):
@@ -51,13 +52,21 @@ class Comparedoc(DZCommand):
         
     def _initialize_context(self: "Comparedoc", context: Mapping) -> None:
         """Initialize required attributes from input kwargs."""
-        self.generator = context["generator"]
+        # self.generator = context["generator"]
         self.upload_cfg = context["upload_cfg"]
         self.cfg = context["cfg"]
         self.domain = self.cfg["DOMAIN"]
         self.session = context["session"]
         self.text_db = context["text_db"]
         self.audit = context["audit"]
+        user_email = self.session["email"]
+        print("usecase =======>>>>>>>", "COMPARE_DOCUMENT", flush=True)
+        self.generator = generator_handler(config=self.cfg, usecase="COMPARE_DOCUMENT", text_db=self.text_db)
+        self.generator_with_img = generator_handler(config=self.cfg, usecase="DEFAULT", text_db=self.text_db)
+        print("Comparedoc initialized with COMPARE_DOCUMENT generator", flush=True)
+
+        self.generator.set_user_name(user_name=user_email)
+        self.generator_with_img.set_user_name(user_name=user_email)
 
         # Initialize document handlers
         self.matcher = ClauseMatcher(generator=self.generator, cfg=self.cfg)
@@ -109,13 +118,22 @@ class Comparedoc(DZCommand):
             RuntimeError: If audit logging fails.
         """
         try:
-            self.audit.audit_access(
+            audit_result = self.audit.audit_access(
                 {
                     "document_id": [self.doc1_id, self.doc2_id], 
                     "subject": f"{self.doc1_name}, {self.doc2_name}", 
                 },
                 use_function_name_as_class_name=False
-            )    
+            )   
+            if not audit_result:
+                    return jsonify(
+                        {
+                            "content_type": "DzTextUiComponent",
+                            "content": {
+                                "asstresponse": "Usage limit exceeded. Upgrade your plan ."
+                            },
+                        }
+                    )  
         except Exception as e:
             logging.exception("Failed to audit document access")
             raise RuntimeError("Audit logging failed") from e
