@@ -56,7 +56,7 @@ get_user_list_with_lob_query = "SELECT user_name FROM cfg_users {where_clause}"
 class DZUserManagementHandler:
     """Class for handling user management operations."""
 
-    def __init__(self: "DZUserManagementHandler", cfg: Dynaconf,session, user_db:str) -> None:
+    def __init__(self: "DZUserManagementHandler", cfg: Dynaconf,session, user_db:str,text_db:str) -> None:
         """Initialize the UserManagementHandler with a StateDBManager instance.
 
         Parameters
@@ -71,10 +71,10 @@ class DZUserManagementHandler:
         self.smtp_password = cfg.get("SMTP.SMTP_PASSWORD")
         self.domain = cfg.get("DOMAIN")
         self.user_db =user_db
-        
+        self.text_db = text_db
         self.session = session
         self.cfg = cfg
-        self.rbac_handler = RBACManager(session=session, user_db=self.user_db,cfg=self.cfg)
+        self.rbac_handler = RBACManager(session=session, user_db=self.user_db,cfg=self.cfg,text_db=self.text_db)
 
     
     def is_invited_user(self, username):
@@ -356,7 +356,7 @@ class DZUserManagementHandler:
         except KeyError as e:
             return {"error": str(e)}
         
-    def invite_user(self:"DZUserManagementHandler",invitee_email: str,firstname,lastname,invitation_status,lob) -> dict:
+    def invite_user(self:"DZUserManagementHandler",invitee_email: str,firstname,lastname,invitation_status,lob,token) -> dict:
         """Invite a new user to the system.
 
         Parameters
@@ -383,6 +383,7 @@ class DZUserManagementHandler:
             created_at = datetime.now(timezone("Asia/Kolkata")).strftime("%Y-%m-%d %H:%M:%S")
             inviter_email = self.session.get("email", "UNKNOWN") 
             self.create_user(invitee_email,firstname,lastname,invitation_status,lob)
+            self.rbac_handler.create_entry_for_token(invitee_email,token)
             
             # Insert the invitation into the database
             self.user_db.execute_query(insert_invitation_query, {

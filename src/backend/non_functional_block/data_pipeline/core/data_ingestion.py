@@ -28,7 +28,11 @@ class DataIngestion:
         self.embedding_model = embedding_handler(config=self.app_platform_config)
         self.graph_db = graphdb_handler(config=self.app_platform_config)
         self.text_db = relationaldb_handler(config=self.app_platform_config)
-        self.generator = generator_handler(config=self.app_platform_config, text_db=self.text_db)
+        # self.generator = generator_handler(config=self.app_platform_config, text_db=self.text_db)
+        self.generator = generator_handler(config=self.app_platform_config, usecase="DEFAULT", text_db=self.text_db)
+        if self.generator is None:
+            logging.error("Generator initialization failed. Please check the configuration.")
+            raise ValueError("Generator initialization failed. Please check the configuration.")    
         self.vector_db = vectordb_handler(config=self.app_platform_config, embedding=self.embedding_model,regulator_list=[self.config_data_ingestion["REGULATOR"].lower()])
         self.processor = get_data_processor_handler(config=self.config_data_ingestion, chunk_size=self.config_data_ingestion['CHUNK_SIZE'], chunk_overlap=self.config_data_ingestion['CHUNK_OVERLAP'], connector=self.connector)
         self.statedb_manager = DocumentStatedbManager(text_db=self.text_db, processor=self.processor, config_data_ingestion=config_data_ingestion, connector=self.connector)

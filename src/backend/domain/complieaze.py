@@ -24,7 +24,8 @@ from flask_session import Session
 from werkzeug.middleware.proxy_fix import ProxyFix
 from src.backend.core.contactus import ContactUs
 from src.backend.core.handler import (
-    userdb_handler
+    userdb_handler,
+    relationaldb_handler
 )
 from src.backend.non_functional_block.rbac.access_required import api_access_required
 class DzComplieaze(DZApplication):
@@ -79,6 +80,7 @@ class DzComplieaze(DZApplication):
         self.config_file = config_file
         self.secret_config_file = secret_config_file
         self.user_db = userdb_handler(config=self.cfg)
+        self.text_db = relationaldb_handler(config=self.cfg)
         meter = DZLLMMeteringManager(cfg=self.cfg,
                                      app = self.app,
                                      session=session,
@@ -90,7 +92,8 @@ class DzComplieaze(DZApplication):
         self.user_management = DZUserManagement(cfg=self.cfg,
                                                  app=self.app,
                                                  session=session,
-                                                 user_db=self.user_db)
+                                                 user_db=self.user_db,
+                                                 text_db=self.text_db)
         self.authorize_google = authentication_handler(cfg=self.cfg,
                                                  app=self.app, audit = self.audit,
                                                  user_management=self.user_management,
@@ -117,19 +120,6 @@ class DzComplieaze(DZApplication):
         self.register_routes()
         self.contactus = ContactUs(app=self)
         
-    def serve_frontend(self: "DzComplieaze") -> None:
-        """Render the index page.
-
-        Args:
-        ----
-            None
-
-        Returns:
-        -------
-            flask.Response: The rendered admin page.
-
-        """
-        return send_file("frontend/build/index.html")
 
     def app_configuration(self: "DzComplieaze") -> None:
         """Configure the Flask application."""
@@ -201,6 +191,20 @@ class DzComplieaze(DZApplication):
 
     def validation(self: "DzComplieaze"):
         return jsonify(message= False)
+    
+    def serve_frontend(self: "DzComplieaze") -> None:
+        """Render the index page.
+
+        Args:
+        ----
+            None
+
+        Returns:
+        -------
+            flask.Response: The rendered admin page.
+
+        """
+        return send_from_directory(self.app.static_folder, "index.html")
 
     def chat_display(self: "DzComplieaze") -> None:
         """Render the chat display.

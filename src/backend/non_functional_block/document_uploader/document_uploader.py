@@ -23,7 +23,7 @@ class DocumentUploaderWrapper:
     Wrapper class for DocumentUploader to handle file uploads.
     """
 
-    def __init__(self,app,statedb_manager,text_db,command,session,connector,upload_cfg,data_loader,cfg,audit):
+    def __init__(self,app,statedb_manager,text_db,command,session,connector,upload_cfg,data_loader,cfg,audit,prompt_processor):
         """
         Initialize the DocumentUploaderWrapper with a DocumentUploader instance.
 
@@ -42,6 +42,7 @@ class DocumentUploaderWrapper:
         self.processor = get_file_processor_handler(file_type='pdf', chunk_size=self.upload_cfg['CHUNK_SIZE'], chunk_overlap=self.upload_cfg['CHUNK_OVERLAP'], connector=self.connector)
 
         self.logger = logging.getLogger(__name__)
+        self.prompt_processor = prompt_processor
         self.document_handler = AuditorDocumentHandler(text_db, command, upload_cfg,cfg)
         self.register_routes()
         
@@ -288,7 +289,16 @@ class DocumentUploaderWrapper:
                 response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","taskID":task_id})
                 # response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","pdf_id":pdf_id})
                 self.text_db.create_upload_entry(task_id,"accepted",{'id':pdf_id})
-                self.audit.audit_access({"document_id":pdf_id,"subject":subject},use_function_name_as_class_name=True)
+                audit_result = self.audit.audit_access({"document_id":pdf_id,"subject":subject},use_function_name_as_class_name=True)
+                if not audit_result:
+                    return jsonify(
+                        {
+                            "content_type": "DzTextUiComponent",
+                            "content": {
+                                "asstresponse": "Usage limit exceeded. Upgrade your plan ."
+                            },
+                        }
+                    )
                 process_thread = Thread(target=self.process_document, args=(file_content, pdf_id, subject, date, command, task_id, user_name, custom_regulator_name, file_info, file_extension))
                 process_thread.start()
                 return response, 202
@@ -407,7 +417,8 @@ class DocumentUploaderWrapper:
             # Adjust file path for Azure storage if needed
             if self.upload_cfg["DESTINATION_TYPE"] == "AZURESTORE":
                 file_path = [self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"] + "/" + pdf_id + ".pdf"]
-            
+                
+            self.prompt_processor.set_user_name(user_name)
             #process document
             self.data_loader.run(files_to_be_processed=file_path, metas_to_be_processed=metadata, custom_regulator_name=custom_regulator_name, file_info=file_info)
             

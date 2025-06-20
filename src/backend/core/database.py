@@ -6,6 +6,7 @@ from datetime import datetime
 from sqlalchemy import TIMESTAMP, func, Time, DateTime
 from sqlalchemy import JSON, DateTime, Integer, String, Text, Boolean
 from backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from sqlalchemy.orm import sessionmaker
 
 import json
 from pathlib import Path
@@ -139,11 +140,21 @@ class CompliDataBase(DzTextDB):
         
         __table_args__ = {"extend_existing": True}
 
+    # class DocToken(SQLModel, table=True):
+    #     id: int = Field(default=None, sa_column=Column(Integer, autoincrement=True, primary_key=True))
+    #     input: int = Field(default=None, sa_column=Column(Integer, nullable=False))
+    #     output: int = Field(default=None, sa_column=Column(Integer, nullable=False))
+    #     created_at: str = Field(default=None, sa_column=Column(TIMESTAMP, server_default=func.now()))
+
+    #     __table_args__ = {"extend_existing": True}
+    
     class DocToken(SQLModel, table=True):
         id: int = Field(default=None, sa_column=Column(Integer, autoincrement=True, primary_key=True))
         input: int = Field(default=None, sa_column=Column(Integer, nullable=False))
         output: int = Field(default=None, sa_column=Column(Integer, nullable=False))
         created_at: str = Field(default=None, sa_column=Column(TIMESTAMP, server_default=func.now()))
+        user_name: str = Field(default="", nullable=True)
+        func_name: str = Field(default="", sa_column=Column(String, nullable=False, server_default=""))
 
         __table_args__ = {"extend_existing": True}
         
@@ -218,7 +229,52 @@ class CompliDataBase(DzTextDB):
         __table_args__ = {"extend_existing": True}
 
 
+    class Token_Limit_Config(SQLModel, table=True):
+        __tablename__ = 'token_limit_config'
+        id: int = Field(default=None, sa_column=Column(Integer, autoincrement=True, primary_key=True))
+        token_limit: int = Field(default=0, sa_column=Column(Integer, nullable=False, server_default="0"))
+        max_token_value: int = Field(default=1000, sa_column=Column(Integer, nullable=False, server_default="1000"))
 
+        __table_args__ = {"extend_existing": True}
+    
+    class UsageEvent(SQLModel, table=True):
+        __tablename__ = 'usage_events'
+        id: int = Field(default=None, sa_column=Column(Integer, autoincrement=True, primary_key=True))
+        user_name: str = Field(default=None, sa_column=Column(String, nullable=True))  # Optional field for user name
+        resource_id: str = Field(default=None, sa_column=Column(String, nullable=False))  # Non-nullable field
+        dimension: str = Field(default=None, sa_column=Column(String, nullable=False))  # Non-nullable field
+        plan_id: str = Field(default=None, sa_column=Column(String, nullable=False))  # Non-nullable field
+        timestamp: datetime = Field(default=datetime.utcnow, sa_column=Column(DateTime, default=datetime.utcnow))  # Auto-set timestamp
+        is_usage_event_sent: bool = Field(default=False, sa_column=Column(Boolean, default=False))  # Boolean field for status
+
+        __table_args__ = {"extend_existing": True}
+
+        
+    class APIUsageTracker(SQLModel, table=True):
+        __tablename__ = 'api_usage_tracker'
+        id: int = Field(default=None, sa_column=Column(Integer, primary_key=True, autoincrement=True))
+        resource_id: str = Field(default=None, sa_column=Column(String, nullable=False))
+        dimension: str = Field(default=None, sa_column=Column(String, nullable=False))
+        plan_id: str = Field(default=None, sa_column=Column(String, nullable=False))
+        timestamp: datetime = Field(default=datetime.utcnow, sa_column=Column(DateTime, default=datetime.utcnow))  # Auto-set timestamp
+
+        __table_args__ = {"extend_existing": True}
+
+    class UserTokenQuota(SQLModel, table=True):
+        __tablename__ = "user_token_quota"  # 👈 match the existing table name exactly
+
+        user_name: str = Field(sa_column=Column(Text, primary_key=True))
+        token_limit: int = Field(sa_column=Column(Integer, nullable=False))
+        state: str = Field(
+            default="resume",
+            sa_column=Column(String(10), nullable=False, server_default="resume")
+        )
+        updated_at: str = Field(
+            default=None,
+            sa_column=Column(TIMESTAMP, nullable=False, server_default=func.now())
+        )
+
+        __table_args__ = {"extend_existing": True}
 
 
     def __init__(
@@ -235,10 +291,16 @@ class CompliDataBase(DzTextDB):
         if not self.check_database(self.database_name, self.protocol, self.endpoint):
             self.create_new_database(new_database_name=self.database_name, protocol=self.protocol, endpoint=self.endpoint)
         # Create the engine to perform operations on database
-        self.engine = create_engine(self.database_link)
+        # self.engine = create_engine(self.database_link)
+        self.engine = create_engine(
+            self.database_link,
+            pool_pre_ping=True,          # ✅ Test if connection is alive before using it
+            pool_recycle=1800,           # ✅ Recycle connections every 30 minutes            # ✅ (Optional) Temporary connections above pool size
+        )
 
         # Create all the tables that we have defined in the database
         SQLModel.metadata.create_all(self.engine)
+        self.insert_default_token_limit_config()
 
     def check_health(self):
         # Get the ids of docs from doctext
@@ -662,3 +724,53 @@ class CompliDataBase(DzTextDB):
                 logging.info(f"Updated comparison status for task_id: {task_id} to {status}")
         except Exception as e:
             logging.error(f"Failed to update comparison status for task_id {task_id}: {e}")
+        
+    
+    def create_usage_entry(self, resource_id, dimension, plan_id, user_name=None):
+        now = datetime.utcnow()
+        retries = 3
+        delay = 2  # seconds
+
+        for attempt in range(retries):
+            try:
+                with Session(self.engine) as session:
+                    usage_entry = self.UsageEvent(
+                        user_name=user_name,
+                        resource_id=resource_id,
+                        dimension=dimension,
+                        plan_id=plan_id,
+                        timestamp=now,
+                        is_usage_event_sent=False
+                    )
+                    session.add(usage_entry)
+                    session.commit()
+                return  # ✅ Success
+            except Exception as e:
+                logging.error(f"🚨 Attempt {attempt+1} - Failed to record usage: {e}")
+                if attempt < retries - 1:
+                    time.sleep(delay * (2 ** attempt))  # Exponential backoff
+                else:
+                    raise
+
+    def insert_default_token_limit_config(self):
+        """Inserts a default row into Token_Limit_Config after table creation."""
+        session = sessionmaker(bind=self.engine)()
+        try:
+            # Check if there are any records already
+            existing_config = session.query(self.Token_Limit_Config).first()
+            if existing_config is None:
+                # Insert default values if no record exists
+                new_token_limit_config = self.Token_Limit_Config(
+                    token_limit=0,
+                    max_token_value=5000
+                )
+                session.add(new_token_limit_config)
+                session.commit()
+                print("✅ Default Token_Limit_Config inserted successfully.")
+            else:
+                print("✅ Token_Limit_Config already exists.")
+        except Exception as e:
+            print(f"🚨 Error inserting Token_Limit_Config: {e}")
+            session.rollback()
+        finally:
+            session.close()

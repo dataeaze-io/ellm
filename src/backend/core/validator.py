@@ -34,13 +34,19 @@ def validation(config: dict) -> bool:
         data_path = validate_data_paths(config)
         rdbms_user = rdbms_validator(config=config, rdbms_type="USER")
         rdbms_textdb = rdbms_validator(config=config, rdbms_type="TEXTDB")
-        generator = generator_handler(config=config).test_connection()
+        # generator = generator_handler(config=config).test_connection()
+        generator_compare = generator_handler(config=config, usecase="COMPARE_DOCUMENT").test_connection()
+        generator_checklist = generator_handler(config=config, usecase="CHECKLIST_CREATION").test_connection()
+        generator_references = generator_handler(config=config, usecase="REFERENCES_CHANGES").test_connection()
+        generator_question_answering = generator_handler(config=config, usecase="QUESTION_ANSWERING").test_connection()
+        # Aggregate generator connection results
+        generator_all = all([generator_compare, generator_checklist, generator_references, generator_question_answering])
 
         if data_path:
             logging.info("All paths validation successful.")
         else:
             logging.info("Some paths validation failed.")
-        if generator:
+        if generator_all:
             logging.info("Connection to %s generator successful .",config["PLATFORM"])
         else:
             logging.info("Connection to %s generator failed .",config["PLATFORM"])
@@ -66,7 +72,7 @@ def validation(config: dict) -> bool:
 
         # Check if any connection test failed
         return all([data_path,rdbms_textdb,\
-            rdbms_user,generator, embedder, vector, graph])
+            rdbms_user,generator_all, embedder, vector, graph])
 
 
     except Exception as e:

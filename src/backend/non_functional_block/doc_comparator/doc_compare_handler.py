@@ -19,8 +19,8 @@ class CompareDocHandler:
         self.cfg=cfg
         self.user_db=user_db
         self.session=session
-        self.rbac_handler = RBACManager(session=self.session, user_db=self.user_db,cfg=self.cfg)
-        self.user_management_handler = DZUserManagementHandler(cfg=self.cfg,session=self.session, user_db=self.user_db)
+        self.rbac_handler = RBACManager(session=self.session, user_db=self.user_db,cfg=self.cfg,text_db=self.text_db)
+        self.user_management_handler = DZUserManagementHandler(cfg=self.cfg,session=self.session, user_db=self.user_db,text_db=self.text_db)
         self.excel_generation = ExcelGeneration()
     
     def browse_comparedoc_result(self: "CompareDocHandler") -> list:

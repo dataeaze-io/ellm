@@ -306,6 +306,10 @@ class DZLLMAuditManagerHandler:
                 caller_name if use_function_name_as_class_name else class_name
             )
             
+            if not self.check_count(caller_identifier):
+                print(f"Usage limit exceeded for command: {caller_identifier}", flush=True)
+                return False
+            
             # Use parameterized query
             query_params = {
                 "username": username,
@@ -526,6 +530,37 @@ class DZLLMAuditManagerHandler:
         """
         result = self.user_db.execute_query(total_log_count_query) 
         return result
+    
+    def check_count(self, caller_identifier: str) -> bool:
+        """
+        Checks if the number of times a command has been executed is below the plan limit.
+
+        Args:
+            caller_identifier (str): The command to check, e.g., 'checklist', 'question'.
+
+        Returns:
+            bool: True if the usage is under the plan limit or if plan is disabled, False otherwise.
+        """
+        try:
+            # Bypass check if PLAN is disabled
+            if self.cfg.get("PLAN", "False") != "True":
+                return True
+
+            # Fetch the count of times the command has been executed
+            query = f"SELECT COUNT(*) FROM user_audit WHERE command = '{caller_identifier}'"
+            result = self.user_db.execute_query(query)
+            usage_count = result[0][0] if result else 0
+
+            # Get the allowed usage limit from config
+            plan_limit = self.cfg["BASIC_PLAN_COUNT"].get(caller_identifier)
+            if plan_limit is None:
+                raise ValueError(f"No plan limit found for command '{caller_identifier}'")
+
+            return usage_count < plan_limit
+
+        except Exception as e:
+            print(f"Error checking command count: {e}", flush=True)
+            return False
 
 
 
