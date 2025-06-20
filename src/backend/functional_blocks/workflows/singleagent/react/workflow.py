@@ -9,6 +9,7 @@ from src.backend.functional_blocks.workflows.singleagent.react.tools import (
 )
 from flask import Response
 from langchain.agents import AgentType, initialize_agent
+from src.backend.core.handler import generator_handler
 
 
 class DzReact(DzWorkflow):
@@ -27,10 +28,13 @@ class DzReact(DzWorkflow):
         **kwargs,
     ):
         self.commands = commands
-        self.generator = generator
+        self.text_db = text_db
+        # self.generator = generator
+        print("usecase =======>>>>>>>", "workflow A", flush=True)
+        self.generator = generator_handler(config=cfg, usecase="DEFAULT", text_db=text_db)
+        print("usecase.DEFAULT", cfg["USECASE.DEFAULT"], flush=True)
         self.vector_db = vector_db
         self.graph_db = graph_db
-        self.text_db = text_db
         self.tsession = session
         self.rag = rag
         self.cfg = cfg

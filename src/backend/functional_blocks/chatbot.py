@@ -191,11 +191,14 @@ class DZCompliEazeChatBot(DzChatBot):
         self.regulator_completeness = DZRegulatorCompleteness(session=self.session,app=self.app,cfg=self.cfg)
         self.prompt_processor = prompt_processor_handler(
             config=self.upload_cfg,
+            general_config=self.cfg,
             generator=self.generator,
             prompts=self.prompt_factory.get_prompts(),
             connector=self.connector,
             statedb_manager=self.statedb_manager,
+            text_db=self.text_db
         )
+
         self.data_loader = data_loader_handler(
             config=self.upload_cfg,
             statedb_manager=self.statedb_manager,
@@ -299,7 +302,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 "changes", rule="/changes", methods=["GET", "POST"], **kwargs,
             ),
             "chat": command_handler("chat"),
-            "checklist": command_handler("checklist"),
+            "checklist": command_handler("checklist",**kwargs),
             "compliance": command_handler("compliance", **kwargs),
             "help": command_handler("help"),
             "info": command_handler("info"),
@@ -311,7 +314,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 "question", rule="/question", methods=["GET", "POST"], **kwargs,
             ),
             "search": command_handler("search"),
-            "circularqa": command_handler("circularqa"),
+            "circularqa": command_handler("circularqa",**kwargs),
             "comparedoc": command_handler("comparedoc"),
         }
         self.commands["circular"] = command_handler(
@@ -651,7 +654,8 @@ class DZCompliEazeChatBot(DzChatBot):
             )
 
         elif self.session["mode"] == "circularqa":
-            command = command_handler(self.session["mode"].capitalize())
+            # command = command_handler(self.session["mode"].capitalize())
+            command = self.commands.get("circularqa")
             response = command.run(
                 user_input=user_input,
                 generator=generator,
