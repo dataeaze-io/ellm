@@ -5,7 +5,7 @@ from langchain_core.documents import Document
 from src.backend.non_functional_block.data_pipeline.core.dataprocessor import \
     DzDocumentProcessor
 from src.backend.utils.tracer import trace_datapipeline
-from backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 
 class DocumentDataProcessor(DzDocumentProcessor):

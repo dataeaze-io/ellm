@@ -4,7 +4,7 @@ import os
 from tqdm import tqdm
 from tenacity import RetryError
 from src.backend.utils.tracer import trace_datapipeline
-from backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 
 class ChecklistProcessor:
