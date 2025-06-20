@@ -6,8 +6,8 @@ from urllib.request import urlopen
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.wait import WebDriverWait
-from backend.utils.tracer import trace_datapipeline
-from backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from src.backend.utils.tracer import trace_datapipeline
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 
 from src.backend.non_functional_block.data_pipeline.core.abstract_datascraper import AbstractDataScraper

@@ -3,7 +3,7 @@ from src.backend.non_functional_block.data_pipeline.document.document_dataloader
 import os
 
 from src.backend.utils.tracer import trace_datapipeline
-from backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 class RegulatorDataLoader(DocumentDataLoader):
     def __init__(
