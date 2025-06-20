@@ -1,4 +1,4 @@
-from flask import Flask, jsonify, request, session
+from flask import Flask, jsonify, session
 from dynaconf import Dynaconf
 from src.backend.core.handler import (
     relationaldb_handler
