@@ -1,7 +1,7 @@
 import json
 from src.backend.non_functional_block.data_pipeline.core.edge_creator import DzEdgeCreator
-from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 from src.backend.utils.tracer import trace_datapipeline
+from backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 class RegulatorEdgeCreator(DzEdgeCreator):
     """

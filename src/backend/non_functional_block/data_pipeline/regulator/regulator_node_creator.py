@@ -1,5 +1,5 @@
 from src.backend.non_functional_block.data_pipeline.core.node_creator import DzNodeCreator
-
+from src.backend.utils.tracer import trace_datapipeline
 
 class RegulatorNodeCreator(DzNodeCreator):
     """

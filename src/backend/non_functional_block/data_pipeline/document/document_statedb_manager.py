@@ -1,9 +1,8 @@
 from sqlmodel import Session
 from typing import Dict, Tuple
 from langchain_core.documents import Document
-from src.backend.utils.tracer import trace
-from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 from src.backend.utils.tracer import trace_datapipeline
+from backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 
 class DocumentStatedbManager():
