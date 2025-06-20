@@ -5,8 +5,8 @@ from tqdm import tqdm
 import re
 import os
 
+from src.backend.utils.tracer import trace_datapipeline
 from backend.non_functional_block.data_pipeline.utils.logging_config import logger
-from backend.utils.tracer import trace_datapipeline
 
 
 class MasterDocumentParser():
