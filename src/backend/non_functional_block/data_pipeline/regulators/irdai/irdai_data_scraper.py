@@ -5,6 +5,8 @@ import pandas as pd
 from src.backend.non_functional_block.data_pipeline.core.abstract_datascraper import AbstractDataScraper
 
 from src.backend.non_functional_block.data_pipeline.core.datascraper_utils import get_driver
+from src.backend.utils.tracer import trace_datapipeline
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 class IrdaiDataScraper(AbstractDataScraper):
     def __init__(self,config,doc_type, link):

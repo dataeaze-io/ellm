@@ -1,7 +1,7 @@
 import json
 import os
 
-from backend.utils.tracer import trace_datapipeline
+from src.backend.utils.tracer import trace_datapipeline
 
 class ChecklistRephraseProcessor:
     def __init__(self, generator, system_prompt = "You are an expert in Regulatory compliance", text_db=None, save_dir=None):

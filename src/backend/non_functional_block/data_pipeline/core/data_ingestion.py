@@ -18,7 +18,7 @@ from src.backend.non_functional_block.data_pipeline.document.document_statedb_ma
 # from src.backend.non_functional_block.data_pipeline.document.document_dataprocessor import DocumentDataProcessor
 from src.backend.non_functional_block.data_pipeline.core.data_pull_manager import DataPullManager
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 class DataIngestion:
     def __init__(self, config_data_ingestion) -> None:
