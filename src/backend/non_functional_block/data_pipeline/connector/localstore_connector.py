@@ -8,7 +8,7 @@ import fitz
 import shutil
 
 from src.backend.non_functional_block.data_pipeline.core.abstract_connector import AbstractConnector
-from src.backend.core.handler import generator_handler
+from src.backend.core.handler import generator_handler,relationaldb_handler
 from src.backend.non_functional_block.data_pipeline.core.PDFProcessor import PDFProcessor
 from dynaconf import Dynaconf
 from langchain_core.documents import Document
@@ -17,7 +17,7 @@ class LocalstoreConnector(AbstractConnector):
     def __init__(self,config):
         self.config = config
         self.app_platform_config = Dynaconf(settings_files=[self.config["DATA_INGESTION"]["CONFIG_FILE"], self.config["DATA_INGESTION"]["SECRET_CONFIG_FILE"]])
-
+        self.text_db = relationaldb_handler(config=self.app_platform_config)
         # self.generator = generator_handler(config=self.app_platform_config)
         self.generator = generator_handler(config=self.app_platform_config,text_db=self.text_db, usecase="DEFAULT")
         self.pdf_processor = PDFProcessor(self.generator, temp_image_dir=self.config['LOCALSTORE']["TEMP_IMAGE_DIR"])

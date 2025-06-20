@@ -150,15 +150,17 @@ class DocumentUploaderWrapper:
         except ValueError:
             return None
         
-    def _create_error_response(self, message):
+    def _create_error_response(self, message, status=400):
         """
         Creates standardized error response.
-        
+
         Parameters
         ----------
         message : str
             Error message
-            
+        status : int
+            HTTP status code (default is 400)
+
         Returns
         -------
         tuple
@@ -167,7 +169,7 @@ class DocumentUploaderWrapper:
         return jsonify({
             "content_type": "DzTextUiComponent",
             "content": {"asstresponse": message},
-        }), 400
+        }), status
         
     def _validate_file(self, file):
         """
@@ -428,6 +430,7 @@ class DocumentUploaderWrapper:
             self.text_db.update_upload_status(task_id, "completed", metadata[0])
 
         except Exception as e:
+            print("error in process_document", e, flush=True)
             self.logger.exception(f"Error in process_document: {e}")
             self.text_db.update_upload_status(task_id,"failed",{'id':pdf_id,'error':str(e)})
 
@@ -469,14 +472,13 @@ class DocumentUploaderWrapper:
                 if status == 'completed':
                     return self._handle_completed_status(status_info)
                 elif status == 'failed':
-                    return self._create_error_response("Error processing document, please try again later"), 500
+                    return self._create_error_response("Error processing document, please try again later",status=500)
 
                 else:
                     return jsonify({"status": "processing"}), 202
             else:
-                    return self._create_error_response("Error processing document, please try again later"), 404
+                    return self._create_error_response("Error processing document, please try again later",status=404)
 
         except Exception as e:
             self.logger.exception(f"Error in check_status: {e}")
-            return jsonify({'error': 'Unable to check document status at the moment.'}), 500
-    
+            return self._create_error_response("Unable to check document status at the moment.",status=500)
