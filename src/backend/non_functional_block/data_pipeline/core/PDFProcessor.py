@@ -3,8 +3,8 @@ import base64
 from pdf2image import convert_from_path
 from langchain_community.document_loaders import PyPDFLoader
 from langchain.docstore.document import Document
-from backend.non_functional_block.data_pipeline.utils.logging_config import logger
-from backend.utils.tracer import trace_datapipeline
+from src.backend.utils.tracer import trace_datapipeline
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 
 class ScannedDocumentTextExtractor:

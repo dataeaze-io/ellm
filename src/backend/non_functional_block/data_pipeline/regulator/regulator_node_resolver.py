@@ -1,7 +1,7 @@
 import json
 from src.backend.non_functional_block.data_pipeline.core.node_resolver import DzNodeResolver
 from dateutil import parser
-from backend.utils.tracer import trace_datapipeline
+from src.backend.utils.tracer import trace_datapipeline
 
 class DocumentIdentifierNodeResolver(DzNodeResolver):
     """

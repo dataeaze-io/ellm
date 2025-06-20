@@ -4,16 +4,13 @@ import pandas as pd
 import asyncio
 import os
 
-import logging
 from sqlmodel import Session, select
 
 from src.backend.non_functional_block.data_pipeline.core.datascraper_utils import handle_gracefully, generate_pdf_id_from_url,\
       download_pdf_from_url, download_pdf_from_html_text, generate_id_from_html_text
 
-from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
-
-
 from src.backend.utils.tracer import trace_datapipeline
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 class DataPullManager():
     def __init__(self,config:dict, textdb, doc_type, link):

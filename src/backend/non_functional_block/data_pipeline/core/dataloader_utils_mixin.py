@@ -3,8 +3,8 @@ import os
 import shutil
 import subprocess
 
-from backend.utils.tracer import trace_datapipeline
-from backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from src.backend.utils.tracer import trace_datapipeline
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 
 class DataLoaderUtilsMixin:

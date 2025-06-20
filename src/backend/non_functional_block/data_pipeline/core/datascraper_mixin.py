@@ -13,8 +13,7 @@ import nest_asyncio
 from pyppeteer import launch
 
 import hashlib
-from backend.utils.tracer import trace_datapipeline
-
+from src.backend.utils.tracer import trace_datapipeline
 
 class DzDataScraperMixin:
 

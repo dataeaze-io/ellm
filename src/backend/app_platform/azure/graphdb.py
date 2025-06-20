@@ -8,7 +8,7 @@ from pathlib import Path
 from tqdm import tqdm
 from src.backend.core.graphdb import AbstractGraphDB
 from src.backend.core.mixin_text_connection import MixinTestConnection
-
+from src.backend.utils.tracer import trace_datapipeline
 
 class DzNeo4jGraph(AbstractGraphDB,MixinTestConnection):
     """A class for interacting with the Neo4j Graph Database.
