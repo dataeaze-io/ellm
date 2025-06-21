@@ -53,7 +53,7 @@ from src.backend.non_functional_block.doc_comparator.process_document import Pro
 from src.backend.license_manager.license_manager import LicenseManagerFactory
 from src.backend.core.dataingestion import DataIngestion
 from src.backend.license_manager.billing_spike_guard import BillingSpikeGuard
-from backend.non_functional_block.regulator_dashboard.regulator_completeness import DZRegulatorCompleteness
+from src.backend.non_functional_block.regulator_dashboard.regulator_completeness import DZRegulatorCompleteness
 
 logger = logging.getLogger(__name__)
 
