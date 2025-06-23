@@ -39,9 +39,7 @@ class DZRAGHandler:
         self.graph_db = graph_db
         self.adv_texts = DZAdvancedRetrieval(self.text_db, self.graph_db)
         
-        print("usecase =======>>>>>>>", "RAG_HANDLER QA", flush=True)
         self.generator = generator_handler(config=self.cfg, usecase="QUESTION_ANSWERING", text_db=self.text_db)
-        print("usecase.QUESTION_ANSWERING", self.cfg["USECASE.QUESTION_ANSWERING"], flush=True)
         self.document_compressor = LLMChainFilter.from_llm(self.generator)
         
     def parse_date(self, date_str):
