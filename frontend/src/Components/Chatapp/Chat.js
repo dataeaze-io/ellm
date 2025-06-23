@@ -5488,7 +5488,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                     <FiLogOut className="dropdown-icon" />
                       Logout
                     </div>
-                    {isSuperAdmin || isBillingAdmin && (
+                    {(isSuperAdmin || isBillingAdmin) && (
                       <div onClick={() => handleUserOptionClick("Admin")}>
                         <MdAdminPanelSettings className="dropdown-icon" />
                         Admin
