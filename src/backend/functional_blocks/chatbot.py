@@ -933,8 +933,7 @@ class DZCompliEazeChatBot(DzChatBot):
         API endpoint to trigger the data ingestion script.
         """
         try:
-            # script_path = "/home/azureuser/scripts/setup_sebi_cron_job.sh"
-            script_path = "/home/azureuser/scripts/setup_database_update_cron_job.sh"
+            script_path = self.cfg["DATABASE_UPDATE_SCRIPT"]
             response = self.data_ingestion.execute_script(script_path)
             return jsonify(response)
         except Exception as e:
