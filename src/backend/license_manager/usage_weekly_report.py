@@ -7,18 +7,26 @@ import pandas as pd
 import os
 from dynaconf import Dynaconf
 from sqlalchemy import create_engine, text
+import re
 
 # ------------------------- Load config -------------------------
-config = Dynaconf(settings_files=["email_config.toml"])
+config_file = "config/azure_config.toml"
 
-DB_URL_COMPLY = config.get("DB_URL_COMPLY")
-DB_URL_USER_TEXTDB = config.get("DB_URL_USER_TEXTDB")
-SENDER_EMAIL = config.get("SENDER_EMAIL")
-SENDER_PASSWORD = config.get("SENDER_PASSWORD")
-RECEIVER_EMAIL = config.get("RECEIVER_EMAIL")
-EXCEL_FILENAME = config.get("EXCEL_FILENAME")
-print("DB_URL_COMPLY: ", DB_URL_COMPLY)
+secret_config_file = "config/.secrets.toml"
+secret_config_file = re.sub(r'[^a-zA-Z0-9\-_.\/]', '', secret_config_file)
 
+config = Dynaconf(settings_files=[config_file, secret_config_file])
+
+DB_URL_COMPLY = config["USAGE_REPORT_EMAIL"]["DB_URL_COMPLY"]
+DB_URL_USER_TEXTDB = config["USAGE_REPORT_EMAIL"]["DB_URL_USER_TEXTDB"]
+SENDER_EMAIL = config["USAGE_REPORT_EMAIL"]["SENDER_EMAIL"]
+SENDER_PASSWORD = config["USAGE_REPORT_EMAIL"]["SENDER_PASSWORD"]
+RECEIVER_EMAIL = config["USAGE_REPORT_EMAIL"]["RECEIVER_EMAIL"]
+EXCEL_FILENAME = config["USAGE_REPORT_EMAIL"]["EXCEL_FILENAME"]
+PUBLIC_REGULATORS = config["PUBLIC_REGULATORS"]
+EXCLUDED_USERS = config["AUDIT"]["excluded_usernames"]
+
+escaped = ",".join(f"'{r}'" for r in PUBLIC_REGULATORS)
 # ------------------------- Date Setup -------------------------
 def get_previous_week_range():
     today = datetime.today()
@@ -30,11 +38,17 @@ START_DATE, END_DATE = get_previous_week_range()
 print(f"📅 Generating reports for: {START_DATE} to {END_DATE}")
 
 # ------------------------- CSV Queries -------------------------
+
+user_exclusion_clause = " AND " + " AND ".join(
+    [f"username NOT LIKE '{user}%'" for user in EXCLUDED_USERS]
+) if EXCLUDED_USERS else ""
+
+
 CSV_REPORTS = {
     "weekly_upload_audit.csv": (DB_URL_COMPLY, f"""
         SELECT regulator, meta->>'document_uploader' as document_uploader, COUNT(*) 
         FROM docmeta 
-        WHERE regulator NOT IN ('rbi','sebi') AND meta->>'doc_type' = 'document' 
+        WHERE regulator NOT IN ({escaped})  AND meta->>'doc_type' = 'document' 
               AND TO_TIMESTAMP(meta->>'checklist_timestamp','DD-MM-YYYY HH24:MI:SS')::DATE 
               BETWEEN '{START_DATE}' AND '{END_DATE}'
         GROUP BY regulator, meta->>'document_uploader'
@@ -44,7 +58,7 @@ CSV_REPORTS = {
     "cumulative_upload_audit.csv": (DB_URL_COMPLY, """
         SELECT regulator, meta->>'document_uploader' as document_uploader, COUNT(*) 
         FROM docmeta 
-        WHERE regulator NOT IN ('rbi','sebi') AND meta->>'doc_type' = 'document'
+        WHERE regulator NOT IN ({escaped})  AND meta->>'doc_type' = 'document'
         GROUP BY regulator, meta->>'document_uploader'
         ORDER BY count DESC;
     """),
@@ -55,8 +69,7 @@ CSV_REPORTS = {
                CASE WHEN command='action' THEN regulator ELSE '' END AS regulator_name, 
                COUNT(*) 
         FROM user_audit 
-        WHERE username NOT LIKE 'PawanPatil%' 
-          AND username NOT LIKE 'AtharvaInamdar%' 
+        {user_exclusion_clause}
           AND command='action' 
           AND timestamp BETWEEN TO_TIMESTAMP('{START_DATE}','YYYY-MM-DD') 
                             AND TO_TIMESTAMP('{END_DATE}','YYYY-MM-DD') 
@@ -67,8 +80,8 @@ CSV_REPORTS = {
     "weekly_user_audit.csv": (DB_URL_USER_TEXTDB, f"""
         SELECT username, command, COUNT(*) 
         FROM user_audit 
-        WHERE username NOT LIKE 'PawanPatil%' 
-          AND username NOT LIKE 'AtharvaInamdar%' 
+        WHERE 1=1
+        {user_exclusion_clause}
           AND timestamp BETWEEN TO_TIMESTAMP('{START_DATE}','YYYY-MM-DD') 
                             AND TO_TIMESTAMP('{END_DATE}','YYYY-MM-DD') 
         GROUP BY username, command 
@@ -90,8 +103,8 @@ CSV_REPORTS = {
     "cumulative_user_audit.csv": (DB_URL_USER_TEXTDB, """
         SELECT username, command, COUNT(*) 
         FROM user_audit 
-        WHERE username NOT LIKE 'PawanPatil%' 
-          AND username NOT LIKE 'AtharvaInamdar%' 
+        WHERE 1=1
+        {user_exclusion_clause}
         GROUP BY username, command 
         ORDER BY username, count DESC;
     """),
