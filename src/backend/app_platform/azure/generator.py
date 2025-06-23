@@ -14,10 +14,11 @@ from pydantic.v1 import PrivateAttr
 from openai import BadRequestError
 from pathlib import Path
 from typing import ClassVar
-from src.backend.license_manager.billing_spike_guard import BillingSpikeGuard
+from src.backend.license_manager.billing_spike_guard import billing_spike_guard
 from langchain_openai import ChatOpenAI
+import logging
+logging.basicConfig(level=logging.INFO)
 
-billing_guard = BillingSpikeGuard()
 class DzAzureChatOpenAI(AbstractGenrator, MixinTestConnection, AzureChatOpenAI):
     """A class for interacting with the Azure Chat OpenAI model.
 
@@ -73,7 +74,7 @@ class DzAzureChatOpenAI(AbstractGenrator, MixinTestConnection, AzureChatOpenAI):
     @classmethod
     def set_user_name(cls, user_name):
         cls.user_name = user_name
-        print(f"User name set to: {cls.user_name}")
+        logging.info(f"User name set to: {cls.user_name}")
         
     @classmethod
     def get_user_name(cls):
@@ -104,9 +105,9 @@ class DzAzureChatOpenAI(AbstractGenrator, MixinTestConnection, AzureChatOpenAI):
                 session.add(doctoken)
                 session.commit()
         else:
-            print("No database connection found", flush=True)
+            logging.warning("Token logging skipped: No database connection found.")
     
-    @billing_guard.limit_check_decorator()  
+    @billing_spike_guard
     @retry(wait=wait_random_exponential(min=1, max=60), stop=stop_after_attempt(10))
     def generate_response(
         self: DzAzureChatOpenAI,
@@ -175,7 +176,7 @@ class DzAzureChatOpenAI(AbstractGenrator, MixinTestConnection, AzureChatOpenAI):
             result = self.invoke("What is azure?")
             return bool(result)
         except Exception as e:
-            print(f"Connection test failed: {e}", flush=True)
+            logging.error(f"Connection test failed: {e}")
             return False
 
 
@@ -245,13 +246,14 @@ class DzChatOpenAI(AbstractGenrator, MixinTestConnection, ChatOpenAI):
                 user_name=self.__class__.user_name,
                 func_name=usecase
             )
-            print("tokens consumed: ", flush=True)
             doctoken = self._text_db.DocToken(**doc_row)
             with Session(self._text_db.engine) as session:
                 session.add(doctoken)
                 session.commit()
+        else:
+            logging.warning("Token logging skipped: No database connection found.")
 
-    @billing_guard.limit_check_decorator()
+    @billing_spike_guard
     @retry(wait=wait_random_exponential(min=1, max=60), stop=stop_after_attempt(10))
     def generate_response(
         self:DzChatOpenAI,
@@ -308,11 +310,11 @@ class DzChatOpenAI(AbstractGenrator, MixinTestConnection, ChatOpenAI):
 
     def test_connection(self:DzChatOpenAI) -> bool:
         """Test the connection to the OpenAI Chat model."""
-        print("============= connected to DzChatOpenAI ==============", flush=True)
+        logging.info("============= connected to DzChatOpenAI ==============")
         try:
             result = self.invoke("What is aws?")
-            print(result)
+            logging.info(result)
             return bool(result)
         except Exception as e:
-            print(f"Connection test failed: {e}", flush=True)
+            logging.error(f"Connection test failed: {e}")
             return False

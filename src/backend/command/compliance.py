@@ -12,7 +12,6 @@ from src.backend.core.command import DZCommand
 from src.backend.non_functional_block.rbac.access_required import access_required
 from src.backend.utils.tracer import trace
 from src.backend.utils.get_regulators import get_regulators
-from src.backend.license_manager.billing_spike_guard import BillingSpikeException
 
 class Compliance(DZCommand):
     """Represents a compliance command class.
@@ -37,16 +36,9 @@ class Compliance(DZCommand):
             regulator = regulator[0].lower() if regulator else "rbi"
         else:
             regulator = regulator.lower()
-        audit_result = self.audit.audit_access({"regulator":regulator},use_function_name_as_class_name=False)
-        if not audit_result:
-                    return jsonify(
-                        {
-                            "content_type": "DzTextUiComponent",
-                            "content": {
-                                "asstresponse": "Usage limit exceeded. Upgrade your plan ."
-                            },
-                        }
-                    )
+        limit_allowed,jsonfied_response = self.audit.audit_access({"regulator":regulator},use_function_name_as_class_name=False)
+        if not limit_allowed:
+                    return jsonfied_response
 
         if session is None:
             regulator_list = ["rbi"]
@@ -176,13 +168,7 @@ class Compliance(DZCommand):
                                             deadline_list, status_list,
                                             recipient_list, sender_list, pdf_url_list))
         
-        except BillingSpikeException as e:
-            return jsonify({
-                "content_type": "DzTextUiComponent",
-                "content": {
-                    "asstresponse": str(e),
-                }
-            })
+
         except KeyError as k:
             logging.error(f"KeyError: {k}", flush=True)
             return jsonify({
