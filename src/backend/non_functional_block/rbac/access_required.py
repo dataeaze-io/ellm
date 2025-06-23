@@ -109,8 +109,11 @@ def check_global_limit():
         
         if actual_global_usage >= global_limit:
             return jsonify({
-                "error": "The organization-wide token quota has been reached. Please contact your administrator to increase the limit or wait until the quota resets."
-            }), 403
+                "content": {
+                    "asstresponse": "The organization-wise token quota has been reached. Please contact your administrator to increase the limit or wait until the quota resets."
+                },
+                "content_type": "DzTextUiComponent"
+            })
         return None
     except Exception as e:
         print(f"Error in check_global_limit: {str(e)}", flush=True)
@@ -130,19 +133,25 @@ def token_limit_checker():
             return check_global_limit()
         
         tokens_used = rbac_manager.get_user_token_usage()
-        print(f"Tokens used: {tokens_used}", flush=True)
+        print(f"User Tokens used: {tokens_used}", flush=True)
         token_limit, state = rbac_manager.get_user_token_limit_and_state()
         print(f"Token limit: {token_limit}, State: {state}", flush=True)
         
         if token_limit is None:
             return jsonify({
-                "error": "Please contact your administrator to set your token usage quota."
-            }), 403
+                "content": {
+                    "asstresponse": "Please contact your administrator to set your token usage quota."
+                },
+                "content_type": "DzTextUiComponent"
+            })
         
         if state != 'resume':
             return jsonify({
-                "error": "Your account is currently paused. Please contact support or your administrator to resume access."
-            }), 403
+                "content": {
+                    "asstresponse": "Your account is currently paused. Please contact support or your administrator to resume access."
+                },
+                "content_type": "DzTextUiComponent"
+            })
         
         # Handle case where tokens_used might be a dict
         if isinstance(tokens_used, dict):
@@ -156,13 +165,18 @@ def token_limit_checker():
         # Check user token limit exceeded
         if actual_tokens_used >= token_limit:
             return jsonify({
-                "error": "You have reached your token quota. Please wait until your quota resets or contact your administrator for an increase."
-            }), 403
+                "content": {
+                    "asstresponse": "You have reached your token quota. Please wait until your quota resets or contact your administrator for an increase."
+                },
+                "content_type": "DzTextUiComponent"
+            })
         
         return check_global_limit()
     except Exception as e:
         print(f"Error in token_limit_checker: {str(e)}", flush=True)
         return jsonify({
-            "error": "Error checking token limits",
-            "status": 500
+            "content": {
+                "asstresponse": "Error checking token limits"
+            },
+            "content_type": "DzTextUiComponent"
         }), 500
