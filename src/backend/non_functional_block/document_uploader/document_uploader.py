@@ -293,16 +293,9 @@ class DocumentUploaderWrapper:
                 response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","taskID":task_id})
                 # response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","pdf_id":pdf_id})
                 self.text_db.create_upload_entry(task_id,"accepted",{'id':pdf_id})
-                audit_result = self.audit.audit_access({"document_id":pdf_id,"subject":subject},use_function_name_as_class_name=True)
-                if not audit_result:
-                    return jsonify(
-                        {
-                            "content_type": "DzTextUiComponent",
-                            "content": {
-                                "asstresponse": "Usage limit exceeded. Upgrade your plan ."
-                            },
-                        }
-                    )
+                limit_allowed,jsonfied_response = self.audit.audit_access({"document_id":pdf_id,"subject":subject},use_function_name_as_class_name=True)
+                if not limit_allowed:
+                    return jsonfied_response
                 process_thread = Thread(target=self.process_document, args=(file_content, pdf_id, subject, date, command, task_id, user_name, custom_regulator_name, file_info, file_extension))
                 process_thread.start()
                 return response, 202

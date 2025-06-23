@@ -112,16 +112,9 @@ class Circular(DZCommand):
             circular_number = metadatas[0]["meta"]["table_circular_number"]
             subject = metadatas[0]["meta"]["subject"]
             self.session["subject"]=subject
-            audit_result = self.audit.audit_access({"document_id":pdf_id,"subject":subject},use_function_name_as_class_name=False)
-            if not audit_result:
-                return jsonify(
-                    {
-                        "content_type": "DzTextUiComponent",
-                        "content": {
-                            "asstresponse": "Usage limit exceeded. Upgrade your plan ."
-                        },
-                    }
-                )
+            audit_limit_allowed,jsonfied_result = self.audit.audit_access({"document_id":pdf_id,"subject":subject},use_function_name_as_class_name=False)
+            if not audit_limit_allowed:
+                return jsonfied_result
             date = metadatas[0]["meta"]["date"]
             regulator  = metadatas[0]["regulator"]
             regulator = regulator.upper()

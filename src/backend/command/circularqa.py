@@ -74,16 +74,9 @@ class Circularqa(DZCommand):
             metadatas_subset = session["metadatas_subset"]
             document_id=session["circularqa_id"]
             subject= session["subject"]
-            audit_result = self.audit.audit_access({"document_id":document_id,"subject":subject},use_function_name_as_class_name=False)
-            if not audit_result:
-                    return jsonify(
-                        {
-                            "content_type": "DzTextUiComponent",
-                            "content": {
-                                "asstresponse": "Usage limit exceeded. Upgrade your plan ."
-                            },
-                        }
-                    )
+            limit_allowed,jsonfied_response = self.audit.audit_access({"document_id":document_id,"subject":subject},use_function_name_as_class_name=False)
+            if not limit_allowed:
+                    return jsonfied_response
             text_embedding_pairs = zip(texts_subset, text_embeddings_subset)
             if self.vectordb is not None:
                 del self.vectordb
