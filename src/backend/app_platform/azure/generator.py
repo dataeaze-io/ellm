@@ -14,10 +14,9 @@ from pydantic.v1 import PrivateAttr
 from openai import BadRequestError
 from pathlib import Path
 from typing import ClassVar
-from src.backend.license_manager.billing_spike_guard import BillingSpikeGuard
+from src.backend.license_manager.billing_spike_guard import billing_spike_guard
 from langchain_openai import ChatOpenAI
 
-billing_guard = BillingSpikeGuard()
 class DzAzureChatOpenAI(AbstractGenrator, MixinTestConnection, AzureChatOpenAI):
     """A class for interacting with the Azure Chat OpenAI model.
 
@@ -106,7 +105,7 @@ class DzAzureChatOpenAI(AbstractGenrator, MixinTestConnection, AzureChatOpenAI):
         else:
             print("No database connection found", flush=True)
     
-    @billing_guard.limit_check_decorator()  
+    @billing_spike_guard
     @retry(wait=wait_random_exponential(min=1, max=60), stop=stop_after_attempt(10))
     def generate_response(
         self: DzAzureChatOpenAI,
@@ -251,7 +250,7 @@ class DzChatOpenAI(AbstractGenrator, MixinTestConnection, ChatOpenAI):
                 session.add(doctoken)
                 session.commit()
 
-    @billing_guard.limit_check_decorator()
+    @billing_spike_guard
     @retry(wait=wait_random_exponential(min=1, max=60), stop=stop_after_attempt(10))
     def generate_response(
         self:DzChatOpenAI,

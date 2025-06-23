@@ -19,12 +19,12 @@ class LicenseManagerFactory:
     """
 
     @staticmethod
-    def get_license_manager(cfg, session, auth_handler, billing_guard, text_db):
+    def get_license_manager(cfg, session, auth_handler, text_db):
         platform = cfg.get("LICENSE_PLATFORM", "AWS").upper()
 
         if platform == "AWS":
             return AWSLicenseManager(config=cfg, session=session)
         elif platform == "AZURE":
-            return AzureLicenseManager(cfg=cfg, session=session, auth_handler=auth_handler, billing_guard=billing_guard, text_db=text_db)
+            return AzureLicenseManager(cfg=cfg, session=session, auth_handler=auth_handler, text_db=text_db)
         else:
             raise ValueError(f"Unsupported LICENSE_PLATFORM: {platform}")
