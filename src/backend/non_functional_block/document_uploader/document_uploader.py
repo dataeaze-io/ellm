@@ -23,7 +23,7 @@ class DocumentUploaderWrapper:
     Wrapper class for DocumentUploader to handle file uploads.
     """
 
-    def __init__(self,app,statedb_manager,text_db,command,session,connector,upload_cfg,data_loader,cfg,audit,prompt_processor):
+    def __init__(self,app,statedb_manager,text_db,command,session,connector,upload_cfg,data_loader,cfg,audit,prompt_processor,license_manager):
         """
         Initialize the DocumentUploaderWrapper with a DocumentUploader instance.
 
@@ -43,6 +43,7 @@ class DocumentUploaderWrapper:
 
         self.logger = logging.getLogger(__name__)
         self.prompt_processor = prompt_processor
+        self.license_manager=license_manager
         self.document_handler = AuditorDocumentHandler(text_db, command, upload_cfg,cfg)
         self.register_routes()
         
@@ -51,7 +52,8 @@ class DocumentUploaderWrapper:
         Registers all the API endpoints associated with document upload.
         """
         self.app.route("/upload_doc/upload_file_type", methods=["POST"])(self.upload_file_type)
-        self.app.route("/upload_doc", methods=["POST","GET"])(api_access_required()(self.upload_docs))
+        # self.app.route("/upload_doc", methods=["POST","GET"])(api_access_required()(self.upload_docs))
+        self.app.route("/upload_doc", methods=["POST","GET"])(api_access_required()(self.license_manager.license_validator(self.upload_docs)))
   
         self.app.route("/check_status")(self.check_status)
         

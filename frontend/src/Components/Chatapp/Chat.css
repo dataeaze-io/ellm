@@ -2196,12 +2196,12 @@ Width:18.33px;
 Height:18.33px;
 color: #727784;
 }
-.model-info-icon{
+.model-info-icon {
   align-self: center;
+  cursor: pointer;
   position: absolute;
   right: 18%;
-  cursor: pointer;
-  top: 2%;
+  top: 3%;
 }
 .box code {
 background-color: #f0f0f0;
