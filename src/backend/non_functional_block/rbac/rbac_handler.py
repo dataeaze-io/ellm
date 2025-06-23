@@ -1128,7 +1128,6 @@ class RBACManager:
             VALUES ('{email}', '{token}', 'resume')
             """
             query = create_entry_for_token_query.format(email=email, token=token)
-            print("query...", query, flush=True)
             result = self.text_db.execute_query(query)
             if result:
                 return {"success": True}
