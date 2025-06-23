@@ -105,7 +105,7 @@ class DzAzureChatOpenAI(AbstractGenrator, MixinTestConnection, AzureChatOpenAI):
                 session.add(doctoken)
                 session.commit()
         else:
-            print("No database connection found", flush=True)
+            logging.warning("Token logging skipped: No database connection found.")
     
     @billing_spike_guard
     @retry(wait=wait_random_exponential(min=1, max=60), stop=stop_after_attempt(10))
@@ -246,11 +246,12 @@ class DzChatOpenAI(AbstractGenrator, MixinTestConnection, ChatOpenAI):
                 user_name=self.__class__.user_name,
                 func_name=usecase
             )
-            print("tokens consumed: ", flush=True)
             doctoken = self._text_db.DocToken(**doc_row)
             with Session(self._text_db.engine) as session:
                 session.add(doctoken)
                 session.commit()
+        else:
+            logging.warning("Token logging skipped: No database connection found.")
 
     @billing_spike_guard
     @retry(wait=wait_random_exponential(min=1, max=60), stop=stop_after_attempt(10))
