@@ -103,7 +103,8 @@ class Circular(DZCommand):
                 metadatas =  self.text_db.execute_query(f"""SELECT d.meta,d.regulator FROM docmeta d WHERE (d.meta->>'norm_subject' = '{context_document}' OR REPLACE(d.meta->>'subject', ' ', '') LIKE '%{context_document}') AND regulator IN ('{regulators}');""")
             pdf_id = metadatas[0]["meta"]["id"]
             self.session["document_id"] = pdf_id            
-            self.build_vector_DB(circular_id=pdf_id)
+            if not self.cfg["DISABLE_QA_REF_CHANGES"]:
+                self.build_vector_DB(circular_id=pdf_id)
             pdf_path = f"{domain}/pdf/{pdf_id!s}"
             circular_number = metadatas[0]["meta"]["table_circular_number"]
             subject = metadatas[0]["meta"]["subject"]

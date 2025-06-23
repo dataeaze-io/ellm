@@ -103,11 +103,15 @@ class DZCompliEazeChatBot(DzChatBot):
         self.processor = get_file_processor_handler(file_type='pdf', chunk_size=self.upload_cfg['CHUNK_SIZE'], chunk_overlap=self.upload_cfg['CHUNK_OVERLAP'], connector=self.connector)
         # self.processor = DocumentDataProcessor(chunk_size=self.upload_cfg['CHUNK_SIZE'], chunk_overlap=self.upload_cfg['CHUNK_OVERLAP'], connector=self.connector)
         
-        self.embedding_model = embedding_handler(config=self.cfg)
-        self.vector_db = vectordb_handler(
-            config=self.cfg, embedding=self.embedding_model,
-        )
-        self.graph_db = graphdb_handler(config=self.cfg)
+        if not config["DISABLE_QA_REF_CHANGES"]:
+            self.embedding_model = embedding_handler(config=self.cfg)
+            self.vector_db = vectordb_handler( config=self.cfg, embedding=self.embedding_model)
+            self.graph_db = graphdb_handler(config=self.cfg)
+        else:
+            print("Skpping the init of vectordb, graphdb, emebdding model for SAAS", flush = True)
+        self.embedding_model = None
+        self.vector_db = None
+        self.graph_db = None
         self.text_db = relationaldb_handler(config=self.cfg)
         self.user_db = userdb_handler(config=self.cfg)
         self.generator = generator_handler(config=self.cfg, text_db=self.text_db, user_db = self.user_db)
