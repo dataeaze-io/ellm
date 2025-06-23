@@ -1,16 +1,25 @@
 REGULATOR = 'CUSTOM'
-
 CUSTOM_REGULATOR = "True"
-
+INGEST_ONLY_TEXTDB = "False"
 INCREMENTAL = "True"
 PAGES = "1"
 CHROME_DRIVER_PATH = ''
 DESTINATION_TYPE = 'LOCALSTORE'
+REGULATOR_DOC_PROCESS_PROMPT = ["upload_doc"]
+
+CHECKLIST_CHUNK_SIZE = 10
+CHECKLIST_REMAINDER_THRESHOLD = 2
 
 MERGE_COLUMNS = ['subject','date']
 
 CHUNK_SIZE = 500
 CHUNK_OVERLAP = 50
+
+
+BROWSER_LAUNCH_ARGS = ["--no-sandbox", "--disable-setuid-sandbox"]
+BROWSER_NAVIGATION_TIMEOUT_MS = 30000
+BROWSER_WAIT_UNTIL_STATE = "networkidle2"
+
 
 [REGULATOR_DOC_TYPE] 
 master_directions = ''
@@ -18,12 +27,18 @@ master_circulars = ''
 circulars = ''
 
 [LOCALSTORE]
-DESTINATION_FOLDER_PATH = '/home/azureuser/data/upload_data'
+# DESTINATION_FOLDER_PATH = '/home/azureuser/data/upload_data'
+DESTINATION_FOLDER_PATH = '/home/azureuser/testing_landing/test_4'
+DOC_FOLDER_NAME = 'doc_file_folder'
 CSV_FILE_NAME = 'metadata.csv'
 PDF_FOLDER_NAME = 'landing_folder'
 PROCESSED_PDF_FOLDER = 'destination_folder'
 MASTER_PDF_SECTION_NAME = 'master_section'
 EMBEDDING_FOLDER = "embedding"
+TEMP_IMAGE_DIR = "/home/azureuser/testing_landing/tmp_dir"
+DOCCOMPARE_FOLDER = "/home/azureuser/testing_landing/doc_compare"
+DOCCOMPARE_FOLDER_RESULT = "/home/azureuser/testing_landing/doc_compare/result"
+
 
 [AZURESTORE]
 CONNECTION_STRING= ''

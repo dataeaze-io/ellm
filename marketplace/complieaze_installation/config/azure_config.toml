@@ -1,17 +1,38 @@
 ﻿COMPLIEAZE_FRONTEND_STATIC_FOLDER = "/frontend/build"
 
+TENANT_ID = ''
+CLIENT_ID = ''
+CLIENT_SECRET = ''
+PLAN_DIMENSION = "api_count"
+PLAN_ID = "basic1234"
+RESOURCE_URI = ''
+TOKEN_URL = ''
+API_URL = ''
+API_VERSION = "2018-08-31"
+POSTGRES_HOST = ''
+
 PLATFORM = 'AZURE'
 DOMAIN = ''
 GRAPH_DB = "NEO4J"
 TOKEN = "Microsoft"
-
-SUPER_ADMIN_EMAIL = ["pawan.patil@dataeaze.io","saurabh.daptardar@dataeaze.io"]
+LICENSE_PLATFORM="AZURE"
+WEBPAGES = ["audit-dashboard"]
+ENABLE_LICENSE_VALIDATION = true
+REGULATOR_LIMIT = "15"
+TOKEN_USAGE_METRIC = "output"   # valid values: "input", "output", "total"
 
 LOBS_LIST = [""]
 
-OPERATIONS_LIST = ["action","changes","compliance", "references","question","circularqa","upload_doc","circular","browse_document"]
+OPERATIONS_LIST = ["action","changes","compliance", "references","question","circularqa","upload_doc","circular","browse_document", "comparedoc", "audit-dashboard",'billing_admin']
 
 UPLOAD_PIPELINE_CONFIG = "/home/azureuser/config/upload_ingestion_config.toml"
+
+PUBLIC_REGULATORS = ["RBI","SEBI"]
+
+CHECKLIST_COMMAND = ["action"]
+
+PLAN = "False"
+
 
 [AUTHENTICATION]
 AUTHORIZED_REDIRECT_URI = ""
@@ -34,6 +55,32 @@ BASE_URL = "https://graph.microsoft.com/v1.0/"
 USER_INFO = "https://graph.microsoft.com/v1.0/"
 REDIRECT_URI = ""
 ERROR_REDIRECT_URI = ""
+JWKS_URI = ""
+
+
+
+[COMMANDS]
+VALID_COMMANDS = ["action", "changes", "chat", "checklist", "compliance", "help", "new", "references", "question", "search", "circular", "comparedoc"]
+
+
+[USAGE_REPORT_EMAIL]
+SENDER_EMAIL = "avhadvaishnavi2024"
+SENDER_PASSWORD = "uxci ouzk trih nihs"
+RECEIVER_EMAIL = ""
+EXCEL_FILENAME = "hourly_token_usage.xlsx"
+
+
+[BASIC_PLAN_COUNT]
+checklist = 2
+question = 5
+changes = 2
+refernces = 2
+comparedoc = 10 
+action = 2
+compliance = 3
+circualr = 2
+upload_doc = 2
+
 
 [SMTP]
 SMTP_EMAIL = "avhadvaishnavi2024"         
@@ -60,6 +107,7 @@ WORKFLOW_IMPLEMENTATION = "react"
 DOCUMENTS_URL ="http://localhost:80/test"
 
 [RDBMS.USER]
+CLASS_NAME = "DZStateDBManager"
 RDBMS_NAME = 'postgresql'
 USERNAME = 'postgres'
 HOST = ''
@@ -73,22 +121,89 @@ USERNAME = 'postgres'
 HOST = ''
 PORT = '5432'
 DATABASE_NAME = 'combinedb'
+PROTOCOL = 'postgresql'
+ENDPOINT = ''
+DEFAULT_DATABASE_NAME = 'postgres'
 
-[GENERATOR]
+
+[USECASE.DEFAULT]
 MODEL_API = "AzureChatOpenAI"
 MODEL_ID = ""
-AZURE_DEPLOYMENT = 'gpt4o-chat' 
-AZURE_ENDPOINT = '' 
-OPENAI_API_VERSION = "2023-05-15"
+MODEL = 'gpt4o-chat' 
+API_BASE = "" 
+OPENAI_API_VERSION = "2024-12-01-preview"
 TEMPERATURE = 0.01
-MAX_TOKENS = 500
+MAX_TOKENS = 4056
+
+[GENERATOR]
+MODEL_API = 'AzureChatOpenAI'
+MODEL_ID = ""
+MODEL =  'gpt4o-chat'
+API_BASE = ''
+OPENAI_API_VERSION = "2024-12-01-preview"
+TEMPERATURE = 0.01
+MAX_TOKENS = 4096
+
+
+[USECASE.CHECKLIST_CREATION]
+MODEL_API = ''
+MODEL_ID = ""
+MODEL = ''
+MODEL_NAME = ''
+API_BASE = '' 
+OPENAI_API_VERSION = "2025-01-01-preview"
+TEMPERATURE = 0.01
+MAX_TOKENS = 4096
+
+
+[USECASE.COMPARE_DOCUMENT]
+MODEL_API = ''
+MODEL_ID = ""
+MODEL = ''
+MODEL_NAME = ''
+API_BASE = '' 
+OPENAI_API_VERSION = "2025-01-01-preview"
+TEMPERATURE = 0.01
+MAX_TOKENS = 4096
+
+
+[USECASE.QUESTION_ANSWERING]
+MODEL_API = ''
+MODEL_ID = ""
+MODEL = ''
+MODEL_NAME = ''
+API_BASE = '' 
+OPENAI_API_VERSION = "2025-01-01-preview"
+TEMPERATURE = 0.01
+MAX_TOKENS = 4096
+
+
+[USECASE.REFERENCES_CHANGES]
+MODEL_API = ''
+MODEL_ID = ""
+MODEL = ''
+MODEL_NAME = ''
+API_BASE = '' 
+OPENAI_API_VERSION = "2025-01-01-preview"
+TEMPERATURE = 0.01
+MAX_TOKENS = 4096
+
 
 [EMBEDDING]
 MODEL_API = 'AzureOpenAIEmbeddings'
-# AZURE_DEPLOYMENT ='text-embedding-3-small'
 AZURE_DEPLOYMENT = 'embedding-model'
 AZURE_ENDPOINT = '' 
 OPENAI_API_VERSION = "2023-05-15"
+
+[OCR]
+DOCUMENT_INTELLIGENCE_ENDPOINT = ''
+LAYOUT_MODEL_NAME = 'prebuilt-layout'
+READ_MODEL_NAME = 'prebuilt-read'
+WORD_COUNT_LIMIT = 7
+
+[DOCCOMPARE]
+UPLOAD_FOLDER = "/home/azureuser/pdfs/"
+
 
 [VECTOR]
 VECTOR_STORE_API = 'AzureSearch'
@@ -123,6 +238,8 @@ Question:
 {question}
 
 Your Answer:
+"""
+SYSTEM_PROMPT_RAG = """ You are a regulatory complance assistant, you will only respond to queries that are related to regulatory compliance or other similar operations. If the query is regarding any other topic you will politely refuse to provide an answer.
 """
 
 RAG_TEMPLATE_LLAMA3 = """<|begin_of_text|><|start_header_id|>system<|end_header_id|>
@@ -303,91 +420,6 @@ INVITE_USER_MESSAGE = """
 </body>
 </html>
 """
-
-# HELP_MESSAGE = """
-#     <div>
-#       Hi, I am Complieaze ��. These are some commands that you can use to control how I should respond to you.<br /><br />
-#
-#       <strong>Command to switch the mode</strong><br />
-#       <br />
-#       <div class="button-card">
-#         <div class="button-card-content">
-#           <button>/question</button>
-#           <p>Response with reference documents</p>
-#         </div>
-#       </div>
-#       <div class="button-card">
-#         <div class="button-card-content">
-#           <button>/chat</button>
-#           <p>Response only</p>
-#         </div>
-#       </div>
-#       <div class="button-card">
-#         <div class="button-card-content">
-#           <button>/compliance</button>
-#           <p> Response, reference document, citation & knowledge graph.</p>
-#         </div>
-#       </div>
-#       <br />
-#
-#       <strong>Helper commands</strong><br />
-#        <br />
-#       <div class="button-card">
-#         <div class="button-card-content">
-#           <button>/checklist</button>
-#           <p>Create a checklist based on the response.</p>
-#         </div>
-#       </div>
-#       <div class="button-card">
-#         <div class="button-card-content">
-#           <button>/new</button>
-#           <p>Clear all the responses and enter search mode</p>
-#         </div>
-#       </div>
-#       <br />
-#
-#       <strong>Topic commands</strong><br />
-#       Use the below commands for a refined search mode (Better accuracy):<br />
-#        <div class="button-container">
-#       <div class="button-card">
-#         <div class="button-card-content">
-#           <button>@Accounting Standards</button>
-#         </div>
-#       </div>
-#       <div class="button-card">
-#         <div class="button-card-content">
-#           <button>@Asset Liability Management</button>
-#         </div>
-#       </div>
-#       <div class="button-card">
-#         <div class="button-card-content">
-#           <button>@Financial statements</button>
-#         </div>
-#       </div>
-#       <div class="button-card">
-#         <div class="button-card-content">
-#           <button>@Credit card</button>
-#         </div>
-#       </div>
-#       <div class="button-card">
-#         <div class="button-card-content">
-#           <button>@global</button>
-#         </div>
-#       </div>
-#       <div class="button-card">
-#         <div class="button-card-content">
-#           <button>@sebi</button>
-#         </div>
-#       </div>
-#       <div class="button-card">
-#         <div class="button-card-content">
-#           <button>@payments</button>
-#         </div>
-#       </div>
-#     </div>
-#      </div>
-#
-# """
 
 EXPLANATION_PROMPT = """
 ## Instructions

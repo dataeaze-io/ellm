@@ -1,42 +1,45 @@
+# #!/bin/bash
+# set -euo pipefail
+
+# # ✅ Move to a writable directory
+# cd /home/azureuser
+
+# # ✅ Ensure virtual environment is activated (optional)
+# source /home/azureuser/.venv/bin/activate
+
+# # ✅ Log and run each Python file using the correct interpreter
+# echo "Executing update_config.py..."
+# sudo -u azureuser python3 /home/azureuser/scripts/update_config.py
+
+# echo "Executing usertextdb_creation.py..."
+# sudo -u azureuser python3 /home/azureuser/scripts/usertextdb_creation.py
+
+# echo "✅ All Python scripts executed successfully."
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 #!/bin/bash
+set -euo pipefail
 
-# Define the environment name
-ENV_NAME=bot
+VENV_PATH="/home/azureuser/.venv"
+VENV_PYTHON="${VENV_PATH}/bin/python"
 
-# Source the conda shell script to ensure conda is initialized
-source /home/azureuser/miniconda3/etc/profile.d/conda.sh
-
-# Activate the environment using mamba (or conda if you prefer)
-eval "$(mamba shell hook --shell bash)"  # Adjust shell type if you're using a different shell
-mamba activate $ENV_NAME
-
-# Check and echo the active environment
-echo "Activated Conda environment: $(conda info --envs | grep '*' | awk '{print $1}')"
-
-# Define the Python path in the 'bot' environment
-PYTHON_PATH="/home/azureuser/miniconda3/envs/bot/bin/python"
-
-# Run Python scripts using the correct Python executable with sudo
+# ✅ Use virtualenv Python directly (don't use system python)
 echo "Executing update_config.py..."
-sudo $PYTHON_PATH /home/azureuser/scripts/update_config.py
+"$VENV_PYTHON" /home/azureuser/scripts/update_config.py
 
 echo "Executing usertextdb_creation.py..."
-sudo $PYTHON_PATH /home/azureuser/scripts/usertextdb_creation.py
+"$VENV_PYTHON" /home/azureuser/scripts/usertextdb_creation.py
 
-# Print the active environment name dynamically
-echo "All scripts executed successfully in Conda environment: $(conda info --envs | grep '*' | awk '{print $1}')"
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+echo "✅ All Python scripts executed successfully."

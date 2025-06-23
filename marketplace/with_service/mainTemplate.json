@@ -1,0 +1,2234 @@
+{
+    "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+        "location": {
+            "type": "string",
+            "metadata": {
+                "description": "The vm region where resources will be deployed."
+            }
+        },
+        "resourceGroup": {
+            "type": "string",
+            "metadata": {
+                "description": "The name of the resource group."
+            }
+        },
+        "vmName": {
+            "type": "string",
+            "metadata": {
+                "description": "Name of the VM."
+            }
+        },
+        "vmSize": {
+            "type": "string",
+            "metadata": {
+                "description": "Size of the VM."
+            }
+        },
+        "osDiskSize": {
+            "type": "int",
+            "defaultValue": 64,
+            "allowedValues": [4, 32, 64, 128, 256, 512, 1024, 2048, 4095],
+            "metadata": {
+                "description": "Specifies the size of the OS disk in GB."
+            }
+        },
+        "dnsName": {
+            "type": "string",
+            "metadata": {
+                "description": "DNS name for the public IP."
+            }
+        },
+
+        "checklistCreationModelName": {
+            "type": "string",
+            "metadata": {
+                "description": "Name of the Azure model."
+            }
+        },
+        "checklistCreationServiceName": {
+            "type": "string",
+            "metadata": {
+                "description": "Name of the Azure service."
+            }
+        },
+        "checklistCreationServiceRegion": {
+            "type": "string",
+            "metadata": {
+                "description": "Region for Azure service."
+            }
+        },
+        "checklistCreationEndpointName": {
+            "type": "string",
+            "metadata": {
+                "description": "Endpoint name for Azure service."
+            }
+        },
+
+        "compareDocumentModelName": {
+            "type": "string",
+            "metadata": {
+                "description": "Name of the Azure model."
+            }
+        },
+        "compareDocumentServiceName": {
+            "type": "string",
+            "metadata": {
+                "description": "Name of the Azure service."
+            }
+        },
+        "compareDocumentServiceRegion": {
+            "type": "string",
+            "metadata": {
+                "description": "Region for Azure service."
+            }
+        },
+        "compareDocumentEndpointName": {
+            "type": "string",
+            "metadata": {
+                "description": "Endpoint name for Azure service."
+            }
+        },
+
+        "questionAnsweringModelName": {
+            "type": "string",
+            "metadata": {
+                "description": "Name of the Azure model."
+            }
+        },
+        "questionAnsweringServiceName": {
+            "type": "string",
+            "metadata": {
+                "description": "Name of the Azure service."
+            }
+        },
+        "questionAnsweringServiceRegion": {
+            "type": "string",
+            "metadata": {
+                "description": "Region for Azure service."
+            }
+        },
+        "questionAnsweringEndpointName": {
+            "type": "string",
+            "metadata": {
+                "description": "Endpoint name for Azure service."
+            }
+        },
+
+        "referenceChangesModelName": {
+            "type": "string",
+            "metadata": {
+                "description": "Name of the Azure model."
+            }
+        },
+        "referenceChangesServiceName": {
+            "type": "string",
+            "metadata": {
+                "description": "Name of the Azure service."
+            }
+        },
+        "referenceChangesServiceRegion": {
+            "type": "string",
+            "metadata": {
+                "description": "Region for Azure service."
+            }
+        },
+        "referenceChangesEndpointName": {
+            "type": "string",
+            "metadata": {
+                "description": "Endpoint name for Azure service."
+            }
+        },
+
+
+
+        "openaiName": {
+            "type": "string",
+            "metadata": {
+                "description": "Name of the Azure OpenAI service."
+            }
+        },
+        "openaiRegion": {
+            "type": "string",
+            "metadata": {
+                "description": "Region for Azure OpenAI region."
+            }
+        },
+
+        "azureaiName": {
+            "type": "string",
+            "metadata": {
+                "description": "Name of the Azure AI Search service."
+            }
+        },
+        "azureaiRegion": {
+            "type": "string",
+            "metadata": {
+                "description": "Region for Azure AI Search service."
+            }
+        },
+        "azureaiSku": {
+            "type": "string",
+            "metadata": {
+                "description": "SKU for Azure AI Search service."
+            }
+        },
+        "postgresName": {
+            "type": "string",
+            "metadata": {
+                "description": "Name of the PostgreSQL Flexible Server."
+            }
+        },
+        "postgresRegion": {
+            "type": "string",
+            "metadata": {
+                "description": "Region for PostgreSQL Flexible Server."
+            }
+        },
+        "managedApplicationName": {
+            "type": "string",
+            "metadata": {
+                "description": "The name of the application."
+            }
+        },
+        "subscriptionId": {
+            "type": "string",
+            "metadata": {
+                "description": "Subscription ID for Azure authentication."
+            }
+        },
+        "tenantId": {
+            "type": "string",
+            "metadata": {
+                "description": "Tenant ID for Azure authentication."
+            }
+        },
+        "clientId": {
+            "type": "string",
+            "metadata": {
+                "description": "Client ID for Azure authentication."
+            }
+        },
+        "secretKey": {
+            "type": "secureString",
+            "metadata": {
+                "description": "Client secret key for Azure authentication."
+            }
+        },
+        "emailId": {
+            "type": "string",
+            "metadata": {
+                "description": "Email ID for notifications."
+            }
+        },
+        "vmAdminUsername": {
+            "type": "string",
+            "defaultValue": "azureuser",
+            "metadata": {
+                "description": "Administrator username for the VM."
+            }
+        },
+        "postgresAdminUsername": {
+            "type": "string",
+            "defaultValue": "postgres",
+            "metadata": {
+                "description": "Administrator username for PostgreSQL Flexible Server."
+            }
+        },
+        "_artifactsLocation": {
+            "type": "string",
+            "defaultValue": "[uri(deployment().properties.templateLink.uri, 'artifacts/')]",
+            "metadata": {
+                "description": "Base URI where artifacts are located."
+            }
+        },
+        "_artifactsLocationSasToken": {
+            "type": "securestring",
+            "defaultValue": "",
+            "metadata": {
+                "description": "SAS token for accessing artifacts."
+            }
+        },
+
+
+        "docIntelligenceName": {
+            "type": "string",
+            "metadata": {
+                "description": "The name of the Document Intelligence service."
+        }
+        },
+        "docIntelligenceRegion": {
+            "type": "string",
+            "metadata": {
+                "description": "Region for the Document Intelligence service."
+            }
+        },
+        "docIntelligencePricingTier": {
+            "type": "string",
+            "metadata": {
+                "description": "Pricing tier for the Document Intelligence service."
+            }
+        },
+
+
+        "Phi4ModelId": {
+            "type": "string",
+            "defaultValue": "azureml://registries/azureml/models/Phi-4-multimodal-instruct",
+            "metadata": {
+                "description": "Fully qualified modelId for AzureML Phi-4"
+            }
+        },
+        "deepseekModelId": {
+            "type": "string",
+            "defaultValue": "azureml://registries/azureml-deepseek/models/DeepSeek-V3-0324",
+            "metadata": {
+                "description": "Fully qualified modelId for AzureML DeepSeek model Id"
+            }
+        }
+    },
+    
+
+
+    "resources": [
+
+        {
+            "condition": "[equals(parameters('checklistCreationModelName'), 'Phi-4-multimodal-instruct')]",
+            "type": "Microsoft.Storage/storageAccounts",
+            "apiVersion": "2023-04-01",
+            "name": "[concat(parameters('checklistCreationServiceName'), 'stg')]",
+            "location": "[parameters('checklistCreationServiceRegion')]",
+            "sku": { "name": "Standard_LRS" },
+            "kind": "StorageV2",
+            "properties": {}
+        },
+        {
+            "condition": "[equals(parameters('checklistCreationModelName'), 'Phi-4-multimodal-instruct')]",
+            "type": "Microsoft.KeyVault/vaults",
+            "apiVersion": "2023-07-01",
+            "name": "[concat(parameters('checklistCreationServiceName'), 'kv')]",
+            "location": "[parameters('checklistCreationServiceRegion')]",
+            "properties": {
+                "tenantId": "[subscription().tenantId]",
+                "sku": { "family": "A", "name": "standard" },
+                "accessPolicies": [],
+                "enabledForDeployment": true,
+                "enabledForTemplateDeployment": true,
+                "enabledForDiskEncryption": true
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('checklistCreationServiceName'), 'stg'))]"
+            ]
+        },
+        {
+            "condition": "[equals(parameters('checklistCreationModelName'), 'Phi-4-multimodal-instruct')]",
+            "type": "Microsoft.Insights/components",
+            "apiVersion": "2020-02-02",
+            "name": "[concat(parameters('checklistCreationServiceName'), 'ai')]",
+            "location": "[parameters('checklistCreationServiceRegion')]",
+            "properties": {
+                "Application_Type": "web"
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('checklistCreationServiceName'), 'kv'))]"
+            ]
+        },
+        {
+            "condition": "[equals(parameters('checklistCreationModelName'), 'Phi-4-multimodal-instruct')]",
+            "type": "Microsoft.MachineLearningServices/workspaces",
+            "apiVersion": "2023-04-01",
+            "name": "[concat(parameters('checklistCreationServiceName'), '-mlw')]",
+            "location": "[parameters('checklistCreationServiceRegion')]",
+            "identity": { "type": "SystemAssigned" },
+            "sku": { "name": "Basic" },
+            "properties": {
+                "description": "Checklist Phi Workspace",
+                "friendlyName": "[concat(parameters('checklistCreationServiceName'), '-mlw')]",
+                "storageAccount": "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('checklistCreationServiceName'), 'stg'))]",
+                "keyVault": "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('checklistCreationServiceName'), 'kv'))]",
+                "applicationInsights": "[resourceId('Microsoft.Insights/components', concat(parameters('checklistCreationServiceName'), 'ai'))]"
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.Insights/components', concat(parameters('checklistCreationServiceName'), 'ai'))]"
+            ]
+        },
+
+
+        {
+            "condition": "[equals(parameters('compareDocumentModelName'), 'Phi-4-multimodal-instruct')]",
+            "type": "Microsoft.Storage/storageAccounts",
+            "apiVersion": "2023-04-01",
+            "name": "[concat(parameters('compareDocumentServiceName'), 'stg')]",
+            "location": "[parameters('compareDocumentServiceRegion')]",
+            "sku": { "name": "Standard_LRS" },
+            "kind": "StorageV2",
+            "properties": {}
+        },
+        {
+            "condition": "[equals(parameters('compareDocumentModelName'), 'Phi-4-multimodal-instruct')]",
+            "type": "Microsoft.KeyVault/vaults",
+            "apiVersion": "2023-07-01",
+            "name": "[concat(parameters('compareDocumentServiceName'), 'kv')]",
+            "location": "[parameters('compareDocumentServiceRegion')]",
+            "properties": {
+            "tenantId": "[subscription().tenantId]",
+            "sku": { "family": "A", "name": "standard" },
+            "accessPolicies": [],
+            "enabledForDeployment": true,
+            "enabledForTemplateDeployment": true,
+            "enabledForDiskEncryption": true
+            },
+            "dependsOn": [
+            "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('compareDocumentServiceName'), 'stg'))]"
+            ]
+        },
+        {
+            "condition": "[equals(parameters('compareDocumentModelName'), 'Phi-4-multimodal-instruct')]",
+            "type": "Microsoft.Insights/components",
+            "apiVersion": "2020-02-02",
+            "name": "[concat(parameters('compareDocumentServiceName'), 'ai')]",
+            "location": "[parameters('compareDocumentServiceRegion')]",
+            "properties": {
+            "Application_Type": "web"
+            },
+            "dependsOn": [
+            "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('compareDocumentServiceName'), 'kv'))]"
+            ]
+        },
+        {
+            "condition": "[equals(parameters('compareDocumentModelName'), 'Phi-4-multimodal-instruct')]",
+            "type": "Microsoft.MachineLearningServices/workspaces",
+            "apiVersion": "2023-04-01",
+            "name": "[concat(parameters('compareDocumentServiceName'), '-mlw')]",
+            "location": "[parameters('compareDocumentServiceRegion')]",
+            "identity": { "type": "SystemAssigned" },
+            "sku": { "name": "Basic" },
+            "properties": {
+            "description": "Compare Doc Phi Workspace",
+            "friendlyName": "[concat(parameters('compareDocumentServiceName'), '-mlw')]",
+            "storageAccount": "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('compareDocumentServiceName'), 'stg'))]",
+            "keyVault": "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('compareDocumentServiceName'), 'kv'))]",
+            "applicationInsights": "[resourceId('Microsoft.Insights/components', concat(parameters('compareDocumentServiceName'), 'ai'))]"
+            },
+            "dependsOn": [
+            "[resourceId('Microsoft.Insights/components', concat(parameters('compareDocumentServiceName'), 'ai'))]"
+            ]
+        },
+
+
+
+        {
+            "condition": "[equals(parameters('questionAnsweringModelName'), 'Phi-4-multimodal-instruct')]",
+            "type": "Microsoft.Storage/storageAccounts",
+            "apiVersion": "2023-04-01",
+            "name": "[concat(parameters('questionAnsweringServiceName'), 'stg')]",
+            "location": "[parameters('questionAnsweringServiceRegion')]",
+            "sku": { "name": "Standard_LRS" },
+            "kind": "StorageV2",
+            "properties": {}
+        },
+        {
+            "condition": "[equals(parameters('questionAnsweringModelName'), 'Phi-4-multimodal-instruct')]",
+            "type": "Microsoft.KeyVault/vaults",
+            "apiVersion": "2023-07-01",
+            "name": "[concat(parameters('questionAnsweringServiceName'), 'kv')]",
+            "location": "[parameters('questionAnsweringServiceRegion')]",
+            "properties": {
+            "tenantId": "[subscription().tenantId]",
+            "sku": { "family": "A", "name": "standard" },
+            "accessPolicies": [],
+            "enabledForDeployment": true,
+            "enabledForTemplateDeployment": true,
+            "enabledForDiskEncryption": true
+            },
+            "dependsOn": [
+            "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('questionAnsweringServiceName'), 'stg'))]"
+            ]
+        },
+        {
+            "condition": "[equals(parameters('questionAnsweringModelName'), 'Phi-4-multimodal-instruct')]",
+            "type": "Microsoft.Insights/components",
+            "apiVersion": "2020-02-02",
+            "name": "[concat(parameters('questionAnsweringServiceName'), 'ai')]",
+            "location": "[parameters('questionAnsweringServiceRegion')]",
+            "properties": {
+            "Application_Type": "web"
+            },
+            "dependsOn": [
+            "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('questionAnsweringServiceName'), 'kv'))]"
+            ]
+        },
+        {
+            "condition": "[equals(parameters('questionAnsweringModelName'), 'Phi-4-multimodal-instruct')]",
+            "type": "Microsoft.MachineLearningServices/workspaces",
+            "apiVersion": "2023-04-01",
+            "name": "[concat(parameters('questionAnsweringServiceName'), '-mlw')]",
+            "location": "[parameters('questionAnsweringServiceRegion')]",
+            "identity": { "type": "SystemAssigned" },
+            "sku": { "name": "Basic" },
+            "properties": {
+            "description": "Question Answering Phi Workspace",
+            "friendlyName": "[concat(parameters('questionAnsweringServiceName'), '-mlw')]",
+            "storageAccount": "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('questionAnsweringServiceName'), 'stg'))]",
+            "keyVault": "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('questionAnsweringServiceName'), 'kv'))]",
+            "applicationInsights": "[resourceId('Microsoft.Insights/components', concat(parameters('questionAnsweringServiceName'), 'ai'))]"
+            },
+            "dependsOn": [
+            "[resourceId('Microsoft.Insights/components', concat(parameters('questionAnsweringServiceName'), 'ai'))]"
+            ]
+        },
+
+        {
+            "condition": "[equals(parameters('referenceChangesModelName'), 'Phi-4-multimodal-instruct')]",
+            "type": "Microsoft.Storage/storageAccounts",
+            "apiVersion": "2023-04-01",
+            "name": "[concat(parameters('referenceChangesServiceName'), 'stg')]",
+            "location": "[parameters('referenceChangesServiceRegion')]",
+            "sku": { "name": "Standard_LRS" },
+            "kind": "StorageV2",
+            "properties": {}
+        },
+        {
+            "condition": "[equals(parameters('referenceChangesModelName'), 'Phi-4-multimodal-instruct')]",
+            "type": "Microsoft.KeyVault/vaults",
+            "apiVersion": "2023-07-01",
+            "name": "[concat(parameters('referenceChangesServiceName'), 'kv')]",
+            "location": "[parameters('referenceChangesServiceRegion')]",
+            "properties": {
+            "tenantId": "[subscription().tenantId]",
+            "sku": { "family": "A", "name": "standard" },
+            "accessPolicies": [],
+            "enabledForDeployment": true,
+            "enabledForTemplateDeployment": true,
+            "enabledForDiskEncryption": true
+            },
+            "dependsOn": [
+            "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('referenceChangesServiceName'), 'stg'))]"
+            ]
+        },
+        {
+            "condition": "[equals(parameters('referenceChangesModelName'), 'Phi-4-multimodal-instruct')]",
+            "type": "Microsoft.Insights/components",
+            "apiVersion": "2020-02-02",
+            "name": "[concat(parameters('referenceChangesServiceName'), 'ai')]",
+            "location": "[parameters('referenceChangesServiceRegion')]",
+            "properties": {
+            "Application_Type": "web"
+            },
+            "dependsOn": [
+            "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('referenceChangesServiceName'), 'kv'))]"
+            ]
+        },
+        {
+            "condition": "[equals(parameters('referenceChangesModelName'), 'Phi-4-multimodal-instruct')]",
+            "type": "Microsoft.MachineLearningServices/workspaces",
+            "apiVersion": "2023-04-01",
+            "name": "[concat(parameters('referenceChangesServiceName'), '-mlw')]",
+            "location": "[parameters('referenceChangesServiceRegion')]",
+            "identity": { "type": "SystemAssigned" },
+            "sku": { "name": "Basic" },
+            "properties": {
+            "description": "Reference/Changes Phi Workspace",
+            "friendlyName": "[concat(parameters('referenceChangesServiceName'), '-mlw')]",
+            "storageAccount": "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('referenceChangesServiceName'), 'stg'))]",
+            "keyVault": "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('referenceChangesServiceName'), 'kv'))]",
+            "applicationInsights": "[resourceId('Microsoft.Insights/components', concat(parameters('referenceChangesServiceName'), 'ai'))]"
+            },
+            "dependsOn": [
+            "[resourceId('Microsoft.Insights/components', concat(parameters('referenceChangesServiceName'), 'ai'))]"
+            ]
+        },
+
+
+
+        {
+            "condition": "[equals(parameters('checklistCreationModelName'), 'DeepSeek-V3-0324')]",
+            "type": "Microsoft.Storage/storageAccounts",
+            "apiVersion": "2023-04-01",
+            "name": "[concat(parameters('checklistCreationServiceName'), 'stg')]",
+            "location": "[parameters('checklistCreationServiceRegion')]",
+            "sku": { "name": "Standard_LRS" },
+            "kind": "StorageV2",
+            "properties": {}
+        },
+        {
+            "condition": "[equals(parameters('checklistCreationModelName'), 'DeepSeek-V3-0324')]",
+            "type": "Microsoft.KeyVault/vaults",
+            "apiVersion": "2023-07-01",
+            "name": "[concat(parameters('checklistCreationServiceName'), 'kv')]",
+            "location": "[parameters('checklistCreationServiceRegion')]",
+            "properties": {
+                "tenantId": "[subscription().tenantId]",
+                "sku": { "family": "A", "name": "standard" },
+                "accessPolicies": [],
+                "enabledForDeployment": true,
+                "enabledForTemplateDeployment": true,
+                "enabledForDiskEncryption": true
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('checklistCreationServiceName'), 'stg'))]"
+            ]
+        },
+        {
+            "condition": "[equals(parameters('checklistCreationModelName'), 'DeepSeek-V3-0324')]",
+            "type": "Microsoft.Insights/components",
+            "apiVersion": "2020-02-02",
+            "name": "[concat(parameters('checklistCreationServiceName'), 'ai')]",
+            "location": "[parameters('checklistCreationServiceRegion')]",
+            "properties": {
+                "Application_Type": "web"
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('checklistCreationServiceName'), 'kv'))]"
+            ]
+        },
+        {
+            "condition": "[equals(parameters('checklistCreationModelName'), 'DeepSeek-V3-0324')]",
+            "type": "Microsoft.MachineLearningServices/workspaces",
+            "apiVersion": "2023-10-01",
+            "name": "[concat(parameters('checklistCreationServiceName'), '-mlw')]",
+            "location": "[parameters('checklistCreationServiceRegion')]",
+            "identity": { "type": "SystemAssigned" },
+            "sku": { "name": "Basic" },
+            "properties": {
+                "description": "Checklist creation - DeepSeek Workspace",
+                "friendlyName": "[concat(parameters('checklistCreationServiceName'), '-mlw')]",
+                "storageAccount": "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('checklistCreationServiceName'), 'stg'))]",
+                "keyVault": "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('checklistCreationServiceName'), 'kv'))]",
+                "applicationInsights": "[resourceId('Microsoft.Insights/components', concat(parameters('checklistCreationServiceName'), 'ai'))]"
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.Insights/components', concat(parameters('checklistCreationServiceName'), 'ai'))]"
+            ]
+        },
+
+
+        {
+            "condition": "[equals(parameters('compareDocumentModelName'), 'DeepSeek-V3-0324')]",
+            "type": "Microsoft.Storage/storageAccounts",
+            "apiVersion": "2023-04-01",
+            "name": "[concat(parameters('compareDocumentServiceName'), 'stg')]",
+            "location": "[parameters('compareDocumentServiceRegion')]",
+            "sku": { "name": "Standard_LRS" },
+            "kind": "StorageV2",
+            "properties": {}
+        },
+        {
+            "condition": "[equals(parameters('compareDocumentModelName'), 'DeepSeek-V3-0324')]",
+            "type": "Microsoft.KeyVault/vaults",
+            "apiVersion": "2023-07-01",
+            "name": "[concat(parameters('compareDocumentServiceName'), 'kv')]",
+            "location": "[parameters('compareDocumentServiceRegion')]",
+            "properties": {
+                "tenantId": "[subscription().tenantId]",
+                "sku": { "family": "A", "name": "standard" },
+                "accessPolicies": [],
+                "enabledForDeployment": true,
+                "enabledForTemplateDeployment": true,
+                "enabledForDiskEncryption": true
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('compareDocumentServiceName'), 'stg'))]"
+            ]
+        },
+        {
+            "condition": "[equals(parameters('compareDocumentModelName'), 'DeepSeek-V3-0324')]",
+            "type": "Microsoft.Insights/components",
+            "apiVersion": "2020-02-02",
+            "name": "[concat(parameters('compareDocumentServiceName'), 'ai')]",
+            "location": "[parameters('compareDocumentServiceRegion')]",
+            "properties": {
+                "Application_Type": "web"
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('compareDocumentServiceName'), 'kv'))]"
+            ]
+        },
+        {
+            "condition": "[equals(parameters('compareDocumentModelName'), 'DeepSeek-V3-0324')]",
+            "type": "Microsoft.MachineLearningServices/workspaces",
+            "apiVersion": "2023-10-01",
+            "name": "[concat(parameters('compareDocumentServiceName'), '-mlw')]",
+            "location": "[parameters('compareDocumentServiceRegion')]",
+            "identity": { "type": "SystemAssigned" },
+            "sku": { "name": "Basic" },
+            "properties": {
+                "description": "Compare Document - DeepSeek Workspace",
+                "friendlyName": "[concat(parameters('compareDocumentServiceName'), '-mlw')]",
+                "storageAccount": "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('compareDocumentServiceName'), 'stg'))]",
+                "keyVault": "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('compareDocumentServiceName'), 'kv'))]",
+                "applicationInsights": "[resourceId('Microsoft.Insights/components', concat(parameters('compareDocumentServiceName'), 'ai'))]"
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.Insights/components', concat(parameters('compareDocumentServiceName'), 'ai'))]"
+            ]
+        },
+
+
+        {
+            "condition": "[equals(parameters('questionAnsweringModelName'), 'DeepSeek-V3-0324')]",
+            "type": "Microsoft.Storage/storageAccounts",
+            "apiVersion": "2023-04-01",
+            "name": "[concat(parameters('questionAnsweringServiceName'), 'stg')]",
+            "location": "[parameters('questionAnsweringServiceRegion')]",
+            "sku": { "name": "Standard_LRS" },
+            "kind": "StorageV2",
+            "properties": {}
+        },
+        {
+            "condition": "[equals(parameters('questionAnsweringModelName'), 'DeepSeek-V3-0324')]",
+            "type": "Microsoft.KeyVault/vaults",
+            "apiVersion": "2023-07-01",
+            "name": "[concat(parameters('questionAnsweringServiceName'), 'kv')]",
+            "location": "[parameters('questionAnsweringServiceRegion')]",
+            "properties": {
+                "tenantId": "[subscription().tenantId]",
+                "sku": { "family": "A", "name": "standard" },
+                "accessPolicies": [],
+                "enabledForDeployment": true,
+                "enabledForTemplateDeployment": true,
+                "enabledForDiskEncryption": true
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('questionAnsweringServiceName'), 'stg'))]"
+            ]
+        },
+        {
+            "condition": "[equals(parameters('questionAnsweringModelName'), 'DeepSeek-V3-0324')]",
+            "type": "Microsoft.Insights/components",
+            "apiVersion": "2020-02-02",
+            "name": "[concat(parameters('questionAnsweringServiceName'), 'ai')]",
+            "location": "[parameters('questionAnsweringServiceRegion')]",
+            "properties": {
+                "Application_Type": "web"
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('questionAnsweringServiceName'), 'kv'))]"
+            ]
+        },
+        {
+            "condition": "[equals(parameters('questionAnsweringModelName'), 'DeepSeek-V3-0324')]",
+            "type": "Microsoft.MachineLearningServices/workspaces",
+            "apiVersion": "2023-10-01",
+            "name": "[concat(parameters('questionAnsweringServiceName'), '-mlw')]",
+            "location": "[parameters('questionAnsweringServiceRegion')]",
+            "identity": { "type": "SystemAssigned" },
+            "sku": { "name": "Basic" },
+            "properties": {
+                "description": "Question Answering - DeepSeek Workspace",
+                "friendlyName": "[concat(parameters('questionAnsweringServiceName'), '-mlw')]",
+                "storageAccount": "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('questionAnsweringServiceName'), 'stg'))]",
+                "keyVault": "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('questionAnsweringServiceName'), 'kv'))]",
+                "applicationInsights": "[resourceId('Microsoft.Insights/components', concat(parameters('questionAnsweringServiceName'), 'ai'))]"
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.Insights/components', concat(parameters('questionAnsweringServiceName'), 'ai'))]"
+            ]
+        },
+
+        {
+            "condition": "[equals(parameters('referenceChangesModelName'), 'DeepSeek-V3-0324')]",
+            "type": "Microsoft.Storage/storageAccounts",
+            "apiVersion": "2023-04-01",
+            "name": "[concat(parameters('referenceChangesServiceName'), 'stg')]",
+            "location": "[parameters('referenceChangesServiceRegion')]",
+            "sku": { "name": "Standard_LRS" },
+            "kind": "StorageV2",
+            "properties": {}
+        },
+        {
+            "condition": "[equals(parameters('referenceChangesModelName'), 'DeepSeek-V3-0324')]",
+            "type": "Microsoft.KeyVault/vaults",
+            "apiVersion": "2023-07-01",
+            "name": "[concat(parameters('referenceChangesServiceName'), 'kv')]",
+            "location": "[parameters('referenceChangesServiceRegion')]",
+            "properties": {
+                "tenantId": "[subscription().tenantId]",
+                "sku": { "family": "A", "name": "standard" },
+                "accessPolicies": [],
+                "enabledForDeployment": true,
+                "enabledForTemplateDeployment": true,
+                "enabledForDiskEncryption": true
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('referenceChangesServiceName'), 'stg'))]"
+            ]
+        },
+        {
+            "condition": "[equals(parameters('referenceChangesModelName'), 'DeepSeek-V3-0324')]",
+            "type": "Microsoft.Insights/components",
+            "apiVersion": "2020-02-02",
+            "name": "[concat(parameters('referenceChangesServiceName'), 'ai')]",
+            "location": "[parameters('referenceChangesServiceRegion')]",
+            "properties": {
+                "Application_Type": "web"
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('referenceChangesServiceName'), 'kv'))]"
+            ]
+        },
+        {
+            "condition": "[equals(parameters('referenceChangesModelName'), 'DeepSeek-V3-0324')]",
+            "type": "Microsoft.MachineLearningServices/workspaces",
+            "apiVersion": "2023-10-01",
+            "name": "[concat(parameters('referenceChangesServiceName'), '-mlw')]",
+            "location": "[parameters('referenceChangesServiceRegion')]",
+            "identity": { "type": "SystemAssigned" },
+            "sku": { "name": "Basic" },
+            "properties": {
+                "description": "Reference/Changes - DeepSeek Workspace",
+                "friendlyName": "[concat(parameters('referenceChangesServiceName'), '-mlw')]",
+                "storageAccount": "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('referenceChangesServiceName'), 'stg'))]",
+                "keyVault": "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('referenceChangesServiceName'), 'kv'))]",
+                "applicationInsights": "[resourceId('Microsoft.Insights/components', concat(parameters('referenceChangesServiceName'), 'ai'))]"
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.Insights/components', concat(parameters('referenceChangesServiceName'), 'ai'))]"
+            ]
+        },
+
+
+
+        {
+            "type": "Microsoft.Network/virtualNetworks",
+            "apiVersion": "2023-06-01",
+            "name": "[concat(parameters('vmName'), '-vnet')]",
+            "location": "[parameters('location')]",
+            "properties": {
+                "addressSpace": {
+                    "addressPrefixes": ["10.0.0.0/16"]
+                },
+                "subnets": [
+                    {
+                    "name": "[concat(parameters('vmName'), '-subnet')]",
+                    "properties": {
+                        "addressPrefix": "10.0.0.0/24"
+                    }
+                    }
+                ]
+            }
+        },
+        {
+            "type": "Microsoft.Network/publicIPAddresses",
+            "apiVersion": "2023-06-01",
+            "name": "[concat(parameters('vmName'), '-ip')]",
+            "location": "[parameters('location')]",
+            "properties": {
+                "publicIPAllocationMethod": "Dynamic",
+                "dnsSettings": {
+                    "domainNameLabel": "[parameters('dnsName')]"
+                }
+            }
+        },
+        {
+            "type": "Microsoft.Network/networkSecurityGroups",
+            "apiVersion": "2023-06-01",
+            "name": "[concat(parameters('vmName'), '-nsg')]",
+            "location": "[parameters('location')]",
+            "properties": {
+            "securityRules": [
+                {
+                    "name": "allowPort5000",
+                    "properties": {
+                        "protocol": "*",
+                        "sourcePortRange": "*",
+                        "destinationPortRange": "5000",
+                        "sourceAddressPrefix": "*",
+                        "destinationAddressPrefix": "*",
+                        "access": "Allow",
+                        "priority": 1000,
+                        "direction": "Inbound"
+                    }
+                },
+                {
+                    "name": "https",
+                    "properties": {
+                        "protocol": "*",
+                        "sourcePortRange": "*",
+                        "destinationPortRange": "443",
+                        "sourceAddressPrefix": "*",
+                        "destinationAddressPrefix": "*",
+                        "access": "Allow",
+                        "priority": 1002,
+                        "direction": "Inbound"
+                    }
+                },
+                {
+                    "name": "http",
+                    "properties": {
+                        "protocol": "*",
+                        "sourcePortRange": "*",
+                        "destinationPortRange": "80",
+                        "sourceAddressPrefix": "*",
+                        "destinationAddressPrefix": "*",
+                        "access": "Allow",
+                        "priority": 1003,
+                        "direction": "Inbound"
+                    }
+                },
+                {
+                    "name": "ssh",
+                    "properties": {
+                        "protocol": "*",
+                        "sourcePortRange": "*",
+                        "destinationPortRange": "22",
+                        "sourceAddressPrefix": "*",
+                        "destinationAddressPrefix": "*",
+                        "access": "Allow",
+                        "priority": 1004,
+                        "direction": "Inbound"
+                    }
+                }
+            ]
+            }
+        },
+        {
+            "type": "Microsoft.Network/networkInterfaces",
+            "apiVersion": "2023-06-01",
+            "name": "[concat(parameters('vmName'), '-nic')]",
+            "location": "[parameters('location')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.Network/virtualNetworks', concat(parameters('vmName'), '-vnet'))]",
+                "[resourceId('Microsoft.Network/publicIPAddresses', concat(parameters('vmName'), '-ip'))]",
+                "[resourceId('Microsoft.Network/networkSecurityGroups', concat(parameters('vmName'), '-nsg'))]"
+            ],
+            "properties": {
+                "ipConfigurations": [
+                    {
+                        "name": "[concat(parameters('vmName'), '-ipconfig')]",
+                        "properties": {
+                            "subnet": {
+                                "id": "[resourceId('Microsoft.Network/virtualNetworks/subnets', concat(parameters('vmName'), '-vnet'), concat(parameters('vmName'), '-subnet'))]"
+                            },
+                            "privateIPAllocationMethod": "Dynamic",
+                            "publicIPAddress": {
+                                "id": "[resourceId('Microsoft.Network/publicIPAddresses', concat(parameters('vmName'), '-ip'))]"
+                            }
+                        }
+                    }
+                ],
+                "networkSecurityGroup": {
+                    "id": "[resourceId('Microsoft.Network/networkSecurityGroups', concat(parameters('vmName'), '-nsg'))]"
+                }
+            }
+        },
+        {
+            "type": "Microsoft.Compute/virtualMachines",
+            "apiVersion": "2023-09-01",
+            "name": "[parameters('vmName')]",
+            "location": "[parameters('location')]",
+            "identity": {
+                "type": "SystemAssigned"
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.Network/networkInterfaces', concat(parameters('vmName'), '-nic'))]",
+                "[resourceId('Microsoft.Network/publicIPAddresses', concat(parameters('vmName'), '-ip'))]"
+            ],
+            "properties": {
+                "hardwareProfile": {
+                    "vmSize": "[parameters('vmSize')]"
+                },
+                "osProfile": {
+                    "computerName": "[parameters('vmName')]",
+                    "adminUsername": "[parameters('vmAdminUsername')]",
+                    "adminPassword": "[parameters('tenantId')]",
+                    "linuxConfiguration": {
+                        "disablePasswordAuthentication": false
+                    }
+                },
+                "storageProfile": {
+                    "imageReference": {
+                        "publisher": "Canonical",
+                        "offer": "0001-com-ubuntu-server-jammy",
+                        "sku": "22_04-lts-gen2",
+                        "version": "latest"
+                        },
+                    "osDisk": {
+                        "createOption": "FromImage",
+                        "diskSizeGB": "[parameters('osDiskSize')]",
+                        "managedDisk": {
+                            "storageAccountType": "Premium_LRS"
+                        }
+                    }
+                },
+                "networkProfile": {
+                    "networkInterfaces": [
+                    {
+                        "id": "[resourceId('Microsoft.Network/networkInterfaces', concat(parameters('vmName'), '-nic'))]"
+                    }
+                    ]
+                }
+            }
+        },
+
+
+
+        {
+            "condition": "[equals(parameters('checklistCreationModelName'), 'gpt-4o')]",
+            "type": "Microsoft.CognitiveServices/accounts",
+            "apiVersion": "2023-05-01",
+            "name": "[parameters('checklistCreationServiceName')]",
+            "location": "[parameters('checklistCreationServiceRegion')]",
+            "sku": { "name": "S0" },
+            "kind": "OpenAI",
+            "properties": {
+                "customSubDomainName": "[parameters('checklistCreationServiceName')]",
+                "publicNetworkAccess": "Enabled"
+            }
+        },
+        {
+            "condition": "[equals(parameters('checklistCreationModelName'), 'gpt-4o')]",
+            "type": "Microsoft.CognitiveServices/accounts/deployments",
+            "apiVersion": "2023-05-01",
+            "name": "[concat(parameters('checklistCreationServiceName'), '/', parameters('checklistCreationEndpointName'))]",
+            "location": "[parameters('checklistCreationServiceRegion')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('checklistCreationServiceName'))]"
+            ],
+            "sku": { "name": "Standard", "capacity": 8 },
+            "properties": {
+                "model": {
+                "format": "OpenAI",
+                "name": "gpt-4o",
+                "version": "2024-05-13"
+                },
+                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
+            }
+        },
+        {
+            "condition": "[equals(parameters('compareDocumentModelName'), 'gpt-4o')]",
+            "type": "Microsoft.CognitiveServices/accounts",
+            "apiVersion": "2023-05-01",
+            "name": "[parameters('compareDocumentServiceName')]",
+            "location": "[parameters('compareDocumentServiceRegion')]",
+            "sku": { "name": "S0" },
+            "kind": "OpenAI",
+            "properties": {
+                "customSubDomainName": "[parameters('compareDocumentServiceName')]",
+                "publicNetworkAccess": "Enabled"
+            }
+        },
+        {
+            "condition": "[equals(parameters('compareDocumentModelName'), 'gpt-4o')]",
+            "type": "Microsoft.CognitiveServices/accounts/deployments",
+            "apiVersion": "2023-05-01",
+            "name": "[concat(parameters('compareDocumentServiceName'), '/', parameters('compareDocumentEndpointName'))]",
+            "location": "[parameters('compareDocumentServiceRegion')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('compareDocumentServiceName'))]"
+            ],
+            "sku": { "name": "Standard", "capacity": 8 },
+            "properties": {
+                "model": {
+                "format": "OpenAI",
+                "name": "gpt-4o",
+                "version": "2024-05-13"
+                },
+                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
+            }
+        },
+        {
+            "condition": "[equals(parameters('questionAnsweringModelName'), 'gpt-4o')]",
+            "type": "Microsoft.CognitiveServices/accounts",
+            "apiVersion": "2023-05-01",
+            "name": "[parameters('questionAnsweringServiceName')]",
+            "location": "[parameters('questionAnsweringServiceRegion')]",
+            "sku": { "name": "S0" },
+            "kind": "OpenAI",
+            "properties": {
+                "customSubDomainName": "[parameters('questionAnsweringServiceName')]",
+                "publicNetworkAccess": "Enabled"
+            }
+        },
+        {
+            "condition": "[equals(parameters('questionAnsweringModelName'), 'gpt-4o')]",
+            "type": "Microsoft.CognitiveServices/accounts/deployments",
+            "apiVersion": "2023-05-01",
+            "name": "[concat(parameters('questionAnsweringServiceName'), '/', parameters('questionAnsweringEndpointName'))]",
+            "location": "[parameters('questionAnsweringServiceRegion')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('questionAnsweringServiceName'))]"
+            ],
+            "sku": { "name": "Standard", "capacity": 8 },
+            "properties": {
+                "model": {
+                "format": "OpenAI",
+                "name": "gpt-4o",
+                "version": "2024-05-13"
+                },
+                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
+            }
+        },
+        {
+            "condition": "[equals(parameters('referenceChangesModelName'), 'gpt-4o')]",
+            "type": "Microsoft.CognitiveServices/accounts",
+            "apiVersion": "2023-05-01",
+            "name": "[parameters('referenceChangesServiceName')]",
+            "location": "[parameters('referenceChangesServiceRegion')]",
+            "sku": { "name": "S0" },
+            "kind": "OpenAI",
+            "properties": {
+                "customSubDomainName": "[parameters('referenceChangesServiceName')]",
+                "publicNetworkAccess": "Enabled"
+            }
+        },
+        {
+            "condition": "[equals(parameters('referenceChangesModelName'), 'gpt-4o')]",
+            "type": "Microsoft.CognitiveServices/accounts/deployments",
+            "apiVersion": "2023-05-01",
+            "name": "[concat(parameters('referenceChangesServiceName'), '/', parameters('referenceChangesEndpointName'))]",
+            "location": "[parameters('referenceChangesServiceRegion')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('referenceChangesServiceName'))]"
+            ],
+            "sku": { "name": "Standard", "capacity": 8 },
+            "properties": {
+                "model": {
+                "format": "OpenAI",
+                "name": "gpt-4o",
+                "version": "2024-05-13"
+                },
+                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
+            }
+        },
+
+
+
+
+
+
+        {
+            "condition": "[equals(parameters('checklistCreationModelName'), 'gpt-4o-mini')]",
+            "type": "Microsoft.CognitiveServices/accounts",
+            "apiVersion": "2023-05-01",
+            "name": "[parameters('checklistCreationServiceName')]",
+            "location": "[parameters('checklistCreationServiceRegion')]",
+            "sku": { "name": "S0" },
+            "kind": "OpenAI",
+            "properties": {
+                "customSubDomainName": "[parameters('checklistCreationServiceName')]",
+                "publicNetworkAccess": "Enabled"
+            }
+        },
+        {
+            "condition": "[equals(parameters('checklistCreationModelName'), 'gpt-4o-mini')]",
+            "type": "Microsoft.CognitiveServices/accounts/deployments",
+            "apiVersion": "2023-05-01",
+            "name": "[concat(parameters('checklistCreationServiceName'), '/', parameters('checklistCreationEndpointName'))]",
+            "location": "[parameters('checklistCreationServiceRegion')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('checklistCreationServiceName'))]"
+            ],
+            "sku": {
+                "name": "Standard",
+                "capacity": 8
+            },
+            "properties": {
+                "model": {
+                    "format": "OpenAI",
+                    "name": "gpt-4o-mini",
+                    "version": "2024-07-18"
+                },
+                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
+            }
+        },
+        {
+            "condition": "[equals(parameters('compareDocumentModelName'), 'gpt-4o-mini')]",
+            "type": "Microsoft.CognitiveServices/accounts",
+            "apiVersion": "2023-05-01",
+            "name": "[parameters('compareDocumentServiceName')]",
+            "location": "[parameters('compareDocumentServiceRegion')]",
+            "sku": { "name": "S0" },
+            "kind": "OpenAI",
+            "properties": {
+                "customSubDomainName": "[parameters('compareDocumentServiceName')]",
+                "publicNetworkAccess": "Enabled"
+            }
+        },
+        {
+            "condition": "[equals(parameters('compareDocumentModelName'), 'gpt-4o-mini')]",
+            "type": "Microsoft.CognitiveServices/accounts/deployments",
+            "apiVersion": "2023-05-01",
+            "name": "[concat(parameters('compareDocumentServiceName'), '/', parameters('compareDocumentEndpointName'))]",
+            "location": "[parameters('compareDocumentServiceRegion')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('compareDocumentServiceName'))]"
+            ],
+            "sku": {
+                "name": "Standard",
+                "capacity": 8
+            },
+            "properties": {
+                "model": {
+                    "format": "OpenAI",
+                    "name": "gpt-4o-mini",
+                    "version": "2024-07-18"
+                },
+                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
+            }
+        },
+        {
+            "condition": "[equals(parameters('questionAnsweringModelName'), 'gpt-4o-mini')]",
+            "type": "Microsoft.CognitiveServices/accounts",
+            "apiVersion": "2023-05-01",
+            "name": "[parameters('questionAnsweringServiceName')]",
+            "location": "[parameters('questionAnsweringServiceRegion')]",
+            "sku": { "name": "S0" },
+            "kind": "OpenAI",
+            "properties": {
+                "customSubDomainName": "[parameters('questionAnsweringServiceName')]",
+                "publicNetworkAccess": "Enabled"
+            }
+        },
+        {
+            "condition": "[equals(parameters('questionAnsweringModelName'), 'gpt-4o-mini')]",
+            "type": "Microsoft.CognitiveServices/accounts/deployments",
+            "apiVersion": "2023-05-01",
+            "name": "[concat(parameters('questionAnsweringServiceName'), '/', parameters('questionAnsweringEndpointName'))]",
+            "location": "[parameters('questionAnsweringServiceRegion')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('questionAnsweringServiceName'))]"
+            ],
+            "sku": {
+                "name": "Standard",
+                "capacity": 8
+            },
+            "properties": {
+                "model": {
+                    "format": "OpenAI",
+                    "name": "gpt-4o-mini",
+                    "version": "2024-07-18"
+                },
+                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
+            }
+        },
+        {
+            "condition": "[equals(parameters('referenceChangesModelName'), 'gpt-4o-mini')]",
+            "type": "Microsoft.CognitiveServices/accounts",
+            "apiVersion": "2023-05-01",
+            "name": "[parameters('referenceChangesServiceName')]",
+            "location": "[parameters('referenceChangesServiceRegion')]",
+            "sku": { "name": "S0" },
+            "kind": "OpenAI",
+            "properties": {
+                "customSubDomainName": "[parameters('referenceChangesServiceName')]",
+                "publicNetworkAccess": "Enabled"
+            }
+        },
+        {
+            "condition": "[equals(parameters('referenceChangesModelName'), 'gpt-4o-mini')]",
+            "type": "Microsoft.CognitiveServices/accounts/deployments",
+            "apiVersion": "2023-05-01",
+            "name": "[concat(parameters('referenceChangesServiceName'), '/', parameters('referenceChangesEndpointName'))]",
+            "location": "[parameters('referenceChangesServiceRegion')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('referenceChangesServiceName'))]"
+            ],
+            "sku": {
+                "name": "Standard",
+                "capacity": 8
+            },
+            "properties": {
+                "model": {
+                    "format": "OpenAI",
+                    "name": "gpt-4o-mini",
+                    "version": "2024-07-18"
+                },
+                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
+            }
+        },
+
+
+
+
+        {
+            "condition": "[equals(parameters('checklistCreationModelName'), 'gpt-4.1')]",
+            "type": "Microsoft.CognitiveServices/accounts",
+            "apiVersion": "2023-05-01",
+            "name": "[parameters('checklistCreationServiceName')]",
+            "location": "[parameters('checklistCreationServiceRegion')]",
+            "sku": { "name": "S0" },
+            "kind": "OpenAI",
+            "properties": {
+                "customSubDomainName": "[parameters('checklistCreationServiceName')]",
+                "publicNetworkAccess": "Enabled"
+            }
+        },
+        {
+            "condition": "[equals(parameters('checklistCreationModelName'), 'gpt-4.1')]",
+            "type": "Microsoft.CognitiveServices/accounts/deployments",
+            "apiVersion": "2023-05-01",
+            "name": "[concat(parameters('checklistCreationServiceName'), '/', parameters('checklistCreationEndpointName'))]",
+            "location": "[parameters('checklistCreationServiceRegion')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('checklistCreationServiceName'))]"
+            ],
+            "sku": {
+                "name": "GlobalStandard",
+                "capacity": 8
+            },
+            "properties": {
+                "model": {
+                    "format": "OpenAI",
+                    "name": "gpt-4.1",
+                    "version": "2025-04-14"
+                },
+                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
+            }
+        },
+        {
+            "condition": "[equals(parameters('compareDocumentModelName'), 'gpt-4.1')]",
+            "type": "Microsoft.CognitiveServices/accounts",
+            "apiVersion": "2023-05-01",
+            "name": "[parameters('compareDocumentServiceName')]",
+            "location": "[parameters('compareDocumentServiceRegion')]",
+            "sku": { "name": "S0" },
+            "kind": "OpenAI",
+            "properties": {
+                "customSubDomainName": "[parameters('compareDocumentServiceName')]",
+                "publicNetworkAccess": "Enabled"
+            }
+        },
+        {
+            "condition": "[equals(parameters('compareDocumentModelName'), 'gpt-4.1')]",
+            "type": "Microsoft.CognitiveServices/accounts/deployments",
+            "apiVersion": "2023-05-01",
+            "name": "[concat(parameters('compareDocumentServiceName'), '/', parameters('compareDocumentEndpointName'))]",
+            "location": "[parameters('compareDocumentServiceRegion')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('compareDocumentServiceName'))]"
+            ],
+            "sku": {
+                "name": "GlobalStandard",
+                "capacity": 8
+            },
+            "properties": {
+                "model": {
+                    "format": "OpenAI",
+                    "name": "gpt-4.1",
+                    "version": "2025-04-14"
+                },
+                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
+            }
+        },
+        {
+            "condition": "[equals(parameters('questionAnsweringModelName'), 'gpt-4.1')]",
+            "type": "Microsoft.CognitiveServices/accounts",
+            "apiVersion": "2023-05-01",
+            "name": "[parameters('questionAnsweringServiceName')]",
+            "location": "[parameters('questionAnsweringServiceRegion')]",
+            "sku": { "name": "S0" },
+            "kind": "OpenAI",
+            "properties": {
+                "customSubDomainName": "[parameters('questionAnsweringServiceName')]",
+                "publicNetworkAccess": "Enabled"
+            }
+        },
+        {
+            "condition": "[equals(parameters('questionAnsweringModelName'), 'gpt-4.1')]",
+            "type": "Microsoft.CognitiveServices/accounts/deployments",
+            "apiVersion": "2023-05-01",
+            "name": "[concat(parameters('questionAnsweringServiceName'), '/', parameters('questionAnsweringEndpointName'))]",
+            "location": "[parameters('questionAnsweringServiceRegion')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('questionAnsweringServiceName'))]"
+            ],
+            "sku": {
+                "name": "GlobalStandard",
+                "capacity": 8
+            },
+            "properties": {
+                "model": {
+                    "format": "OpenAI",
+                    "name": "gpt-4.1",
+                    "version": "2025-04-14"
+                },
+                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
+            }
+        },
+        {
+            "condition": "[equals(parameters('referenceChangesModelName'), 'gpt-4.1')]",
+            "type": "Microsoft.CognitiveServices/accounts",
+            "apiVersion": "2023-05-01",
+            "name": "[parameters('referenceChangesServiceName')]",
+            "location": "[parameters('referenceChangesServiceRegion')]",
+            "sku": { "name": "S0" },
+            "kind": "OpenAI",
+            "properties": {
+                "customSubDomainName": "[parameters('referenceChangesServiceName')]",
+                "publicNetworkAccess": "Enabled"
+            }
+        },
+        {
+            "condition": "[equals(parameters('referenceChangesModelName'), 'gpt-4.1')]",
+            "type": "Microsoft.CognitiveServices/accounts/deployments",
+            "apiVersion": "2023-05-01",
+            "name": "[concat(parameters('referenceChangesServiceName'), '/', parameters('referenceChangesEndpointName'))]",
+            "location": "[parameters('referenceChangesServiceRegion')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('referenceChangesServiceName'))]"
+            ],
+            "sku": {
+                "name": "GlobalStandard",
+                "capacity": 8
+            },
+            "properties": {
+                "model": {
+                    "format": "OpenAI",
+                    "name": "gpt-4.1",
+                    "version": "2025-04-14"
+                },
+                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
+            }
+        },
+
+
+
+        {
+            "condition": "[equals(parameters('checklistCreationModelName'), 'gpt-4.1-mini')]",
+            "type": "Microsoft.CognitiveServices/accounts",
+            "apiVersion": "2023-05-01",
+            "name": "[parameters('checklistCreationServiceName')]",
+            "location": "[parameters('checklistCreationServiceRegion')]",
+            "sku": { "name": "S0" },
+            "kind": "OpenAI",
+            "properties": {
+                "customSubDomainName": "[parameters('checklistCreationServiceName')]",
+                "publicNetworkAccess": "Enabled"
+            }
+        },
+        {
+            "condition": "[equals(parameters('checklistCreationModelName'), 'gpt-4.1-mini')]",
+            "type": "Microsoft.CognitiveServices/accounts/deployments",
+            "apiVersion": "2023-05-01",
+            "name": "[concat(parameters('checklistCreationServiceName'), '/', parameters('checklistCreationEndpointName'))]",
+            "location": "[parameters('checklistCreationServiceRegion')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('checklistCreationServiceName'))]"
+            ],
+            "sku": {
+                "name": "GlobalStandard",
+                "capacity": 8
+            },
+            "properties": {
+                "model": {
+                    "format": "OpenAI",
+                    "name": "gpt-4.1-mini",
+                    "version": "2025-04-14"
+                },
+                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
+            }
+        },
+        {
+            "condition": "[equals(parameters('compareDocumentModelName'), 'gpt-4.1-mini')]",
+            "type": "Microsoft.CognitiveServices/accounts",
+            "apiVersion": "2023-05-01",
+            "name": "[parameters('compareDocumentServiceName')]",
+            "location": "[parameters('compareDocumentServiceRegion')]",
+            "sku": { "name": "S0" },
+            "kind": "OpenAI",
+            "properties": {
+                "customSubDomainName": "[parameters('compareDocumentServiceName')]",
+                "publicNetworkAccess": "Enabled"
+            }
+        },
+        {
+            "condition": "[equals(parameters('compareDocumentModelName'), 'gpt-4.1-mini')]",
+            "type": "Microsoft.CognitiveServices/accounts/deployments",
+            "apiVersion": "2023-05-01",
+            "name": "[concat(parameters('compareDocumentServiceName'), '/', parameters('compareDocumentEndpointName'))]",
+            "location": "[parameters('compareDocumentServiceRegion')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('compareDocumentServiceName'))]"
+            ],
+            "sku": {
+                "name": "GlobalStandard",
+                "capacity": 8
+            },
+            "properties": {
+                "model": {
+                    "format": "OpenAI",
+                    "name": "gpt-4.1-mini",
+                    "version": "2025-04-14"
+                },
+                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
+            }
+        },
+        {
+            "condition": "[equals(parameters('questionAnsweringModelName'), 'gpt-4.1-mini')]",
+            "type": "Microsoft.CognitiveServices/accounts",
+            "apiVersion": "2023-05-01",
+            "name": "[parameters('questionAnsweringServiceName')]",
+            "location": "[parameters('questionAnsweringServiceRegion')]",
+            "sku": { "name": "S0" },
+            "kind": "OpenAI",
+            "properties": {
+                "customSubDomainName": "[parameters('questionAnsweringServiceName')]",
+                "publicNetworkAccess": "Enabled"
+            }
+        },
+        {
+            "condition": "[equals(parameters('questionAnsweringModelName'), 'gpt-4.1-mini')]",
+            "type": "Microsoft.CognitiveServices/accounts/deployments",
+            "apiVersion": "2023-05-01",
+            "name": "[concat(parameters('questionAnsweringServiceName'), '/', parameters('questionAnsweringEndpointName'))]",
+            "location": "[parameters('questionAnsweringServiceRegion')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('questionAnsweringServiceName'))]"
+            ],
+            "sku": {
+                "name": "GlobalStandard",
+                "capacity": 8
+            },
+            "properties": {
+                "model": {
+                    "format": "OpenAI",
+                    "name": "gpt-4.1-mini",
+                    "version": "2025-04-14"
+                },
+                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
+            }
+        },
+        {
+            "condition": "[equals(parameters('referenceChangesModelName'), 'gpt-4.1-mini')]",
+            "type": "Microsoft.CognitiveServices/accounts",
+            "apiVersion": "2023-05-01",
+            "name": "[parameters('referenceChangesServiceName')]",
+            "location": "[parameters('referenceChangesServiceRegion')]",
+            "sku": { "name": "S0" },
+            "kind": "OpenAI",
+            "properties": {
+                "customSubDomainName": "[parameters('referenceChangesServiceName')]",
+                "publicNetworkAccess": "Enabled"
+            }
+        },
+        {
+            "condition": "[equals(parameters('referenceChangesModelName'), 'gpt-4.1-mini')]",
+            "type": "Microsoft.CognitiveServices/accounts/deployments",
+            "apiVersion": "2023-05-01",
+            "name": "[concat(parameters('referenceChangesServiceName'), '/', parameters('referenceChangesEndpointName'))]",
+            "location": "[parameters('referenceChangesServiceRegion')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('referenceChangesServiceName'))]"
+            ],
+            "sku": {
+                "name": "GlobalStandard",
+                "capacity": 8
+            },
+            "properties": {
+                "model": {
+                    "format": "OpenAI",
+                    "name": "gpt-4.1-mini",
+                    "version": "2025-04-14"
+                },
+                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
+            }
+        },
+
+
+
+        {
+            "condition": "[equals(parameters('checklistCreationModelName'), 'gpt-4.1-nano')]",
+            "type": "Microsoft.CognitiveServices/accounts",
+            "apiVersion": "2023-05-01",
+            "name": "[parameters('checklistCreationServiceName')]",
+            "location": "[parameters('checklistCreationServiceRegion')]",
+            "sku": { "name": "S0" },
+            "kind": "OpenAI",
+            "properties": {
+                "customSubDomainName": "[parameters('checklistCreationServiceName')]",
+                "publicNetworkAccess": "Enabled"
+            }
+        },
+        {
+            "condition": "[equals(parameters('checklistCreationModelName'), 'gpt-4.1-nano')]",
+            "type": "Microsoft.CognitiveServices/accounts/deployments",
+            "apiVersion": "2023-05-01",
+            "name": "[concat(parameters('checklistCreationServiceName'), '/', parameters('checklistCreationEndpointName'))]",
+            "location": "[parameters('checklistCreationServiceRegion')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('checklistCreationServiceName'))]"
+            ],
+            "sku": {
+                "name": "GlobalStandard",
+                "capacity": 8
+            },
+            "properties": {
+                "model": {
+                    "format": "OpenAI",
+                    "name": "gpt-4.1-nano",
+                    "version": "2025-04-14"
+                },
+                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
+            }
+        },
+        {
+            "condition": "[equals(parameters('compareDocumentModelName'), 'gpt-4.1-nano')]",
+            "type": "Microsoft.CognitiveServices/accounts",
+            "apiVersion": "2023-05-01",
+            "name": "[parameters('compareDocumentServiceName')]",
+            "location": "[parameters('compareDocumentServiceRegion')]",
+            "sku": { "name": "S0" },
+            "kind": "OpenAI",
+            "properties": {
+                "customSubDomainName": "[parameters('compareDocumentServiceName')]",
+                "publicNetworkAccess": "Enabled"
+            }
+        },
+        {
+            "condition": "[equals(parameters('compareDocumentModelName'), 'gpt-4.1-nano')]",
+            "type": "Microsoft.CognitiveServices/accounts/deployments",
+            "apiVersion": "2023-05-01",
+            "name": "[concat(parameters('compareDocumentServiceName'), '/', parameters('compareDocumentEndpointName'))]",
+            "location": "[parameters('compareDocumentServiceRegion')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('compareDocumentServiceName'))]"
+            ],
+            "sku": {
+                "name": "GlobalStandard",
+                "capacity": 8
+            },
+            "properties": {
+                "model": {
+                    "format": "OpenAI",
+                    "name": "gpt-4.1-nano",
+                    "version": "2025-04-14"
+                },
+                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
+            }
+        },
+        {
+            "condition": "[equals(parameters('questionAnsweringModelName'), 'gpt-4.1-nano')]",
+            "type": "Microsoft.CognitiveServices/accounts",
+            "apiVersion": "2023-05-01",
+            "name": "[parameters('questionAnsweringServiceName')]",
+            "location": "[parameters('questionAnsweringServiceRegion')]",
+            "sku": { "name": "S0" },
+            "kind": "OpenAI",
+            "properties": {
+                "customSubDomainName": "[parameters('questionAnsweringServiceName')]",
+                "publicNetworkAccess": "Enabled"
+            }
+        },
+        {
+            "condition": "[equals(parameters('questionAnsweringModelName'), 'gpt-4.1-nano')]",
+            "type": "Microsoft.CognitiveServices/accounts/deployments",
+            "apiVersion": "2023-05-01",
+            "name": "[concat(parameters('questionAnsweringServiceName'), '/', parameters('questionAnsweringEndpointName'))]",
+            "location": "[parameters('questionAnsweringServiceRegion')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('questionAnsweringServiceName'))]"
+            ],
+            "sku": {
+                "name": "GlobalStandard",
+                "capacity": 8
+            },
+            "properties": {
+                "model": {
+                    "format": "OpenAI",
+                    "name": "gpt-4.1-nano",
+                    "version": "2025-04-14"
+                },
+                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
+            }
+        },
+        {
+            "condition": "[equals(parameters('referenceChangesModelName'), 'gpt-4.1-nano')]",
+            "type": "Microsoft.CognitiveServices/accounts",
+            "apiVersion": "2023-05-01",
+            "name": "[parameters('referenceChangesServiceName')]",
+            "location": "[parameters('referenceChangesServiceRegion')]",
+            "sku": { "name": "S0" },
+            "kind": "OpenAI",
+            "properties": {
+                "customSubDomainName": "[parameters('referenceChangesServiceName')]",
+                "publicNetworkAccess": "Enabled"
+            }
+        },
+        {
+            "condition": "[equals(parameters('referenceChangesModelName'), 'gpt-4.1-nano')]",
+            "type": "Microsoft.CognitiveServices/accounts/deployments",
+            "apiVersion": "2023-05-01",
+            "name": "[concat(parameters('referenceChangesServiceName'), '/', parameters('referenceChangesEndpointName'))]",
+            "location": "[parameters('referenceChangesServiceRegion')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('referenceChangesServiceName'))]"
+            ],
+            "sku": {
+                "name": "GlobalStandard",
+                "capacity": 8
+            },
+            "properties": {
+                "model": {
+                    "format": "OpenAI",
+                    "name": "gpt-4.1-nano",
+                    "version": "2025-04-14"
+                },
+                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
+            }
+        },
+
+
+        {
+            "condition": "[equals(parameters('checklistCreationModelName'), 'Phi-4-multimodal-instruct')]",
+            "type": "Microsoft.MachineLearningServices/workspaces/serverlessEndpoints",
+            "apiVersion": "2024-07-01-preview",
+            "name": "[concat(parameters('checklistCreationServiceName'), '-mlw/', parameters('checklistCreationEndpointName'))]",
+            "location": "[parameters('checklistCreationServiceRegion')]",
+            "sku": {
+                "name": "Consumption",
+                "tier": "Free"
+            },
+            "properties": {
+                "modelSettings": {
+                "modelId": "[parameters('Phi4ModelId')]"
+                },
+                "authMode": "Key",
+                "contentSafety": {
+                "contentSafetyStatus": "Enabled"
+                }
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
+                "[resourceId('Microsoft.MachineLearningServices/workspaces', concat(parameters('checklistCreationServiceName'), '-mlw'))]"
+            ]
+        },
+        {
+            "condition": "[equals(parameters('compareDocumentModelName'), 'Phi-4-multimodal-instruct')]",
+            "type": "Microsoft.MachineLearningServices/workspaces/serverlessEndpoints",
+            "apiVersion": "2024-07-01-preview",
+            "name": "[concat(parameters('compareDocumentServiceName'), '-mlw/', parameters('compareDocumentEndpointName'))]",
+            "location": "[parameters('compareDocumentServiceRegion')]",
+            "sku": {
+                "name": "Consumption",
+                "tier": "Free"
+            },
+            "properties": {
+                "modelSettings": {
+                "modelId": "[parameters('Phi4ModelId')]"
+                },
+                "authMode": "Key",
+                "contentSafety": {
+                "contentSafetyStatus": "Enabled"
+                }
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
+                "[resourceId('Microsoft.MachineLearningServices/workspaces', concat(parameters('compareDocumentServiceName'), '-mlw'))]"
+            ]
+        },
+        {
+            "condition": "[equals(parameters('questionAnsweringModelName'), 'Phi-4-multimodal-instruct')]",
+            "type": "Microsoft.MachineLearningServices/workspaces/serverlessEndpoints",
+            "apiVersion": "2024-07-01-preview",
+            "name": "[concat(parameters('questionAnsweringServiceName'), '-mlw/', parameters('questionAnsweringEndpointName'))]",
+            "location": "[parameters('questionAnsweringServiceRegion')]",
+            "sku": {
+                "name": "Consumption",
+                "tier": "Free"
+            },
+            "properties": {
+                "modelSettings": {
+                "modelId": "[parameters('Phi4ModelId')]"
+                },
+                "authMode": "Key",
+                "contentSafety": {
+                "contentSafetyStatus": "Enabled"
+                }
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
+                "[resourceId('Microsoft.MachineLearningServices/workspaces', concat(parameters('questionAnsweringServiceName'), '-mlw'))]"
+            ]
+        },
+        {
+            "condition": "[equals(parameters('referenceChangesModelName'), 'Phi-4-multimodal-instruct')]",
+            "type": "Microsoft.MachineLearningServices/workspaces/serverlessEndpoints",
+            "apiVersion": "2024-07-01-preview",
+            "name": "[concat(parameters('referenceChangesServiceName'), '-mlw/', parameters('referenceChangesEndpointName'))]",
+            "location": "[parameters('referenceChangesServiceRegion')]",
+            "sku": {
+                "name": "Consumption",
+                "tier": "Free"
+            },
+            "properties": {
+                "modelSettings": {
+                "modelId": "[parameters('Phi4ModelId')]"
+                },
+                "authMode": "Key",
+                "contentSafety": {
+                "contentSafetyStatus": "Enabled"
+                }
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
+                "[resourceId('Microsoft.MachineLearningServices/workspaces', concat(parameters('referenceChangesServiceName'), '-mlw'))]"
+            ]
+        },
+
+
+        {
+            "condition": "[equals(parameters('checklistCreationModelName'), 'DeepSeek-V3-0324')]",
+            "type": "Microsoft.MachineLearningServices/workspaces/serverlessEndpoints",
+            "apiVersion": "2024-07-01-preview",
+            "name": "[concat(parameters('checklistCreationServiceName'), '-mlw/', parameters('checklistCreationEndpointName'))]",
+            "location": "[parameters('checklistCreationServiceRegion')]",
+            "sku": { "name": "Consumption", "tier": "Free" },
+            "properties": {
+                "modelSettings": {
+                "modelId": "[parameters('deepseekModelId')]"
+                },
+                "authMode": "Key",
+                "contentSafety": {
+                "contentSafetyStatus": "Enabled"
+                }
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
+                "[resourceId('Microsoft.MachineLearningServices/workspaces', concat(parameters('checklistCreationServiceName'), '-mlw'))]"
+            ]
+        },
+        {
+            "condition": "[equals(parameters('compareDocumentModelName'), 'DeepSeek-V3-0324')]",
+            "type": "Microsoft.MachineLearningServices/workspaces/serverlessEndpoints",
+            "apiVersion": "2024-07-01-preview",
+            "name": "[concat(parameters('compareDocumentServiceName'), '-mlw/', parameters('compareDocumentEndpointName'))]",
+            "location": "[parameters('compareDocumentServiceRegion')]",
+            "sku": { "name": "Consumption", "tier": "Free" },
+            "properties": {
+                "modelSettings": {
+                "modelId": "[parameters('deepseekModelId')]"
+                },
+                "authMode": "Key",
+                "contentSafety": {
+                "contentSafetyStatus": "Enabled"
+                }
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
+                "[resourceId('Microsoft.MachineLearningServices/workspaces', concat(parameters('compareDocumentServiceName'), '-mlw'))]"
+            ]
+        },
+        {
+            "condition": "[equals(parameters('questionAnsweringModelName'), 'DeepSeek-V3-0324')]",
+            "type": "Microsoft.MachineLearningServices/workspaces/serverlessEndpoints",
+            "apiVersion": "2024-07-01-preview",
+            "name": "[concat(parameters('questionAnsweringServiceName'), '-mlw/', parameters('questionAnsweringEndpointName'))]",
+            "location": "[parameters('questionAnsweringServiceRegion')]",
+            "sku": { "name": "Consumption", "tier": "Free" },
+            "properties": {
+                "modelSettings": {
+                "modelId": "[parameters('deepseekModelId')]"
+                },
+                "authMode": "Key",
+                "contentSafety": {
+                "contentSafetyStatus": "Enabled"
+                }
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
+                "[resourceId('Microsoft.MachineLearningServices/workspaces', concat(parameters('questionAnsweringServiceName'), '-mlw'))]"
+            ]
+        },
+        {
+            "condition": "[equals(parameters('referenceChangesModelName'), 'DeepSeek-V3-0324')]",
+            "type": "Microsoft.MachineLearningServices/workspaces/serverlessEndpoints",
+            "apiVersion": "2024-07-01-preview",
+            "name": "[concat(parameters('referenceChangesServiceName'), '-mlw/', parameters('referenceChangesEndpointName'))]",
+            "location": "[parameters('referenceChangesServiceRegion')]",
+            "sku": { "name": "Consumption", "tier": "Free" },
+            "properties": {
+                "modelSettings": {
+                "modelId": "[parameters('deepseekModelId')]"
+                },
+                "authMode": "Key",
+                "contentSafety": {
+                "contentSafetyStatus": "Enabled"
+                }
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
+                "[resourceId('Microsoft.MachineLearningServices/workspaces', concat(parameters('referenceChangesServiceName'), '-mlw'))]"
+            ]
+        },
+
+
+
+
+        {
+            "type": "Microsoft.CognitiveServices/accounts",
+            "apiVersion": "2023-05-01",
+            "name": "[parameters('openaiName')]",
+            "location": "[parameters('openaiRegion')]",
+            "sku": {
+                "name": "S0"
+            },
+            "kind": "OpenAI",
+            "properties": {
+                "customSubDomainName": "[parameters('openaiName')]",
+                "publicNetworkAccess": "Enabled"
+            }
+        },
+        {
+            "type": "Microsoft.CognitiveServices/accounts/deployments",
+            "apiVersion": "2023-05-01",
+            "name": "[concat(parameters('openaiName'), '/embedding-model')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName'))]"
+            ],
+            "sku": {
+                "name": "Standard",
+                "capacity": 8
+            },
+            "properties": {
+                "model": {
+                    "format": "OpenAI",
+                    "name": "text-embedding-3-small",
+                    "version": "1"
+                },
+                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
+            }
+        },
+        {
+            "type": "Microsoft.CognitiveServices/accounts/deployments",
+            "apiVersion": "2023-05-01",
+            "name": "[concat(parameters('openaiName'), '/gpt4o-chat')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName'))]",
+                "[concat(resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName')), '/deployments/embedding-model')]"
+            ],
+            "sku": {
+                "name": "Standard",
+                "capacity": 8
+            },
+            "properties": {
+                "model": {
+                    "format": "OpenAI",
+                    "name": "gpt-4o",
+                    "version": "2024-05-13"
+                },
+                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
+            }
+        },
+        {
+            "type": "Microsoft.Search/searchServices",
+            "apiVersion": "2023-11-01",
+            "name": "[parameters('azureaiName')]",
+            "location": "[parameters('azureaiRegion')]",
+            "sku": {
+                "name": "[parameters('azureaiSku')]"
+            },
+            "properties": {
+                "replicaCount": 2,
+                "partitionCount": 2 ,
+                "hostingMode": "Default",
+                "publicNetworkAccess": "Enabled",
+                "networkRuleSet": {
+                    "bypass": "None"
+                },
+                "authOptions": {
+                    "aadOrApiKey": {
+                        "description": "Enable Azure AD and API key-based authentication"
+                    }
+                }
+            }
+        },
+        {
+            "type": "Microsoft.CognitiveServices/accounts",
+                "apiVersion": "2023-05-01",
+                "name": "[parameters('docIntelligenceName')]",
+                "location": "[parameters('docIntelligenceRegion')]",
+                "sku": {
+                    "name": "[parameters('docIntelligencePricingTier')]"
+            },
+            "kind": "FormRecognizer",
+            "properties": {
+                "customSubDomainName": "[parameters('docIntelligenceName')]",
+                "publicNetworkAccess": "Enabled"
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName'))]",
+                "[resourceId('Microsoft.Search/searchServices', parameters('azureaiName'))]"
+            ]
+        },
+        {
+            "type": "Microsoft.DBforPostgreSQL/flexibleServers",
+            "apiVersion": "2022-12-01",
+            "name": "[parameters('postgresName')]",
+            "location": "[parameters('postgresRegion')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName'))]"
+            ],
+            "properties": {
+                "administratorLogin": "[parameters('postgresAdminUsername')]",
+                "administratorLoginPassword": "[parameters('tenantId')]",
+                "version": "15",
+                "storage": {
+                    "storageSizeGB": 128
+                },
+                "configuration": {
+                    "work_mem": "256MB",
+                    "shared_buffers": "2GB"
+                },
+                "backup": {
+                    "backupRetentionDays": 7,
+                    "geoRedundantBackup": "Disabled"
+                },
+                "network": {
+                    "publicNetworkAccess": "Enabled"
+                }
+            },
+            "sku": {
+                "name": "Standard_D4ds_v4",
+                "tier": "GeneralPurpose",
+                "family": "Gen5",
+                "capacity": 2
+            }
+        },
+        {
+            "type": "Microsoft.DBforPostgreSQL/flexibleServers/firewallRules",
+            "apiVersion": "2022-12-01",
+            "name": "[concat(parameters('postgresName'), '/AllowAllIps')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', parameters('postgresName'))]"
+            ],
+            "properties": {
+                "startIpAddress": "0.0.0.0",
+                "endIpAddress": "255.255.255.255"
+            }
+        },
+        {
+            "type": "Microsoft.Compute/virtualMachines/extensions",
+            "apiVersion": "2021-07-01",
+            "name": "[concat(parameters('vmName'), '/', 'customScript')]",
+            "location": "[parameters('location')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName'))]",
+                "[resourceId('Microsoft.Search/searchServices', parameters('azureaiName'))]",
+                "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', parameters('postgresName'))]",
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('docIntelligenceName'))]",
+                "[if(or(equals(parameters('checklistCreationModelName'), 'Phi-4-multimodal-instruct'), equals(parameters('checklistCreationModelName'), 'DeepSeek-V3-0324')), resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('checklistCreationServiceName'), '-mlw'), parameters('checklistCreationEndpointName')), resourceId('Microsoft.CognitiveServices/accounts', parameters('checklistCreationServiceName')))]",
+                "[if(or(equals(parameters('compareDocumentModelName'), 'Phi-4-multimodal-instruct'), equals(parameters('compareDocumentModelName'), 'DeepSeek-V3-0324')), resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('compareDocumentServiceName'), '-mlw'), parameters('compareDocumentEndpointName')), resourceId('Microsoft.CognitiveServices/accounts', parameters('compareDocumentServiceName')))]",
+                "[if(or(equals(parameters('questionAnsweringModelName'), 'Phi-4-multimodal-instruct'), equals(parameters('questionAnsweringModelName'), 'DeepSeek-V3-0324')), resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('questionAnsweringServiceName'), '-mlw'), parameters('questionAnsweringEndpointName')), resourceId('Microsoft.CognitiveServices/accounts', parameters('questionAnsweringServiceName')))]",
+                "[if(or(equals(parameters('referenceChangesModelName'), 'Phi-4-multimodal-instruct'), equals(parameters('referenceChangesModelName'), 'DeepSeek-V3-0324')), resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('referenceChangesServiceName'), '-mlw'), parameters('referenceChangesEndpointName')), resourceId('Microsoft.CognitiveServices/accounts', parameters('referenceChangesServiceName')))]"
+            ],  
+            "properties": {
+                "publisher": "Microsoft.Azure.Extensions",
+                "type": "CustomScript",
+                "typeHandlerVersion": "2.1",
+                "settings": {
+                    "fileUris": [
+                        "[concat(parameters('_artifactsLocation'), 'installscript.sh', parameters('_artifactsLocationSasToken'))]"
+                    ]
+                },
+                "protectedSettings": {
+                "commandToExecute": "[format('chmod +x installscript.sh && bash installscript.sh https://{0}.openai.azure.com {1} https://{2}.search.windows.net {3} https://{4}.cognitiveservices.azure.com {5} {6}.postgres.database.azure.com {7}.{8}.cloudapp.azure.com {9} {10} {11} {12} {13} {14} {15} {16} {17} {18} {19} {20} {21} {22} {23} {24} {25} {26} {27} {28} {29} {30} {31} {32}', 
+                    parameters('openaiName'),
+                    listKeys(resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName')), '2023-05-01').key1,
+                    parameters('azureaiName'),
+                    listAdminKeys(resourceId('Microsoft.Search/searchServices', parameters('azureaiName')), '2023-11-01').primaryKey,
+                    parameters('docIntelligenceName'),
+                    listKeys(resourceId('Microsoft.CognitiveServices/accounts', parameters('docIntelligenceName')), '2023-05-01').key1,
+                    parameters('postgresName'),
+                    parameters('dnsName'),
+                    parameters('location'),
+                    parameters('clientId'),
+                    parameters('secretKey'),
+                    parameters('tenantId'),
+                    parameters('emailId'),
+                    parameters('resourceGroup'),
+                    parameters('managedApplicationName'),
+                    parameters('subscriptionId'),
+                    format('/subscriptions/{0}/resourceGroups/{1}/providers/Microsoft.Solutions/applications/{2}', subscription().subscriptionId, parameters('resourceGroup'), deployment().name),
+                    parameters('checklistCreationModelName'),
+                    parameters('compareDocumentModelName'),
+                    parameters('questionAnsweringModelName'),
+                    parameters('referenceChangesModelName'),
+                    parameters('checklistCreationEndpointName'),
+                    parameters('compareDocumentEndpointName'),
+                    parameters('questionAnsweringEndpointName'),
+                    parameters('referenceChangesEndpointName'),
+                    if(
+                    or(
+                        equals(parameters('checklistCreationModelName'), 'Phi-4-multimodal-instruct'),
+                        equals(parameters('checklistCreationModelName'), 'DeepSeek-V3-0324')
+                    ),
+                    format('https://{0}.{1}.models.ai.azure.com', parameters('checklistCreationEndpointName'), parameters('checklistCreationServiceRegion')),
+                    format('https://{0}.openai.azure.com', parameters('checklistCreationServiceName'))
+                    ),
+                    if(
+                    or(
+                        equals(parameters('checklistCreationModelName'), 'Phi-4-multimodal-instruct'),
+                        equals(parameters('checklistCreationModelName'), 'DeepSeek-V3-0324')
+                    ),
+                    listKeys(resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('checklistCreationServiceName'), '-mlw'), parameters('checklistCreationEndpointName')), '2024-07-01-preview').primaryKey,
+                    listKeys(resourceId('Microsoft.CognitiveServices/accounts', parameters('checklistCreationServiceName')), '2023-05-01').key1
+                    ),
+                    if(
+                    or(
+                        equals(parameters('compareDocumentModelName'), 'Phi-4-multimodal-instruct'),
+                        equals(parameters('compareDocumentModelName'), 'DeepSeek-V3-0324')
+                    ),
+                    format('https://{0}.{1}.models.ai.azure.com', parameters('compareDocumentEndpointName'), parameters('compareDocumentServiceRegion')),
+                    format('https://{0}.openai.azure.com', parameters('compareDocumentServiceName'))
+                    ),
+                    if(
+                    or(
+                        equals(parameters('compareDocumentModelName'), 'Phi-4-multimodal-instruct'),
+                        equals(parameters('compareDocumentModelName'), 'DeepSeek-V3-0324')
+                    ),
+                    listKeys(resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('compareDocumentServiceName'), '-mlw'), parameters('compareDocumentEndpointName')), '2024-07-01-preview').primaryKey,
+                    listKeys(resourceId('Microsoft.CognitiveServices/accounts', parameters('compareDocumentServiceName')), '2023-05-01').key1
+                    ),
+                    if(
+                    or(
+                        equals(parameters('questionAnsweringModelName'), 'Phi-4-multimodal-instruct'),
+                        equals(parameters('questionAnsweringModelName'), 'DeepSeek-V3-0324')
+                    ),
+                    format('https://{0}.{1}.models.ai.azure.com', parameters('questionAnsweringEndpointName'), parameters('questionAnsweringServiceRegion')),
+                    format('https://{0}.openai.azure.com', parameters('questionAnsweringServiceName'))
+                    ),
+                    if(
+                    or(
+                        equals(parameters('questionAnsweringModelName'), 'Phi-4-multimodal-instruct'),
+                        equals(parameters('questionAnsweringModelName'), 'DeepSeek-V3-0324')
+                    ),
+                    listKeys(resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('questionAnsweringServiceName'), '-mlw'), parameters('questionAnsweringEndpointName')), '2024-07-01-preview').primaryKey,
+                    listKeys(resourceId('Microsoft.CognitiveServices/accounts', parameters('questionAnsweringServiceName')), '2023-05-01').key1
+                    ),
+                    if(
+                    or(
+                        equals(parameters('referenceChangesModelName'), 'Phi-4-multimodal-instruct'),
+                        equals(parameters('referenceChangesModelName'), 'DeepSeek-V3-0324')
+                    ),
+                    format('https://{0}.{1}.models.ai.azure.com', parameters('referenceChangesEndpointName'), parameters('referenceChangesServiceRegion')),
+                    format('https://{0}.openai.azure.com', parameters('referenceChangesServiceName'))
+                    ),
+                    if(
+                    or(
+                        equals(parameters('referenceChangesModelName'), 'Phi-4-multimodal-instruct'),
+                        equals(parameters('referenceChangesModelName'), 'DeepSeek-V3-0324')
+                    ),
+                    listKeys(resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('referenceChangesServiceName'), '-mlw'), parameters('referenceChangesEndpointName')), '2024-07-01-preview').primaryKey,
+                    listKeys(resourceId('Microsoft.CognitiveServices/accounts', parameters('referenceChangesServiceName')), '2023-05-01').key1
+                    )
+                    )]"
+                }
+            }
+
+        }
+    
+    
+    ],
+    "outputs": {
+        "virtualNetworkStatus": {
+            "type": "string",
+            "value": "[if(empty(resourceId('Microsoft.Network/virtualNetworks', concat(parameters('vmName'), '-vnet'))), 'Failed', 'Success')]"
+        },
+        "publicIpAddressStatus": {
+            "type": "string",
+            "value": "[if(empty(resourceId('Microsoft.Network/publicIPAddresses', concat(parameters('vmName'), '-ip'))), 'Failed', 'Success')]"
+        },
+        "networkSecurityGroupStatus": {
+            "type": "string",
+            "value": "[if(empty(resourceId('Microsoft.Network/networkSecurityGroups', concat(parameters('vmName'), '-nsg'))), 'Failed', 'Success')]"
+        },
+        "virtualMachineStatus": {
+            "type": "string",
+            "value": "[if(empty(resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))), 'Failed', 'Success')]"
+        },
+        "azureAIStatus": {
+            "type": "string",
+            "value": "[if(empty(resourceId('Microsoft.Search/searchServices', parameters('azureaiName'))), 'Failed', 'Success')]"
+        },
+        "postgresStatus": {
+            "type": "string",
+            "value": "[if(empty(resourceId('Microsoft.DBforPostgreSQL/flexibleServers', parameters('postgresName'))), 'Failed', 'Success')]"
+        },
+        "cognitiveServicesStatus": {
+            "type": "string",
+            "value": "[if(empty(resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName'))), 'Failed', 'Success')]"
+        },
+        "documentIntelligenceStatus": {
+            "type": "string",
+            "value": "[if(empty(resourceId('Microsoft.CognitiveServices/accounts', parameters('docIntelligenceName'))), 'Failed', 'Success')]"
+        },
+        "customScriptExtensionStatus": {
+            "type": "string",
+            "value": "[if(empty(resourceId('Microsoft.Compute/virtualMachines/extensions', parameters('vmName'), 'customScript')), 'Failed', 'Success')]"
+        },
+
+        "vmName": {
+            "type": "string",
+            "value": "[parameters('vmName')]"
+        },
+        "vmSize": {
+            "type": "string",
+            "value": "[parameters('vmSize')]"
+        },
+        "dnsName": {
+            "type": "string",
+            "value": "[parameters('dnsName')]"
+        },
+        "openaiName": {
+            "type": "string",
+            "value": "[parameters('openaiName')]"
+        },
+        "openaiRegion": {
+            "type": "string",
+            "value": "[parameters('openaiRegion')]"
+        },
+        "azureaiName": {
+            "type": "string",
+            "value": "[parameters('azureaiName')]"
+        },
+        "azureaiRegion": {
+            "type": "string",
+            "value": "[parameters('azureaiRegion')]"
+        },
+        "azureaiSku": {
+            "type": "string",
+            "value": "[parameters('azureaiSku')]"
+        },
+        "postgresName": {
+            "type": "string",
+            "value": "[parameters('postgresName')]"
+        },
+        "postgresRegion": {
+            "type": "string",
+            "value": "[parameters('postgresRegion')]"
+        },
+        "subscriptionId": {
+            "type": "string",
+            "value": "[parameters('subscriptionId')]"
+        },
+        "tenantId": {
+            "type": "string",
+            "value": "[parameters('tenantId')]"
+        },
+        "clientId": {
+            "type": "string",
+            "value": "[parameters('clientId')]"
+        },
+        "emailId": {
+            "type": "string",
+            "value": "[parameters('emailId')]"
+        },
+        "managedApplicationName": {
+            "type": "string",
+            "value": "[parameters('managedApplicationName')]"
+        },
+        "location": {
+            "type": "string",
+            "value": "[parameters('location')]"
+        },
+        "resourceGroup": {
+            "type": "string",
+            "value": "[parameters('resourceGroup')]"
+        }
+    }
+
+  }

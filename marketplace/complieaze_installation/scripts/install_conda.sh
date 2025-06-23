@@ -51,7 +51,7 @@ source $CONDA_DIR/etc/profile.d/conda.sh
 conda init bash || echo "Skipping shell initialization errors."
 
 # Create Conda environment
-conda create -n $ENV_NAME python=3.8 -y || {
+conda create -n $ENV_NAME python=3.11.5 -y || {
     echo "Failed to create Conda environment $ENV_NAME. Check logs.";
     exit 1;
 }
@@ -67,8 +67,14 @@ else
     echo "No environment.yml file found. Skipping environment update."
 fi
 
+
+# ✅ Move to user home to avoid permission issues from waagent directory
+cd /home/azureuser
+
+
+
 # Install additional Python packages independently
-conda run -n $ENV_NAME $PIP_BIN install langchain==0.2.7 || {
+conda run -n $ENV_NAME $PIP_BIN install langchain==0.2.6 || {
     echo "Failed to install langchain.";
 }
 
