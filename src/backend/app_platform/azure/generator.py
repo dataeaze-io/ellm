@@ -74,7 +74,7 @@ class DzAzureChatOpenAI(AbstractGenrator, MixinTestConnection, AzureChatOpenAI):
     @classmethod
     def set_user_name(cls, user_name):
         cls.user_name = user_name
-        print(f"User name set to: {cls.user_name}")
+        logging.info(f"User name set to: {cls.user_name}")
         
     @classmethod
     def get_user_name(cls):
