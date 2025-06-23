@@ -11,7 +11,6 @@ from src.backend.core.command import DZCommand
 from src.backend.non_functional_block.rbac.access_required import access_required
 from src.backend.utils.tracer import trace
 from src.backend.utils.get_regulators import get_regulators
-from src.backend.license_manager.billing_spike_guard import BillingSpikeException
 
 logger = logging.getLogger(__name__)
 
@@ -159,14 +158,6 @@ class Circular(DZCommand):
                 "content_type": "DzCircularUiComponent",
             }
             return jsonify(circular_response)
-        
-        except BillingSpikeException as e:
-            return jsonify({
-                "content_type": "DzTextUiComponent",
-                "content": {
-                    "asstresponse": str(e),
-                }
-            })
         except KeyError:
             logger.error("KeyError occurred while processing Circular command", exc_info=True)
             return jsonify(

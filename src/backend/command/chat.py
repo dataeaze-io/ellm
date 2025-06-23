@@ -5,8 +5,6 @@ from typing import Mapping, Sequence
 
 from src.backend.core.command import DZCommand
 from flask import jsonify, request
-from src.backend.license_manager.billing_spike_guard import BillingSpikeException
-
 
 class Chat(DZCommand):
     """A class representing a chat command for interacting with the assistant.
@@ -73,15 +71,7 @@ class Chat(DZCommand):
                 "content":{
                         "asstresponse": assistant_response,
                         }})
-        
-        except BillingSpikeException as e:
-            return jsonify({
-                "content_type": "DzTextUiComponent",
-                "content": {
-                    "asstresponse": str(e),
-                }
-            })
-            
+             
         except KeyError:
             return jsonify({
                 "content_type":"DzTextUiComponent",

@@ -958,7 +958,7 @@ class RBACManager:
             }
 
         # 2) If caller just wants one metric, read it from your config:
-        metric_name = self.cfg.get("TOKEN_USAGE_METRIC", "").lower()
+        metric_name = self.cfg.get("TOKEN_USAGE_METRIC").lower()
         if metric_name in metrics:
             # return a single int
             return metrics[metric_name]
