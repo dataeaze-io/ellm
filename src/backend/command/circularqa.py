@@ -391,7 +391,7 @@ class Circularqa(DZCommand):
 
         """
         self.vectordb = None
-        print("usecase =======>>>>>>>", "question_answering", flush=True)
+        logger.info("Initialized Circularqa with usecase: question_answering")
         self.cfg = kwargs["cfg"]
         self.text_db = kwargs["text_db"]
         self.generator = generator_handler(config=self.cfg, usecase="QUESTION_ANSWERING", text_db=self.text_db)
