@@ -21,7 +21,6 @@ def generator_handler(config: dict, username=None, usecase=None, *, text_db=None
         
         # If a usecase is specified and exists, update generator_config with those overrides
         if usecase and "USECASE" in config and usecase in config["USECASE"]:
-            print(f"Updating generator_config with USECASE.{usecase} config", config["USECASE"][usecase],  flush=True)
             generator_config.update(config["USECASE"][usecase])
 
         generator_name = "Dz" + str(generator_config["MODEL_API"])
