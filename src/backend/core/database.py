@@ -279,6 +279,8 @@ class CompliDataBase(DzTextDB):
         self,
         config: Optional[Dict[str, Any]] = None
     ) -> None:
+        
+        self.config = config  # ✅ Assign config to self
 
         # Extract the database name
         self.database_name = config['RDBMS']['TEXTDB']['DATABASE_NAME']
