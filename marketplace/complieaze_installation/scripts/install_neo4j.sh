@@ -1,11 +1,12 @@
-
 #!/bin/bash
 
 # Update package list
-sudo apt update
+# sudo apt update
+sudo apt-get update
 
 # Install OpenJDK 17
-sudo apt install -y openjdk-17-jdk
+# sudo apt install -y openjdk-17-jdk
+sudo apt-get install -y openjdk-17-jdk
 
 # Download Neo4j package
 wget -O "/home/azureuser/neo4j-community-5.24.2-unix.tar.gz" "https://enterprisellmstorage.blob.core.windows.net/complieaze-installation/neo4j-community-5.24.2-unix.tar.gz?sp=r&st=2025-01-10T12:27:13Z&se=2025-12-30T20:27:13Z&spr=https&sv=2022-11-02&sr=b&sig=jZJsdU1rTJNvqthmW%2FrakkRzFgBPfaARQa94%2F6Jd3lw%3D"
@@ -120,16 +121,6 @@ else
 fi
 
 echo "Neo4j installation and setup completed!"
-
-
-
-
-
-
-
-
-
-
 
 
 

@@ -6,7 +6,7 @@ channels:
   - defaults
 
 dependencies:
-  - python=3.11
+  - python=3.11.5
   - nodejs
   - postgresql
   - pip
@@ -35,11 +35,12 @@ dependencies:
   - tabulate
   - boto3
   - pdfplumber
-  - psycopg2
+  # - psycopg2
   - dynaconf
   - ruff
   - pip:
 
+      - psycopg2-binary
       - argparse==1.4.0
       - arrow==1.3.0
       - asttokens==2.4.1
@@ -50,6 +51,8 @@ dependencies:
       - azure-core==1.30.0
       - azure-identity==1.15.0
       - azure-mgmt-core==1.4.0
+      - levenshtein
+      - azure-ai-documentintelligence
       - azure-search-documents==11.4.0
       - azure-storage-blob==12.22.0
       - azure-storage-file-datalake==12.16.0
@@ -85,7 +88,7 @@ dependencies:
       - grpc-google-iam-v1==0.13.0
       - grpcio==1.62.0
       - grpcio-status==1.62.0
-      - huggingface-hub==0.20.3
+      # - huggingface-hub==0.20.3
       - ipykernel==6.29.5
       - ipython==8.27.0
       - ipywidgets==8.1.5
@@ -163,11 +166,12 @@ dependencies:
       - shapely==2.0.3
       - sortedcontainers==2.4.0
       - soupsieve==2.5
-      - sqlmodel==0.0.16
+      # - sqlmodel==0.0.16
+      - sqlmodel
       - stack-data==0.6.3
       - strictyaml==1.7.3
       - terminado==0.18.1
-      - text-generation==0.6.1
+      # - text-generation==0.6.1
       - tiktoken==0.5.2
       - tinycss2==1.3.0
       - toml==0.10.2
@@ -187,6 +191,16 @@ dependencies:
       - wsproto==1.2.0
       - huggingface_hub
       - dynaconf
-      - psycopg2-binary 
+      # - psycopg2-binary 
       - toml
+      - xlsxwriter
+      - rapidfuzz
+      - pdf2image
+      - flask_swagger_ui
+      - dotenv
+      - langchain_huggingface==0.0.3
+      - psutil
+      - text-generation
+      - huggingface-hub
+      - fitz
 prefix: /home/user/mambaforge/envs/bot

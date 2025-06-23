@@ -1,8 +1,12 @@
 #!/bin/bash
 
 # Update and install required packages
-sudo apt update
-sudo apt install -y certbot python3-certbot-apache
+# sudo apt update
+# sudo apt install -y certbot python3-certbot-apache
+
+sudo apt-get update
+sudo apt-get install -y certbot python3-certbot-apache
+
 
 # Set email address and extract the domain name from config.toml file
 EMAIL_ADDRESS=$(grep 'email_id' /home/azureuser/config.toml | cut -d '=' -f2 | tr -d '[:space:]' | tr -d '"')
