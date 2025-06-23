@@ -290,10 +290,13 @@ class CompliDataBase(DzTextDB):
             self.create_new_database(new_database_name=self.database_name, protocol=self.protocol, endpoint=self.endpoint)
         # Create the engine to perform operations on database
         # self.engine = create_engine(self.database_link)
+        pool_pre_ping = str(config['RDBMS']['TEXTDB'].get("POOL_PRE_PING", "True")).lower() == "true"
+        pool_recycle = int(config['RDBMS']['TEXTDB'].get("POOL_RECYCLE", 1800))
+
         self.engine = create_engine(
             self.database_link,
-            pool_pre_ping=config['RDBMS']['TEXTDB']["POOL_PRE_PING"],          # ✅ Test if connection is alive before using it
-            pool_recycle=config['RDBMS']['TEXTDB']["POOL_RECYCLE"],           # ✅ Recycle connections every 30 minutes            # ✅ (Optional) Temporary connections above pool size
+            pool_pre_ping=pool_pre_ping,          # ✅ Test if connection is alive before using it
+            pool_recycle=pool_recycle,           # ✅ Recycle connections every 30 minutes            # ✅ (Optional) Temporary connections above pool size
         )
 
         # Create all the tables that we have defined in the database
