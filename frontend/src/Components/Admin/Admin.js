@@ -190,9 +190,6 @@ const [isconfiguredToken, setIsConfiguredToken] = useState([]);
     setAdminFormLoading(false);
   };
   
-
-
-  
 const fetchOperations = async () => {
   try {
     const response = await fetch(config.RBAC_GET_OPERATIONS);
@@ -548,6 +545,8 @@ const handleCloseTokenQouta =() =>{
   setIsEditTokenQouta(false);
   setEditUsername('')
 }
+
+
 const handleAddOrEditUser = async () => {
 
   if (!email || !role || selectedRegulators.length === 0) {
@@ -936,6 +935,7 @@ const handleAddOrEditRegulator = async () => {
         break;
     }
   };
+
   const [userDetails, setUserDetails] = useState(null);
   useEffect(() => {
     const fetchUserDetails = async () => {
@@ -949,6 +949,7 @@ const handleAddOrEditRegulator = async () => {
     };
     fetchUserDetails();
   }, []);
+
   const handleAddOrEditACL = async () => {
     if (!username || !role || selectedRegulators.length === 0) {
       toast.error("Please fill all fields.");
@@ -1066,7 +1067,6 @@ const handleAddOrEditRegulator = async () => {
     }
   };
 
-
   const editUserToken = async (username, tokenQuota) => {
     try {
       const response = await fetch(config.RBAC_EDIT_USER_TOKEN_USAGE, {
@@ -1093,6 +1093,7 @@ const handleAddOrEditRegulator = async () => {
     }
   };
   
+
   const handleOpenAddACL = () => {
     setUsername('');
     setRole('');
@@ -1135,8 +1136,6 @@ const handleAddOrEditRegulator = async () => {
 const toggleUserProfileDropdown = () => {
   setIsUserProfileDropdownOpen(!isUserProfileDropdownOpen);
 };
-
-
 
 useEffect(() => {
   if (currentView === 'Change Token Limit') {
@@ -1187,7 +1186,6 @@ const handleChangeTokenLimit = async () => {
   }
   setAdminFormLoading(false);
 };
-
 
 const [isSuperAdmin, setIsSuperAdmin] = useState(false);
 const [isAuditAdmin, setIsAuditAdmin] = useState(false);
@@ -1745,6 +1743,12 @@ const handleCloseChangeTokenLimit =() =>{
                     }}
                 >
                     Generate Token
+                </button>
+                <button
+                  className={`sidebar-button ${currentView === 'User Token' ? 'active' : ''}`}
+                  onClick={() => setCurrentView('User Token')}
+                >
+                  User Token
                 </button>
               </>
             )}
