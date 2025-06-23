@@ -13,7 +13,6 @@ from src.backend.core.command import DZCommand
 from src.backend.functional_blocks.advanced_retrieval import DZAdvancedRetrieval
 from src.backend.non_functional_block.rbac.access_required import access_required
 from src.backend.utils.tracer import trace
-from src.backend.license_manager.billing_spike_guard import BillingSpikeException
 from src.backend.core.handler import generator_handler
 logger = logging.getLogger(__name__)
 
@@ -118,14 +117,6 @@ class Circularqa(DZCommand):
             return self.response_jsonify(
                 [result, citation[1], citation[2], citation[3], citation[4], citation[5], qa_context_regulator],
             )
-            
-        except BillingSpikeException as e:
-            return jsonify({
-                "content_type": "DzTextUiComponent",
-                "content": {
-                    "asstresponse": str(e),
-                }
-            })
         except KeyError as e:
             logging.error(f"KeyError in Circularqa: {e}", exc_info=True)
             return jsonify(

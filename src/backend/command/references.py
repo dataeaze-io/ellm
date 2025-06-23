@@ -8,7 +8,6 @@ from src.backend.core.command import DZCommand
 from flask import jsonify, request
 from src.backend.non_functional_block.rbac.access_required import access_required
 from src.backend.utils.tracer import trace
-from src.backend.license_manager.billing_spike_guard import BillingSpikeException
 
 
 class References(DZCommand):
@@ -218,14 +217,6 @@ class References(DZCommand):
                         },
                     },
                 )
-        except BillingSpikeException as e:
-            return jsonify({
-                "content_type": "DzTextUiComponent",
-                "content": {
-                    "asstresponse": str(e),
-                }
-            })
-            
         except KeyError as e:
             logging.error(f"KeyError: {e}", flush=True)
             return jsonify(

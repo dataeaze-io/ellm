@@ -11,7 +11,6 @@ from langchain.prompts.prompt import PromptTemplate
 from src.backend.core.command import DZCommand
 from src.backend.non_functional_block.rbac.access_required import access_required
 from src.backend.utils.tracer import trace
-from src.backend.license_manager.billing_spike_guard import BillingSpikeException
 from src.backend.core.handler import generator_handler
 
 # from src.backend.domain.complieaze import DzComplieaze as application
@@ -265,14 +264,6 @@ class Changes(DZCommand):
                         "content":{"asstresponse": "No changes found [1]"},
                         },
                         )
-                
-        except BillingSpikeException as e:
-            return jsonify({
-                "content_type": "DzTextUiComponent",
-                "content": {
-                    "asstresponse": str(e),
-                }
-            })
         except KeyError:
             return jsonify(
                     {
