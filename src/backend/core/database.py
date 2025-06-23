@@ -757,10 +757,13 @@ class CompliDataBase(DzTextDB):
             # Check if there are any records already
             existing_config = session.query(self.Token_Limit_Config).first()
             if existing_config is None:
+                default_token_limit = self.config.get("TOKEN_LIMIT", 0)
+                default_max_token_value = self.config.get("MAX_TOKEN_VALUE", 5000)
+
                 # Insert default values if no record exists
                 new_token_limit_config = self.Token_Limit_Config(
-                    token_limit=0,
-                    max_token_value=5000
+                    token_limit=default_token_limit,
+                    max_token_value=default_max_token_value
                 )
                 session.add(new_token_limit_config)
                 session.commit()
