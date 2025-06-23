@@ -52,7 +52,6 @@ from src.backend.non_functional_block.document_uploader.get_pdf import GetPdf
 from src.backend.non_functional_block.doc_comparator.process_document import ProcessDocument
 from src.backend.license_manager.license_manager import LicenseManagerFactory
 from src.backend.core.dataingestion import DataIngestion
-from src.backend.license_manager.billing_spike_guard import BillingSpikeGuard
 from src.backend.non_functional_block.regulator_dashboard.regulator_completeness import DZRegulatorCompleteness
 
 logger = logging.getLogger(__name__)
@@ -165,8 +164,7 @@ class DZCompliEazeChatBot(DzChatBot):
             text_db=self.text_db,
             graph_db=self.graph_db,
         )
-        self.billing_guard = BillingSpikeGuard()
-        self.license_manager = LicenseManagerFactory.get_license_manager(cfg=self.cfg, session=self.session, auth_handler=self.auth_handler, billing_guard=self.billing_guard, text_db=self.text_db)
+        self.license_manager = LicenseManagerFactory.get_license_manager(cfg=self.cfg, session=self.session, auth_handler=self.auth_handler, text_db=self.text_db)
         self.data_ingestion = DataIngestion()
     
     def _init_data_pipeline_components(self) -> None:
@@ -935,8 +933,7 @@ class DZCompliEazeChatBot(DzChatBot):
         API endpoint to trigger the data ingestion script.
         """
         try:
-            # script_path = "/home/azureuser/scripts/setup_sebi_cron_job.sh"
-            script_path = "/home/azureuser/scripts/setup_database_update_cron_job.sh"
+            script_path = self.cfg["DATABASE_UPDATE_SCRIPT"]
             response = self.data_ingestion.execute_script(script_path)
             return jsonify(response)
         except Exception as e:

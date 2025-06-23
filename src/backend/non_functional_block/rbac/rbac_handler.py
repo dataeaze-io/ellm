@@ -4,6 +4,8 @@ import json
 from dynaconf import Dynaconf
 import traceback
 from sqlmodel import Session, text
+from src.backend.utils.tracer import trace
+
 
 get_acl_rule_query = "SELECT * FROM acl_rule;"
 add_acl_rule_query = """INSERT INTO acl_rule (username, role, regulator, lob)
@@ -956,7 +958,7 @@ class RBACManager:
             }
 
         # 2) If caller just wants one metric, read it from your config:
-        metric_name = self.cfg.get("TOKEN_USAGE_METRIC", "").lower()
+        metric_name = self.cfg.get("TOKEN_USAGE_METRIC").lower()
         if metric_name in metrics:
             # return a single int
             return metrics[metric_name]
@@ -1108,6 +1110,7 @@ class RBACManager:
             print(f"Error deleting tokens: {str(e)}", flush=True)
             return {"error": "Exception occurred while deleting tokens."}
     
+    @trace
     def create_entry_for_token(self,email,token):
         """Create a new entry for a token.
         
@@ -1125,10 +1128,8 @@ class RBACManager:
             VALUES ('{email}', '{token}', 'resume')
             """
             query = create_entry_for_token_query.format(email=email, token=token)
-            print("query...", query, flush=True)
             result = self.text_db.execute_query(query)
             if result:
                 return {"success": True}
         except Exception as e:
-            print(f"Error creating token entry: {str(e)}", flush=True)
             return {"error": "Exception occurred while creating token entry."}

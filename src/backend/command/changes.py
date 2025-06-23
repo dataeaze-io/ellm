@@ -11,7 +11,6 @@ from langchain.prompts.prompt import PromptTemplate
 from src.backend.core.command import DZCommand
 from src.backend.non_functional_block.rbac.access_required import access_required
 from src.backend.utils.tracer import trace
-from src.backend.license_manager.billing_spike_guard import BillingSpikeException
 from src.backend.core.handler import generator_handler
 
 # from src.backend.domain.complieaze import DzComplieaze as application
@@ -240,17 +239,10 @@ class Changes(DZCommand):
                 
                 result_json["circular"].append(current_document)
                 result = json.dumps(result_json)
-                audit_result = self.audit.audit_access({"document_id":document_id, "subject":record["CircularName"]},use_function_name_as_class_name=False)
+                limit_allowed,jsonfied_response = self.audit.audit_access({"document_id":document_id, "subject":record["CircularName"]},use_function_name_as_class_name=False)
                 print(f"Final result: {result}", flush=True)
-                if not audit_result:
-                    return jsonify(
-                        {
-                            "content_type": "DzTextUiComponent",
-                            "content": {
-                                "asstresponse": "Usage limit exceeded. Upgrade your plan ."
-                            },
-                        }
-                    )
+                if not limit_allowed:
+                    return jsonfied_response
 
                 return jsonify(
                     {
@@ -265,14 +257,6 @@ class Changes(DZCommand):
                         "content":{"asstresponse": "No changes found [1]"},
                         },
                         )
-                
-        except BillingSpikeException as e:
-            return jsonify({
-                "content_type": "DzTextUiComponent",
-                "content": {
-                    "asstresponse": str(e),
-                }
-            })
         except KeyError:
             return jsonify(
                     {

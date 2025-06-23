@@ -290,10 +290,13 @@ class CompliDataBase(DzTextDB):
             self.create_new_database(new_database_name=self.database_name, protocol=self.protocol, endpoint=self.endpoint)
         # Create the engine to perform operations on database
         # self.engine = create_engine(self.database_link)
+        pool_pre_ping = str(config['RDBMS']['TEXTDB'].get("POOL_PRE_PING", "True")).lower() == "true"
+        pool_recycle = int(config['RDBMS']['TEXTDB'].get("POOL_RECYCLE", 1800))
+
         self.engine = create_engine(
             self.database_link,
-            pool_pre_ping=True,          # ✅ Test if connection is alive before using it
-            pool_recycle=1800,           # ✅ Recycle connections every 30 minutes            # ✅ (Optional) Temporary connections above pool size
+            pool_pre_ping=pool_pre_ping,          # ✅ Test if connection is alive before using it
+            pool_recycle=pool_recycle,           # ✅ Recycle connections every 30 minutes            # ✅ (Optional) Temporary connections above pool size
         )
 
         # Create all the tables that we have defined in the database
@@ -757,10 +760,13 @@ class CompliDataBase(DzTextDB):
             # Check if there are any records already
             existing_config = session.query(self.Token_Limit_Config).first()
             if existing_config is None:
+                default_token_limit = self.config.get("TOKEN_LIMIT", 0)
+                default_max_token_value = self.config.get("MAX_TOKEN_VALUE", 5000)
+
                 # Insert default values if no record exists
                 new_token_limit_config = self.Token_Limit_Config(
-                    token_limit=0,
-                    max_token_value=5000
+                    token_limit=default_token_limit,
+                    max_token_value=default_max_token_value
                 )
                 session.add(new_token_limit_config)
                 session.commit()

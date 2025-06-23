@@ -60,7 +60,7 @@ class Comparedoc(DZCommand):
         self.text_db = context["text_db"]
         self.audit = context["audit"]
         user_email = self.session["email"]
-        print("usecase =======>>>>>>>", "COMPARE_DOCUMENT", flush=True)
+        logging.info("Initialized Comparedoc with usecase: COMPARE_DOCUMENT for user: %s", user_email)
         self.generator = generator_handler(config=self.cfg, usecase="COMPARE_DOCUMENT", text_db=self.text_db)
         self.generator_with_img = generator_handler(config=self.cfg, usecase="DEFAULT", text_db=self.text_db)
         print("Comparedoc initialized with COMPARE_DOCUMENT generator", flush=True)
@@ -118,22 +118,15 @@ class Comparedoc(DZCommand):
             RuntimeError: If audit logging fails.
         """
         try:
-            audit_result = self.audit.audit_access(
+            limit_allowed,jsonfied_response = self.audit.audit_access(
                 {
                     "document_id": [self.doc1_id, self.doc2_id], 
                     "subject": f"{self.doc1_name}, {self.doc2_name}", 
                 },
                 use_function_name_as_class_name=False
             )   
-            if not audit_result:
-                    return jsonify(
-                        {
-                            "content_type": "DzTextUiComponent",
-                            "content": {
-                                "asstresponse": "Usage limit exceeded. Upgrade your plan ."
-                            },
-                        }
-                    )  
+            if not limit_allowed:
+                    return jsonfied_response
         except Exception as e:
             logging.exception("Failed to audit document access")
             raise RuntimeError("Audit logging failed") from e

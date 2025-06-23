@@ -8,11 +8,10 @@ Base = declarative_base()
 logger = logging.getLogger(__name__)
 
 class AzureLicenseManager:
-    def __init__(self, cfg, session, auth_handler, billing_guard, text_db, username=None):
+    def __init__(self, cfg, session, auth_handler, text_db, username=None):
         self.cfg = cfg
         self.session = session
         self.auth_handler = auth_handler
-        self.billing_guard = billing_guard
         self._text_db = text_db  # ✅ Using injected engine
         self._username = username  # ✅ Default fallback for user tracking
             

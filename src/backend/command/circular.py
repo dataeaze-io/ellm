@@ -6,14 +6,13 @@ from typing import Mapping, Optional, Sequence
 import json
 import logging
 from flask import jsonify
-
+import logging
 from src.backend.core.command import DZCommand
 from src.backend.non_functional_block.rbac.access_required import access_required
 from src.backend.utils.tracer import trace
 from src.backend.utils.get_regulators import get_regulators
-from src.backend.license_manager.billing_spike_guard import BillingSpikeException
+from src.backend.utils.tracer import trace
 
-logger = logging.getLogger(__name__)
 
 
 class Circular(DZCommand):
@@ -113,16 +112,9 @@ class Circular(DZCommand):
             circular_number = metadatas[0]["meta"]["table_circular_number"]
             subject = metadatas[0]["meta"]["subject"]
             self.session["subject"]=subject
-            audit_result = self.audit.audit_access({"document_id":pdf_id,"subject":subject},use_function_name_as_class_name=False)
-            if not audit_result:
-                return jsonify(
-                    {
-                        "content_type": "DzTextUiComponent",
-                        "content": {
-                            "asstresponse": "Usage limit exceeded. Upgrade your plan ."
-                        },
-                    }
-                )
+            audit_limit_allowed,jsonfied_result = self.audit.audit_access({"document_id":pdf_id,"subject":subject},use_function_name_as_class_name=False)
+            if not audit_limit_allowed:
+                return jsonfied_result
             date = metadatas[0]["meta"]["date"]
             regulator  = metadatas[0]["regulator"]
             regulator = regulator.upper()
@@ -159,16 +151,7 @@ class Circular(DZCommand):
                 "content_type": "DzCircularUiComponent",
             }
             return jsonify(circular_response)
-        
-        except BillingSpikeException as e:
-            return jsonify({
-                "content_type": "DzTextUiComponent",
-                "content": {
-                    "asstresponse": str(e),
-                }
-            })
         except KeyError:
-            logger.error("KeyError occurred while processing Circular command", exc_info=True)
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
@@ -177,7 +160,6 @@ class Circular(DZCommand):
                         )
 
         except Exception as e:
-            logger.error(f"Error in Circular command: {e}", exc_info=True)
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
@@ -185,8 +167,9 @@ class Circular(DZCommand):
                         },
                     )
 
+    @trace
     def build_vector_DB(self: "Circular", circular_id) -> None:
-        print("circular_id",str(circular_id),flush=True)
+        logging.info(f"[Circular] circular_id: {circular_id}")
         regulator_name = self.text_db.execute_query(f"""select regulator from docmeta where id = '{circular_id}'""")[0]['regulator']
         self.session["regulator"] = regulator_name
         results = self.text_db.execute_query(f"""SELECT id FROM doctext WHERE id LIKE '{str(circular_id)}-%-%';""")
@@ -201,7 +184,8 @@ class Circular(DZCommand):
             self.session["text_embeddings_subset"] = subset_embeddings
             
         except Exception as e:
-            logger.error(f"Error in build_vector_DB: {e}", exc_info=True)
+            logging.error(f"[Circular] Error in build_vector_DB: {e}", exc_info=True)
+
 
     def __init__(self: "Circular", rule, methods,
                  *args: Sequence, **kwargs: Mapping) -> None:
