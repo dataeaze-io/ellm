@@ -28,8 +28,8 @@ def billing_spike_guard(func):
 
             # Fetch max token limit
             limit_query = text("SELECT max_token_value FROM token_limit_config LIMIT 1;")
-            max_token_limit = session.execute(limit_query).scalar() or 10000
-
+            max_token_limit = session.execute(limit_query).scalar()
+            
             logging.info(f"[BillingSpikeGuard] Total output tokens used: {total_output_tokens}")
             logging.info(f"[BillingSpikeGuard] Token limit set to: {max_token_limit}")
             logging.info("[BillingSpikeGuard] Entering token usage validation...")
