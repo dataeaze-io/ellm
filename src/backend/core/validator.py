@@ -35,21 +35,23 @@ def validation(config: dict) -> bool:
         rdbms_user = rdbms_validator(config=config, rdbms_type="USER")
         rdbms_textdb = rdbms_validator(config=config, rdbms_type="TEXTDB")
         # generator = generator_handler(config=config).test_connection()
-        generator_compare = generator_handler(config=config, usecase="COMPARE_DOCUMENT").test_connection()
-        generator_checklist = generator_handler(config=config, usecase="CHECKLIST_CREATION").test_connection()
-        generator_references = generator_handler(config=config, usecase="REFERENCES_CHANGES").test_connection()
-        generator_question_answering = generator_handler(config=config, usecase="QUESTION_ANSWERING").test_connection()
-        # Aggregate generator connection results
-        generator_all = all([generator_compare, generator_checklist, generator_references, generator_question_answering])
+        generator_statuses = {
+            "COMPARE_DOCUMENT": generator_handler(config=config, usecase="COMPARE_DOCUMENT").test_connection(),
+            "CHECKLIST_CREATION": generator_handler(config=config, usecase="CHECKLIST_CREATION").test_connection(),
+            "REFERENCES_CHANGES": generator_handler(config=config, usecase="REFERENCES_CHANGES").test_connection(),
+            "QUESTION_ANSWERING": generator_handler(config=config, usecase="QUESTION_ANSWERING").test_connection()
+        }
+        for usecase, status in generator_statuses.items():
+                    if status:
+                        logging.info(f"✅ Connection to {config['PLATFORM']} generator for '{usecase}' succeeded.")
+                    else:
+                        logging.warning(f"❌ Connection to {config['PLATFORM']} generator for '{usecase}' failed.")
 
+        generator_all = all(generator_statuses.values())
         if data_path:
             logging.info("All paths validation successful.")
         else:
             logging.info("Some paths validation failed.")
-        if generator_all:
-            logging.info("Connection to %s generator successful .",config["PLATFORM"])
-        else:
-            logging.info("Connection to %s generator failed .",config["PLATFORM"])
         embedder = embedding_handler(config=config).test_connection()
         if embedder:
             logging.info\
@@ -70,9 +72,12 @@ def validation(config: dict) -> bool:
         else:
             logging.info("Connection to %s graph database failed .",config["PLATFORM"])
 
-        # Check if any connection test failed
-        return all([data_path,rdbms_textdb,\
-            rdbms_user,generator_all, embedder, vector, graph])
+        all_valid = all([data_path, rdbms_textdb, rdbms_user, generator_all, embedder, vector, graph])
+        if all_valid:
+            logging.info("✅ All validations and connections successful.")
+        else:
+            logging.warning("❌ One or more validations or connections failed.")
+        return all_valid
 
 
     except Exception as e:
