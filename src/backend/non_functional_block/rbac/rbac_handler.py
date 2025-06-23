@@ -1110,6 +1110,7 @@ class RBACManager:
             print(f"Error deleting tokens: {str(e)}", flush=True)
             return {"error": "Exception occurred while deleting tokens."}
     
+    @trace
     def create_entry_for_token(self,email,token):
         """Create a new entry for a token.
         
