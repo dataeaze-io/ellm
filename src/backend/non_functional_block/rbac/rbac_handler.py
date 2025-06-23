@@ -4,9 +4,8 @@ import json
 from dynaconf import Dynaconf
 import traceback
 from sqlmodel import Session, text
-import logging
+from src.backend.utils.tracer import trace
 
-logger = logging.getLogger(__name__)
 
 get_acl_rule_query = "SELECT * FROM acl_rule;"
 add_acl_rule_query = """INSERT INTO acl_rule (username, role, regulator, lob)
@@ -1132,5 +1131,4 @@ class RBACManager:
             if result:
                 return {"success": True}
         except Exception as e:
-            logger.error("Error creating token entry", exc_info=True)
             return {"error": "Exception occurred while creating token entry."}
