@@ -2,8 +2,12 @@
 
 # Step 1: Install necessary packages
 echo "Installing required packages..."
-sudo apt update
-sudo apt install -y cron
+# sudo apt update
+# sudo apt install -y cron
+
+sudo apt-get update
+sudo apt-get install -y cron
+
 
 # Enable and start cron service
 sudo systemctl enable cron

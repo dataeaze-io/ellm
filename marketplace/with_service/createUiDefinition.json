@@ -1,0 +1,722 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/0.1.2-preview/CreateUIDefinition.MultiVm.json#",
+  "handler": "Microsoft.Azure.CreateUIDef",
+  "version": "0.1.2-preview",
+  "parameters": {
+      "basics": [{}],
+      "steps": [
+          {
+            "name": "vmParameters",
+            "label": "VM Parameters",
+            "elements": [
+                {
+                    "name": "vmSection",
+                    "type": "Microsoft.Common.Section",
+                    "label": "Customize your VM",
+                    "elements": [
+                        {
+                            "name": "vmName",
+                            "type": "Microsoft.Common.TextBox",
+                            "label": "VM Name",
+                            "placeholder": "Enter a name for your virtual machine",
+                            "defaultValue": "complieazeapp",
+                            "toolTip": "Enter the VM name (e.g., 'complieazeapp'). Use only allowed characters.  If you have already created and deleted service with the enterd value then enter new value from previous",
+                            "visible": true,
+                            "constraints": {
+                                "required": true,
+                                "regex": "^[a-z0-9]{3,15}$",
+                                "validationMessage": "Service name must be 3-15 characters long and contain only lowercase letters and digits. No special characters allowed."
+                            }
+                        },
+                        {
+                            "name": "vmSize",
+                            "type": "Microsoft.Compute.SizeSelector",
+                            "label": "Size",
+                            "recommendedSizes": [
+                                "Standard_D8ds_v4"
+                            ],
+                            "osPlatform": "Linux",
+                            "count": 2,
+                            "visible": true,
+                            "toolTip": "Select the size of your VM."
+                        },
+                        {
+                            "name": "dnsName",
+                            "type": "Microsoft.Common.TextBox",
+                            "label": "DNS",
+                            "placeholder": "Enter the DNS name for your application",
+                            "defaultValue": "",
+                            "visible": true,
+                            "toolTip": "Enter the DNS name for accessing your app (e.g., 'app-dns-name'). If you have already created and deleted service with the enterd value then enter new value from previous",
+                            "constraints": {
+                                "required": true,
+                                "regex": "^[a-z0-9]{1,30}(?:-[a-z0-9]+)*$",
+                                "validationMessage": "DNS Name must be alphanumeric and can contain hyphens, and must be 1-30 characters long."
+                            }
+                        }                             
+                    ],
+                    "visible": true
+                }
+            ]
+          },    
+          
+
+
+
+          {
+            "name": "llmProvision",
+            "label": "LLM Services Configuration",
+            "elements": [
+
+
+
+              {
+                  "name": "checklistCreationSection",
+                  "type": "Microsoft.Common.Section",
+                  "label": "Checklist Creation Model Configuration",
+                  "elements": [
+                    {
+                      "name": "checklistCreationModelName",
+                      "type": "Microsoft.Common.DropDown",
+                      "label": "Checklist Creation Model Name",
+                      "defaultValue": "gpt-4o",
+                      "constraints": {
+                        "allowedValues": [
+                          { "label": "gpt-4o", "value": "gpt-4o" },
+                          { "label": "gpt-4o-mini", "value": "gpt-4o-mini" },
+                          { "label": "gpt-4.1", "value": "gpt-4.1" },
+                          { "label": "gpt-4.1-mini", "value": "gpt-4.1-mini" },
+                          { "label": "gpt-4.1-nano", "value": "gpt-4.1-nano" },
+                          { "label": "Phi-4-multimodal-instruct", "value": "Phi-4-multimodal-instruct" },
+                          { "label": "DeepSeek-V3-0324", "value": "DeepSeek-V3-0324" }
+                        ],
+                        "required": true
+                      },
+                      "visible": true,
+                      "toolTip": "Select the model to use for the checklist creation service."
+                    },
+                    {
+                      "name": "checklistCreationServiceName",
+                      "type": "Microsoft.Common.TextBox",
+                      "label": "Checklist Creation Service Name",
+                      "placeholder": "Enter a name for your Checklist Creation service",
+                      "defaultValue": "[concat(steps('vmParameters').vmSection.vmName, 'ch')]",
+                      "toolTip": "Enter the Service name (e.g., 'complieazeappch'). Use only allowed characters.  If you have already created and deleted service with the enterd value then enter new value from previous",
+                      "visible": true,
+                      "constraints": {
+                        "required": true,
+                        "regex": "^[a-z0-9]{3,19}$",
+                        "validationMessage": "Service name must be 3-19 characters long and contain only lowercase letters and digits. No special characters allowed."
+                      }
+                    },
+                    {
+                      "name": "checklistCreationServiceRegion",
+                      "type": "Microsoft.Common.DropDown",
+                      "label": "Checklist Creation Service Region",
+                      "defaultValue": "East US",
+                      "constraints": {
+                        "allowedValues": [
+                          { "label": "East US", "value": "eastus" },
+                          { "label": "East US 2", "value": "eastus2" },
+                          { "label": "West US", "value": "westus" },
+                          { "label": "West US 3", "value": "westus3" },
+                          { "label": "South India", "value": "southindia" }
+                        ],
+                        "required": true
+                      },
+                      "visible": true,
+                      "toolTip": "Select the region for your Checklist Creation service."
+                    },
+                    {
+                      "name": "checklistCreationEndpointName",
+                      "type": "Microsoft.Common.TextBox",
+                      "label": "Checklist Creation Endpoint Name",
+                      "placeholder": "Enter an endpoint name for your Checklist Creation service",
+                      "defaultValue": "checkcreendpoint",
+                      "toolTip": "Enter the Endpoint name (e.g., 'complieazeappch'). Use only allowed characters. If you have already created and deleted a service with the entered value, then enter a new value different from the previous one.",
+                      "visible": true,
+                      "constraints": {
+                        "required": true,
+                        "regex": "^[a-z0-9]{3,19}$",
+                        "validationMessage": "Endpoint name must be 3-19 characters long and contain only lowercase letters and digits. No special characters allowed."
+                      }
+                    }
+                    
+                  ]
+              },
+              
+              {
+                  "name": "referenceChangesSection",
+                  "type": "Microsoft.Common.Section",
+                  "label": "Reference/Changes Model Configuration",
+                  "elements": [
+                    {
+                      "name": "referenceChangesModelName",
+                      "type": "Microsoft.Common.DropDown",
+                      "label": "Reference/Changes Model Name",
+                      "defaultValue": "gpt-4o",
+                      "constraints": {
+                        "allowedValues": [
+                          { "label": "gpt-4o", "value": "gpt-4o" },
+                          { "label": "gpt-4o-mini", "value": "gpt-4o-mini" },
+                          { "label": "gpt-4.1", "value": "gpt-4.1" },
+                          { "label": "gpt-4.1-mini", "value": "gpt-4.1-mini" },
+                          { "label": "gpt-4.1-nano", "value": "gpt-4.1-nano" },
+                          { "label": "Phi-4-multimodal-instruct", "value": "Phi-4-multimodal-instruct" },
+                          { "label": "DeepSeek-V3-0324", "value": "DeepSeek-V3-0324" }
+                        ],
+                        "required": true
+                      },
+                      "visible": true,
+                      "toolTip": "Select the model to use for the reference or changes identification service."
+                    },
+                    {
+                      "name": "referenceChangesServiceName",
+                      "type": "Microsoft.Common.TextBox",
+                      "label": "Reference/Changes Service Name",
+                      "placeholder": "Enter a name for your Reference/Changes service",
+                      "defaultValue": "[concat(steps('vmParameters').vmSection.vmName, 'rc')]",
+                      "toolTip": "Enter the Service name (e.g., 'complieazeapprc'). Use only allowed characters. If you have already created and deleted service with the enterd value then enter new value from previous",
+                      "visible": true,
+                      "constraints": {
+                        "required": true,
+                        "regex": "^[a-z0-9]{3,19}$",
+                        "validationMessage": "Service name must be 3-19 characters long and contain only lowercase letters and digits. No special characters allowed."
+                      }
+                    },
+                    {
+                      "name": "referenceChangesServiceRegion",
+                      "type": "Microsoft.Common.DropDown",
+                      "label": "Reference/Changes Service Region",
+                      "defaultValue": "East US",
+                      "constraints": {
+                        "allowedValues": [
+                          { "label": "East US", "value": "eastus" },
+                          { "label": "East US 2", "value": "eastus2" },
+                          { "label": "West US", "value": "westus" },
+                          { "label": "West US 3", "value": "westus3" },
+                          { "label": "South India", "value": "southindia" }
+                        ],
+                        "required": true
+                      },
+                      "visible": true,
+                      "toolTip": "Select the region for your Reference/Changes service."
+                    },
+                    {
+                      "name": "referenceChangesEndpointName",
+                      "type": "Microsoft.Common.TextBox",
+                      "label": "Reference/Changes Endpoint Name",
+                      "placeholder": "Enter an endpoint name for your Reference/Changes service",
+                      "defaultValue": "refchangendpoint",
+                      "toolTip": "Enter the Endpoint name (e.g., 'complieazeapprc'). Use only allowed characters. If you have already created and deleted a service with the entered value, then enter a new value different from the previous one.",
+                      "visible": true,
+                      "constraints": {
+                        "required": true,
+                        "regex": "^[a-z0-9]{3,19}$",
+                        "validationMessage": "Endpoint name must be 3-19 characters long and contain only lowercase letters and digits. No special characters allowed."
+                      }
+                    }
+                    
+                  ]
+              },                      
+
+              {
+                  "name": "compareDocumentSection",
+                  "type": "Microsoft.Common.Section",
+                  "label": "Compare Document Model Configuration",
+                  "elements": [
+                  {
+                      "name": "compareDocumentModelName",
+                      "type": "Microsoft.Common.DropDown",
+                      "label": "Compare Document Model Name",
+                      "defaultValue": "gpt-4o",
+                      "constraints": {
+                      "allowedValues": [
+                          { "label": "gpt-4o", "value": "gpt-4o" },
+                          { "label": "gpt-4o-mini", "value": "gpt-4o-mini" },
+                          { "label": "gpt-4.1", "value": "gpt-4.1" },
+                          { "label": "gpt-4.1-mini", "value": "gpt-4.1-mini" },
+                          { "label": "gpt-4.1-nano", "value": "gpt-4.1-nano" },
+                          { "label": "Phi-4-multimodal-instruct", "value": "Phi-4-multimodal-instruct" },
+                          { "label": "DeepSeek-V3-0324", "value": "DeepSeek-V3-0324" }
+                      ],
+                      "required": true
+                      },
+                      "visible": true,
+                      "toolTip": "Select the model to use for the compare document service."
+                  },
+                  {
+                      "name": "compareDocumentServiceName",
+                      "type": "Microsoft.Common.TextBox",
+                      "label": "Compare Document Service Name",
+                      "placeholder": "Enter a name for your Compare Document service",
+                      "defaultValue": "[concat(steps('vmParameters').vmSection.vmName, 'cd')]",
+                      "toolTip": "Enter the Service name (e.g., 'complieazeappcd'). Use only allowed characters. If you have already created and deleted service with the enterd value then enter new value from previous",
+                      "visible": true,
+                      "constraints": {
+                      "required": true,
+                      "regex": "^[a-z0-9]{3,19}$",
+                      "validationMessage": "Service name must be 3-19 characters long and contain only lowercase letters and digits. No special characters allowed."
+                      }
+                  },
+                  {
+                      "name": "compareDocumentServiceRegion",
+                      "type": "Microsoft.Common.DropDown",
+                      "label": "Compare Document Service Region",
+                      "defaultValue": "East US",
+                      "constraints": {
+                      "allowedValues": [
+                          { "label": "East US", "value": "eastus" },
+                          { "label": "East US 2", "value": "eastus2" },
+                          { "label": "West US", "value": "westus" },
+                          { "label": "West US 3", "value": "westus3" },
+                          { "label": "South India", "value": "southindia" }
+                        ],
+                      "required": true
+                      },
+                      "visible": true,
+                      "toolTip": "Select the region for your Compare Document service."
+                  },
+                  {
+                      "name": "compareDocumentEndpointName",
+                      "type": "Microsoft.Common.TextBox",
+                      "label": "Compare Document Endpoint Name",
+                      "placeholder": "Enter an endpoint name for your Compare Document service",
+                      "defaultValue": "compdocendpoint",
+                      "toolTip": "Enter the Endpoint name (e.g., 'complieazeappcd'). Use only allowed characters. If you have already created and deleted a service with the entered value, then enter a new value different from the previous one.",
+                      "visible": true,
+                      "constraints": {
+                        "required": true,
+                        "regex": "^[a-z0-9]{3,19}$",
+                        "validationMessage": "Endpoint name must be 3-19 characters long and contain only lowercase letters and digits. No special characters allowed."
+                      }
+                  }                        
+                  ]
+              },
+
+              {
+                  "name": "questionAnsweringSection",
+                  "type": "Microsoft.Common.Section",
+                  "label": "Question Answering Model Configuration",
+                  "elements": [
+                    {
+                      "name": "questionAnsweringModelName",
+                      "type": "Microsoft.Common.DropDown",
+                      "label": "Question Answering Model Name",
+                      "defaultValue": "gpt-4o",
+                      "constraints": {
+                        "allowedValues": [
+                          { "label": "gpt-4o", "value": "gpt-4o" },
+                          { "label": "gpt-4o-mini", "value": "gpt-4o-mini" },
+                          { "label": "gpt-4.1", "value": "gpt-4.1" },
+                          { "label": "gpt-4.1-mini", "value": "gpt-4.1-mini" },
+                          { "label": "gpt-4.1-nano", "value": "gpt-4.1-nano" },
+                          { "label": "Phi-4-multimodal-instruct", "value": "Phi-4-multimodal-instruct" },
+                          { "label": "DeepSeek-V3-0324", "value": "DeepSeek-V3-0324" }
+                        ],
+                        "required": true
+                      },
+                      "visible": true,
+                      "toolTip": "Select the model to use for question answering."
+                    },
+                    {
+                      "name": "questionAnsweringServiceName",
+                      "type": "Microsoft.Common.TextBox",
+                      "label": "Question Answering Service Name",
+                      "placeholder": "Enter a name for your Question Answering service",
+                      "defaultValue": "[concat(steps('vmParameters').vmSection.vmName, 'qa')]",
+                      "toolTip": "Enter the Service name (e.g., 'complieazeappqa'). Use only allowed characters. If you have already created and deleted service with the enterd value then enter new value from previous",
+                      "visible": true,
+                      "constraints": {
+                        "required": true,
+                        "regex": "^[a-z0-9]{3,19}$",
+                        "validationMessage": "Service name must be 3-19 characters long and contain only lowercase letters and digits. No special characters allowed."
+                      }
+                    },
+                    {
+                      "name": "questionAnsweringServiceRegion",
+                      "type": "Microsoft.Common.DropDown",
+                      "label": "Question Answering Service Region",
+                      "defaultValue": "East US",
+                      "constraints": {
+                        "allowedValues": [
+                          { "label": "East US", "value": "eastus" },
+                          { "label": "East US 2", "value": "eastus2" },
+                          { "label": "West US", "value": "westus" },
+                          { "label": "West US 3", "value": "westus3" },
+                          { "label": "South India", "value": "southindia" }
+                        ],
+                        "required": true
+                      },
+                      "visible": true,
+                      "toolTip": "Select the region for your Question Answering service."
+                    },
+                    {
+                      "name": "questionAnsweringEndpointName",
+                      "type": "Microsoft.Common.TextBox",
+                      "label": "Question Answering Endpoint Name",
+                      "placeholder": "Enter an endpoint name for your Question Answering service",
+                      "defaultValue": "quesansendpoint",
+                      "toolTip": "Enter the Endpoint name (e.g., 'complieazeappqa'). Use only allowed characters. If you have already created and deleted a service with the entered value, then enter a new value different from the previous one.",
+                      "visible": true,
+                      "constraints": {
+                        "required": true,
+                        "regex": "^[a-z0-9]{3,19}$",
+                        "validationMessage": "Endpoint name must be 3-19 characters long and contain only lowercase letters and digits. No special characters allowed."
+                      }
+                    }                          
+                  ]
+              }                      
+
+            ]
+          },              
+            
+
+         
+
+          
+
+            
+          
+          {
+            "name": "openAiProvision",
+            "label": "Embedding Model Service",
+            "elements": [
+                  {
+                      "name": "openaiName",
+                      "type": "Microsoft.Common.TextBox",
+                      "label": "Embedding Model Service Name",
+                      "placeholder": "Enter a name for your OpenAI service",
+                      "defaultValue": "[concat(steps('vmParameters').vmSection.vmName, '-openai')]",
+                      "toolTip": "Enter the Embedding Model Service name (e.g., 'app-openai-test'). Use only allowed characters. If you have already created and deleted service with the enterd value then enter new value from previous",
+                      "visible": true,
+                      "constraints": {
+                          "required": true,
+                          "regex": "^[a-z0-9]{1,30}(?:-[a-z0-9]+)*$",
+                          "validationMessage": "OpenAI Service Name must be alphanumeric and can contain hyphens, and must be 1-30 characters long."
+                      }
+                  },
+                  {
+                      "name": "openaiRegion",
+                      "type": "Microsoft.Common.DropDown",
+                      "label": "Embedding Model Service Region",
+                      "defaultValue": "East US",
+                      "constraints": {
+                          "allowedValues": [
+                              { "label": "East US", "value": "eastus" },
+                              { "label": "East US 2", "value": "eastus2" },
+                              { "label": "West US", "value": "westus" },
+                              { "label": "West US 3", "value": "westus3" },
+                              { "label": "South India", "value": "southindia" }
+                          ],
+                          "required": true
+                      },
+                      "visible": true,
+                      "toolTip": "Select the region for your Embedding Model service."
+                  }
+              ]
+          },
+
+            
+          {
+              "name": "azureAiProvision",
+              "label": "AzureAI Search Service",
+              "elements": [
+                  {
+                      "name": "azureaiName",
+                      "type": "Microsoft.Common.TextBox",
+                      "label": "Azure AI Service Name",
+                      "placeholder": "Enter a name for your Azure AI service",
+                      "defaultValue": "[concat(steps('vmParameters').vmSection.vmName, '-aisearch')]",
+                      "toolTip": "Enter the Azure AI Service name (e.g., 'app-aisearch-test'). Use only allowed characters. If you have already created and deleted service with the enterd value then enter new value from previous",
+                      "visible": true,
+                      "constraints": {
+                          "required": true,
+                          "regex": "^[a-z0-9]{1,30}(?:-[a-z0-9]+)*$",
+                          "validationMessage": "Azure AI Service Name must be alphanumeric and can contain hyphens, and must be 1-30 characters long."
+                      }
+                  },
+                  {
+                      "name": "azureaiRegion",
+                      "type": "Microsoft.Common.DropDown",
+                      "label": "Azure AI Region",
+                      "defaultValue": "East US",
+                      "constraints": {
+                          "allowedValues": [
+                              { "label": "East US", "value": "eastus" },
+                              { "label": "East US 2", "value": "eastus2" },
+                              { "label": "West US", "value": "westus" },
+                              { "label": "West US 3", "value": "westus3" },
+                              { "label": "Central US", "value": "centralus" },
+                              { "label": "South India", "value": "southindia" }
+                          ],
+                          "required": true
+                      },
+                      "visible": true,
+                      "toolTip": "Select the region for your Azure AI service."
+                  },
+                  {
+                      "name": "azureaiSku",
+                      "type": "Microsoft.Common.DropDown",
+                      "label": "SKU",
+                      "defaultValue": "basic",
+                      "constraints": {
+                          "allowedValues": [
+                              { "label": "basic", "value": "basic" },
+                              { "label": "standard_s0", "value": "standard_s0" },
+                              { "label": "standard_s1", "value": "standard_s1" }
+                          ],
+                          "required": true
+                      },
+                      "visible": true,
+                      "toolTip": "Select the SKU for your Azure AI service."
+                  }
+              ]
+          },
+          {
+              "name": "documentIntelligenceProvision",
+              "label": "Document Intelligence Service",
+              "elements": [
+                  {
+                      "name": "docIntelligenceName",
+                      "type": "Microsoft.Common.TextBox",
+                      "label": "Document Intelligence Service Name",
+                      "placeholder": "Enter a name for your Document Intelligence service",
+                      "defaultValue": "[concat(steps('vmParameters').vmSection.vmName, '-docintelligence')]",
+                      "toolTip": "Enter the name for the Document Intelligence service. If you have already created and deleted service with the enterd value then enter new value from previous",
+                      "visible": true,
+                      "constraints": {
+                          "required": true,
+                          "regex": "^[a-z0-9]{1,30}(?:-[a-z0-9]+)*$",
+                          "validationMessage": "Document Intelligence Service Name must be alphanumeric and can contain hyphens, and must be 1-30 characters long."
+                      }
+                  },
+                  {
+                      "name": "docIntelligenceRegion",
+                      "type": "Microsoft.Common.DropDown",
+                      "label": "Document Intelligence Region",
+                      "defaultValue": "East US",
+                      "constraints": {
+                      "allowedValues": [
+                          { "label": "East US", "value": "eastus" },
+                          { "label": "East US 2", "value": "eastus2" },
+                          { "label": "West US", "value": "westus" },
+                          { "label": "West US 2", "value": "westus2" },
+                          { "label": "Central US", "value": "centralus" },
+                          { "label": "Central India", "value": "centralindia" },
+                          { "label": "Central US", "value": "centralus" }
+                      ],
+                      "required": true
+                      },
+                      "visible": true,
+                      "toolTip": "Select the region for your Document Intelligence service."
+                  },
+                  {
+                      "name": "docIntelligencePricingTier",
+                      "type": "Microsoft.Common.DropDown",
+                      "label": "Pricing Tier",
+                      "defaultValue": "S0 (Standard)",
+                      "constraints": {
+                      "allowedValues": [
+                          { "label": "S0 (Standard)", "value": "S0" },
+                          { "label": "F0 (Free)", "value": "F0" }
+                      ],
+                      "required": true
+                      },
+                      "visible": true,
+                      "toolTip": "Select the pricing tier for your Document Intelligence service."
+                  }
+              ]
+          },
+          {
+              "name": "postgresProvision",
+              "label": "Postgres DB Service (Flexible)",
+              "elements": [
+                  {
+                      "name": "postgresName",
+                      "type": "Microsoft.Common.TextBox",
+                      "label": "Postgres Service Name",
+                      "defaultValue": "[concat(steps('vmParameters').vmSection.vmName, '-postgresdb')]",
+                      "toolTip": "Enter the Postgres DB Service name (e.g., 'app-postgresdb'). Use only allowed characters. If you have already created and deleted service with the enterd value then enter new value from previous",
+                      "visible": true,
+                      "constraints": {
+                          "required": true,
+                          "regex": "^[a-z0-9]{1,30}(?:-[a-z0-9]+)*$", 
+                          "validationMessage": "Postgres DB Service Name must be alphanumeric, can contain hyphens, and must be 1-30 characters long."
+                      }
+                  },
+                  {
+                      "name": "postgresRegion",
+                      "type": "Microsoft.Common.DropDown",
+                      "label": "PostgresDB Region",
+                      "defaultValue": "Central India",
+                      "constraints": {
+                          "allowedValues": [
+                              { "label": "East US", "value": "eastus" },
+                              { "label": "East US 2", "value": "eastus2" },
+                              { "label": "West US", "value": "westus" },
+                              { "label": "West US 2", "value": "westus2" },
+                              { "label": "Central US", "value": "centralus" },
+                              { "label": "Central India", "value": "centralindia" }
+                          ],
+                          "required": true
+                      },
+                      "visible": true,
+                      "toolTip": "Select the region for your Postgres DB service."
+                  }
+              ]
+          },
+          {
+              "name": "app_registration_credentials",
+              "label": "Microsoft Service Principal Credentials",
+              "elements": [
+                  {
+                      "name": "managedApplicationName",
+                      "type": "Microsoft.Common.TextBox",
+                      "label": "Managed Application Name same as you entered in first step 'Basics'",
+                      "placeholder": "Enter your Managed Application Name",
+                      "defaultValue": "",
+                      "toolTip": "Managed Application Name same as you entered in first step 'Basics' otherwise deployment may be get fails.",
+                      "visible": true,
+                      "constraints": {
+                          "required": true,
+                          "regex": "^[a-zA-Z0-9]{3,32}$",
+                          "validationMessage": "Managed Application Name must be a valid GUID."
+                      }
+                  },
+                  {
+                      "name": "subscriptionId",
+                      "type": "Microsoft.Common.TextBox",
+                      "label": "Subscription ID",
+                      "placeholder": "Enter your Azure Subscription ID",
+                      "defaultValue": "",
+                      "toolTip": "Enter the Azure Subscription ID.",
+                      "visible": true,
+                      "constraints": {
+                          "required": true,
+                          "regex": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+                          "validationMessage": "Subscription ID must be a valid GUID."
+                      }
+                  },
+                  {
+                      "name": "tenantId",
+                      "type": "Microsoft.Common.TextBox",
+                      "label": "Tenant ID",
+                      "placeholder": "Enter your Tenant ID",
+                      "defaultValue": "",
+                      "toolTip": "Enter the Tenant ID.",
+                      "visible": true,
+                      "constraints": {
+                          "required": true,
+                          "regex": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+                          "validationMessage": "Tenant ID must be a valid GUID."
+                      }
+                  },
+                  {
+                      "name": "clientId",
+                      "type": "Microsoft.Common.TextBox",
+                      "label": "Client ID",
+                      "placeholder": "Enter your Client ID",
+                      "defaultValue": "",
+                      "toolTip": "Enter the Client ID of registrated Application.",
+                      "visible": true,
+                      "constraints": {
+                          "required": true,
+                          "regex": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+                          "validationMessage": "Client ID must be a valid GUID."
+                      }
+                  },
+                  {
+                      "name": "secretKey",
+                      "type": "Microsoft.Common.TextBox",
+                      "label": "Secret Key",
+                      "placeholder": "Enter your Secret Key",
+                      "defaultValue": "",
+                      "toolTip": "Enter your 'Secret Key' created in client secret of registrated Application.",
+                      "constraints": {
+                          "required": true,
+                          "regex": "^.{8,}$",
+                          "validationMessage": "Secret Key must be at least 8 characters."
+                      },
+                      "visible": true
+                  },
+                  {
+                      "name": "emailId",
+                      "type": "Microsoft.Common.TextBox",
+                      "label": "Email ID",
+                      "placeholder": "Enter your Email ID",
+                      "defaultValue": "",
+                      "toolTip": "Enter the email address (e.g., 'user@example.com'). Using this email ID you will be able to acces your Managed Application",
+                      "visible": true,
+                      "constraints": {
+                          "required": true,
+                          "regex": "^.{8,}$",
+                          "validationMessage": "Email ID must be in valid email format."
+                      }
+                  }
+              ]
+          }
+      ],
+      "outputs": {
+          "vmName":"[steps('vmParameters').vmSection.vmName]",
+          "vmSize": "[steps('vmParameters').vmSection.vmSize]",
+          "dnsName": "[steps('vmParameters').vmSection.dnsName]",
+
+          "checklistCreationModelName": "[steps('llmProvision').checklistCreationSection.checklistCreationModelName]",
+          "checklistCreationServiceName": "[steps('llmProvision').checklistCreationSection.checklistCreationServiceName]",
+          "checklistCreationServiceRegion": "[steps('llmProvision').checklistCreationSection.checklistCreationServiceRegion]",
+          "checklistCreationEndpointName": "[steps('llmProvision').checklistCreationSection.checklistCreationEndpointName]",
+
+
+          "referenceChangesModelName": "[steps('llmProvision').referenceChangesSection.referenceChangesModelName]",
+          "referenceChangesServiceName": "[steps('llmProvision').referenceChangesSection.referenceChangesServiceName]",
+          "referenceChangesServiceRegion": "[steps('llmProvision').referenceChangesSection.referenceChangesServiceRegion]",
+          "referenceChangesEndpointName": "[steps('llmProvision').referenceChangesSection.referenceChangesEndpointName]",
+          
+          "compareDocumentModelName": "[steps('llmProvision').compareDocumentSection.compareDocumentModelName]",
+          "compareDocumentServiceName": "[steps('llmProvision').compareDocumentSection.compareDocumentServiceName]",
+          "compareDocumentServiceRegion": "[steps('llmProvision').compareDocumentSection.compareDocumentServiceRegion]",
+          "compareDocumentEndpointName": "[steps('llmProvision').compareDocumentSection.compareDocumentEndpointName]",
+
+
+          
+          "questionAnsweringModelName": "[steps('llmProvision').questionAnsweringSection.questionAnsweringModelName]",
+          "questionAnsweringServiceName": "[steps('llmProvision').questionAnsweringSection.questionAnsweringServiceName]",
+          "questionAnsweringServiceRegion": "[steps('llmProvision').questionAnsweringSection.questionAnsweringServiceRegion]",
+          "questionAnsweringEndpointName": "[steps('llmProvision').questionAnsweringSection.questionAnsweringEndpointName]",
+
+          
+
+
+
+
+
+          "openaiName": "[steps('openAiProvision').openaiName]",
+          "openaiRegion": "[steps('openAiProvision').openaiRegion]",
+          
+          "azureaiName": "[steps('azureAiProvision').azureaiName]",
+          "azureaiRegion": "[steps('azureAiProvision').azureaiRegion]",
+          "azureaiSku": "[steps('azureAiProvision').azureaiSku]",
+
+          "docIntelligenceName": "[steps('documentIntelligenceProvision').docIntelligenceName]",
+          "docIntelligenceRegion": "[steps('documentIntelligenceProvision').docIntelligenceRegion]",
+          "docIntelligencePricingTier": "[steps('documentIntelligenceProvision').docIntelligencePricingTier]",
+
+          "postgresName": "[steps('postgresProvision').postgresName]",
+          "postgresRegion": "[steps('postgresProvision').postgresRegion]",
+
+          "subscriptionId": "[steps('app_registration_credentials').subscriptionId]",
+          "tenantId": "[steps('app_registration_credentials').tenantId]",
+          "clientId": "[steps('app_registration_credentials').clientId]",
+          "secretKey": "[steps('app_registration_credentials').secretKey]",
+          "emailId": "[steps('app_registration_credentials').emailId]",
+          "managedApplicationName": "[steps('app_registration_credentials').managedApplicationName]",
+
+          "location": "[location()]",
+          "resourceGroup": "[resourceGroup().name]"        
+      },
+      "protectedSettings": {
+        "secretKey": "[steps('app_registration_credentials').secretKey]"
+      }
+  }
+}

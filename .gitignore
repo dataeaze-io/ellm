@@ -153,3 +153,5 @@ audit_checklist_dataset_4.jsonl
 audit_checklist_dataset.jsonl
 # Vim swap files
 *.swp
+marketplace/complieaze_installation/neo4j-community-5.24.2-unix.tar.gz
+Mambaforge-Linux-x86_64.sh
