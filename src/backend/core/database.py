@@ -292,8 +292,8 @@ class CompliDataBase(DzTextDB):
         # self.engine = create_engine(self.database_link)
         self.engine = create_engine(
             self.database_link,
-            pool_pre_ping=True,          # ✅ Test if connection is alive before using it
-            pool_recycle=1800,           # ✅ Recycle connections every 30 minutes            # ✅ (Optional) Temporary connections above pool size
+            pool_pre_ping=config['RDBMS']['TEXTDB']["POOL_PRE_PING"],          # ✅ Test if connection is alive before using it
+            pool_recycle=config['RDBMS']['TEXTDB']["POOL_RECYCLE"],           # ✅ Recycle connections every 30 minutes            # ✅ (Optional) Temporary connections above pool size
         )
 
         # Create all the tables that we have defined in the database
