@@ -30,9 +30,7 @@ class DzReact(DzWorkflow):
         self.commands = commands
         self.text_db = text_db
         # self.generator = generator
-        print("usecase =======>>>>>>>", "workflow A", flush=True)
         self.generator = generator_handler(config=cfg, usecase="DEFAULT", text_db=text_db)
-        print("usecase.DEFAULT", cfg["USECASE.DEFAULT"], flush=True)
         self.vector_db = vector_db
         self.graph_db = graph_db
         self.tsession = session
