@@ -375,7 +375,7 @@ class Comparedoc(DZCommand):
         Process the comparison of two documents in the background.
         """
         try:
-            self.table_extract = TableExtract(cfg)
+            self.table_extract = TableExtract(cfg,self.generator)
             RERA_data,doc1_local_pdf_path,doc1_table_placeholder_in_para_list,doc1_analyze_read_result,doc1_image_paths, doc1_page_dimensions,doc1_json_file_path = self.extract_clause(doc1_id,text_db,cfg,result_dir)
             Agreement_data,doc2_local_pdf_path,doc2_table_placeholder_in_para_list,doc2_analyze_read_result,doc2_image_paths, doc2_page_dimensions,doc2_json_file_path = self.extract_clause(doc2_id,text_db,cfg,result_dir)
             df,df_exact_matching,matched_ids,unmatched_agreement = self.get_matching_clause(RERA_data,Agreement_data)
