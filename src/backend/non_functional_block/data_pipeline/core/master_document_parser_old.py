@@ -2,7 +2,7 @@ import json
 from tqdm import tqdm
 import re
 
-class MasterDocumentParser():
+class ChecklistGeneration():
     def __init__(self, generator, connector) -> None:
         self.client = generator
         self.connector = connector

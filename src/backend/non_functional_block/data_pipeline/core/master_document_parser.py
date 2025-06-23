@@ -10,7 +10,7 @@ from src.backend.non_functional_block.data_pipeline.utils.logging_config import 
 from src.backend.core.handler import generator_handler
 
 
-class MasterDocumentParser():
+class ChecklistGeneration():
     def __init__(self, config, general_config,generator,connector, string_match_prompt, recreation_prompt, text_db=None, save_dir=None) -> None:
         self.config = config
         self.all_responses = []
