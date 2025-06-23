@@ -36,16 +36,9 @@ class Compliance(DZCommand):
             regulator = regulator[0].lower() if regulator else "rbi"
         else:
             regulator = regulator.lower()
-        audit_result = self.audit.audit_access({"regulator":regulator},use_function_name_as_class_name=False)
-        if not audit_result:
-                    return jsonify(
-                        {
-                            "content_type": "DzTextUiComponent",
-                            "content": {
-                                "asstresponse": "Usage limit exceeded. Upgrade your plan ."
-                            },
-                        }
-                    )
+        limit_allowed,jsonfied_response = self.audit.audit_access({"regulator":regulator},use_function_name_as_class_name=False)
+        if not limit_allowed:
+                    return jsonfied_response
 
         if session is None:
             regulator_list = ["rbi"]

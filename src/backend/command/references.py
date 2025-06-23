@@ -157,16 +157,9 @@ class References(DZCommand):
                         record["ReferredSubject"] if record["ReferredSubject"] else "No alternative title"
                     )
                     document_id = record.get("document_id", "")
-                    audit_result = self.audit.audit_access({"document_id":document_id,"subject":record["CircularSubject"]},use_function_name_as_class_name=False)
-                    if not audit_result:
-                        return jsonify(
-                            {
-                                "content_type": "DzTextUiComponent",
-                                "content": {
-                                    "asstresponse": "Usage limit exceeded. Upgrade your plan ."
-                                },
-                            }
-                        )
+                    limit_allowed,jsonfied_response = self.audit.audit_access({"document_id":document_id,"subject":record["CircularSubject"]},use_function_name_as_class_name=False)
+                    if not limit_allowed:
+                        return jsonfied_response
                     cur_path = f"{domain}/pdf/{document_id!s}" if document_id else None
 
                     current_document = {

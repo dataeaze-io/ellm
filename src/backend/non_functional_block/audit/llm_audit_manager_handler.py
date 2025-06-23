@@ -6,6 +6,7 @@ import traceback
 import inspect
 import json
 from typing import List, Tuple, Dict, Any
+from flask import jsonify
 
 audit_insert_query ="""
 INSERT INTO user_actions_audit (user_id, action,
@@ -308,7 +309,7 @@ class DZLLMAuditManagerHandler:
             
             if not self.check_count(caller_identifier):
                 print(f"Usage limit exceeded for command: {caller_identifier}", flush=True)
-                return False
+                return False, self._build_limit_response("Usage limit exceeded. Upgrade your plan.")
             
             # Use parameterized query
             query_params = {
@@ -319,12 +320,9 @@ class DZLLMAuditManagerHandler:
             }
             
             result = self.user_db.execute_query(audit_query, query_params)
-            return result  # Return the result of the audit log
+            return True,result  # Return the result of the audit log
         except Exception:
-            error_message = "Failed to audit access"
-            print(error_message, flush=True)
-            print("Traceback:", traceback.format_exc(), flush=True)
-            return False
+            return False ,self._build_limit_response("Internal error while logging usage.")
     
     def _merge_clauses(self, where_clause: str) -> tuple[str, str, dict]:
         """
@@ -561,6 +559,14 @@ class DZLLMAuditManagerHandler:
         except Exception as e:
             print(f"Error checking command count: {e}", flush=True)
             return False
+        
+    def _build_limit_response(self, msg: str) -> dict:
+        return jsonify({
+            "content_type": "DzTextUiComponent",
+            "content": {
+                "asstresponse": msg
+            }
+        })
 
 
 

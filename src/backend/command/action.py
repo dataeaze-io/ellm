@@ -134,16 +134,9 @@ class Action(DZCommand):
             checklist = metadatas[0]["meta"]["auditor_checklist"]
             document_id = metadatas[0]["meta"]["id"]
             title = metadatas[0]["meta"]["subject"]
-            audit_result = self.audit.audit_access({"document_id":document_id,"subject":title},use_function_name_as_class_name=False)
-            if not audit_result:
-                return jsonify(
-                    {
-                        "content_type": "DzTextUiComponent",
-                        "content": {
-                            "asstresponse": "Usage limit exceeded. Upgrade your plan ."
-                        },
-                    }
-                )
+            limit_allowed,jsonfied_response = self.audit.audit_access({"document_id":document_id,"subject":title},use_function_name_as_class_name=False)
+            if not limit_allowed:
+                return jsonfied_response
             checklist_creation_date = metadatas[0]["meta"].get("checklist_timestamp","No Date")
             pdf_path = f"{domain}/pdf/{document_id!s}"
 
