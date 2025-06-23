@@ -12,7 +12,7 @@ class ClauseComparator:
         self.prompt = CompareDocPrompts()
         self.num_cores = multiprocessing.cpu_count()
         self.cfg = cfg
-        self.table_extract = TableExtract(self.cfg)
+        self.table_extract = TableExtract(self.cfg,self.generator)
         
     def add_status(self:"ClauseComparator",df:pd.DataFrame) -> pd.DataFrame:
         """

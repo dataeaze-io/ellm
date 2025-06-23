@@ -16,14 +16,15 @@ from src.backend.non_functional_block.doc_comparator.comparedoc_prompts import C
 from src.backend.utils.tracer import trace
 
 class TableExtract:
-    def __init__(self,cfg):
+    def __init__(self,cfg,generator):
         self.prompt = CompareDocPrompts()
         self.cfg = cfg
-        self.platform_name:str  = str(self.cfg["PLATFORM"])
-        self.api_base = str(self.cfg["GENERATOR"]["AZURE_ENDPOINT"])
-        self.api_key =  str(self.cfg[self.platform_name]["AZURE_GENERATOR_KEY"])
-        self.deployment_name = str(self.cfg["GENERATOR"]["AZURE_DEPLOYMENT"])
-        self.api_version = str(self.cfg["GENERATOR"]["OPENAI_API_VERSION"])
+        self.generator = generator
+        # self.platform_name:str  = str(self.cfg["PLATFORM"])
+        # self.api_base = str(self.cfg["GENERATOR"]["AZURE_ENDPOINT"])
+        # self.api_key =  str(self.cfg[self.platform_name]["AZURE_GENERATOR_KEY"])
+        # self.deployment_name = str(self.cfg["GENERATOR"]["AZURE_DEPLOYMENT"])
+        # self.api_version = str(self.cfg["GENERATOR"]["OPENAI_API_VERSION"])
     
     def inches_to_pixels(self,inches, dpi=75):
         """Convert inches to pixels using the given DPI (dots per inch)."""
