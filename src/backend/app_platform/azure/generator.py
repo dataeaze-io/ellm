@@ -16,6 +16,8 @@ from pathlib import Path
 from typing import ClassVar
 from src.backend.license_manager.billing_spike_guard import billing_spike_guard
 from langchain_openai import ChatOpenAI
+import logging
+logging.basicConfig(level=logging.INFO)
 
 class DzAzureChatOpenAI(AbstractGenrator, MixinTestConnection, AzureChatOpenAI):
     """A class for interacting with the Azure Chat OpenAI model.
@@ -174,7 +176,7 @@ class DzAzureChatOpenAI(AbstractGenrator, MixinTestConnection, AzureChatOpenAI):
             result = self.invoke("What is azure?")
             return bool(result)
         except Exception as e:
-            print(f"Connection test failed: {e}", flush=True)
+            logging.error(f"Connection test failed: {e}")
             return False
 
 
@@ -307,11 +309,11 @@ class DzChatOpenAI(AbstractGenrator, MixinTestConnection, ChatOpenAI):
 
     def test_connection(self:DzChatOpenAI) -> bool:
         """Test the connection to the OpenAI Chat model."""
-        print("============= connected to DzChatOpenAI ==============", flush=True)
+        logging.info("============= connected to DzChatOpenAI ==============")
         try:
             result = self.invoke("What is aws?")
-            print(result)
+            logging.info(result)
             return bool(result)
         except Exception as e:
-            print(f"Connection test failed: {e}", flush=True)
+            logging.error(f"Connection test failed: {e}")
             return False
