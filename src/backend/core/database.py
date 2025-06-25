@@ -5,7 +5,7 @@ from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text
 from datetime import datetime
 from sqlalchemy import TIMESTAMP, func, Time, DateTime
 from sqlalchemy import JSON, DateTime, Integer, String, Text, Boolean
-from backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 import json
 from pathlib import Path
