@@ -189,10 +189,10 @@ const ChatUI = () => {
     if (circularNumberMatch) {
       const extractedCircularNumber = circularNumberMatch[1];
       handleSendMessage(`/circular ${extractedCircularNumber}`);
-      setIsPromptMode(false);
+      setIsPromptMode(true);
     } else {
       handleSendMessage(`/circular ${circularString}`);
-      setIsPromptMode(false);
+      setIsPromptMode(true);
     }
     scrollToBottom();
   };
@@ -1798,25 +1798,22 @@ const ChatUI = () => {
     constructor() {
       super();
     }
-
+  
     async fetchData() {
       setLoading(true);
       setCompareErrorMessage("");
       controllerRefSend.current = new AbortController();
       const signal = controllerRefSend.current.signal;
+  
       try {
-        const response = await fetch(config.BROWSE_COMPAREDOC_RESULT);
+        const response = await fetch(config.BROWSE_COMPAREDOC_RESULT, { signal });
+  
         if (!response.ok) {
           throw new Error(`HTTP error! Status: ${response.status}`);
         }
   
         const data = await response.json();
-        if (!data.result || data.result.length === 0) {
-          setResultData([]);
-          setCompareErrorMessage("No result found.");
-        } else {
-          this.transform(data.result);
-        }
+        this.transform(data.result || []);  // Always call transform
       } catch (error) {
         console.error("Error fetching results:", error);
         setCompareErrorMessage("Error fetching results. Please try again.");
@@ -1826,107 +1823,126 @@ const ChatUI = () => {
     }
   
     transform(data) {
-      const compareTableData = data.map((item, index) => ({
-        id: index + 1,
-        doc1_name: item.doc1_name,
-        doc1_url: item.doc1_url,
-        doc2_name: item.doc2_name,
-        doc2_url: item.doc2_url,
-        // lob: item.lob,
-        username: item.username,
-        date: item.date,
-        end_time: item.end_time,
-        start_time:item.start_time,
-        status: item.status,
-        doc1_id: item.doc1_id,
-        doc2_id: item.doc2_id,
-      }));
+      const uploadButton = (
+        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "10px" }}>
+          <button className="compare-button" onClick={handleUploadFilesClick}>
+            Upload Files
+          </button>
+        </div>
+      );
   
-      const columns = [
-        {
-          field: "doc1_name",
-          headerName: "Doc1 Name",
-          width: 250,
-          renderCell: (params) => (
-            <Tooltip title={params.value} arrow>
-            <a href={params.row.doc1_url} target="_blank" rel="noopener noreferrer" className="doc-link">
-              {params.value}
-            </a>
-            </Tooltip>
-          ),
-        },
-        {
-          field: "doc2_name",
-          headerName: "Doc2 Name",
-          width: 250,
-          renderCell: (params) => (
-            <Tooltip title={params.value} arrow>
-            <a href={params.row.doc2_url} target="_blank" rel="noopener noreferrer" className="doc-link">
-              {params.value}
-            </a>
-            </Tooltip>
-          ),
-        },
-        // { field: "lob", headerName: "LOB", width: 100 },
-        { field: "username", headerName: "Username", width: 250 },
-        { field: "date", headerName: "Date", width: 200 },
-        {
-          field: "processing_time",
-          headerName: "Processing Time Taken",
-          width: 200,
-          renderCell: (params) => {
-            const dateStr = "1970-01-01"; 
-            const startTime = new Date(`${dateStr}T${params.row.start_time}`);
-            const endTime = new Date(`${dateStr}T${params.row.end_time}`);
-          
-            if (isNaN(startTime) || isNaN(endTime)) return "N/A";
-          
-            const timeTaken = Math.abs(endTime - startTime) / 1000; 
-            return `${timeTaken} sec`;
-          },
-        },
-        {
-          field: "status",
-          headerName: "Status",
-          width: 150,
-          renderCell: (params) => {
-            const { doc1_id, doc2_id, status } = params.row;
-            return status === "completed" ? (
-              <button className="complete-button" onClick={() => handleCompareDocuments(doc1_id, doc2_id)}>
-                Complete
-              </button>
-            ) : (
-              status
-            );
-          },
-        },
-      ];
+      let botResponse;
   
-      let botResponse = {
-        text: (
-          <div>
-            <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "10px" }}>
-              <button className="compare-button" onClick={handleUploadFilesClick}>
-                Upload Files
-              </button>
+      if (data.length === 0) {
+        botResponse = {
+          text: (
+            <div>
+              {uploadButton}
+              <div style={{ textAlign: "center", color: "#888", marginTop: "20px" }}>
+                No result found.
+              </div>
             </div>
-    
-            <div style={{ height: "auto", width: "auto", alignSelf: "center" }}>
-              <DataGrid
-                rows={compareTableData}
-                columns={columns}
-                pageSize={20}
-                pagination={true}
-                rowsPerPageOptions={[20, 50, 100]}
-              />
+          ),
+          isTable: true,
+        };
+      } else {
+        const compareTableData = data.map((item, index) => ({
+          id: index + 1,
+          doc1_name: item.doc1_name,
+          doc1_url: item.doc1_url,
+          doc2_name: item.doc2_name,
+          doc2_url: item.doc2_url,
+          username: item.username,
+          date: item.date,
+          end_time: item.end_time,
+          start_time: item.start_time,
+          status: item.status,
+          doc1_id: item.doc1_id,
+          doc2_id: item.doc2_id,
+        }));
+  
+        const columns = [
+          {
+            field: "doc1_name",
+            headerName: "Doc1 Name",
+            width: 250,
+            renderCell: (params) => (
+              <Tooltip title={params.value} arrow>
+                <a href={params.row.doc1_url} target="_blank" rel="noopener noreferrer" className="doc-link">
+                  {params.value}
+                </a>
+              </Tooltip>
+            ),
+          },
+          {
+            field: "doc2_name",
+            headerName: "Doc2 Name",
+            width: 250,
+            renderCell: (params) => (
+              <Tooltip title={params.value} arrow>
+                <a href={params.row.doc2_url} target="_blank" rel="noopener noreferrer" className="doc-link">
+                  {params.value}
+                </a>
+              </Tooltip>
+            ),
+          },
+          { field: "username", headerName: "Username", width: 250 },
+          { field: "date", headerName: "Date", width: 200 },
+          {
+            field: "processing_time",
+            headerName: "Processing Time Taken",
+            width: 200,
+            renderCell: (params) => {
+              const dateStr = "1970-01-01";
+              const startTime = new Date(`${dateStr}T${params.row.start_time}`);
+              const endTime = new Date(`${dateStr}T${params.row.end_time}`);
+  
+              if (isNaN(startTime) || isNaN(endTime)) return "N/A";
+  
+              const timeTaken = Math.abs(endTime - startTime) / 1000;
+              return `${timeTaken} sec`;
+            },
+          },
+          {
+            field: "status",
+            headerName: "Status",
+            width: 150,
+            renderCell: (params) => {
+              const { doc1_id, doc2_id, status } = params.row;
+              return status === "completed" ? (
+                <button className="complete-button" onClick={() => handleCompareDocuments(doc1_id, doc2_id)}>
+                  Complete
+                </button>
+              ) : (
+                status
+              );
+            },
+          },
+        ];
+  
+        botResponse = {
+          text: (
+            <div>
+              {uploadButton}
+              <div style={{ height: "auto", width: "auto", alignSelf: "center" }}>
+                <DataGrid
+                  rows={compareTableData}
+                  columns={columns}
+                  pageSize={20}
+                  pagination={true}
+                  rowsPerPageOptions={[20, 50, 100]}
+                />
+              </div>
             </div>
-          </div>
-        ),
-        isTable: true,
-      };
+          ),
+          isTable: true,
+        };
+      }
+  
       setMessages((prevMessages) => [...prevMessages, botResponse]);
     }
   }
+  
  
   
   class DzTableUiComponent extends DzUiComponent {
@@ -5860,33 +5876,46 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         <CloseIcon />
                       </IconButton>
 
-                      <div className="checkbox-container">
-                                          <label className="checkbox-item">
-                                            <input
-                                              type="checkbox"
-                                              checked={isSelectAll}
-                                              onChange={handleSelectAllChange}
-                                            />
-                                            Select All
-                                          </label>
-                                          <div className="checkbox-items-grid">
-                            {regulators.map((regulator, index) => (
-                                              <label
-                                key={index}
-                                                className="checkbox-item"
-                                                title={regulator} // Tooltip for the full name
-                                              >
+                      <div className="checkbox-container-regulator">
+                            <input
+                              type="text"
+                              className="regulator-search-bar"
+                              placeholder="Search regulators..."
+                              value={searchTerm}
+                              onChange={(e) => setSearchTerm(e.target.value)}
+                            />
+
+                            <label className="checkbox-item">
                             <input
                               type="checkbox"
-                              value={regulator}
-                              onChange={() => handleRegulatorChange(regulator)}
-                              checked={selectedRegulator.includes(regulator)}
-                                />
-        {regulator.length > 25 ? `${regulator.slice(0, 25)}...` : regulator}
+                              checked={isSelectAll}
+                              onChange={handleSelectAllChange}
+                            />
+                            Select All
                           </label>
-                            ))}
-  </div>
-                      </div>
+                              <div className="checkbox-items-grid">
+                              {regulators
+                                  .filter((regulator) =>
+                                    regulator.toLowerCase().includes(searchTerm.toLowerCase())
+                                  )
+                                  .map((regulator, index) => (
+                                    <label
+                                      key={index}
+                                      className="checkbox-item"
+                                      title={regulator}
+                                    >
+                                      <input
+                                        type="checkbox"
+                                        value={regulator}
+                                        onChange={() => handleRegulatorChange(regulator)}
+                                        checked={selectedRegulator.includes(regulator)}
+                                      />
+                                      {regulator.length > 25 ? `${regulator.slice(0, 25)}...` : regulator}
+                                    </label>
+                                ))}
+
+                        </div>
+                    </div>
                       <button className="regulator-submit-button" variant="contained" color="primary" onClick={handleSubmit}>
                         Submit
                       </button>
