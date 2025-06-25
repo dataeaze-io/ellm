@@ -2215,6 +2215,13 @@ const handleCloseChangeTokenLimit =() =>{
         </div> */}
       </div>
 
+      <label>Configure Token:</label>
+      <textarea 
+        placeholder="Configure Token" 
+        value={isconfiguredToken} 
+        onChange={(e) => setIsConfiguredToken(e.target.value)} 
+      />
+
       <div className="modal-footer">
         <button className="cancel-button" onClick={handleCloseAddUser}>Cancel</button>
         <button className="admin-submit-button" onClick={handleAddOrEditUser}>

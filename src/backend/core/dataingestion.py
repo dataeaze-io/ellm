@@ -21,7 +21,7 @@ class DataIngestion:
             logging.info(f"Executing script: {script_path}")
             result = subprocess.run(["bash", script_path], capture_output=True, text=True, check=True)
             logging.info(f"Script output: {result.stdout}")
-            return {"status": "success", "message": "Script executed successfully."}
+            return {"status": "success", "message": "Script started successfully."}
         except subprocess.CalledProcessError as e:
             logging.error(f"Script execution failed: {e.stderr}")
             return {"status": "failed", "message": e.stderr}
