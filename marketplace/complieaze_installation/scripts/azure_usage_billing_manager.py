@@ -59,7 +59,7 @@ class AzureUsageBillingManager:
         db_username = rdbms_cfg.get("USERNAME", "postgres")
         db_host = rdbms_cfg.get("HOST", self.POSTGRES_HOST)  # Fallback to POSTGRES_HOST if HOST is missing
         db_port = rdbms_cfg.get("PORT", "5432")
-        db_name = rdbms_cfg.get("DATABASE_NAME", "combinedb")
+        db_name = rdbms_cfg.get("DATABASE_NAME", "comply_db")
 
         # ✅ Dynamically construct the DB URL
         self.db_url = f"postgresql://{db_username}:{db_password}@{db_host}:{db_port}/{db_name}"
