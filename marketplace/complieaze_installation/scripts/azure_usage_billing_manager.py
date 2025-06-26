@@ -68,11 +68,6 @@ class AzureUsageBillingManager:
         self.Session = sessionmaker(bind=self.engine)
         Base.metadata.create_all(self.engine)
 
-        print("✅ Configuration Loaded:")
-        print(f"TOKEN_URL -> {self.TOKEN_URL}")
-        print(f"API_URL   -> {self.API_URL}")
-        print(f"DB_URL    -> {self.db_url}")
-
     def get_access_token(self):
         """Fetch access token from Managed Identity."""
         headers = {"Metadata": "true"}
@@ -82,12 +77,9 @@ class AzureUsageBillingManager:
             token_data = response.json()
             access_token = token_data.get("access_token")
             if not access_token:
-                print("🚨 Access token not found!", flush=True)
                 return None
-            print("✅ Access token fetched!", flush=True)
             return access_token
         except requests.exceptions.RequestException as e:
-            print(f"🚨 Token fetch error: {e}", flush=True)
             return None
 
     def fetch_last_hour_usage(self):
@@ -109,7 +101,6 @@ class AzureUsageBillingManager:
 
             return usage_records, session
         except Exception as e:
-            print(f"🚨 Error fetching usage: {e}")
             session.close()
             return [], None
         
@@ -118,12 +109,10 @@ class AzureUsageBillingManager:
         """Send metered usage events to Azure Marketplace."""
         access_token = self.get_access_token()
         if not access_token:
-            print("🚨 No access token. Exiting...")
             return
 
         usage_records, session = self.fetch_last_hour_usage()
         if not usage_records:
-            print("✅ No usage events to report.")
             return
 
         headers = {
@@ -143,14 +132,10 @@ class AzureUsageBillingManager:
                 "planId": plan_id
             }
 
-            print(f"📡 Sending Usage to Azure Marketplace:\n{data}\n", flush=True)
 
             try:
                 response = requests.post(self.API_URL, json=data, headers=headers)
-                print(f"🔎 Azure Response: {response.status_code} - {response.content}", flush=True)
                 response.raise_for_status()  # Raise if not 2XX
-
-                print("✅ Usage event sent successfully:", response.json(), flush=True)
 
                 # Mark the events as sent
                 session.query(UsageEvent).filter(
@@ -163,11 +148,9 @@ class AzureUsageBillingManager:
                 ).update({"is_usage_event_sent": True}, synchronize_session=False)
 
             except requests.exceptions.RequestException as e:
-                print(f"🚨 Error sending usage event: {e}", flush=True)
 
         session.commit()
         session.close()
-        print("✅ All usage events sent and marked as sent in DB.", flush=True)
 
 # ✅ Entry point
 if __name__ == "__main__":
