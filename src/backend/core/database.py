@@ -780,3 +780,9 @@ class CompliDataBase(DzTextDB):
             session.rollback()
         finally:
             session.close()
+            
+    def create_token_entry(self,email,token):
+        with Session(self.engine) as session:
+            token_entry = self.UserTokenQuota(user_name=email, token_limit=token, state = 'resume')
+            session.add(token_entry)
+            session.commit()

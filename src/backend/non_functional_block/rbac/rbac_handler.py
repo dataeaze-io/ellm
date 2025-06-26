@@ -1123,13 +1123,8 @@ class RBACManager:
             The token to be created.
         """
         try:
-            create_entry_for_token_query = """
-            INSERT INTO user_token_quota (user_name, token_limit,state)
-            VALUES ('{email}', '{token}', 'resume')
-            """
-            query = create_entry_for_token_query.format(email=email, token=token)
-            result = self.text_db.execute_query(query)
-            if result:
+            entry = self.text_db.create_token_entry(email,token)
+            if entry:
                 return {"success": True}
         except Exception as e:
             return {"error": "Exception occurred while creating token entry."}
