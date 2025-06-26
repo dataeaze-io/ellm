@@ -80,7 +80,6 @@ CSV_REPORTS = {
     "weekly_user_audit.csv": (DB_URL_USER_TEXTDB, f"""
         SELECT username, command, COUNT(*) 
         FROM user_audit 
-        WHERE 1=1
         {user_exclusion_clause}
           AND timestamp BETWEEN TO_TIMESTAMP('{START_DATE}','YYYY-MM-DD') 
                             AND TO_TIMESTAMP('{END_DATE}','YYYY-MM-DD') 
