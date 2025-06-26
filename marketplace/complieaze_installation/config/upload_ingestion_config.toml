@@ -27,8 +27,7 @@ master_circulars = ''
 circulars = ''
 
 [LOCALSTORE]
-# DESTINATION_FOLDER_PATH = '/home/azureuser/data/upload_data'
-DESTINATION_FOLDER_PATH = '/home/azureuser/testing_landing/test_4'
+DESTINATION_FOLDER_PATH = '/home/azureuser/testing_landing/upload_directory'
 DOC_FOLDER_NAME = 'doc_file_folder'
 CSV_FILE_NAME = 'metadata.csv'
 PDF_FOLDER_NAME = 'landing_folder'
