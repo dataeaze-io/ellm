@@ -24,7 +24,7 @@ SENDER_PASSWORD = config["USAGE_REPORT_EMAIL"]["SENDER_PASSWORD"]
 RECEIVER_EMAIL = config["USAGE_REPORT_EMAIL"]["RECEIVER_EMAIL"]
 EXCEL_FILENAME = config["USAGE_REPORT_EMAIL"]["EXCEL_FILENAME"]
 PUBLIC_REGULATORS = config["PUBLIC_REGULATORS"]
-EXCLUDED_USERS = config["AUDIT"]["excluded_usernames"]
+EXCLUDED_USERS = config["AUDIT"]["EXCLUDED_USERNAMES"]
 
 escaped = ",".join(f"'{r}'" for r in PUBLIC_REGULATORS)
 # ------------------------- Date Setup -------------------------
