@@ -3,9 +3,8 @@ from typing import Dict, NoReturn, Optional, List, Any
 from zoneinfo import ZoneInfo
 from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text, Integer, select
 from datetime import datetime
-from sqlalchemy import TIMESTAMP, func, Time, DateTime
-from sqlalchemy import JSON, Integer, String, Text, Boolean
-from src.src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from sqlalchemy import TIMESTAMP, func, Time, DateTime,JSON, Integer, String, Text, Boolean
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 from sqlalchemy.orm import sessionmaker
 
 import json
