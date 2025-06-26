@@ -115,9 +115,7 @@ CSV_REPORTS = {
                CASE WHEN command='action' THEN regulator ELSE '' END AS regulator_name, 
                COUNT(*) 
         FROM user_audit 
-        WHERE username NOT LIKE 'PawanPatil%' 
-          AND username NOT LIKE 'AtharvaInamdar%' 
-          AND command='action' 
+        WHERE  command='action' 
         GROUP BY username, command, regulator 
         ORDER BY username, count DESC;
     """)
