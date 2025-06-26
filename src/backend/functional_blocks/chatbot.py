@@ -55,8 +55,7 @@ from src.backend.core.dataingestion import DataIngestion
 from src.backend.non_functional_block.regulator_dashboard.regulator_completeness import DZRegulatorCompleteness
 
 logger = logging.getLogger(__name__)
-
-
+from src.backend.non_functional_block.regulator_dashboard.regulator_completeness import DZRegulatorCompleteness
 class DZCompliEazeChatBot(DzChatBot):
     """Class representing the chatbot functionality."""
 
