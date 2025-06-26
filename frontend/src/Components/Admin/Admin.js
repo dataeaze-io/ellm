@@ -40,7 +40,7 @@ const [selectedACL, setSelectedACL] = useState(null);
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
   const [isAddSuperAdminOpen, setIsAddSuperAdminOpen] = useState(false);
   const [isChangeTokenLimitOpen, setIsChangeTokenLimitOpen] = useState(false);
-  const [isEditTokenQouta, setIsEditTokenQouta] = useState(false);
+  const [isEditTokenQuota, setIsEditTokenQuota] = useState(false);
   const [superAdminEmail , setSuperAdminEmail] = useState('');
 const [userType, setUserType] = useState('add'); 
 const [firstName, setFirstName] = useState('');
@@ -146,7 +146,7 @@ const [isconfiguredToken, setIsConfiguredToken] = useState([]);
 
 
   const handleEditUserToken = (user) => {
-    setIsEditTokenQouta(true);
+    setIsEditTokenQuota(true);
     setIsEditMode(true);
     setEditUsername(user.username); // <- use username
     setTokenQuota(user.token_quota || ''); // editable token quota
@@ -542,7 +542,7 @@ const handleCloseAddSuperAdmin =() =>{
   setSuperAdminEmail('')
 }
 const handleCloseTokenQouta =() =>{
-  setIsEditTokenQouta(false);
+  setIsEditTokenQuota(false);
   setEditUsername('')
 }
 
@@ -2309,7 +2309,7 @@ const handleCloseChangeTokenLimit =() =>{
         )}
 
 
-{isEditTokenQouta && (
+{isEditTokenQuota && (
   <div className="add-regulator-modal">
     <div className="add-regulator-form">
       <div className="add-role-header">
