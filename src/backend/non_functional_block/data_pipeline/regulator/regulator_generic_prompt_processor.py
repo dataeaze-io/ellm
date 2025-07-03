@@ -186,11 +186,17 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
     
     @trace_datapipeline(phase="data_ingestion")
     def process_graph_prompt(self, file_text, metadata, prompt_name):
-        if str(metadata["regulator_document_type"]) != "circulars":
-            return
-        pdf_text = file_text
+        all_relations = []
         prompt = self.__get_graph_prompt(prompt_name=prompt_name)
-        response_text = self._generate_json(pdf_text=pdf_text, final_prompt=prompt)
+        all_text = self.master_parser.process_long_pdf_in_chunks(doc_id = metadata['id'])
+        for index, pdf_text in enumerate(all_text):
+            response_text = self._generate_json(pdf_text=pdf_text, final_prompt=prompt)
+            all_relations.append(response_text)
+            logger.bind(phase="data_ingestion").info(f"Response for chunk {index+1}:\n{response_text}")
+        if len(all_relations) > 1:
+            response_text = self._concatenate_json_strings(*all_relations)
+        else:
+            response_text = all_relations[0]
         return response_text
     
 
@@ -271,4 +277,38 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         json_obj["PreviousDeadline"] = prev_deadline
         json_obj["NewDeadline"] = new_deadline
         return json_obj
-
+    
+    @trace_datapipeline(phase="data_ingestion")
+    def _concatenate_json_strings(self, *json_strings):
+        """
+        Concatenate multiple JSON strings by merging their arrays.
+        
+        Args:
+            *json_strings: Variable number of JSON string arguments
+            
+        Returns:
+            str: Concatenated JSON as string
+        """
+        merged_data = {
+            "referredDocuments": [],
+            "changedDocuments": []
+        }
+        
+        for json_str in json_strings:
+            try:
+                # Parse JSON string to dictionary
+                data = json.loads(json_str.strip())
+                
+                # Extend arrays (concatenate lists)
+                if "referredDocuments" in data:
+                    merged_data["referredDocuments"].extend(data["referredDocuments"])
+                
+                if "changedDocuments" in data:
+                    merged_data["changedDocuments"].extend(data["changedDocuments"])
+                    
+            except json.JSONDecodeError as e:
+                print(f"Error parsing JSON: {e}")
+                continue
+        
+        # Convert back to JSON string
+        return json.dumps(merged_data, indent=2)
