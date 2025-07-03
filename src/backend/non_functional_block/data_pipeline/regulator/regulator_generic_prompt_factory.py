@@ -22,7 +22,8 @@ class RegulatorPromptFactory(DzPromptFactory):
                     {{
                     "document_type": "Whether the changed document is an Act, Regulation, Master_Direction, Circular or Master_Circular",
                     "document_identifier": "reference number or the name of the Circular, Act or regulation being referred"
-                    "date": "date associated with the changed circular/direction in DD-MM-YYYY format, year in the case of Acts or Regulations"
+                    "date": "date associated with the changed circular/direction in DD-MM-YYYY format, year in the case of Acts or Regulations",
+                    "explanation": "This attribute should detail the specific section or clause of the modified document and provide a concise context or modification for its changes. The explanation should illuminate the modification of the changed document in the current circular's context, elucidating the reasons or implications of the changes. If an explanation is not available add a 'Not available' message"
                     }}
                     ]
                 }}
