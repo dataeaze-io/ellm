@@ -365,10 +365,12 @@ def create_webhook_app(
         #---------------------------------------------Passing event info to the workflow of subscription id--------------------------------------------
         import asyncio
         async def process_signal():
-            client = await get_temporal_client()
-            handle = client.get_workflow_handle(subscription_id)
-            await handle.signal(SubscriptionWorkflow.process_webhook_event, payload)
-        
+            try:
+                client = await get_temporal_client()
+                handle = client.get_workflow_handle(subscription_id)
+                await handle.signal(SubscriptionWorkflow.process_webhook_event, payload)
+            except Exception as e:
+                print(f"Error sending signal to workflow: {str(e)}")
         asyncio.run(process_signal())
         #----------------------------------------------------------------------------------------------------------------------------------------------
 
