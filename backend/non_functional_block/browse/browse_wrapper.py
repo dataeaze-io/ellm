@@ -29,6 +29,7 @@ class DZDocumentBrowse:
 
         """
         self.app = app
+        self.cfg = cfg
         self.session=session
         self.audit=audit
         self.handler = LLMDocumentBrowseHandler(cfg=cfg)
@@ -229,7 +230,11 @@ class DZDocumentBrowse:
             print("data", data, flush=True)
             topics = session.get('topics') or ['rbi']
             topics = [i.replace(" ", "_").lower() for i in topics]
-            print(topics,flush=True)
+            if self.cfg['DEPLOYMENT'] == 'SAAS':
+                username = self.session.get("email")
+                saas_workspace = f'{username}_workspace'
+                topics = [saas_workspace]
+            print("topics : ", topics,flush=True)
             regulator_list = ", ".join(f"'{topic.lower()}'" for topic in topics)
             if set(data.keys()) == {"currentPage","pageSize"}:
                 documents= self.handler.all_documents(data,regulator_list)

@@ -74,6 +74,9 @@ class Action(DZCommand):
         """
         try:
             session = kwargs["session"]
+            self.text_db = kwargs["text_db"]
+            cfg = kwargs["cfg"]
+            domain = cfg["DOMAIN"]
             if session is None:
                 regulator_list = ["rbi"]
                 regulators = "', '".join(regulator_list)
@@ -86,6 +89,10 @@ class Action(DZCommand):
                     regulator_list = session["topics"]
                     if regulator_list is None or len(regulator_list) == 0 :
                         regulator_list = ["rbi"]
+                        if cfg['DEPLOYMENT'] == 'SAAS':
+                            username = session.get("email")
+                            saas_workspace = f'{username.lower()}_workspace'
+                            regulator_list = [saas_workspace]                            
                         regulators = "', '".join(regulator_list)
                     else:
                         if len(regulator_list) > 1:
@@ -96,9 +103,7 @@ class Action(DZCommand):
                             regulator_list = [ i.replace(" ","_").lower() for i in regulator_list]
                             regulators = "', '".join(regulator_list)
             # metadata_df = kwargs["metadata_df"]
-            self.text_db = kwargs["text_db"]
-            cfg = kwargs["cfg"]
-            domain = cfg["DOMAIN"]
+            
             # self.audit = kwargs["audit"]
             # print("actions...",circular_number,context_date,flush=True)
 
@@ -231,8 +236,8 @@ class Action(DZCommand):
                         "content":{"asstresponse": "No action items found"},
                         },
                         )
-        except Exception:
-            print("Error", flush=True)
+        except Exception as e:
+            print(f"Error in action command : {str(e)}", flush=True)
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",

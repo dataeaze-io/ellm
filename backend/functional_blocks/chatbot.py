@@ -1217,6 +1217,11 @@ class DZCompliEazeChatBot(DzChatBot):
                 if regulator_list is None or len(regulator_list) == 0 :
                     regulator = "RBI"
                     regulator_list = ["rbi"]
+                    if self.cfg['DEPLOYMENT'] == 'SAAS':
+                        username = self.session.get("email")
+                        saas_workspace = f"{username}_workspace"
+                        regulator = saas_workspace
+                        regulator_list = [saas_workspace]                        
                     # regulators = "', '".join(regulator_list)
                 else:
                     regulator_list.sort()
@@ -1270,7 +1275,11 @@ class DZCompliEazeChatBot(DzChatBot):
                 result_dict["Latest Circular Date"] = ""
                 result_upper_dict = {k.title(): v for k, v in result_dict.items()}
 
-            return jsonify({"regulator": regulator.replace("_"," ").upper(), "metadata": result_upper_dict})
+            if self.cfg['DEPLOYMENT'] == 'SAAS':
+                return jsonify({"regulator": regulator, "metadata": result_upper_dict})
+            else:
+                return jsonify({"regulator": regulator.replace("_"," ").upper(), "metadata": result_upper_dict})
+            
         except KeyError:
             return jsonify({"error"})
 

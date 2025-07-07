@@ -745,6 +745,9 @@ class RBACManager:
                         
             # Get regulator from the session and validate
             regulator = self.session.get("topics") or ["rbi"]  # Default to 'rbi'
+            if self.cfg.DEPLOYMENT == 'SAAS':
+                saas_workspace = f'{username}_workspace'
+                regulator = [saas_workspace] 
             if isinstance(regulator, list):
                 regulator = regulator[0].lower() if regulator else "rbi"
             else:
@@ -779,7 +782,8 @@ class RBACManager:
             
             print("Access denied...", flush=True)
             return False
-        except Exception:
+        except Exception as e:
+            print(f"Error in access req : {str(e)}")
             error_message = "Failed to check access"
             print(error_message, flush=True)
             print("Traceback:", traceback.format_exc(), flush=True)

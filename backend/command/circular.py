@@ -45,7 +45,7 @@ class Circular(DZCommand):
             # pdf_folder_path = cfg["DATA"]["RBI_PDFS_PATH"]
             self.text_db = kwargs["text_db"]
             # self.audit = kwargs["audit"]
-            # self.cfg = kwargs["cfg"]
+            self.cfg = kwargs["cfg"]
             self.session = kwargs["session"]
             if self.session is None:
                 regulator_list = ["rbi"]
@@ -59,6 +59,10 @@ class Circular(DZCommand):
                     regulator_list = self.session["topics"]
                     if regulator_list is None or len(regulator_list) == 0 :
                         regulator_list = ["rbi"]
+                        if self.cfg['DEPLOYMENT'] == 'SAAS':
+                            username = self.session.get("email")
+                            saas_workspace = f'{username.lower()}_workspace'
+                            regulator_list = [saas_workspace]                            
                         regulators = "', '".join(regulator_list)
                     else:
                         if len(regulator_list) > 1:
@@ -156,8 +160,8 @@ class Circular(DZCommand):
                         },
                         )
 
-        except Exception:
-            print("Error", flush=True)
+        except Exception as e:
+            print(f"Error in circular command : {str(e)}", flush=True)
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
