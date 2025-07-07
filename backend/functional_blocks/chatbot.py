@@ -511,6 +511,9 @@ class DZCompliEazeChatBot(DzChatBot):
             hash_object = hashlib.sha256()
             hash_object.update(file_content)
             pdf_id = hash_object.hexdigest()
+            if self.cfg['DEPLOYMENT'] == 'SAAS':
+                username = self.session.get("email").lower()
+                pdf_id = f"{pdf_id}_{username}" 
             file_extension = Path(file.filename.lower()).suffix
             file.seek(0)  # Reset the file pointer to the beginning
             task_id = str(uuid.uuid4())
