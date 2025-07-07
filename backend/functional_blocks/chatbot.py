@@ -20,12 +20,16 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 import pytz
+import base64
 import random
 from sqlmodel import Session
 from typing import Union
 import logging
-from typing import Optional, Tuple
+from typing import Optional, Tuple, List, Dict
 import re
+import fitz
+from rapidfuzz import fuzz
+from PIL import Image
 import subprocess
 import xxhash
 from pathlib import Path
@@ -325,6 +329,7 @@ class DZCompliEazeChatBot(DzChatBot):
         self.app.route("/check_status")(self.check_status)
         self.app.route("/download_excel", methods=["POST"])(self.download_excel)
         self.app.route("/swagger.json", methods=["GET"])(self.swagger)
+        self.app.route("/highlight_span", methods=["POST","GET"])(self.get_highlight_page_route)
 
     def swagger(self):
         with open(self.cfg["SWAGGER_FILE"], 'r') as f:
@@ -1707,4 +1712,84 @@ class DZCompliEazeChatBot(DzChatBot):
                 session.rollback()
                 logging.error(f"Error committing session: {e}", exc_info=True)
                 return False
-    
+
+    def get_highlight_page_route(self):
+        try:
+            id = request.args.get("id")
+            page_num = request.args.get("page_num", type=int)
+            target_span = request.args.get("target_span")
+            if not id or not page_num or not target_span:
+                return jsonify({"error": "Missing required parameters"}), 400
+            image = self.get_highlight_page(id, page_num, target_span)
+            # img_io = io.BytesIO()
+            # image.save(img_io, 'PNG')
+            # img_io.seek(0)
+            return jsonify(image)
+        except Exception as e:
+            return jsonify({"error": str(e)}), 500
+
+    def highlight_bbox_on_page(self, id:str, page_num:int, bbox:list) -> Image.Image:
+        data = self.text_db.execute_query(f"select content from docdata where id = '{id}'")
+        if len(data) > 0:
+            data = data[0].get("content", None)
+        else:
+            data = None
+        if data:
+            doc = fitz.open(stream=bytes(data), filetype="pdf")
+        else:
+            raise ValueError(f"No content found in database for id: {id}")
+        assert page_num > 0 and page_num <= len(doc), f"Page number {page_num} is out of range for document with id {id}"
+        page = doc[page_num-1]
+        # bbox = [i/2 for i in bbox]
+        # rect = fitz.Rect(*bbox)
+        # highlight_color=(1, 1, 0, 0.3)
+        # highlight = page.add_highlight_annot(rect)
+        # highlight.set_colors(stroke=highlight_color[:3])
+        # if len(highlight_color) > 3:
+        #     highlight.set_opacity(highlight_color[3])
+        # highlight.update()
+        mat = fitz.Matrix(2, 2)  # 2x zoom for better quality
+        pix = page.get_pixmap(matrix=mat)
+        img_data = pix.tobytes("png")
+        image = Image.open(io.BytesIO(img_data))
+        # image.save("test_high.png", 'PNG', dpi=(400, 400))
+        img_io = io.BytesIO()
+        image.save(img_io, format='PNG')
+        img_io.seek(0)
+        img_bytes = img_io.read()
+        img_base64 = base64.b64encode(img_bytes).decode('utf-8')
+        return img_base64 
+
+    def _find_direct_matches(self, bbox_list: List[Tuple[List[int], str]], target_span: str) -> Dict:
+        matches = []
+        for i, (bbox, text) in enumerate(bbox_list):
+            text = re.sub(r'\s+', ' ', text.strip())
+            similarity = fuzz.ratio(target_span, text)
+            if similarity >= 10:
+                matches.append({
+                    'index': i,
+                    'bbox': bbox,
+                    'text': text,
+                    'similarity': similarity
+                })
+        if matches:
+            # Sort by similarity
+            matches.sort(key=lambda x: x['similarity'], reverse=True)
+            return matches[0]
+        else:
+            return {}
+
+    def get_highlight_page(self, id:str, page_num:int, target_span:str) -> Image.Image:
+        data = self.text_db.execute_query(f"select meta from docmeta where id = '{id}'")
+        if len(data) > 0:
+            data = data[0].get("meta", {})
+        else:
+            raise ValueError(f"No meta found in database for id: {id}")
+        bboxes = data.get("bboxes", {})
+        if str(page_num) not in bboxes:
+            raise ValueError(f"No bboxes found for page {page_num} in document with id {id}")
+        tups = bboxes[f"{page_num}"]
+        match = self._find_direct_matches(tups, target_span)
+        bbox = match['bbox']
+        image = self.highlight_bbox_on_page(id, page_num, bbox)
+        return {"image": image, "bbox": bbox, "matched_text": match['text']}
