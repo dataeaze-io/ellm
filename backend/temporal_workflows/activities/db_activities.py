@@ -285,3 +285,38 @@ async def update_subscription_plan(subscription_id, plan_id):
     except Exception as e:
         activity.logger.error(f"Error storing subscription details: {e}")
         return False
+    
+#write a activity to check whether the user has already taken the trial plan or not
+@activity.defn
+async def check_trial_plan(email_id, plan_id):
+    """
+    Check if the user has already taken the trial plan.
+    
+    Args:
+        email_id: User's email ID
+        plan_id: Plan ID to check
+        
+    Returns:
+        bool: True if user has taken the trial plan, False otherwise
+    """
+    try:
+        conn = psycopg2.connect(**DB_CONFIG)
+        cursor = conn.cursor()
+        
+        query = f"""
+        SELECT EXISTS (
+            SELECT 1
+            FROM subscription_details sd 
+            WHERE sd.username = '{email_id}' AND sd.plan_id = '{plan_id}'
+        )
+        """
+        cursor.execute(query, (email_id, plan_id))
+        result = cursor.fetchone()[0]
+
+        cursor.close()
+        conn.close()
+
+        return result
+    except Exception as e:
+        activity.logger.error(f"DB error in check_trial_plan: {e}")
+        return False

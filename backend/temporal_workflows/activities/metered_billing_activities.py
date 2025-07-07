@@ -125,6 +125,7 @@ class TokenUsageReporter:
         WHERE 
             reported_to_azure = FALSE 
             AND created_at >= NOW() - INTERVAL '24 hours'
+            AND plan_id <> 'complieaze_saas_trial_plan'
         GROUP BY 
             subscription_id, 
             plan_id, 

@@ -57,7 +57,7 @@ async def main():
                 db_activities.update_subscription_status,
                 db_activities.store_plan_details,
                 db_activities.update_subscription_plan,
-                
+                db_activities.check_trial_plan, 
                 # User activities
                 user_activities.send_invitation_email,
             ],

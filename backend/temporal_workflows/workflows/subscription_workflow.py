@@ -282,6 +282,21 @@ class SubscriptionWorkflow:
             old_plan_id = self.plan_id
             self.plan_id = plan_id
             
+            #update logic and check if the user already had the trial plan, don't let him update to the trial plan again and update his plan to the earlier plan
+            if plan_id == "trial_plan":
+                workflow.logger.info(f"Validating whether user {self.email_id} has used trial plan before")
+                verify_trail_plan = await workflow.execute_activity(
+                    "check_trial_plan",
+                    args=[self.email_id, plan_id]
+                )
+                if verify_trail_plan is False:
+                    workflow.logger.info(f"Trial plan already used by user {self.email_id} - reverting to old plan")
+                    await workflow.execute_activity(
+                    "change_plan",
+                    args=[subscription_id, old_plan_id, self.access_token],
+                    start_to_close_timeout=timedelta(minutes=1)
+                    )
+
             self.update_subscription_state(self.subscription_status, {
                 "event_data": event_data,
                 "reason": "Plan changed",
@@ -378,6 +393,22 @@ class SubscriptionWorkflow:
             self.email_id = email_id
             self.plan_id = plan_id
             
+            #write one db activity to verify is the same user had the trial plan earlier? If no, then allow it, if yes then dont activate subscription
+            if self.plan_id == "trial_plan":
+                workflow.logger.info(f"Validating whether user {email_id} has used trial plan before")
+                verify_trial_plan = await workflow.execute_activity(
+                    "check_trial_plan",
+                    args=[email_id, plan_id],
+                    start_to_close_timeout=timedelta(minutes=1)
+                )
+                print("Checking trial plan activity done.. result:", verify_trial_plan)
+                if verify_trial_plan:
+                    workflow.logger.info(f"Trial plan already used by user {email_id} - not activating subscription")
+                    self.update_subscription_state("Failed", {
+                        "reason": "Trial plan already used"
+                    })
+                    return False
+                
             # Set initial state
             self.update_subscription_state("Activating", {
                 "reason": "Subscription activation started",

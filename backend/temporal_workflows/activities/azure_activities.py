@@ -161,3 +161,39 @@ async def list_available_plans(subscription_id, access_token):
     except Exception as e:
         activity.logger.error(f"Error listing available plans: {e}")
         return None
+
+@activity.defn
+async def change_plan(subscription_id, plan_id, access_token):
+    """
+    Change the plan for a subscription in Azure Marketplace
+
+    Args:
+        subscription_id: The subscription ID
+        plan_id: The new plan ID to change to
+        access_token: Access token for Azure API
+
+    Returns:
+        dict: Plan change result or None if change fails
+    """
+    change_plan_endpoint = f"https://marketplaceapi.microsoft.com/api/saas/subscriptions/{subscription_id}/plans?api-version=2018-08-31"
+    
+    headers = {
+        "content-type": "application/json",
+        "Authorization": f"Bearer {access_token}"
+    }
+    
+    payload = {
+        "planId": plan_id
+    }
+
+    try:
+        response = requests.patch(change_plan_endpoint, headers=headers, json=payload)
+        response.raise_for_status()
+
+        result_data = response.json()
+        activity.logger.info(f"Plan change result: {json.dumps(result_data, indent=2)}")
+
+        return result_data
+    except Exception as e:
+        activity.logger.error(f"Error changing plan: {e}")
+        return None
