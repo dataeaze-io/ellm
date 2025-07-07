@@ -75,7 +75,9 @@
           "MICROSOFT_LOGIN": { "type": "string" },
           "RBAC_IS_AUDIT_ADMIN": { "type": "string" },
           "SAAS_VALIDATION": { "type": "string" },
-          "SAAS_SUBSCRIPTION": { "type": "string" }
+          "SAAS_SUBSCRIPTION": { "type": "string" },
+          "SESSION_VALIDATION": { "type": "string" },
+          "header-content": { "type": "boolean" }
         },
         "additionalProperties": false
       },
@@ -152,7 +154,9 @@
           "MICROSOFT_LOGIN": { "type": "string" },
           "RBAC_IS_AUDIT_ADMIN": { "type": "string" },
           "SAAS_VALIDATION": { "type": "string" },
-          "SAAS_SUBSCRIPTION": { "type": "string" }
+          "SAAS_SUBSCRIPTION": { "type": "string" },
+          "SESSION_VALIDATION": { "type": "string" },
+          "header-content": { "type": "boolean" }
         },
         "additionalProperties": false
       }

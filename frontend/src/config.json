@@ -70,7 +70,10 @@
       "MICROSOFT_LOGIN":"/microsoft/login",
       "RBAC_IS_AUDIT_ADMIN": "/rbac/is_audit_admin",
       "SAAS_SUBSCRIPTION": "/saas_subscriptions",
-      "SAAS_VALIDATION": "/saas_validation"
+      "SAAS_VALIDATION": "/saas_validation",
+      "SESSION_VALIDATION": "/session_validation",
+      "header-content": false
+
 
     },
     "production": {
@@ -144,7 +147,9 @@
       "MICROSOFT_LOGIN":"/microsoft/login",
       "RBAC_IS_AUDIT_ADMIN": "/rbac/is_audit_admin",
       "SAAS_SUBSCRIPTION": "/saas_subscriptions",
-      "SAAS_VALIDATION": "/saas_validation"
+      "SAAS_VALIDATION": "/saas_validation",
+      "SESSION_VALIDATION": "/session_validation",
+      "header-content": false
     }
   }
   

@@ -49,6 +49,7 @@ import {
   FaFileAlt,
   FaInfoCircle,
 } from "react-icons/fa";
+import { AiOutlineFileText } from "react-icons/ai";
 import DOMPurify from "dompurify";
 import { faPaperclip } from "@fortawesome/free-solid-svg-icons";
 import PopupForm from "./PopupForm";
@@ -152,7 +153,10 @@ const ChatUI = () => {
   const [comparisonResponse, setComparisonResponse] = useState([]); 
   const [CompareErrorMessage, setCompareErrorMessage] = useState(null);
   const [resultData, setResultData] = useState([]);
-  
+  const [openImage, setOpenImage] = useState(false);
+const [highlightData, setHighlightData] = useState(null);
+const [isHighlightLoading, setIsHighlightLoading] = useState(false);
+
   
   const openPdfInModal = (pdfUrl) => {
     setSelectedPdfUrl(pdfUrl);
@@ -448,6 +452,52 @@ const ChatUI = () => {
     };
   }, []);
   const [tokenUsage, setTokenUsage] = useState(null);
+
+useEffect(() => {
+  const intervalId = setInterval(async () => {
+    try {
+      const res = await fetch(config.SESSION_VALIDATION, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+      
+      if (!res.ok) throw new Error('Failed to validate session');
+      
+      const data = await res.json();
+      
+      if (data.status === true) {
+        console.log('Session is valid, continuing to monitor...');
+      }
+      
+      if (data.status === false) {
+        clearInterval(intervalId);
+        
+        // Check the reason for logout
+        if (data.reason === "session_cleared" || data.reason === "session_deactivated") {
+          // Graceful logout - just redirect, no API calls needed
+          console.log('Session deactivated by another tab, redirecting...');
+          window.location.href = "/";
+        } else {
+          // Manual logout from this tab - call full logout process
+          console.log('Session invalid, starting full logout process...');
+          
+          // Your existing logout API calls...
+          const authTypeResponse = await fetch(config.LOGOUT_API, {
+            method: "POST",
+            credentials: "include",
+          });
+          // ... rest of logout logic
+        }
+      }
+    } catch (error) {
+      console.error('Error validating session:', error);
+    }
+  }, 5000);
+
+  return () => clearInterval(intervalId);
+}, []);
 
 useEffect(() => {
   fetch('/get_user_token_usage', {
@@ -2675,6 +2725,87 @@ useEffect(() => {
   const handleRatingChange = (star) => {
     setRating(star);
   };
+// const handleChecklistClick = async (documentId, pageNum, span) => {
+//   try {
+//     const sessionToken = document.cookie.replace(
+//       /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
+//       "$1"
+//     );
+//     const pageMatch = pageNum.match(/\d+/);
+//     const page = pageMatch ? parseInt(pageMatch[0], 10) : 1;
+
+//     const params = new URLSearchParams({
+//       id: documentId,
+//       page_num: page,
+//       target_span: span
+//     });
+
+//     const response = await fetch(`/highlight_span?${params.toString()}`, {
+//       method: "GET",
+//       headers: {
+//         "X-CSRF-Token": sessionToken
+//       }
+//     });
+
+//     if (!response.ok) {
+//       throw new Error(`Failed to fetch: ${response.status}`);
+//     }
+
+//     const json = await response.json();
+//     console.log("JSON Response:", json);
+
+//     // ✅ Directly set all JSON data into highlightData
+//     setHighlightData(json);
+
+//   } catch (err) {
+//     console.error("Error fetching highlight image:", err);
+//     setHighlightData({ message: "No data found" });
+//   } finally {
+//     setOpenImage(true);
+//   }
+// };
+
+const handleChecklistClick = async (documentId, pageNum, span) => {
+  setHighlightData(null); // clear old data
+  setIsHighlightLoading(true); // start loading
+  setOpenImage(true); // open modal immediately
+
+  try {
+    const sessionToken = document.cookie.replace(
+      /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
+      "$1"
+    );
+    const pageMatch = pageNum.match(/\d+/);
+    const page = pageMatch ? parseInt(pageMatch[0], 10) : 1;
+
+    const params = new URLSearchParams({
+      id: documentId,
+      page_num: page,
+      target_span: span
+    });
+
+    const response = await fetch(`/highlight_span?${params.toString()}`, {
+      method: "GET",
+      headers: {
+        "X-CSRF-Token": sessionToken
+      }
+    });
+
+    if (!response.ok) {
+      throw new Error(`Failed to fetch: ${response.status}`);
+    }
+
+    const json = await response.json();
+    console.log("JSON Response:", json);
+    setHighlightData(json);
+
+  } catch (err) {
+    console.error("Error fetching highlight image:", err);
+    setHighlightData({ message: "No data found" });
+  } finally {
+    setIsHighlightLoading(false); // stop loading
+  }
+};
 
 
   class DzAuditorUiComponent extends DzUiComponent {
@@ -3079,113 +3210,100 @@ useEffect(() => {
             headerName: "Recommended CHECKLIST POINT",
             flex: 3,
             minWidth: 300,
-            renderCell: (params) => (
-              <div
-              title={`${params.row.ChecklistPoint}: ${params.row.Action}`}
-                style={{
-                  whiteSpace: "normal",
-                  overflowWrap: "break-word",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                }}
-              >
-               {`${params.row.ChecklistPoint}: ${params.row.Action}`.length > 100
-        ? `${params.row.ChecklistPoint.slice(0, 50)}: ${params.row.Action.slice(0, 50)}...`
-        : `${params.row.ChecklistPoint}: ${params.row.Action}`}
-                <div className="message-actions">
-                  <button
-                    className={`icon-button ${params.row.liked ? "thumbs-up-active" : ""
-                      }`}
-                      onClick={() =>{
-                        params.row.liked = true;
-                        handleFeedback1(params.row.Action_id, "like", params.value, "ChecklistPoint", document_id, params.row.Chapter, params.row.feedback_category_checklist,params.row.feedback_details_checklist,params.row.feedback_category_audit,params.row.feedback_details_audit,params.row.correct_response_checklist,params.row.rating_checklist,params.row.correct_response_audit,params.row.rating_audit)
-                      }}
-                  >
-                    <ThumbsUp
-                      className="w-4 h-4 text-gray-500 thumbs-up-icon"
-                      fill={params.row.liked ? "#2EBDD1" : "none"}
-                      stroke={params.row.liked ? "#2EBDD1" : "#000"}
-                    />
-                  </button>
-                  <button
-                    className={`icon-button ml-2 ${params.row.disliked ? "thumbs-down-active" : ""
-                      }`}
-                      onClick={() =>{
-    
-                        params.row.disliked = true; 
-                        // params.row.liked = false; 
-                        
-                        handleFeedback1(params.row.Action_id, "dislike", params.value, "ChecklistPoint", document_id, params.row.Chapter,params.row.feedback_category_checklist,params.row.feedback_details_checklist,params.row.feedback_category_audit,params.row.feedback_details_audit,params.row.correct_response_checklist,params.row.rating_checklist,params.row.correct_response_audit,params.row.rating_audit)
-                      }}
-                  >
-                    <ThumbsDown
-                      className="w-4 h-4 text-gray-500 thumbs-down-icon"
-                      fill={params.row.disliked ? "#2EBDD1" : "none"}
-                      stroke={params.row.disliked ? "#2EBDD1" : "#000"}
-                    />
-                  </button>
+            renderCell: (params) => {
+            
+              return (
+                <div
+                  title={`${params.row.ChecklistPoint}: ${params.row.Action}`}
+                  // onClick={() =>
+                  //   handleChecklistClick(document_id, params.row.Chapter, params.row.Action)
+                  // }
+                  style={{
+                    cursor: "pointer",
+                    whiteSpace: "normal",
+                    overflowWrap: "break-word",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  }}
+                >
+                  {`${params.row.ChecklistPoint}: ${params.row.Action}`.length > 100
+                    ? `${params.row.ChecklistPoint.slice(0, 50)}: ${params.row.Action.slice(0, 50)}...`
+                    : `${params.row.ChecklistPoint}: ${params.row.Action}`}
+                  {/* existing thumbs buttons below */}
+                  <AiOutlineFileText
+          size={18}
+          style={{ cursor: "pointer" }}
+          title="Highlight this span"
+          onClick={() =>
+            handleChecklistClick(document_id, params.row.Chapter, params.row.Action)
+          }
+        />
+                  <div className="message-actions">
+                    {/* thumbs-up & thumbs-down buttons here */}
+                  </div>
                 </div>
-              </div>
-            ),
+              );
+            },
           },
-          {
-            field: "AuditSteps",
-            headerName: "Recommended AUDIT STEPS",
-            flex: 3,
-            minWidth: 300,
-            renderCell: (params) => (
-              <div
-                title={params.value}
-                style={{
-                  whiteSpace: "normal",
-                  overflowWrap: "break-word",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                }}
-              >
-                {isExpanded
-                  ? params.value
-                  : params.value.length > 100
-                    ? `${params.value.slice(0, 100)}...`
-                    : params.value}
-                <div className="message-actions">
-                  <button
-                    className={`icon-button ${params.row.auditStepLiked ? "thumbs-up-active" : ""
-                      }`}
-                      onClick={() =>{
-                        params.row.auditStepLiked = true; 
-                        // params.row.auditStepDisliked = false; 
+          
+          // {
+          //   field: "AuditSteps",
+          //   headerName: "Recommended AUDIT STEPS",
+          //   flex: 3,
+          //   minWidth: 300,
+          //   renderCell: (params) => (
+          //     <div
+          //       title={params.value}
+          //       style={{
+          //         whiteSpace: "normal",
+          //         overflowWrap: "break-word",
+          //         overflow: "hidden",
+          //         textOverflow: "ellipsis",
+          //       }}
+          //     >
+          //       {isExpanded
+          //         ? params.value
+          //         : params.value.length > 100
+          //           ? `${params.value.slice(0, 100)}...`
+          //           : params.value}
+          //       <div className="message-actions">
+          //         <button
+          //           className={`icon-button ${params.row.auditStepLiked ? "thumbs-up-active" : ""
+          //             }`}
+          //             onClick={() =>{
+          //               params.row.auditStepLiked = true; 
+          //               // params.row.auditStepDisliked = false; 
                       
-                        handleFeedback1(params.row.Step_id, "like", params.value, "AuditSteps", document_id, params.row.Chapter,params.row.feedback_category_checklist,params.row.feedback_details_checklist,params.row.feedback_category_audit,params.row.feedback_details_audit,params.row.correct_response_checklist,params.row.rating_checklist,params.row.correct_response_audit,params.row.rating_audit)
-                      }}
-                  >
-                    <ThumbsUp
-                      className="w-4 h-4 text-gray-500 thumbs-up-icon"
-                      fill={params.row.auditStepLiked ? "#2EBDD1" : "none"}
-                      stroke={params.row.auditStepLiked ? "#2EBDD1" : "#000"}
-                    />
-                  </button>
-                  <button
-                    className={`icon-button ml-2 ${params.row.auditStepDisliked ? "thumbs-down-active" : ""
-                      }`}
-                    onClick={() =>
-                        {
-                          params.row.auditStepDisliked = true; 
-                          // params.row.auditStepLiked = false; 
+          //               handleFeedback1(params.row.Step_id, "like", params.value, "AuditSteps", document_id, params.row.Chapter,params.row.feedback_category_checklist,params.row.feedback_details_checklist,params.row.feedback_category_audit,params.row.feedback_details_audit,params.row.correct_response_checklist,params.row.rating_checklist,params.row.correct_response_audit,params.row.rating_audit)
+          //             }}
+          //         >
+          //           <ThumbsUp
+          //             className="w-4 h-4 text-gray-500 thumbs-up-icon"
+          //             fill={params.row.auditStepLiked ? "#2EBDD1" : "none"}
+          //             stroke={params.row.auditStepLiked ? "#2EBDD1" : "#000"}
+          //           />
+          //         </button>
+          //         <button
+          //           className={`icon-button ml-2 ${params.row.auditStepDisliked ? "thumbs-down-active" : ""
+          //             }`}
+          //           onClick={() =>
+          //               {
+          //                 params.row.auditStepDisliked = true; 
+          //                 // params.row.auditStepLiked = false; 
                         
-                          handleFeedback1(params.row.Step_id, "dislike", params.value, "AuditSteps", document_id, params.row.Chapter,params.row.feedback_category_checklist,params.row.feedback_details_checklist,params.row.feedback_category_audit,params.row.feedback_details_audit,params.row.correct_response_checklist,params.row.rating_checklist,params.row.correct_response_audit,params.row.rating_audit)
-                        }}
-                  >
-                    <ThumbsDown
-                      className="w-4 h-4 text-gray-500 thumbs-down-icon"
-                      fill={params.row.auditStepDisliked ? "#2EBDD1" : "none"}
-                      stroke={params.row.auditStepDisliked ? "#2EBDD1" : "#000"}
-                    />
-                  </button>
-                </div>
-              </div>
-            ),
-          },
+          //                 handleFeedback1(params.row.Step_id, "dislike", params.value, "AuditSteps", document_id, params.row.Chapter,params.row.feedback_category_checklist,params.row.feedback_details_checklist,params.row.feedback_category_audit,params.row.feedback_details_audit,params.row.correct_response_checklist,params.row.rating_checklist,params.row.correct_response_audit,params.row.rating_audit)
+          //               }}
+          //         >
+          //           <ThumbsDown
+          //             className="w-4 h-4 text-gray-500 thumbs-down-icon"
+          //             fill={params.row.auditStepDisliked ? "#2EBDD1" : "none"}
+          //             stroke={params.row.auditStepDisliked ? "#2EBDD1" : "#000"}
+          //           />
+          //         </button>
+          //       </div>
+          //     </div>
+          //   ),
+          // },
            // Add dynamic columns
   ...Array.from(dynamicColumnKeys).map((key) => ({
     field: key,
@@ -3429,6 +3547,13 @@ useEffect(() => {
 
         if (response.status === 202) {
             alert("Upload accepted, processing will complete soon.");
+            const responseData = await response.json();
+            const taskID = responseData.taskID;
+
+            await handleBrowseSubmit();
+            pollStatus(taskID);}
+        else if (response.status === 204) {
+            alert("Token limit reached,please get a new subscription plan to continue...");
             const responseData = await response.json();
             const taskID = responseData.taskID;
 
@@ -5642,30 +5767,23 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
             {!isDarkMode ? (
               <>
                 <div className="header-content">
-                  <div className="header-text">{renderMetadataRows()}</div>
-                  {tokenUsage !== null && (
-                    <Tooltip title={`Full Value: ${tokenUsage}`} arrow placement="top">
-                      <div className="token-usage-header">
-                        Token Usage: <strong>{String(tokenUsage)}</strong>
-                      </div>
-                    </Tooltip>
-                  )}
-                  <button
-                    className="regulator-button"
-                    variant="outlined"
-                    onClick={handleToggleForm}
-                  >
-                    Select Regulator
-                  </button>
-                   
-                   {showRegulatorForm && (
-                    <div className="form-containerrr" ref={formRef}>
-                      <IconButton
-                        className="close-button"
-                        onClick={handleCloseForm}
-                      >
-                        <CloseIcon />
-                      </IconButton>
+      
+    <div className="header-text">{renderMetadataRows()}</div>
+    {config["header-content"] && (
+  <>
+    <button
+      className="regulator-button"
+      variant="outlined"
+      onClick={handleToggleForm}
+    >
+      Select Regulator
+    </button>
+
+    {showRegulatorForm && (
+      <div className="form-containerrr" ref={formRef}>
+        <IconButton className="close-button" onClick={handleCloseForm}>
+          <CloseIcon />
+        </IconButton>
 
                             <div className="checkbox-container-regulator">
                             <label className="checkbox-item">
@@ -5695,22 +5813,33 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         </div>
                     </div>
 
-                      <button
-                        className="regulator-submit-button"
-                        variant="contained"
-                        color="primary"
-                        onClick={handleSubmit}
-                      >
-                        Submit
-                      </button>
-                      
-                      {isFormLoading && (
-                        <div className="form-loader-container">
-                          <div className="formloader"></div>
-                        </div>
-                      )}
-                    </div>
-                  )}
+        <button
+          className="regulator-submit-button"
+          variant="contained"
+          color="primary"
+          onClick={handleSubmit}
+        >
+          Submit
+        </button>
+
+        {isFormLoading && (
+          <div className="form-loader-container">
+            <div className="formloader"></div>
+          </div>
+        )}
+      </div>
+    )}
+  </>
+)}
+
+                {tokenUsage !== null && (
+                    <Tooltip title={`Full Value: ${tokenUsage}`} arrow placement="top">
+                      <div className="token-usage-header">
+                        Token Usage: <strong>{String(tokenUsage)}</strong>
+                      </div>
+                    </Tooltip>
+                )}
+
                   <div className="user-profile-container">
                 {userDetails ? (
                   <>
@@ -6046,6 +6175,80 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         )}
                         </div>
                       )}
+                       {/* {openImage && (
+  <div className="image-modal-overlay">
+    <div className="image-modal-content">
+      <button className="image-modal-close" onClick={() => setOpenImage(false)}>X</button>
+      {highlightData?.message === "No data found" ? (
+        <p>No data found for the given span.</p>
+      ) : highlightData?.image ? (
+        <div className="image-container" style={{ position: "relative", display: "inline-block" }}>
+          <img
+            src={`data:image/png;base64,${highlightData.image}`}
+            alt="Highlighted"
+            style={{ maxWidth: "100%", height: "auto" }}
+          />
+          {highlightData.bbox && (
+            <div
+             className="image-highlight-box"
+              style={{
+                position: "absolute",
+                border: "2px solid red",
+                left: `${highlightData.bbox[0]/2}px`,
+                top: `${highlightData.bbox[1]/2}px`,
+                width: `${(highlightData.bbox[2] - highlightData.bbox[0])/2}px`,
+                height: `${(highlightData.bbox[3] - highlightData.bbox[1])/2}px`,
+                pointerEvents: "none"
+              }}
+            />
+          )}
+        </div>
+      ) : (
+        <p>Image not available</p>
+      )}
+    </div>
+  </div>
+)} */}
+{openImage && (
+  <div className="image-modal-overlay">
+    <div className="image-modal-content">
+      <button className="image-modal-close" onClick={() => setOpenImage(false)}>X</button>
+
+      {isHighlightLoading ? (
+        <p>Loading highlight...</p>
+      ) : highlightData?.message === "No data found" ? (
+        <p>No data found for the given span.</p>
+      ) : highlightData?.image ? (
+        <div className="image-container" style={{ position: "relative", display: "flex" }}>
+          <img
+            src={`data:image/png;base64,${highlightData.image}`}
+            alt="Highlighted"
+            style={{ maxWidth: "50%", height: "auto" }}
+          />
+          {highlightData.bbox && (
+            <div
+              className="image-highlight-box"
+              style={{
+                position: "absolute",
+                border: "2px solid red",
+                // left: `${highlightData.bbox[0] / 2}px`,
+                top: `${highlightData.bbox[1] / 2}px`,
+                width: `${(highlightData.bbox[2] - highlightData.bbox[0]) / 2}px`,
+                height: `${(highlightData.bbox[3] - highlightData.bbox[1]) / 2}px`,
+                pointerEvents: "none"
+              }}
+            />
+          )}
+        </div>
+      ) : (
+        <p>Image not available</p>
+      )}
+    </div>
+  </div>
+)}
+
+
+
 
                         {/* Conditional rendering of the feedback modal */}
                         {/* {feedbackFormVisible && ( */}
@@ -6265,24 +6468,23 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
             ) : (
               <>
                 <div className="header-content">
-                  <div className="header-text">
-                    {renderMetadataRows()}
-                  </div>
-                  <button
-                    className="regulator-button"
-                    variant="outlined"
-                    onClick={handleToggleForm}
-                  >
-                    Select Regulator
-                  </button>
-                  {showRegulatorForm && (
-                    <div className="form-containerrr" ref={formRef}>
-                      <IconButton
-                        className="close-button"
-                        onClick={handleCloseForm}
-                      >
-                        <CloseIcon />
-                      </IconButton>
+     
+    <div className="header-text">{renderMetadataRows()}</div>
+    {config["header-content"] && (
+  <>
+    <button
+      className="regulator-button"
+      variant="outlined"
+      onClick={handleToggleForm}
+    >
+      Select Regulator
+    </button>
+
+    {showRegulatorForm && (
+      <div className="form-containerrr" ref={formRef}>
+        <IconButton className="close-button" onClick={handleCloseForm}>
+          <CloseIcon />
+        </IconButton>
 
                       <div className="checkbox-container">
                                           <label className="checkbox-item">
@@ -6321,6 +6523,8 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                       )}
                     </div>
                   )}
+                  </>
+                )}
                   <div className="user-profile-container">
                     {userDetails ? (
                       <>

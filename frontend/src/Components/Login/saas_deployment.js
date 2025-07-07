@@ -9,7 +9,10 @@ function App() {
           WELCOME TO COMPLIEAZE
         </h1>
         <p className="saas-message">
-          We are activating your SAAS Subscription, you'll shortly receive a invitation mail from us, once your subscription is activated!
+          We are validating & activating your SAAS Subscription, you'll shortly receive a invitation mail from us, once your subscription is activated!
+        </p>
+        <p className="saas-trial-note">
+          Note: Trial plans are limited to one per user. If you've previously used a trial, please select from our paid subscription plans.
         </p>
         <p className="saas-note">
           Kindly check your spam emails as well!
