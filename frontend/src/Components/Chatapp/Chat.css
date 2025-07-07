@@ -829,6 +829,24 @@ margin-right: 5px;
   height: 244px;
   overflow: auto;
 }
+.token-usage-header {
+  background-color: #66b9be;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    color: #333;
+    display: inline-block;
+    font-size: 14px;
+    position: absolute;
+    height: fit-content;
+    top: 17px;
+    width: auto;
+    max-width: 160px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 6px 12px;
+    right: 6%;
+}
 
 .checkbox-item {
   display: flex;
@@ -876,12 +894,51 @@ opacity: 1;
 z-index: 2;
 margin-top: 8px;
 }
+.image-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #54505042;
+  z-index: 999;
+   display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+}
 
+.image-modal-content {
+  background: #fff;
+  padding: 20px;
+  /* width: 50%; */
+  height: 70%;
+  margin: 10% auto;
+   overflow: auto;
+  border-radius: 8px;
+}
+
+.image-modal-close {
+  position: sticky;
+  top: 0px;
+  left: 150%;
+  cursor: pointer;
+    font-size: 20px;
+  z-index: 2;
+}
+
+.image-highlight-box {
+  position: absolute;
+  border: 2px solid yellow; 
+  background: rgba(255, 255, 0, 0.3); 
+  box-shadow: 0 0 5px yellow; 
+}
 
 .header-content{
 display: flex;
 margin-bottom: -10px;
 width: 83vw;
+height: auto;
 }
 .header-text {
 display: flex;
@@ -1045,7 +1102,7 @@ margin-bottom: 10px;
 
 .metadata-pair .value {
 display: inline-block;
-max-width: 400px; 
+max-width: 280px; 
 white-space: nowrap;
 overflow: hidden;
 text-overflow: ellipsis;
@@ -2262,6 +2319,14 @@ display: flex;
 justify-content: center; 
 /* margin: 10px 0;  */
 }
+
+.disabled-box {
+  background: #d3d3d3; 
+  color: #888; 
+  pointer-events: none; 
+  opacity: 0.6; 
+}
+
 .header-tooltip {
 display: none; 
 position: absolute; 
@@ -2377,7 +2442,7 @@ padding: 10px;
 .toggle-link {
 /* margin-top: 8px; */
 background: none;
-margin-left: 7%;
+/* margin-left: 7%; */
 border: none;
 color: #3F9BA1;
 cursor: pointer;
