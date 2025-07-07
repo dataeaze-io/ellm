@@ -408,3 +408,20 @@ class DZUserManagement:
         except Exception as e:
             print(f"Error ensuring regulator access: {e}", flush=True)
             return jsonify({"error": "Error ensuring regulator access"}), 500
+    
+    def update_session_activity(self: "DZUserManagement", user_name: str, user_ip: str) -> None:
+        """Update the last activity timestamp for a session.
+
+        Parameters
+        ----------
+        user_name : str
+            The username of the user.
+        user_ip : str
+            The IP address of the user.
+
+        """
+        try:
+            print(f"Updating session activity for user: {user_name}, IP: {user_ip}", flush=True)
+            self.handler.update_session_activity(user_name, user_ip)
+        except Exception as e:
+            print(f"Error updating session activity: {e}", flush=True)

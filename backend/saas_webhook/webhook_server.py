@@ -2,6 +2,8 @@ import sys
 import os
 sys.path.append(os.path.abspath(os.path.dirname(__file__) + "/.."))
 
+from sqlalchemy import text
+
 import os
 import json
 import hmac
@@ -29,6 +31,7 @@ class WebhookEvent(Base):
     __tablename__ = 'webhook_events'
     
     id = Column(Integer, primary_key=True)
+    user_id = Column(String(64), nullable=True)  # Optional user ID if available
     event_id = Column(String(64), unique=True, nullable=False)
     action = Column(String(50), nullable=False)
     subscription_id = Column(String(64), nullable=False)
@@ -143,6 +146,20 @@ class AzureWebhookHandler:
             print(f"Signature validation error: {e}")
             return False
     
+    def logout_user(self, user_id: str) -> None:
+        """
+        Log out a user by clearing their session.
+        
+        Args:
+            user_id: The ID of the user to log out
+        """
+        query = f"""update sessions set is_active = 'f' where user_name = '{user_id}'"""
+        print(f"Executing query to log out user: {query}")
+        session = self.Session()
+        session.execute(text(query))
+        session.commit()
+        print(f"Logging out user {user_id} (this is a placeholder action)")
+
     def process_webhook(self, payload: Dict[str, Any], headers: Dict[str, str]) -> Dict[str, Any]:
         """
         Process an incoming webhook request
@@ -156,6 +173,7 @@ class AzureWebhookHandler:
         """
         # Extracting relevant information from the payload
         event_id = payload.get('id', 'unknown')
+        user_id = payload.get('subscription', {}).get('beneficiary', {}).get('emailId', 'Unknown')  # Optional user ID if available
         action = payload.get('action', 'Unknown')
         subscription_id = payload.get('subscriptionId', 'unknown')
         
@@ -177,6 +195,7 @@ class AzureWebhookHandler:
             new_event = WebhookEvent(
                 event_id=event_id,
                 action=action,
+                user_id=user_id,
                 subscription_id=subscription_id,
                 publisher_id=payload.get('publisherId'),
                 offer_id=payload.get('offerId'),
@@ -190,7 +209,8 @@ class AzureWebhookHandler:
             
             # Process the event with appropriate handlers
             # self._trigger_handlers(action, payload)
-            
+            if action in ('ChangePlan','Suspend','Unsubscribe'):
+                self.logout_user(user_id.lower())
             # Update status
             new_event.status = 'processed'
             session.commit()

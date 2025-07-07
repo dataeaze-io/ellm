@@ -1,5 +1,6 @@
 """user management handler module."""
 
+import uuid
 from datetime import datetime
 from dynaconf import Dynaconf
 from pytz import timezone
@@ -538,3 +539,53 @@ class DZUserManagementHandler:
                 return row
         except Exception as e:
             print(f"Error while fetching plan id : {str(e)}", flush=True)
+
+    def is_session_active(self, user_name: str) -> bool:
+        """
+        Check if a session is active for the given user and IP address.
+        
+        Args:
+            user_name (str): Username to check
+            user_ip (str): IP address to check
+            
+        Returns:
+            bool: True if session is active, False otherwise
+        """
+        try:
+            query = f"""
+                SELECT is_active 
+                FROM sessions 
+                WHERE user_name = '{user_name}' 
+            """
+            result = self.user_db.execute_query(query)
+            if result and result[0][0]:
+                return True
+            else:
+                return False
+                
+        except Exception as e:
+            print(f"Error checking session status: {e}", flush=True)
+            return False
+    
+    def update_session_activity(self, user_name, user_ip):
+        """Update the last_activity timestamp for a session"""
+        try:
+            session_token = str(uuid.uuid4())
+        
+            deactivate_query = f"""
+                delete from sessions 
+                WHERE user_name = '{user_name}'
+            """
+            self.user_db.execute_query(deactivate_query)
+            
+            insert_query = f"""
+                INSERT INTO sessions (user_name, ip_address, session_token, is_active, created_at, last_activity)
+                VALUES ('{user_name}', '{user_ip}', '{session_token}', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+            """
+            self.user_db.execute_query(insert_query)
+            
+            self.session['session_token'] = session_token
+            return session_token
+
+        except Exception as e:
+            print(f"Error updating session activity: {e}", flush=True)

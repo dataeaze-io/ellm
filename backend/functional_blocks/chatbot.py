@@ -330,6 +330,8 @@ class DZCompliEazeChatBot(DzChatBot):
         self.app.route("/download_excel", methods=["POST"])(self.download_excel)
         self.app.route("/swagger.json", methods=["GET"])(self.swagger)
         self.app.route("/highlight_span", methods=["POST","GET"])(self.get_highlight_page_route)
+        if self.cfg['DEPLOYMENT'] == 'SAAS':
+            self.app.route("/session_validation", methods=["GET"])(self.session_validation)
 
     def swagger(self):
         with open(self.cfg["SWAGGER_FILE"], 'r') as f:
@@ -337,7 +339,18 @@ class DZCompliEazeChatBot(DzChatBot):
         
 
 
-
+    def session_validation(self):
+        if "session_token" in self.session:
+            is_active = self.user_management_handler.is_session_active(
+                user_name=self.session.get("email").lower()
+            )            
+            if is_active:
+                return jsonify({"status": True}), 200
+            else:
+                return jsonify({"status": False,"reason": "session_cleared"}), 200
+        else:
+            return jsonify({"status": False,"reason": "session_cleared"}), 200
+            
     def process_document(self, file_content, pdf_id, subject, date, command, task_id, user_name, custom_regulator_name, file_info,file_extension):
         try:
             destination_folder = self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["DESTINATION_FOLDER_PATH"] + "/" + self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"]

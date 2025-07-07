@@ -216,6 +216,11 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
                 if is_invited_user_response.get("invited"):
                     print(f"User {username} is invited.", flush=True)
                     self.audit.handle_login(username,None)
+                    session_token = self.user_management.update_session_activity(
+                        user_name=username.lower(),
+                        user_ip=str(request.remote_addr),
+                    )
+                    print("session token in authentication : ",session_token)
                     return redirect(self.redirect_uri)
             else:
                 print(f"User {username} does not have a valid subscription.", flush=True)
