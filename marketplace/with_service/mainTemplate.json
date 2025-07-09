@@ -236,20 +236,29 @@
                 "description": "Administrator username for PostgreSQL Flexible Server."
             }
         },
-        "_artifactsLocation": {
+        // "_artifactsLocation": {
+        //     "type": "string",
+        //     "defaultValue": "[uri(deployment().properties.templateLink.uri, 'artifacts/')]",
+        //     "metadata": {
+        //         "description": "Base URI where artifacts are located."
+        //     }
+        // },
+        // "_artifactsLocationSasToken": {
+        //     "type": "securestring",
+        //     "defaultValue": "",
+        //     "metadata": {
+        //         "description": "SAS token for accessing artifacts."
+        //     }
+        // },
+
+
+        "scriptUri": {
             "type": "string",
-            "defaultValue": "[uri(deployment().properties.templateLink.uri, 'artifacts/')]",
             "metadata": {
-                "description": "Base URI where artifacts are located."
+            "description": "URI for the installation script."
             }
         },
-        "_artifactsLocationSasToken": {
-            "type": "securestring",
-            "defaultValue": "",
-            "metadata": {
-                "description": "SAS token for accessing artifacts."
-            }
-        },
+
 
 
         "docIntelligenceName": {
@@ -292,6 +301,51 @@
 
     "resources": [
 
+
+        {
+            "type": "Microsoft.DBforPostgreSQL/flexibleServers",
+            "apiVersion": "2022-12-01",
+            "name": "[parameters('postgresName')]",
+            "location": "[parameters('postgresRegion')]",
+            "properties": {
+                "administratorLogin": "[parameters('postgresAdminUsername')]",
+                "administratorLoginPassword": "[parameters('tenantId')]",
+                "version": "16",
+                "storage": {
+                    "storageSizeGB": 128
+                },
+                "configuration": {
+                    "work_mem": "256MB",
+                    "shared_buffers": "2GB"
+                },
+                "backup": {
+                    "backupRetentionDays": 7,
+                    "geoRedundantBackup": "Disabled"
+                },
+                "network": {
+                    "publicNetworkAccess": "Enabled"
+                }
+            },
+            "sku": {
+                "name": "Standard_D4ds_v4",
+                "tier": "GeneralPurpose",
+                "family": "Gen5",
+                "capacity": 2
+            }
+        },
+        {
+            "type": "Microsoft.DBforPostgreSQL/flexibleServers/firewallRules",
+            "apiVersion": "2022-12-01",
+            "name": "[concat(parameters('postgresName'), '/AllowAllIps')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', parameters('postgresName'))]"
+            ],
+            "properties": {
+                "startIpAddress": "0.0.0.0",
+                "endIpAddress": "255.255.255.255"
+            }
+        },
+        
         {
             "condition": "[equals(parameters('checklistCreationModelName'), 'Phi-4-multimodal-instruct')]",
             "type": "Microsoft.Storage/storageAccounts",
@@ -315,10 +369,7 @@
                 "enabledForDeployment": true,
                 "enabledForTemplateDeployment": true,
                 "enabledForDiskEncryption": true
-            },
-            "dependsOn": [
-                "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('checklistCreationServiceName'), 'stg'))]"
-            ]
+            }
         },
         {
             "condition": "[equals(parameters('checklistCreationModelName'), 'Phi-4-multimodal-instruct')]",
@@ -353,7 +404,6 @@
             ]
         },
 
-
         {
             "condition": "[equals(parameters('compareDocumentModelName'), 'Phi-4-multimodal-instruct')]",
             "type": "Microsoft.Storage/storageAccounts",
@@ -377,10 +427,7 @@
             "enabledForDeployment": true,
             "enabledForTemplateDeployment": true,
             "enabledForDiskEncryption": true
-            },
-            "dependsOn": [
-            "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('compareDocumentServiceName'), 'stg'))]"
-            ]
+            }
         },
         {
             "condition": "[equals(parameters('compareDocumentModelName'), 'Phi-4-multimodal-instruct')]",
@@ -416,7 +463,6 @@
         },
 
 
-
         {
             "condition": "[equals(parameters('questionAnsweringModelName'), 'Phi-4-multimodal-instruct')]",
             "type": "Microsoft.Storage/storageAccounts",
@@ -440,10 +486,7 @@
             "enabledForDeployment": true,
             "enabledForTemplateDeployment": true,
             "enabledForDiskEncryption": true
-            },
-            "dependsOn": [
-            "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('questionAnsweringServiceName'), 'stg'))]"
-            ]
+            }
         },
         {
             "condition": "[equals(parameters('questionAnsweringModelName'), 'Phi-4-multimodal-instruct')]",
@@ -501,10 +544,7 @@
             "enabledForDeployment": true,
             "enabledForTemplateDeployment": true,
             "enabledForDiskEncryption": true
-            },
-            "dependsOn": [
-            "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('referenceChangesServiceName'), 'stg'))]"
-            ]
+            }
         },
         {
             "condition": "[equals(parameters('referenceChangesModelName'), 'Phi-4-multimodal-instruct')]",
@@ -522,6 +562,7 @@
         {
             "condition": "[equals(parameters('referenceChangesModelName'), 'Phi-4-multimodal-instruct')]",
             "type": "Microsoft.MachineLearningServices/workspaces",
+            // "apiVersion": "2023-10-01",
             "apiVersion": "2023-04-01",
             "name": "[concat(parameters('referenceChangesServiceName'), '-mlw')]",
             "location": "[parameters('referenceChangesServiceRegion')]",
@@ -538,7 +579,6 @@
             "[resourceId('Microsoft.Insights/components', concat(parameters('referenceChangesServiceName'), 'ai'))]"
             ]
         },
-
 
 
         {
@@ -564,10 +604,7 @@
                 "enabledForDeployment": true,
                 "enabledForTemplateDeployment": true,
                 "enabledForDiskEncryption": true
-            },
-            "dependsOn": [
-                "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('checklistCreationServiceName'), 'stg'))]"
-            ]
+            }
         },
         {
             "condition": "[equals(parameters('checklistCreationModelName'), 'DeepSeek-V3-0324')]",
@@ -602,7 +639,6 @@
             ]
         },
 
-
         {
             "condition": "[equals(parameters('compareDocumentModelName'), 'DeepSeek-V3-0324')]",
             "type": "Microsoft.Storage/storageAccounts",
@@ -626,10 +662,7 @@
                 "enabledForDeployment": true,
                 "enabledForTemplateDeployment": true,
                 "enabledForDiskEncryption": true
-            },
-            "dependsOn": [
-                "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('compareDocumentServiceName'), 'stg'))]"
-            ]
+            }
         },
         {
             "condition": "[equals(parameters('compareDocumentModelName'), 'DeepSeek-V3-0324')]",
@@ -688,10 +721,7 @@
                 "enabledForDeployment": true,
                 "enabledForTemplateDeployment": true,
                 "enabledForDiskEncryption": true
-            },
-            "dependsOn": [
-                "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('questionAnsweringServiceName'), 'stg'))]"
-            ]
+            }
         },
         {
             "condition": "[equals(parameters('questionAnsweringModelName'), 'DeepSeek-V3-0324')]",
@@ -749,10 +779,7 @@
                 "enabledForDeployment": true,
                 "enabledForTemplateDeployment": true,
                 "enabledForDiskEncryption": true
-            },
-            "dependsOn": [
-                "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('referenceChangesServiceName'), 'stg'))]"
-            ]
+            }
         },
         {
             "condition": "[equals(parameters('referenceChangesModelName'), 'DeepSeek-V3-0324')]",
@@ -787,9 +814,7 @@
             ]
         },
 
-
-
-        {
+               {
             "type": "Microsoft.Network/virtualNetworks",
             "apiVersion": "2023-06-01",
             "name": "[concat(parameters('vmName'), '-vnet')]",
@@ -962,7 +987,6 @@
         },
 
 
-
         {
             "condition": "[equals(parameters('checklistCreationModelName'), 'gpt-4o')]",
             "type": "Microsoft.CognitiveServices/accounts",
@@ -1091,11 +1115,6 @@
                 "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
             }
         },
-
-
-
-
-
 
         {
             "condition": "[equals(parameters('checklistCreationModelName'), 'gpt-4o-mini')]",
@@ -1238,9 +1257,6 @@
             }
         },
 
-
-
-
         {
             "condition": "[equals(parameters('checklistCreationModelName'), 'gpt-4.1')]",
             "type": "Microsoft.CognitiveServices/accounts",
@@ -1381,8 +1397,6 @@
                 "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
             }
         },
-
-
 
         {
             "condition": "[equals(parameters('checklistCreationModelName'), 'gpt-4.1-mini')]",
@@ -1525,8 +1539,6 @@
             }
         },
 
-
-
         {
             "condition": "[equals(parameters('checklistCreationModelName'), 'gpt-4.1-nano')]",
             "type": "Microsoft.CognitiveServices/accounts",
@@ -1667,7 +1679,6 @@
                 "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
             }
         },
-
 
         {
             "condition": "[equals(parameters('checklistCreationModelName'), 'Phi-4-multimodal-instruct')]",
@@ -1689,7 +1700,6 @@
                 }
             },
             "dependsOn": [
-                "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
                 "[resourceId('Microsoft.MachineLearningServices/workspaces', concat(parameters('checklistCreationServiceName'), '-mlw'))]"
             ]
         },
@@ -1713,7 +1723,6 @@
                 }
             },
             "dependsOn": [
-                "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
                 "[resourceId('Microsoft.MachineLearningServices/workspaces', concat(parameters('compareDocumentServiceName'), '-mlw'))]"
             ]
         },
@@ -1737,7 +1746,6 @@
                 }
             },
             "dependsOn": [
-                "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
                 "[resourceId('Microsoft.MachineLearningServices/workspaces', concat(parameters('questionAnsweringServiceName'), '-mlw'))]"
             ]
         },
@@ -1761,7 +1769,6 @@
                 }
             },
             "dependsOn": [
-                "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
                 "[resourceId('Microsoft.MachineLearningServices/workspaces', concat(parameters('referenceChangesServiceName'), '-mlw'))]"
             ]
         },
@@ -1784,7 +1791,6 @@
                 }
             },
             "dependsOn": [
-                "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
                 "[resourceId('Microsoft.MachineLearningServices/workspaces', concat(parameters('checklistCreationServiceName'), '-mlw'))]"
             ]
         },
@@ -1805,7 +1811,6 @@
                 }
             },
             "dependsOn": [
-                "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
                 "[resourceId('Microsoft.MachineLearningServices/workspaces', concat(parameters('compareDocumentServiceName'), '-mlw'))]"
             ]
         },
@@ -1826,7 +1831,6 @@
                 }
             },
             "dependsOn": [
-                "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
                 "[resourceId('Microsoft.MachineLearningServices/workspaces', concat(parameters('questionAnsweringServiceName'), '-mlw'))]"
             ]
         },
@@ -1847,13 +1851,9 @@
                 }
             },
             "dependsOn": [
-                "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
                 "[resourceId('Microsoft.MachineLearningServices/workspaces', concat(parameters('referenceChangesServiceName'), '-mlw'))]"
             ]
         },
-
-
-
 
         {
             "type": "Microsoft.CognitiveServices/accounts",
@@ -1878,7 +1878,7 @@
             ],
             "sku": {
                 "name": "Standard",
-                "capacity": 8
+                "capacity": 10
             },
             "properties": {
                 "model": {
@@ -1893,14 +1893,13 @@
             "type": "Microsoft.CognitiveServices/accounts/deployments",
             "apiVersion": "2023-05-01",
             "name": "[concat(parameters('openaiName'), '/gpt4o-chat')]",
-            "dependsOn": [
-                "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
+            "dependsOn": [                
                 "[resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName'))]",
                 "[concat(resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName')), '/deployments/embedding-model')]"
             ],
             "sku": {
                 "name": "Standard",
-                "capacity": 8
+                "capacity": 10
             },
             "properties": {
                 "model": {
@@ -1946,59 +1945,9 @@
             "properties": {
                 "customSubDomainName": "[parameters('docIntelligenceName')]",
                 "publicNetworkAccess": "Enabled"
-            },
-            "dependsOn": [
-                "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
-                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName'))]",
-                "[resourceId('Microsoft.Search/searchServices', parameters('azureaiName'))]"
-            ]
-        },
-        {
-            "type": "Microsoft.DBforPostgreSQL/flexibleServers",
-            "apiVersion": "2022-12-01",
-            "name": "[parameters('postgresName')]",
-            "location": "[parameters('postgresRegion')]",
-            "dependsOn": [
-                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName'))]"
-            ],
-            "properties": {
-                "administratorLogin": "[parameters('postgresAdminUsername')]",
-                "administratorLoginPassword": "[parameters('tenantId')]",
-                "version": "15",
-                "storage": {
-                    "storageSizeGB": 128
-                },
-                "configuration": {
-                    "work_mem": "256MB",
-                    "shared_buffers": "2GB"
-                },
-                "backup": {
-                    "backupRetentionDays": 7,
-                    "geoRedundantBackup": "Disabled"
-                },
-                "network": {
-                    "publicNetworkAccess": "Enabled"
-                }
-            },
-            "sku": {
-                "name": "Standard_D4ds_v4",
-                "tier": "GeneralPurpose",
-                "family": "Gen5",
-                "capacity": 2
             }
         },
-        {
-            "type": "Microsoft.DBforPostgreSQL/flexibleServers/firewallRules",
-            "apiVersion": "2022-12-01",
-            "name": "[concat(parameters('postgresName'), '/AllowAllIps')]",
-            "dependsOn": [
-                "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', parameters('postgresName'))]"
-            ],
-            "properties": {
-                "startIpAddress": "0.0.0.0",
-                "endIpAddress": "255.255.255.255"
-            }
-        },
+
         {
             "type": "Microsoft.Compute/virtualMachines/extensions",
             "apiVersion": "2021-07-01",
@@ -2019,9 +1968,13 @@
                 "publisher": "Microsoft.Azure.Extensions",
                 "type": "CustomScript",
                 "typeHandlerVersion": "2.1",
+                // "settings": {
+                //     "fileUris": [
+                //         "[concat(parameters('_artifactsLocation'), 'installscript.sh', parameters('_artifactsLocationSasToken'))]"
+                //     ]
+                // },
                 "settings": {
-                    "fileUris": [
-                        "[concat(parameters('_artifactsLocation'), 'installscript.sh', parameters('_artifactsLocationSasToken'))]"
+                    "fileUris": ["[parameters('scriptUri')]"
                     ]
                 },
                 "protectedSettings": {
@@ -2160,7 +2113,6 @@
             "type": "string",
             "value": "[if(empty(resourceId('Microsoft.Compute/virtualMachines/extensions', parameters('vmName'), 'customScript')), 'Failed', 'Success')]"
         },
-
         "vmName": {
             "type": "string",
             "value": "[parameters('vmName')]"
