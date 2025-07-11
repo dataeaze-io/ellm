@@ -1,6 +1,7 @@
 
 from src.backend.domain.complieaze import DzComplieaze
 import re
+from src.backend.temporal_workflows.temporal_utils import TemporalUtils  # Import the utility class
 
 config_file = "config/azure_config.toml"
 
@@ -15,6 +16,15 @@ app = DzComplieaze(__name__,
                    config_file=config_file,
                    secret_config_file=secret_config_file)
 
+temporal_host = ""
+
+temporal_utils = TemporalUtils(
+    temporal_host=temporal_host,
+    max_workers=10
+)
+
+# Make it available to your application
+app.temporal_utils = temporal_utils
 
 flask_app = app.get_application()
 
