@@ -1,0 +1,18 @@
+TENANT_ID = <tenant_id>
+CLIENT_ID = <client_id>
+CLIENT_SECRET = <client_secret>
+AZURE_CLIENT_SECRET = <azure_client_secret>
+TEMPORAL_HOST = <temporal_host>
+TEMPORAL_PORT = <temporal_port>
+TASK_QUEUE = <task_queue>
+
+DB_NAME = <user_db_name>
+TEXT_DB_NAME = <text_db_name>
+DB_USER = <db_user>
+DB_HOST = <db_host>
+DB_PORT = <db_port>
+DB_PASSWORD = <db_password>
+
+TEMPORAL_URL = <temporal_url>
+BILLING_TASK_QUEUE = <billing_task_queue_name>
+BILLING_WORKFLOW_ID = <billing_workflow_id>
