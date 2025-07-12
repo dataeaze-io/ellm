@@ -9,7 +9,6 @@ from pathlib import Path
 
 import datasets
 import torch
-import tqdm
 import wandb
 from peft import LoraConfig, TaskType, get_peft_model
 from torch.utils.data import DataLoader
