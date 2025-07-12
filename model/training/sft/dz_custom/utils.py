@@ -15,7 +15,6 @@ import pytz
 import requests
 import torch
 from torch.utils.data import DataLoader
-from tqdm import tqdm
 from transformers import (
     AutoConfig,
     AutoModelForCausalLM,
@@ -23,7 +22,6 @@ from transformers import (
     default_data_collator,
 )
 
-from litellm import completion
 import litellm
 
 # timer class
@@ -77,7 +75,8 @@ class LiteLLMGenerator:
             res = response.json()["choices"][0]["message"]["content"]
             return res, tokens_used
             # return dict(id = id, messages = messages, status_code = response.status_code, ip = self.ip, timestamp = timestamp)
-        except:
+        except Exception as e:
+            print(f"Error in generate function of LiteLLMGenerator: {e}")
             return None, None
 
 # generator class
@@ -305,7 +304,7 @@ def evaluate_checklist(
                     "status": "FAILED",
                     "expert_point": item,
                     "reason": "api failed"}
-            except Exception as e:
+            except Exception:
                 reason = traceback.format_exc()
                 # print(f"Failed with error: {e}")
                 # import code; code.interact(local = locals(), banner="Inside `evaluate_checklist`")
@@ -432,7 +431,7 @@ def get_gold_checklists(messages):
             gold_checklist = json.loads(gold_checklist, cls=LazyDecoder, strict=False)
             gold_checklist = gold_checklist["checklist"]
             gold_checklists.append(gold_checklist)
-        except Exception as e:
+        except Exception:
             # print(e)
             gold_checklists.append(None)
     return gold_checklists
@@ -527,16 +526,19 @@ def evaluate_checklists(
         # pbar.update(bs)
     try:
         precision = tps / (tps + fps)
-    except:
+    except Exception as e:
+        print(f"Error in precision calculation: {e}")
         precision = 0
     
     try:
         recall = tps / (tps + fns)
-    except:
+    except Exception as e:
+        print(f"Error in recall calculation: {e}")
         recall = 0
     try:
         f1 = (2 * precision * recall) / (precision + recall)
-    except:
+    except Exception as e:
+        print(f"Error in f1 calculation: {e}")
         f1 = 0
     final_report = {
         "eval/fps": fps,

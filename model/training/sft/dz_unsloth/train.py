@@ -5,7 +5,6 @@ from datetime import datetime
 from pathlib import Path
 
 import pytz
-import torch
 import wandb
 from datasets import load_dataset
 from transformers import TrainingArguments
@@ -107,9 +106,9 @@ def main(LOGGER, args):
 
     train_data = dataset["train"]
     # train_data = train_data.select(range(100)) # debugging
-    val_data = dataset["eval"]
+    # val_data = dataset["eval"]
     # val_data = val_data.select(range(400)) # debugging
-    test_data = dataset["test"]
+    # test_data = dataset["test"]
     # test_data = test_data.select(range(10)) # debugging
     # get the text dataset
     train_data = _load_and_preprocess_dataset(data=train_data, tokenizer=tokenizer)
