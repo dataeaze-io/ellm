@@ -1,0 +1,6 @@
+{
+	"input":{
+		"file_data": "<your file as  a byte string>",
+		"file_name": "<your file name>"
+	}
+}
