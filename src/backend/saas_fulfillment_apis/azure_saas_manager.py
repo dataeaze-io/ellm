@@ -7,8 +7,9 @@ from typing import Dict,  Optional
 from flask import jsonify
 from sqlalchemy import create_engine
 from sqlalchemy import  text
+from src.backend.core.handler import relationaldb_handler
 
-class AzureSaaSManager:
+class DzAzureSaaSManager:
     """
     A comprehensive wrapper for the Azure Marketplace SaaS Fulfillment API
     """
@@ -26,12 +27,14 @@ class AzureSaaSManager:
         self.app = app
         self.session = session
         self._text_db= self.cfg["RDBMS.TEXTDB"]["DATABASE_NAME"]
+        self.text_db = relationaldb_handler(config=self.cfg)
         self.authorization = authorization
         self.tenant_id=self.cfg["AUTHENTICATION.MICROSOFT"]["TENANT_ID"]
         self.client_id=self.cfg["AUTHENTICATION.MICROSOFT"]["MICROSOFT_CONSUMER_KEY"]
-        self.client_secret=self.cfg["MICROSOFT"]["MICROSOFT_CONSUMER_SECRET"]
         self.api_version = self.cfg["SAAS_DEPLOYMENT"]["API_VERSION"]
         self.base_url = self.cfg["SAAS_DEPLOYMENT"]["BASE_URL"]
+        self.microsoft_login_url = self.cfg["SAAS_DEPLOYMENT"]["MICROSOFT_LOGIN_URL"]
+        self.azure_marketplace_scope = self.cfg["SAAS_DEPLOYMENT"]["AZURE_MARKETPLACE_SCOPE"]
         self.access_token = None
         self.token_expiry = 0
         self.register_routes()
@@ -59,12 +62,12 @@ class AzureSaaSManager:
         # Create an MSAL app
         app = msal.ConfidentialClientApplication(
             self.client_id,
-            authority=f"https://login.microsoftonline.com/{self.tenant_id}",
-            client_credential=self.client_secret
+            authority=f"{self.microsoft_login_url}/{self.tenant_id}",
+            client_credential=self.cfg["MICROSOFT"]["MICROSOFT_CONSUMER_SECRET"]
         )
         
         # The scope for the Azure Marketplace API
-        scope = ["20e940b3-4c77-4b0b-9a53-9e16a1b010a7/.default"]
+        scope = [self.azure_marketplace_scope]
         
         # Get a token
         result = app.acquire_token_for_client(scopes=scope)
@@ -122,15 +125,19 @@ class AzureSaaSManager:
             else:
                 return {"error": f"Unsupported HTTP method: {method}"}
             
-            # Check for successful response
+            # Check for successful response (200-399 range)
             if response.ok:
-                if response.status_code == 204 or not response.text:  # No content
+                # Handle no content responses
+                if not response.text:  # No content
                     return {"status": "success", "status_code": response.status_code}
+                
+                # Handle responses with content
                 try:
                     return response.json()
                 except json.JSONDecodeError:
                     return {"status": "success", "status_code": response.status_code, "text": response.text}
             else:
+                # Handle error responses (400+ range)
                 return {
                     "error": f"API request failed with status code {response.status_code}",
                     "status_code": response.status_code,
@@ -229,28 +236,24 @@ class AzureSaaSManager:
             Dictionary mapping subscription IDs to their total token usage
         """
         try:
-            db_url = f"postgresql://{self.cfg['RDBMS']['TEXTDB']['USERNAME']}:{self.cfg['RDBMS_PASSWORD']['TEXTDB_PASSWORD']}@{self.cfg['RDBMS']['TEXTDB']['HOST']}:{self.cfg['RDBMS']['TEXTDB']['PORT']}/{self.cfg['RDBMS']['TEXTDB']['DATABASE_NAME']}"
-            engine = create_engine(db_url)
             
-            sql = text(f"""
+            sql = """
                 SELECT 
                     subscription_id, 
                     COALESCE(SUM(output), 0) AS total_tokens 
                 FROM 
                     doctoken 
                 WHERE 
-                    subscription_id = '{subscription_id}'
+                    subscription_id = :subscription_id
                 GROUP BY 
                     subscription_id
-            """)
-                
-            # Execute the query
-            with engine.connect() as connection:
-                result = connection.execute(sql)
-                usage_dict = {
-                    str(row[0]): int(row[1]) 
-                    for row in result
-                }
+            """
+
+            result = self.text_db.execute_query(sql, params={'subscription_id': subscription_id})
+            usage_dict = {
+                str(row['subscription_id']): int(row['total_tokens']) 
+                for row in result
+            }
                 
             return usage_dict
             
@@ -386,10 +389,8 @@ class AzureSaaSManager:
             Dictionary mapping subscription IDs to their total token usage
         """
         try:
-            db_url = f"postgresql://{self.cfg['RDBMS']['TEXTDB']['USERNAME']}:{self.cfg['RDBMS_PASSWORD']['TEXTDB_PASSWORD']}@{self.cfg['RDBMS']['TEXTDB']['HOST']}:{self.cfg['RDBMS']['TEXTDB']['PORT']}/{self.cfg['RDBMS']['TEXTDB']['DATABASE_NAME']}"
-            engine = create_engine(db_url)
             
-            sql = text("""
+            sql_query = """
                 SELECT 
                     subscription_id, 
                     COALESCE(SUM(output), 0) AS total_tokens 
@@ -399,16 +400,13 @@ class AzureSaaSManager:
                     subscription_id IS NOT NULL 
                 GROUP BY 
                     subscription_id
-            """)
-                
-            # Execute the query
-            with engine.connect() as connection:
-                result = connection.execute(sql)
-                # Convert results to dictionary
-                usage_dict = {
-                    str(row[0]): int(row[1]) 
-                    for row in result
-                }
+            """
+            
+            result = self.text_db.execute_query(sql_query)
+            usage_dict = {
+                str(row['subscription_id']): int(row['total_tokens']) 
+                for row in result
+            }
                 
             return usage_dict
             
@@ -428,30 +426,28 @@ class AzureSaaSManager:
         # Placeholder for actual implementation
         # This should query the database or API to get user-specific token usage
         try:
-            db_url = f"postgresql://{self.cfg['RDBMS']['TEXTDB']['USERNAME']}:{self.cfg['RDBMS_PASSWORD']['TEXTDB_PASSWORD']}@{self.cfg['RDBMS']['TEXTDB']['HOST']}:{self.cfg['RDBMS']['TEXTDB']['PORT']}/{self.cfg['RDBMS']['TEXTDB']['DATABASE_NAME']}"
-            engine = create_engine(db_url)
-            print("Here....")
             subscription_id = self.session.get("subscription_id")
-            # subscription_id = ("",)
-            print("subscription_id", subscription_id, flush=True)
-            sql = text(f"""
+            sql = """
                 SELECT 
                     subscription_id, 
                     COALESCE(SUM(output), 0) AS total_tokens 
                 FROM 
                     doctoken 
                 WHERE 
-                    subscription_id = '{subscription_id[0]}'
+                    subscription_id = :subscription_id
                 GROUP BY 
                     subscription_id
-            """)
-            # print("sql", sql, flush=True)
+            """
+
             # Execute the query
-            with engine.connect() as connection:
-                result = connection.execute(sql)
-                print("result", result, flush=True)
-                count = result.fetchone()  # Move this inside the with block
-                total_count = count[1] if count else 0
+            result = self.text_db.execute_query(sql, params={'subscription_id': subscription_id[0]})
+            print("result", result, flush=True)
+
+            # Get the total count
+            if result and len(result) > 0:
+                total_count = int(result[0]['total_tokens'])
+            else:
+                total_count = 0
             
             print("result", total_count, flush=True)
             response = {"token_usage": total_count}
@@ -472,7 +468,7 @@ if __name__ == "__main__":
     client_secret = "<client_secret>"
     tenant_id = "<tenant_id>"
     
-    saas_manager = AzureSaaSManager(tenant_id, client_id, client_secret)
+    saas_manager = DzAzureSaaSManager(tenant_id, client_id, client_secret)
     
     # Example: Get all subscriptions
     subscriptions = saas_manager.get_all_subscriptions()
