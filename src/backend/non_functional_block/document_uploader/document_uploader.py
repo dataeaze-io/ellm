@@ -276,6 +276,9 @@ class DocumentUploaderWrapper:
                 file_info=None
             file_content = file.read()
             pdf_id = self._generate_pdf_id(file_content)
+            if self.cfg['DEPLOYMENT'] == 'SAAS':
+                username = self.session.get("email").lower()
+                pdf_id = f"{pdf_id}_{username}" 
             file_extension = Path(file.filename.lower()).suffix
             file.seek(0)  # Reset the file pointer to the beginning
             task_id = str(uuid.uuid4())
