@@ -4,7 +4,7 @@ import logging
 import sys
 import jwt
 from pathlib import Path
-
+import asyncio
 from src.backend.authentication.core.handler import authentication_handler
 from src.backend.core.application import DZApplication
 from src.backend.core.validator import validation
@@ -17,7 +17,7 @@ from src.backend.non_functional_block.usage_limit_controller.usage_limit_control
 from src.backend.non_functional_block.user_management.user_management import (
     DZUserManagement,
 )
-from flask import send_from_directory
+from flask import send_from_directory, url_for, redirect
 from dynaconf import Dynaconf
 from flask import Flask, jsonify, request, send_file, session
 from flask_session import Session 
@@ -27,6 +27,10 @@ from src.backend.core.handler import (
     userdb_handler
 )
 from src.backend.non_functional_block.rbac.access_required import api_access_required
+from src.backend.saas_fulfillment_apis.azure_saas_apis import DzAzureSaaSManager
+from src.backend.temporal_workflows.api_service import LoginFlow
+from src.backend.saas_webhook.webhook_server import DzAzureWebhookHandler
+
 class DzComplieaze(DZApplication):
     """Custom Flask application class for DZComplieaze."""
 
@@ -112,6 +116,9 @@ class DzComplieaze(DZApplication):
                                      app=self.app,
                                      cfg=self.cfg,
                                      user_db=self.user_db))
+        self.workflow = LoginFlow(cfg=self.cfg, session=session, user_db=self.user_db)
+        self.saas_manager = DzAzureSaaSManager(cfg= self.cfg,session=session, app=self.app, authorization =self.authorize_microsoft)
+
         self.app_configuration()
 
         self.register_routes()
@@ -190,6 +197,7 @@ class DzComplieaze(DZApplication):
         self.app.route("/generate_token", methods = ["POST"])(self.generate_token)
         self.app.route("/logout_type", methods = ["POST"])(self.authentication_type)
         self.app.route("/serve_frontend")(self.authorize_microsoft.login_required(self.serve_frontend))
+        self.app.route("/saas_validation", endpoint="saas_validation")(self.workflow_validation)
 
     def authentication_type(self: "DzComplieaze"):
         authentication_type = session.get("login_type", "")
@@ -229,7 +237,38 @@ class DzComplieaze(DZApplication):
             flask.Response: The rendered index page.
 
         """
-        return send_from_directory(self.app.static_folder, "index.html")
+        if self.cfg['DEPLOYMENT'] == 'SAAS':
+            
+            async def validate_and_render():
+                valid = await self.workflow.validate_subscription()
+                print("valid", valid, flush=True)
+                if valid:
+                    print("Subscription valid", flush=True)
+                    return send_file("frontend/build/index.html")
+                else:
+                    print("Subscription not valid", flush=True)
+                    return redirect(url_for('saas_validation'))
+            
+            # Run the async function and return the result
+            return asyncio.run(validate_and_render())
+        else:
+            # Original deployment logic
+            return send_from_directory(self.app.static_folder, "index.html")
+
+
+    def workflow_validation(self: "DzComplieaze") -> None:
+        """Render the index page.
+
+        Args:
+        ----
+            None
+
+        Returns:
+        -------
+            flask.Response: The rendered index page.
+
+        """
+        return send_file("frontend/build/index.html")
     
     def error(self: "DzComplieaze") -> None:
         """Render the index page.
