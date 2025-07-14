@@ -1,7 +1,7 @@
 """user management handler module."""
 
 from datetime import datetime
-
+import uuid
 from dynaconf import Dynaconf
 from pytz import timezone
 from email.mime.text import MIMEText
@@ -490,3 +490,84 @@ class DZUserManagementHandler:
             # Remove leading and trailing spaces from each LOB
             lob_str = ", ".join([str(lob).strip() for lob in user_lob])
             return lob_str
+        
+    def get_user_sub_id(self,username):
+        """Fetch user's subscription ID from database and add it to the session."""
+
+        #<<<pudate this query & fetch sub id from subscription_details instead of user_subscription
+        user_sub_id_query = f"""
+        SELECT subscription_id FROM subscription_details WHERE LOWER(username) = LOWER('{username}') and status IN ('Subscribed', 'Active') ; 
+        """
+        
+        user_sub_id_result = self.user_db.execute_query(user_sub_id_query)
+        if user_sub_id_result:
+            row = user_sub_id_result[0]
+            print("row content:", row, type(row), flush=True)
+            return row
+        else:
+            print("No subscription ID found for the user.", flush=True)
+            return None
+        
+    def get_user_subscription_plan_id(self,sub_id):
+        """Fetch user's plan ID from database and add it to the session."""
+        user_plan_id_query = f"""
+        SELECT plan_id FROM subscription_details WHERE LOWER(subscription_id) = LOWER('{sub_id[0]}') ; 
+        """
+        try:
+            user_plan_id_result = self.user_db.execute_query(user_plan_id_query)
+            row = user_plan_id_result[0]
+            if user_plan_id_result:
+                row = user_plan_id_result[0]
+                return row
+        except Exception as e:
+            print(f"Error while fetching plan id : {str(e)}", flush=True)
+
+    def is_session_active(self, user_name: str) -> bool:
+        """
+        Check if a session is active for the given user and IP address.
+        
+        Args:
+            user_name (str): Username to check
+            user_ip (str): IP address to check
+            
+        Returns:
+            bool: True if session is active, False otherwise
+        """
+        try:
+            query = f"""
+                SELECT is_active 
+                FROM sessions 
+                WHERE user_name = '{user_name}' 
+            """
+            result = self.user_db.execute_query(query)
+            if result and result[0][0]:
+                return True
+            else:
+                return False
+                
+        except Exception as e:
+            print(f"Error checking session status: {e}", flush=True)
+            return False
+    
+    def update_session_activity(self, user_name, user_ip):
+        """Update the last_activity timestamp for a session"""
+        try:
+            session_token = str(uuid.uuid4())
+        
+            deactivate_query = f"""
+                delete from sessions 
+                WHERE user_name = '{user_name}'
+            """
+            self.user_db.execute_query(deactivate_query)
+            
+            insert_query = f"""
+                INSERT INTO sessions (user_name, ip_address, session_token, is_active, created_at, last_activity)
+                VALUES ('{user_name}', '{user_ip}', '{session_token}', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+            """
+            self.user_db.execute_query(insert_query)
+            
+            self.session['session_token'] = session_token
+            return session_token
+
+        except Exception as e:
+            print(f"Error updating session activity: {e}", flush=True)
