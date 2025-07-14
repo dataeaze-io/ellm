@@ -17,7 +17,7 @@ from src.backend.non_functional_block.user_management.user_management import (
 from dynaconf import Dynaconf
 from flask import Flask, jsonify, redirect, request, session, url_for
 from authlib.integrations.flask_client import OAuth
-
+from src.backend.temporal_workflows.temporal_utils import TemporalUtils
 
 
 class DzMicrosoftAuth(DZAbstractAuthentication):
@@ -178,17 +178,48 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
             # Check if the user is invited
             is_invited_user_response = self.user_management.is_invited_user(username)
 
-            # If user is invited, redirect to the authorized URI
-            if is_invited_user_response.get("invited"):
-                self.audit.handle_login(username,None)
-                return redirect(self.redirect_uri)
+            if self.cfg['DEPLOYMENT'] == 'SAAS':
+                subscription_id = self.user_management.get_user_sub_id(username)
+                # Variable to track subscription status from workflow
+                is_subscription_active = False
+                if subscription_id:
+                    self.user_management.get_user_subscription_plan_id(subscription_id)
+                    temporal_utils = TemporalUtils()  # Get the singleton instance                    
+                    workflow_status = temporal_utils.query_workflow(
+                        subscription_id[0],
+                        "get_current_status"
+                    )
+                    is_subscription_active = workflow_status in ["Subscribed", "Active"]
+                    print(f"Workflow subscription status for {username}: {workflow_status}", flush=True)
+                
+                self.user_management.ensure_regulator_access(username=username)
+                if subscription_id and is_subscription_active:
+                    print(f"User {username} has a valid subscription.", flush=True)
+                    if is_invited_user_response.get("invited"):
+                        print(f"User {username} is invited.", flush=True)
+                        self.audit.handle_login(username, None)
+                        session_token = self.user_management.update_session_activity(
+                            user_name=username.lower(),
+                            user_ip=str(request.remote_addr),
+                        )
+                        print("session token in authentication : ", session_token)
+                        return redirect(self.redirect_uri)
+                else:
+                    print(f"User {username} does not have a valid subscription.", flush=True)
+                    self.audit.handle_login(username, "error")
+                    return redirect(self.error_redirect_uri)
             else:
-                self.audit.handle_login(username,"error")
-                return redirect(self.error_redirect_uri)
+                if is_invited_user_response.get("invited"):
+                    self.audit.handle_login(username, None)
+                    return redirect(self.redirect_uri)
+                else:
+                    self.audit.handle_login(username, "error")
+                    return redirect(self.error_redirect_uri)
 
         except KeyError:
             return jsonify({"error": "Missing information"}), 400
-        except Exception:
+        except Exception as e:
+            print(f"Error in check_invitation_and_redirect: {str(e)}", flush=True)
             return jsonify({"error": "An error occurred"}), 500
 
 
