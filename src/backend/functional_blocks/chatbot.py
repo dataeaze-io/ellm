@@ -396,7 +396,21 @@ class DZCompliEazeChatBot(DzChatBot):
         self.app.route("/get_regulator")(self.get_regulator)
         self.app.route("/swagger.json", methods=["GET"])(self.swagger)
         self.app.route("/get_docs", methods = ["GET"])(self.get_docs)
+        if self.cfg['DEPLOYMENT'] == 'SAAS':
+            self.app.route("/session_validation", methods=["GET"])(self.session_validation)
 
+    def session_validation(self):
+        if "session_token" in self.session:
+            is_active = self.user_management_handler.is_session_active(
+                user_name=self.session.get("email").lower()
+            )            
+            if is_active:
+                return jsonify({"status": True}), 200
+            else:
+                return jsonify({"status": False,"reason": "session_cleared"}), 200
+        else:
+            return jsonify({"status": False,"reason": "session_cleared"}), 200
+        
     def get_docs(self):
         query = "select * from docmeta where meta ->> 'doc_type' = 'document'"
         results = self.text_db.execute_query(query=query)
