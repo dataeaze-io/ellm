@@ -29,6 +29,7 @@ class DZDocumentBrowse:
 
         """
         self.app = app
+        self.cfg = cfg
         self.session=session
         self.audit=audit
         self.handler = LLMDocumentBrowseHandler(cfg=cfg)
@@ -230,13 +231,18 @@ class DZDocumentBrowse:
             topics = session.get('topics') or ['rbi']
             topics = [i.replace(" ", "_").lower() for i in topics]
             print(topics,flush=True)
+            if self.cfg['DEPLOYMENT'] == 'SAAS':
+                username = self.session.get("email")
+                saas_workspace = f'{username}_workspace'
+                topics = [saas_workspace]
             regulator_list = ", ".join(f"'{topic.lower()}'" for topic in topics)
             if set(data.keys()) == {"currentPage","pageSize"}:
                 documents= self.handler.all_documents(data,regulator_list)
             else:
                 documents = self.search_document(data,regulator_list)
             return jsonify(documents)
-        except Exception:
+        except Exception as e:
+            print(f"Error in browse_document: {str(e)}", flush=True)
             return ["An error occurred during document search API"]
 
     def register_routes(self: "DZDocumentBrowse") -> None:

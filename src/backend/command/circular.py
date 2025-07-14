@@ -72,8 +72,7 @@ class Circular(DZCommand):
         try:
             self.text_db = kwargs["text_db"]
             self.session = kwargs["session"]
-            regulators = get_regulators(self.session)
-            
+            regulators = get_regulators(self.session,cfg = kwargs["cfg"])
             domain = self.cfg["DOMAIN"]
             # self.vector_db = kwargs['vector_db']
             self.embedding_model = kwargs["embedding_model"]

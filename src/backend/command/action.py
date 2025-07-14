@@ -76,7 +76,7 @@ class Action(DZCommand):
         """
         try:
             session = kwargs["session"]
-            regulators = get_regulators(session)
+            regulators = get_regulators(session,cfg = kwargs["cfg"])
             self.text_db = kwargs["text_db"]
             cfg = kwargs["cfg"]
             domain = cfg["DOMAIN"]
