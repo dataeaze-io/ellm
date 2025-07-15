@@ -80,6 +80,13 @@ class RegulatorPromptFactory(DzPromptFactory):
     - If the given chapters/sections do not contain ANY audit-relevant information or actionable items, return an empty list. 
     - Make sure the action items are phrased from the perspective of an auditor, avoid usage of terms like "ensure" and use "review, verify, check" instead.
     
+    IMPORTANT JSON FORMATTING REQUIREMENTS:
+    1. Generate valid JSON only - no additional text before or after
+    2. Keep all text in steps_required on a single line - do not use actual line breaks
+    3. Use \\n to represent line breaks within strings if needed
+    4. Ensure all strings are properly enclosed in double quotes
+    5. Do not include any explanatory text outside the JSON structure
+    
     generate JSON
     {{
         "checklist":[
@@ -119,6 +126,13 @@ class RegulatorPromptFactory(DzPromptFactory):
 
                                 Section:
                                 {section_text}
+                                
+                                IMPORTANT JSON FORMATTING REQUIREMENTS:
+                                1. Generate valid JSON only - no additional text before or after
+                                2. Keep all text in steps_required on a single line - do not use actual line breaks
+                                3. Use \\n to represent line breaks within strings if needed
+                                4. Ensure all strings are properly enclosed in double quotes
+                                5. Do not include any explanatory text outside the JSON structure
 
                                 generate JSON
                                 {{
@@ -140,6 +154,13 @@ class RegulatorPromptFactory(DzPromptFactory):
 
                     Here is the relevant section from the circular, keep the steps grounded to this:
                     {section_text}
+                    
+                    IMPORTANT JSON FORMATTING REQUIREMENTS:
+                    1. Generate valid JSON only - no additional text before or after
+                    2. Keep all text in steps_required on a single line - do not use actual line breaks
+                    3. Use \\n to represent line breaks within strings if needed
+                    4. Ensure all strings are properly enclosed in double quotes
+                    5. Do not include any explanatory text outside the JSON structure
 
                     generate JSON
                     {{
@@ -286,6 +307,13 @@ class RegulatorPromptFactory(DzPromptFactory):
 
 
                         Extract only actions relevant to an auditor. Duties to be performed by Governments or their agencies are not relevant to an auditor. Extract each action item as a seperate entry in the list. You can return an empty list if you do not find any actions as specified. Make sure the action items are phrased from the perspective of an auditor, avoid usage of terms like "ensure" and use "review, verify, check" instead.
+                        
+                        IMPORTANT JSON FORMATTING REQUIREMENTS:
+                        1. Generate valid JSON only - no additional text before or after
+                        2. Keep all text in steps_required on a single line - do not use actual line breaks
+                        3. Use \\n to represent line breaks within strings if needed
+                        4. Ensure all strings are properly enclosed in double quotes
+                        5. Do not include any explanatory text outside the JSON structure
                         
                         generate JSON
                         {{
