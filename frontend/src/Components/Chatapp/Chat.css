@@ -55,7 +55,7 @@ text-decoration: none !important;
 }
 .complieaze-logo{
 display: flex;
-/* width: 15.9vw; */
+width: 12vw;
 padding-left: 28px;
 background: white;
   flex-direction: column;
@@ -67,11 +67,17 @@ background: white;
 display: flex;
 height: 100vh;
 width: 100%;
+flex-direction: column;
 }
 .sidebar-container{
 display: flex;
 flex-direction: column;
 height: 100%;
+width: 13.5vw;
+transition: width 0.3s ease;
+}
+.sidebar-container.collapsed {
+  width: 5vw;
 }
 /* .floating-download-btn {
 position: fixed;
@@ -209,7 +215,7 @@ user-select: none;
 .browse-mode-content {
 display: flex;
 height: 92vh;
-width: 80vw;
+/* width: 100%; */
 margin: 10px;
 padding-top: 2%;
 overflow-y: hidden;
@@ -669,10 +675,15 @@ pointer-events: auto;
 .chat-container.loading {
 pointer-events: none; 
 }
-.sidebar {
-width: 15.7vw;
+.chat-main-container{
+  display: flex;
+  flex-direction: row;
+  height: 92vh;
+}
+.chat-sidebar {
+/* width: 15.7vw; */
 padding: 16px;
-height: 85vh;
+height: 90vh;
 position: relative;
 /* border-radius: 6px; */
 background: #fff;
@@ -687,22 +698,38 @@ border-style: solid;
 border-color: var(--gray, #E6EBF0);
 }
 
-/* .sidebar-open {
-left: 0; 
-} */
-
-.sidebar-closed {
-display: none;
-}
-.sidebar:hover {
+.chat-sidebar:hover {
 overflow-y: auto;
 }
-
-.sidebar-header {
-text-align: center;
-margin-bottom: 20px;
+.chat-sidebar .browse-mode-button,
+.new-chat-button,
+.dropdown-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  font-size: 14px;
 }
 
+.sidebar-container.collapsed .browse-mode-button,
+.sidebar-container.collapsed .new-chat-button {
+  justify-content: center;
+  font-size: 18px;
+}
+
+.sidebar-container.collapsed .chat-history-dropdown,
+.sidebar-container.collapsed .dataeaze-logo {
+  display: none;
+}
+
+.collapse-toggle {
+  background: none;
+  border: none;
+  font-size: 20px;
+  margin: 8px;
+  cursor: pointer;
+  align-self: flex-end;
+}
 .logo {
 padding: 8px 8px 0px 5px;
 z-index: 2;
@@ -719,19 +746,16 @@ color: #4fc2c9;
 opacity: 1;
 }
 
-.titlee {
+.complieaze-title {
 padding: 0px 5px 5px 5px;
 margin-top: 1px;
-font-size: 14px;
 color: #fff;
 max-width: 100%;
 height: 16px;
-color: var(--unnamed-color-0c111b);
 text-align: left;
 font-family: 'Manrope';
 font-size: 12px;
 font-weight: 500;
-/* font: normal normal 500 12px/14px "Red Hat Display", sans-serif; */
 letter-spacing: 0px;
 color: #20324E;
 opacity: 1;
@@ -764,7 +788,7 @@ margin-top: 20px;
 border: 0.5px solid #ccc;
 }
 
-.dark-mode .sidebar {
+.dark-mode .chat-sidebar {
 background: #fff;
 /* display: none; */
 }
@@ -857,6 +881,7 @@ margin-top: 8px;
 .header-content{
 display: flex;
 margin-bottom: -10px;
+width: 83vw;
 }
 .header-text {
 display: flex;
@@ -874,6 +899,19 @@ display: flex;
 justify-content: flex-start; 
 width: 100%;
 flex-wrap: nowrap; 
+}
+.header-content.collapsed {
+  height: auto; /* or you can set a fixed base height like 100px */
+}
+
+/* When "More..." is clicked */
+.header-content.expanded {
+  height: auto; /* allow full content to be visible */
+}
+
+/* Optional: if content inside causes auto height change and you want smooth animation */
+.header-text {
+  transition: max-height 0.3s ease;
 }
 h4{
 margin-top: 0;
@@ -1576,13 +1614,16 @@ border-width: 1px 1px 1px 1px;
 border-style: solid;
 border-color: var(--gray, #E6EBF0);
 position: relative;
-width: 82vw;
+width: 100vw;
 /* height: 92vh; */
 display: flex;
 flex-direction: column;
 transition: width 0.3s ease;
 color: #fff;
 background: #e6ebf0;;
+}
+.chat-content.expanded {
+  margin-top: 14% !important;
 }
 .chat-content-browse {
 border-width: 1px 1px 1px 1px; 
@@ -2208,7 +2249,11 @@ background-color: #f0f0f0;
 padding: 3px 6px;
 border-radius: 3px;
 }
-
+.header-container{
+  height: 7vh;
+  display: flex;
+    width: 100vw;
+}
 .box ul {
 margin-top: 10px;
 padding-left: 20px;
@@ -2401,7 +2446,7 @@ font: inherit;
 .light-mode .subtitlee {
 color: #000;
 }
-.light-mode .sidebar {
+.light-mode .chat-sidebar {
 background: #fff;
 /* border: 1px solid #afb3b9; */
 }
