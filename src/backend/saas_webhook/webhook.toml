@@ -1,5 +1,0 @@
-DATABASE_URL = <userdb_url>
-WEBHOOK_SECRET = <webhook_secret_key>   
-TENANT_ID = <tenant_id>
-CLIENT_ID = <client_id>
-CLIENT_SECRET = <client_secret>

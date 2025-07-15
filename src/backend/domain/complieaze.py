@@ -27,6 +27,10 @@ from src.backend.core.handler import (
     userdb_handler
 )
 from src.backend.non_functional_block.rbac.access_required import api_access_required
+from src.backend.saas_fulfillment_apis.azure_saas_apis import DzAzureSaaSManager
+from src.backend.temporal_workflows.api_service import LoginFlow
+from src.backend.saas_webhook.webhook_server import DzAzureWebhookHandler
+
 class DzComplieaze(DZApplication):
     """Custom Flask application class for DZComplieaze."""
 
@@ -112,6 +116,11 @@ class DzComplieaze(DZApplication):
                                      app=self.app,
                                      cfg=self.cfg,
                                      user_db=self.user_db))
+        self.workflow = LoginFlow(cfg=self.cfg, session=session, user_db=self.user_db)
+        self.saas_manager = DzAzureSaaSManager(cfg= self.cfg,session=session, app=self.app, authorization =self.authorize_microsoft)
+        self.webhook_handler = DzAzureWebhookHandler(cfg=self.cfg,
+                                                     session=session,
+                                                     app=self.app)
         self.app_configuration()
 
         self.register_routes()
