@@ -218,7 +218,27 @@ class CompliDataBase(DzTextDB):
         __table_args__ = {"extend_existing": True}
 
 
-
+    class WebhookEvent(SQLModel, table=True):
+        """Model to store webhook events from Azure Marketplace"""
+        __tablename__ = 'webhook_events'
+        
+        id: Optional[int] = Field(default=None, sa_column=Column(Integer, primary_key=True))
+        user_id: Optional[str] = Field(default=None, max_length=64)  # Optional user ID if available
+        event_id: str = Field(unique=True, max_length=64)
+        action: str = Field(max_length=50)
+        subscription_id: str = Field(max_length=64)
+        publisher_id: Optional[str] = Field(default=None, max_length=64)
+        offer_id: Optional[str] = Field(default=None, max_length=64)
+        plan_id: Optional[str] = Field(default=None, max_length=64)
+        quantity: Optional[int] = Field(default=None)
+        timestamp: Optional[datetime] = Field(default=None, sa_column=Column(DateTime, server_default=func.now()))
+        status: str = Field(default='pending', max_length=20)
+        payload: str = Field(sa_column=Column(Text))  # Store the full JSON payload
+        
+        __table_args__ = {"extend_existing": True}
+        
+        def __repr__(self):
+            return f"<WebhookEvent(id={self.id}, action={self.action}, subscription_id={self.subscription_id})>"
 
 
     def __init__(
