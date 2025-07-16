@@ -6,7 +6,8 @@ class RegulatorPromptFactory(DzPromptFactory):
         self.kgraph_prompt = PromptTemplate(input_variables=["context"], template="""
                 Extract the required information from the given circular and respond in the JSON markdown format specified below.
                 
-                generate JSON
+                generate JSON as provided below schema
+                Schema:
                 {{
                 "referredDocuments":
                 [
@@ -52,7 +53,8 @@ class RegulatorPromptFactory(DzPromptFactory):
                 template="""
                 Please generate a short consise summary of the given text in one paragraph and respond in the following json format.
                 
-                generate JSON
+                generate JSON as provided below schema
+                Schema:
                 {{
                 "summary": "A concise summary of the text in one paragraph."
                 }}
@@ -87,7 +89,8 @@ class RegulatorPromptFactory(DzPromptFactory):
     4. Ensure all strings are properly enclosed in double quotes
     5. Do not include any explanatory text outside the JSON structure
     
-    generate JSON
+    generate JSON as provided below schema
+    Schema:
     {{
         "checklist":[
             {{
@@ -134,7 +137,8 @@ class RegulatorPromptFactory(DzPromptFactory):
                                 4. Ensure all strings are properly enclosed in double quotes
                                 5. Do not include any explanatory text outside the JSON structure
 
-                                generate JSON
+                                generate JSON as provided below schema
+                                Schema:
                                 {{
                                 "checklist": [
                                         {{
@@ -162,7 +166,8 @@ class RegulatorPromptFactory(DzPromptFactory):
                     4. Ensure all strings are properly enclosed in double quotes
                     5. Do not include any explanatory text outside the JSON structure
 
-                    generate JSON
+                    generate JSON as provided below schema
+                    Schema:
                     {{
                     "checklist": [
                             {{
@@ -199,7 +204,12 @@ class RegulatorPromptFactory(DzPromptFactory):
 
                         From the checklist point generated for a specifc document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee, avoid usage of terms like "ensure" and use "review, verify, check" instead.
                         
-                        generate JSON
+                        generate JSON as provided below schema
+                        Schema:
+                        {{
+                            "action_item":"action item depending on your conlusion"
+                        }}
+                        
                         Checklist point:
                         {checklist_point}
                         Rephrased point:
@@ -230,7 +240,13 @@ class RegulatorPromptFactory(DzPromptFactory):
                             }}
 
                             From the action steps generated for a specific document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee, avoid usage of terms like "ensure" and use "review, verify, check" instead.
-                            generate JSON
+                            
+                            generate JSON as provided below schema
+                            Schema:
+                            {{
+                                "action_steps":"action step depending on your conlusion"
+                            }}
+                        
                             Action steps:
                             {action_steps}
                             Rephrased action steps:
@@ -254,10 +270,11 @@ class RegulatorPromptFactory(DzPromptFactory):
 
                         Please respond only in the prescribed JSON format.
                         
-                        generate JSON
+                        generate JSON as provided below schema
+                        Schema:
                         {{
                             "relevant":"yes or no depending on your conlusion"
-                            }}
+                        }}
 
                         Checklist point:
                         {checklist_point}
@@ -269,10 +286,13 @@ class RegulatorPromptFactory(DzPromptFactory):
                                 For each of the headers get a short chunk of text that is unique from under the headers' section, that is not the header itself, that can be used for string matching in the original text.
                                 Return your response in the prescribed json format.
                                 
-                                generate JSON
+                                generate JSON as provided below schema
+                                Schema:
                                 {{
-                                "header" : "actual header of the section (include the complete header)",
-                                "text" : "short chunk of text to match the header by."
+                                "headers":[
+                                        "header" : "actual header of the section (include the complete header)",
+                                        "text" : "short chunk of text to match the header by."
+                                ]
                                 }}
 
                                 Text:
@@ -289,7 +309,8 @@ class RegulatorPromptFactory(DzPromptFactory):
                                 Do not repeat the original header and header string in your response. 
                                 The string does not have to be a complete sentence. 
                                 
-                                generate JSON
+                                generate JSON as provided below schema
+                                Schema:
                                 {{
                                 "header" : "{header}",
                                 "text" : "new short chunk of text to match the header by."
@@ -315,7 +336,8 @@ class RegulatorPromptFactory(DzPromptFactory):
                         4. Ensure all strings are properly enclosed in double quotes
                         5. Do not include any explanatory text outside the JSON structure
                         
-                        generate JSON
+                        generate JSON as provided below schema
+                        Schema:
                         {{
                             "checklist":[
                                 {{
@@ -336,7 +358,8 @@ class RegulatorPromptFactory(DzPromptFactory):
                 I am providing you summaries created from different parts of the same document.
                 Please generate a short consise summary from the given summaries that can encapsulate all the information and respond in the following json format. 
                 
-                generate JSON
+                generate JSON as provided below schema
+                Schema:
                 {{
                 "summary": "A concise summary created from all the summaries provided, in one paragraph."
                 }}
