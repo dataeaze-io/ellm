@@ -240,7 +240,20 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         prompt = self.__get_graph_prompt(prompt_name=prompt_name)
         all_text = self.master_parser.process_long_pdf_in_chunks(doc_id = metadata['id'])
         for index, pdf_text in enumerate(all_text):
-            response_text = self._generate_json(pdf_text=pdf_text, final_prompt=prompt)
+            max_retries = 2
+            for attempt in range(max_retries + 1):
+                response_text = self._generate_json(pdf_text=pdf_text, final_prompt=prompt)
+                try:
+                    validated_response = DocumentKnowledgeGraphSchema.model_validate_json(response_text)
+                    response_text = json.dumps(validated_response.model_dump())
+                    break
+                except ValidationError as v:
+                    logger.bind(phase="data_ingestion").error(
+                        f"Validation error in graph prompt response for {metadata['id']} on attempt {attempt+1}: {v}")
+                    if attempt == max_retries:
+                        logger.bind(phase="data_ingestion").error(
+                            f"Final validation failure for graph prompt response for {metadata['id']}. Skipping this document."
+                        )
             all_relations.append(response_text)
             logger.bind(phase="data_ingestion").info(f"Response for chunk {index+1}:\n{response_text}")
         if len(all_relations) > 1:
