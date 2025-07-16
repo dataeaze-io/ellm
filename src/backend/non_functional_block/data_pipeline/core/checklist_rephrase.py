@@ -2,6 +2,9 @@ import json
 import os
 
 from src.backend.utils.tracer import trace_datapipeline
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from src.backend.non_functional_block.data_pipeline.core.json_schemas import RelevanceResponse, RephrasedChecklistPoint, RephrasedActionSteps
+from pydantic import ValidationError
 
 class ChecklistRephraseProcessor:
     def __init__(self, generator, system_prompt = "You are an expert in Regulatory compliance", text_db=None, save_dir=None):
@@ -88,7 +91,20 @@ class ChecklistRephraseProcessor:
                     ("human", relavancy),
                 ]
         try:
-            response = self.generator.generate_response(final0, response_format="json")
+            # response = self.generator.generate_response(final0, response_format="json")
+            max_retries = 2
+            for attempt in range(max_retries + 1):
+                response = self.generator.generate_response(final0, response_format="json")
+                try:
+                    validated_response = RelevanceResponse.model_validate_json(response)
+                    response = json.dumps(validated_response.model_dump())
+                    break
+                except ValidationError as v:
+                    logger.bind(phase="data_ingestion").error(
+                        f"Validation error in relevancy response on attempt {attempt+1}: {v}")
+                    if attempt == max_retries:
+                        logger.bind(phase="data_ingestion").error(
+                            f"Final validation failure for relevancy response.")
             json_response = json.loads(response)#json.loads(self.extract_json(response))
 
             return json_response.get('relevant', 'yes')
@@ -108,9 +124,22 @@ class ChecklistRephraseProcessor:
                 ]
         
         try:
-            response = self.generator.generate_response(final1, response_format="json")
+            # response = self.generator.generate_response(final1, response_format="json")
             # if '```' in response:
             #     response = self.extract_json(response)
+            max_retries = 2
+            for attempt in range(max_retries + 1):
+                response = self.generator.generate_response(final1, response_format="json")
+                try:
+                    validated_response = RephrasedChecklistPoint.model_validate_json(response)
+                    response = json.dumps(validated_response.model_dump())
+                    break
+                except ValidationError as v:
+                    logger.bind(phase="data_ingestion").error(
+                        f"Validation error in action item response on attempt {attempt+1}: {v}")
+                    if attempt == max_retries:
+                        logger.bind(phase="data_ingestion").error(
+                            f"Final validation failure for action item response. Skipping this chunk.")
             json_response = json.loads(response)
             return json_response.get('action_item', action_item)
         except Exception:
@@ -130,9 +159,22 @@ class ChecklistRephraseProcessor:
                     ("human", action_steps_final_prompt),
                 ]
         try:
-            response = self.generator.generate_response(final2, response_format="json")
+            # response = self.generator.generate_response(final2, response_format="json")
             # if '```' in response:
             #     response = self.extract_json(response)
+            max_retries = 2
+            for attempt in range(max_retries + 1):
+                response = self.generator.generate_response(final2, response_format="json")
+                try:
+                    validated_response = RephrasedActionSteps.model_validate_json(response)
+                    response = json.dumps(validated_response.model_dump())
+                    break
+                except ValidationError as v:
+                    logger.bind(phase="data_ingestion").error(
+                        f"Validation error in action steps response on attempt {attempt+1}: {v}")
+                    if attempt == max_retries:
+                        logger.bind(phase="data_ingestion").error(
+                            f"Final validation failure for action steps response. Skipping this chunk.")
             json_response = json.loads(response)
             return json_response.get('action_steps', action_steps)
         except Exception:
