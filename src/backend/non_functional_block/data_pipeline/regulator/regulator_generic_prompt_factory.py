@@ -53,11 +53,14 @@ class RegulatorPromptFactory(DzPromptFactory):
                 template="""
                 Please generate a short consise summary of the given text in one paragraph and respond in the following json format.
                 
-                generate JSON as provided below schema
+                generate JSON as provided below JSON Schema of standard (draft 2020‑12)
                 Schema:
-                {{
-                "summary": "A concise summary of the text in one paragraph."
-                }}
+                {{'properties': {{'summary': {{'description': 'A concise summary of the text, in one paragraph.',
+                    'title': 'Summary',
+                    'type': 'string'}}}},
+                    'required': ['summary'],
+                    'title': 'SummaryResponse',
+                    'type': 'object'}}
 
                 Text:
                 {context}
@@ -89,16 +92,24 @@ class RegulatorPromptFactory(DzPromptFactory):
     4. Ensure all strings are properly enclosed in double quotes
     5. Do not include any explanatory text outside the JSON structure
     
-    generate JSON as provided below schema
+    generate JSON as provided below JSON Schema of standard (draft 2020‑12)
     Schema:
-    {{
-        "checklist":[
-            {{
-                "short_title": "This will be a short title for the action item",
-                "action_item": "A detailed description of the action item, what the auditor is supposed to do. Include all the relevant information."
-            }}
-        ]
-    }}
+        {{'${{defs}}': {{'ChecklistActionItem': {{'properties': {{'short_title': {{'description': 'This will be a short title for the action item',
+        'title': 'Short Title',
+        'type': 'string'}},
+        'action_item': {{'description': 'A detailed description of the action item, what the auditor is supposed to do. Include all the relevant information.',
+        'title': 'Action Item',
+        'type': 'string'}}}},
+        'required': ['short_title', 'action_item'],
+        'title': 'ChecklistActionItem',
+        'type': 'object'}}}},
+        'properties': {{'checklist': {{'description': 'List of action items that need to be checked during the audit',
+        'items': {{'$ref': '#/$defs/ChecklistActionItem'}},
+        'title': 'Checklist',
+        'type': 'array'}}}},
+        'required': ['checklist'],
+        'title': 'ActionChecklist',
+        'type': 'object'}}
     Text:
     {context}
         """
@@ -137,16 +148,24 @@ class RegulatorPromptFactory(DzPromptFactory):
                                 4. Ensure all strings are properly enclosed in double quotes
                                 5. Do not include any explanatory text outside the JSON structure
 
-                                generate JSON as provided below schema
+                                generate JSON as provided below JSON Schema of standard (draft 2020‑12)
                                 Schema:
-                                {{
-                                "checklist": [
-                                        {{
-                                        "short_title":"title of the checklist action item",
-                                        "text_span": "the span of text corresponding to the checklist item
-                                        }}
-                                    ]
-                                }}
+                                    {{'$defs': {{'ChecklistActionTextSpanItem': {{'properties': {{'short_title': {{'description': 'Title of the checklist action item',
+                                    'title': 'Short Title',
+                                    'type': 'string'}},
+                                    'text_span': {{'description': 'The span of text corresponding to the checklist item',
+                                    'title': 'Text Span',
+                                    'type': 'string'}}}},
+                                    'required': ['short_title', 'text_span'],
+                                    'title': 'ChecklistActionTextSpanItem',
+                                    'type': 'object'}}}},
+                                    'properties': {{'checklist': {{'description': 'List of checklist items with their corresponding text spans',
+                                    'items': {{'$ref': '#/$defs/ChecklistActionTextSpanItem'}},
+                                    'title': 'Checklist',
+                                    'type': 'array'}}}},
+                                    'required': ['checklist'],
+                                    'title': 'ActionChecklistTextSpan',
+                                    'type': 'object'}}
                                 """
                 )
 
@@ -166,16 +185,25 @@ class RegulatorPromptFactory(DzPromptFactory):
                     4. Ensure all strings are properly enclosed in double quotes
                     5. Do not include any explanatory text outside the JSON structure
 
-                    generate JSON as provided below schema
+                    generate JSON as provided below JSON Schema of standard (draft 2020‑12)
                     Schema:
-                    {{
-                    "checklist": [
-                            {{
-                            "short_title":"title of the action item",
-                            "steps_required": ['step1','step2',etc]
-                            }}
-                        ]
-                    }}
+                        {{'$defs': {{'ChecklistAuditStepItem': {{'properties': {{'short_title': {{'description': 'Title of the action item',
+                        'title': 'Short Title',
+                        'type': 'string'}},
+                        'steps_required': {{'description': 'List of individual steps required to complete the action item',
+                        'items': {{'type': 'string'}},
+                        'title': 'Steps Required',
+                        'type': 'array'}}}},
+                        'required': ['short_title', 'steps_required'],
+                        'title': 'ChecklistAuditStepItem',
+                        'type': 'object'}}}},
+                        'properties': {{'checklist': {{'description': 'List of action items and their corresponding required steps',
+                        'items': {{'$ref': '#/$defs/ChecklistAuditStepItem'}},
+                        'title': 'Checklist',
+                        'type': 'array'}}}},
+                        'required': ['checklist'],
+                        'title': 'StepChecklist',
+                        'type': 'object'}}
                     """
                 )
         
@@ -204,11 +232,16 @@ class RegulatorPromptFactory(DzPromptFactory):
 
                         From the checklist point generated for a specifc document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee, avoid usage of terms like "ensure" and use "review, verify, check" instead.
                         
-                        generate JSON as provided below schema
+                        generate JSON as provided below JSON Schema of standard (draft 2020‑12)
                         Schema:
-                        {{
-                            "action_item":"action item depending on your conlusion"
-                        }}
+                        {{'properties': {{'action_item': {{'description': "Checklist action item phrased from the perspective of an Auditor. Avoids terms like 'ensure' and uses 'review', 'verify', or 'check' instead.",
+                        'examples': [{{'action_item': 'Review loan records to verify that finance was extended only to borrowers who intended to let out the purchased house on a rental basis due to posting outside headquarters or employer-provided accommodation.'}},
+                        {{'action_item': 'Verify that a copy of the sanctioned plan from a competent authority is on file before the home loan for construction on a plot owned by the applicant is sanctioned.'}}], 
+                        'title': 'Action Item',
+                        'type': 'string'}}}},
+                        'required': ['action_item'],
+                        'title': 'RephrasedChecklistPoint',
+                        'type': 'object'}}
                         
                         Checklist point:
                         {checklist_point}
@@ -241,11 +274,19 @@ class RegulatorPromptFactory(DzPromptFactory):
 
                             From the action steps generated for a specific document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee, avoid usage of terms like "ensure" and use "review, verify, check" instead.
                             
-                            generate JSON as provided below schema
+                            generate JSON as provided below JSON Schema of standard (draft 2020‑12)
                             Schema:
-                            {{
-                                "action_steps":"action step depending on your conlusion"
-                            }}
+                            {{'properties': {{'action_steps': {{'description': "List of action steps rephrased from the perspective of an Auditor. Avoid using 'ensure' and use terms like 'review', 'verify', or 'check' instead.",
+                            'examples': [{{'action_steps': ['Review loan applications to confirm that the intended use of the property is clearly stated.',
+                            'Verify that the stated intended use of the property aligns with residential purposes.',
+                            'Confirm that no loans have been approved for applicants intending to use the residential property for commercial purposes.']}}, 
+                            {{'action_steps': ['Review loan records and verify that finance is only extended to borrowers who propose to let out the purchased house on a rental basis due to posting outside headquarters or employer-provided accommodation.']}}], 
+                            'items': {{'type': 'string'}},
+                            'title': 'Action Steps',
+                            'type': 'array'}}}},
+                            'required': ['action_steps'],
+                            'title': 'RephrasedActionSteps',
+                            'type': 'object'}}
                         
                             Action steps:
                             {action_steps}
@@ -270,11 +311,14 @@ class RegulatorPromptFactory(DzPromptFactory):
 
                         Please respond only in the prescribed JSON format.
                         
-                        generate JSON as provided below schema
+                        generate JSON as provided below JSON Schema of standard (draft 2020‑12)
                         Schema:
-                        {{
-                            "relevant":"yes or no depending on your conlusion"
-                        }}
+                            {{'properties': {{'relevant': {{'description': "Answer should be 'yes' or 'no' depending on your conclusion",
+                            'title': 'Relevance',
+                            'type': 'string'}}}},
+                            'required': ['relevant'],
+                            'title': 'RelevanceResponse',
+                            'type': 'object'}}
 
                         Checklist point:
                         {checklist_point}
@@ -286,14 +330,24 @@ class RegulatorPromptFactory(DzPromptFactory):
                                 For each of the headers get a short chunk of text that is unique from under the headers' section, that is not the header itself, that can be used for string matching in the original text.
                                 Return your response in the prescribed json format.
                                 
-                                generate JSON as provided below schema
+                                generate JSON as provided below JSON Schema of standard (draft 2020‑12)
                                 Schema:
-                                {{
-                                "headers":[
-                                        "header" : "actual header of the section (include the complete header)",
-                                        "text" : "short chunk of text to match the header by."
-                                ]
-                                }}
+                                    {{'$defs': {{'HeaderTextPair': {{'properties': {{'header': {{'description': 'Actual header of the section (include the complete header)',
+                                    'title': 'Header',
+                                    'type': 'string'}},
+                                    'text': {{'description': 'Short chunk of text to match the header by',
+                                    'title': 'Text',
+                                    'type': 'string'}}}},
+                                    'required': ['header', 'text'],
+                                    'title': 'HeaderTextPair',
+                                    'type': 'object'}}}},
+                                    'properties': {{'headers': {{'description': 'List of header-text pairs representing sections and their matching content',
+                                    'items': {{'$ref': '#/$defs/HeaderTextPair'}},
+                                    'title': 'Headers',
+                                    'type': 'array'}}}},
+                                    'required': ['headers'],
+                                    'title': 'HeaderSection',
+                                    'type': 'object'}}
 
                                 Text:
                                 {all_text}
@@ -309,12 +363,22 @@ class RegulatorPromptFactory(DzPromptFactory):
                                 Do not repeat the original header and header string in your response. 
                                 The string does not have to be a complete sentence. 
                                 
-                                generate JSON as provided below schema
-                                Schema:
                                 {{
                                 "header" : "{header}",
                                 "text" : "new short chunk of text to match the header by."
                                 }}
+                                
+                                generate JSON as provided below JSON Schema of standard (draft 2020‑12)
+                                Schema:
+                                {{'properties': {{'header': {{'description': 'Actual header of the section (include the complete header)',
+                                'title': 'Header',
+                                'type': 'string'}},
+                                'text': {{'description': 'Short chunk of text to match the header by',
+                                'title': 'Text',
+                                'type': 'string'}}}},
+                                'required': ['header', 'text'],
+                                'title': 'HeaderTextPair',
+                                'type': 'object'}}
 
                                 Text:
                                 {text_result}
@@ -336,16 +400,24 @@ class RegulatorPromptFactory(DzPromptFactory):
                         4. Ensure all strings are properly enclosed in double quotes
                         5. Do not include any explanatory text outside the JSON structure
                         
-                        generate JSON as provided below schema
+                        generate JSON as provided below JSON Schema of standard (draft 2020‑12)
                         Schema:
-                        {{
-                            "checklist":[
-                                {{
-                                    "short_title": "This will be a short title for the action item"
-                                    "action_item": "A detailed description of the action item, what the auditor is supposed to do. Include all the relevant information."
-                                }}
-                            ]
-                        }}
+                            {{'$defs': {{'ChecklistActionItem': {{'properties': {{'short_title': {{'description': 'This will be a short title for the action item',
+                            'title': 'Short Title',
+                            'type': 'string'}},
+                            'action_item': {{'description': 'A detailed description of the action item, what the auditor is supposed to do. Include all the relevant information.',
+                            'title': 'Action Item',
+                            'type': 'string'}}}},
+                            'required': ['short_title', 'action_item'],
+                            'title': 'ChecklistActionItem',
+                            'type': 'object'}}}},
+                            'properties': {{'checklist': {{'description': 'List of action items that need to be checked during the audit',
+                            'items': {{'$ref': '#/$defs/ChecklistActionItem'}},
+                            'title': 'Checklist',
+                            'type': 'array'}}}},
+                            'required': ['checklist'],
+                            'title': 'ActionChecklist',
+                            'type': 'object'}}
                         Text:
                         {context}
     
@@ -358,11 +430,14 @@ class RegulatorPromptFactory(DzPromptFactory):
                 I am providing you summaries created from different parts of the same document.
                 Please generate a short consise summary from the given summaries that can encapsulate all the information and respond in the following json format. 
                 
-                generate JSON as provided below schema
+                generate JSON as provided below JSON Schema of standard (draft 2020‑12)
                 Schema:
-                {{
-                "summary": "A concise summary created from all the summaries provided, in one paragraph."
-                }}
+                    {{'properties': {{'summary': {{'description': 'A concise summary of the text, in one paragraph.',
+                    'title': 'Summary',
+                    'type': 'string'}}}},
+                    'required': ['summary'],
+                    'title': 'SummaryResponse',
+                    'type': 'object'}}
 
                 Summaries:
                 {context}
