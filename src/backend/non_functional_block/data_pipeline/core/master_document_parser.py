@@ -124,8 +124,8 @@ class MasterDocumentParser():
 
     @trace_datapipeline(phase="data_ingestion")
     def extract_string_match(self, all_text):
-
-        final_prompt = self.string_match_prompt.format(all_text=all_text)
+        schema = json.dumps(HeaderSection.model_json_schema())
+        final_prompt = self.string_match_prompt.format(all_text=all_text, schema=schema)
 
         # final_prompt = [{"role": "system", "content": "You are a Skilled Audit assistant."},
         #                 {"role": "user", "content": final_prompt}]
@@ -179,8 +179,9 @@ class MasterDocumentParser():
             index = text_result.find(index_string)
             count = 0
             item['offset'] = 0
+            schema = json.dumps(HeaderTextPair.model_json_schema())
             while index == -1:
-                end_prompt = self.recreation_prompt.format(header=header, header_string=index_string, text_result=text_result[latest_index:])
+                end_prompt = self.recreation_prompt.format(header=header, header_string=index_string, text_result=text_result[latest_index:], schema=schema)
                 
                 # test_response_content = self.client.generate_response(end_prompt, response_format="json")
                 max_retries = 2
