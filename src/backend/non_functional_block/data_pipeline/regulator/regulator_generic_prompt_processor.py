@@ -50,7 +50,8 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                 extracted_text = section['text']
                 chapter_name = section['chapter_name']
                 extracted_text = chapter_name + "\n" + extracted_text
-                final_prompt = section_wise_prompt.format(context=extracted_text)
+                schema = json.dumps(ActionChecklist.model_json_schema())
+                final_prompt = section_wise_prompt.format(context=extracted_text, schema=schema)
 
                 # response_content = self.generator.invoke(final_prompt).content
                 logger.bind(phase="data_ingestion").info(f"Final prompt for section {chapter_name}: {final_prompt}")
@@ -172,8 +173,9 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                     for pdf_text in all_text:
                         # response = self._generate_json(pdf_text, prompt_template)
                         max_retries = 2
-                        for attempt in range(max_retries + 1):
-                            response = self._generate_json(pdf_text, prompt_template)
+                        schema = json.dumps(SummaryResponse.model_json_schema())
+                        for attempt in range(max_retries + 1):                          
+                            response = self._generate_json(pdf_text, prompt_template, schema=schema)
                             try:
                                 validated_response = SummaryResponse.model_validate_json(response)
                                 response = json.dumps(validated_response.model_dump())
@@ -192,8 +194,9 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                         join_summary_prompt_template = self._get_text_prompt("join_summary_prompt")
                         # response = self._generate_json(summaries_concatenated, join_summary_prompt_template)
                         max_retries = 2
+                        schema = json.dumps(SummaryResponse.model_json_schema())
                         for attempt in range(max_retries + 1):
-                            response = self._generate_json(summaries_concatenated, join_summary_prompt_template)
+                            response = self._generate_json(summaries_concatenated, join_summary_prompt_template, schema=schema)
                             try:
                                 validated_response = SummaryResponse.model_validate_json(response)
                                 response = json.dumps(validated_response.model_dump())
@@ -264,8 +267,12 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
     
 
     @trace_datapipeline(phase="data_ingestion")
-    def _generate_json(self, pdf_text, final_prompt):
-        final_prompt = final_prompt.format(context=pdf_text)
+    def _generate_json(self, pdf_text, final_prompt, schema=None):
+        if schema is None:
+            final_prompt = final_prompt.format(context=pdf_text)
+        else:
+            final_prompt = final_prompt.format(context=pdf_text, schema=schema)
+        #final_prompt = final_prompt.format(context=pdf_text)
         output = self.generator.generate_response(final_prompt, response_format="json")
 
         logger.bind(phase="data_ingestion").info(f"generate_json:- {output}")

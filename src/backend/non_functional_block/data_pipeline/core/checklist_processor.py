@@ -78,8 +78,10 @@ class ChecklistProcessor:
         checklist_chunks = list(self.divide_chunks(check_item['checklist'], self.chunk_size))
         for chunk in checklist_chunks:
             checklist_text = str(chunk)
-            final_span_prompt = span_prompt.format(checklist=checklist_text, section_text=section_text)
-            final_steps_prompt = action_steps_prompt.format(checklist=checklist_text, section_text=section_text)
+            span_schema = json.dumps(ActionChecklistTextSpan.model_json_schema())
+            step_schema = json.dumps(ChecklistAuditStepItem.model_json_schema())
+            final_span_prompt = span_prompt.format(checklist=checklist_text, section_text=section_text, schema=span_schema)
+            final_steps_prompt = action_steps_prompt.format(checklist=checklist_text, section_text=section_text, schema=step_schema)
             system_final_steps_prompt = [
                             (
                                 "system",

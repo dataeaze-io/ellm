@@ -82,7 +82,8 @@ class ChecklistRephraseProcessor:
 
     @trace_datapipeline(phase="data_ingestion")
     def process_relevancy(self, checklist_point, relevancy_prompt):
-        relavancy = relevancy_prompt.format(checklist_point = checklist_point)
+        schema = json.dumps(RelevanceResponse.model_json_schema())
+        relavancy = relevancy_prompt.format(checklist_point = checklist_point, schema=schema)
         final0 = [
                     (
                         "system",
@@ -114,7 +115,8 @@ class ChecklistRephraseProcessor:
 
     @trace_datapipeline(phase="data_ingestion")
     def process_action_item(self, action_item, log_file, action_rephrase_prompt):
-        action_item_final_prompt = action_rephrase_prompt.format(checklist_point=action_item)
+        schema = json.dumps(RephrasedChecklistPoint.model_json_schema())
+        action_item_final_prompt = action_rephrase_prompt.format(checklist_point=action_item, schema=schema)
         final1 = [
                     (
                         "system",
@@ -150,7 +152,8 @@ class ChecklistRephraseProcessor:
 
     @trace_datapipeline(phase="data_ingestion")
     def process_action_steps(self, action_steps, log_file, step_rephrase_prompt):
-        action_steps_final_prompt = step_rephrase_prompt.format(action_steps=action_steps)
+        schema = json.dumps(RephrasedActionSteps.model_json_schema())
+        action_steps_final_prompt = step_rephrase_prompt.format(action_steps=action_steps, schema=schema)
         final2 = [
                     (
                         "system",
