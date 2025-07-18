@@ -8,6 +8,8 @@ from src.backend.non_functional_block.data_pipeline.core.checklist_rephrase impo
 from src.backend.non_functional_block.data_pipeline.core.master_document_parser import MasterDocumentParser
 from src.backend.utils.tracer import trace_datapipeline
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from src.backend.non_functional_block.data_pipeline.core.json_schemas import ActionChecklist, DocumentKnowledgeGraphSchema, SummaryResponse
+from pydantic import ValidationError
 
 class RegulatorGenericPromptProcessor(DZPromptProcessor):
     def __init__(self, config, generator, prompts, connector, statedb_manager) -> None:
@@ -30,34 +32,55 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
 
     @trace_datapipeline(phase="data_ingestion")
     def extract_action_from_section(self, all_sections, prompt, metadata):
-        # json_obj = {}
-        correct_circ_num = metadata.get('circular_number', None)
-        if correct_circ_num is None:
-            correct_circ_num = metadata.get("subject", " ")
-        json_obj = self._process_circular_number_response(correct_circ_num)
-        # json_obj["table_circular_number"] = correct_circ_num
-        # norm_number = correct_circ_num.replace(" ", "")
-        
-        # json_obj["norm_number"] = norm_number
+        try:
+            # json_obj = {}
+            logger.bind(phase="data_ingestion").info(f"Extracting actions from sections: {all_sections}")
+            correct_circ_num = metadata.get('circular_number', None)
+            if correct_circ_num is None:
+                correct_circ_num = metadata.get("subject", " ")
+            json_obj = self._process_circular_number_response(correct_circ_num)
+            # json_obj["table_circular_number"] = correct_circ_num
+            # norm_number = correct_circ_num.replace(" ", "")
+            
+            # json_obj["norm_number"] = norm_number
 
-        section_wise_prompt = prompt
-        all_responses = []
-        for section in all_sections:
-            extracted_text = section['text']
-            chapter_name = section['chapter_name']
-            extracted_text = chapter_name + "\n" + extracted_text
-            final_prompt = section_wise_prompt.format(context=extracted_text)
+            section_wise_prompt = prompt
+            all_responses = []
+            for section in all_sections:
+                extracted_text = section['text']
+                chapter_name = section['chapter_name']
+                extracted_text = chapter_name + "\n" + extracted_text
+                schema = json.dumps(ActionChecklist.model_json_schema())
+                final_prompt = section_wise_prompt.format(context=extracted_text, schema=schema)
 
-            # response_content = self.generator.invoke(final_prompt).content
-            response_content = self.generator.generate_response(final_prompt, response_format="json")
-
-            response_json = response_content#self.extract_json(response_content)
-            response_json = json.loads(response_json)
-            response_json['chapter_name'] = chapter_name
-            all_responses.append(response_json)
-        json_obj['auditor_checklist'] = all_responses
-        logger.bind(phase="data_ingestion").info(f"Extracted JSON: {json_obj}")
-        return json_obj
+                # response_content = self.generator.invoke(final_prompt).content
+                logger.bind(phase="data_ingestion").info(f"Final prompt for section {chapter_name}: {final_prompt}")
+                max_retries = 2
+                for attempt in range(max_retries + 1):
+                    response_content = self.generator.generate_response(final_prompt, response_format="json")
+                    logger.bind(phase="data_ingestion").info(f"Response content for section {chapter_name} (Attempt {attempt+1}): {response_content}")
+                    try:
+                        validated_response = ActionChecklist.model_validate_json(response_content)
+                        response_json = validated_response.model_dump()
+                        break  # Exit retry loop if successful
+                    except ValidationError as v:
+                        logger.bind(phase="data_ingestion").warning(
+                            f"Validation error in section {chapter_name} on attempt {attempt+1}: {v}"
+                        )
+                        if attempt == max_retries:
+                            logger.bind(phase="data_ingestion").error(
+                                f"Final validation failure for section {chapter_name}. Skipping this section."
+                            )
+                    
+                
+                response_json['chapter_name'] = chapter_name
+                all_responses.append(response_json)
+            json_obj['auditor_checklist'] = all_responses
+            logger.bind(phase="data_ingestion").info(f"Extracted JSON: {json_obj}")
+            return json_obj
+        except Exception as e:
+            logger.bind(phase="data_ingestion").error(f"Error while extracting actions from sections: {e}")
+            raise e
 
     @trace_datapipeline(phase="data_ingestion")
     def generate_unique_ids_for_checklist(self,data):
@@ -148,13 +171,43 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                     prompt_template = self._get_text_prompt(prompt_name)
                     all_text = self.master_parser.process_long_pdf_in_chunks(doc_id = metadata['id'])
                     for pdf_text in all_text:
-                        response = self._generate_json(pdf_text, prompt_template)
+                        # response = self._generate_json(pdf_text, prompt_template)
+                        max_retries = 2
+                        schema = json.dumps(SummaryResponse.model_json_schema())
+                        for attempt in range(max_retries + 1):                          
+                            response = self._generate_json(pdf_text, prompt_template, schema=schema)
+                            try:
+                                validated_response = SummaryResponse.model_validate_json(response)
+                                response = json.dumps(validated_response.model_dump())
+                                break
+                            except ValidationError as v:
+                                logger.bind(phase="data_ingestion").error(
+                                    f"Validation error in summary response for {metadata['id']} on attempt {attempt+1}: {v}")
+                                if attempt == max_retries:
+                                    logger.bind(phase="data_ingestion").error(
+                                        f"Final validation failure for summary response for {metadata['id']}. Skipping this document."
+                                    )
                         json_obj = self.__load_summary_response(response, metadata)
                         all_summaries.append(json_obj['summary'])
                     if len(all_text) > 1:
                         summaries_concatenated = "\n".join(all_summaries)
                         join_summary_prompt_template = self._get_text_prompt("join_summary_prompt")
-                        response = self._generate_json(summaries_concatenated, join_summary_prompt_template)
+                        # response = self._generate_json(summaries_concatenated, join_summary_prompt_template)
+                        max_retries = 2
+                        schema = json.dumps(SummaryResponse.model_json_schema())
+                        for attempt in range(max_retries + 1):
+                            response = self._generate_json(summaries_concatenated, join_summary_prompt_template, schema=schema)
+                            try:
+                                validated_response = SummaryResponse.model_validate_json(response)
+                                response = json.dumps(validated_response.model_dump())
+                                break
+                            except ValidationError as v:
+                                logger.bind(phase="data_ingestion").error(
+                                    f"Validation error in summary response for {metadata['id']} on attempt {attempt+1}: {v}")
+                                if attempt == max_retries:
+                                    logger.bind(phase="data_ingestion").error(
+                                        f"Final validation failure for summary response for {metadata['id']}. Skipping this document."
+                                    )
                         json_obj = self.__load_summary_response(response, metadata)
                     return (json_obj,)
 
@@ -190,7 +243,20 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         prompt = self.__get_graph_prompt(prompt_name=prompt_name)
         all_text = self.master_parser.process_long_pdf_in_chunks(doc_id = metadata['id'])
         for index, pdf_text in enumerate(all_text):
-            response_text = self._generate_json(pdf_text=pdf_text, final_prompt=prompt)
+            max_retries = 2
+            for attempt in range(max_retries + 1):
+                response_text = self._generate_json(pdf_text=pdf_text, final_prompt=prompt)
+                try:
+                    validated_response = DocumentKnowledgeGraphSchema.model_validate_json(response_text)
+                    response_text = json.dumps(validated_response.model_dump())
+                    break
+                except ValidationError as v:
+                    logger.bind(phase="data_ingestion").error(
+                        f"Validation error in graph prompt response for {metadata['id']} on attempt {attempt+1}: {v}")
+                    if attempt == max_retries:
+                        logger.bind(phase="data_ingestion").error(
+                            f"Final validation failure for graph prompt response for {metadata['id']}. Skipping this document."
+                        )
             all_relations.append(response_text)
             logger.bind(phase="data_ingestion").info(f"Response for chunk {index+1}:\n{response_text}")
         if len(all_relations) > 1:
@@ -201,8 +267,12 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
     
 
     @trace_datapipeline(phase="data_ingestion")
-    def _generate_json(self, pdf_text, final_prompt):
-        final_prompt = final_prompt.format(context=pdf_text)
+    def _generate_json(self, pdf_text, final_prompt, schema=None):
+        if schema is None:
+            final_prompt = final_prompt.format(context=pdf_text)
+        else:
+            final_prompt = final_prompt.format(context=pdf_text, schema=schema)
+        #final_prompt = final_prompt.format(context=pdf_text)
         output = self.generator.generate_response(final_prompt, response_format="json")
 
         logger.bind(phase="data_ingestion").info(f"generate_json:- {output}")

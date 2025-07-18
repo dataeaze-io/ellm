@@ -6,7 +6,8 @@ class RegulatorPromptFactory(DzPromptFactory):
         self.kgraph_prompt = PromptTemplate(input_variables=["context"], template="""
                 Extract the required information from the given circular and respond in the JSON markdown format specified below.
                 
-                generate JSON
+                generate JSON as provided below schema
+                Schema:
                 {{
                 "referredDocuments":
                 [
@@ -48,21 +49,20 @@ class RegulatorPromptFactory(DzPromptFactory):
                 {context}""")
         
         self.summary_prompt = PromptTemplate(
-                input_variables=["context"],
+                input_variables=["context", "schema"],
                 template="""
                 Please generate a short consise summary of the given text in one paragraph and respond in the following json format.
                 
-                generate JSON
-                {{
-                "summary": "A concise summary of the text in one paragraph."
-                }}
+                generate JSON as provided below JSON Schema of standard (draft 2020‑12)
+                Schema:
+                {schema}
 
                 Text:
                 {context}
                 """)
 
         self.create_checklist_prompt = PromptTemplate(
-                    input_variables=["context"],
+                    input_variables=["context", "schema"],
                     template= """
     ### BACKGROUND
     An auditor is supposed to verify compliance with rules, terms, conditions and policies stated in the given text. 
@@ -80,15 +80,17 @@ class RegulatorPromptFactory(DzPromptFactory):
     - If the given chapters/sections do not contain ANY audit-relevant information or actionable items, return an empty list. 
     - Make sure the action items are phrased from the perspective of an auditor, avoid usage of terms like "ensure" and use "review, verify, check" instead.
     
-    generate JSON
-    {{
-        "checklist":[
-            {{
-                "short_title": "This will be a short title for the action item",
-                "action_item": "A detailed description of the action item, what the auditor is supposed to do. Include all the relevant information."
-            }}
-        ]
-    }}
+    IMPORTANT JSON FORMATTING REQUIREMENTS:
+    1. Generate valid JSON only - no additional text before or after
+    2. Keep all text in steps_required on a single line - do not use actual line breaks
+    3. Use \\n to represent line breaks within strings if needed
+    4. Ensure all strings are properly enclosed in double quotes
+    5. Do not include any explanatory text outside the JSON structure
+    
+    generate JSON as provided below JSON Schema of standard (draft 2020‑12)
+    Schema:
+    {schema}
+
     Text:
     {context}
         """
@@ -112,49 +114,51 @@ class RegulatorPromptFactory(DzPromptFactory):
                 )
         
         self.span_prompt = PromptTemplate(
-                    input_variables=["checklist", "section_text"],
-                    template="""From the audit checklist items mentioned below, extract the subsection that conatins the span of text corresponding to each of these checklist items from the given section provided. Make sure to include the parts that can help you identify the subsection like 1), 2), 3), a), b), c), i), ii), iii) etc. 
+                    input_variables=["checklist", "section_text", "schema"],
+                    template="""From the audit checklist items mentioned below, extract the subsection that contains the span of text corresponding to each of these checklist items from the given section provided. Make sure to include the parts that can help you identify the subsection like 1), 2), 3), a), b), c), i), ii), iii) etc. 
                                 Audit checklist:
                                 {checklist}
 
                                 Section:
                                 {section_text}
+                                
+                                IMPORTANT JSON FORMATTING REQUIREMENTS:
+                                1. Generate valid JSON only - no additional text before or after
+                                2. Keep all text in steps_required on a single line - do not use actual line breaks
+                                3. Use \\n to represent line breaks within strings if needed
+                                4. Ensure all strings are properly enclosed in double quotes
+                                5. Do not include any explanatory text outside the JSON structure
 
-                                generate JSON
-                                {{
-                                "checklist": [
-                                        {{
-                                        "short_title":"title of the checklist action item",
-                                        "text_span": "the span of text corresponding to the checklist item
-                                        }}
-                                    ]
-                                }}
+                                generate JSON as provided below JSON Schema of standard (draft 2020‑12)
+                                Schema:
+                                {schema}
                                 """
                 )
 
         self.action_steps_prompt= PromptTemplate(
-                    input_variables=["checklist", "section_text"],
+                    input_variables=["checklist", "section_text", "schema"],
                     template="""From the audit checklist items mentioned below, generate a list of steps for each of the checklist item that a compliance officer should take to make sure the checklist points are being complied with. Make sure the action steps are phrased from the perspective of an auditor, avoid usage of terms like "ensure" and use "review, verify, check" instead.
                     Audit checklist:
                     {checklist}
 
                     Here is the relevant section from the circular, keep the steps grounded to this:
                     {section_text}
+                    
+                    IMPORTANT JSON FORMATTING REQUIREMENTS:
+                    1. Generate valid JSON only - no additional text before or after
+                    2. Keep all text in steps_required on a single line - do not use actual line breaks
+                    3. Use \\n to represent line breaks within strings if needed
+                    4. Ensure all strings are properly enclosed in double quotes
+                    5. Do not include any explanatory text outside the JSON structure
 
-                    generate JSON
-                    {{
-                    "checklist": [
-                            {{
-                            "short_title":"title of the action item",
-                            "steps_required": ['step1','step2',etc]
-                            }}
-                        ]
-                    }}
+                    generate JSON as provided below JSON Schema of standard (draft 2020‑12)
+                    Schema:
+                    {schema}
                     """
                 )
         
         self.action_rephrase_prompt= PromptTemplate(
-                    input_variables=["checklist_point"],
+                    input_variables=["checklist_point", "schema"],
                     template="""
                         Example 1:
                         From the checklist point generated for a specifc document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee, avoid usage of terms like "ensure" and use "review, verify, check" instead.
@@ -178,7 +182,10 @@ class RegulatorPromptFactory(DzPromptFactory):
 
                         From the checklist point generated for a specifc document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee, avoid usage of terms like "ensure" and use "review, verify, check" instead.
                         
-                        generate JSON
+                        generate JSON as provided below JSON Schema of standard (draft 2020‑12)
+                        Schema:
+                        {schema}
+                        
                         Checklist point:
                         {checklist_point}
                         Rephrased point:
@@ -186,7 +193,7 @@ class RegulatorPromptFactory(DzPromptFactory):
                 )
         
         self.step_rephrase_prompt= PromptTemplate(
-                    input_variables=["action_steps"],
+                    input_variables=["action_steps", "schema"],
                     template="""
                             Example 1:
                             From the action steps generated for a specific document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee, avoid usage of terms like "ensure" and use "review, verify, check" instead.
@@ -209,7 +216,11 @@ class RegulatorPromptFactory(DzPromptFactory):
                             }}
 
                             From the action steps generated for a specific document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee, avoid usage of terms like "ensure" and use "review, verify, check" instead.
-                            generate JSON
+                            
+                            generate JSON as provided below JSON Schema of standard (draft 2020‑12)
+                            Schema:
+                            {schema}
+                        
                             Action steps:
                             {action_steps}
                             Rephrased action steps:
@@ -227,38 +238,35 @@ class RegulatorPromptFactory(DzPromptFactory):
                         DO NOT REPEAT MY INSTRUCTIONS BACK TO ME.
                         """
         
-        self.relevancy_prompt = PromptTemplate(input_variables=["checklist_point"],
+        self.relevancy_prompt = PromptTemplate(input_variables=["checklist_point", "schema"],
                                                 template="""
                         Can you go through the following checklist point and determine whether it is relevant to an auditor who is verifying complaince with regulations. Duties to be performed by Government organizations are not relevant to an auditor.
 
                         Please respond only in the prescribed JSON format.
                         
-                        generate JSON
-                        {{
-                            "relevant":"yes or no depending on your conlusion"
-                            }}
+                        generate JSON as provided below JSON Schema of standard (draft 2020‑12)
+                        Schema:
+                        {schema}
 
                         Checklist point:
                         {checklist_point}
                         """)
         
-        self.string_match_prompt = PromptTemplate(input_variables=["all_text"],
+        self.string_match_prompt = PromptTemplate(input_variables=["all_text", "schema"],
                                                   template = """
                                 Extract the headers for all the MAIN sections that are present in the body of the provided text. Do not extract the headers from the index of the document.
                                 For each of the headers get a short chunk of text that is unique from under the headers' section, that is not the header itself, that can be used for string matching in the original text.
                                 Return your response in the prescribed json format.
                                 
-                                generate JSON
-                                {{
-                                "header" : "actual header of the section (include the complete header)",
-                                "text" : "short chunk of text to match the header by."
-                                }}
+                                generate JSON as provided below JSON Schema of standard (draft 2020‑12)
+                                Schema:
+                                {schema}
 
                                 Text:
                                 {all_text}
                                 """)
         
-        self.recreation_prompt = PromptTemplate(input_variables=["header", "header_string", "all_text"],
+        self.recreation_prompt = PromptTemplate(input_variables=["header", "header_string", "all_text", "schema"],
                                                 template="""
                                 Find the header that matches the actual header '{header}' in the provided text. 
                                 I tried to perform string matching with '{header_string}' under the header in the original text, but it did not work. Try extracting another short string to match the header by. 
@@ -268,18 +276,21 @@ class RegulatorPromptFactory(DzPromptFactory):
                                 Do not repeat the original header and header string in your response. 
                                 The string does not have to be a complete sentence. 
                                 
-                                generate JSON
                                 {{
                                 "header" : "{header}",
                                 "text" : "new short chunk of text to match the header by."
                                 }}
+                                
+                                generate JSON as provided below JSON Schema of standard (draft 2020‑12)
+                                Schema:
+                                {schema}
 
                                 Text:
                                 {text_result}
                                 """        )
         
         self.circular_checklist_prompt = PromptTemplate(
-                    input_variables=["context"],
+                    input_variables=["context", "schema"],
                     template= """
                         An auditor is supposed to verify compliance with rules and policies stated in documents.
                         Generate a process audit checklist from the given text to help an auditor do the same. Make sure the checklist is very granular and captures all relevant information. If the given chapters/sections do not contain ANY audit-relevant information or actionable items, return an empty list.
@@ -287,15 +298,17 @@ class RegulatorPromptFactory(DzPromptFactory):
 
                         Extract only actions relevant to an auditor. Duties to be performed by Governments or their agencies are not relevant to an auditor. Extract each action item as a seperate entry in the list. You can return an empty list if you do not find any actions as specified. Make sure the action items are phrased from the perspective of an auditor, avoid usage of terms like "ensure" and use "review, verify, check" instead.
                         
-                        generate JSON
-                        {{
-                            "checklist":[
-                                {{
-                                    "short_title": "This will be a short title for the action item"
-                                    "action_item": "A detailed description of the action item, what the auditor is supposed to do. Include all the relevant information."
-                                }}
-                            ]
-                        }}
+                        IMPORTANT JSON FORMATTING REQUIREMENTS:
+                        1. Generate valid JSON only - no additional text before or after
+                        2. Keep all text in steps_required on a single line - do not use actual line breaks
+                        3. Use \\n to represent line breaks within strings if needed
+                        4. Ensure all strings are properly enclosed in double quotes
+                        5. Do not include any explanatory text outside the JSON structure
+                        
+                        generate JSON as provided below JSON Schema of standard (draft 2020‑12)
+                        Schema:
+                        {schema}
+
                         Text:
                         {context}
     
@@ -303,15 +316,14 @@ class RegulatorPromptFactory(DzPromptFactory):
                 )
         
         self.join_summary_prompt = PromptTemplate(
-            input_variables=["context"],
+            input_variables=["context", "schema"],
             template= """
                 I am providing you summaries created from different parts of the same document.
                 Please generate a short consise summary from the given summaries that can encapsulate all the information and respond in the following json format. 
                 
-                generate JSON
-                {{
-                "summary": "A concise summary created from all the summaries provided, in one paragraph."
-                }}
+                generate JSON as provided below JSON Schema of standard (draft 2020‑12)
+                Schema:
+                {schema}
 
                 Summaries:
                 {context}

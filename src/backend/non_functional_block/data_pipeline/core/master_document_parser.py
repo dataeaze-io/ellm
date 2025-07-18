@@ -7,7 +7,8 @@ import os
 
 from src.backend.utils.tracer import trace_datapipeline
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
-
+from src.backend.non_functional_block.data_pipeline.core.json_schemas import HeaderTextPair, HeaderSection
+from pydantic import ValidationError
 
 class MasterDocumentParser():
     def __init__(self, config, generator,connector, string_match_prompt, recreation_prompt, text_db=None, save_dir=None) -> None:
@@ -123,8 +124,8 @@ class MasterDocumentParser():
 
     @trace_datapipeline(phase="data_ingestion")
     def extract_string_match(self, all_text):
-
-        final_prompt = self.string_match_prompt.format(all_text=all_text)
+        schema = json.dumps(HeaderSection.model_json_schema())
+        final_prompt = self.string_match_prompt.format(all_text=all_text, schema=schema)
 
         # final_prompt = [{"role": "system", "content": "You are a Skilled Audit assistant."},
         #                 {"role": "user", "content": final_prompt}]
@@ -135,9 +136,22 @@ class MasterDocumentParser():
         #         temperature=0.01
         #     )                                                              #gpt
         # response_content = response.choices[0].message.content
-        response_content = self.client.generate_response(final_prompt, response_format="json") #claude
+        # response_content = self.client.generate_response(final_prompt, response_format="json") #claude
+        max_retries = 2
+        for attempt in range(max_retries + 1):
+            response_content = self.client.generate_response(final_prompt, response_format="json")
+            try:
+                validated_response = HeaderSection.model_validate_json(response_content)
+                response_content = json.dumps(validated_response.model_dump())
+                break
+            except ValidationError as v:
+                logger.bind(phase="data_ingestion").error(
+                    f"Validation error in relevancy response on attempt {attempt+1}: {v}")
+                if attempt == max_retries:
+                    logger.bind(phase="data_ingestion").error(
+                        f"Final validation failure for relevancy response.")
 
-        logger.bind(phase="data_ingestion").info(f"Response content: {response_content}")
+        logger.bind(phase="data_ingestion").info(f"Response content header 144: {response_content}")
         
         print(response_content)
 
@@ -165,14 +179,30 @@ class MasterDocumentParser():
             index = text_result.find(index_string)
             count = 0
             item['offset'] = 0
+            schema = json.dumps(HeaderTextPair.model_json_schema())
             while index == -1:
-                end_prompt = self.recreation_prompt.format(header=header, header_string=index_string, text_result=text_result[latest_index:])
+                end_prompt = self.recreation_prompt.format(header=header, header_string=index_string, text_result=text_result[latest_index:], schema=schema)
                 
-                test_response_content = self.client.generate_response(end_prompt, response_format="json")
+                # test_response_content = self.client.generate_response(end_prompt, response_format="json")
+                max_retries = 2
+                for attempt in range(max_retries + 1):
+                    test_response_content = self.client.generate_response(end_prompt, response_format="json")
+                    logger.bind(phase="data_ingestion").info(f"Test response content: {test_response_content}")
+                    try:
+                        validated_response = HeaderTextPair.model_validate_json(test_response_content)
+                        test_response_content = json.dumps(validated_response.model_dump())
+                        break
+                    except ValidationError as v:
+                        logger.bind(phase="data_ingestion").error(
+                            f"Validation error in verify_string_match response on attempt {attempt+1}: {v}")
+                        if attempt == max_retries:
+                            logger.bind(phase="data_ingestion").error(
+                                f"Final validation failure for verify_string_match response. Skipping this chunk.")
+                
 
                 logger.bind(phase="data_ingestion").info(f"Test response content: {test_response_content}")
 
-                print(test_response_content)
+                logger.bind(phase="data_ingestion").info(f"In verify_string_match test_response_content: {test_response_content}")
 
                 age_obj = test_response_content#self.extract_json(test_response_content)
                 try:

@@ -5,7 +5,8 @@ from tqdm import tqdm
 from tenacity import RetryError
 from src.backend.utils.tracer import trace_datapipeline
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
-
+from src.backend.non_functional_block.data_pipeline.core.json_schemas import ActionChecklistTextSpan, ChecklistAuditStepItem
+from pydantic import ValidationError
 
 class ChecklistProcessor:
     def __init__(self, generator, system_prompt, text_db = None, save_directory=None, chunk_size=10):
@@ -77,8 +78,10 @@ class ChecklistProcessor:
         checklist_chunks = list(self.divide_chunks(check_item['checklist'], self.chunk_size))
         for chunk in checklist_chunks:
             checklist_text = str(chunk)
-            final_span_prompt = span_prompt.format(checklist=checklist_text, section_text=section_text)
-            final_steps_prompt = action_steps_prompt.format(checklist=checklist_text, section_text=section_text)
+            span_schema = json.dumps(ActionChecklistTextSpan.model_json_schema())
+            step_schema = json.dumps(ChecklistAuditStepItem.model_json_schema())
+            final_span_prompt = span_prompt.format(checklist=checklist_text, section_text=section_text, schema=span_schema)
+            final_steps_prompt = action_steps_prompt.format(checklist=checklist_text, section_text=section_text, schema=step_schema)
             system_final_steps_prompt = [
                             (
                                 "system",
@@ -88,7 +91,21 @@ class ChecklistProcessor:
                         ]
 
             try:
-                span_response = self.llm.generate_response(final_span_prompt, response_format="json")
+                # span_response = self.llm.generate_response(final_span_prompt, response_format="json")
+                max_retries = 2
+                for attempt in range(max_retries + 1):
+                    span_response = self.llm.generate_response(final_span_prompt, response_format="json")
+                    try:
+                        validated_response = ActionChecklistTextSpan.model_validate_json(span_response)
+                        span_response = json.dumps(validated_response.model_dump())
+                        break
+                    except ValidationError as v:
+                        logger.bind(phase="data_ingestion").error(
+                            f"Validation error in span response on attempt {attempt+1}: {v}")
+                        if attempt == max_retries:
+                            logger.bind(phase="data_ingestion").error(
+                                f"Final validation failure for span response. Skipping this chunk."
+                            )
                 # print("RESPONSE:", span_response)
 
                 span_results_chunk = self.parse_response(span_response) #json.loads(self.extract_json(span_response))
@@ -128,7 +145,21 @@ class ChecklistProcessor:
             span_results["checklist"].extend(span_results_chunk['checklist'])
 
             try:
-                steps_response = self.llm.generate_response(system_final_steps_prompt, response_format="json")
+                # steps_response = self.llm.generate_response(system_final_steps_prompt, response_format="json")
+                max_retries = 2
+                for attempt in range(max_retries + 1):
+                    steps_response = self.llm.generate_response(system_final_steps_prompt, response_format="json")
+                    try:
+                        validated_response = ChecklistAuditStepItem.model_validate_json(steps_response)
+                        steps_response = json.dumps(validated_response.model_dump())
+                        break
+                    except ValidationError as v:
+                        logger.bind(phase="data_ingestion").error(
+                            f"Validation error in steps response on attempt {attempt+1}: {v}")
+                        if attempt == max_retries:
+                            logger.bind(phase="data_ingestion").error(
+                                f"Final validation failure for steps response. Skipping this chunk."
+                            )
                 # print("RESPONSE:", steps_response)
 
                 steps_results_chunk = self.parse_response(steps_response) #json.loads(self.extract_json(steps_response))
