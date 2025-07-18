@@ -32,7 +32,7 @@ def get_regulators(session, cfg=None):
             regulator_list = [item.replace(" ", "_").lower() for item in regulator_list]
         
         # Create comma-separated string surrounded by single quotes
-        if cfg and cfg['DEPLOYMENT'] == 'SAAS':
+        if cfg and cfg['WORKSPACE']:
             print("SAAS deployment  in get regulators---------", flush=True)
             username = session.get("email")
             saas_workspace = f'{username.lower()}_workspace'

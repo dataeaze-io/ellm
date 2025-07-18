@@ -231,7 +231,7 @@ class DZDocumentBrowse:
             topics = session.get('topics') or ['rbi']
             topics = [i.replace(" ", "_").lower() for i in topics]
             print(topics,flush=True)
-            if self.cfg['DEPLOYMENT'] == 'SAAS':
+            if self.cfg['WORKSPACE']:
                 username = self.session.get("email")
                 saas_workspace = f'{username}_workspace'
                 topics = [saas_workspace]
