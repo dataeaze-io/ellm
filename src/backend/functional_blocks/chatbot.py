@@ -439,7 +439,7 @@ class DZCompliEazeChatBot(DzChatBot):
         
     def _get_regulator_list(self):
         """Get the list of regulators from the session."""
-        if self.cfg['DEPLOYMENT'] == 'SAAS':
+        if self.cfg['WORKSPACE']:
             username = session.get("email")
             saas_workspace = f'{username.lower()}_workspace'
             regulator_list = [saas_workspace]
@@ -706,7 +706,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 regulator_list = [i.replace(" ", "_").lower() for i in sorted(self.session["topics"])]
                 regulator_display = ",".join(regulator_list).replace("_", " ").upper()
 
-            if self.cfg['DEPLOYMENT'] == 'SAAS':
+            if self.cfg['WORKSPACE']:
                 username = self.session.get("email")
                 regulator_display = f"{username}_workspace"
             regulators = tuple(regulator_list)
@@ -810,7 +810,7 @@ class DZCompliEazeChatBot(DzChatBot):
         else:
             regulator_list = [ i.replace(" ", "_").lower() for i in regulator_list]
 
-        if self.cfg['DEPLOYMENT'] == 'SAAS':
+        if self.cfg['WORKSPACE']:
             username = session.get("email")
             saas_workspace = f'{username.lower()}_workspace'
             regulator_list = [saas_workspace]

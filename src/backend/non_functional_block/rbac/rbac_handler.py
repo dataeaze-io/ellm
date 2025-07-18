@@ -687,7 +687,10 @@ class RBACManager:
                 regulator = regulator[0].lower() if regulator else "rbi"
             else:
                 regulator = regulator.lower()
-            
+                
+            if self.cfg and self.cfg['WORKSPACE']:
+                saas_workspace = f'{username}_workspace'
+                regulator = saas_workspace
             # Check for webpage access
             webpages = self.cfg.get("WEBPAGES", [])   
             # Normalize command for comparison
