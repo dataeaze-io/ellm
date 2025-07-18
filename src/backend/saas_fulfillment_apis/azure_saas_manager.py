@@ -5,9 +5,9 @@ import json
 import time
 from typing import Dict,  Optional
 from flask import jsonify
-from sqlalchemy import create_engine
-from sqlalchemy import  text
 from src.backend.core.handler import relationaldb_handler
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+
 
 class DzAzureSaaSManager:
     """
@@ -79,8 +79,8 @@ class DzAzureSaaSManager:
                 self.token_expiry = current_time + result["expires_in"] - 300
             return self.access_token
         else:
-            print(f"Error getting token: {result.get('error')}")
-            print(f"Error description: {result.get('error_description')}")
+            logger.bind(phase="saas_fulfillment_apis").error(f"Error getting token: {result.get('error')}")
+            logger.bind(phase="saas_fulfillment_apis").error(f"Error description: {result.get('error_description')}")
             return None
     
     def _make_request(self, method: str, endpoint: str, data: Optional[Dict] = None) -> Dict:
@@ -258,10 +258,7 @@ class DzAzureSaaSManager:
             return usage_dict
             
         except Exception as e:
-            # Log the error but don't fail the entire API response
-            print(f"Error in get_token_usage : {str(e)}", flush=True)
-            import logging
-            logging.error(f"Error fetching token usage: {str(e)}")
+            logger.bind(phase="saas_fulfillment_apis").error(f"Error fetching token usage: {str(e)}")
             return 0
     
     def activate_subscription(self, subscription_id: str, plan_id: Optional[str] = None) -> Dict:
@@ -378,7 +375,7 @@ class DzAzureSaaSManager:
                 return jsonify(result), 400
             return jsonify(result)
         except Exception as e:
-            print(f"Error in get_all_subscriptions: {str(e)}")
+            logger.bind(phase="saas_fulfillment_apis").error(f"Error in get_all_subscriptions: {str(e)}")
             return jsonify({"error": str(e)}), 500
 
     def _get_subscription_token_usage(self) -> Dict[str, int]:
@@ -411,9 +408,7 @@ class DzAzureSaaSManager:
             return usage_dict
             
         except Exception as e:
-            # Log the error but don't fail the entire API response
-            import logging
-            logging.error(f"Error fetching token usage: {str(e)}")
+            logger.bind(phase="saas_fulfillment_apis").error(f"Error fetching token usage: {str(e)}")
             return {}
         
     def get_user_token_usage(self) -> int:
@@ -441,7 +436,7 @@ class DzAzureSaaSManager:
 
             # Execute the query
             result = self.text_db.execute_query(sql, params={'subscription_id': subscription_id[0]})
-            print("result", result, flush=True)
+            logger.bind(phase="saas_fulfillment_apis").info("result", result, flush=True)
 
             # Get the total count
             if result and len(result) > 0:
@@ -449,16 +444,13 @@ class DzAzureSaaSManager:
             else:
                 total_count = 0
             
-            print("result", total_count, flush=True)
+            logger.bind(phase="saas_fulfillment_apis").info("result", total_count, flush=True)
             response = {"token_usage": total_count}
             return response
              
             
         except Exception as e:
-            print(f"Error in get_user_token_usage: {str(e)}", flush=True)
-            # Log the error but don't fail the entire API response
-            import logging
-            logging.error(f"Error fetching token usage: {str(e)}")
+            logger.bind(phase="saas_fulfillment_apis").error(f"Error fetching token usage: {str(e)}")
             return {}
         
 # Example usage

@@ -3,6 +3,7 @@ from dynaconf import Dynaconf
 from src.backend.saas_fulfillment_apis.azure_saas_manager import DzAzureSaaSManager
 from urllib.parse import urlparse, parse_qs
 from functools import wraps
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 
 config_file = "/config/config.toml"
@@ -39,7 +40,7 @@ def saas_api_handler(route_path, methods=['GET'], endpoint=None):
                     
                 return jsonify(result)
             except Exception as e:
-                app.logger.error(f"Error in {func.__name__}: {str(e)}")
+                logger.bind(phase="saas_fulfillment_apis").error(f"Error in {func.__name__}: {str(e)}")
                 return jsonify({"error": str(e)}), 500
         
         # Use explicit endpoint or function name
@@ -50,7 +51,7 @@ def saas_api_handler(route_path, methods=['GET'], endpoint=None):
 
 @app.errorhandler(Exception)
 def handle_exception(e):
-    app.logger.error(f"Unexpected error: {str(e)}")
+    logger.bind(phase="saas_fulfillment_apis").error(f"Unexpected error: {str(e)}")
     return jsonify({
         "error": "An unexpected error occurred",
         "message": str(e)
@@ -141,7 +142,7 @@ def extract_token_from_url():
         else:
             return jsonify({"error": "No token found in URL"}), 404
     except Exception as e:
-        app.logger.error(f"Error in extract_token_from_url: {str(e)}")
+        logger.bind(phase="saas_fulfillment_apis").error(f"Error in extract_token_from_url: {str(e)}")
         return jsonify({"error": str(e)}), 500
 
 # Health check endpoint
