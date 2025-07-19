@@ -5,9 +5,6 @@ from temporalio import workflow
 from temporalio.exceptions import CancelledError
 from typing import Dict, Any, List, Optional
 from dataclasses import dataclass
-import logging
-
-logger = logging.getLogger(__name__)
 
 @dataclass
 class UsageBillingEvent:
