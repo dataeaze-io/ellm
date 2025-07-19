@@ -218,8 +218,7 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
 
         except KeyError:
             return jsonify({"error": "Missing information"}), 400
-        except Exception as e:
-            print(f"Error in check_invitation_and_redirect: {str(e)}", flush=True)
+        except Exception:
             return jsonify({"error": "An error occurred"}), 500
 
 
