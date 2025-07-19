@@ -687,7 +687,7 @@ class RBACManager:
                 regulator = regulator[0].lower() if regulator else "rbi"
             else:
                 regulator = regulator.lower()
-                
+            
             # Check for webpage access
             webpages = self.cfg.get("WEBPAGES", [])   
             # Normalize command for comparison
