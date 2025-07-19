@@ -696,7 +696,7 @@ class RBACManager:
             else:
                 regulator = regulator.lower()
             
-            if self.cfg.DEPLOYMENT == 'SAAS':
+            if self.cfg['WORKSPACE']:
                 saas_workspace = f'{username}_workspace'
                 regulator = saas_workspace
             # Check for webpage access

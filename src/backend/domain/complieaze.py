@@ -27,9 +27,8 @@ from src.backend.core.handler import (
     userdb_handler
 )
 from src.backend.non_functional_block.rbac.access_required import api_access_required
-from src.backend.saas_fulfillment_apis.azure_saas_apis import DzAzureSaaSManager
 from src.backend.temporal_workflows.api_service import LoginFlow
-from src.backend.saas_webhook.webhook_server import DzAzureWebhookHandler
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 class DzComplieaze(DZApplication):
     """Custom Flask application class for DZComplieaze."""
@@ -117,7 +116,6 @@ class DzComplieaze(DZApplication):
                                      cfg=self.cfg,
                                      user_db=self.user_db))
         self.workflow = LoginFlow(cfg=self.cfg, session=session, user_db=self.user_db)
-        self.saas_manager = DzAzureSaaSManager(cfg= self.cfg,session=session, app=self.app, authorization =self.authorize_microsoft)
 
         self.app_configuration()
 
@@ -237,16 +235,15 @@ class DzComplieaze(DZApplication):
             flask.Response: The rendered index page.
 
         """
-        if self.cfg['DEPLOYMENT'] == 'SAAS':
+        if self.cfg['WORKSPACE']:
             
             async def validate_and_render():
                 valid = await self.workflow.validate_subscription()
-                print("valid", valid, flush=True)
                 if valid:
-                    print("Subscription valid", flush=True)
+                    logger.bind(phase="saas_manager").info("Subscription valid", flush=True)
                     return send_file("frontend/build/index.html")
                 else:
-                    print("Subscription not valid", flush=True)
+                    logger.bind(phase="saas_manager").info("Subscription not valid", flush=True)
                     return redirect(url_for('saas_validation'))
             
             # Run the async function and return the result

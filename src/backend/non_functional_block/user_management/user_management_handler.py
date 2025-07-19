@@ -8,6 +8,7 @@ from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 import smtplib
 from src.backend.non_functional_block.rbac.rbac_handler import RBACManager
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 check_user_query = """SELECT user_id FROM cfg_users 
 WHERE LOWER(user_name) = LOWER(:username);
@@ -502,10 +503,10 @@ class DZUserManagementHandler:
         user_sub_id_result = self.user_db.execute_query(user_sub_id_query)
         if user_sub_id_result:
             row = user_sub_id_result[0]
-            print("row content:", row, type(row), flush=True)
+            logger.bind(phase="saas_manager").info("row content:", row, type(row), flush=True)
             return row
         else:
-            print("No subscription ID found for the user.", flush=True)
+            logger.bind(phase="saas_manager").info("No subscription ID found for the user.", flush=True)
             return None
         
     def get_user_subscription_plan_id(self,sub_id):
@@ -520,7 +521,7 @@ class DZUserManagementHandler:
                 row = user_plan_id_result[0]
                 return row
         except Exception as e:
-            print(f"Error while fetching plan id : {str(e)}", flush=True)
+            logger.bind(phase="saas_manager").error(f"Error while fetching plan id : {str(e)}", flush=True)
 
     def is_session_active(self, user_name: str) -> bool:
         """
@@ -546,7 +547,7 @@ class DZUserManagementHandler:
                 return False
                 
         except Exception as e:
-            print(f"Error checking session status: {e}", flush=True)
+            logger.bind(phase="saas_manager").error(f"Error checking session status: {e}", flush=True)
             return False
     
     def update_session_activity(self, user_name, user_ip):
@@ -570,4 +571,4 @@ class DZUserManagementHandler:
             return session_token
 
         except Exception as e:
-            print(f"Error updating session activity: {e}", flush=True)
+            logger.bind(phase="saas_manager").error(f"Error updating session activity: {e}", flush=True)
