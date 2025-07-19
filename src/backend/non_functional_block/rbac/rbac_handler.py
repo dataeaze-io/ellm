@@ -734,8 +734,7 @@ class RBACManager:
             
             print("Access denied...", flush=True)
             return False
-        except Exception as e:
-            print(f"Error checking access: {str(e)}", flush=True)
+        except Exception:
             error_message = "Failed to check access"
             print(error_message, flush=True)
             print("Traceback:", traceback.format_exc(), flush=True)
@@ -811,6 +810,5 @@ class RBACManager:
             query_params = {"regulator": regulator}
             result = self.user_db.execute_query(check_duplicate_regulator_query, query_params)
             return bool(result)  # Return True if result is not empty
-        except Exception as e:
-            print(f"Error checking duplicate regulator: {e}", flush=True)
+        except Exception:
             return False
