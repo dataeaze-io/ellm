@@ -68,7 +68,7 @@ import {
   ThumbsDown,
   Star,
 } from "lucide-react";
-
+import { FaAngleLeft, FaAngleRight, FaPlus, FaSearch, FaCompass } from "react-icons/fa";
 const ChatUI = () => {
   const urlParams = new URLSearchParams(window.location.href);
   const obj = Object.fromEntries(urlParams);
@@ -160,7 +160,7 @@ const ChatUI = () => {
   const [questionSuggestions, setQuestionSuggestions] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [chatSearchTerm, setChatSearchTerm] = useState('');
-
+  const [isCollapsed, setIsCollapsed] = useState(true);
   const recognitionRef = useRef(null)
   
   
@@ -188,11 +188,11 @@ const ChatUI = () => {
     );
     if (circularNumberMatch) {
       const extractedCircularNumber = circularNumberMatch[1];
-      handleSendMessage(`/circular ${extractedCircularNumber}`);
-      setIsPromptMode(true);
+      handleSendMessage(`/summary ${extractedCircularNumber}`);
+      setIsPromptMode(false);
     } else {
-      handleSendMessage(`/circular ${circularString}`);
-      setIsPromptMode(true);
+      handleSendMessage(`/summary ${circularString}`);
+      setIsPromptMode(false);
     }
     scrollToBottom();
   };
@@ -982,17 +982,17 @@ const ChatUI = () => {
   ];
 
   const allSuggestions = [
-    "/question How often should IRRBB policies be reviewed?",
-    "/question What is the limit for offline payment transactions as of 2024?",
-    "/question What is KYC?",
-    "/question What is AML?",
-    "/question What are the safeguards that banks should take for preventing misuse of lost/stolen cards?",
-    "/question List the steps that banks with foreign branches should do to translate their financial statements",
-    "/question What should banks do to obtain consent for sharing customer information?",
-    "/question What should banks do to ensure that the consumer knows about the calculation of finance charges?",
-    "/question What should banks do before reporting the default status of a credit card holder to CIBIL?",
-    "/question What should banks do so that the identity of the person withdrawing cash from the ATM can be established?",
-    "/question How should the request for closure of credit card be treated by the bank ?",
+    // "/question How often should IRRBB policies be reviewed?",
+    // "/question What is the limit for offline payment transactions as of 2024?",
+    // "/question What is KYC?",
+    // "/question What is AML?",
+    // "/question What are the safeguards that banks should take for preventing misuse of lost/stolen cards?",
+    // "/question List the steps that banks with foreign branches should do to translate their financial statements",
+    // "/question What should banks do to obtain consent for sharing customer information?",
+    // "/question What should banks do to ensure that the consumer knows about the calculation of finance charges?",
+    // "/question What should banks do before reporting the default status of a credit card holder to CIBIL?",
+    // "/question What should banks do so that the identity of the person withdrawing cash from the ATM can be established?",
+    // "/question How should the request for closure of credit card be treated by the bank ?",
     "/circular DoR.REG/LIC.No.72/16.05.000/2023-24",
     "/changes A.P. (DIR Series) Circular No. 13",
     "/checklist Master Direction on Information Technology Governance, Risk, Controls and Assurance Practices",
@@ -1018,17 +1018,17 @@ const ChatUI = () => {
   ];
 
   const rbiSuggestions = [
-    "/question How often should IRRBB policies be reviewed?",
-    "/question What is the limit for offline payment transactions as of 2024?",
-    "/question What is KYC?",
-    "/question What is AML?",
-    "/question What are the safeguards that banks should take for preventing misuse of lost/stolen cards?",
-    "/question List the steps that banks with foreign branches should do to translate their financial statements",
-    "/question What should banks do to obtain consent for sharing customer information?",
-    "/question What should banks do to ensure that the consumer knows about the calculation of finance charges?",
-    "/question What should banks do before reporting the default status of a credit card holder to CIBIL?",
-    "/question What should banks do so that the identity of the person withdrawing cash from the ATM can be established?",
-    "/question How should the request for closure of credit card be treated by the bank ?",
+    // "/question How often should IRRBB policies be reviewed?",
+    // "/question What is the limit for offline payment transactions as of 2024?",
+    // "/question What is KYC?",
+    // "/question What is AML?",
+    // "/question What are the safeguards that banks should take for preventing misuse of lost/stolen cards?",
+    // "/question List the steps that banks with foreign branches should do to translate their financial statements",
+    // "/question What should banks do to obtain consent for sharing customer information?",
+    // "/question What should banks do to ensure that the consumer knows about the calculation of finance charges?",
+    // "/question What should banks do before reporting the default status of a credit card holder to CIBIL?",
+    // "/question What should banks do so that the identity of the person withdrawing cash from the ATM can be established?",
+    // "/question How should the request for closure of credit card be treated by the bank ?",
     "/circular DoR.REG/LIC.No.72/16.05.000/2023-24",
     "/changes A.P. (DIR Series) Circular No. 13",
     "/checklist Master Direction on Information Technology Governance, Risk, Controls and Assurance Practices",
@@ -1054,13 +1054,13 @@ const ChatUI = () => {
   ];
 
   const sebiSuggestions = [
-    "/question What is the new requirement for fund managers of commodity-based funds like Gold ETFs and Silver ETFs?",
-    "/question What principle must stock exchanges follow when monitoring clients funds with stock brokers?",
-    "/question What change has SEBI made regarding the fit and proper text on contract notes?",
-    "/question When is the new effective date for top 100 listed entities to verify market rumours?",
-    "/question What is a Zero Coupon Zero Principal Instrument?",
-    "/question How long is the validity of the accreditation certificate if an applicant meets the eligibility criteria for each of the preceding two financial years?",
-    '/question What is the purpose of the "Aggregate Escrow Demat Account"?',
+    // "/question What is the new requirement for fund managers of commodity-based funds like Gold ETFs and Silver ETFs?",
+    // "/question What principle must stock exchanges follow when monitoring clients funds with stock brokers?",
+    // "/question What change has SEBI made regarding the fit and proper text on contract notes?",
+    // "/question When is the new effective date for top 100 listed entities to verify market rumours?",
+    // "/question What is a Zero Coupon Zero Principal Instrument?",
+    // "/question How long is the validity of the accreditation certificate if an applicant meets the eligibility criteria for each of the preceding two financial years?",
+    // '/question What is the purpose of the "Aggregate Escrow Demat Account"?',
     "/circular SEBI/HO/DDHS/DDHS-PoD-2/P/CIR/2024/108",
     "/references SEBI/HO/DDHS/DDHS-PoD-2/P/CIR/2024/115",
     "/changes SEBI/HO/DDHS/DDHS-PoD-2/P/CIR/2024/108",
@@ -1099,11 +1099,10 @@ const ChatUI = () => {
   
     let filtered = [];
   
-    if (
-      newText.toLowerCase().startsWith("/circular") &&
-      circularSuggestions.length > 0
-    ) {
-      const keyword = newText.toLowerCase().replace("/circular", "").trim();
+    const lowerText = newText.toLowerCase().trim();
+  
+    if (lowerText.startsWith("/circular") && circularSuggestions.length > 0) {
+      const keyword = lowerText.replace("/circular", "").trim();
   
       const fuse = new Fuse(
         circularSuggestions.map(text => ({ text })),
@@ -1115,9 +1114,26 @@ const ChatUI = () => {
   
       const results = fuse.search(keyword);
       filtered = results.map(res => res.item.text);
-    } else {
+    }
+  
+    else if (lowerText.startsWith("/question") && questionSuggestions.length > 0) {
+      const keyword = lowerText.replace("/question", "").trim();
+  
+      const fuse = new Fuse(
+        questionSuggestions.map(text => ({ text })),
+        {
+          keys: ['text'],
+          threshold: 0.3,
+        }
+      );
+  
+      const results = fuse.search(keyword);
+      filtered = results.map(res => res.item.text);
+    }
+  
+    else {
       filtered = filteredSuggestions.filter((suggestion) =>
-        suggestion.toLowerCase().includes(newText.toLowerCase())
+        suggestion.toLowerCase().includes(lowerText)
       );
     }
   
@@ -1125,6 +1141,7 @@ const ChatUI = () => {
     setSuggestionsVisible(newText.trim() !== "" && filtered.length > 0);
     setChatPlaceholder(placeholderText);
   };
+  
   
  
   const regulatorArray = regulator.split(",").map((reg) => reg.trim().toLowerCase());
@@ -1577,6 +1594,7 @@ const ChatUI = () => {
         comparisonResult: null,
       };
   
+      // Bind the transform method to the current instance of the class
       this.transform = this.transform.bind(this);
     }
   
@@ -3463,6 +3481,9 @@ const ChatUI = () => {
         } else if (textToSend.toLowerCase().includes("/checklist")) {
             textToSend = textToSend.replace(/\/checklist/gi, "/action");
         }
+        else if (textToSend.toLowerCase().includes("/summary")) {
+          textToSend = textToSend.replace(/\/summary/gi, "/circular");
+      }
   
         setUserMessage(originalMessage);
         if (textToSend.startsWith("/comparedoc_upload")) {
@@ -5194,115 +5215,54 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
           />
         )}
         <div className="body-container">
-        <div className="sidebar-container">
-      <div className="complieaze-logo">
+          <div className="header-container">
+          <div className="complieaze-logo">
         <div className="logo">
           <span style={{ color: "#3F9BA1" }}>Compli</span>
           <span style={{ color: "#000" }}>eaze</span>
         </div>
-        <h2 className="titlee">Regulatory compliance assistant</h2>
+        <h2 className="complieaze-title">Regulatory compliance assistant</h2>
       </div>
 
-      <div className={`sidebar ${isPromptMode ? "dark-mode" : "light-mode"}`}>
-        {isPromptMode && (
-          <button
-            id="newchat"
-            className="new-chat-button"
-            onClick={handleNewChat}
-          >
-            + New Chat
-          </button>
-        )}
+      <div className={`header-content ${showMore ? 'expanded' : 'collapsed'}`}>
 
-
-        <button className="browse-mode-button" onClick={switchToPrompt}>
-           Prompt
-        </button>
-
-        <button className="browse-mode-button" onClick={switchToBrowse}>
-          Browse
-        </button>
-
-
-        <button className="browse-mode-button" onClick={fetchComparedDocResults}>
-          Compare Doc
-        </button>
-        
-        <div className="chat-history-dropdown">
-          <button
-            className="dropdown-toggle"
-            onClick={toggleChatHistory}
-          >
-            {isChatHistoryOpen ? "▼ Chat History" : "► Chat History"}
-          </button>
-
-          {isChatHistoryOpen && (
-            <div className="chat-history">
-              <input
-                type="text"
-                className="chat-history-search-bar"
-                placeholder="Search chat name..."
-                value={chatSearchTerm}
-                onChange={(e) => setChatSearchTerm(e.target.value)}
-              />
-
-                  {chatHistory
-                    .filter(chat =>
-                      chat.name.toLowerCase().includes(chatSearchTerm.toLowerCase())
-                    )
-                    .map((chat, index) => (
-                      <div
-                        key={index}
-                        className={`chat-history-entry ${
-                          index === activeChatIndex ? "active" : ""
-                        }`}
-                        onClick={() => handleChatHistoryClick(index)}
-                      >
-                        {chat.name}
-                        {index === activeChatIndex && (
-                          <button
-                            className="delete-button"
-                            onClick={(event) => handleDeleteChat(index, event)}
-                          >
-                            <FontAwesomeIcon icon={faTrash} />
-                          </button>
-                        )}
-                      </div>
-                  ))}
-
-            </div>
-          )}
-        </div>
-
-      </div>
-
-  
-
-      <div className="dataeaze-logo">
-        product by{" "}
-        <img
-          src="/dataease-logo.png"
-          className="footer-image-dataeaze"
-          alt="User"
-        />
-      </div>
-    </div>
-          <Modal
-            isOpen={modalOpen}
-            onClose={() => setModalOpen(false)}
-            data={modalData}
-          />
-          <div className={`chat-content ${
-              isPromptMode ? "dark-mode" : "light-mode"
-            } ${isSavingChat || ishistoryLoading ? "saving" : ""} ${
-              isPromptMode ? "chat-content-browse" : "chat-content"
-            }`}
-          >
-            {isPromptMode ? (
-              <>
-                <div className="header-content">
                   <div className="header-text">{renderMetadataRows()}</div>
-                  <FontAwesomeIcon icon={faInfoCircle} className="model-info-icon" />
+                  {models && (
+                    <Tooltip
+                    title={
+                      <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
+                        <li><strong>Models Used:</strong></li>
+                        <li>Changes & References: {models.changes_references}</li>
+                        <li>Checklist Creation: {models.checklist_creation}</li>
+                        <li>Compare Doc: {models.compare_doc}</li>
+                        <li>Question Answering: {models.question_answering}</li>
+                      </ul>
+                    }
+                    arrow
+                    placement="top"
+                    componentsProps={{
+                      tooltip: {
+                        sx: {
+                          maxWidth: 300,
+                          fontSize: "0.95rem",      
+                          backgroundColor: "white", 
+                          color: "black",           
+                          border: "1px solid #ccc", 
+                          boxShadow: 2,           
+                        },
+                      },
+                      arrow: {
+                        sx: {
+                          color: "white", 
+                        },
+                      },
+                    }}
+                  >
+                      <FontAwesomeIcon icon={faInfoCircle} className="model-info-icon" />
+                  </Tooltip>
+                  
+                  )}
+
                   <button
                     className="regulator-button"
                     variant="outlined"
@@ -5427,15 +5387,112 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         Audit Dashboard
                       </div>
                     )}
-                     <div onClick={() => handleUserOptionClick("Data Completeness")}>
-                        Data Completeness
-                      </div>
                   </div>
-                  
                 )}
               </div>
 
                 </div>
+
+
+          </div>
+       <div className="chat-main-container">
+    <div className={`sidebar-container ${isCollapsed ? "collapsed" : ""}`}>
+      <div className={`chat-sidebar ${isPromptMode ? "dark-mode" : "light-mode"}`}>
+
+        <button className="collapse-toggle" onClick={() => setIsCollapsed(!isCollapsed)}>
+          {isCollapsed ? <FaAngleRight /> : <FaAngleLeft />}
+        </button>
+
+        {isPromptMode && (
+          <button
+            id="newchat"
+            className="new-chat-button"
+            onClick={handleNewChat}
+          >
+            {isCollapsed ? <FaPlus /> : "+ New Chat"}
+          </button>
+        )}
+
+        <button className="browse-mode-button" onClick={switchToPrompt}>
+          {isCollapsed ? <FaSearch /> : "Prompt"}
+        </button>
+
+        <button className="browse-mode-button" onClick={switchToBrowse}>
+          {isCollapsed ? <FaCompass /> : "Browse"}
+        </button>
+
+        {!isCollapsed && (
+          <div className="chat-history-dropdown">
+            <button className="dropdown-toggle" onClick={toggleChatHistory}>
+              {isChatHistoryOpen ? "▼ Chat History" : "► Chat History"}
+            </button>
+
+            {isChatHistoryOpen && (
+              <div className="chat-history">
+                <input
+                  type="text"
+                  className="chat-history-search-bar"
+                  placeholder="Search chat name..."
+                  value={chatSearchTerm}
+                  onChange={(e) => setChatSearchTerm(e.target.value)}
+                />
+                {chatHistory
+                  .filter(chat =>
+                    chat.name.toLowerCase().includes(chatSearchTerm.toLowerCase())
+                  )
+                  .map((chat, index) => (
+                    <div
+                      key={index}
+                      className={`chat-history-entry ${
+                        index === activeChatIndex ? "active" : ""
+                      }`}
+                      onClick={() => handleChatHistoryClick(index)}
+                    >
+                      {chat.name}
+                      {index === activeChatIndex && (
+                        <button
+                          className="delete-button"
+                          onClick={(event) => handleDeleteChat(index, event)}
+                        >
+                          <FontAwesomeIcon icon={faTrash} />
+                        </button>
+                      )}
+                    </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+      </div>
+
+      <div className="dataeaze-logo">
+        {!isCollapsed && (
+          <>
+            product by{" "}
+            <img
+              src="/dataease-logo.png"
+              className="footer-image-dataeaze"
+              alt="User"
+            />
+          </>
+        )}
+      </div>
+    </div>
+          <Modal
+            isOpen={modalOpen}
+            onClose={() => setModalOpen(false)}
+            data={modalData}
+          />
+          <div
+            className={`chat-content ${
+              isSavingChat || ishistoryLoading ? "saving" : ""
+            } ${showMore ? "expanded" : "collapsed"}`}
+          >
+
+            
+            {isPromptMode ? (
+              <>
                 <div className="chat-details">
                   <div
                     className={`chat-placeholder ${
