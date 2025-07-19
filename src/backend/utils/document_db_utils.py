@@ -16,7 +16,15 @@ class DocumentDBUtils:
         if result:
             return result[0]['binarycontent']
         return None
-
+    
+    def get_by_filter(self, model_class, **filters):
+        with Session(self.text_db.engine) as session:
+            try:
+                existing_record = session.query(model_class).filter_by(**filters).first()
+                return existing_record
+            except Exception:
+                return None
+            
     def commit_session(self, document_data) -> bool:
         with Session(self.text_db.engine) as session:
             session.add(document_data)
