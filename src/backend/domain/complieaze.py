@@ -117,6 +117,8 @@ class DzComplieaze(DZApplication):
                                      app=self.app,
                                      cfg=self.cfg,
                                      user_db=self.user_db))
+        if self.cfg['DEPLOYMENT'] == 'SAAS':
+            self.cfg['WORKSPACE'] = True
         self.workflow = LoginFlow(cfg=self.cfg, session=session, user_db=self.user_db)
         self.saas_manager = DzAzureSaaSManager(cfg= self.cfg,session=session, app=self.app, authorization =self.authorize_microsoft)
         self.webhook_handler = DzAzureWebhookHandler(cfg=self.cfg,
