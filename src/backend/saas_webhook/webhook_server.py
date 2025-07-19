@@ -10,6 +10,7 @@ from src.backend.utils.document_db_utils import DocumentDBUtils
 from src.backend.core.handler import relationaldb_handler
 from src.backend.core.handler import userdb_handler
 from flask import Flask, request, jsonify
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 class DzAzureWebhookHandler:
     """
@@ -56,10 +57,10 @@ class DzAzureWebhookHandler:
             'ChangePlan': [],
             'ChangeQuantity': [],
         }
-        self.register_handler('Subscribed', lambda payload: print(f"New subscription! ID: {payload.get('subscriptionId')}"))
-        self.register_handler('Unsubscribed', lambda payload: print(f"Subscription ended: {payload.get('subscriptionId')}"))
-        self.register_handler('ChangePlan', lambda payload: print(f"Plan changed to {payload.get('planId')} for {payload.get('subscriptionId')}"))
-        self.register_handler('ChangeQuantity', lambda payload: print(f"Quantity changed to {payload.get('quantity')} for {payload.get('subscriptionId')}"))
+        self.register_handler('Subscribed', lambda payload: logger.bind(phase="saas_webhook_server").info(f"New subscription! ID: {payload.get('subscriptionId')}"))
+        self.register_handler('Unsubscribed', lambda payload: logger.bind(phase="saas_webhook_server").info(f"Subscription ended: {payload.get('subscriptionId')}"))
+        self.register_handler('ChangePlan', lambda payload: logger.bind(phase="saas_webhook_server").info(f"Plan changed to {payload.get('planId')} for {payload.get('subscriptionId')}"))
+        self.register_handler('ChangeQuantity', lambda payload: logger.bind(phase="saas_webhook_server").info(f"Quantity changed to {payload.get('quantity')} for {payload.get('subscriptionId')}"))
         
         self.register_routes() 
 
@@ -111,7 +112,7 @@ class DzAzureWebhookHandler:
             # Constant-time comparison to prevent timing attacks
             return hmac.compare_digest(expected_signature, signature)
         except Exception as e:
-            print(f"Signature validation error: {e}")
+            logger.bind(phase="saas_webhook_server").error(f"Signature validation error: {e}")
             return False
     
     def logout_user(self, user_id: str) -> None:
@@ -142,7 +143,7 @@ class DzAzureWebhookHandler:
         subscription_id = payload.get('subscriptionId', 'unknown')
         
         # Log the incoming webhook
-        print(f"Received webhook - Event ID: {event_id}, Action: {action}, Subscription ID: {subscription_id}")
+        logger.bind(phase="saas_webhook_server").info(f"Received webhook - Event ID: {event_id}, Action: {action}, Subscription ID: {subscription_id}")
         
         # Store the event in database
         try:
@@ -192,7 +193,7 @@ class DzAzureWebhookHandler:
             try:
                 handler(payload)
             except Exception as e:
-                print(f"Error in handler for {action}: {e}")
+                logger.bind(phase="saas_webhook_server").error(f"Error in handler for {action}: {e}")
     
 
     def webhook_endpoint(self):
@@ -218,7 +219,7 @@ class DzAzureWebhookHandler:
                 handle = client.get_workflow_handle(subscription_id)
                 await handle.signal(SubscriptionWorkflow.process_webhook_event, payload)
             except Exception as e:
-                print(f"Error sending signal to workflow: {str(e)}")
+                logger.bind(phase="saas_webhook_server").error(f"Error sending signal to workflow: {str(e)}")
 
         asyncio.run(process_signal())
         #----------------------------------------------------------------------------------------------------------------------------------------------
