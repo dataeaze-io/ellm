@@ -112,6 +112,8 @@ class DzComplieaze(DZApplication):
                                      app=self.app,
                                      cfg=self.cfg,
                                      user_db=self.user_db))
+        if self.cfg['DEPLOYMENT'] == 'SAAS':
+            self.cfg['WORKSPACE'] = True
         self.app_configuration()
 
         self.register_routes()
