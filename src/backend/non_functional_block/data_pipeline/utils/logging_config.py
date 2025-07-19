@@ -24,7 +24,7 @@ logger.add(
 )
 
 # Phase-specific logs with username in the file name
-phases = ["data_scrapping", "data_ingestion", "data_completeness_validation","saas_webhook_server"]
+phases = ["data_scrapping", "data_ingestion", "data_completeness_validation","saas_fulfillment_apis","saas_temporal_worker","saas_manager","saas_webhook_server"]
 for phase in phases:
     logger.add(
         os.path.join(log_dir, f"{phase}_{username}.log"),
