@@ -1,46 +1,31 @@
 # billing_starter.py
-import toml
 import asyncio
-import logging
 from temporalio.client import Client
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
-# Configure logging
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+class MeteredBillingWorkflow:
+    """Class to handle metered billing workflow"""
+    
+    def __init__(self, cfg):
+        self.cfg = cfg
+        self.tenant_id = self.cfg["TEMPORAL"]['TENANT_ID']
+        self.client_id = self.cfg["TEMPORAL"]['CLIENT_ID']
+        self.client_secret = self.cfg["TEMPORAL"]['CLIENT_SECRET']
+        self.billing_task_queue = self.cfg["TEMPORAL"]["BILLING_TASK_QUEUE"]
+        self.temporal_url = self.cfg["TEMPORAL"]["TEMPORAL_URL"]
+        self.billing_workflow_id = self.cfg["TEMPORAL"]["BILLING_WORKFLOW_ID"]
 
-config = toml.load("temporal_config.toml")
-
-# Configuration
-TEMPORAL_URL = config['TEMPORAL_URL']
-BILLING_TASK_QUEUE = config['BILLING_TASK_QUEUE']
-BILLING_WORKFLOW_ID = config['BILLING_WORKFLOW_ID']
-
-async def start_billing_workflow():
-    """Start the Azure metered billing workflow"""
-    try:
-        # Connect to Temporal
-        client = await Client.connect(TEMPORAL_URL)
-        
-        # Load Azure credentials from config
-        tenant_id = config['TENANT_ID']
-        client_id = config['CLIENT_ID']
-        client_secret = config['CLIENT_SECRET']
-        
-        print(f"Starting billing workflow with Tenant ID: {tenant_id}, Client ID: {client_id}")
-        # Start the workflow
+    async def start_workflow(self):
+        """Start the metered billing workflow"""
+        client = await Client.connect(self.temporal_url)
         workflow_handle = await client.start_workflow(
             "AzureMeteredBillingWorkflow",
-            args=[tenant_id, client_id, client_secret],
-            id=BILLING_WORKFLOW_ID,
-            task_queue=BILLING_TASK_QUEUE
+            args=[self.tenant_id, self.client_id, self.client_secret],
+            id=self.billing_workflow_id,
+            task_queue=self.billing_task_queue
         )
-    
-        logger.info(f"Billing workflow started: {workflow_handle.id}")
-        return workflow_handle.id
-        
-    except Exception as e:
-        logger.error(f"Failed to start billing workflow: {str(e)}")
-        raise
+        print(f"Billing workflow started: {workflow_handle}")
+        return workflow_handle
 
 if __name__ == "__main__":
-    asyncio.run(start_billing_workflow())
+    asyncio.run(MeteredBillingWorkflow.start_billing_workflow())
