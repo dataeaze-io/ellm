@@ -241,8 +241,7 @@ class DZDocumentBrowse:
             else:
                 documents = self.search_document(data,regulator_list)
             return jsonify(documents)
-        except Exception as e:
-            print(f"Error in browse_document: {str(e)}", flush=True)
+        except Exception:
             return ["An error occurred during document search API"]
 
     def register_routes(self: "DZDocumentBrowse") -> None:
