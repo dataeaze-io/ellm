@@ -4,6 +4,8 @@ import asyncio
 import concurrent.futures
 from typing import Any, Union
 from temporalio.client import Client
+import threading
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 class TemporalUtils:
     """Utility class for interacting with Temporal workflows.
@@ -13,12 +15,15 @@ class TemporalUtils:
     """
     
     _instance = None
+    _lock = threading.Lock()  
     
     def __new__(cls, *args, **kwargs):
-        """Implement singleton pattern for the utility class."""
+        """Implement thread-safe singleton pattern for the utility class."""
         if cls._instance is None:
-            cls._instance = super(TemporalUtils, cls).__new__(cls)
-            cls._instance._initialized = False
+            with cls._lock:  
+                if cls._instance is None:
+                    cls._instance = super(TemporalUtils, cls).__new__(cls)
+                    cls._instance._initialized = False
         return cls._instance
     
     def __init__(self, temporal_host: str = "localhost:7233", namespace: str = "default", max_workers: int = 10):
@@ -70,10 +75,10 @@ class TemporalUtils:
             # Wait for the result with a timeout
             return future.result(timeout=timeout)
         except concurrent.futures.TimeoutError:
-            print(f"Timeout querying workflow {workflow_id}", flush=True)
+            logger.bind(phase="saas_webhook_server").error(f"Timeout querying workflow {workflow_id}", flush=True)
             return None
         except Exception as e:
-            print(f"Error querying workflow: {str(e)}", flush=True)
+            logger.bind(phase="saas_webhook_server").error(f"Error querying workflow: {str(e)}", flush=True)
             return None
     
     def signal_workflow(self, workflow_id: Union[str, list, tuple], signal_name: str, *args) -> bool:
@@ -103,7 +108,7 @@ class TemporalUtils:
             )
             return True
         except Exception as e:
-            print(f"Error submitting signal task: {str(e)}", flush=True)
+            logger.bind(phase="saas_webhook_server").error(f"Error submitting signal task: {str(e)}", flush=True)
             return False
     
     def _run_async_query(self, workflow_id: str, query_name: str, *args) -> Any:
@@ -139,7 +144,7 @@ class TemporalUtils:
         try:
             loop.run_until_complete(self._async_signal_workflow(workflow_id, signal_name, *args))
         except Exception as e:
-            print(f"Error in signal workflow thread: {str(e)}", flush=True)
+            logger.bind(phase="saas_webhook_server").error(f"Error in signal workflow thread: {str(e)}", flush=True)
         finally:
             loop.close()
     
@@ -159,7 +164,7 @@ class TemporalUtils:
             handle = client.get_workflow_handle(workflow_id)
             return await handle.query(query_name, *args)
         except Exception as e:
-            print(f"Error querying workflow {workflow_id}: {str(e)}", flush=True)
+            logger.bind(phase="saas_webhook_server").error(f"Error querying workflow {workflow_id}: {str(e)}", flush=True)
             return None
     
     async def _async_signal_workflow(self, workflow_id: str, signal_name: str, *args) -> None:
@@ -174,9 +179,9 @@ class TemporalUtils:
             client = await self._get_client()
             handle = client.get_workflow_handle(workflow_id)
             await handle.signal(signal_name, *args)
-            print(f"Successfully signaled workflow {workflow_id} with {signal_name}", flush=True)
+            logger.bind(phase="saas_webhook_server").info(f"Successfully signaled workflow {workflow_id} with {signal_name}", flush=True)
         except Exception as e:
-            print(f"Error signaling workflow {workflow_id}: {str(e)}", flush=True)
+            logger.bind(phase="saas_webhook_server").error(f"Error signaling workflow {workflow_id}: {str(e)}", flush=True)
     
     async def _get_client(self) -> Client:
         """Get or create a Temporal client.
