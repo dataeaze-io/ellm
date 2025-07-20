@@ -1,13 +1,18 @@
-# from src.backend.non_functional_block.data_pipeline.regulators.sebi.prompt_factory import kgraph_prompt, checklist_prompt, action_plan_prompt
+# from backend.non_functional_block.data_pipeline.regulators.sebi.prompt_factory import kgraph_prompt, checklist_prompt, action_plan_prompt
 from src.backend.non_functional_block.data_pipeline.core.prompt_processor import DZPromptProcessor
+from src.backend.non_functional_block.data_pipeline.core.master_document_parser import MasterDocumentParser
 import os
 import json
 from datetime import datetime
-from src.backend.non_functional_block.data_pipeline.core.checklist_processor import ChecklistProcessor 
-from src.backend.non_functional_block.data_pipeline.core.checklist_rephrase import ChecklistRephraseProcessor
-from src.backend.non_functional_block.data_pipeline.core.master_document_parser import MasterDocumentParser
 from src.backend.utils.tracer import trace_datapipeline
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from src.backend.non_functional_block.data_pipeline.core.checklist_processor import ChecklistProcessor 
+from src.backend.non_functional_block.data_pipeline.core.checklist_rephrase import ChecklistRephraseProcessor
+from src.backend.non_functional_block.data_pipeline.core.handler import (
+    get_section_extractor_handler,
+)
+
+from src.backend.utils.tracer import trace
 from src.backend.non_functional_block.data_pipeline.core.json_schemas import ActionChecklist, DocumentKnowledgeGraphSchema, SummaryResponse
 from pydantic import ValidationError
 
@@ -18,8 +23,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         self.prompts = prompts
         self.connector = connector
         self.statedb_manager = statedb_manager
-        self.master_parser = MasterDocumentParser(config=config, generator=generator, connector=connector, string_match_prompt=self.prompts['textdb']['string_match_prompt'], recreation_prompt=self.prompts['textdb']['recreation_prompt'], text_db=self.statedb_manager.text_db)
-        self.checklist_processor = ChecklistProcessor(generator=generator, system_prompt=self.prompts['textdb']['system_prompt'])
+        self.master_parser = get_section_extractor_handler(config=config, connector=connector, text_db=self.statedb_manager.text_db)
         self.checklist_rephrase_processor = ChecklistRephraseProcessor(generator=generator)
 
     def _get_text_prompt(self, prompt_name):
@@ -30,7 +34,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         if prompt_name in self.prompts["graphdb"]:
             return self.prompts["graphdb"][prompt_name]
 
-    @trace_datapipeline(phase="data_ingestion")
+    @trace
     def extract_action_from_section(self, all_sections, prompt, metadata):
         try:
             # json_obj = {}
@@ -82,7 +86,6 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
             logger.bind(phase="data_ingestion").error(f"Error while extracting actions from sections: {e}")
             raise e
 
-    @trace_datapipeline(phase="data_ingestion")
     def generate_unique_ids_for_checklist(self,data):
         formatted_json = json.dumps(data, indent=4)
         data = json.loads(formatted_json)
@@ -95,10 +98,9 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                     action["steps_id"] = f"{action_id}_steps"
         return data
     
-    @trace_datapipeline(phase="data_ingestion")
+    @trace
     def process_text_prompt(self, file_text, metadata, prompt_name, file_info=None):
         try:
-            logger.bind(phase="data_ingestion").info(f"Processing text prompt: {prompt_name} for file: {metadata['id']}")
             if str(metadata["regulator_document_type"]) in self.config["REGULATOR_DOC_PROCESS_PROMPT"]:#["master_circulars", "master_directions", "upload_doc", "circulars"]:
                 if prompt_name == "create_checklist_prompt" and 'sheet_name' in metadata.keys():
                     page_count=self.statedb_manager.text_db.execute_query(f"""select count(*) from docmeta where id like '{metadata['id']}-%' and meta->>'doc_type'='page';""")
@@ -111,11 +113,11 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                         for j in file_info['column_list']:
                             content += j+': '+str(json.loads(text1[0]['text'])[j])+'\n'
                             content_dict[j] = str(json.loads(text1[0]['text'])[j])
-                        res1 = self.generator.generate_response(self.prompts['textdb']["create_checklist_prompt"].format(context=content), response_format="json")
-                        #res1 = self.extract_json(res1)
+                        res1 = self.generator.generate_response(self.prompts['textdb']["create_checklist_prompt"].format(context=content))
+                        res1 = self.extract_json(res1)
                         json_string = text1[0]['text']#json.dumps(context)
-                        action_steps = self.generator.generate_response(self.prompts['textdb']["action_steps_prompt"].format(checklist=res1, section_text=json_string), response_format="json")
-                        ac_res = action_steps #self.extract_json(action_steps)
+                        action_steps = self.generator.generate_response(self.prompts['textdb']["action_steps_prompt"].format(checklist=res1, section_text=json_string))
+                        ac_res = self.extract_json(action_steps)
                         action_steps = json.loads(ac_res)
                         action = json.loads(res1)
                         for c in action_steps['checklist']:
@@ -137,9 +139,20 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                         final_checklist.append({'chapter_name':f'{int(i)+1}'+'_row','checklist':combined_checklist['checklist']})
                     return ({"auditor_checklist":final_checklist},)
                 elif prompt_name == "create_checklist_prompt":
-                    print("in create_checklist_prompt", metadata['id'],flush=True)
-                    metadata = self.statedb_manager.text_db.execute_query(f"select meta from docmeta where id = '{metadata['id']}'")[0]["meta"]
-                    all_sections = self.master_parser.extract_section(file_text, metadata)
+                    metadata = self.statedb_manager.text_db.execute_query(
+                        f"select meta from docmeta where id = '{metadata['id']}'"
+                    )[0]["meta"]
+
+                    # check if the sections are already extracted
+                    extracted_sections = self.statedb_manager.text_db.get_sections(id = metadata["id"])
+                    if not extracted_sections:
+                        extracted_sections = self.master_parser.extract_section(metadata)
+                    else:
+                        extracted_sections = {metadata["id"] : extracted_sections}
+                    # print("All sections : ", extracted_sections, flush = True)
+
+                    all_sections = dict(sections= extracted_sections[f'{metadata["id"]}'])
+ 
                     new_file_path = metadata['id'] + ".json"
 
                     # Extract just the file name from the new file path
@@ -226,18 +239,16 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                         response = self.generator.generate_response(input_text)
                         json_obj = self._process_circular_number_response(response=response)
                         return json_obj
-                except Exception as e:
-                    logger.bind(phase="data_ingestion").error(f"Error while processing prompt: {prompt_name} for file: {metadata['id']}. Error: {str(e)}")
+                except Exception:
                     print("An error occurred:")
             else:
                 return
 
-        except Exception as e:
-            logger.bind(phase="data_ingestion").error(f"Error while processing prompt: {prompt_name} for file: {metadata['id']}. Error: {str(e)}")
+        except Exception:
             print("An error occurred:")
         # return json_obj
     
-    @trace_datapipeline(phase="data_ingestion")
+    @trace
     def process_graph_prompt(self, file_text, metadata, prompt_name):
         all_relations = []
         prompt = self.__get_graph_prompt(prompt_name=prompt_name)
@@ -278,11 +289,10 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         logger.bind(phase="data_ingestion").info(f"generate_json:- {output}")
         print("generate_json:-",output)
         response_text = output
-        # if "```" in response_text.strip():
-        #     response_text = self.extract_json(response_text)
+        if "```" in response_text.strip():
+            response_text = self.extract_json(response_text)
         return response_text
     
-    @trace_datapipeline(phase="data_ingestion")
     def _process_circular_number_response(self, response):
         json_obj = {"circular_number": response}
         if "\n" in response:
@@ -296,7 +306,6 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         json_obj["table_circular_number"] = correct_circ_num
         return json_obj
 
-    @trace_datapipeline(phase="data_ingestion")
     def __load_summary_response(self, response, metadata):
         summary_obj=json.loads(response)
         correct_circ_num = metadata.get('circular_number', None)
@@ -309,7 +318,6 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         # json_obj["norm_number"] = norm_number
         return json_obj
     
-    @trace_datapipeline(phase="data_ingestion")
     def __process_meta_response(self, meta, metadata):
         json_obj = json.loads(meta)
         if "circular_number" in metadata:
