@@ -566,6 +566,55 @@
                   }
               ]
           },
+
+{
+  "name": "regulatorConfiguration",
+  "label": "Regulator Configuration",
+  "elements": [
+    {
+      "name": "regulatorSection",
+      "type": "Microsoft.Common.Section",
+      "label": "Select applicable regulators",
+      "elements": [
+        {
+          "name": "enableRBI",
+          "type": "Microsoft.Common.CheckBox",
+          "label": "RBI",
+          "defaultValue": true,
+          "toolTip": "Enable RBI regulator support",
+          "visible": true
+        },
+        {
+          "name": "enableSEBI",
+          "type": "Microsoft.Common.CheckBox",
+          "label": "SEBI",
+          "defaultValue": true,
+          "toolTip": "Enable SEBI regulator support",
+          "visible": true
+        },
+        {
+          "name": "enableNPCI",
+          "type": "Microsoft.Common.CheckBox",
+          "label": "NPCI",
+          "defaultValue": true,
+          "toolTip": "Enable NPCI regulator support",
+          "visible": true
+        },
+        {
+          "name": "enableIRDAI",
+          "type": "Microsoft.Common.CheckBox",
+          "label": "IRDAI",
+          "defaultValue": true,
+          "toolTip": "Enable IRDAI regulator support",
+          "visible": true
+        }
+      ]
+    }
+  ]
+},
+
+
+
           {
               "name": "app_registration_credentials",
               "label": "Microsoft Service Principal Credentials",
@@ -677,18 +726,11 @@
           "compareDocumentServiceName": "[steps('llmProvision').compareDocumentSection.compareDocumentServiceName]",
           "compareDocumentServiceRegion": "[steps('llmProvision').compareDocumentSection.compareDocumentServiceRegion]",
           "compareDocumentEndpointName": "[steps('llmProvision').compareDocumentSection.compareDocumentEndpointName]",
-
-
           
           "questionAnsweringModelName": "[steps('llmProvision').questionAnsweringSection.questionAnsweringModelName]",
           "questionAnsweringServiceName": "[steps('llmProvision').questionAnsweringSection.questionAnsweringServiceName]",
           "questionAnsweringServiceRegion": "[steps('llmProvision').questionAnsweringSection.questionAnsweringServiceRegion]",
           "questionAnsweringEndpointName": "[steps('llmProvision').questionAnsweringSection.questionAnsweringEndpointName]",
-
-          
-
-
-
 
 
           "openaiName": "[steps('openAiProvision').openaiName]",
@@ -704,6 +746,12 @@
 
           "postgresName": "[steps('postgresProvision').postgresName]",
           "postgresRegion": "[steps('postgresProvision').postgresRegion]",
+
+          "enableRBI": "[steps('regulatorConfiguration').regulatorSection.enableRBI]",
+          "enableSEBI": "[steps('regulatorConfiguration').regulatorSection.enableSEBI]",
+          "enableNPCI": "[steps('regulatorConfiguration').regulatorSection.enableNPCI]",
+          "enableIRDAI": "[steps('regulatorConfiguration').regulatorSection.enableIRDAI]",
+
 
           "subscriptionId": "[steps('app_registration_credentials').subscriptionId]",
           "tenantId": "[steps('app_registration_credentials').tenantId]",
