@@ -126,7 +126,7 @@ class DzChatOpenAI(AbstractGenrator,MixinTestConnection,ChatOpenAI):
  
                 output_tokens = token_usage.get('completion_tokens', 0)
                  # Signal the workflow to increment token count - using our utility class
-                from backend.temporal_workflows.temporal_utils import TemporalUtils
+                from src.backend.temporal_workflows.temporal_utils import TemporalUtils
                 temporal_utils = TemporalUtils()  # Get the singleton instance
                 output_tokens = token_usage.get('completion_tokens', 0)
                 temporal_utils.signal_workflow(
@@ -156,42 +156,11 @@ class DzChatOpenAI(AbstractGenrator,MixinTestConnection,ChatOpenAI):
             str: The generated response from the OpenAI Chat model.
 
         """
-        # print(model_name, flush = True)
         if model_name is None:
             self.__model_setter(model_name="phi_base_model")
         else:
             self.__model_setter(model_name=model_name)
-        # elif model_name == "regllm_base_model":
-        #     self.__model_setter(model_name="regllm_base_model")
-        # elif model_name == "regllm_checklist_model":
-        #     self.__model_setter(model_name="regllm_checklist_model")
-        # elif model_name == "regllm_audit_model":
-        #     self.__model_setter(model_name="regllm_audit_model")
-        # elif model_name == "regllm_span_model":
-        #     self.__model_setter(model_name="regllm_span_model")
-        # elif model_name == "phi_base_model":
-        #     self.__model_setter(model_name="phi_base_model")
-        # elif model_name == "gemini_flash":
-        #     self.__model_setter(model_name = "gemini_flash")
-        # elif model_name == "gemini_flash_2.5":
-        #     self.__model_setter(model_name = "gemini_flash_2.5")
-        # elif model_name == "regllm_checklist_runpod":
-        #     self.__model_setter(model_name = "regllm_checklist_runpod")
-        # elif model_name == "regllm_steps_runpod":
-        #     self.__model_setter(model_name = "regllm_steps_runpod")
-        # elif model_name == "regllm_span_runpod":
-        #     self.__model_setter(model_name = "regllm_span_runpod")
-        # else:
-        #     self.__model_setter(model_name="phi_base_model")
         
-        # if isinstance(messages, list) and len(messages) != 0:
-        #     res = self.invoke(messages)
-        # elif isinstance(input_text, str) and len(input_text) != 0:
-        #     res = self.invoke(input_text)
-        # else:
-        #     raise NotImplementedError("You should pass either messages or input_text")
-        
-        # print("model response",res, flush=True)
         if batched:
             if isinstance(input_text, str):
                 raise ValueError("Input text should be a list of strings for batched inference")
