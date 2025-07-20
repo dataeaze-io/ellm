@@ -62,13 +62,13 @@ import Fuse from 'fuse.js';
 import { FiLogOut } from "react-icons/fi"; 
 import { MdAdminPanelSettings } from "react-icons/md"; 
 import { BsClipboardData } from "react-icons/bs"; 
-import { faInfoCircle } from '@fortawesome/free-solid-svg-icons';
+import { faInfoCircle , faCalendarAlt, faChevronDown} from '@fortawesome/free-solid-svg-icons';
 import {
   ThumbsUp,
   ThumbsDown,
   Star,
 } from "lucide-react";
-import { FaAngleLeft, FaAngleRight, FaPlus, FaSearch, FaCompass } from "react-icons/fa";
+import { FaAngleLeft, FaAngleRight, FaPlus, FaSearch, FaCompass ,FaPaperclip} from "react-icons/fa";
 const ChatUI = () => {
   const urlParams = new URLSearchParams(window.location.href);
   const obj = Object.fromEntries(urlParams);
@@ -88,6 +88,7 @@ const ChatUI = () => {
   const [messages, setMessages] = useState([]);
   const [chatHistory, setChatHistory] = useState([]);
   const [inputText, setInputText] = useState("");
+  const [hintText, setHintText] = useState("");
   const [userMessage, setUserMessage] = useState([]);
   const [isLoading, setLoading] = useState(false);
   const [isBrowseLoading, setBrowseLoading] = useState(false);
@@ -162,8 +163,17 @@ const ChatUI = () => {
   const [chatSearchTerm, setChatSearchTerm] = useState('');
   const [isCollapsed, setIsCollapsed] = useState(true);
   const recognitionRef = useRef(null)
-  
-  
+  const [selectedRows, setSelectedRows] = useState([]);
+  const [selectedRowIds, setSelectedRowIds] = useState([]);
+  const [sonarStartDate, setSonarStartDate] = useState("");
+const [sonarEndDate, setSonarEndDate] = useState("");
+const [contextSize, setContextSize] = useState("high");
+const [selectionRefreshKey, setSelectionRefreshKey] = useState(0);
+const [chatMode, setChatMode] = useState("normal"); // or "advanced"
+const [showStartDate, setShowStartDate] = useState(false);
+const [showEndDate, setShowEndDate] = useState(false);
+const [showContextDropdown, setShowContextDropdown] = useState(false);
+
   const openPdfInModal = (pdfUrl) => {
     setSelectedPdfUrl(pdfUrl);
     setpdfModalOpen(true);
@@ -432,6 +442,8 @@ const ChatUI = () => {
     setInputText(commandText);
     setChatPlaceholder("");
   };
+
+
   const placeholderText = () => {
     return (
       <div className="containerr">
@@ -624,42 +636,7 @@ const ChatUI = () => {
               </ul>
             </span>
           </button>
-          <button className="box"
-            onClick={() => handleSendMessage("/browse")}>
-
-            <img
-              src="/compliance-icon.png"
-              alt="Question Icon"
-              className="icon"
-            />
-            <h4>Browse</h4>
-            <img src="/info.png" alt="Info Icon" className="info-icon" />
-            <span className="header-tooltip">
-              <ul>
-                <li>
-                  <strong>Description:</strong> Get an interactive table showing
-                  all the RBI circulars
-                </li>
-                <li>
-                  <strong>Syntax:</strong> /browse
-                </li>
-                <li>
-                  <strong>Example:</strong>
-                  <span
-                    className="clickable-link"
-                    // onClick={() => handleSendMessage("/browse")}
-                  >
-                    /browse
-                  </span>
-                </li>
-                <li>
-                  <strong>Natural Language example:</strong> 1. List all the RBI
-                  circulars from last month <br /> 2. List all the RBI circulars
-                  from first quarter of 2023
-                </li>
-              </ul>
-            </span>
-          </button>
+        
           <button className="box"
             onClick={() => setInputText("/circular")}>
 
@@ -713,6 +690,273 @@ const ChatUI = () => {
           </button>
           <button className="box"
             onClick={() => handleSendMessage("/comparedoc")}>
+
+            <img
+              src="/circular-icon.png"
+              alt="Question Icon"
+              className="icon"
+            />
+            <h4>Compare Doc</h4>
+            <img src="/info.png" alt="Info Icon" className="info-icon" />
+            <span className="header-tooltip-compare">
+              <ul>
+                <li>
+                  <strong>Description:</strong> 
+                </li>
+                <li>
+                  {/* <strong>Syntax:</strong> /circular &lt;circular_number&gt; */}
+                  <strong>Syntax:</strong>{" "}
+                  <span
+                    className="clickable-link"
+                    // onClick={() => setInputText("/comparedoc")}
+                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                  >
+                    /comparedoc
+                  </span>
+                </li>
+                <li>
+                  <strong>Example:</strong>
+                  <span
+                    className="clickable-link"
+                    // onClick={() =>
+                    //   handleSendMessage(
+                    //     "/comparedoc"
+                    //   )
+                    // }
+                  >
+                    /comparedoc
+                  </span>
+                </li>
+                <li>
+                  <strong>Natural Language example:</strong> Natural language
+                  support for this command is still under development
+                </li>
+              </ul>
+            </span>
+          </button>
+        </div>
+      </div>
+    );
+  };
+
+  const browseplaceholderText = () => {
+    return (
+      <div className="containerr">
+        <div className="row1">
+          <button className="box"
+          disabled={selectedRows.length !== 1}
+          onClick={() => {
+            setIsPromptMode(true);
+            handleSendMessage(`/references ${selectedRows[0].circularNumber}`);
+          }}>
+
+            <img
+              src="/references-icon.png"
+              alt="Question Icon"
+              className="icon"
+            />
+            <h4>References</h4>
+            <img src="/info.png" alt="Info Icon" className="info-icon" />
+            <span className="header-tooltip">
+              <ul>
+                <li>
+                  <strong>Description:</strong> Get an interactive graph showing
+                  the references made by a particular circular
+                </li>
+                <li>
+                  {/* <strong>Syntax:</strong> /references &lt;circular_number&gt; */}
+                  <strong>Syntax:</strong>{" "}
+                  <span
+                    className="clickable-link"
+                    // onClick={() => setInputText("/references")}
+                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                  >
+                    /references
+                  </span>
+                  <span style={{ marginLeft: "3px", color: "inherit" }}>&lt;user_query&gt;</span>
+                  </li>
+                <li>
+                  <strong>Example:</strong>
+                  <span
+                    className="clickable-link"
+                    // onClick={() =>
+                    //   handleSendMessage(
+                    //     "/references DoR.RET.REC.59/12.01.001/2023-24"
+                    //   )
+                    // }
+                  >
+                    /references DoR.RET.REC.59/12.01.001/2023-24
+                  </span>
+                </li>
+                <li>
+                  <strong>Natural Language example:</strong> What are the
+                  circulars referred by circular
+                  DoR.RET.REC.59/12.01.001/2023-24
+                </li>
+              </ul>
+            </span>
+          </button>
+          <button className="box"
+           disabled={selectedRows.length !== 1}
+           onClick={() => {
+             setIsPromptMode(true);
+             handleSendMessage(`/changes ${selectedRows[0].circularNumber}`);
+           }}>
+
+            <img src="/changes-icon.png" alt="Question Icon" className="icon" />
+            <h4>Changes</h4>
+            <img src="/info.png" alt="Info Icon" className="info-icon" />
+            <span className="header-tooltip">
+              <ul>
+                <li>
+                  <strong>Description:</strong> Get an interactive graph showing
+                  the changes made by a particular circular
+                </li>
+                <li>
+                  {/* <strong>Syntax:</strong> /changes &lt;circular_number&gt; */}
+                  <strong>Syntax:</strong>{" "}
+                  <span
+                    className="clickable-link"
+                    // onClick={() => setInputText("/changes")}
+                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                  >
+                    /changes
+                  </span>
+                  &nbsp;
+                  <span style={{ color: "inherit" }}>&lt;circular_number&gt;</span>
+                </li>
+                <li>
+                  <strong>Example:</strong>
+                  <span
+                    className="clickable-link"
+                    // onClick={() =>
+                    //   handleSendMessage(
+                    //     "/changes A.P. (DIR Series) Circular No. 13"
+                    //   )
+                    // }
+                  >
+                    /changes A.P. (DIR Series) Circular No. 13
+                  </span>
+                </li>
+                <li>
+                  <strong>Natural Language example:</strong> What are the
+                  changes made by circular A.P. (DIR Series) Circular No. 13
+                </li>
+              </ul>
+            </span>
+          </button>
+          <button className="box"
+          disabled={selectedRows.length !== 1}
+          onClick={() => {
+            setIsPromptMode(true);
+            handleSendMessage(`/checklist ${selectedRows[0].circularNumber}`);
+          }}>
+
+            <img src="/action-icon.png" alt="Question Icon" className="icon" />
+            <h4>Checklist</h4>
+            <img src="/info.png" alt="Info Icon" className="info-icon" />
+            <span className="header-tooltip">
+              <ul>
+                <li>
+                  <strong>Description:</strong> Get a table showing the action
+                  items present in particular circular
+                </li>
+                <li>
+                  {/* <strong>Syntax:</strong> /checklist &lt;circular_number&gt; */}
+                  <strong>Syntax:</strong>{" "}
+                  <span
+                    className="clickable-link"
+                    // onClick={() => setInputText("/checklist")}
+                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                  >
+                    /checklist
+                  </span>
+                  &nbsp;
+                  <span style={{ color: "inherit" }}>&lt;circular_number&gt;</span>
+                </li>
+                <li>
+                  <strong>Example:</strong>
+                  <span
+                    className="clickable-link"
+                    // onClick={() =>
+                    //   handleSendMessage(
+                    //     "/checklist DoR.RET.REC.59/12.01.001/2023-24"
+                    //   )
+                    // }
+                  >
+                    /checklist DoR.RET.REC.59/12.01.001/2023-24
+                  </span>
+                </li>
+                <li>
+                  <strong>Natural Language example:</strong> What are action
+                  items mentioned in the circular
+                  DoR.RET.REC.59/12.01.001/2023-24
+                </li>
+              </ul>
+            </span>
+          </button>
+         
+          <button className="box"
+          onClick={() => {
+            setIsPromptMode(true);
+            handleSendMessage(`/circular ${selectedRows[0].circularNumber}`);
+          }}>
+
+            <img
+              src="/circular-icon.png"
+              alt="Question Icon"
+              className="icon"
+            />
+            <h4>Circular</h4>
+            <img src="/info.png" alt="Info Icon" className="info-icon" />
+            <span className="header-tooltip">
+              <ul>
+                <li>
+                  <strong>Description:</strong> Get the important information
+                  about a circular, an AI generated summary along with three
+                  buttons to access the references, changes and actions related
+                  to that circular.
+                </li>
+                <li>
+                  {/* <strong>Syntax:</strong> /circular &lt;circular_number&gt; */}
+                  <strong>Syntax:</strong>{" "}
+                  <span
+                    className="clickable-link"
+                    // onClick={() => setInputText("/circular")}
+                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                  >
+                    /circular
+                  </span>
+                  &nbsp;
+                  <span style={{ color: "inherit" }}>&lt;circular_number&gt;</span>
+                </li>
+                <li>
+                  <strong>Example:</strong>
+                  <span
+                    className="clickable-link"
+                    // onClick={() =>
+                    //   handleSendMessage(
+                    //     "/circular DoR.REG/LIC.No.72/16.05.000/2023-24"
+                    //   )
+                    // }
+                  >
+                    /circular DoR.REG/LIC.No.72/16.05.000/2023-24
+                  </span>
+                </li>
+                <li>
+                  <strong>Natural Language example:</strong> Natural language
+                  support for this command is still under development
+                </li>
+              </ul>
+            </span>
+          </button>
+          <button className="box"
+             disabled={selectedRows.length !== 2}
+             onClick={() => {
+               setIsPromptMode(true);
+               handleSendMessage(`/comparedoc ${selectedRows.map(r => r.circularNumber).join(" ")}`);
+             }}
+             >
 
             <img
               src="/circular-icon.png"
@@ -981,6 +1225,22 @@ const ChatUI = () => {
     "Reorganisation of Districts in the State of Rajasthan – Review of Lead Bank Responsibility",
   ];
 
+  const sonarsuggestions = [
+    {
+      command: "/sonar_que search_after_date_filter: None",
+      hint: "(add date in format of dd/mm/yyyy)"
+    },
+    {
+      command: "/sonar_que search_before_date_filter: None",
+      hint: "(add date in format of dd/mm/yyyy)"
+    },
+    {
+      command: "/sonar_que search_context_size: high",
+      hint: ""
+    }
+  ];
+  
+
   const allSuggestions = [
     // "/question How often should IRRBB policies be reviewed?",
     // "/question What is the limit for offline payment transactions as of 2024?",
@@ -1013,7 +1273,8 @@ const ChatUI = () => {
     "How should the request for closure of credit card be treated by the bank ?",
     "List all the circulars from last year.",
     "/help",
-    ...circularsuggetions
+    ...circularsuggetions,
+    ...sonarsuggestions.map((s) => `${s.command} ${s.hint}`.trim())
     // '/info',
   ];
 
@@ -1051,6 +1312,7 @@ const ChatUI = () => {
     "/help",
     // '/info',
     "List all the circulars from last year.",
+    ...sonarsuggestions.map((s) => `${s.command} ${s.hint}`.trim())
   ];
 
   const sebiSuggestions = [
@@ -1077,8 +1339,10 @@ const ChatUI = () => {
     'What is the purpose of the "Aggregate Escrow Demat Account"?',
     "List all the circulars from last year.",
     "/help",
+    ...sonarsuggestions.map((s) => `${s.command} ${s.hint}`.trim())
     // '/info',
   ];
+ 
   const [regulator, setRegulator] = useState("");
   const [filteredSuggestions, setFilteredSuggestions] = useState(allSuggestions);
   useEffect(() => {
@@ -5004,10 +5268,21 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
   };
 
   const handleSuggestionClick = (suggestion) => {
-    handleSendMessage(suggestion);
+    const matchedSonar = sonarsuggestions.find((s) =>
+      suggestion.startsWith(s.command)
+    );
+  
+    if (matchedSonar) {
+      setInputText(matchedSonar.command);
+      setHintText(matchedSonar.hint); // custom state for displaying hint
+    } else {
+      handleSendMessage(suggestion);
+    }
+  
     setSuggestionsVisible(false);
     suggestionIndexRef.current = -1;
   };
+  
 
   const [circularCount, setCircularCount] = useState(0);
   const [masterCircularCount, setMasterCircularCount] = useState(0);
@@ -5421,6 +5696,26 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
           {isCollapsed ? <FaCompass /> : "Browse"}
         </button>
 
+        {hasRegulatorInList && (
+          <div className="browse-mode-button">
+            <input
+              type="file"
+              id="file-input"
+              style={{ display: "none" }}
+              multiple
+            />
+            <label htmlFor="file-input" onClick={handleIconClick}>
+              {isCollapsed ? (
+                <FaPaperclip title="Upload File" className="upload-icon" />
+              ) : (
+                <>
+                  <FaPaperclip className="upload-icon" /> Upload
+                </>
+              )}
+            </label>
+          </div>
+        )}
+
         {!isCollapsed && (
           <div className="chat-history-dropdown">
             <button className="dropdown-toggle" onClick={toggleChatHistory}>
@@ -5816,7 +6111,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         style={{ marginRight: "10px", cursor: "pointer", color: isListening ? "red" : "#333" }}
                       />
                     <div className="input-content">
-                      {hasRegulatorInList && (
+                      {/* {hasRegulatorInList && (
                         <>
                           <input
                             type="file"
@@ -5831,7 +6126,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                             title="Upload File"
                           />
                         </>
-                      )}
+                      )} */}
                       {(String(inputText).startsWith("/circular")) && (
                         <div className="tag-chip">
                           /circular
@@ -5843,6 +6138,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                           </span>
                         </div>
                       )}
+                    <div className="input-wrapper">
                      <input
                         ref={inputRef}
                         type="text"
@@ -5852,7 +6148,100 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         placeholder="Enter your query"
                         className="input-box"
                         disabled={isLoading}
+                      />  
+                      <div className="advanced-icons">  
+                     <div className="chat-mode-toggle">
+                      <label className="label-switch">Normal</label>
+                      <label className="switch">
+                        <input
+                          type="checkbox"
+                          checked={chatMode === "advanced"}
+                          onChange={() =>
+                            setChatMode((prev) => (prev === "normal" ? "advanced" : "normal"))
+                          }
+                        />
+                        <span className="slider round"></span>
+                      </label>
+                      <label className="label-switch">Advanced</label>
+                    </div>
+
+                    {/* Advanced Mode Icons */}
+                    {chatMode === "advanced" && (
+                      <div className="advanced-controls-icons">
+                        <FontAwesomeIcon
+                          icon={faCalendarAlt}
+                          title="Start Date"
+                          className="sonar-icon"
+                          onClick={() => {
+                            setShowStartDate(true);
+                            setShowEndDate(false);
+                            setShowContextDropdown(false);
+                          }}
+                        />
+                        <FontAwesomeIcon
+                          icon={faCalendarAlt}
+                          title="End Date"
+                          className="sonar-icon"
+                          onClick={() => {
+                            setShowStartDate(false);
+                            setShowEndDate(true);
+                            setShowContextDropdown(false);
+                          }}
+                        />
+                        <FontAwesomeIcon
+                          icon={faChevronDown}
+                          title="Context Size"
+                          className="sonar-icon"
+                          onClick={() => {
+                            setShowStartDate(false);
+                            setShowEndDate(false);
+                            setShowContextDropdown(true);
+                          }}
+                        />
+                      </div>
+                    )}
+
+                    {/* Conditional Calendar/Dropdown Inputs */}
+                    {showStartDate && (
+                      <input
+                        type="date"
+                        value={sonarStartDate}
+                        onChange={(e) => {
+                          setSonarStartDate(e.target.value);
+                          setInputText(`/sonar_que search_before_date_filter: ${e.target.value}`);
+                          setShowStartDate(false);
+                        }}
                       />
+                    )}
+
+                    {showEndDate && (
+                      <input
+                        type="date"
+                        value={sonarEndDate}
+                        onChange={(e) => {
+                          setSonarEndDate(e.target.value);
+                          setInputText(`/sonar_que search_after_date_filter: ${e.target.value}`);
+                          setShowEndDate(false);
+                        }}
+                      />
+                    )}
+
+                    {showContextDropdown && (
+                      <select
+                        value={contextSize}
+                        onChange={(e) => {
+                          setContextSize(e.target.value);
+                          setInputText(`/sonar_que search_context_size: ${e.target.value}`);
+                          setShowContextDropdown(false);
+                        }}
+                      >
+                        <option value="high">High</option>
+                        <option value="medium">Medium</option>
+                        <option value="low">Low</option>
+                      </select>
+                    )}
+                    </div>    
+                    </div>          
                       <PopupForm
                         isOpen={isPopupOpen}
                         onClose={handleClosePopup}
@@ -5883,6 +6272,46 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                           </ul>
                         )}
                       </div>
+                      {/* {inputText.startsWith("/sonar_que") && (
+  <div className="sonar-controls">
+    {inputText.includes("search_before_date_filter") && (
+      <div className="calendar-control">
+        <label>Start Date:</label>
+        <input
+          type="date"
+          value={sonarstartDate}
+          onChange={(e) => setsonarStartDate(e.target.value)}
+        />
+      </div>
+    )}
+
+    {inputText.includes("search_after_date_filter") && (
+      <div className="calendar-control">
+        <label>End Date:</label>
+        <input
+          type="date"
+          value={sonarendDate}
+          onChange={(e) => setsonarEndDate(e.target.value)}
+        />
+      </div>
+    )}
+
+    {inputText.includes("search_context_size") && (
+      <div className="dropdown-control">
+        <label>Context Size:</label>
+        <select
+          value={contextSize}
+          onChange={(e) => setContextSize(e.target.value)}
+        >
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+      </div>
+    )}
+  </div>
+)} */}
+
                       <button
                         id="autoclick"
                         onClick={() => handleSendMessage()}
@@ -5896,7 +6325,45 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         </div>
                       </button>
                     </div>
-                   
+                    {/* {inputText.startsWith("/sonar_que") && (
+  <div className="sonar-controls">
+    {inputText.includes("search_before_date_filter") && (
+      <div className="calendar-control">
+        <label>Start Date:</label>
+        <input
+          type="date"
+          value={sonarstartDate}
+          onChange={(e) => setsonarStartDate(e.target.value)}
+        />
+      </div>
+    )}
+
+    {inputText.includes("search_after_date_filter") && (
+      <div className="calendar-control">
+        <label>End Date:</label>
+        <input
+          type="date"
+          value={sonarendDate}
+          onChange={(e) => setsonarEndDate(e.target.value)}
+        />
+      </div>
+    )}
+
+    {inputText.includes("search_context_size") && (
+      <div className="dropdown-control">
+        <label>Context Size:</label>
+        <select
+          value={contextSize}
+          onChange={(e) => setContextSize(e.target.value)}
+        >
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+      </div>
+    )}
+  </div>
+)} */}
                     <button
                       className="clear-chat-button"
                       onClick={() => {
@@ -5913,134 +6380,15 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
               </>
             ) : (
               <>
-                <div className="header-content">
-                  <div className="header-text">
-                    {renderMetadataRows()}
-                  </div>
-                  <button
-                    className="regulator-button"
-                    variant="outlined"
-                    onClick={handleToggleForm}
-                  >
-                    Select Regulator
-                  </button>
-                  {showRegulatorForm && (
-                    <div className="form-containerrr" ref={formRef}>
-                      <IconButton
-                        className="close-button"
-                        onClick={handleCloseForm}
-                      >
-                        <CloseIcon />
-                      </IconButton>
-
-                      <div className="checkbox-container-regulator">
-                            <input
-                              type="text"
-                              className="regulator-search-bar"
-                              placeholder="Search regulators..."
-                              value={searchTerm}
-                              onChange={(e) => setSearchTerm(e.target.value)}
-                            />
-
-                            <label className="checkbox-item">
-                            <input
-                              type="checkbox"
-                              checked={isSelectAll}
-                              onChange={handleSelectAllChange}
-                            />
-                            Select All
-                          </label>
-                              <div className="checkbox-items-grid">
-                              {regulators
-                                  .filter((regulator) =>
-                                    regulator.toLowerCase().includes(searchTerm.toLowerCase())
-                                  )
-                                  .map((regulator, index) => (
-                                    <label
-                                      key={index}
-                                      className="checkbox-item"
-                                      title={regulator}
-                                    >
-                                      <input
-                                        type="checkbox"
-                                        value={regulator}
-                                        onChange={() => handleRegulatorChange(regulator)}
-                                        checked={selectedRegulator.includes(regulator)}
-                                      />
-                                      {regulator.length > 25 ? `${regulator.slice(0, 25)}...` : regulator}
-                                    </label>
-                                ))}
-
-                        </div>
-                    </div>
-                      <button className="regulator-submit-button" variant="contained" color="primary" onClick={handleSubmit}>
-                        Submit
-                      </button>
-                      {isFormLoading && (
-                        <div className="form-loader-container">
-                          <div className="formloader"></div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                  <div className="user-profile-container">
-                    {userDetails ? (
-                      <>
-                        {/* <span className="user-name">
-                          {userDetails.firstname}{" "}{userDetails.lastname}
-                        </span> */}
-                        <button
-                          id="profile-btn"
-                          className="user-profile-button"
-                          type="button"
-                          onClick={toggleUserProfileDropdown}
-                        >
-                          <div className="user-profile-initials">
-                            {userDetails.firstname[0].toUpperCase()}
-                            {userDetails.lastname[0].toUpperCase()}
-                            <div className="user-tooltip">
-                              {userDetails.firstname} {userDetails.lastname}
-                            </div>
-                          </div>
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        id="profile-btn"
-                        className="user-profile-button"
-                        type="button"
-                        onClick={toggleUserProfileDropdown}
-                      >
-                        <div className="user-profile-initials">--</div>
-                      </button>
-                    )}
-                    
-                    {isUserProfileDropdownOpen && (
-                  <div className="user-profile-dropdown">
-                    <div onClick={() => handleUserOptionClick("Logout")}>
-                      Logout
-                    </div>
-                    {isSuperAdmin && (
-                      <div onClick={() => handleUserOptionClick("Admin")}>
-                        Admin
-                      </div>
-                    )}
-                     {(isSuperAdmin || isAuditAdmin) && (
-                      <div onClick={() => handleUserOptionClick("Audit Dashboard")}>
-                        Audit Dashboard
-                      </div>
-                    )}
-                    <div onClick={() => handleUserOptionClick("Data Completeness")}>
-                        Data Completeness
-                      </div>
-                  </div>
-                )}
-                  </div>
-
-                </div>
-                {/* <hr className="browse-divider" /> */}
                 <div className="browse-mode-content">
                   <div className="dropdown-container">
+                  <div
+                    className={`chat-placeholder ${
+                      chatPlaceholder ? "visible" : ""
+                    }`}
+                  >
+                    {browseplaceholderText()}
+                  </div>
                     <div className="content-dropdown">
                       {/* <select className="browse-dropdown" onChange={handleFirstDropdownChange} value={selectedTopic}>
                         <option value="">Select Topic</option>
@@ -6186,62 +6534,83 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                   )}
                   {viewMode === "list" && apiResponse.length > 0 && (
                     <div className="table-container1">
-                      <div style={{ height: 485, width: "70vw" }}>
-                        <DataGrid
-                          rows={currentData}
-                          columns={apiResponseColumns
-                            .filter((column) => column)
-                            .map((column) => {
-                              if (column.field === "circularNumber") {
-                                return {
-                                  ...column,
-                                  renderCell: (params) => (
-                                    <span
-                                      onClick={() =>
-                                        handleCircularNumberClick(params.value)
-                                      }
-                                      style={{
-                                        cursor: "pointer",
-                                        color: "blue",
-                                      }}
-                                    >
-                                      {params.value}
-                                    </span>
-                                  ),
-                                };
-                              }
-                              return column;
-                            })}
-                          pageSize={rowsPerPage}
-                          pagination={true}
-                          paginationMode="server"
-                          rowsPerPageOptions={[10, 20, 50, 100]}
-                          rowCount={totalDataCount}
-                          getRowId={(row) => row.serialNumber}
-                          page={currentPage}
-                          paginationModel={{ page: currentPage, pageSize: rowsPerPage }}
-                          onPaginationModelChange={(model) => {
-                            handlePaginationChange(model); // Call the unified handler
+                    <div style={{ height: 485, width: "70vw" }}>
+                      <DataGrid
+                       key={selectionRefreshKey}
+                        rows={currentData}
+                        columns={apiResponseColumns
+                          .filter((column) => column)
+                          .map((column) => {
+                            if (column.field === "circularNumber") {
+                              return {
+                                ...column,
+                                renderCell: (params) => (
+                                  <span
+                                    onClick={() => handleCircularNumberClick(params.value)}
+                                    style={{
+                                      cursor: "pointer",
+                                      color: "blue",
+                                    }}
+                                  >
+                                    {params.value}
+                                  </span>
+                                ),
+                              };
+                            }
+                            return column;
+                          })}
+                          checkboxSelection
+                          disableRowSelectionOnClick
+                          selectionModel={selectedRowIds}
+                          isRowSelectable={(params) =>
+                            selectedRowIds.length < 2 || selectedRowIds.includes(params.row.serialNumber)
+                          }
+                          onRowSelectionModelChange={(newSelectionModel) => {
+                            if (newSelectionModel.length > 2) {
+                              alert("You can only select up to 2 circulars.");
+                              setSelectionRefreshKey((prev) => prev + 1); // Force re-render
+                              return;
+                            }
+                            setSelectedRowIds(newSelectionModel);
+                          
+                            const selectedIDs = new Set(newSelectionModel);
+                            const selectedRowData = currentData.filter((row) =>
+                              selectedIDs.has(row.serialNumber)
+                            );
+                            setSelectedRows(selectedRowData);
                           }}
-                            onPageChange={(newPage) => {
-                            console.log("Page changed to:", newPage);
-                            setCurrentPage(newPage);
-                          }}
-                            onPageSizeChange={(newPageSize) => {
-                              setRowsPerPage(newPageSize);
-                              setCurrentPage(0); // Reset to first page on page size change
-                            }}
-                          // onRowClick={(params) => { }}
-                          components={{
-                            Toolbar: () => (
-                              <div style={{ padding: "10px" }}>
-                                <GridToolbarExport />
-                              </div>
-                            ),
-                          }}
-                        />
-                      </div>
+                          
+                        
+                        pageSize={rowsPerPage}
+                        pagination={true}
+                        paginationMode="server"
+                        rowsPerPageOptions={[10, 20, 50, 100]}
+                        rowCount={totalDataCount}
+                        getRowId={(row) => row.serialNumber}
+                        page={currentPage}
+                        paginationModel={{ page: currentPage, pageSize: rowsPerPage }}
+                        onPaginationModelChange={(model) => {
+                          handlePaginationChange(model); // Unified handler
+                        }}
+                        onPageChange={(newPage) => {
+                          console.log("Page changed to:", newPage);
+                          setCurrentPage(newPage);
+                        }}
+                        onPageSizeChange={(newPageSize) => {
+                          setRowsPerPage(newPageSize);
+                          setCurrentPage(0); // Reset on page size change
+                        }}
+                        components={{
+                          Toolbar: () => (
+                            <div style={{ padding: "10px" }}>
+                              <GridToolbarExport />
+                            </div>
+                          ),
+                        }}
+                      />
                     </div>
+                  </div>
+                  
                   )}
                   {viewMode === "graph" && apiResponse.length > 0 && (
                     <div>
@@ -6312,6 +6681,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                 </div>
               </>
             )}
+          </div>
           </div>
         </div>
       </div>
