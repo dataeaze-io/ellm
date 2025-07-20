@@ -53,7 +53,7 @@ class DocumentDataLoader(DzDataLoader):
                     desc="Ingesting Data in textDB and embedding",
                 ):
             if os.path.splitext(os.path.basename(file))[0] == metadata["id"]:
-                if self.data_ingestion_config["DISABLE_QA_REF_CHANGES"]:
+                if self.data_ingestion_config["DISABLE_VECTOR_DB"]:
                     logger.bind(phase="data_ingestion").info("Skipping vectorDB updation for SAAS deployment")
                     self.__update_textdb(file ,metadata, self.data_ingestion_config["REGULATOR"])
                     continue

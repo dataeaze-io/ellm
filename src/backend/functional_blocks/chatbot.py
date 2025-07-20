@@ -141,18 +141,19 @@ class DZCompliEazeChatBot(DzChatBot):
     def _init_core_components(self) -> None:
         """Initialize core components."""
         self.license_manage = LicenseManager(config=self.cfg, session=self.session)
-        if not self.cfg["DISABLE_QA_REF_CHANGES"]:
-            self.embedding_model = embedding_handler(config=self.cfg)
+
+        if not self.cfg["DISABLE_VECTOR_DB"]:
             self.vector_db = vectordb_handler( config=self.cfg, embedding=self.embedding_model)
+            self.embedding_model = embedding_handler(config=self.cfg)
+        else:
+            self.vector_db = None
+            self.embedding_model = None
+
+        if not self.cfg["DISABLE_GRAPH_DB"]:
             self.graph_db = graphdb_handler(config=self.cfg)
         else:
-            self.embedding_model = None
-            self.vector_db = None
             self.graph_db = None
-            logger.info("Skpping the init of vectordb, graphdb, emebdding model as QA,Ref Changes are disabled")
-        # self.embedding_model = embedding_handler(config=self.cfg)
-        # self.vector_db = vectordb_handler(config=self.cfg, embedding=self.embedding_model)
-        # self.graph_db = graphdb_handler(config=self.cfg)
+
         self.text_db = relationaldb_handler(config=self.cfg)
         self.generator = generator_handler(config=self.cfg, text_db=self.text_db)
         self.user_db = userdb_handler(config=self.cfg)
