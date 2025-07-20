@@ -12,20 +12,28 @@ const DataIngestionComponent = ({ onClose }) => {
         },
       });
 
-      if (!response.ok) {
-        throw new Error(`HTTP Error: ${response.status}`);
-      }
-
       const data = await response.json();
 
-      if (data.status === "success") {
-        alert("Data Ingestion Started.!");
+      if (response.ok) {
+        switch (data.status) {
+          case "success":
+            alert("Data ingestion has started successfully.");
+            break;
+          case "already_ingested":
+            alert("Data has already been ingested. No further action needed.");
+            break;
+          case "failed":
+            alert("Something went wrong while processing your request. Please try again later.");
+            break;
+          default:
+            alert("Unknown response received from the server.");
+        }
       } else {
-        throw new Error(data.message || "Unknown error occurred.");
+        alert("Server error occurred. Please try again later.");
       }
     } catch (error) {
       console.error("Error during data ingestion:", error.message);
-      alert(`An error occurred: ${error.message}`);
+      alert("A network error occurred. Please check your connection and try again.");
     } finally {
       if (onClose) {
         onClose(); // Close the modal after API call
@@ -52,21 +60,3 @@ const DataIngestionComponent = ({ onClose }) => {
 };
 
 export default DataIngestionComponent;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
