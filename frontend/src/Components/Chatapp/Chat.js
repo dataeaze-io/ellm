@@ -1186,6 +1186,10 @@ const ChatUI = () => {
     }
   }, [regulator]);
   
+
+  const FUSE_SEARCH_THRESHOLD = 0.3;
+
+
   const handleInputChange = (event) => {
     const newText = event.target.value;
     setInputText(newText);
@@ -1201,7 +1205,7 @@ const ChatUI = () => {
         circularSuggestions.map(text => ({ text })),
         {
           keys: ['text'],
-          threshold: 0.3,
+          threshold: FUSE_SEARCH_THRESHOLD,
         }
       );
   
@@ -1216,7 +1220,7 @@ const ChatUI = () => {
         questionSuggestions.map(text => ({ text })),
         {
           keys: ['text'],
-          threshold: 0.3,
+          threshold: FUSE_SEARCH_THRESHOLD,
         }
       );
   
