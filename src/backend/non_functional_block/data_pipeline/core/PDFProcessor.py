@@ -37,6 +37,8 @@ class PPStructV3ScannedDocumentTextExtractor:
             file_base64 = base64.b64encode(file_binary).decode('utf-8')
             files  = [{"file": (f"{file_id}.pdf", file_base64, "application/pdf")}]
             task_id = self._start_extraction_task(files)
+            process_sections = self.config["PDF_PROCESSOR"]["PROCESS_SECTIONS"]
+            process_bboxes = self.config["PDF_PROCESSOR"]["PROCESS_BBOX"]
             
             while True:
                 status = self._check_task_status(task_id)
@@ -49,7 +51,7 @@ class PPStructV3ScannedDocumentTextExtractor:
                         page_idx = page.get("idx", ind)
                         doc = Document(page_content=page_text, metadata={"page": page_idx})
                         page_docs.append(doc)
-                    if self.config["PDF_PROCESSOR"]["PROCESS_SECTIONS"]:
+                    if process_sections:
                         if self.config["PDF_PROCESSOR"]["PAGES_AS_SECTIONS"]:
                             section_list = []
                             for ind, page in enumerate(page_list):
@@ -58,9 +60,15 @@ class PPStructV3ScannedDocumentTextExtractor:
                                 section_list.append({"chapter_name": f"Page {page_idx}", "text": page_text})
                         else:
                             section_list = self.get_section(output)
-                        return page_docs, section_list
                     else:
-                        return page_docs
+                        section_list = None
+                    if process_bboxes:
+                        bboxes = self.get_bbox_text_mappings(output)
+                    else:
+                        bboxes = None 
+                    
+                    return dict(pages = page_docs, sections = section_list, bboxes = bboxes)
+                    
                 elif status.get("status") in ["IN_QUEUE", "IN_PROGRESS"]:
                     pass
                 elif status.get("error") is not None:
@@ -177,6 +185,19 @@ class PPStructV3ScannedDocumentTextExtractor:
             text = "\n".join(rec_texts)
             page_list.append({"text": text, "idx" : int(page_num)})
         return sorted(page_list, key = lambda x: x.get("idx"))
+    
+    def get_bbox_text_mappings(self, out):
+        mapping = {}
+        for page_num, parsing_res in out.items():
+            bbox_text_tups_list = []
+            parsing_res_list = parsing_res["parsing_res_list"]
+            for block in parsing_res_list:
+                if block["block_label"] == "text":
+                    bbox = block["block_bbox"]
+                    content = block["block_content"]
+                    bbox_text_tups_list.append((bbox, content))
+            mapping[page_num] = bbox_text_tups_list
+        return mapping
 
 class DoclingScannedDocumentTextExtractor:
     """
