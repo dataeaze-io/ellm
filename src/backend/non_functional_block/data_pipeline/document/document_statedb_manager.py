@@ -84,11 +84,10 @@ class DocumentStatedbManager():
                     pages = self.processor.read_file_pages(file_path=file_path, file_info=file_info)
                 else:
                     pages = self.processor.read_file_pages(file_path=file_path)
-                if isinstance(pages, tuple):
-                    sections = pages[1]
-                    pages = pages[0]
-                else:
-                    sections = None
+                if isinstance(pages, dict):
+                    sections = pages.get('sections', None)
+                    bboxes = pages.get('bboxes', None)
+                    pages = pages.get('pages')
             except FileNotFoundError:
                 raise FileNotFoundError(f"The file at {file_path} was not found.")
             except Exception as e:
@@ -124,6 +123,11 @@ class DocumentStatedbManager():
                 if sections:
                     sections_entry = {"sections" : sections}
                     self.update_docmeta(doc_id = document_id, meta = sections_entry, regulator = regulator)
+                else:
+                    pass
+                if bboxes:
+                    bboxes_entry = {"bboxes" : bboxes}
+                    self.update_docmeta(doc_id = document_id, meta = bboxes_entry, regulator = regulator)
                 else:
                     pass
             except Exception as e:
