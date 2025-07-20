@@ -44,32 +44,36 @@ def validation(config: dict) -> bool:
         else:
             logging.info("Some paths validation failed.")
 
-        if not config["DISABLE_QA_REF_CHANGES"]:
+        to_validate = [data_path,rdbms_textdb,rdbms_user,generator]
+
+        if not config["DISABLE_VECTOR_DB"]:
             embedder = embedding_handler(config=config).test_connection()
             if embedder:
                 logging.info\
                     ("Connection to %s embedding model successful .",config["PLATFORM"])
             else:
                 logging.info("Connection to %s embedding model failed .",config["PLATFORM"])
+            to_validate.append(embedder)
+
             vector = vectordb_handler(config=config,\
                 embedding=embedding_handler(config=config)).test_connection()
+
             if vector:
                 logging.info\
                     ("Connection to %s vector database successful .",config["PLATFORM"])
             else:
                 logging.info("Connection to %s vector database failed .",config["PLATFORM"])
+
+            to_validate.append(vector)
+
+        if not config["DISABLE_GRAPH_DB"]:
             graph = graphdb_handler(config=config).test_connection()
             if graph:
                 logging.info\
                     ("Connection to %s graph database successful .",config["PLATFORM"])
             else:
                 logging.info("Connection to %s graph database failed .",config["PLATFORM"])
-            
-            to_validate = [data_path,rdbms_textdb,rdbms_user,generator, embedder, vector, graph]
-
-        else:
-            logging.info("Skipping the validation of generator, vectorDB, graphDB and embedding model for SAAS deployment")
-            to_validate = [data_path, generator, rdbms_textdb, rdbms_user]
+            to_validate.append(graph)
 
         return all(to_validate)
 

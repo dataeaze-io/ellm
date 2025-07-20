@@ -250,13 +250,12 @@ class LLMDocumentBrowseHandler:
         try:
             self.cfg = cfg
             self.text_db = relationaldb_handler(config=cfg)
-            if not cfg["DISABLE_QA_REF_CHANGES"]:
+            if not cfg["DISABLE_VECTOR_DB"]:
                 self.embedding_model = embedding_handler(config=cfg)
                 self.vector_db = vectordb_handler(
                     config=cfg, embedding=self.embedding_model,
                 )
             else:
-                print("Skipping the vectorDB, embedding model init in browse for SAAS deployment")
                 self.embedding_model = None
                 self.vector_db = None
         except Exception as e:
