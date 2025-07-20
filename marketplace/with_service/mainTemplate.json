@@ -307,6 +307,11 @@
             "apiVersion": "2022-12-01",
             "name": "[parameters('postgresName')]",
             "location": "[parameters('postgresRegion')]",
+            // "dependsOn": [
+
+            //     // Always wait for the main Cognitive Services account
+            //     // "[resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName'))]"
+            // ],
             "properties": {
                 "administratorLogin": "[parameters('postgresAdminUsername')]",
                 "administratorLoginPassword": "[parameters('tenantId')]",
@@ -346,6 +351,9 @@
             }
         },
         
+
+// ------------------------------------------------------------------------------------------------------------------------------
+        //Checklist creation Phi-4 Model(services)
         {
             "condition": "[equals(parameters('checklistCreationModelName'), 'Phi-4-multimodal-instruct')]",
             "type": "Microsoft.Storage/storageAccounts",
@@ -370,6 +378,10 @@
                 "enabledForTemplateDeployment": true,
                 "enabledForDiskEncryption": true
             }
+            // ,
+            // "dependsOn": [
+            //     "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('checklistCreationServiceName'), 'stg'))]"
+            // ]
         },
         {
             "condition": "[equals(parameters('checklistCreationModelName'), 'Phi-4-multimodal-instruct')]",
@@ -379,10 +391,11 @@
             "location": "[parameters('checklistCreationServiceRegion')]",
             "properties": {
                 "Application_Type": "web"
-            },
-            "dependsOn": [
-                "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('checklistCreationServiceName'), 'kv'))]"
-            ]
+            }
+            // ,
+            // "dependsOn": [
+            //     "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('checklistCreationServiceName'), 'kv'))]"
+            // ]
         },
         {
             "condition": "[equals(parameters('checklistCreationModelName'), 'Phi-4-multimodal-instruct')]",
@@ -400,10 +413,15 @@
                 "applicationInsights": "[resourceId('Microsoft.Insights/components', concat(parameters('checklistCreationServiceName'), 'ai'))]"
             },
             "dependsOn": [
+                "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('checklistCreationServiceName'), 'stg'))]",
+                "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('checklistCreationServiceName'), 'kv'))]",
                 "[resourceId('Microsoft.Insights/components', concat(parameters('checklistCreationServiceName'), 'ai'))]"
             ]
         },
 
+//--------------------------------------------------------------------------------------------------------------
+
+        //Compare doc Phi-4 Model(services)
         {
             "condition": "[equals(parameters('compareDocumentModelName'), 'Phi-4-multimodal-instruct')]",
             "type": "Microsoft.Storage/storageAccounts",
@@ -428,6 +446,10 @@
             "enabledForTemplateDeployment": true,
             "enabledForDiskEncryption": true
             }
+            // ,
+            // "dependsOn": [
+            //     "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('compareDocumentServiceName'), 'stg'))]"
+            // ]
         },
         {
             "condition": "[equals(parameters('compareDocumentModelName'), 'Phi-4-multimodal-instruct')]",
@@ -437,14 +459,16 @@
             "location": "[parameters('compareDocumentServiceRegion')]",
             "properties": {
             "Application_Type": "web"
-            },
-            "dependsOn": [
-            "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('compareDocumentServiceName'), 'kv'))]"
-            ]
+            }
+            // ,
+            // "dependsOn": [
+            //     "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('compareDocumentServiceName'), 'kv'))]"
+            // ]
         },
         {
             "condition": "[equals(parameters('compareDocumentModelName'), 'Phi-4-multimodal-instruct')]",
             "type": "Microsoft.MachineLearningServices/workspaces",
+            // "apiVersion": "2023-10-01",
             "apiVersion": "2023-04-01",
             "name": "[concat(parameters('compareDocumentServiceName'), '-mlw')]",
             "location": "[parameters('compareDocumentServiceRegion')]",
@@ -458,11 +482,16 @@
             "applicationInsights": "[resourceId('Microsoft.Insights/components', concat(parameters('compareDocumentServiceName'), 'ai'))]"
             },
             "dependsOn": [
-            "[resourceId('Microsoft.Insights/components', concat(parameters('compareDocumentServiceName'), 'ai'))]"
+                "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('compareDocumentServiceName'), 'stg'))]",
+                "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('compareDocumentServiceName'), 'kv'))]",
+                "[resourceId('Microsoft.Insights/components', concat(parameters('compareDocumentServiceName'), 'ai'))]"
             ]
         },
 
 
+//---------------------------------------------------------------------------------------------------------------
+
+        //Question Answering Phi-4 Model(services)
         {
             "condition": "[equals(parameters('questionAnsweringModelName'), 'Phi-4-multimodal-instruct')]",
             "type": "Microsoft.Storage/storageAccounts",
@@ -487,6 +516,10 @@
             "enabledForTemplateDeployment": true,
             "enabledForDiskEncryption": true
             }
+            // ,
+            // "dependsOn": [
+            //     "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('questionAnsweringServiceName'), 'stg'))]"
+            // ]
         },
         {
             "condition": "[equals(parameters('questionAnsweringModelName'), 'Phi-4-multimodal-instruct')]",
@@ -496,14 +529,16 @@
             "location": "[parameters('questionAnsweringServiceRegion')]",
             "properties": {
             "Application_Type": "web"
-            },
-            "dependsOn": [
-            "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('questionAnsweringServiceName'), 'kv'))]"
-            ]
+            }
+            // ,
+            // "dependsOn": [
+            //     "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('questionAnsweringServiceName'), 'kv'))]"
+            // ]
         },
         {
             "condition": "[equals(parameters('questionAnsweringModelName'), 'Phi-4-multimodal-instruct')]",
             "type": "Microsoft.MachineLearningServices/workspaces",
+            // "apiVersion": "2023-10-01",
             "apiVersion": "2023-04-01",
             "name": "[concat(parameters('questionAnsweringServiceName'), '-mlw')]",
             "location": "[parameters('questionAnsweringServiceRegion')]",
@@ -517,10 +552,14 @@
             "applicationInsights": "[resourceId('Microsoft.Insights/components', concat(parameters('questionAnsweringServiceName'), 'ai'))]"
             },
             "dependsOn": [
-            "[resourceId('Microsoft.Insights/components', concat(parameters('questionAnsweringServiceName'), 'ai'))]"
+                "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('questionAnsweringServiceName'), 'stg'))]",
+                "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('questionAnsweringServiceName'), 'kv'))]",
+                "[resourceId('Microsoft.Insights/components', concat(parameters('questionAnsweringServiceName'), 'ai'))]"
             ]
         },
 
+//----------------------------------------------------------------------------------------------------------------
+        //Reference/Changes Phi-4 Model(services)
         {
             "condition": "[equals(parameters('referenceChangesModelName'), 'Phi-4-multimodal-instruct')]",
             "type": "Microsoft.Storage/storageAccounts",
@@ -545,6 +584,10 @@
             "enabledForTemplateDeployment": true,
             "enabledForDiskEncryption": true
             }
+            // ,
+            // "dependsOn": [
+            //      "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('referenceChangesServiceName'), 'stg'))]"
+            // ]
         },
         {
             "condition": "[equals(parameters('referenceChangesModelName'), 'Phi-4-multimodal-instruct')]",
@@ -554,10 +597,11 @@
             "location": "[parameters('referenceChangesServiceRegion')]",
             "properties": {
             "Application_Type": "web"
-            },
-            "dependsOn": [
-            "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('referenceChangesServiceName'), 'kv'))]"
-            ]
+            }
+            // ,
+            // "dependsOn": [
+            //     "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('referenceChangesServiceName'), 'kv'))]"
+            // ]
         },
         {
             "condition": "[equals(parameters('referenceChangesModelName'), 'Phi-4-multimodal-instruct')]",
@@ -576,11 +620,17 @@
             "applicationInsights": "[resourceId('Microsoft.Insights/components', concat(parameters('referenceChangesServiceName'), 'ai'))]"
             },
             "dependsOn": [
-            "[resourceId('Microsoft.Insights/components', concat(parameters('referenceChangesServiceName'), 'ai'))]"
+                "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('referenceChangesServiceName'), 'stg'))]",
+                "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('referenceChangesServiceName'), 'kv'))]",
+                "[resourceId('Microsoft.Insights/components', concat(parameters('referenceChangesServiceName'), 'ai'))]"
             ]
         },
 
 
+//-----------------------------------------------------------------------------------------------------------------
+
+
+        //Checklist creation DeepSeek Model(services)
         {
             "condition": "[equals(parameters('checklistCreationModelName'), 'DeepSeek-V3-0324')]",
             "type": "Microsoft.Storage/storageAccounts",
@@ -605,6 +655,10 @@
                 "enabledForTemplateDeployment": true,
                 "enabledForDiskEncryption": true
             }
+            // ,
+            // "dependsOn": [
+            //     "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('checklistCreationServiceName'), 'stg'))]"
+            // ]
         },
         {
             "condition": "[equals(parameters('checklistCreationModelName'), 'DeepSeek-V3-0324')]",
@@ -614,10 +668,11 @@
             "location": "[parameters('checklistCreationServiceRegion')]",
             "properties": {
                 "Application_Type": "web"
-            },
-            "dependsOn": [
-                "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('checklistCreationServiceName'), 'kv'))]"
-            ]
+            }
+            // ,
+            // "dependsOn": [
+            //     "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('checklistCreationServiceName'), 'kv'))]"
+            // ]
         },
         {
             "condition": "[equals(parameters('checklistCreationModelName'), 'DeepSeek-V3-0324')]",
@@ -635,10 +690,15 @@
                 "applicationInsights": "[resourceId('Microsoft.Insights/components', concat(parameters('checklistCreationServiceName'), 'ai'))]"
             },
             "dependsOn": [
+                "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('checklistCreationServiceName'), 'stg'))]",
+                "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('checklistCreationServiceName'), 'kv'))]",
                 "[resourceId('Microsoft.Insights/components', concat(parameters('checklistCreationServiceName'), 'ai'))]"
             ]
         },
 
+//----------------------------------------------------------------------------------------------------------------
+
+        //Compare doc DeepSeek Model(services)
         {
             "condition": "[equals(parameters('compareDocumentModelName'), 'DeepSeek-V3-0324')]",
             "type": "Microsoft.Storage/storageAccounts",
@@ -663,6 +723,10 @@
                 "enabledForTemplateDeployment": true,
                 "enabledForDiskEncryption": true
             }
+            // ,
+            // "dependsOn": [
+            //     "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('compareDocumentServiceName'), 'stg'))]"
+            // ]
         },
         {
             "condition": "[equals(parameters('compareDocumentModelName'), 'DeepSeek-V3-0324')]",
@@ -672,10 +736,11 @@
             "location": "[parameters('compareDocumentServiceRegion')]",
             "properties": {
                 "Application_Type": "web"
-            },
-            "dependsOn": [
-                "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('compareDocumentServiceName'), 'kv'))]"
-            ]
+            }
+            // ,
+            // "dependsOn": [
+            //     "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('compareDocumentServiceName'), 'kv'))]"
+            // ]
         },
         {
             "condition": "[equals(parameters('compareDocumentModelName'), 'DeepSeek-V3-0324')]",
@@ -693,11 +758,15 @@
                 "applicationInsights": "[resourceId('Microsoft.Insights/components', concat(parameters('compareDocumentServiceName'), 'ai'))]"
             },
             "dependsOn": [
+                "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('compareDocumentServiceName'), 'stg'))]",
+                "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('compareDocumentServiceName'), 'kv'))]",
                 "[resourceId('Microsoft.Insights/components', concat(parameters('compareDocumentServiceName'), 'ai'))]"
             ]
         },
 
+//----------------------------------------------------------------------------------------------------------------
 
+        //Question Answering DeepSeek Model(services)
         {
             "condition": "[equals(parameters('questionAnsweringModelName'), 'DeepSeek-V3-0324')]",
             "type": "Microsoft.Storage/storageAccounts",
@@ -722,6 +791,10 @@
                 "enabledForTemplateDeployment": true,
                 "enabledForDiskEncryption": true
             }
+            // ,
+            // "dependsOn": [
+            //     "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('questionAnsweringServiceName'), 'stg'))]"
+            // ]
         },
         {
             "condition": "[equals(parameters('questionAnsweringModelName'), 'DeepSeek-V3-0324')]",
@@ -731,10 +804,11 @@
             "location": "[parameters('questionAnsweringServiceRegion')]",
             "properties": {
                 "Application_Type": "web"
-            },
-            "dependsOn": [
-                "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('questionAnsweringServiceName'), 'kv'))]"
-            ]
+            }
+            // ,
+            // "dependsOn": [
+            //     "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('questionAnsweringServiceName'), 'kv'))]"
+            // ]
         },
         {
             "condition": "[equals(parameters('questionAnsweringModelName'), 'DeepSeek-V3-0324')]",
@@ -752,10 +826,14 @@
                 "applicationInsights": "[resourceId('Microsoft.Insights/components', concat(parameters('questionAnsweringServiceName'), 'ai'))]"
             },
             "dependsOn": [
+                "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('questionAnsweringServiceName'), 'stg'))]",
+                "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('questionAnsweringServiceName'), 'kv'))]",
                 "[resourceId('Microsoft.Insights/components', concat(parameters('questionAnsweringServiceName'), 'ai'))]"
             ]
         },
 
+//----------------------------------------------------------------------------------------------------------------
+        //Reference/Changes DeepSeek Model(services)
         {
             "condition": "[equals(parameters('referenceChangesModelName'), 'DeepSeek-V3-0324')]",
             "type": "Microsoft.Storage/storageAccounts",
@@ -780,6 +858,10 @@
                 "enabledForTemplateDeployment": true,
                 "enabledForDiskEncryption": true
             }
+            // ,
+            // "dependsOn": [
+            //     "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('referenceChangesServiceName'), 'stg'))]"
+            // ]
         },
         {
             "condition": "[equals(parameters('referenceChangesModelName'), 'DeepSeek-V3-0324')]",
@@ -789,10 +871,11 @@
             "location": "[parameters('referenceChangesServiceRegion')]",
             "properties": {
                 "Application_Type": "web"
-            },
-            "dependsOn": [
-                "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('referenceChangesServiceName'), 'kv'))]"
-            ]
+            }
+            // ,
+            // "dependsOn": [
+            //     "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('referenceChangesServiceName'), 'kv'))]"
+            // ]
         },
         {
             "condition": "[equals(parameters('referenceChangesModelName'), 'DeepSeek-V3-0324')]",
@@ -810,11 +893,18 @@
                 "applicationInsights": "[resourceId('Microsoft.Insights/components', concat(parameters('referenceChangesServiceName'), 'ai'))]"
             },
             "dependsOn": [
+                "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('referenceChangesServiceName'), 'stg'))]",
+                "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('referenceChangesServiceName'), 'kv'))]",
                 "[resourceId('Microsoft.Insights/components', concat(parameters('referenceChangesServiceName'), 'ai'))]"
             ]
         },
 
-               {
+//----------------------------------------------------------------------------------------------------------------
+
+
+       
+        //Other services like VM, networks 
+        {
             "type": "Microsoft.Network/virtualNetworks",
             "apiVersion": "2023-06-01",
             "name": "[concat(parameters('vmName'), '-vnet')]",
@@ -851,60 +941,60 @@
             "name": "[concat(parameters('vmName'), '-nsg')]",
             "location": "[parameters('location')]",
             "properties": {
-            "securityRules": [
-                {
-                    "name": "allowPort5000",
-                    "properties": {
-                        "protocol": "*",
-                        "sourcePortRange": "*",
-                        "destinationPortRange": "5000",
-                        "sourceAddressPrefix": "*",
-                        "destinationAddressPrefix": "*",
-                        "access": "Allow",
-                        "priority": 1000,
-                        "direction": "Inbound"
+                "securityRules": [
+                    {
+                        "name": "allowPort5000",
+                        "properties": {
+                            "protocol": "*",
+                            "sourcePortRange": "*",
+                            "destinationPortRange": "5000",
+                            "sourceAddressPrefix": "*",
+                            "destinationAddressPrefix": "*",
+                            "access": "Allow",
+                            "priority": 1000,
+                            "direction": "Inbound"
+                        }
+                    },
+                    {
+                        "name": "https",
+                        "properties": {
+                            "protocol": "*",
+                            "sourcePortRange": "*",
+                            "destinationPortRange": "443",
+                            "sourceAddressPrefix": "*",
+                            "destinationAddressPrefix": "*",
+                            "access": "Allow",
+                            "priority": 1002,
+                            "direction": "Inbound"
+                        }
+                    },
+                    {
+                        "name": "http",
+                        "properties": {
+                            "protocol": "*",
+                            "sourcePortRange": "*",
+                            "destinationPortRange": "80",
+                            "sourceAddressPrefix": "*",
+                            "destinationAddressPrefix": "*",
+                            "access": "Allow",
+                            "priority": 1003,
+                            "direction": "Inbound"
+                        }
+                    },
+                    {
+                        "name": "ssh",
+                        "properties": {
+                            "protocol": "*",
+                            "sourcePortRange": "*",
+                            "destinationPortRange": "22",
+                            "sourceAddressPrefix": "*",
+                            "destinationAddressPrefix": "*",
+                            "access": "Allow",
+                            "priority": 1004,
+                            "direction": "Inbound"
+                        }
                     }
-                },
-                {
-                    "name": "https",
-                    "properties": {
-                        "protocol": "*",
-                        "sourcePortRange": "*",
-                        "destinationPortRange": "443",
-                        "sourceAddressPrefix": "*",
-                        "destinationAddressPrefix": "*",
-                        "access": "Allow",
-                        "priority": 1002,
-                        "direction": "Inbound"
-                    }
-                },
-                {
-                    "name": "http",
-                    "properties": {
-                        "protocol": "*",
-                        "sourcePortRange": "*",
-                        "destinationPortRange": "80",
-                        "sourceAddressPrefix": "*",
-                        "destinationAddressPrefix": "*",
-                        "access": "Allow",
-                        "priority": 1003,
-                        "direction": "Inbound"
-                    }
-                },
-                {
-                    "name": "ssh",
-                    "properties": {
-                        "protocol": "*",
-                        "sourcePortRange": "*",
-                        "destinationPortRange": "22",
-                        "sourceAddressPrefix": "*",
-                        "destinationAddressPrefix": "*",
-                        "access": "Allow",
-                        "priority": 1004,
-                        "direction": "Inbound"
-                    }
-                }
-            ]
+                ]
             }
         },
         {
@@ -946,8 +1036,8 @@
                 "type": "SystemAssigned"
             },
             "dependsOn": [
-                "[resourceId('Microsoft.Network/networkInterfaces', concat(parameters('vmName'), '-nic'))]",
-                "[resourceId('Microsoft.Network/publicIPAddresses', concat(parameters('vmName'), '-ip'))]"
+                "[resourceId('Microsoft.Network/networkInterfaces', concat(parameters('vmName'), '-nic'))]"
+                // "[resourceId('Microsoft.Network/publicIPAddresses', concat(parameters('vmName'), '-ip'))]"
             ],
             "properties": {
                 "hardwareProfile": {
@@ -987,6 +1077,9 @@
         },
 
 
+
+//------------------------------------------------------------------------------------------------------------------
+        //Checklist creation:- gpt-4o
         {
             "condition": "[equals(parameters('checklistCreationModelName'), 'gpt-4o')]",
             "type": "Microsoft.CognitiveServices/accounts",
@@ -1019,6 +1112,7 @@
                 "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
             }
         },
+        //Compare doc:- gpt-4o
         {
             "condition": "[equals(parameters('compareDocumentModelName'), 'gpt-4o')]",
             "type": "Microsoft.CognitiveServices/accounts",
@@ -1051,6 +1145,7 @@
                 "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
             }
         },
+        //Question Answering:- gpt-4o
         {
             "condition": "[equals(parameters('questionAnsweringModelName'), 'gpt-4o')]",
             "type": "Microsoft.CognitiveServices/accounts",
@@ -1083,6 +1178,7 @@
                 "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
             }
         },
+        //Reference/Changes:- gpt-4o
         {
             "condition": "[equals(parameters('referenceChangesModelName'), 'gpt-4o')]",
             "type": "Microsoft.CognitiveServices/accounts",
@@ -1116,6 +1212,13 @@
             }
         },
 
+
+
+
+
+//-------------------------------------------------------------------------------------------------------------------------
+
+        //Checklist creation:- gpt-4o-mini
         {
             "condition": "[equals(parameters('checklistCreationModelName'), 'gpt-4o-mini')]",
             "type": "Microsoft.CognitiveServices/accounts",
@@ -1151,6 +1254,7 @@
                 "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
             }
         },
+        //Compare doc:- gpt-4o-mini
         {
             "condition": "[equals(parameters('compareDocumentModelName'), 'gpt-4o-mini')]",
             "type": "Microsoft.CognitiveServices/accounts",
@@ -1186,6 +1290,7 @@
                 "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
             }
         },
+        //Question Answering:- gpt-4o-mini
         {
             "condition": "[equals(parameters('questionAnsweringModelName'), 'gpt-4o-mini')]",
             "type": "Microsoft.CognitiveServices/accounts",
@@ -1221,6 +1326,7 @@
                 "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
             }
         },
+        //Reference/Changes:- gpt-4o-mini
         {
             "condition": "[equals(parameters('referenceChangesModelName'), 'gpt-4o-mini')]",
             "type": "Microsoft.CognitiveServices/accounts",
@@ -1257,6 +1363,11 @@
             }
         },
 
+
+
+//------------------------------------------------------------------------------------------------------
+
+        //Checklist creation:- gpt-4.1
         {
             "condition": "[equals(parameters('checklistCreationModelName'), 'gpt-4.1')]",
             "type": "Microsoft.CognitiveServices/accounts",
@@ -1292,6 +1403,7 @@
                 "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
             }
         },
+        //compare doc:- gpt-4.1
         {
             "condition": "[equals(parameters('compareDocumentModelName'), 'gpt-4.1')]",
             "type": "Microsoft.CognitiveServices/accounts",
@@ -1327,6 +1439,7 @@
                 "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
             }
         },
+        //Question Answering:- gpt-4.1
         {
             "condition": "[equals(parameters('questionAnsweringModelName'), 'gpt-4.1')]",
             "type": "Microsoft.CognitiveServices/accounts",
@@ -1362,6 +1475,7 @@
                 "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
             }
         },
+        //Reference/Changes:- gpt-4.1
         {
             "condition": "[equals(parameters('referenceChangesModelName'), 'gpt-4.1')]",
             "type": "Microsoft.CognitiveServices/accounts",
@@ -1398,6 +1512,10 @@
             }
         },
 
+
+//---------------------------------------------------------------------------------------------------------------------
+
+        //Checklist creation gpt-4.1-mini
         {
             "condition": "[equals(parameters('checklistCreationModelName'), 'gpt-4.1-mini')]",
             "type": "Microsoft.CognitiveServices/accounts",
@@ -1433,6 +1551,7 @@
                 "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
             }
         },
+        //compare gpt-4.1-mini
         {
             "condition": "[equals(parameters('compareDocumentModelName'), 'gpt-4.1-mini')]",
             "type": "Microsoft.CognitiveServices/accounts",
@@ -1468,6 +1587,7 @@
                 "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
             }
         },
+        //Question Answering gpt-4.1-mini
         {
             "condition": "[equals(parameters('questionAnsweringModelName'), 'gpt-4.1-mini')]",
             "type": "Microsoft.CognitiveServices/accounts",
@@ -1503,6 +1623,7 @@
                 "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
             }
         },
+        //Reference/Changes:- gpt-4.1-mini
         {
             "condition": "[equals(parameters('referenceChangesModelName'), 'gpt-4.1-mini')]",
             "type": "Microsoft.CognitiveServices/accounts",
@@ -1539,6 +1660,13 @@
             }
         },
 
+
+
+
+
+//-----------------------------------------------------------------------------------------------------------------
+
+        //Checklist creation gpt-4.1-nano
         {
             "condition": "[equals(parameters('checklistCreationModelName'), 'gpt-4.1-nano')]",
             "type": "Microsoft.CognitiveServices/accounts",
@@ -1574,6 +1702,7 @@
                 "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
             }
         },
+        //Compare Doc gpt-4.1-nano
         {
             "condition": "[equals(parameters('compareDocumentModelName'), 'gpt-4.1-nano')]",
             "type": "Microsoft.CognitiveServices/accounts",
@@ -1609,6 +1738,7 @@
                 "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
             }
         },
+        //Question Answering gpt-4.1-nano
         {
             "condition": "[equals(parameters('questionAnsweringModelName'), 'gpt-4.1-nano')]",
             "type": "Microsoft.CognitiveServices/accounts",
@@ -1644,6 +1774,7 @@
                 "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
             }
         },
+        //Reference/Changes:- gpt-4.1-nano
         {
             "condition": "[equals(parameters('referenceChangesModelName'), 'gpt-4.1-nano')]",
             "type": "Microsoft.CognitiveServices/accounts",
@@ -1680,6 +1811,9 @@
             }
         },
 
+//-----------------------------------------------------------------------------------------------------------------
+
+        //Checklist creation Phi-4 model service
         {
             "condition": "[equals(parameters('checklistCreationModelName'), 'Phi-4-multimodal-instruct')]",
             "type": "Microsoft.MachineLearningServices/workspaces/serverlessEndpoints",
@@ -1700,9 +1834,11 @@
                 }
             },
             "dependsOn": [
+                // "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
                 "[resourceId('Microsoft.MachineLearningServices/workspaces', concat(parameters('checklistCreationServiceName'), '-mlw'))]"
             ]
         },
+        //Compare doc Phi-4 model service
         {
             "condition": "[equals(parameters('compareDocumentModelName'), 'Phi-4-multimodal-instruct')]",
             "type": "Microsoft.MachineLearningServices/workspaces/serverlessEndpoints",
@@ -1723,9 +1859,11 @@
                 }
             },
             "dependsOn": [
+                // "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
                 "[resourceId('Microsoft.MachineLearningServices/workspaces', concat(parameters('compareDocumentServiceName'), '-mlw'))]"
             ]
         },
+        //Question Answering Phi-4 model service
         {
             "condition": "[equals(parameters('questionAnsweringModelName'), 'Phi-4-multimodal-instruct')]",
             "type": "Microsoft.MachineLearningServices/workspaces/serverlessEndpoints",
@@ -1746,9 +1884,11 @@
                 }
             },
             "dependsOn": [
+                // "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
                 "[resourceId('Microsoft.MachineLearningServices/workspaces', concat(parameters('questionAnsweringServiceName'), '-mlw'))]"
             ]
         },
+        //Reference/Changes Phi-4 model service
         {
             "condition": "[equals(parameters('referenceChangesModelName'), 'Phi-4-multimodal-instruct')]",
             "type": "Microsoft.MachineLearningServices/workspaces/serverlessEndpoints",
@@ -1769,11 +1909,14 @@
                 }
             },
             "dependsOn": [
+                // "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
                 "[resourceId('Microsoft.MachineLearningServices/workspaces', concat(parameters('referenceChangesServiceName'), '-mlw'))]"
             ]
         },
 
+//----------------------------------------------------------------------------------------------------------------
 
+        //Checklist creation DeepSeek model service
         {
             "condition": "[equals(parameters('checklistCreationModelName'), 'DeepSeek-V3-0324')]",
             "type": "Microsoft.MachineLearningServices/workspaces/serverlessEndpoints",
@@ -1791,9 +1934,11 @@
                 }
             },
             "dependsOn": [
+                // "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
                 "[resourceId('Microsoft.MachineLearningServices/workspaces', concat(parameters('checklistCreationServiceName'), '-mlw'))]"
             ]
         },
+        //Compare doc DeepSeek model service
         {
             "condition": "[equals(parameters('compareDocumentModelName'), 'DeepSeek-V3-0324')]",
             "type": "Microsoft.MachineLearningServices/workspaces/serverlessEndpoints",
@@ -1811,9 +1956,11 @@
                 }
             },
             "dependsOn": [
+                // "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
                 "[resourceId('Microsoft.MachineLearningServices/workspaces', concat(parameters('compareDocumentServiceName'), '-mlw'))]"
             ]
         },
+        //Question Answering DeepSeek model service
         {
             "condition": "[equals(parameters('questionAnsweringModelName'), 'DeepSeek-V3-0324')]",
             "type": "Microsoft.MachineLearningServices/workspaces/serverlessEndpoints",
@@ -1831,9 +1978,11 @@
                 }
             },
             "dependsOn": [
+                // "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
                 "[resourceId('Microsoft.MachineLearningServices/workspaces', concat(parameters('questionAnsweringServiceName'), '-mlw'))]"
             ]
         },
+        //Reference/Changes DeepSeek model service
         {
             "condition": "[equals(parameters('referenceChangesModelName'), 'DeepSeek-V3-0324')]",
             "type": "Microsoft.MachineLearningServices/workspaces/serverlessEndpoints",
@@ -1851,10 +2000,17 @@
                 }
             },
             "dependsOn": [
+                // "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
                 "[resourceId('Microsoft.MachineLearningServices/workspaces', concat(parameters('referenceChangesServiceName'), '-mlw'))]"
             ]
         },
 
+
+//----------------------------------------------------------------------------------------------------------------
+
+
+
+        // Other model services
         {
             "type": "Microsoft.CognitiveServices/accounts",
             "apiVersion": "2023-05-01",
@@ -1893,7 +2049,9 @@
             "type": "Microsoft.CognitiveServices/accounts/deployments",
             "apiVersion": "2023-05-01",
             "name": "[concat(parameters('openaiName'), '/gpt4o-chat')]",
-            "dependsOn": [                
+            "dependsOn": [
+                // "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
+                
                 "[resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName'))]",
                 "[concat(resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName')), '/deployments/embedding-model')]"
             ],
@@ -1946,6 +2104,13 @@
                 "customSubDomainName": "[parameters('docIntelligenceName')]",
                 "publicNetworkAccess": "Enabled"
             }
+            // ,
+            // "dependsOn": [
+            //     // "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
+
+            //     "[resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName'))]",
+            //     "[resourceId('Microsoft.Search/searchServices', parameters('azureaiName'))]"
+            // ]
         },
 
         {
@@ -1955,13 +2120,17 @@
             "location": "[parameters('location')]",
             "dependsOn": [
                 "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
+                "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', parameters('postgresName'))]",
                 "[resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName'))]",
                 "[resourceId('Microsoft.Search/searchServices', parameters('azureaiName'))]",
-                "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', parameters('postgresName'))]",
                 "[resourceId('Microsoft.CognitiveServices/accounts', parameters('docIntelligenceName'))]",
+                // Checklist creation
                 "[if(or(equals(parameters('checklistCreationModelName'), 'Phi-4-multimodal-instruct'), equals(parameters('checklistCreationModelName'), 'DeepSeek-V3-0324')), resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('checklistCreationServiceName'), '-mlw'), parameters('checklistCreationEndpointName')), resourceId('Microsoft.CognitiveServices/accounts', parameters('checklistCreationServiceName')))]",
+                // Compare document
                 "[if(or(equals(parameters('compareDocumentModelName'), 'Phi-4-multimodal-instruct'), equals(parameters('compareDocumentModelName'), 'DeepSeek-V3-0324')), resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('compareDocumentServiceName'), '-mlw'), parameters('compareDocumentEndpointName')), resourceId('Microsoft.CognitiveServices/accounts', parameters('compareDocumentServiceName')))]",
+                // Question answering
                 "[if(or(equals(parameters('questionAnsweringModelName'), 'Phi-4-multimodal-instruct'), equals(parameters('questionAnsweringModelName'), 'DeepSeek-V3-0324')), resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('questionAnsweringServiceName'), '-mlw'), parameters('questionAnsweringEndpointName')), resourceId('Microsoft.CognitiveServices/accounts', parameters('questionAnsweringServiceName')))]",
+                // Reference changes
                 "[if(or(equals(parameters('referenceChangesModelName'), 'Phi-4-multimodal-instruct'), equals(parameters('referenceChangesModelName'), 'DeepSeek-V3-0324')), resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('referenceChangesServiceName'), '-mlw'), parameters('referenceChangesEndpointName')), resourceId('Microsoft.CognitiveServices/accounts', parameters('referenceChangesServiceName')))]"
             ],  
             "properties": {
@@ -2113,6 +2282,8 @@
             "type": "string",
             "value": "[if(empty(resourceId('Microsoft.Compute/virtualMachines/extensions', parameters('vmName'), 'customScript')), 'Failed', 'Success')]"
         },
+
+        // New outputs for parameter values
         "vmName": {
             "type": "string",
             "value": "[parameters('vmName')]"
