@@ -174,6 +174,7 @@ const [showStartDate, setShowStartDate] = useState(false);
 const [showEndDate, setShowEndDate] = useState(false);
 const [showContextDropdown, setShowContextDropdown] = useState(false);
 
+
   const openPdfInModal = (pdfUrl) => {
     setSelectedPdfUrl(pdfUrl);
     setpdfModalOpen(true);
@@ -1372,7 +1373,7 @@ const [showContextDropdown, setShowContextDropdown] = useState(false);
         circularSuggestions.map(text => ({ text })),
         {
           keys: ['text'],
-          threshold: 0.3,
+          threshold: config.AutosuggestionThreshold,
         }
       );
   
@@ -1387,7 +1388,7 @@ const [showContextDropdown, setShowContextDropdown] = useState(false);
         questionSuggestions.map(text => ({ text })),
         {
           keys: ['text'],
-          threshold: 0.3,
+          threshold: config.AutosuggestionThreshold,
         }
       );
   
@@ -1406,6 +1407,22 @@ const [showContextDropdown, setShowContextDropdown] = useState(false);
     setChatPlaceholder(placeholderText);
   };
   
+  useEffect(() => {
+    const fetchQuestions = async () => {
+      try {
+        const response = await fetch('/get_questions');
+        if (!response.ok) throw new Error('Network response was not ok');
+
+        const data = await response.json();
+        const formatted = data.map(q => `/question ${q}`); 
+        setQuestionSuggestions(formatted);
+      } catch (error) {
+        console.error('Error fetching questions:', error);
+      }
+    };
+
+    fetchQuestions();
+  }, []);
   
  
   const regulatorArray = regulator.split(",").map((reg) => reg.trim().toLowerCase());
