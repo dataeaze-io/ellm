@@ -2131,7 +2131,7 @@ font-size: 0.9em;
 .slider {
   position: absolute;
   cursor: pointer;
-  background-color: #ccc;
+  /* background-color: #ccc; */
   border-radius: 34px;
   top: 0;
   left: 0;
@@ -2738,7 +2738,23 @@ background-color: #3f9ba1;
 input:checked + .slider:before {
 transform: translateX(20px);
 }
+.sonar-pdf-list {
+  padding-left: 20px;
+  margin-top: 8px;
+}
 
+.sonar-pdf-list li {
+  list-style: decimal;
+  margin-bottom: 4px;
+}
+.context-dropdown{
+  width: 10%;
+  border: 1px solid #ccc;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 16px;
+    padding: 10px;
+}
 .mode-label {
 position: absolute;
 display: flex;
@@ -3048,7 +3064,7 @@ transform: translateY(-8px) rotate(-45deg);
   width: 12px;
   left: 12px;
   bottom: 6px;
-  background-color: rgb(212, 208, 208);
+  /* background-color: rgb(212, 208, 208); */
   transition: 0.4s;
   border-radius: 50%;
   display: none;
