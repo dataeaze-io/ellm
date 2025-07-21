@@ -106,7 +106,7 @@ def billing_spike_guard(func):
             # total_output_tokens = 6000  # Force exceed limit for testing
 
             # Check trial plan limit (5000 tokens) OR any plan limit
-            if is_trial_explicit or total_output_tokens >= 5000:
+            if is_trial_explicit or total_output_tokens >= self_func.cfg["SAAS_DEPLOYMENT"]["TRIAL_PLAN_LIMIT"]:
                 msg = (f"You've reached your usage limit of 5,000 tokens "
                        f"(used: {total_output_tokens:,}). Upgrade to a paid plan to continue using the service.")
                 logger.bind(phase="saas_manager").info(f"Usage limit exceeded for {actual_subscription_id}: {msg}")
