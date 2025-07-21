@@ -261,43 +261,6 @@ const fetchlobs = async () => {
     console.log("Subscription updated:", subscription);
   }, [subscription]);
 
-  const hardcodedResponse = {
-    subscriptions: [
-      {
-        allowedCustomerOperations: ["Delete", "Read", "Update"],
-        autoRenew: false,
-        beneficiary: {
-          emailId: "sharad.ugalmugle@dataeaze.io",
-        },
-        created: "2025-01-23T05:34:53.4925485Z",
-        id: "df3544af-27b9-4ac2-cc2d-933f0f7bcdee",
-        name: "complieaze_saas_test",
-        planId: "complieaze_saas_plan_id12345",
-        saasSubscriptionStatus: "Unsubscribed",
-        term: {
-          endDate: "2025-02-22T00:00:00Z",
-          startDate: "2025-01-23T00:00:00Z",
-        },
-      },
-      {
-        allowedCustomerOperations: ["Delete", "Read", "Update"],
-        autoRenew: false,
-        beneficiary: {
-          emailId: "pratik.sakhare@dataeaze.io",
-        },
-        created: "2025-05-19T11:24:14.8509809Z",
-        id: "ae9a2dce-0196-4f5a-df2a-f6b174b204a6",
-        name: "Complieaze-test-subscription_13",
-        planId: "complieaze_saas_test_plan_2",
-        saasSubscriptionStatus: "Subscribed",
-        term: {
-          endDate: "2025-06-18T00:00:00Z",
-          startDate: "2025-05-19T00:00:00Z",
-        },
-      },
-    ],
-  };
-
   const handleSubscriptionManageClick = async (subscriptionId) => {
     try {
       const response = await fetch(`/get_subscription/${subscriptionId}`);
