@@ -99,7 +99,7 @@ def billing_spike_guard(func):
 
             # Check if it's a trial plan
             is_trial_plan = actual_plan_id and ('trial' in actual_plan_id.lower())
-            trial_plan_ids = ['complieaze_saas_trial_plan']
+            trial_plan_ids = [self_func.cfg["SAAS_DEPLOYMENT"]["TRIAL_PLAN"]]
             is_trial_explicit = actual_plan_id in trial_plan_ids
 
             # **FOR TESTING - Uncomment to force trigger**
