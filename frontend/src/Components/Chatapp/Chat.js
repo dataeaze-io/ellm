@@ -1358,9 +1358,6 @@ const [showContextDropdown, setShowContextDropdown] = useState(false);
     }
   }, [regulator]);
   
-  const FUSE_SEARCH_THRESHOLD = 0.3;
-
-
   const handleInputChange = (event) => {
     const newText = event.target.value;
     setInputText(newText);
@@ -1376,7 +1373,7 @@ const [showContextDropdown, setShowContextDropdown] = useState(false);
         circularSuggestions.map(text => ({ text })),
         {
           keys: ['text'],
-          threshold: FUSE_SEARCH_THRESHOLD,
+          threshold: config.threshold,
         }
       );
   
@@ -1391,7 +1388,7 @@ const [showContextDropdown, setShowContextDropdown] = useState(false);
         questionSuggestions.map(text => ({ text })),
         {
           keys: ['text'],
-          threshold: FUSE_SEARCH_THRESHOLD,
+          threshold: config.threshold,
         }
       );
   
