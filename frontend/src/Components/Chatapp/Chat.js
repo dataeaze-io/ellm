@@ -447,13 +447,15 @@ const [showContextDropdown, setShowContextDropdown] = useState(false);
     setInputText(commandText);
     setChatPlaceholder("");
   };
-
+  const getButtonClass = (type) => {
+    return `box ${config.SAAS_DEPLOYMENT && type !== "checklist" ? "disabled-box" : ""}`;
+  };
 
   const placeholderText = () => {
     return (
       <div className="containerr">
         <div className="row1">
-          <button className="box"
+          <button className={getButtonClass("question")}
           onClick={() => handleSendMessage("/question How often should IRRBB guidelines be reviewed?")}>
             <img
               src="/question-icon.png"
@@ -501,7 +503,7 @@ const [showContextDropdown, setShowContextDropdown] = useState(false);
               </ul>
             </span>
           </button>
-          <button className="box"
+          <button className={getButtonClass("references")}
           onClick={() => handleSendMessage("/references DoR.RET.REC.59/12.01.001/2023-24")}>
 
             <img
@@ -550,7 +552,7 @@ const [showContextDropdown, setShowContextDropdown] = useState(false);
               </ul>
             </span>
           </button>
-          <button className="box"
+          <button className={getButtonClass("changes")}
           onClick={() => handleSendMessage("/changes A.P. (DIR Series) Circular No. 13")}>
 
             <img src="/changes-icon.png" alt="Question Icon" className="icon" />
@@ -595,7 +597,7 @@ const [showContextDropdown, setShowContextDropdown] = useState(false);
               </ul>
             </span>
           </button>
-          <button className="box"
+          <button className={getButtonClass("checklist")}
           onClick={() => handleSendMessage("/checklist DoR.RET.REC.59/12.01.001/2023-24")}>
 
             <img src="/action-icon.png" alt="Question Icon" className="icon" />
@@ -642,7 +644,7 @@ const [showContextDropdown, setShowContextDropdown] = useState(false);
             </span>
           </button>
         
-          <button className="box"
+          <button className={getButtonClass("circular")}
             onClick={() => setInputText("/circular")}>
 
             <img
@@ -693,7 +695,7 @@ const [showContextDropdown, setShowContextDropdown] = useState(false);
               </ul>
             </span>
           </button>
-          <button className="box"
+          <button className={getButtonClass("comparedoc")}
             onClick={() => handleSendMessage("/comparedoc")}>
 
             <img
@@ -2980,6 +2982,47 @@ const [showContextDropdown, setShowContextDropdown] = useState(false);
     setRating(star);
   };
 
+  const handleChecklistClick = async (documentId, pageNum, span) => {
+    setHighlightData(null); 
+    setIsHighlightLoading(true); 
+    setOpenImage(true); y
+  
+    try {
+      const sessionToken = document.cookie.replace(
+        /(?:(?:^|.;\s)sessionToken\s*=\s*([^;]).$)|^.*$/,
+        "$1"
+      );
+      const pageMatch = pageNum.match(/\d+/);
+      const page = pageMatch ? parseInt(pageMatch[0], 10) : 1;
+  
+      const params = new URLSearchParams({
+        id: documentId,
+        page_num: page,
+        target_span: span
+      });
+  
+      const response = await fetch(`/highlight_span?${params.toString()}`, {
+        method: "GET",
+        headers: {
+          "X-CSRF-Token": sessionToken
+        }
+      });
+  
+      if (!response.ok) {
+        throw new Error(`Failed to fetch: ${response.status}`);
+      }
+  
+      const json = await response.json();
+      console.log("JSON Response:", json);
+      setHighlightData(json);
+  
+    } catch (err) {
+      console.error("Error fetching highlight image:", err);
+      setHighlightData({ message: "No data found" });
+    } finally {
+      setIsHighlightLoading(false); 
+    }
+  };
 
   class DzAuditorUiComponent extends DzUiComponent {
     constructor() {
@@ -3378,24 +3421,42 @@ const [showContextDropdown, setShowContextDropdown] = useState(false);
           },
             ]
           : []),
+
           {
             field: "ChecklistPoint",
             headerName: "Recommended CHECKLIST POINT",
             flex: 3,
             minWidth: 300,
-            renderCell: (params) => (
-              <div
-              title={`${params.row.ChecklistPoint}: ${params.row.Action}`}
-                style={{
-                  whiteSpace: "normal",
-                  overflowWrap: "break-word",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                }}
-              >
-               {`${params.row.ChecklistPoint}: ${params.row.Action}`.length > 100
-        ? `${params.row.ChecklistPoint.slice(0, 50)}: ${params.row.Action.slice(0, 50)}...`
-        : `${params.row.ChecklistPoint}: ${params.row.Action}`}
+            renderCell: (params) => {
+                  const showIcon = config.SAAS_DEPLOYMENT;
+              return (
+                <div
+                  title={`${params.row.ChecklistPoint}: ${params.row.Action}`}
+                  // onClick={() =>
+                  //   handleChecklistClick(document_id, params.row.Chapter, params.row.Action)
+                  // }
+                  style={{
+                    cursor: "pointer",
+                    whiteSpace: "normal",
+                    overflowWrap: "break-word",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  }}
+                >
+                  {`${params.row.ChecklistPoint}: ${params.row.Action}`.length > 100
+                    ? `${params.row.ChecklistPoint.slice(0, 50)}: ${params.row.Action.slice(0, 50)}...`
+                    : `${params.row.ChecklistPoint}: ${params.row.Action}`}
+                  {/* existing thumbs buttons below */}
+                   {showIcon && (
+                  <AiOutlineFileText
+          size={18}
+          style={{ cursor: "pointer" }}
+          title="Highlight this span"
+          onClick={() =>
+            handleChecklistClick(document_id, params.row.Chapter, params.row.Action)
+          }
+        />
+           )}
                 <div className="message-actions">
                   <button
                     className={`icon-button ${params.row.liked ? "thumbs-up-active" : ""
@@ -3430,66 +3491,72 @@ const [showContextDropdown, setShowContextDropdown] = useState(false);
                   </button>
                 </div>
               </div>
-            ),
+            );
+            },
           },
-          {
-            field: "AuditSteps",
-            headerName: "Recommended AUDIT STEPS",
-            flex: 3,
-            minWidth: 300,
-            renderCell: (params) => (
-              <div
-                title={params.value}
-                style={{
-                  whiteSpace: "normal",
-                  overflowWrap: "break-word",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                }}
-              >
-                {isExpanded
-                  ? params.value
-                  : params.value.length > 100
-                    ? `${params.value.slice(0, 100)}...`
-                    : params.value}
-                <div className="message-actions">
-                  <button
-                    className={`icon-button ${params.row.auditStepLiked ? "thumbs-up-active" : ""
-                      }`}
-                      onClick={() =>{
-                        params.row.auditStepLiked = true; 
-                        // params.row.auditStepDisliked = false; 
-                      
-                        handleFeedback1(params.row.Step_id, "like", params.value, "AuditSteps", document_id, params.row.Chapter,params.row.feedback_category_checklist,params.row.feedback_details_checklist,params.row.feedback_category_audit,params.row.feedback_details_audit,params.row.correct_response_checklist,params.row.rating_checklist,params.row.correct_response_audit,params.row.rating_audit)
-                      }}
-                  >
-                    <ThumbsUp
-                      className="w-4 h-4 text-gray-500 thumbs-up-icon"
-                      fill={params.row.auditStepLiked ? "#2EBDD1" : "none"}
-                      stroke={params.row.auditStepLiked ? "#2EBDD1" : "#000"}
-                    />
-                  </button>
-                  <button
-                    className={`icon-button ml-2 ${params.row.auditStepDisliked ? "thumbs-down-active" : ""
-                      }`}
-                    onClick={() =>
-                        {
-                          params.row.auditStepDisliked = true; 
-                          // params.row.auditStepLiked = false; 
-                        
-                          handleFeedback1(params.row.Step_id, "dislike", params.value, "AuditSteps", document_id, params.row.Chapter,params.row.feedback_category_checklist,params.row.feedback_details_checklist,params.row.feedback_category_audit,params.row.feedback_details_audit,params.row.correct_response_checklist,params.row.rating_checklist,params.row.correct_response_audit,params.row.rating_audit)
+          ...(!config.SAAS_DEPLOYMENT
+            ? [
+                  {
+                    field: "AuditSteps",
+                    headerName: "Recommended AUDIT STEPS",
+                    flex: 3,
+                    minWidth: 300,
+                    renderCell: (params) => (
+                      <div
+                        title={params.value}
+                        style={{
+                          whiteSpace: "normal",
+                          overflowWrap: "break-word",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
                         }}
-                  >
-                    <ThumbsDown
-                      className="w-4 h-4 text-gray-500 thumbs-down-icon"
-                      fill={params.row.auditStepDisliked ? "#2EBDD1" : "none"}
-                      stroke={params.row.auditStepDisliked ? "#2EBDD1" : "#000"}
-                    />
-                  </button>
-                </div>
-              </div>
-            ),
-          },
+                      >
+                        {isExpanded
+                          ? params.value
+                          : params.value.length > 100
+                            ? `${params.value.slice(0, 100)}...`
+                            : params.value}
+                        <div className="message-actions">
+                          <button
+                            className={`icon-button ${params.row.auditStepLiked ? "thumbs-up-active" : ""
+                              }`}
+                              onClick={() =>{
+                                params.row.auditStepLiked = true; 
+                                // params.row.auditStepDisliked = false; 
+                              
+                                handleFeedback1(params.row.Step_id, "like", params.value, "AuditSteps", document_id, params.row.Chapter,params.row.feedback_category_checklist,params.row.feedback_details_checklist,params.row.feedback_category_audit,params.row.feedback_details_audit,params.row.correct_response_checklist,params.row.rating_checklist,params.row.correct_response_audit,params.row.rating_audit)
+                              }}
+                          >
+                            <ThumbsUp
+                              className="w-4 h-4 text-gray-500 thumbs-up-icon"
+                              fill={params.row.auditStepLiked ? "#2EBDD1" : "none"}
+                              stroke={params.row.auditStepLiked ? "#2EBDD1" : "#000"}
+                            />
+                          </button>
+                          <button
+                            className={`icon-button ml-2 ${params.row.auditStepDisliked ? "thumbs-down-active" : ""
+                              }`}
+                            onClick={() =>
+                                {
+                                  params.row.auditStepDisliked = true; 
+                                  // params.row.auditStepLiked = false; 
+                                
+                                  handleFeedback1(params.row.Step_id, "dislike", params.value, "AuditSteps", document_id, params.row.Chapter,params.row.feedback_category_checklist,params.row.feedback_details_checklist,params.row.feedback_category_audit,params.row.feedback_details_audit,params.row.correct_response_checklist,params.row.rating_checklist,params.row.correct_response_audit,params.row.rating_audit)
+                                }}
+                          >
+                            <ThumbsDown
+                              className="w-4 h-4 text-gray-500 thumbs-down-icon"
+                              fill={params.row.auditStepDisliked ? "#2EBDD1" : "none"}
+                              stroke={params.row.auditStepDisliked ? "#2EBDD1" : "#000"}
+                            />
+                          </button>
+                        </div>
+                      </div>
+                    ),
+                  },
+                   ]
+            : []),
+
            // Add dynamic columns
   ...Array.from(dynamicColumnKeys).map((key) => ({
     field: key,
@@ -5659,7 +5726,8 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                   </Tooltip>
                   
                   )}
-
+               {!config.SAAS_DEPLOYMENT && (
+  <>
                   <button
                     className="regulator-button"
                     variant="outlined"
@@ -5734,6 +5802,16 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                       )}
                     </div>
                   )}
+                  </>
+               )}
+
+              {config.SAAS_DEPLOYMENT && tokenUsage !== null && (
+                <Tooltip title={`Full Value: ${tokenUsage}`} arrow placement="top">
+                  <div className="token-usage-header">
+                    Token Usage: <strong>{String(tokenUsage)}</strong>
+                  </div>
+                </Tooltip>
+              )}
                   <div className="user-profile-container">
                 {userDetails ? (
                   <>

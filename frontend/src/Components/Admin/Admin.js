@@ -55,6 +55,9 @@ const [searchTerm, setSearchTerm] = useState('');
 const LOB = ['LOB 1', 'LOB 2', 'LOB 3', 'LOB 4', 'LOB 5'];
 const [usedCount, setUsedCount] = useState(0);
 const [totalCount, setTotalCount] = useState(0);
+const [subscription, setSubscription] = useState([]);
+const [subscriptionManageOpen, setSubscriptionManageOpen] = useState(false);
+const [selectedSubscriptionDetails, setSelectedSubscriptionDetails] = useState(null);
 
   const fetchUsers = async () => {
     try {
@@ -81,6 +84,11 @@ const [totalCount, setTotalCount] = useState(0);
     }
   };
   
+  const handleCloseManageSubscription = () => {
+    setSubscriptionManageOpen(false);
+  };
+
+
   const fetchRoles = async () => {
     try {
       const response = await fetch(config.RBAC_GET_ROLES);
@@ -127,6 +135,28 @@ const fetchOperations = async () => {
   }
 };
 
+const fetchSubscription = async () => {
+  setAdminFormLoading(true);
+  try {
+    const response = await fetch(config.SAAS_SUBSCRIPTION);
+    const data = await response.json();
+    console.log('Fetched subscription data:', data);
+
+    if (data?.subscriptions) {
+      setSubscription(data.subscriptions);
+    } else {
+      console.warn('No subscriptions found in response');
+      setSubscription([]);
+    }
+
+    setError(false);
+  } catch (error) {
+    console.error('Error fetching subscription data:', error);
+    setError(true);
+  }
+  setAdminFormLoading(false);
+};
+
 const fetchlobs = async () => {
   try {
     const response = await fetch(config.RBAC_GET_LOBS);
@@ -151,7 +181,8 @@ const fetchlobs = async () => {
         fetchRoles(), 
         fetchOperations(),
         fetchRegulators(),
-        fetchlobs()
+        fetchlobs(),
+        fetchSubscription()
       ]);
     };
   
@@ -225,6 +256,23 @@ const fetchlobs = async () => {
       console.error('Failed to fetch user list:', error);
     }
   };
+
+  useEffect(() => {
+    console.log("Subscription updated:", subscription);
+  }, [subscription]);
+
+  const handleSubscriptionManageClick = async (subscriptionId) => {
+    try {
+      const response = await fetch(`/get_subscription/${subscriptionId}`);
+      const data = await response.json();
+      setSelectedSubscriptionDetails(data);
+      setSubscriptionManageOpen(true);
+    } catch (error) {
+      console.error("Failed to fetch subscription details:", error);
+    }
+    setSubscriptionManageOpen(true);
+  };
+
   const handleAddRoleClick = () => {
     setRoleTitle('');
     setIsEditMode(false); 
@@ -1060,6 +1108,9 @@ const renderTableContent = () => {
   const sortedACL = sortedData(acls, 'username');
   const sortedUsers = sortedData(users, 'user_name');
   const sortedSuperAdmin = sortedData(superAdmin, 'username');
+  console.log(subscription)
+  const sortedSubscriptions = sortedData(subscription, 'name');
+  console.log(sortedSubscriptions)
 
   if (currentView === 'Roles') {
     return sortedRoles.filter((role) =>
@@ -1273,6 +1324,40 @@ const renderTableContent = () => {
     ));
   }
 
+  if (currentView === 'Subscription') {
+    console.log(sortedSubscriptions)
+    const subscriptions = sortedSubscriptions?.subscriptions || [];
+
+
+    const filtered = sortedSubscriptions.filter((sub) =>
+      (sub.beneficiary?.emailId?.toLowerCase() || '').includes(searchTerm.toLowerCase())
+    );
+
+    return filtered.map((sub, index) => (
+      <tr key={index}>
+        <td>{sub.beneficiary?.emailId || 'N/A'}</td>
+        <td>{sub.name || 'N/A'}</td>
+        <td>{sub.planId || 'N/A'}</td>
+        <td>{sub.saasSubscriptionStatus || 'N/A'}</td>
+        {/* <td>{sub.autoRenew ? 'Yes' : 'No'}</td>
+        <td>{sub.saasSubscriptionStatus || 'N/A'}</td> */}
+        <td>{new Date(sub.term?.startDate).toLocaleDateString()}</td>
+        <td>{new Date(sub.term?.endDate).toLocaleDateString()}</td>
+        <td>{sub.token_usage || '0'}</td>
+
+        {/* <td>{new Date(sub.created).toLocaleDateString()}</td> */}
+        <td>
+          <div className="action-buttons" >
+            <button className='manage-btn' onClick={() =>  handleSubscriptionManageClick(sub.id)}>
+             Manage
+            </button>
+          </div>
+        </td>
+      </tr>
+    ));
+  }
+
+
   return null;
 };
 
@@ -1398,6 +1483,14 @@ const renderTableContent = () => {
             >
                 Generate Token
             </button>
+            {config.SAAS_DEPLOYMENT && (
+              <button
+                className={`sidebar-button ${currentView === 'Subscription' ? 'active' : ''}`}
+                onClick={() => setCurrentView('Subscription')}
+              >
+                Subscription
+              </button>
+            )}
             </nav>
 
         </aside>
@@ -1455,7 +1548,7 @@ const renderTableContent = () => {
                       <thead className="custom-header">
                         <tr>
                           <th onClick={() => handleSort('username')}>
-                            {currentView === 'ACL' || currentView === 'User Management' ? 'Username' : currentView}
+                          {currentView === 'ACL' || currentView === 'User Management' || currentView === 'Subscription' ? 'Username' : currentView}
                             <span className={`sort-icons ${sortConfig.key === 'username' && sortConfig.direction}`}>
                               <i className="fas fa-arrow-up"></i>
                               <i className="fas fa-arrow-down"></i>
@@ -1550,6 +1643,63 @@ const renderTableContent = () => {
                               </span>
                             </th>
                           )}
+
+{currentView === 'Subscription' && (
+                            <>
+                              {/* <th onClick={() => handleSort('username')}>
+                                Username
+                                <span className={`sort-icons ${sortConfig.key === 'username' && sortConfig.direction}`}>
+                                  <i className="fas fa-arrow-up"></i>
+                                  <i className="fas fa-arrow-down"></i>
+                                </span>
+                              </th> */}
+                              <th onClick={() => handleSort('id')}>
+                                Subscription Name
+                                <span className={`sort-icons ${sortConfig.key === 'id' && sortConfig.direction}`}>
+                                  <i className="fas fa-arrow-up"></i>
+                                  <i className="fas fa-arrow-down"></i>
+                                </span>
+                              </th>
+
+                              <th onClick={() => handleSort('name')}>
+                                Subscription ID
+                                <span className={`sort-icons ${sortConfig.key === 'name' && sortConfig.direction}`}>
+                                  <i className="fas fa-arrow-up"></i>
+                                  <i className="fas fa-arrow-down"></i>
+                                </span>
+                              </th>
+                              <th onClick={() => handleSort('status')}>
+                                Subscription Status
+                                <span className={`sort-icons ${sortConfig.key === 'status' && sortConfig.direction}`}>
+                                  <i className="fas fa-arrow-up"></i>
+                                  <i className="fas fa-arrow-down"></i>
+                                </span>
+                              </th>
+                              <th onClick={() => handleSort('validFrom')}>
+                                Valid From
+                                <span className={`sort-icons ${sortConfig.key === 'validFrom' && sortConfig.direction}`}>
+                                  <i className="fas fa-arrow-up"></i>
+                                  <i className="fas fa-arrow-down"></i>
+                                </span>
+                              </th>
+                              <th onClick={() => handleSort('validUpto')}>
+                                Valid Upto
+                                <span className={`sort-icons ${sortConfig.key === 'validUpto' && sortConfig.direction}`}>
+                                  <i className="fas fa-arrow-up"></i>
+                                  <i className="fas fa-arrow-down"></i>
+                                </span>
+                              </th>
+                               <th onClick={() => handleSort('tokenUsed')}>
+                                Token Usage
+                                <span className={`sort-icons ${sortConfig.key === 'tokenUsed' && sortConfig.direction}`}>
+                                  <i className="fas fa-arrow-up"></i>
+                                  <i className="fas fa-arrow-down"></i>
+                                </span>
+                              </th>
+
+                            </>
+                          )}
+
                           <th>Actions</th>
                         </tr>
                       </thead>
@@ -1835,6 +1985,34 @@ const renderTableContent = () => {
   </div>
 )}
 
+{subscriptionManageOpen && selectedSubscriptionDetails && (
+  <div className="add-regulator-modal">
+    <div className="add-regulator-form">
+      <div className="add-role-header">
+        <h3>Subscription Details</h3>
+        <button className="close-modal" onClick={handleCloseManageSubscription}>×</button>
+      </div>
+
+      <div className="subscription-details">
+        <div className="detail-row"><span className="label">Name:</span> {selectedSubscriptionDetails.name}</div>
+        <div className="detail-row"><span className="label">Email:</span> {selectedSubscriptionDetails.beneficiary?.emailId}</div>
+        <div className="detail-row"><span className="label">Plan ID:</span> {selectedSubscriptionDetails.planId}</div>
+        <div className="detail-row"><span className="label">Offer ID:</span> {selectedSubscriptionDetails.offerId}</div>
+        <div className="detail-row"><span className="label">Publisher ID:</span> {selectedSubscriptionDetails.publisherId}</div>
+        <div className="detail-row"><span className="label">Subscription Status:</span> {selectedSubscriptionDetails.saasSubscriptionStatus}</div>
+        <div className="detail-row"><span className="label">Auto Renew:</span> {selectedSubscriptionDetails.autoRenew ? 'Yes' : 'No'}</div>
+        <div className="detail-row"><span className="label">Start Date:</span> {new Date(selectedSubscriptionDetails.term.startDate).toLocaleDateString()}</div>
+        <div className="detail-row"><span className="label">End Date:</span> {new Date(selectedSubscriptionDetails.term.endDate).toLocaleDateString()}</div>
+        <div className="detail-row"><span className="label">Allowed Operations:</span> {selectedSubscriptionDetails.allowedCustomerOperations.join(', ')}</div>
+        <div className="detail-row"><span className="label">Token usage:</span> {selectedSubscriptionDetails.token_usage}</div>
+      </div>
+
+      <div className="modal-footer">
+        <button className="cancel-button-admin" onClick={handleCloseManageSubscription}>Close</button>
+      </div>
+    </div>
+  </div>
+)}
 
 
 
