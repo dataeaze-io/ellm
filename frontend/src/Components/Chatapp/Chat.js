@@ -69,6 +69,10 @@ import {
   Star,
 } from "lucide-react";
 import { FaAngleLeft, FaAngleRight, FaPlus, FaSearch, FaCompass ,FaPaperclip} from "react-icons/fa";
+
+
+
+
 const ChatUI = () => {
   const urlParams = new URLSearchParams(window.location.href);
   const obj = Object.fromEntries(urlParams);
@@ -1948,6 +1952,62 @@ const [showContextDropdown, setShowContextDropdown] = useState(false);
     }
   }
 
+  class DzSonarUiComponent extends DzUiComponent {
+    constructor() {
+      super();
+    }
+  
+    transform(res) {
+      try {
+        const assistantMessages = res;
+        const content = assistantMessages["content"];
+        const asstResponse = content["asstresponse"];
+        const pdfLinks = content["pdf_link"];
+        const QA_context = content["qa_context"];
+        setQAContext(`${QA_context}`);
+  
+        const botResponse = {
+          text: (
+            <span>
+              {pdfmodalOpen && (
+                <PdfModalPage pdfUrl={selectedPdfUrl} onClose={closePdfModal} />
+              )}
+              {/* Assistant response rendered using Markdown */}
+              <ReactMarkdown>{asstResponse}</ReactMarkdown>
+              <br />
+  
+              {/* List of PDF links if present */}
+              {pdfLinks && pdfLinks.length > 0 && (
+                <div>
+                  <strong>Source PDFs:</strong>
+                  <ul className="sonar-pdf-list">
+                    {pdfLinks.map((pdfLink, index) => (
+                      <li key={index}>
+                        <a
+                          href={pdfLink}
+                          onClick={(e) => openPdfInMinimizedWindow(e, pdfLink)}
+                        >
+                          {index + 1}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </span>
+          ),
+        };
+  
+        setMessages((prevMessages) => [...prevMessages, botResponse]);
+        setLoading(false);
+      } catch (error) {
+        console.error("Error in DzSonarUiComponent:", error);
+        setBotResponse("Error: Failed to process DzSonarUiComponent response.");
+      }
+    }
+  }
+  
+
   class DzSearchUiComponent extends DzUiComponent {
     constructor() {
       super();
@@ -3783,6 +3843,48 @@ const [showContextDropdown, setShowContextDropdown] = useState(false);
     }
   }, [regulator]); 
   
+  useEffect(() => {
+    const fetchQuestions = async () => {
+      try {
+        const response = await fetch('/get_questions');
+        if (!response.ok) throw new Error('Network response was not ok');
+  
+        const data = await response.json();
+        const formatted = data.map(q => `/question ${q}`); // Prefix with /question
+        setQuestionSuggestions(formatted);
+      } catch (error) {
+        console.error('Error fetching questions:', error);
+      }
+    };
+  
+    fetchQuestions();
+  }, []);
+  
+  const [models, setModels] = useState(null);
+
+  useEffect(() => {
+    fetch('models_info', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({})
+    })
+      .then(response => {
+        if (!response.ok) {
+          throw new Error('Failed to fetch models info');
+        }
+        return response.json();
+      })
+      .then(data => {
+        setModels(data.models);
+        setLoading(false);
+      })
+      .catch(error => {
+        console.error('Error fetching models info:', error);
+        setLoading(false);
+      });
+  }, []);
   
   
   useEffect(() => {
@@ -4216,6 +4318,9 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
         break;
       case "DzCompareUiComponent":
         return new DzCompareUiComponent();
+        break;
+      case "DzSonarUiComponent":
+        return new DzSonarUiComponent();
         break;
       default:
         return new DzSearchUiComponent();
@@ -6263,9 +6368,9 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                     {/* Advanced Mode Icons */}
                     {chatMode === "advanced" && (
                       <div className="advanced-controls-icons">
+                     <Tooltip title="Search before date" placement="top">
                         <FontAwesomeIcon
                           icon={faCalendarAlt}
-                          title="Start Date"
                           className="sonar-icon"
                           onClick={() => {
                             setShowStartDate(true);
@@ -6273,9 +6378,11 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                             setShowContextDropdown(false);
                           }}
                         />
+                      </Tooltip>
+
+                      <Tooltip title="Search after date" placement="top">
                         <FontAwesomeIcon
                           icon={faCalendarAlt}
-                          title="End Date"
                           className="sonar-icon"
                           onClick={() => {
                             setShowStartDate(false);
@@ -6283,9 +6390,11 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                             setShowContextDropdown(false);
                           }}
                         />
+                      </Tooltip>
+
+                      <Tooltip title="Context-based search" placement="top">
                         <FontAwesomeIcon
                           icon={faChevronDown}
-                          title="Context Size"
                           className="sonar-icon"
                           onClick={() => {
                             setShowStartDate(false);
@@ -6293,6 +6402,8 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                             setShowContextDropdown(true);
                           }}
                         />
+                      </Tooltip>
+
                       </div>
                     )}
 
@@ -6303,7 +6414,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         value={sonarStartDate}
                         onChange={(e) => {
                           setSonarStartDate(e.target.value);
-                          setInputText(`/sonar_que search_before_date_filter: ${e.target.value}`);
+                          setInputText(`/sonar search_before_date_filter: ${e.target.value}`);
                           setShowStartDate(false);
                         }}
                       />
@@ -6315,7 +6426,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         value={sonarEndDate}
                         onChange={(e) => {
                           setSonarEndDate(e.target.value);
-                          setInputText(`/sonar_que search_after_date_filter: ${e.target.value}`);
+                          setInputText(`/sonar search_after_date_filter: ${e.target.value}`);
                           setShowEndDate(false);
                         }}
                       />
@@ -6323,10 +6434,11 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
 
                     {showContextDropdown && (
                       <select
+                      className="context-dropdown"
                         value={contextSize}
                         onChange={(e) => {
                           setContextSize(e.target.value);
-                          setInputText(`/sonar_que search_context_size: ${e.target.value}`);
+                          setInputText(`/sonar search_context_size: ${e.target.value}`);
                           setShowContextDropdown(false);
                         }}
                       >
