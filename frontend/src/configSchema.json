@@ -74,7 +74,7 @@
           "MICROSOFT_LOGIN": { "type": "string" },
           "RBAC_IS_AUDIT_ADMIN": { "type": "string" },
           "DATA_COMPLETENESS": { "type": "string" },
-          "threshold": {"type":"number"}
+          "AutosuggestionThreshold": {"type":"number"}
 
         },
         "additionalProperties": false
@@ -151,7 +151,7 @@
           "MICROSOFT_LOGIN": { "type": "string" },
           "RBAC_IS_AUDIT_ADMIN": { "type": "string" },
           "DATA_COMPLETENESS": { "type": "string" },
-          "threshold": {"type":"number"}
+          "AutosuggestionThreshold": {"type":"number"}
         },
         "additionalProperties": false
       }

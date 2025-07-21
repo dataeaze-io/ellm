@@ -69,7 +69,7 @@
       "GOOGLE_LOGOUT":"/google/logout",
       "MICROSOFT_LOGIN":"/microsoft/login",
       "RBAC_IS_AUDIT_ADMIN": "/rbac/is_audit_admin",
-      "threshold": 0.3
+      "AutosuggestionThreshold": 0.3
     },
     "production": {
       "CHAT_PAGE":"/chat",
@@ -141,7 +141,7 @@
       "GOOGLE_LOGOUT":"/google/logout",
       "MICROSOFT_LOGIN":"/microsoft/login",
       "RBAC_IS_AUDIT_ADMIN": "/rbac/is_audit_admin",
-      "threshold": 0.3
+      "AutosuggestionThreshold": 0.3
 
     }
   }
