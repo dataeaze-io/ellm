@@ -1373,7 +1373,7 @@ const [showContextDropdown, setShowContextDropdown] = useState(false);
         circularSuggestions.map(text => ({ text })),
         {
           keys: ['text'],
-          threshold: config.threshold,
+          threshold: config.AutosuggestionThreshold,
         }
       );
   
@@ -1388,7 +1388,7 @@ const [showContextDropdown, setShowContextDropdown] = useState(false);
         questionSuggestions.map(text => ({ text })),
         {
           keys: ['text'],
-          threshold: config.threshold,
+          threshold: config.AutosuggestionThreshold,
         }
       );
   
