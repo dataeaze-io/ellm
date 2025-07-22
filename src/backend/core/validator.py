@@ -5,7 +5,7 @@ import logging
 from pathlib import Path
 from sqlmodel import Session, create_engine, text
 
-from backend.core.handler import (
+from src.backend.core.handler import (
     embedding_handler,
     generator_handler,
     graphdb_handler,

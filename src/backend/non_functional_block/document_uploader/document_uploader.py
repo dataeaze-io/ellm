@@ -17,7 +17,7 @@ from src.backend.non_functional_block.document_uploader.auditor_document_handler
 from src.backend.non_functional_block.data_pipeline.core.handler import (
     get_file_processor_handler
 )
-from src.backend.license_manager.marketplace_billing_spike_guard import billing_spike_guard
+from src.backend.license_manager.billing_spike_guard import billing_spike_guard
 
 class DocumentUploaderWrapper:
     """
