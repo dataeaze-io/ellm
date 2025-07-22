@@ -69,8 +69,7 @@ import {
   Star,
 } from "lucide-react";
 import { FaAngleLeft, FaAngleRight, FaPlus, FaSearch, FaCompass ,FaPaperclip} from "react-icons/fa";
-
-
+import { AiOutlineFileText } from "react-icons/ai";
 
 
 const ChatUI = () => {
@@ -177,7 +176,10 @@ const [chatMode, setChatMode] = useState("normal"); // or "advanced"
 const [showStartDate, setShowStartDate] = useState(false);
 const [showEndDate, setShowEndDate] = useState(false);
 const [showContextDropdown, setShowContextDropdown] = useState(false);
-
+const [openImage, setOpenImage] = useState(false);
+const [highlightData, setHighlightData] = useState(null);
+const [isHighlightLoading, setIsHighlightLoading] = useState(false);
+const [tokenUsage, setTokenUsage] = useState(null);
 
   const openPdfInModal = (pdfUrl) => {
     setSelectedPdfUrl(pdfUrl);
@@ -401,6 +403,72 @@ const [showContextDropdown, setShowContextDropdown] = useState(false);
       handleCloseForm();  
     }
   };
+
+  useEffect(() => {
+    const intervalId = setInterval(async () => {
+      try {
+        const res = await fetch(config.SESSION_VALIDATION, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        });
+  
+        if (!res.ok) throw new Error('Failed to validate session');
+  
+        const data = await res.json();
+  
+        if (data.status === true) {
+          console.log('Session is valid, continuing to monitor...');
+        }
+  
+        if (data.status === false) {
+          clearInterval(intervalId);
+  
+          // Check the reason for logout
+          if (data.reason === "session_cleared" || data.reason === "session_deactivated") {
+            // Graceful logout - just redirect, no API calls needed
+            console.log('Session deactivated by another tab, redirecting...');
+            window.location.href = "/";
+          } else {
+            // Manual logout from this tab - call full logout process
+            console.log('Session invalid, starting full logout process...');
+  
+            // Your existing logout API calls...
+            const authTypeResponse = await fetch(config.LOGOUT_API, {
+              method: "POST",
+              credentials: "include",
+            });
+            // ... rest of logout logic
+          }
+        }
+      } catch (error) {
+        console.error('Error validating session:', error);
+      }
+    }, 5000);
+  
+    return () => clearInterval(intervalId);
+  }, []);
+  
+  useEffect(() => {
+    fetch('/get_user_token_usage', {
+      method: 'GET', 
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    })
+      .then(res => {
+        if (!res.ok) throw new Error('Failed to fetch token usage');
+        return res.json();
+      })
+      .then(data => {
+        setTokenUsage(data.token_usage); 
+      })
+      .catch(error => {
+        console.error('Error fetching token usage:', error);
+      });
+  }, []);
+
 
   useEffect(() => {
     document.addEventListener('mousedown', handleOutsideClick);
@@ -2985,7 +3053,7 @@ const [showContextDropdown, setShowContextDropdown] = useState(false);
   const handleChecklistClick = async (documentId, pageNum, span) => {
     setHighlightData(null); 
     setIsHighlightLoading(true); 
-    setOpenImage(true); y
+    setOpenImage(true); 
   
     try {
       const sessionToken = document.cookie.replace(
@@ -6177,6 +6245,45 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         )}
                         </div>
                       )}
+
+                      {openImage && (
+                        <div className="image-modal-overlay">
+                          <div className="image-modal-content">
+                            <button className="image-modal-close" onClick={() => setOpenImage(false)}>X</button>
+
+                            {isHighlightLoading ? (
+                              <p>Loading highlight...</p>
+                            ) : highlightData?.message === "No data found" ? (
+                              <p>No data found for the given span.</p>
+                            ) : highlightData?.image ? (
+                              <div className="image-container" style={{ position: "relative", display: "flex" }}>
+                                <img
+                                  src={`data:image/png;base64,${highlightData.image}`}
+                                  alt="Highlighted"
+                                  style={{ maxWidth: "50%", height: "auto" }}
+                                />
+                                {highlightData.bbox && (
+                                  <div
+                                    className="image-highlight-box"
+                                    style={{
+                                      position: "absolute",
+                                      border: "2px solid red",
+                                      // left: `${highlightData.bbox[0] / 2}px`,
+                                      top: `${highlightData.bbox[1] / 2}px`,
+                                      width: `${(highlightData.bbox[2] - highlightData.bbox[0]) / 2}px`,
+                                      height: `${(highlightData.bbox[3] - highlightData.bbox[1]) / 2}px`,
+                                      pointerEvents: "none"
+                                    }}
+                                  />
+                                )}
+                              </div>
+                            ) : (
+                              <p>Image not available</p>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
                         {feedbackFormVisible && (
                           <div className="modal-overlay-feedback">
                             <div className="modal-content-feedback">
