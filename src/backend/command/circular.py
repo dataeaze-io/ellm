@@ -73,8 +73,7 @@ class Circular(DZCommand):
         try:
             self.text_db = kwargs["text_db"]
             self.session = kwargs["session"]
-            regulators = get_regulators(self.session)
-            
+            regulators = get_regulators(self.session,cfg = kwargs["cfg"])
             domain = self.cfg["DOMAIN"]
             # self.vector_db = kwargs['vector_db']
             self.embedding_model = kwargs["embedding_model"]
@@ -107,7 +106,8 @@ class Circular(DZCommand):
                 metadatas =  self.text_db.execute_query(f"""SELECT d.meta,d.regulator FROM docmeta d WHERE (d.meta->>'norm_subject' = '{context_document}' OR REPLACE(d.meta->>'subject', ' ', '') LIKE '%{context_document}') AND regulator IN ('{regulators}');""")
             pdf_id = metadatas[0]["meta"]["id"]
             self.session["document_id"] = pdf_id            
-            self.build_vector_DB(circular_id=pdf_id)
+            if not self.cfg["DISABLE_VECTOR_DB"]:
+                self.build_vector_DB(circular_id=pdf_id)
             pdf_path = f"{domain}/pdf/{pdf_id!s}"
             circular_number = metadatas[0]["meta"]["table_circular_number"]
             subject = metadatas[0]["meta"]["subject"]

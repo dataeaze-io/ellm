@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-ELLM Web Application Entry Point
+ELLM Web Application Entry Point with Temporal worker
 """
 
 import sys
@@ -10,6 +10,13 @@ import gunicorn.app.base
 import argparse
 import pkgutil
 import re
+import subprocess
+import signal
+import time
+import threading
+import daemon
+import daemon.pidfile
+from daemon import DaemonContext
 
 # Add the current directory to Python path to handle imports
 current_dir = Path(__file__).parent
@@ -95,8 +102,119 @@ def create_app():
     return dz.get_application()
 
 
+def start_temporal_worker_daemon():
+    """Start the temporal worker as a daemon process."""
+    try:
+        # Define paths
+        worker_script = current_dir / "src" / "backend" / "temporal_workflows" / "worker.py"
+        pid_file = "/tmp/temporal_worker.pid"
+        log_file = "/tmp/temporal_worker.log"
+        
+        # Ensure the worker script exists
+        if not worker_script.exists():
+            print(f"Warning: Temporal worker script not found at {worker_script}")
+            return False
+        
+        # Define the daemon task
+        def run_temporal_worker():
+            """Run the temporal worker process."""
+            try:
+                # Change to the temporal workflows directory
+                os.chdir(worker_script.parent)
+                
+                # Execute the worker script
+                result = subprocess.run([
+                    sys.executable, "worker.py"
+                ], capture_output=True, text=True)
+                
+                # Log any output
+                with open(log_file, 'a') as f:
+                    f.write(f"Worker started at {time.time()}\n")
+                    if result.stdout:
+                        f.write(f"STDOUT: {result.stdout}\n")
+                    if result.stderr:
+                        f.write(f"STDERR: {result.stderr}\n")
+                        
+            except Exception as e:
+                with open(log_file, 'a') as f:
+                    f.write(f"Error running temporal worker: {e}\n")
+        
+        # Create daemon context
+        daemon_context = DaemonContext(
+            pidfile=daemon.pidfile.TimeoutPIDLockFile(pid_file),
+            working_directory=str(current_dir),
+            umask=0o002,
+        )
+        
+        # Start the daemon
+        print("Starting Temporal worker daemon...")
+        
+        def start_daemon():
+            with daemon_context:
+                run_temporal_worker()
+        
+        # Start daemon in a separate thread to avoid blocking
+        daemon_thread = threading.Thread(target=start_daemon, daemon=True)
+        daemon_thread.start()
+        
+        # Give the daemon a moment to start
+        time.sleep(2)
+        
+        # Check if daemon started successfully
+        if os.path.exists(pid_file):
+            print(f"Temporal worker daemon started successfully. PID file: {pid_file}")
+            return True
+        else:
+            print("Failed to start temporal worker daemon")
+            return False
+            
+    except Exception as e:
+        print(f"Error starting temporal worker daemon: {e}")
+        return False
+
+
+def stop_temporal_worker_daemon():
+    """Stop the temporal worker daemon."""
+    pid_file = "/tmp/temporal_worker.pid"
+    try:
+        if os.path.exists(pid_file):
+            with open(pid_file, 'r') as f:
+                pid = int(f.read().strip())
+            
+            # Try to terminate the process
+            os.kill(pid, signal.SIGTERM)
+            time.sleep(2)
+            
+            # If still running, force kill
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass  # Process already terminated
+            
+            # Remove PID file
+            os.remove(pid_file)
+            print("Temporal worker daemon stopped")
+            
+    except Exception as e:
+        print(f"Error stopping temporal worker daemon: {e}")
+
+
+def setup_signal_handlers():
+    """Setup signal handlers for graceful shutdown."""
+    def signal_handler(signum, frame):
+        print(f"\nReceived signal {signum}. Shutting down...")
+        stop_temporal_worker_daemon()
+        sys.exit(0)
+    
+    signal.signal(signal.SIGINT, signal_handler)
+    signal.signal(signal.SIGTERM, signal_handler)
+
+
 def main():
     """Main entry point for the application."""
+    # Setup signal handlers for graceful shutdown
+    setup_signal_handlers()
+    
     # Create argument parser
     parser = argparse.ArgumentParser(
         prog="ellm",
@@ -132,35 +250,59 @@ def main():
         action='store_true',
         help="Run in debug mode (single worker, no timeout)"
     )
+    parser.add_argument(
+        '--no-temporal', 
+        action='store_true',
+        help="Skip starting the temporal worker daemon"
+    )
     
     # Parse arguments
     args = parser.parse_args()
+    
+    # Start temporal worker daemon (unless disabled)
+    if not args.no_temporal:
+        success = start_temporal_worker_daemon()
+        if not success:
+            print("Warning: Failed to start temporal worker daemon. Continuing without it...")
     
     # Create the Flask application
     try:
         app = create_app()
     except Exception as e:
         print(f"Failed to create application: {e}")
+        stop_temporal_worker_daemon()
         sys.exit(1)
     
-
-    
-    options = {
-            'bind': f'{args.host}:{args.port}',
-            'workers': args.workers,
-            'timeout': args.timeout,
-            'worker_class': 'sync',
-            'max_requests': 1000,
-            'max_requests_jitter': 100,
-            'preload_app': True,
-            'keepalive': 2,
-        }
-        
-    print(f"Starting ELLM server on {args.host}:{args.port}")
-    print(f"Workers: {args.workers}, Timeout: {args.timeout}s")
-    
-    # Start the Gunicorn server
-    StandaloneApplication(app, options).run()
+    # Configure and start the application
+    try:
+        if args.debug:
+            print("Running in debug mode...")
+            app.run(host=args.host, port=args.port, debug=True)
+        else:
+            options = {
+                'bind': f'{args.host}:{args.port}',
+                'workers': args.workers,
+                'timeout': args.timeout,
+                'worker_class': 'sync',
+                'max_requests': 1000,
+                'max_requests_jitter': 100,
+                'preload_app': True,
+                'keepalive': 2,
+            }
+            
+            print(f"Starting ELLM server on {args.host}:{args.port}")
+            print(f"Workers: {args.workers}, Timeout: {args.timeout}s")
+            
+            # Start the Gunicorn server
+            StandaloneApplication(app, options).run()
+            
+    except KeyboardInterrupt:
+        print("\nShutting down...")
+    except Exception as e:
+        print(f"Application error: {e}")
+    finally:
+        # Cleanup: stop temporal worker daemon
+        stop_temporal_worker_daemon()
 
 
 if __name__ == '__main__':

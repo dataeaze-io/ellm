@@ -70,6 +70,22 @@ def get_connector_handler(config)->object:
             logging.exception("Exception in get_connector:")
             handle_gracefully(e)
             return False
+
+def get_section_extractor_handler(**kwargs)->object: 
+        try:
+            config = kwargs['config']
+            extractor_name = config["SECTION_EXTRACTOR"]["SECTION_EXTRACTOR_NAME"]
+            full_import_path = \
+                f"src.backend.non_functional_block.data_pipeline.section_extractor.{extractor_name}_sectionextractor"
+            
+            sectionextractor_class_name = "DocumentExtractionClient"
+            sectionextractor_class = getattr\
+                (importlib.import_module(full_import_path), sectionextractor_class_name)
+            return sectionextractor_class(**kwargs)
+        except Exception as e:
+            logging.exception("Exception in get_section_extractor_handler:")
+            handle_gracefully(e)
+            return False
         
 def get_data_processor_handler(config, **kwargs)->object:  
         try:
