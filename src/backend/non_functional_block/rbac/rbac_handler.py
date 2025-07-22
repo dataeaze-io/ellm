@@ -107,7 +107,14 @@ check_audit_admin_query = """SELECT COUNT(*)
                             WHERE LOWER(username) = LOWER(:username)
                             AND 'Audit Admin' = ANY(role);"""
 
-
+verify_acl_rule_query = """
+            SELECT EXISTS (
+                SELECT 1 
+                FROM acl_rule 
+                WHERE LOWER(username) = LOWER(:username) 
+                AND :regulator = ANY(regulator)
+            );
+        """
 
 check_billing_admin_query = """
     SELECT COUNT(*)
@@ -711,6 +718,9 @@ class RBACManager:
             else:
                 regulator = regulator.lower()
             
+            if self.cfg['WORKSPACE']:
+                saas_workspace = f'{username}_workspace'
+                regulator = saas_workspace
             # Check for webpage access
             webpages = self.cfg.get("WEBPAGES", [])   
             # Normalize command for comparison
@@ -797,6 +807,33 @@ class RBACManager:
         # Check if result is not empty and process it
         if result:
             return bool(result and result[0][0] > 0)
+        
+    def verify_acl_rule(self: "RBACManager", username: str, regulator:str | list[str]) -> bool:
+        """Verify if an ACL rule exists for a given username and regulator.
+        Args:
+            username (str): The username to check.
+            regulator (str): The regulator to check.
+        Returns:
+            bool: True if the ACL rule exists, False otherwise.
+        """
+        #write and format the query to check if the user has access to the regulator
+        query_params = {"username": username, "regulator": regulator}
+        result = self.user_db.execute_query(verify_acl_rule_query, query_params)
+        return bool(result and result[0][0])
+    
+    def check_duplicate_regulator(self:"RBACManager", regulator: str) -> bool:
+        """Check if a regulator already exists in the database.
+        Args:
+            regulator (str): The name of the regulator to check.
+        Returns:
+            bool: True if the regulator exists, False otherwise.
+        """
+        try:
+            query_params = {"regulator": regulator}
+            result = self.user_db.execute_query(check_duplicate_regulator_query, query_params)
+            return bool(result)  # Return True if result is not empty
+        except Exception:
+            return False
         
 
     def get_token_limit(self: "RBACManager") -> dict:

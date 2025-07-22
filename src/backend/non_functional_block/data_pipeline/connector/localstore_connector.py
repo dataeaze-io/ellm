@@ -20,7 +20,7 @@ class LocalstoreConnector(AbstractConnector):
         self.text_db = relationaldb_handler(config=self.app_platform_config)
         # self.generator = generator_handler(config=self.app_platform_config)
         self.generator = generator_handler(config=self.app_platform_config,text_db=self.text_db, usecase="DEFAULT")
-        self.pdf_processor = PDFProcessor(self.generator, temp_image_dir=self.config['LOCALSTORE']["TEMP_IMAGE_DIR"])
+        self.pdf_processor = PDFProcessor(self.generator, temp_image_dir=self.config['LOCALSTORE']["TEMP_IMAGE_DIR"], config = config)
 
         self.destination_folder_path = self.config['LOCALSTORE']['DESTINATION_FOLDER_PATH']
         csv_file_name = self.config[self.config["DESTINATION_TYPE"]]["CSV_FILE_NAME"]

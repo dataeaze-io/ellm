@@ -57,6 +57,9 @@ const [searchTerm, setSearchTerm] = useState('');
 const LOB = ['LOB 1', 'LOB 2', 'LOB 3', 'LOB 4', 'LOB 5'];
 const [usedCount, setUsedCount] = useState(0);
 const [totalCount, setTotalCount] = useState(0);
+const [subscription, setSubscription] = useState([]);
+const [subscriptionManageOpen, setSubscriptionManageOpen] = useState(false);
+const [selectedSubscriptionDetails, setSelectedSubscriptionDetails] = useState(null);
 
 const [userTokens, setUserTokens] = useState([]);
 const [currentLimit, setCurrentLimit] = useState(null);
@@ -96,6 +99,11 @@ const [isconfiguredToken, setIsConfiguredToken] = useState([]);
     }
   };
   
+  const handleCloseManageSubscription = () => {
+    setSubscriptionManageOpen(false);
+  };
+
+
   const fetchRoles = async () => {
     try {
       const response = await fetch(config.RBAC_GET_ROLES);
@@ -205,6 +213,28 @@ const fetchOperations = async () => {
   }
 };
 
+const fetchSubscription = async () => {
+  setAdminFormLoading(true);
+  try {
+    const response = await fetch(config.SAAS_SUBSCRIPTION);
+    const data = await response.json();
+    console.log('Fetched subscription data:', data);
+
+    if (data?.subscriptions) {
+      setSubscription(data.subscriptions);
+    } else {
+      console.warn('No subscriptions found in response');
+      setSubscription([]);
+    }
+
+    setError(false);
+  } catch (error) {
+    console.error('Error fetching subscription data:', error);
+    setError(true);
+  }
+  setAdminFormLoading(false);
+};
+
 
   const toggleUserState = async (username, newState) => {
     // 1️⃣ ask confirmation -------------------------------------------------
@@ -302,6 +332,7 @@ const fetchlobs = async () => {
         fetchOperations(),
         fetchRegulators(),
         fetchlobs(),
+        fetchSubscription(),
         fetchTokenLimit()
       ]);
     };
@@ -389,6 +420,23 @@ const fetchlobs = async () => {
       console.error('Failed to fetch user list:', error);
     }
   };
+
+  useEffect(() => {
+    console.log("Subscription updated:", subscription);
+  }, [subscription]);
+
+  const handleSubscriptionManageClick = async (subscriptionId) => {
+    try {
+      const response = await fetch(`/get_subscription/${subscriptionId}`);
+      const data = await response.json();
+      setSelectedSubscriptionDetails(data);
+      setSubscriptionManageOpen(true);
+    } catch (error) {
+      console.error("Failed to fetch subscription details:", error);
+    }
+    setSubscriptionManageOpen(true);
+  };
+
   const handleAddRoleClick = () => {
     setRoleTitle('');
     setIsEditMode(false); 
@@ -1356,6 +1404,9 @@ const renderTableContent = () => {
   const sortedACL = sortedData(acls, 'username');
   const sortedUsers = sortedData(users, 'user_name');
   const sortedSuperAdmin = sortedData(superAdmin, 'username');
+  console.log(subscription)
+  const sortedSubscriptions = sortedData(subscription, 'name');
+  console.log(sortedSubscriptions)
 
   if (currentView === 'Roles') {
     return sortedRoles.filter((role) =>
@@ -1771,6 +1822,14 @@ const handleCloseChangeTokenLimit =() =>{
               </>
             )}
 
+            {config.SAAS_DEPLOYMENT && (
+              <button
+                className={`sidebar-button ${currentView === 'Subscription' ? 'active' : ''}`}
+                onClick={() => setCurrentView('Subscription')}
+              >
+                Subscription
+              </button>
+            )}
             </nav>
 
         </aside>
@@ -1879,7 +1938,7 @@ const handleCloseChangeTokenLimit =() =>{
                       <thead className="custom-header">
                         <tr>
                           <th onClick={() => handleSort('username')}>
-                            {currentView === 'ACL' || currentView === 'User Management' ? 'Username' : currentView}
+                          {currentView === 'ACL' || currentView === 'User Management' || currentView === 'Subscription' ? 'Username' : currentView}
                             <span className={`sort-icons ${sortConfig.key === 'username' && sortConfig.direction}`}>
                               <i className="fas fa-arrow-up"></i>
                               <i className="fas fa-arrow-down"></i>
@@ -1974,6 +2033,63 @@ const handleCloseChangeTokenLimit =() =>{
                               </span>
                             </th>
                           )}
+
+{currentView === 'Subscription' && (
+                            <>
+                              {/* <th onClick={() => handleSort('username')}>
+                                Username
+                                <span className={`sort-icons ${sortConfig.key === 'username' && sortConfig.direction}`}>
+                                  <i className="fas fa-arrow-up"></i>
+                                  <i className="fas fa-arrow-down"></i>
+                                </span>
+                              </th> */}
+                              <th onClick={() => handleSort('id')}>
+                                Subscription Name
+                                <span className={`sort-icons ${sortConfig.key === 'id' && sortConfig.direction}`}>
+                                  <i className="fas fa-arrow-up"></i>
+                                  <i className="fas fa-arrow-down"></i>
+                                </span>
+                              </th>
+
+                              <th onClick={() => handleSort('name')}>
+                                Subscription ID
+                                <span className={`sort-icons ${sortConfig.key === 'name' && sortConfig.direction}`}>
+                                  <i className="fas fa-arrow-up"></i>
+                                  <i className="fas fa-arrow-down"></i>
+                                </span>
+                              </th>
+                              <th onClick={() => handleSort('status')}>
+                                Subscription Status
+                                <span className={`sort-icons ${sortConfig.key === 'status' && sortConfig.direction}`}>
+                                  <i className="fas fa-arrow-up"></i>
+                                  <i className="fas fa-arrow-down"></i>
+                                </span>
+                              </th>
+                              <th onClick={() => handleSort('validFrom')}>
+                                Valid From
+                                <span className={`sort-icons ${sortConfig.key === 'validFrom' && sortConfig.direction}`}>
+                                  <i className="fas fa-arrow-up"></i>
+                                  <i className="fas fa-arrow-down"></i>
+                                </span>
+                              </th>
+                              <th onClick={() => handleSort('validUpto')}>
+                                Valid Upto
+                                <span className={`sort-icons ${sortConfig.key === 'validUpto' && sortConfig.direction}`}>
+                                  <i className="fas fa-arrow-up"></i>
+                                  <i className="fas fa-arrow-down"></i>
+                                </span>
+                              </th>
+                               <th onClick={() => handleSort('tokenUsed')}>
+                                Token Usage
+                                <span className={`sort-icons ${sortConfig.key === 'tokenUsed' && sortConfig.direction}`}>
+                                  <i className="fas fa-arrow-up"></i>
+                                  <i className="fas fa-arrow-down"></i>
+                                </span>
+                              </th>
+
+                            </>
+                          )}
+
                           <th>Actions</th>
                         </tr>
                       </thead>

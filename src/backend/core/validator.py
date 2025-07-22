@@ -5,7 +5,7 @@ import logging
 from pathlib import Path
 from sqlmodel import Session, create_engine, text
 
-from src.backend.core.handler import (
+from backend.core.handler import (
     embedding_handler,
     generator_handler,
     graphdb_handler,
@@ -52,33 +52,39 @@ def validation(config: dict) -> bool:
             logging.info("All paths validation successful.")
         else:
             logging.info("Some paths validation failed.")
-            
-        # embedder = embedding_handler(config=config).test_connection()
-        # if embedder:
-        #     logging.info\
-        #         ("Connection to %s embedding model successful .",config["PLATFORM"])
-        # else:
-        #     logging.info("Connection to %s embedding model failed .",config["PLATFORM"])
-        # vector = vectordb_handler(config=config,\
-        #     embedding=embedding_handler(config=config)).test_connection()
-        # if vector:
-        #     logging.info\
-        #         ("Connection to %s vector database successful .",config["PLATFORM"])
-        # else:
-        #     logging.info("Connection to %s vector database failed .",config["PLATFORM"])
-        # graph = graphdb_handler(config=config).test_connection()
-        # if graph:
-        #     logging.info\
-        #         ("Connection to %s graph database successful .",config["PLATFORM"])
-        # else:
-        #     logging.info("Connection to %s graph database failed .",config["PLATFORM"])
 
-        all_valid = all([data_path, rdbms_user, generator_all])
-        if all_valid:
-            logging.info("✅ All validations and connections successful.")
-        else:
-            logging.warning("❌ One or more validations or connections failed.")
-        return all_valid
+        to_validate = [data_path,rdbms_user,generator_all]
+
+        if not config["DISABLE_VECTOR_DB"]:
+            embedder = embedding_handler(config=config).test_connection()
+            if embedder:
+                logging.info\
+                    ("Connection to %s embedding model successful .",config["PLATFORM"])
+            else:
+                logging.info("Connection to %s embedding model failed .",config["PLATFORM"])
+            to_validate.append(embedder)
+
+            vector = vectordb_handler(config=config,\
+                embedding=embedding_handler(config=config)).test_connection()
+
+            if vector:
+                logging.info\
+                    ("Connection to %s vector database successful .",config["PLATFORM"])
+            else:
+                logging.info("Connection to %s vector database failed .",config["PLATFORM"])
+
+            to_validate.append(vector)
+
+        if not config["DISABLE_GRAPH_DB"]:
+            graph = graphdb_handler(config=config).test_connection()
+            if graph:
+                logging.info\
+                    ("Connection to %s graph database successful .",config["PLATFORM"])
+            else:
+                logging.info("Connection to %s graph database failed .",config["PLATFORM"])
+            to_validate.append(graph)
+
+        return all(to_validate)
 
 
     except Exception as e:
@@ -106,7 +112,7 @@ def validate_data_paths(config: dict) -> bool:
         # Track if any validation fails
         validation_status = True
 
-        if config.get("PLATFORM") == "ON_PREMISE":
+        if config.get("PLATFORM") == "ON_PREMISE1":
             index_path = config.get("VECTOR", {}).get("INDEX_PATH") + "/index.faiss"
             pkl_path = config.get("VECTOR", {}).get("INDEX_PATH") + "/index.faiss"
             path_to_check = {"vector_index_path": \
@@ -173,10 +179,3 @@ def rdbms_validator(config: dict, rdbms_type: str) -> bool:
     else:
         logging.info("Connection to %s - rdbms successful.",rdbms_type)
         return True
-
-
-
-
-
-
-
