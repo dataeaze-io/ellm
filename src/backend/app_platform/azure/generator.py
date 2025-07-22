@@ -14,7 +14,7 @@ from pydantic.v1 import PrivateAttr
 from openai import BadRequestError
 from pathlib import Path
 from typing import ClassVar
-from src.backend.license_manager.marketplace_billing_spike_guard import billing_spike_guard
+from src.backend.license_manager.billing_spike_guard import billing_spike_guard
 from langchain_openai import ChatOpenAI
 import logging
 logging.basicConfig(level=logging.INFO)

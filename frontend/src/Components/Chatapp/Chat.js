@@ -1241,40 +1241,6 @@ const [tokenUsage, setTokenUsage] = useState(null);
     }
   };
 
-
-
-
-
-  const [models, setModels] = useState(null);
-
-  useEffect(() => {
-    fetch('models_info', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({})
-    })
-      .then(response => {
-        if (!response.ok) {
-          throw new Error('Failed to fetch models info');
-        }
-        return response.json();
-      })
-      .then(data => {
-        setModels(data.models);
-        setLoading(false);
-      })
-      .catch(error => {
-        console.error('Error fetching models info:', error);
-        setLoading(false);
-      });
-  }, []);
-
-
-
-
-
   const handleTopicChange = (event) => {
     const { value } = event.target;
     const updatedTopics = typeof value === "string" ? value.split(",") : value;
