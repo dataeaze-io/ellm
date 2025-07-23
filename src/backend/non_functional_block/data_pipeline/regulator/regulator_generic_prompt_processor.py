@@ -30,8 +30,9 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         self.prompts = prompts
         self.connector = connector
         self.statedb_manager = statedb_manager
-        self.master_parser = get_section_extractor_handler(config=config, connector=connector, text_db=self.statedb_manager.text_db)
+        self.master_parser = get_section_extractor_handler(config=config, generator=generator, connector=connector, string_match_prompt=self.prompts['textdb']['string_match_prompt'], recreation_prompt=self.prompts['textdb']['recreation_prompt'], text_db=self.statedb_manager.text_db, save_dir=None)
         self.checklist_rephrase_processor = ChecklistRephraseProcessor(generator=generator)
+        self.checklist_processor = ChecklistProcessor(generator=generator, system_prompt=self.prompts['textdb']['system_prompt'])
 
     def _get_text_prompt(self, prompt_name):
         if prompt_name in self.prompts["textdb"]:
@@ -162,13 +163,15 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                     # check if the sections are already extracted
                     extracted_sections = self.statedb_manager.text_db.get_sections(id = metadata["id"])
                     if not extracted_sections:
-                        extracted_sections = self.master_parser.extract_section(metadata)
+                        extracted_sections = self.master_parser.extract_section(file_text=file_text, metadata=metadata)
                     else:
-                        extracted_sections = {metadata["id"] : extracted_sections}
+                        extracted_sections = dict(sections=extracted_sections)
+                        # extracted_sections = {metadata["id"] : extracted_sections}
                     # print("All sections : ", extracted_sections, flush = True)
 
-                    all_sections = dict(sections= extracted_sections[f'{metadata["id"]}'])
- 
+                    # all_sections = dict(sections= extracted_sections[f'{metadata["id"]}'])
+                    all_sections = extracted_sections
+                    logger.bind(phase="data_ingestion").info(f"Extracted sections: {all_sections}")
                     new_file_path = metadata['id'] + ".json"
 
                         # Extract just the file name from the new file path
