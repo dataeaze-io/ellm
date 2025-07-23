@@ -153,7 +153,7 @@ class DZCompliEazeChatBot(DzChatBot):
     def _init_core_components(self) -> None:
         """Initialize core components."""
         # self.license_manage = LicenseManager(config=self.cfg, session=self.session)
-
+        self.embedding_model = embedding_handler(config=self.cfg)
         if not self.cfg["DISABLE_VECTOR_DB"]:
             self.vector_db = vectordb_handler( config=self.cfg, embedding=self.embedding_model)
             self.embedding_model = embedding_handler(config=self.cfg)
