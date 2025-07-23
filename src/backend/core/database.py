@@ -301,6 +301,16 @@ class CompliDataBase(DzTextDB):
         
         def __repr__(self):
             return f"<WebhookEvent(id={self.id}, action={self.action}, subscription_id={self.subscription_id})>"
+        
+    class DataIngestionStatus(SQLModel, table=True):
+        __tablename__ = "data_ingestion_status"
+
+        id: int = Field(default=None, sa_column=Column(Integer, autoincrement=True, primary_key=True))
+        is_ingested: bool = Field(default=False, sa_column=Column(Boolean, nullable=False))
+        ingested_at: Optional[datetime] = Field(default=None, sa_column=Column(DateTime, nullable=True))
+
+        __table_args__ = {"extend_existing": True}
+
 
 
     def __init__(
@@ -332,6 +342,7 @@ class CompliDataBase(DzTextDB):
         # Create all the tables that we have defined in the database
         SQLModel.metadata.create_all(self.engine)
         self.insert_default_token_limit_config()
+        self.insert_default_data_ingestion_status()
 
     def check_health(self):
         # Get the ids of docs from doctext
@@ -786,3 +797,70 @@ class CompliDataBase(DzTextDB):
             token_entry = self.UserTokenQuota(user_name=email, token_limit=token, state = 'resume')
             session.add(token_entry)
             session.commit()
+            
+            
+    def insert_default_data_ingestion_status(self):
+        """Insert a default row into data_ingestion_status if none exists."""
+        session = sessionmaker(bind=self.engine)()
+        try:
+            existing = session.query(self.DataIngestionStatus).first()
+            if not existing:
+                row = self.DataIngestionStatus(is_ingested=False, ingested_at=None)
+                session.add(row)
+                session.commit()
+                print("✅ Default row inserted into data_ingestion_status.")
+            else:
+                print("✅ data_ingestion_status row already exists.")
+        except Exception as e:
+            print(f"🚨 Error inserting data_ingestion_status row: {e}")
+            session.rollback()
+        finally:
+            session.close()
+
+
+    def update_ingestion_flag(self):
+        """
+        Updates the ingestion flag to true for all rows (or just the first row).
+        
+        Only the 'is_ingested' flag is updated.
+
+        Returns:
+            dict: Status of the update operation.
+        """
+        try:
+            print("Step 2: Checking ingestion status.", flush=True)
+
+            # Check if the row exists
+            with Session(self.engine) as session:
+                statement = text("SELECT * FROM data_ingestion_status LIMIT 1")
+                result_entry = session.execute(statement).fetchone()
+                
+                if result_entry:
+                    print("Step 2: Row exists, updating ingestion flag.", flush=True)
+                    
+                    # Update the ingestion flag
+                    update_statement = text("""
+                        UPDATE data_ingestion_status
+                        SET is_ingested = true
+                    """)
+                    session.execute(update_statement)
+                    logging.info("Ingestion flag updated successfully.")
+                    print("Step 2: Ingestion flag updated successfully.", flush=True)
+                else:
+                    print("Step 2: No row found, inserting new row.", flush=True)
+                    # If no row exists, insert a new row (if needed)
+                    insert_statement = text("""
+                        INSERT INTO data_ingestion_status (is_ingested)
+                        VALUES (true)
+                    """)
+                    session.execute(insert_statement)
+                    logging.info("New row inserted with ingestion flag set to true.")
+                    print("Step 2: New row inserted.", flush=True)
+
+                session.commit()
+                return {"status": "updated"}
+
+        except Exception as e:
+            logging.error(f"Failed to update ingestion flag: {str(e)}")
+            print(f"Step 2: Error updating ingestion flag - {str(e)}", flush=True)
+            return {"status": "failed", "message": str(e)}
