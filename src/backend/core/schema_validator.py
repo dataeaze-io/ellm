@@ -1,7 +1,7 @@
 from pydantic import BaseModel, ValidationError, Field
 import json
 from typing import Dict, Any, Optional, Union, NamedTuple
-
+import re
 
 class ValidationResult(NamedTuple):
     """Container for validation results with detailed error information"""
@@ -9,6 +9,33 @@ class ValidationResult(NamedTuple):
     data: Any = None
     errors: list[str] = None  # More specific type hint
 
+
+def clean_json_response(response: str) -> str:
+    """
+    Clean JSON response by removing markdown code blocks and extra whitespace
+    
+    Args:
+        response (str): Raw response that might contain markdown code blocks
+        
+    Returns:
+        str: Cleaned JSON string
+    """
+    start_markers = [ "##JSON FORMAT\n```", "##JSON FORMAT```", "##json format","#json format","#json","```json:", "```json", "```"]
+    end_marker = "```"
+
+    for start_marker in start_markers:
+        start_index = response.lower().find(start_marker)
+        if start_index != -1:
+            start_index += len(start_marker)
+            content_after_start = response[start_index:]
+            end_index = content_after_start.find(end_marker)
+            if end_index != -1:
+                result_text = content_after_start[:end_index].strip()
+                return result_text
+
+    result_text = response
+
+    return result_text
 
 def validate_json(
     json_input: Union[str, dict, BaseModel], 
@@ -58,7 +85,6 @@ def validate_json(
             if return_model:
                 return ValidationResult(is_valid=True, data=validated_model, errors=[])
             else:
-                
                 return ValidationResult(is_valid=True, data=validated_model.model_dump_json(), errors=[])
                 
         except ValidationError as ve:
