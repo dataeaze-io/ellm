@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from typing import Dict, NoReturn, Optional, List, Any
 from zoneinfo import ZoneInfo
-from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text, Integer, select
+from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text, Integer, select, String
 from datetime import datetime
 from sqlalchemy import TIMESTAMP, func, Time, DateTime,JSON, Integer, String, Text, Boolean
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
@@ -12,6 +12,8 @@ from pathlib import Path
 import logging
 from tqdm import tqdm
 from datetime import time
+
+from src.backend.utils.tracer import trace
 
 class DzTextDB(ABC):
     class DocText(SQLModel, table=True):
@@ -152,7 +154,14 @@ class CompliDataBase(DzTextDB):
         created_at: str = Field(default=None, sa_column=Column(TIMESTAMP, server_default=func.now()))
         user_name: str = Field(default="", nullable=True)
         func_name: str = Field(default="", sa_column=Column(String, nullable=False, server_default=""))
-
+        effective_start_time: str = Field(default=None, sa_column=Column(TIMESTAMP, nullable=True))
+        reported_to_azure: bool = Field(default=False, sa_column=Column(Boolean, server_default='false', nullable=False))
+        usage_event_id: str = Field(default=None, sa_column=Column(String(255), nullable=True))
+        azure_status: str = Field(default=None, sa_column=Column(String(50), nullable=True))
+        dimension: str = Field(default='token', sa_column=Column(String(100), server_default='token', nullable=False))
+        subscription_id: str = Field(default=None,sa_column=Column(String, nullable=True))
+        plan_id: str = Field(default=None, sa_column=Column(String(255), nullable=True))
+        
         __table_args__ = {"extend_existing": True}
         
     class CompareDocResult(SQLModel, table=True):
@@ -271,7 +280,27 @@ class CompliDataBase(DzTextDB):
             sa_column=Column(TIMESTAMP, nullable=False, server_default=func.now())
         )
 
+        __table_args__ = {"extend_existing": True}    class WebhookEvent(SQLModel, table=True):
+        """Model to store webhook events from Azure Marketplace"""
+        __tablename__ = 'webhook_events'
+        
+        id: Optional[int] = Field(default=None, sa_column=Column(Integer, primary_key=True))
+        user_id: Optional[str] = Field(default=None, max_length=64)  # Optional user ID if available
+        event_id: str = Field(unique=True, max_length=64)
+        action: str = Field(max_length=50)
+        subscription_id: str = Field(max_length=64)
+        publisher_id: Optional[str] = Field(default=None, max_length=64)
+        offer_id: Optional[str] = Field(default=None, max_length=64)
+        plan_id: Optional[str] = Field(default=None, max_length=64)
+        quantity: Optional[int] = Field(default=None)
+        timestamp: Optional[datetime] = Field(default=None, sa_column=Column(DateTime, server_default=func.now()))
+        status: str = Field(default='pending', max_length=20)
+        payload: str = Field(sa_column=Column(Text))  # Store the full JSON payload
+        
         __table_args__ = {"extend_existing": True}
+        
+        def __repr__(self):
+            return f"<WebhookEvent(id={self.id}, action={self.action}, subscription_id={self.subscription_id})>"
 
 
     def __init__(
@@ -353,6 +382,7 @@ class CompliDataBase(DzTextDB):
     #             session.rollback()
     #         return lis
     
+    @trace
     def execute_query(
         self,
         query: Optional[str] = None,
@@ -410,50 +440,6 @@ class CompliDataBase(DzTextDB):
             # Save changes
             session.add(doc)
             session.commit()
-            
-    def update_reg_metadata(
-        self,
-        id: str,
-        is_intextdb: str= None,
-        is_invectordb: str= None,
-        is_ingraphdb: str= None,
-        is_textdb_prompt_processed: str= None,
-        is_textdb_checklist_processed: str=None,
-        is_textdb_summary_processed: str=None
-        
-    ) -> None:
-        with Session(self.engine) as session:
-            # Query using ORM
-            statement = select(self.RegDocMeta).where(self.RegDocMeta.id == id)
-            
-            # Get the doc that is to be modified
-            doc = session.exec(statement).first()
-            if not doc:
-                return
-            
-            # Update doc properties
-            if is_textdb_prompt_processed is not None:
-                logger.bind(phase="data_completeness_validation").info(f"Updating textdb prompt processed status for id: {id}")
-                doc.is_textdb_prompt_processed = is_textdb_prompt_processed
-            if is_intextdb is not None:
-                logger.bind(phase="data_completeness_validation").info(f"Updating intextdb status for id: {id}")
-                doc.is_intextdb = is_intextdb  
-            if is_invectordb is not None:
-                logger.bind(phase="data_completeness_validation").info(f"Updating invectordb status for id: {id}")
-                doc.is_invectordb = is_invectordb
-            if is_ingraphdb is not None:
-                logger.bind(phase="data_completeness_validation").info(f"Updating ingraphdb status for id: {id}")
-                doc.is_ingraphdb = is_ingraphdb     
-            if is_textdb_checklist_processed is not None:
-                logger.bind(phase="data_completeness_validation").info(f"Updating textdb checklist processed status for id: {id}")
-                doc.is_textdb_checklist_processed = is_textdb_checklist_processed  
-            if is_textdb_summary_processed is not None:
-                logger.bind(phase="data_completeness_validation").info(f"Updating textdb summary processed status for id: {id}")
-                print("Updating textdb summary processed status", flush=True)
-                doc.is_textdb_summary_processed = is_textdb_summary_processed       
-            # Save changes
-            session.add(doc)
-            session.commit()
 
     def get_text(
         self,
@@ -462,6 +448,21 @@ class CompliDataBase(DzTextDB):
         query = f"""SELECT id, text FROM doctext WHERE id = '{id}'"""
         res = self.execute_query(query=query)
         return res[0]
+
+    def get_sections(
+        self,
+        id: Optional[str] = None,
+    ) -> Dict[str, str]:
+        try:
+            sections = self.execute_query(f"select meta ->> 'sections' as sections from docmeta where id = '{id}'")
+        except Exception:
+            return False
+        if len(sections) > 0:
+            section_str = sections[0]['sections']
+            section_lis = json.loads(section_str)
+            return section_lis
+        else:
+            return False
 
     def get_parent(
         self,

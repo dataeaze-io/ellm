@@ -250,10 +250,14 @@ class LLMDocumentBrowseHandler:
         try:
             self.cfg = cfg
             self.text_db = relationaldb_handler(config=cfg)
-            self.embedding_model = embedding_handler(config=cfg)
-            self.vector_db = vectordb_handler(
-                config=cfg, embedding=self.embedding_model,
-            )
+            if not cfg["DISABLE_VECTOR_DB"]:
+                self.embedding_model = embedding_handler(config=cfg)
+                self.vector_db = vectordb_handler(
+                    config=cfg, embedding=self.embedding_model,
+                )
+            else:
+                self.embedding_model = None
+                self.vector_db = None
         except Exception as e:
             error_message = f"An error occurred during initialization: {e}"
             raise Exception(error_message) from e
