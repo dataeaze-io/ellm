@@ -6,12 +6,12 @@ from langchain_community.chat_models import ChatOpenAI
 from src.backend.core.mixin_text_connection import MixinTestConnection
 from pydantic.v1 import PrivateAttr
 from typing import Any, Optional
-
+from src.backend.core.subscription_handler import SubscriptionHandler
 
 class DzChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
     """A class for interacting with the OpenAI Chat model.
 
-    This class inherits from AbstractGenrator for general generator functionality,
+    This class inherits from Generator for general generator functionality,
     MixinTestConnection for testing connection to the model, and ChatOpenAI for
     interfacing with the OpenAI Chat model.
 
@@ -20,9 +20,7 @@ class DzChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
         config (dict): A dictionary containing configuration parameters including
             'PLATFORM', 'OPENAI_API_KEY', 'GENERATOR', 'MODEL_NAME', 'TEMPERATURE',
             and 'MAX_TOKENS' necessary for initializing the ChatOpenAI instance.
-        text_db: Optional; database connection for logging token usage.
-        subscription_id: Optional; ID of the user's subscription.
-        subscription_plan_id: Optional; ID of the user's subscription plan.
+        subscription_handler: Optional; subscription handler for token logging.
 
     Attributes:
     ----------
@@ -30,34 +28,27 @@ class DzChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
 
     Methods:
     -------
-        All common methods are now inherited from AbstractGenrator.
+        All common methods are now inherited from Generator.
         Only platform-specific implementations are defined here.
     """
-    _text_db: Optional[Any] = PrivateAttr(default=None)
 
     def __init__(
         self, 
         config: dict, 
-        text_db=None, 
-        subscription_id=None, 
-        subscription_plan_id=None
+        subscription_handler: Optional[SubscriptionHandler] = None
     ) -> None:
         """Initialize the DzChatOpenAI instance with the provided configuration.
         
         Args:
         ----
             config (dict): Configuration dictionary containing all necessary parameters
-            text_db: Optional; database connection for logging token usage
-            subscription_id: Optional; ID of the user's subscription
-            subscription_plan_id: Optional; ID of the user's subscription plan
+            subscription_handler: Optional; subscription handler for token logging
         """
-        # Initialize the abstract generator first (this calls _initialize_platform_client)
+        # Initialize the abstract generator first
         Generator.__init__(
             self, 
             config, 
-            text_db, 
-            subscription_id, 
-            subscription_plan_id
+            subscription_handler
         )
         self._set_model()
 
@@ -101,13 +92,16 @@ class DzChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
         if model_name is None:
             model_name = "MODEL_NAME"
             print("No model name provided; defaulting to :", self._config["GENERATOR"][model_name])
-        db = self._text_db
+        
+        # Save current state
+        subscription_handler = self._subscription_handler  # Save subscription handler
         model_id = self._config["GENERATOR"][model_name]
         openai_api_key = self._config["ON_PREMISE"]["GENERATOR"]
         temperature = self._config["GENERATOR"]["TEMPERATURE"]
         max_tokens = self._config["GENERATOR"]["MAX_TOKENS"]
         base_url = self._config["GENERATOR"]["BASE_URL"]
         config = self._config
+        
         # Reinitialize ChatOpenAI with new model
         ChatOpenAI.__init__(
             self,
@@ -117,11 +111,11 @@ class DzChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
             max_tokens=max_tokens,
             base_url=base_url,
         )
+        
         # Restore the saved values
         self.model_name = model_id
         self._config = config
-        self._text_db = db
-
+        self._subscription_handler = subscription_handler  # Restore subscription handler
 
     def test_connection(self) -> bool:
         """Test the connection to the OpenAI Chat model.

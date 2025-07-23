@@ -9,7 +9,7 @@ from tenacity import retry, stop_after_attempt, wait_random_exponential
 from pydantic.v1 import PrivateAttr
 from typing import Any, Optional
 from openai import BadRequestError
-
+from src.backend.core.subscription_handler import SubscriptionHandler
 
 class DzAzureChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
     """A class for interacting with the Azure Chat OpenAI model.
@@ -20,9 +20,7 @@ class DzAzureChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
     Args:
     ----
         config (dict): Configuration dictionary containing Azure-specific parameters
-        text_db: Optional; database connection for logging token usage
-        subscription_id: Optional; ID of the user's subscription
-        subscription_plan_id: Optional; ID of the user's subscription plan
+        subscription_handler: Optional; subscription handler for token logging
 
     Attributes:
     ----------
@@ -30,35 +28,27 @@ class DzAzureChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
 
     Methods:
     -------
-        All common methods are now inherited from AbstractGenrator.
+        All common methods are now inherited from Generator.
         Only platform-specific implementations are defined here.
     """
-    
-    _text_db: Optional[Any] = PrivateAttr(default=None)
 
     def __init__(
         self, 
         config: dict, 
-        text_db=None, 
-        subscription_id=None, 
-        subscription_plan_id=None
+        subscription_handler: Optional[SubscriptionHandler] = None
     ) -> None:
         """Initialize the DzAzureChatOpenAI instance with the provided configuration.
         
         Args:
         ----
             config (dict): Configuration dictionary containing all necessary Azure parameters
-            text_db: Optional; database connection for logging token usage
-            subscription_id: Optional; ID of the user's subscription
-            subscription_plan_id: Optional; ID of the user's subscription plan
+            subscription_handler: Optional; subscription handler for token logging
         """
-        # Initialize the abstract generator first (this calls _initialize_platform_client)
+        # Initialize the abstract generator first
         Generator.__init__(
             self, 
             config, 
-            text_db, 
-            subscription_id, 
-            subscription_plan_id
+            subscription_handler
         )
 
     def _invoke_model(self, data, response_format=None):
@@ -92,7 +82,6 @@ class DzAzureChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
         """
         return await self.ainvoke(text)
 
-
     def _set_model(self, model_name: str = None) -> None:
         """Set the model name for the OpenAI generator.
         
@@ -107,13 +96,15 @@ class DzAzureChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
             model_name = "MODEL_NAME"
             print("No model name provided defaulting ", self._config["GENERATOR"][model_name])
             
-        db = self._text_db
+        # Save current state
+        subscription_handler = self._subscription_handler  # Save subscription handler
         model_id = self._config["GENERATOR"][model_name]
         openai_api_key = self._config["AZURE"]["GENERATOR"]
         temperature = self._config["GENERATOR"]["TEMPERATURE"]
         max_tokens = self._config["GENERATOR"]["MAX_TOKENS"]
         base_url = self._config["GENERATOR"]["BASE_URL"]
         config = self._config
+        
         # Reinitialize ChatOpenAI with new model
         ChatOpenAI.__init__(
             self,
@@ -123,11 +114,11 @@ class DzAzureChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
             max_tokens=max_tokens,
             base_url=base_url,
         )
+        
         # Restore the saved values
         self.model_name = model_id
         self._config = config
-        self._text_db = db
-        
+        self._subscription_handler = subscription_handler  # Restore subscription handler
 
     def test_connection(self) -> bool:
         """Test the connection to the Azure Chat OpenAI model.

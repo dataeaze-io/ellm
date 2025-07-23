@@ -111,6 +111,7 @@ def validate_json_response(
     Returns:
         ValidationResult: Validation result with status and data/errors
     """
+    response_content = clean_json_response(response_content)
     if schema_model is None:
         # No validation needed - return success
         return ValidationResult(is_valid=True, data=response_content, errors=[])
@@ -130,47 +131,3 @@ def validate_json_response(
             errors=[f"JSON validation error: {str(e)}"]
         )
 
-
-# Example usage
-# class CalendarEvent(BaseModel):
-#     name: str = Field(..., min_length=1, description="Event name")
-#     date: str = Field(..., min_length=1, description="Event date")  
-#     participants: list[str] = Field(..., min_items=1, description="List of participants")
-
-# def demonstrate_unified_validation():
-#     """Demonstration of the unified validation function"""
-    
-#     # Test data
-#     valid_json = '{"name": "Science Fair", "date": "Friday", "participants": ["Alice", "Bob"]}'
-#     valid_dict = {"name": "Tech Conference", "date": "Monday", "participants": ["Charlie", "Dave"]}
-#     invalid_json = '{"name": "", "participants": []}'  # Missing date, empty fields
-    
-#     print("## Unified Validation Tests")
-    
-#     # Test 1: JSON string input
-#     result = validate_json(valid_json, CalendarEvent, return_model=True)
-#     print(f"JSON string: {'✅ Passed' if result.is_valid else '❌ Failed'}")
-#     if result.is_valid:
-#         model_instance = result.data
-#         print(f"  → {result.data.name} on {result.data.date}")
-    
-#     # Test 2: Dict input
-#     result = validate_json(valid_dict, CalendarEvent, return_model=True)
-#     print(f"Dict input: {'✅ Passed' if result.is_valid else '❌ Failed'}")
-    
-#     # Test 3: Model instance as input (output validation)
-#     if 'model_instance' in locals():
-#         result = validate_json(model_instance, CalendarEvent, return_model=False)
-#         print(f"Model output: {'✅ Passed' if result.is_valid else '❌ Failed'}")
-#         if result.is_valid:
-#             print(f"  → Generated JSON: {result.data}")
-    
-#     # Test 4: Invalid input
-#     result = validate_json(invalid_json, CalendarEvent, return_model=True)
-#     print(f"Invalid JSON: {'✅ Correctly rejected' if not result.is_valid else '❌ Incorrectly accepted'}")
-#     if not result.is_valid:
-#         for error in result.errors:
-#             print(f"  → {error}")
-
-# if __name__ == "__main__":
-#     demonstrate_unified_validation()

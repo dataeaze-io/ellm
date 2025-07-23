@@ -15,6 +15,9 @@ from langchain_core.messages import HumanMessage
 from src.backend.core.schema_validator import validate_json_response, clean_json_response
 from pydantic import BaseModel
 
+# Import the subscription handler components
+from src.backend.core.subscription_handler import SubscriptionHandler
+
 class Generator(ABC):
     """An abstract base class defining the interface for response generation.
 
@@ -25,31 +28,23 @@ class Generator(ABC):
     Attributes:
     -----------
         _config (dict): Configuration dictionary containing platform and model settings
-        _text_db: Database connection for logging token usage
-        _subscription_id: ID of the user's subscription
-        _subscription_plan_id: ID of the user's subscription plan
+        _subscription_handler: Handler for subscription-based token logging
     """
 
     def __init__(
         self, 
         config: dict, 
-        text_db=None, 
-        subscription_id=None, 
-        subscription_plan_id=None
+        subscription_handler: Optional[SubscriptionHandler] = None
     ) -> None:
         """Initialize common attributes for all generators.
         
         Args:
         ----
             config (dict): Configuration dictionary containing platform and model settings
-            text_db: Optional database connection for logging token usage
-            subscription_id: Optional ID of the user's subscription
-            subscription_plan_id: Optional ID of the user's subscription plan
+            subscription_handler: Optional subscription handler for token logging
         """
         self._config = config
-        self._text_db = text_db
-        self._subscription_id = subscription_id
-        self._subscription_plan_id = subscription_plan_id
+        self._subscription_handler = subscription_handler
 
     @abstractmethod
     def _invoke_model(self, data: Any, response_format: Optional[dict] = None) -> Any:
@@ -161,62 +156,20 @@ class Generator(ABC):
             ])
 
     def _log_tokens(self, response: Any) -> None:
-        """Helper method to log token usage if database is available.
+        """Helper method to log token usage using subscription handler.
         
         Args:
         ----
             response: The response object from the model containing token usage metadata
         """
         try:
-            if self._text_db is not None:
-                token_usage = response.response_metadata.get('token_usage', {})
-                
-                # Create doc_row with subscription info if available
-                doc_row = dict(
-                    plan_id=getattr(self, '_subscription_plan_id', [None])[0] if hasattr(self, '_subscription_plan_id') and self._subscription_plan_id else None,
-                    subscription_id=getattr(self, '_subscription_id', [None])[0] if hasattr(self, '_subscription_id') and self._subscription_id else None,
-                    input=token_usage.get('prompt_tokens', 0),
-                    output=token_usage.get('completion_tokens', 0),
-                )
-                print("doc_row", doc_row, flush=True)
-                
-                # Create and save the token record
-                doctoken = self._text_db.DocToken(**doc_row)
-
-                with Session(self._text_db.engine) as session:
-                    session.add(doctoken)
-                    session.commit()
-                    print("Tokens logged successfully", flush=True)
-
-                # Signal workflow if subscription info is available
-                if hasattr(self, '_subscription_id') and self._subscription_id:
-                    output_tokens = token_usage.get('completion_tokens', 0)
-                    self._signal_token_increment(output_tokens)
-                    
+            if self._subscription_handler is not None:
+                self._subscription_handler.log_tokens(response)
             else:
-                print("No database connection found or DocToken not available", flush=True)
+                print("No subscription handler available for token logging", flush=True)
                 
         except Exception as e:
             print(f"Error logging tokens: {str(e)}", flush=True)
-
-    def _signal_token_increment(self, output_tokens: int) -> None:
-        """Signal workflow to increment token count.
-        
-        Args:
-        ----
-            output_tokens (int): Number of output tokens to increment
-        """
-        try:
-            from src.backend.temporal_workflows.temporal_utils import TemporalUtils
-            temporal_utils = TemporalUtils()
-            temporal_utils.signal_workflow(
-                self._subscription_id[0],
-                "increment_token_count",
-                output_tokens
-            )
-            print(f"Signaled workflow for subscription {self._subscription_id[0]} to increment tokens by {output_tokens}", flush=True)
-        except Exception as e:
-            print(f"Error signaling workflow: {str(e)}", flush=True)
 
     def generate_response(
         self,
@@ -269,15 +222,13 @@ class Generator(ABC):
         
         # Invoke the model
         response = self._invoke_model(processed_content, response_format)
-
-        clean_json = clean_json_response(response.content)
-        print(clean_json)
-        # Log tokens
+        
+        # Log tokens using subscription handler
         self._log_tokens(response)
         
         # Handle JSON mode validation - SIMPLIFIED CALL
         if json_mode and schema_model is not None:
-            validation_result = validate_json_response(clean_json, schema_model)
+            validation_result = validate_json_response(response.content, schema_model)
             
             if not validation_result.is_valid:
                 error_msg = f"JSON validation failed: {'; '.join(validation_result.errors)}"
@@ -286,12 +237,12 @@ class Generator(ABC):
             
             print("✅ JSON validation passed", flush=True)
             return {
-                "content": clean_json,
+                "content": response.content,
                 "validated_data": validation_result.data,
                 "validation_status": "success"
             }
         
-        return clean_json
+        return response.content
 
     async def generate_concurrent_responses(self, input_texts: List[str]) -> List[str]:
         """Generate concurrent responses for multiple inputs.
