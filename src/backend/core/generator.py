@@ -11,6 +11,9 @@ import httpx
 from pathlib import Path
 from langchain_core.messages import HumanMessage
 
+# Import your validation functions
+from src.backend.core.schema_validator import validate_json_response, clean_json_response
+from pydantic import BaseModel
 
 class Generator(ABC):
     """An abstract base class defining the interface for response generation.
@@ -25,13 +28,6 @@ class Generator(ABC):
         _text_db: Database connection for logging token usage
         _subscription_id: ID of the user's subscription
         _subscription_plan_id: ID of the user's subscription plan
-
-    Methods:
-    --------
-        generate_response: Generate a response for given input text and optional images
-        test_connection: Test the connection to the model
-        generate_concurrent_responses: Generate responses for multiple inputs concurrently
-        batched_generation: Generate responses in batches with delays
     """
 
     def __init__(
@@ -173,8 +169,6 @@ class Generator(ABC):
         """
         try:
             if self._text_db is not None:
-
-                
                 token_usage = response.response_metadata.get('token_usage', {})
                 
                 # Create doc_row with subscription info if available
@@ -205,7 +199,6 @@ class Generator(ABC):
         except Exception as e:
             print(f"Error logging tokens: {str(e)}", flush=True)
 
-
     def _signal_token_increment(self, output_tokens: int) -> None:
         """Signal workflow to increment token count.
         
@@ -233,8 +226,10 @@ class Generator(ABC):
         input_image_url: Optional[str] = None,
         input_image_data: Optional[str] = None,
         response_format: Optional[dict] = None,
-        batched: bool = False
-    ) -> Union[str, List[str]]:
+        batched: bool = False,
+        json_mode: bool = False,
+        schema_model: Optional[type[BaseModel]] = None
+    ) -> Union[str, List[str], dict]:
         """Generate a response for the given input text and optional images.
 
         Args:
@@ -246,14 +241,16 @@ class Generator(ABC):
             input_image_data (str, optional): Base64 encoded image data
             response_format (dict, optional): Response format specification
             batched (bool): Whether to process as batch (input_text should be list)
+            json_mode (bool): Whether to enable JSON validation
+            schema_model (type[BaseModel], optional): Pydantic model for JSON validation
 
         Returns:
         -------
-            Union[str, List[str]]: The generated response(s) from the model
+            Union[str, List[str], dict]: The generated response(s) from the model
 
         Raises:
         ------
-            ValueError: If input validation fails
+            ValueError: If input validation fails or JSON validation fails
         """
         # Handle batched processing
         if batched:
@@ -263,8 +260,8 @@ class Generator(ABC):
 
         # Validate input
         self._validate_input(input_text, input_image_url, input_image_data)
-        # Set model if specified
         
+        # Set model if specified
         self._set_model(model_name)
         
         # Process content (text + optional image)
@@ -272,10 +269,29 @@ class Generator(ABC):
         
         # Invoke the model
         response = self._invoke_model(processed_content, response_format)
+
+        clean_json = clean_json_response(response.content)
+        print(clean_json)
         # Log tokens
         self._log_tokens(response)
         
-        return response.content
+        # Handle JSON mode validation - SIMPLIFIED CALL
+        if json_mode and schema_model is not None:
+            validation_result = validate_json_response(clean_json, schema_model)
+            
+            if not validation_result.is_valid:
+                error_msg = f"JSON validation failed: {'; '.join(validation_result.errors)}"
+                print(f"❌ {error_msg}", flush=True)
+                raise ValueError(error_msg)
+            
+            print("✅ JSON validation passed", flush=True)
+            return {
+                "content": clean_json,
+                "validated_data": validation_result.data,
+                "validation_status": "success"
+            }
+        
+        return clean_json
 
     async def generate_concurrent_responses(self, input_texts: List[str]) -> List[str]:
         """Generate concurrent responses for multiple inputs.
