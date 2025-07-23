@@ -5,7 +5,7 @@ from tqdm import tqdm
 from tenacity import RetryError
 from src.backend.utils.tracer import trace_datapipeline
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
-from src.backend.non_functional_block.data_pipeline.core.json_schemas import ActionChecklistTextSpan, ChecklistAuditStepItem
+from src.backend.non_functional_block.data_pipeline.core.json_schemas import ActionChecklistTextSpan, StepChecklist
 from pydantic import ValidationError
 
 class ChecklistProcessor:
@@ -79,7 +79,7 @@ class ChecklistProcessor:
         for chunk in checklist_chunks:
             checklist_text = str(chunk)
             span_schema = json.dumps(ActionChecklistTextSpan.model_json_schema())
-            step_schema = json.dumps(ChecklistAuditStepItem.model_json_schema())
+            step_schema = json.dumps(StepChecklist.model_json_schema())
             final_span_prompt = span_prompt.format(checklist=checklist_text, section_text=section_text, schema=span_schema)
             final_steps_prompt = action_steps_prompt.format(checklist=checklist_text, section_text=section_text, schema=step_schema)
             system_final_steps_prompt = [
@@ -108,7 +108,7 @@ class ChecklistProcessor:
                             )
                 # print("RESPONSE:", span_response)
 
-                span_results_chunk = self.parse_response(span_response) #json.loads(self.extract_json(span_response))
+                span_results_chunk = json.loads(span_response)#self.parse_response(span_response) #json.loads(self.extract_json(span_response))
             except RetryError as retry_exc:
                  # Check if the RetryError was caused by a ValueError related to the content filter
                 cause = retry_exc.last_attempt.exception()
@@ -150,7 +150,7 @@ class ChecklistProcessor:
                 for attempt in range(max_retries + 1):
                     steps_response = self.llm.generate_response(system_final_steps_prompt, response_format="json")
                     try:
-                        validated_response = ChecklistAuditStepItem.model_validate_json(steps_response)
+                        validated_response = StepChecklist.model_validate_json(steps_response)
                         steps_response = json.dumps(validated_response.model_dump())
                         break
                     except ValidationError as v:
@@ -162,7 +162,9 @@ class ChecklistProcessor:
                             )
                 # print("RESPONSE:", steps_response)
 
-                steps_results_chunk = self.parse_response(steps_response) #json.loads(self.extract_json(steps_response))
+                steps_results_chunk = json.loads(steps_response)#self.parse_response(steps_response) #json.loads(self.extract_json(steps_response))
+                # steps_results_chunk = {'checklist':[steps_results_chunk]}
+                logger.bind(phase="data_ingestion").info(f"Steps results chunk: {steps_results_chunk}")
             except RetryError as retry_exc:
                  # Check if the RetryError was caused by a ValueError related to the content filter
                 cause = retry_exc.last_attempt.exception()
