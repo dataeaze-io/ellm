@@ -335,7 +335,7 @@ class GeneratorSectionextractor(AbstractSectionextractor):
 
                     extracted_text, previous_index = self.extract_text_block(start, end, all_text, previous_index, start_offset=start_offset, end_offset=end_offset)
 
-                    if len(extracted_text) > 30000:
+                    if len(extracted_text) > int(self.config['SECTION_EXTRACTOR']['MAX_TEXT_LENGTH']):
                         result = self.extract_string_match(extracted_text)
                         result_items2 = self.verify_string_match(extracted_text, result)
                         previous_index2 = 0
