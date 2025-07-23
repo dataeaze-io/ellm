@@ -8,7 +8,7 @@ from typing import Any
 from tqdm import tqdm
 from src.backend.non_functional_block.data_pipeline.core.abstrct_sectionextractor import AbstractSectionextractor
 
-class DocumentExtractionClient(AbstractSectionextractor):
+class PpstructSectionextractor(AbstractSectionextractor):
     """Client for the document section extraction API."""
     
     def __init__(self, config, **kwargs):
