@@ -12,7 +12,7 @@ sudo apt-get update
 sudo apt-get install -y cron
 sudo systemctl enable cron
 sudo systemctl start cron
-datapipeline_cron_job_setup
+
 # ✅ Step 2: Path configurations
 CONFIG_PARSER="/home/azureuser/scripts/get_public_regulators.py"
 DATAPIPELINE_EXE="/home/azureuser/datapipelineexe"
