@@ -1,14 +1,14 @@
 """A class for interacting with the OpenAI Chat model."""
 
 from __future__ import annotations
-from src.backend.core.generator import AbstractGenrator
+from src.backend.core.generator import Generator
 from langchain_community.chat_models import ChatOpenAI
 from src.backend.core.mixin_text_connection import MixinTestConnection
 from pydantic.v1 import PrivateAttr
 from typing import Any, Optional
 
 
-class DzChatOpenAI(AbstractGenrator, MixinTestConnection, ChatOpenAI):
+class DzChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
     """A class for interacting with the OpenAI Chat model.
 
     This class inherits from AbstractGenrator for general generator functionality,
@@ -21,7 +21,6 @@ class DzChatOpenAI(AbstractGenrator, MixinTestConnection, ChatOpenAI):
             'PLATFORM', 'OPENAI_API_KEY', 'GENERATOR', 'MODEL_NAME', 'TEMPERATURE',
             and 'MAX_TOKENS' necessary for initializing the ChatOpenAI instance.
         text_db: Optional; database connection for logging token usage.
-        user_db: Optional; database connection for user information.
         subscription_id: Optional; ID of the user's subscription.
         subscription_plan_id: Optional; ID of the user's subscription plan.
 
@@ -40,7 +39,6 @@ class DzChatOpenAI(AbstractGenrator, MixinTestConnection, ChatOpenAI):
         self, 
         config: dict, 
         text_db=None, 
-        user_db=None, 
         subscription_id=None, 
         subscription_plan_id=None
     ) -> None:
@@ -50,16 +48,14 @@ class DzChatOpenAI(AbstractGenrator, MixinTestConnection, ChatOpenAI):
         ----
             config (dict): Configuration dictionary containing all necessary parameters
             text_db: Optional; database connection for logging token usage
-            user_db: Optional; database connection for user information
             subscription_id: Optional; ID of the user's subscription
             subscription_plan_id: Optional; ID of the user's subscription plan
         """
         # Initialize the abstract generator first (this calls _initialize_platform_client)
-        AbstractGenrator.__init__(
+        Generator.__init__(
             self, 
             config, 
             text_db, 
-            user_db, 
             subscription_id, 
             subscription_plan_id
         )
