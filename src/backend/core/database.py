@@ -139,13 +139,6 @@ class CompliDataBase(DzTextDB):
         
         __table_args__ = {"extend_existing": True}
 
-    # class DocToken(SQLModel, table=True):
-    #     id: int = Field(default=None, sa_column=Column(Integer, autoincrement=True, primary_key=True))
-    #     input: int = Field(default=None, sa_column=Column(Integer, nullable=False))
-    #     output: int = Field(default=None, sa_column=Column(Integer, nullable=False))
-    #     created_at: str = Field(default=None, sa_column=Column(TIMESTAMP, server_default=func.now()))
-
-    #     __table_args__ = {"extend_existing": True}
     
     class DocToken(SQLModel, table=True):
         id: int = Field(default=None, sa_column=Column(Integer, autoincrement=True, primary_key=True))
