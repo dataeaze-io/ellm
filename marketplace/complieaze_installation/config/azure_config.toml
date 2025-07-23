@@ -88,7 +88,6 @@ VALID_COMMANDS = ["action", "changes", "chat", "checklist", "compliance", "help"
 
 [USAGE_REPORT_EMAIL]
 SENDER_EMAIL = "avhadvaishnavi2024"
-SENDER_PASSWORD = "uxci ouzk trih nihs"
 RECEIVER_EMAIL = ""
 EXCEL_FILENAME = "hourly_token_usage.xlsx"
 
