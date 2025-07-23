@@ -15,6 +15,20 @@ class GeneratorSectionextractor(AbstractSectionextractor):
     def __init__(self, config, **kwargs) -> None:
         self.config = config
         self.all_responses = []
+
+        required_keys = [
+            'connector',
+            'generator',
+            'text_db',
+            'save_dir',
+            'string_match_prompt',
+            'recreation_prompt'
+        ]
+
+        missing_keys = [key for key in required_keys if key not in kwargs]
+        if missing_keys:
+            raise ValueError(f"Missing required kwargs: {', '.join(missing_keys)}")
+
         self.connector = kwargs['connector']
         self.client = kwargs['generator']
         self.text_db = kwargs['text_db']
