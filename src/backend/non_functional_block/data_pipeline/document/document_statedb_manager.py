@@ -88,6 +88,9 @@ class DocumentStatedbManager():
                     sections = pages.get('sections', None)
                     bboxes = pages.get('bboxes', None)
                     pages = pages.get('pages')
+                else:
+                    sections = None
+                    bboxes = None
             except FileNotFoundError:
                 raise FileNotFoundError(f"The file at {file_path} was not found.")
             except Exception as e:

@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from typing import Dict, NoReturn, Optional, List, Any
 from zoneinfo import ZoneInfo
-from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text, Integer, select, String
+from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text, Text, Integer, select, String
 from datetime import datetime
 from sqlalchemy import TIMESTAMP, func, Time, DateTime,JSON, Integer, String, Text, Boolean
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
@@ -12,7 +12,7 @@ from pathlib import Path
 import logging
 from tqdm import tqdm
 from datetime import time
-
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 from src.backend.utils.tracer import trace
 
 class DzTextDB(ABC):
@@ -459,10 +459,57 @@ class CompliDataBase(DzTextDB):
             return False
         if len(sections) > 0:
             section_str = sections[0]['sections']
-            section_lis = json.loads(section_str)
-            return section_lis
+            if section_str:
+                section_lis = json.loads(section_str)
+                return section_lis
+            else:
+                return False
         else:
             return False
+        
+    def update_reg_metadata(
+        self,
+        id: str,
+        is_intextdb: str= None,
+        is_invectordb: str= None,
+        is_ingraphdb: str= None,
+        is_textdb_prompt_processed: str= None,
+        is_textdb_checklist_processed: str=None,
+        is_textdb_summary_processed: str=None
+        
+    ) -> None:
+        with Session(self.engine) as session:
+            # Query using ORM
+            statement = select(self.RegDocMeta).where(self.RegDocMeta.id == id)
+            
+            # Get the doc that is to be modified
+            doc = session.exec(statement).first()
+            if not doc:
+                return
+            
+            # Update doc properties
+            if is_textdb_prompt_processed is not None:
+                logger.bind(phase="data_completeness_validation").info(f"Updating textdb prompt processed status for id: {id}")
+                doc.is_textdb_prompt_processed = is_textdb_prompt_processed
+            if is_intextdb is not None:
+                logger.bind(phase="data_completeness_validation").info(f"Updating intextdb status for id: {id}")
+                doc.is_intextdb = is_intextdb  
+            if is_invectordb is not None:
+                logger.bind(phase="data_completeness_validation").info(f"Updating invectordb status for id: {id}")
+                doc.is_invectordb = is_invectordb
+            if is_ingraphdb is not None:
+                logger.bind(phase="data_completeness_validation").info(f"Updating ingraphdb status for id: {id}")
+                doc.is_ingraphdb = is_ingraphdb     
+            if is_textdb_checklist_processed is not None:
+                logger.bind(phase="data_completeness_validation").info(f"Updating textdb checklist processed status for id: {id}")
+                doc.is_textdb_checklist_processed = is_textdb_checklist_processed  
+            if is_textdb_summary_processed is not None:
+                logger.bind(phase="data_completeness_validation").info(f"Updating textdb summary processed status for id: {id}")
+                print("Updating textdb summary processed status", flush=True)
+                doc.is_textdb_summary_processed = is_textdb_summary_processed       
+            # Save changes
+            session.add(doc)
+            session.commit()
 
     def get_parent(
         self,
