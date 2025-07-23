@@ -280,7 +280,9 @@ class CompliDataBase(DzTextDB):
             sa_column=Column(TIMESTAMP, nullable=False, server_default=func.now())
         )
 
-        __table_args__ = {"extend_existing": True}    class WebhookEvent(SQLModel, table=True):
+        __table_args__ = {"extend_existing": True}    
+        
+    class WebhookEvent(SQLModel, table=True):
         """Model to store webhook events from Azure Marketplace"""
         __tablename__ = 'webhook_events'
         

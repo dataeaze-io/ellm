@@ -72,6 +72,7 @@ dependencies = [
     "sentence-transformers>=4.1.0",
     "sqlmodel>=0.0.24",
     "tabulate>=0.9.0",
+    "temporalio>=1.14.1",
     "text-generation>=0.7.0",
     "tiktoken>=0.9.0",
     "toml>=0.10.2",
