@@ -28,6 +28,7 @@ sudo DEBIAN_FRONTEND=noninteractive apt-get install -y axel aria2
 
 # Install Python-related packages
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
+    python3 \
     python3-full \
     python3-venv \
     python3-pip \
@@ -300,7 +301,7 @@ echo "SSL certification installation..."
 SSL_LOG="/home/azureuser/ssl_certificate.txt"
 (
     START_TIME=$(date +%s)
-sudo -u azureuser /home/azureuser/scripts/ssl_certificate_script.sh 2>&1 | tee -a "$SSL_LOG"
+    sudo -u azureuser /home/azureuser/scripts/ssl_certificate_script.sh 2>&1 | tee -a "$SSL_LOG"
     END_TIME=$(date +%s)
     ELAPSED_TIME=$((END_TIME - START_TIME))
     echo "SSL certificate installation completed in $ELAPSED_TIME seconds. Log: $SSL_LOG" | tee -a "$SSL_LOG"
