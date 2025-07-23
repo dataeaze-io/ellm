@@ -3,7 +3,7 @@
 from __future__ import annotations
 # from langchain_openai import AzureChatOpenAI 
 from langchain_community.chat_models import ChatOpenAI
-from src.backend.core.generator import AbstractGenrator
+from src.backend.core.generator import Generator
 from src.backend.core.mixin_text_connection import MixinTestConnection
 from tenacity import retry, stop_after_attempt, wait_random_exponential
 from pydantic.v1 import PrivateAttr
@@ -11,7 +11,7 @@ from typing import Any, Optional
 from openai import BadRequestError
 
 
-class DzAzureChatOpenAI(AbstractGenrator, MixinTestConnection, ChatOpenAI):
+class DzAzureChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
     """A class for interacting with the Azure Chat OpenAI model.
 
     This class handles generating responses for text as well as for image-based inputs,
@@ -21,7 +21,6 @@ class DzAzureChatOpenAI(AbstractGenrator, MixinTestConnection, ChatOpenAI):
     ----
         config (dict): Configuration dictionary containing Azure-specific parameters
         text_db: Optional; database connection for logging token usage
-        user_db: Optional; database connection for user information
         subscription_id: Optional; ID of the user's subscription
         subscription_plan_id: Optional; ID of the user's subscription plan
 
@@ -41,7 +40,6 @@ class DzAzureChatOpenAI(AbstractGenrator, MixinTestConnection, ChatOpenAI):
         self, 
         config: dict, 
         text_db=None, 
-        user_db=None, 
         subscription_id=None, 
         subscription_plan_id=None
     ) -> None:
@@ -51,16 +49,14 @@ class DzAzureChatOpenAI(AbstractGenrator, MixinTestConnection, ChatOpenAI):
         ----
             config (dict): Configuration dictionary containing all necessary Azure parameters
             text_db: Optional; database connection for logging token usage
-            user_db: Optional; database connection for user information
             subscription_id: Optional; ID of the user's subscription
             subscription_plan_id: Optional; ID of the user's subscription plan
         """
         # Initialize the abstract generator first (this calls _initialize_platform_client)
-        AbstractGenrator.__init__(
+        Generator.__init__(
             self, 
             config, 
             text_db, 
-            user_db, 
             subscription_id, 
             subscription_plan_id
         )

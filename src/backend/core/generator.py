@@ -12,7 +12,7 @@ from pathlib import Path
 from langchain_core.messages import HumanMessage
 
 
-class AbstractGenrator(ABC):
+class Generator(ABC):
     """An abstract base class defining the interface for response generation.
 
     This class defines a common interface for generating responses from input text
@@ -23,7 +23,6 @@ class AbstractGenrator(ABC):
     -----------
         _config (dict): Configuration dictionary containing platform and model settings
         _text_db: Database connection for logging token usage
-        _user_db: Database connection for user information  
         _subscription_id: ID of the user's subscription
         _subscription_plan_id: ID of the user's subscription plan
 
@@ -39,7 +38,6 @@ class AbstractGenrator(ABC):
         self, 
         config: dict, 
         text_db=None, 
-        user_db=None, 
         subscription_id=None, 
         subscription_plan_id=None
     ) -> None:
@@ -49,13 +47,11 @@ class AbstractGenrator(ABC):
         ----
             config (dict): Configuration dictionary containing platform and model settings
             text_db: Optional database connection for logging token usage
-            user_db: Optional database connection for user information
             subscription_id: Optional ID of the user's subscription
             subscription_plan_id: Optional ID of the user's subscription plan
         """
         self._config = config
         self._text_db = text_db
-        self._user_db = user_db
         self._subscription_id = subscription_id
         self._subscription_plan_id = subscription_plan_id
 
