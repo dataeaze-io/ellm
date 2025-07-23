@@ -1,137 +1,148 @@
 """A class for interacting with the Azure Chat OpenAI model."""
-from __future__ import annotations
 
-#from langchain_community.chat_models.azure_openai import AzureChatOpenAI
-from langchain_openai import AzureChatOpenAI 
+from __future__ import annotations
+# from langchain_openai import AzureChatOpenAI 
+from langchain_community.chat_models import ChatOpenAI
 from src.backend.core.generator import AbstractGenrator
 from src.backend.core.mixin_text_connection import MixinTestConnection
 from tenacity import retry, stop_after_attempt, wait_random_exponential
-import base64
-import httpx
-from sqlmodel import Session
-from langchain_core.messages import HumanMessage
 from pydantic.v1 import PrivateAttr
+from typing import Any, Optional
 from openai import BadRequestError
 
 
-class DzAzureChatOpenAI(AbstractGenrator, MixinTestConnection, AzureChatOpenAI):
+class DzAzureChatOpenAI(AbstractGenrator, MixinTestConnection, ChatOpenAI):
     """A class for interacting with the Azure Chat OpenAI model.
 
     This class handles generating responses for text as well as for image-based inputs,
     with support for JSON mode responses when required.
+
+    Args:
+    ----
+        config (dict): Configuration dictionary containing Azure-specific parameters
+        text_db: Optional; database connection for logging token usage
+        user_db: Optional; database connection for user information
+        subscription_id: Optional; ID of the user's subscription
+        subscription_plan_id: Optional; ID of the user's subscription plan
+
+    Attributes:
+    ----------
+        All attributes are inherited from parent classes.
+
+    Methods:
+    -------
+        All common methods are now inherited from AbstractGenrator.
+        Only platform-specific implementations are defined here.
     """
-    _text_db: any = PrivateAttr(default=None)
+    
+    _text_db: Optional[Any] = PrivateAttr(default=None)
 
-    def __init__(self: DzAzureChatOpenAI, config: dict, text_db=None) -> None:
-
-        platform_name:str  = str(config["PLATFORM"])
-        azure_endpoint:str = str(config["GENERATOR"]["AZURE_ENDPOINT"])
-        azure_key:str = str(config[platform_name]["AZURE_GENERATOR_KEY"])
-        azure_deployment:str = str(config["GENERATOR"]["AZURE_DEPLOYMENT"])
-        openai_api_version:str = str(config["GENERATOR"]["OPENAI_API_VERSION"])
-        temperature:float = float(config["GENERATOR"]["TEMPERATURE"])
-        max_tokens:int = int(config["GENERATOR"]["MAX_TOKENS"])
-        # super().__init__(
-        #     azure_endpoint=azure_endpoint,
-        #     openai_api_key=azure_key,
-        #     azure_deployment=azure_deployment,
-        #     api_version=openai_api_version,
-        #     temperature=temperature,
-        #     max_tokens=max_tokens,
-        #     # model_kwargs={
-        #     #     "chunk_size": chunk_size
-        #     # }
-        # )
-        super().__init__(
-            api_key=azure_key,  
-            azure_endpoint=azure_endpoint,
-            azure_deployment=azure_deployment,
-            api_version=openai_api_version,
-            temperature=temperature,
-            max_tokens=max_tokens
+    def __init__(
+        self, 
+        config: dict, 
+        text_db=None, 
+        user_db=None, 
+        subscription_id=None, 
+        subscription_plan_id=None
+    ) -> None:
+        """Initialize the DzAzureChatOpenAI instance with the provided configuration.
+        
+        Args:
+        ----
+            config (dict): Configuration dictionary containing all necessary Azure parameters
+            text_db: Optional; database connection for logging token usage
+            user_db: Optional; database connection for user information
+            subscription_id: Optional; ID of the user's subscription
+            subscription_plan_id: Optional; ID of the user's subscription plan
+        """
+        # Initialize the abstract generator first (this calls _initialize_platform_client)
+        AbstractGenrator.__init__(
+            self, 
+            config, 
+            text_db, 
+            user_db, 
+            subscription_id, 
+            subscription_plan_id
         )
-        self._text_db = text_db
 
-    def _invoke(self, data, response_format):
-        """Helper method to decide which invocation mode to use."""
+    def _invoke_model(self, data, response_format=None):
+        """Azure-specific model invocation with JSON mode support.
+        
+        Args:
+        ----
+            data: The processed input data (text or HumanMessage)
+            response_format: Optional response format specification
+            
+        Returns:
+        -------
+            The response object from the Azure OpenAI model
+        """
         if response_format is not None:
             json_llm = self.bind(response_format={"type": "json_object"})
             return json_llm.invoke(data)
         else:
             return self.invoke(data)
 
-    def _log_tokens(self, response):
-        """Helper method to log token usage if database is available."""
-        if self._text_db is not None:
-            token_usage = response.response_metadata.get('token_usage', {})
-            doc_row = dict(
-                input=token_usage.get('prompt_tokens', 0),
-                output=token_usage.get('completion_tokens', 0),
-            )
-            doctoken = self._text_db.DocToken(**doc_row)
-            with Session(self._text_db.engine) as session:
-                session.add(doctoken)
-                session.commit()
-        else:
-            print("No database connection found", flush=True)
-            
-    @retry(wait=wait_random_exponential(min=1, max=60), stop=stop_after_attempt(10))
-    def generate_response(
-        self: DzAzureChatOpenAI,
-        input_text: str,
-        input_image_url: str = None,
-        input_image_data=None,
-        response_format=None,
-    ) -> str:
-        """Generate a response for the input text (and optionally images) using the Azure Chat OpenAI model.
-
+    async def _async_invoke(self, text: str):
+        """Async Azure OpenAI model invocation for concurrent processing.
+        
         Args:
-            input_text (str): The text prompt.
-            input_image_url (str, optional): URL for an image. Defaults to None.
-            input_image_data (optional): Base64 image data. Defaults to None.
-            response_format (optional): If set, triggers JSON response mode.
+        ----
+            text (str): Input text for generation
+            
+        Returns:
+        -------
+            The response object from the Azure OpenAI model
+        """
+        return await self.ainvoke(text)
+
+
+    def _set_model(self, model_name: str = None) -> None:
+        """Set the model name for the OpenAI generator.
+        
+        This method reinitializes the ChatOpenAI instance with the new model
+        while preserving other configuration and instance variables.
+        
+        Args:
+        ----
+            model_name (str): Name of the model to use
+        """
+        if model_name is None:
+            model_name = "MODEL_NAME"
+            print("No model name provided defaulting ", self._config["GENERATOR"][model_name])
+            
+        db = self._text_db
+        model_id = self._config["GENERATOR"][model_name]
+        openai_api_key = self._config["AZURE"]["GENERATOR"]
+        temperature = self._config["GENERATOR"]["TEMPERATURE"]
+        max_tokens = self._config["GENERATOR"]["MAX_TOKENS"]
+        base_url = self._config["GENERATOR"]["BASE_URL"]
+        config = self._config
+        # Reinitialize ChatOpenAI with new model
+        ChatOpenAI.__init__(
+            self,
+            openai_api_key=openai_api_key,
+            model_name=model_id,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            base_url=base_url,
+        )
+        # Restore the saved values
+        self.model_name = model_id
+        self._config = config
+        self._text_db = db
+        
+
+    def test_connection(self) -> bool:
+        """Test the connection to the Azure Chat OpenAI model.
 
         Returns:
-            str: The generated response content.
+        -------
+            bool: True if connection succeeded, False otherwise
         """
         try:
-            if input_text is None:
-                raise ValueError("Input text cannot be None; please provide a valid string input.")
-
-            # Error if both image URL and image data are provided.
-            if input_image_url is not None and input_image_data is not None:
-                print("You can either specify input_image_data or input_image_url, but not both.", flush=True)
-                return None
-
-            # Text-only branch.
-            if input_image_url is None and input_image_data is None:
-                response = self._invoke(input_text, response_format)
-
-            # Image URL branch.
-            elif input_image_url is not None:
-                image_response = httpx.get(input_image_url)
-                encoded_image = base64.b64encode(image_response.content).decode("utf-8")
-                message = HumanMessage(content=[
-                    {"type": "text", "text": input_text},
-                    {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{encoded_image}"}},
-                ])
-                response = self._invoke([message], response_format)
-
-            # Image Data branch (assuming data is already in base64).
-            elif input_image_data is not None:
-                message = HumanMessage(content=[
-                    {"type": "text", "text": input_text},
-                    {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{input_image_data}"}},
-                ])
-                response = self._invoke([message], response_format)
-
-            # Log the token usage.
-            self._log_tokens(response)
-            return response.content
-
-        except BadRequestError:
-            return None
-
-    def test_connection(self: DzAzureChatOpenAI) -> bool:
-        """Test the connection to the Azure Chat OpenAI model."""
-        return bool(self.invoke("What is aws?"))
+            result = self.generate_response("What is AWS?")
+            return bool(result)
+        except Exception as e:
+            print(f"Azure connection test failed: {str(e)}", flush=True)
+            return False
