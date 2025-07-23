@@ -6,13 +6,19 @@ from typing import Mapping
 from dynaconf import Dynaconf
 from flask import Flask, Response, jsonify, request, session
 from flask_swagger_ui import get_swaggerui_blueprint
+import io
+import re
 import json
 import toml
 import uuid
 import pytz
 from typing import Union
 import logging
-from typing import Tuple
+import base64
+import fitz
+from rapidfuzz import fuzz
+from PIL import Image
+from typing import Tuple,List, Dict
 from concurrent.futures import ThreadPoolExecutor
 from src.backend.core.chatbot import DzChatBot
 from src.backend.core.handler import (
@@ -147,9 +153,19 @@ class DZCompliEazeChatBot(DzChatBot):
     def _init_core_components(self) -> None:
         """Initialize core components."""
         # self.license_manage = LicenseManager(config=self.cfg, session=self.session)
-        self.embedding_model = embedding_handler(config=self.cfg)
-        self.vector_db = vectordb_handler(config=self.cfg, embedding=self.embedding_model)
-        self.graph_db = graphdb_handler(config=self.cfg)
+
+        if not self.cfg["DISABLE_VECTOR_DB"]:
+            self.vector_db = vectordb_handler( config=self.cfg, embedding=self.embedding_model)
+            self.embedding_model = embedding_handler(config=self.cfg)
+        else:
+            self.vector_db = None
+            self.embedding_model = None
+
+        if not self.cfg["DISABLE_GRAPH_DB"]:
+            self.graph_db = graphdb_handler(config=self.cfg)
+        else:
+            self.graph_db = None
+
         self.text_db = relationaldb_handler(config=self.cfg)
         # self.generator = generator_handler(config=self.cfg, text_db=self.text_db)
         self.generator = None
@@ -414,7 +430,22 @@ class DZCompliEazeChatBot(DzChatBot):
         self.app.route("/get_docs", methods = ["GET"])(self.get_docs)
         self.app.route("/data_ingestion", methods=["POST"])(self.data_ingestion_api)
         self.app.route("/models_info", methods=["POST"])(self.models_info_api)
+        self.app.route("/highlight_span", methods=["POST","GET"])(self.get_highlight_page_route)
+        if self.cfg['DEPLOYMENT'] == 'SAAS':
+            self.app.route("/session_validation", methods=["GET"])(self.session_validation)
 
+    def session_validation(self):
+        if "session_token" in self.session:
+            is_active = self.user_management_handler.is_session_active(
+                user_name=self.session.get("email").lower()
+            )            
+            if is_active:
+                return jsonify({"status": True}), 200
+            else:
+                return jsonify({"status": False,"reason": "session_cleared"}), 200
+        else:
+            return jsonify({"status": False,"reason": "session_cleared"}), 200
+        
     def get_docs(self):
         query = "select * from docmeta where meta ->> 'doc_type' = 'document'"
         results = self.text_db.execute_query(query=query)
@@ -458,6 +489,11 @@ class DZCompliEazeChatBot(DzChatBot):
         
     def _get_regulator_list(self):
         """Get the list of regulators from the session."""
+        if self.cfg['WORKSPACE']:
+            username = session.get("email")
+            saas_workspace = f'{username.lower()}_workspace'
+            regulator_list = [saas_workspace]
+
         if self.session is None or "topics" not in self.session:
             return ["rbi"]
             
@@ -720,7 +756,10 @@ class DZCompliEazeChatBot(DzChatBot):
             else:
                 regulator_list = [i.replace(" ", "_").lower() for i in sorted(self.session["topics"])]
                 regulator_display = ",".join(regulator_list).replace("_", " ").upper()
-            
+
+            if self.cfg['WORKSPACE']:
+                username = self.session.get("email")
+                regulator_display = f"{username}_workspace"
             regulators = tuple(regulator_list)
             
             # Get document types and counts in a single query
@@ -821,6 +860,11 @@ class DZCompliEazeChatBot(DzChatBot):
             self.session["topics"] = ["RBI"]
         else:
             regulator_list = [ i.replace(" ", "_").lower() for i in regulator_list]
+
+        if self.cfg['WORKSPACE']:
+            username = session.get("email")
+            saas_workspace = f'{username.lower()}_workspace'
+            regulator_list = [saas_workspace]
 
         self.vector_db = vectordb_handler(self.cfg, self.embedding_model,regulator_list=regulator_list)
 
@@ -958,3 +1002,76 @@ class DZCompliEazeChatBot(DzChatBot):
             return jsonify({"status": "failed", "message": "Unable to fetch model information", "error": str(e)}), 500
 
     
+    
+    def get_highlight_page_route(self):
+        try:
+            id = request.args.get("id")
+            page_num = request.args.get("page_num", type=int)
+            target_span = request.args.get("target_span")
+            if not id or not page_num or not target_span:
+                return jsonify({"error": "Missing required parameters"}), 400
+            image = self.get_highlight_page(id, page_num, target_span)
+            # img_io = io.BytesIO()
+            # image.save(img_io, 'PNG')
+            # img_io.seek(0)
+            return jsonify(image)
+        except Exception as e:
+            return jsonify({"error": str(e)}), 500
+
+    def highlight_bbox_on_page(self, id:str, page_num:int, bbox:list) -> Image.Image:
+        data = self.text_db.execute_query(f"select content from docdata where id = '{id}'")
+        if len(data) > 0:
+            data = data[0].get("content", None)
+        else:
+            data = None
+        if data:
+            doc = fitz.open(stream=bytes(data), filetype="pdf")
+        else:
+            raise ValueError(f"No content found in database for id: {id}")
+        assert page_num > 0 and page_num <= len(doc), f"Page number {page_num} is out of range for document with id {id}"
+        page = doc[page_num-1]
+
+        mat = fitz.Matrix(2, 2) 
+        pix = page.get_pixmap(matrix=mat)
+        img_data = pix.tobytes("png")
+        image = Image.open(io.BytesIO(img_data))
+        img_io = io.BytesIO()
+        image.save(img_io, format='PNG')
+        img_io.seek(0)
+        img_bytes = img_io.read()
+        img_base64 = base64.b64encode(img_bytes).decode('utf-8')
+        return img_base64 
+
+    def _find_direct_matches(self, bbox_list: List[Tuple[List[int], str]], target_span: str) -> Dict:
+        matches = []
+        for i, (bbox, text) in enumerate(bbox_list):
+            text = re.sub(r'\s+', ' ', text.strip())
+            similarity = fuzz.ratio(target_span, text)
+            if similarity >= 10:
+                matches.append({
+                    'index': i,
+                    'bbox': bbox,
+                    'text': text,
+                    'similarity': similarity
+                })
+        if matches:
+            # Sort by similarity
+            matches.sort(key=lambda x: x['similarity'], reverse=True)
+            return matches[0]
+        else:
+            return {}
+
+    def get_highlight_page(self, id:str, page_num:int, target_span:str) -> Image.Image:
+        data = self.text_db.execute_query(f"select meta from docmeta where id = '{id}'")
+        if len(data) > 0:
+            data = data[0].get("meta", {})
+        else:
+            raise ValueError(f"No meta found in database for id: {id}")
+        bboxes = data.get("bboxes", {})
+        if str(page_num) not in bboxes:
+            raise ValueError(f"No bboxes found for page {page_num} in document with id {id}")
+        tups = bboxes[f"{page_num}"]
+        match = self._find_direct_matches(tups, target_span)
+        bbox = match['bbox']
+        image = self.highlight_bbox_on_page(id, page_num, bbox)
+        return {"image": image, "bbox": bbox, "matched_text": match['text']}

@@ -1,6 +1,6 @@
 import logging
 
-def get_regulators(session):
+def get_regulators(session, cfg=None):
     """
     Extract regulator information from the session object.
     If no regulators are specified, defaults to 'rbi'.
@@ -32,6 +32,10 @@ def get_regulators(session):
             regulator_list = [item.replace(" ", "_").lower() for item in regulator_list]
         
         # Create comma-separated string surrounded by single quotes
+        if cfg and cfg['WORKSPACE']:
+            username = session.get("email")
+            saas_workspace = f'{username.lower()}_workspace'
+            regulator_list = [saas_workspace]
         regulators = "', '".join(regulator_list)
         
         return regulators
