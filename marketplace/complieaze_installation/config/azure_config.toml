@@ -27,12 +27,35 @@ OPERATIONS_LIST = ["action","changes","compliance", "references","question","cir
 
 UPLOAD_PIPELINE_CONFIG = "/home/azureuser/config/upload_ingestion_config.toml"
 
-PUBLIC_REGULATORS = ["RBI","SEBI"]
+PUBLIC_REGULATORS = ["RBI","SEBI","IRDAI","NFRA"]
 
 CHECKLIST_COMMAND = ["action"]
 
+SESSION_USE_SIGNER = true
+
 PLAN = "False"
 
+CSV_FILE_PATH = "/home/azureuser/all_graphdb_export.csv"
+
+# Dump directory settings
+DUMP_DIRECTORY = "/home/azureuser/complieaze_data/"
+
+PARALLEL_JOBS = 128
+CREATE_DATABASE = true
+# DROP_EXISTING = true
+DROP_EXISTING = false
+RESTORE_DATA_ONLY = false
+RESTORE_SCHEMA_ONLY = false
+VERBOSE = false
+
+# Regulator settings
+PARALLEL_RESTORE = true
+MAX_PARALLEL_REGULATORS = 4
+
+
+DATABASE_UPDATE_SCRIPT = "/home/azureuser/scripts/setup_database_update_cron_job.sh"
+TOKEN_LIMIT = 0
+MAX_TOKEN_VALUE = 100000
 
 [AUTHENTICATION]
 AUTHORIZED_REDIRECT_URI = ""
@@ -65,7 +88,6 @@ VALID_COMMANDS = ["action", "changes", "chat", "checklist", "compliance", "help"
 
 [USAGE_REPORT_EMAIL]
 SENDER_EMAIL = "avhadvaishnavi2024"
-SENDER_PASSWORD = "uxci ouzk trih nihs"
 RECEIVER_EMAIL = ""
 EXCEL_FILENAME = "hourly_token_usage.xlsx"
 
@@ -205,8 +227,18 @@ WORD_COUNT_LIMIT = 7
 UPLOAD_FOLDER = "/home/azureuser/pdfs/"
 
 
+[VECTOR_MIGRATION_SETTINGS]
+STREAMING_BATCH_SIZE = 15000  
+STREAMING_WORKERS = 16       
+REGULATOR_WORKERS = 4        
+UPLOAD_CHUNK_SIZE = 1000
+MAX_RETRIES = 2               
+RETRY_DELAY = 0.5
+
+
 [VECTOR]
 VECTOR_STORE_API = 'AzureSearch'
+SOURCE_AZURE_SEARCH_ENDPOINT='https://complieaze-search.search.windows.net'
 AZURE_SEARCH_ENDPOINT=''
 INDEX_NAME = ["rbi_index"]
 RETRIEVE_NO_CHUNKS = 4

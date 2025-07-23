@@ -180,7 +180,7 @@ class DZCompliEazeChatBot(DzChatBot):
             graph_db=self.graph_db,
         )
         self.license_manager = LicenseManagerFactory.get_license_manager(cfg=self.cfg, session=self.session, auth_handler=self.auth_handler, text_db=self.text_db)
-        self.data_ingestion = DataIngestion()
+        self.data_ingestion = DataIngestion(text_db=self.text_db)
     
     def _init_data_pipeline_components(self) -> None:
         """Initialize data pipeline components."""
@@ -971,17 +971,48 @@ class DZCompliEazeChatBot(DzChatBot):
     def get_username(self):
         return self.session.get("email")
     
+    
     def data_ingestion_api(self):
         """
         API endpoint to trigger the data ingestion script.
+        If already ingested, returns a message without running the script again.
+        If not ingested, updates the flag first, then starts ingestion.
         """
         try:
+            # Step 1: Check ingestion status
+            print("Step 1: Checking ingestion status...", flush=True)
+            status_result = self.data_ingestion.check_ingestion_status()
+            print(f"Step 1: Status check result - {status_result}", flush=True)
+
+            if status_result["status"] == "already_ingested":
+                print("Data is already ingested, returning status.", flush=True)
+                # Return message that data is already ingested
+                return jsonify(status_result)
+
+            # Step 2: Mark ingestion as started BEFORE triggering script
+            print("Step 2: Updating ingestion flag...", flush=True)
+            update_result = self.text_db.update_ingestion_flag()
+            print(f"Step 2: Ingestion flag update result - {update_result}", flush=True)
+
+            if update_result.get("status") != "updated":
+                print("Failed to update ingestion flag.", flush=True)
+                # If updating the flag fails, return an error response
+                return jsonify({"status": "failed", "message": "Failed to update ingestion flag before starting script."})
+
+            # Step 3: Run the ingestion script
+            print("Step 3: Executing ingestion script...", flush=True)
             script_path = self.cfg["DATABASE_UPDATE_SCRIPT"]
             response = self.data_ingestion.execute_script(script_path)
+            print(f"Step 3: Script execution result - {response}", flush=True)
+
+            # Return the script execution response
             return jsonify(response)
+
         except Exception as e:
+            # Log and return a generic error message if something goes wrong
+            print(f"An error occurred: {str(e)}", flush=True)
             logging.error(f"API Error: {e}")
-            return jsonify({"status": "failed", "message": str(e)}), 500
+            return jsonify({"status": "failed", "message": "An error occurred during data ingestion."}), 500
     
     def models_info_api(self):
         """s
