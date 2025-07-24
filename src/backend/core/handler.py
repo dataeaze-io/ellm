@@ -3,37 +3,46 @@ from __future__ import annotations
 
 import importlib
 import logging
-
+import traceback
 import pandas as pd
 import urllib.parse
+from src.backend.license_manager.billing_spike_guard import saas_billing_spike_guard, marketplace_billing_spike_guard
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 logging.basicConfig(level=logging.INFO)
+from src.backend.core.subscription_handler import SubscriptionHandler
+from typing import Optional
 
 
-def generator_handler(config: dict, username=None, usecase=None, *, text_db=None) -> object:
-    """
-    Initialize and return a generator for a given usecase (if provided), 
-    merging usecase config with default generator config.
+def generator_handler(
+    config: dict, 
+    subscription_handler: Optional[SubscriptionHandler] = None
+) -> object:
+    """Initialize and return a generator.
+
+    Args:
+    ----
+        config (dict): Configuration parameters for initializing the generator.
+        subscription_handler: Optional subscription handler for token logging
+
+    Returns:
+    -------
+        obj: An instance of the generator class.
     """
     try:
-        # print("config in generator_handler:", config, flush=True)   
-        # Start with the default generator config
-        generator_config = dict(config["GENERATOR"])
+        generator_name = "Dz" + str(config["GENERATOR"]["MODEL_API"])
+        full_import_path = \
+            f"src.backend.app_platform.{config['PLATFORM'].lower()}.generator"
         
-        # If a usecase is specified and exists, update generator_config with those overrides
-        if usecase and "USECASE" in config and usecase in config["USECASE"]:
-            generator_config.update(config["USECASE"][usecase])
-
-        generator_name = "Dz" + str(generator_config["MODEL_API"])
-        full_import_path = f"src.backend.app_platform.{config['PLATFORM'].lower()}.generator"
-        generator_class = getattr(importlib.import_module(full_import_path), generator_name)
+        print(f"Loading generator: {generator_name} from {full_import_path}", flush=True)
         
-        # Build config as expected by generator class
-        class_config = {
-            "PLATFORM": config["PLATFORM"],
-            config["PLATFORM"]: config[config["PLATFORM"]],  # platform-specific keys
-            "GENERATOR": generator_config
-        }
-        return generator_class(class_config, usecase, text_db, username)
+        generator_class = getattr(
+            importlib.import_module(full_import_path), 
+            generator_name
+        )
+        
+        # Simply pass the subscription handler to the generator
+        return generator_class(config, subscription_handler)
+            
     except Exception as e:
         logging.exception("Exception in generator_handler")
         handle_gracefully(e)
@@ -41,30 +50,7 @@ def generator_handler(config: dict, username=None, usecase=None, *, text_db=None
         traceback.print_exc()  # print the full traceback to stderr
         raise   
         return False
-    
-# def generator_handler(config: dict, text_db=None) -> object:
-#     """Initialize and return a generator.
 
-#     Args:
-#     ----
-#         config (dict): Configuration parameters for initializing the generator.
-
-#     Returns:
-#     -------
-#         obj: An instance of the generator class.
-
-#     """
-#     try:
-#         generator_name = "Dz" + str(config["GENERATOR"]["MODEL_API"])
-#         full_import_path = \
-#             f"src.backend.app_platform.{config['PLATFORM'].lower()}.generator"
-#         generator_class = getattr\
-#             (importlib.import_module(full_import_path), generator_name)
-#         return generator_class(config, text_db)
-#     except Exception as e:
-#         logging.exception("Exception in generator_handler")
-#         handle_gracefully(e)
-#         return False
 
 def embedding_handler(config: dict) -> object:
     """Initialize and return an embedding model.
@@ -126,7 +112,10 @@ def vectordb_handler(config: dict, embedding: object,regulator_list:list=["rbi"]
 
     except Exception as e:
         logging.exception("Exception in vectordb_handler:")
-        handle_gracefully(e)
+        # Print the entire call stack
+        for line in traceback.format_stack():
+            logging.error("Stack: %s", line.strip())
+        # handle_gracefully(e)
         return False
 
 def graphdb_handler(config: dict) -> object:
@@ -310,3 +299,57 @@ def clause_extractor_handler(file_path, generator, temp_image_dir, cfg):
     except Exception as e:
         logging.error(f"Error creating clause extractor: {str(e)}")
         raise
+    
+    
+def get_billing_decorator(config):
+    """
+    Returns the appropriate billing decorator based on deployment configuration.
+    
+    Args:
+        config (dict): Configuration dictionary containing deployment information
+        
+    Returns:
+        function: The appropriate billing decorator (saas_billing_spike_guard or marketplace_billing_spike_guard)
+        
+    Usage:
+        # Case 1: Direct decoration (applied at class definition time)
+        class MyService:
+            @get_billing_decorator(config)
+            def upload_docs(self):
+                pass
+                
+            @billing_guard 
+            def process_data(self):
+                pass
+    """
+    
+    def _get_deployment_type():
+        """Extract deployment type from configuration."""
+        try:
+            # Check various possible config paths
+            if "DEPLOYMENT" in config:
+                return config["DEPLOYMENT"].lower()
+            elif "SAAS_DEPLOYMENT" in config:
+                return "saas"
+            elif "MARKETPLACE_DEPLOYMENT" in config:
+                return "marketplace"
+            else:
+                # Check nested deployment config
+                deployment_type = config.get("deployment", {}).get("type", "saas").lower()
+                return deployment_type
+        except (KeyError, AttributeError, TypeError) as e:
+            logger.bind(phase="billing_handler").warning(
+                f"Could not determine deployment type: {e}. Defaulting to 'saas'"
+            )
+            return "saas"
+    
+    deployment_type = _get_deployment_type()
+    
+    if deployment_type == "marketplace":
+        logger.bind(phase="billing_handler").info("Returning marketplace billing decorator")
+        return marketplace_billing_spike_guard
+    else:  # Default to saas
+        logger.bind(phase="billing_handler").info("Returning SaaS billing decorator") 
+        return saas_billing_spike_guard
+
+

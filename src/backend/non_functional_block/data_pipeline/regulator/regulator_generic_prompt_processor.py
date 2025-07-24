@@ -1,6 +1,6 @@
 # from backend.non_functional_block.data_pipeline.regulators.sebi.prompt_factory import kgraph_prompt, checklist_prompt, action_plan_prompt
 from src.backend.non_functional_block.data_pipeline.core.prompt_processor import DZPromptProcessor
-from src.backend.non_functional_block.data_pipeline.core.master_document_parser import MasterDocumentParser
+# from src.backend.non_functional_block.data_pipeline.core.master_document_parser import MasterDocumentParser
 import os
 import json
 from datetime import datetime
@@ -22,7 +22,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
     user_name: ClassVar[str] = None
     def __init__(self, config, general_config,generator, prompts, connector, statedb_manager,text_db) -> None:
         self.config = config
-        # self.generator=generator
+        self.generator=generator
         self.text_db = text_db
         self.default_generator = generator_handler(config=general_config, usecase="DEFAULT", text_db=self.text_db)
         self.checklist_generator = generator_handler(config=general_config, usecase="CHECKLIST_CREATION", text_db=self.text_db)
@@ -30,8 +30,9 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         self.prompts = prompts
         self.connector = connector
         self.statedb_manager = statedb_manager
-        self.master_parser = get_section_extractor_handler(config=config, connector=connector, text_db=self.statedb_manager.text_db)
-        self.checklist_rephrase_processor = ChecklistRephraseProcessor(generator=generator)
+        self.master_parser = get_section_extractor_handler(config=config, generator=self.generator, connector=connector, string_match_prompt=self.prompts['textdb']['string_match_prompt'], recreation_prompt=self.prompts['textdb']['recreation_prompt'], text_db=self.statedb_manager.text_db, save_dir=None)
+        self.checklist_rephrase_processor = ChecklistRephraseProcessor(generator=self.generator)
+        self.checklist_processor = ChecklistProcessor(generator=self.generator, system_prompt=self.prompts['textdb']['system_prompt'])
 
     def _get_text_prompt(self, prompt_name):
         if prompt_name in self.prompts["textdb"]:
@@ -162,35 +163,34 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                     # check if the sections are already extracted
                     extracted_sections = self.statedb_manager.text_db.get_sections(id = metadata["id"])
                     if not extracted_sections:
-                        extracted_sections = self.master_parser.extract_section(metadata)
+                        extracted_sections = self.master_parser.extract_section(file_text=file_text, metadata=metadata)
                     else:
-                        extracted_sections = {metadata["id"] : extracted_sections}
+                        extracted_sections = dict(sections=extracted_sections)
+                        # extracted_sections = {metadata["id"] : extracted_sections}
                     # print("All sections : ", extracted_sections, flush = True)
 
-                    all_sections = dict(sections= extracted_sections[f'{metadata["id"]}'])
- 
+                    # all_sections = dict(sections= extracted_sections[f'{metadata["id"]}'])
+                    all_sections = extracted_sections
+                    logger.bind(phase="data_ingestion").info(f"Extracted sections: {all_sections}")
                     new_file_path = metadata['id'] + ".json"
 
-                        # Extract just the file name from the new file path
-                        file_name = os.path.basename(new_file_path)
+                    # Extract just the file name from the new file path
+                    file_name = os.path.basename(new_file_path)
 
-                        output_file_path = self.connector.master_pdf_section_path +"/"+ file_name
-                        self.connector.save_json(all_sections=all_sections, file_location=output_file_path)
-                        if metadata["regulator_document_type"] == 'circulars':
-                            prompt_name = "circular_checklist_prompt"
-                        prompt_template = self._get_text_prompt(prompt_name)
-                        json_obj = self.extract_action_from_section(all_sections=all_sections["sections"], prompt=prompt_template, metadata=metadata)
-                        output_file_path2 = self.connector.master_pdf_section_path +"/"+ f"checklist_{file_name}"
-                        self.connector.save_json(all_sections=json_obj, file_location=output_file_path2)
-                        new_checklist = self.checklist_processor.main(section_json_path=all_sections["sections"], checklist_path=json_obj, span_prompt= self.prompts["textdb"]["span_prompt"], action_steps_prompt=self.prompts["textdb"]["action_steps_prompt"])
-                        output_file_path3 = self.connector.master_pdf_section_path +"/"+ f"updated_checklist_{file_name}"
-                        self.connector.save_json(all_sections=new_checklist, file_location=output_file_path3)
-                        rephrase_checklist = self.checklist_rephrase_processor.process_checklist(checklist_json_path=new_checklist, action_rephrase_prompt=self.prompts["textdb"]["action_rephrase_prompt"], step_rephrase_prompt=self.prompts["textdb"]["step_rephrase_prompt"])
-                        formatted_checklist = self.generate_unique_ids_for_checklist(rephrase_checklist)
-                        return (formatted_checklist, all_sections)
-                    except Exception as e:
-                        logger.bind(phase="data_ingestion").error(f"Error while processing prompt: {prompt_name} for file: {metadata['id']}. Error: {str(e)}")
-                        print("An error occurred:",e,flush=True)
+                    output_file_path = self.connector.master_pdf_section_path +"/"+ file_name
+                    self.connector.save_json(all_sections=all_sections, file_location=output_file_path)
+                    if metadata["regulator_document_type"] == 'circulars':
+                        prompt_name = "circular_checklist_prompt"
+                    prompt_template = self._get_text_prompt(prompt_name)
+                    json_obj = self.extract_action_from_section(all_sections=all_sections["sections"], prompt=prompt_template, metadata=metadata)
+                    output_file_path2 = self.connector.master_pdf_section_path +"/"+ f"checklist_{file_name}"
+                    self.connector.save_json(all_sections=json_obj, file_location=output_file_path2)
+                    new_checklist = self.checklist_processor.main(section_json_path=all_sections["sections"], checklist_path=json_obj, span_prompt= self.prompts["textdb"]["span_prompt"], action_steps_prompt=self.prompts["textdb"]["action_steps_prompt"])
+                    output_file_path3 = self.connector.master_pdf_section_path +"/"+ f"updated_checklist_{file_name}"
+                    self.connector.save_json(all_sections=new_checklist, file_location=output_file_path3)
+                    rephrase_checklist = self.checklist_rephrase_processor.process_checklist(checklist_json_path=new_checklist, action_rephrase_prompt=self.prompts["textdb"]["action_rephrase_prompt"], step_rephrase_prompt=self.prompts["textdb"]["step_rephrase_prompt"])
+                    formatted_checklist = self.generate_unique_ids_for_checklist(rephrase_checklist)
+                    return (formatted_checklist, all_sections)
                 elif prompt_name == "circular_number":
                     prompt_template = self._get_text_prompt(prompt_name)
                     pdf_text = self.statedb_manager.get_first_page_text(doc_id = metadata['id'])

@@ -71,17 +71,17 @@ def get_connector_handler(config)->object:
             handle_gracefully(e)
             return False
 
-def get_section_extractor_handler(**kwargs)->object: 
+def get_section_extractor_handler(config, **kwargs)->object: 
         try:
-            config = kwargs['config']
+            config = config
             extractor_name = config["SECTION_EXTRACTOR"]["SECTION_EXTRACTOR_NAME"]
             full_import_path = \
                 f"src.backend.non_functional_block.data_pipeline.section_extractor.{extractor_name}_sectionextractor"
             
-            sectionextractor_class_name = "DocumentExtractionClient"
+            sectionextractor_class_name = f"{extractor_name.capitalize()}Sectionextractor"
             sectionextractor_class = getattr\
                 (importlib.import_module(full_import_path), sectionextractor_class_name)
-            return sectionextractor_class(**kwargs)
+            return sectionextractor_class(config, **kwargs)
         except Exception as e:
             logging.exception("Exception in get_section_extractor_handler:")
             handle_gracefully(e)
@@ -101,20 +101,20 @@ def get_data_processor_handler(config, **kwargs)->object:
             handle_gracefully(e)
             return False
     
-def get_section_extractor_handler(**kwargs)->object: 
-        try:
-            # config = kwargs['config']
-            full_import_path = \
-                "src.backend.non_functional_block.data_pipeline.section_extractor.docling_sectionextractor"
+# def get_section_extractor_handler(config, **kwargs)->object: 
+#         try:
+#             # config = kwargs['config']
+#             full_import_path = \
+#                 "src.backend.non_functional_block.data_pipeline.section_extractor.docling_sectionextractor"
             
-            sectionextractor_class_name = "DoclingSectionextractor"
-            sectionextractor_class = getattr\
-                (importlib.import_module(full_import_path), sectionextractor_class_name)
-            return sectionextractor_class(**kwargs)
-        except Exception as e:
-            logging.exception("Exception in get_section_extractor_handler:")
-            handle_gracefully(e)
-            return False
+#             sectionextractor_class_name = "DoclingSectionextractor"
+#             sectionextractor_class = getattr\
+#                 (importlib.import_module(full_import_path), sectionextractor_class_name)
+#             return sectionextractor_class(**kwargs)
+#         except Exception as e:
+#             logging.exception("Exception in get_section_extractor_handler:")
+#             handle_gracefully(e)
+#             return False
 
 def get_file_processor_handler(file_type, **kwargs)->object:  
         try:
