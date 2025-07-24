@@ -335,14 +335,9 @@ def get_billing_decorator(config):
         function: The appropriate billing decorator (saas_billing_spike_guard or marketplace_billing_spike_guard)
         
     Usage:
-        # Import and get the decorator
-        from src.backend.license_manager.billing_handler import get_billing_decorator
-        
-        billing_guard = get_billing_decorator(config)
-        
-        # Apply directly to any method
+        # Case 1: Direct decoration (applied at class definition time)
         class MyService:
-            @billing_guard
+            @get_billing_decorator(config)
             def upload_docs(self):
                 pass
                 
