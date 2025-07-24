@@ -116,17 +116,3 @@ class DzChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
         self.model_name = model_id
         self._config = config
         self._subscription_handler = subscription_handler  # Restore subscription handler
-
-    def test_connection(self) -> bool:
-        """Test the connection to the OpenAI Chat model.
-
-        Returns:
-        -------
-            bool: True if connection succeeded, False otherwise
-        """
-        try:
-            result = self.generate_response("what is openai")
-            return bool(result)
-        except Exception as e:
-            print(f"OpenAI connection test failed: {str(e)}", flush=True)
-            return False

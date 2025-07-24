@@ -12,7 +12,7 @@ from pathlib import Path
 from langchain_core.messages import HumanMessage
 
 # Import your validation functions
-from src.backend.core.schema_validator import validate_json_response, clean_json_response
+from src.backend.core.schema_validator import validate_json_response
 from pydantic import BaseModel
 
 # Import the subscription handler components
