@@ -7,26 +7,20 @@ import traceback
 import pandas as pd
 import urllib.parse
 logging.basicConfig(level=logging.INFO)
+from src.backend.core.subscription_handler import SubscriptionHandler
+from typing import Optional
 
 
 def generator_handler(
     config: dict, 
-    text_db=None, 
-    subscription_id=None, 
-    subscription_plan_id=None,
-    application_type=None,
-    **subscription_kwargs
+    subscription_handler: Optional[SubscriptionHandler] = None
 ) -> object:
     """Initialize and return a generator.
 
     Args:
     ----
         config (dict): Configuration parameters for initializing the generator.
-        text_db: Database connection for token logging
-        subscription_id: Subscription ID (for backward compatibility)
-        subscription_plan_id: Subscription plan ID (for backward compatibility)
-        application_type: ApplicationType enum for subscription handling
-        **subscription_kwargs: Additional subscription parameters for specific application types
+        subscription_handler: Optional subscription handler for token logging
 
     Returns:
     -------
@@ -36,41 +30,22 @@ def generator_handler(
         generator_name = "Dz" + str(config["GENERATOR"]["MODEL_API"])
         full_import_path = \
             f"src.backend.app_platform.{config['PLATFORM'].lower()}.generator"
-        generator_class = getattr\
-            (importlib.import_module(full_import_path), generator_name)
         
-        # Create subscription handler if required parameters are provided
-        subscription_handler = None
-        if config['WORKSPACE']:
-            print("Using workspace for generator", flush=True)
-            
-            # Check if we have application_type for new system
-            if application_type is not None:
-                from src.backend.core.subscription_handler import SubscriptionHandlerFactory
-                
-                # Merge all subscription parameters
-                all_subscription_params = subscription_kwargs.copy()
-                if subscription_id:
-                    all_subscription_params['subscription_id'] = subscription_id
-                if subscription_plan_id:
-                    all_subscription_params['subscription_plan_id'] = subscription_plan_id
-                
-                subscription_handler = SubscriptionHandlerFactory.create_handler(
-                    application_type=application_type,
-                    text_db=text_db,  # Pass text_db to subscription handler
-                    **all_subscription_params
-                )
-            
-            # Use new constructor without text_db (only config and subscription_handler)
-            return generator_class(config, subscription_handler)
-        else:
-            # Use new constructor without text_db (only config)
-            return generator_class(config)
+        print(f"Loading generator: {generator_name} from {full_import_path}", flush=True)
+        
+        generator_class = getattr(
+            importlib.import_module(full_import_path), 
+            generator_name
+        )
+        
+        # Simply pass the subscription handler to the generator
+        return generator_class(config, subscription_handler)
             
     except Exception as e:
         logging.exception("Exception in generator_handler")
         handle_gracefully(e)
         return False
+
 
 def embedding_handler(config: dict) -> object:
     """Initialize and return an embedding model.
