@@ -207,7 +207,7 @@ class DZCompliEazeChatBot(DzChatBot):
         self.prompt_processor = prompt_processor_handler(
             config=self.upload_cfg,
             general_config=self.cfg,
-            generator=self.generator,
+            generator=self.upload_doc_generator,
             prompts=self.prompt_factory.get_prompts(),
             connector=self.connector,
             statedb_manager=self.statedb_manager,
