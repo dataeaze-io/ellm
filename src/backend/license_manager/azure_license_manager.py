@@ -21,7 +21,7 @@ class AzureLicenseManager:
         try:
             self._text_db.create_usage_entry(resource_id=resource_id,dimension=dimension,plan_id=plan_id,user_name=user_name)
 
-            print(f"✅✅✅ UsageEvent recorded for {resource_id} by {user_name}")
+            logger.bind(phase="marketplace").info(f"✅✅✅ UsageEvent recorded for {resource_id} by {user_name}")
             logger.bind(phase="application").info(
                 f"✅ UsageEvent recorded - ResourceID: {resource_id}, Dimension: {dimension}, "
                 f"PlanID: {plan_id}, User: {user_name}"
@@ -42,14 +42,14 @@ class AzureLicenseManager:
                     return jsonify({"error": "Token expired. Please re-authenticate."}), 401
 
                 user_name = flask_session.get("email", self._username or "unknown")
-                print(f"✅ Email from session: {user_name}", flush=True)
-                print(f"✅ API executed successfully for {func.__name__}, proceeding to record usage", flush=True)
+                logger.bind(phase="marketplace").info(f"✅ Email from session: {user_name}", flush=True)
+                logger.bind(phase="marketplace").info(f"✅ API executed successfully for {func.__name__}, proceeding to record usage", flush=True)
 
                 resource_id = self.cfg.get("RESOURCE_URI")
                 dimension = self.cfg.get("PLAN_DIMENSION")
                 plan_id = self.cfg.get("PLAN_ID")
 
-                print(f"✅ Using RESOURCE_URI={resource_id}, PLAN_DIMENSION={dimension}, PLAN_ID={plan_id}", flush=True)
+                logger.bind(phase="marketplace").info(f"✅ Using RESOURCE_URI={resource_id}, PLAN_DIMENSION={dimension}, PLAN_ID={plan_id}", flush=True)
 
                 self.record_usage(resource_id, dimension, plan_id, user_name=user_name)
 
