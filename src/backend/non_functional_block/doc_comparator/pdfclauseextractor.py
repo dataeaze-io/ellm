@@ -511,7 +511,7 @@ class PDFClauseExtractor(ClauseExtractor):
         # )
         base64_image = self.encode_image(image_path)
 
-        response = self.generator.generate_response(input_text=input_text, input_image_data=base64_image)
+        response = self.generator.generate_response(input_text=input_text, input_image_data=base64_image,feature = "COMPARE_DOCUMENT")
         if response is None:
             return []
 
