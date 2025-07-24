@@ -29,7 +29,8 @@ from src.backend.core.handler import (
     relationaldb_handler,
     vectordb_handler,
     workflow_handler,
-    userdb_handler
+    userdb_handler,
+    get_billing_decorator
 )
 from src.backend.functional_blocks.rag_handler import DZRAGHandler
 from src.backend.non_functional_block.chat_history.llm_chat_history import DZChatHistory
@@ -153,7 +154,7 @@ class DZCompliEazeChatBot(DzChatBot):
     def _init_core_components(self) -> None:
         """Initialize core components."""
         # self.license_manage = LicenseManager(config=self.cfg, session=self.session)
-
+        self.embedding_model = embedding_handler(config=self.cfg)
         if not self.cfg["DISABLE_VECTOR_DB"]:
             self.vector_db = vectordb_handler( config=self.cfg, embedding=self.embedding_model)
             self.embedding_model = embedding_handler(config=self.cfg)
@@ -179,6 +180,7 @@ class DZCompliEazeChatBot(DzChatBot):
             text_db=self.text_db,
             graph_db=self.graph_db,
         )
+        self.billing_spike = get_billing_decorator(config=self.cfg)
         self.license_manager = LicenseManagerFactory.get_license_manager(cfg=self.cfg, session=self.session, auth_handler=self.auth_handler, text_db=self.text_db)
         self.data_ingestion = DataIngestion(text_db=self.text_db)
     
@@ -205,7 +207,7 @@ class DZCompliEazeChatBot(DzChatBot):
         self.prompt_processor = prompt_processor_handler(
             config=self.upload_cfg,
             general_config=self.cfg,
-            generator=self.generator,
+            generator=self.upload_doc_generator,
             prompts=self.prompt_factory.get_prompts(),
             connector=self.connector,
             statedb_manager=self.statedb_manager,

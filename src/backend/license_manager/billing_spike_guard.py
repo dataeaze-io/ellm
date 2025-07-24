@@ -1,9 +1,11 @@
 # src/backend/license_manager/billing_decorator.py
 from functools import wraps
 from flask import jsonify
+from functools import wraps
+from sqlmodel import Session, text
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
-def billing_spike_guard(func):
+def saas_billing_spike_guard(func):
     """
     Billing spike guard decorator - works like @trace
     
@@ -131,3 +133,68 @@ def billing_spike_guard(func):
             return func(self_func, *args, **kwargs)
 
     return wrapper
+
+
+
+def marketplace_billing_spike_guard(func):
+    """
+    A decorator that restricts access to a method if the total number of 
+    output tokens in the `doctoken` table exceeds the configured max token value.
+    Assumes the instance has a `_text_db` attribute with a SQLModel engine.
+    
+    This decorator handles both:
+    1. Direct decoration of instance methods
+    2. Dynamic application to already-bound methods
+    """
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+        # Determine if this is a bound method or unbound method
+        if hasattr(func, '__self__'):
+            # This is a bound method (dynamically applied case)
+            instance = func.__self__
+            # args doesn't contain self in this case
+            call_args = args
+        else:
+            # This is an unbound method (direct decoration case)
+            # First argument is self
+            instance = args[0] if args else None
+            call_args = args
+        
+        class_name = instance.__class__.__name__ if hasattr(instance, '__class__') else "Global"
+        logger.bind(phase="marketplace").info(f"[BillingSpikeGuard] Checking billing for {class_name}.{func.__name__}")
+
+        # Try different possible database attribute names
+        db = None
+        for db_attr in ['_text_db', 'text_db', 'db']:
+            db = getattr(instance, db_attr, None)
+            if db is not None:
+                break
+
+        if db is None:
+            logger.warning("[BillingSpikeGuard] No database connection found. Skipping billing check.")
+            return func(*call_args, **kwargs)
+
+        with Session(db.engine) as session:
+            # Fetch total output tokens
+            token_sum_query = text("SELECT COALESCE(SUM(output), 0) AS total_output_tokens FROM doctoken;")
+            total_output_tokens = session.execute(token_sum_query).scalar() or 0
+
+            # Fetch max token limit
+            limit_query = text("SELECT max_token_value FROM token_limit_config LIMIT 1;")
+            max_token_limit = session.execute(limit_query).scalar()
+            
+            logger.info(f"[BillingSpikeGuard] Total output tokens used: {total_output_tokens}")
+            logger.info(f"[BillingSpikeGuard] Token limit set to: {max_token_limit}")
+            logger.info("[BillingSpikeGuard] Entering token usage validation...")
+
+            if total_output_tokens >= max_token_limit:
+                msg = "Token limit exceeded. Please contact your SuperAdmin."
+                logger.error(f"[BillingSpikeGuard] {msg}")
+                raise PermissionError(msg)
+
+            logger.info("[BillingSpikeGuard] Billing check passed. Executing function.")
+            return func(*call_args, **kwargs)
+
+    return wrapper
+
+

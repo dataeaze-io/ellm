@@ -6,18 +6,32 @@ import time
 import traceback
 from typing import Any
 from tqdm import tqdm
+from src.backend.non_functional_block.data_pipeline.core.abstrct_sectionextractor import AbstractSectionextractor
 
-class DocumentExtractionClient:
+class PpstructSectionextractor(AbstractSectionextractor):
     """Client for the document section extraction API."""
     
-    def __init__(self, config, connector=None, text_db=None):
+    def __init__(self, config, **kwargs):
         self.config = config
-        self.connector = connector
-        self.text_db = text_db
-        self.base_url = config["SECTION_EXTRACTOR"]["BASE_URL"] 
-        self.api_key = config["SECTION_EXTRACTOR"]["API_KEY"]
+
+        # Validate required keys in kwargs
+        required_kwargs = ['connector', 'text_db']
+        missing_kwargs = [key for key in required_kwargs if key not in kwargs]
+        if missing_kwargs:
+            raise ValueError(f"Missing required kwargs: {', '.join(missing_kwargs)}")
+
+        self.connector = kwargs['connector']
+        self.text_db = kwargs['text_db']
+
+        # Validate config keys
+        try:
+            section_config = config["SECTION_EXTRACTOR"]
+            self.base_url = section_config["BASE_URL"]
+            self.api_key = section_config["API_KEY"]
+        except KeyError as e:
+            raise KeyError(f"Missing key in config['SECTION_EXTRACTOR']: {e}")
         
-    def extract_section(self, metadata, poll_interval: int = 2, content = None) -> Dict[str, Any]:
+    def extract_section(self, metadata, file_text=None, poll_interval: int = 2, content = None) -> Dict[str, Any]:
         """
         Extract sections from documents.
         

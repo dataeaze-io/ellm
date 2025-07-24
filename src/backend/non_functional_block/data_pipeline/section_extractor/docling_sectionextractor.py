@@ -3,17 +3,29 @@ import time
 from typing import List, Dict, Any
 from io import BytesIO
 from tqdm import tqdm
+from src.backend.non_functional_block.data_pipeline.core.abstrct_sectionextractor import AbstractSectionextractor
 
-class DocumentExtractionClient:
+
+class DoclingSectionextractor(AbstractSectionextractor):
     """Client for the document section extraction API."""
     
-    def __init__(self,config, connector=None, text_db=None):
+    def __init__(self,config, **kwargs):
         self.config = config
-        self.connector = connector
-        self.text_db = text_db
-        self.base_url = config["SECTION_EXTRACTOR"]["BASE_URL"] 
+
+        required_keys = ['connector', 'text_db']
+        for key in required_keys:
+            if key not in kwargs:
+                raise ValueError(f"Missing required argument: '{key}' in kwargs")
+
+        self.connector = kwargs['connector']
+        self.text_db = kwargs['text_db']
         
-    def extract_section(self, metadata, poll_interval: int = 2) -> Dict[str, Any]:
+        try:
+            self.base_url = config["SECTION_EXTRACTOR"]["BASE_URL"]
+        except KeyError as e:
+            raise KeyError("Missing key in config: SECTION_EXTRACTOR.BASE_URL") from e
+        
+    def extract_section(self, metadata,file_text=None,  poll_interval: int = 2) -> Dict[str, Any]:
         """
         Extract sections from documents.
         

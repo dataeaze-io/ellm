@@ -8,7 +8,7 @@ import os
 from src.backend.utils.tracer import trace_datapipeline
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 from src.backend.non_functional_block.data_pipeline.core.json_schemas import HeaderTextPair, HeaderSection
-from pydantic import ValidationErrorfrom src.backend.core.handler import generator_handler
+from src.backend.core.handler import generator_handler
 
 
 class ChecklistGeneration():
