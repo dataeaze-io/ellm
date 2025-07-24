@@ -79,15 +79,16 @@
                       "name": "checklistCreationModelName",
                       "type": "Microsoft.Common.DropDown",
                       "label": "Checklist Creation Model Name",
-                      "defaultValue": "gpt-4o",
+                      "defaultValue": "Phi-4",
                       "constraints": {
                         "allowedValues": [
+                            { "label": "Phi-4", "value": "Phi-4" },
+                            { "label": "Phi-4-multimodal-instruct", "value": "Phi-4-multimodal-instruct" },
                           { "label": "gpt-4o", "value": "gpt-4o" },
                           { "label": "gpt-4o-mini", "value": "gpt-4o-mini" },
                           { "label": "gpt-4.1", "value": "gpt-4.1" },
                           { "label": "gpt-4.1-mini", "value": "gpt-4.1-mini" },
                           { "label": "gpt-4.1-nano", "value": "gpt-4.1-nano" },
-                          { "label": "Phi-4-multimodal-instruct", "value": "Phi-4-multimodal-instruct" },
                           { "label": "DeepSeek-V3-0324", "value": "DeepSeek-V3-0324" }
                         ],
                         "required": true
@@ -154,15 +155,16 @@
                       "name": "referenceChangesModelName",
                       "type": "Microsoft.Common.DropDown",
                       "label": "Reference/Changes Model Name",
-                      "defaultValue": "gpt-4o",
+                      "defaultValue": "Phi-4",
                       "constraints": {
                         "allowedValues": [
+                            { "label": "Phi-4", "value": "Phi-4" },
+                            { "label": "Phi-4-multimodal-instruct", "value": "Phi-4-multimodal-instruct" },
                           { "label": "gpt-4o", "value": "gpt-4o" },
                           { "label": "gpt-4o-mini", "value": "gpt-4o-mini" },
                           { "label": "gpt-4.1", "value": "gpt-4.1" },
                           { "label": "gpt-4.1-mini", "value": "gpt-4.1-mini" },
                           { "label": "gpt-4.1-nano", "value": "gpt-4.1-nano" },
-                          { "label": "Phi-4-multimodal-instruct", "value": "Phi-4-multimodal-instruct" },
                           { "label": "DeepSeek-V3-0324", "value": "DeepSeek-V3-0324" }
                         ],
                         "required": true
@@ -229,15 +231,16 @@
                       "name": "compareDocumentModelName",
                       "type": "Microsoft.Common.DropDown",
                       "label": "Compare Document Model Name",
-                      "defaultValue": "gpt-4o",
+                      "defaultValue": "Phi-4",
                       "constraints": {
                       "allowedValues": [
+                            { "label": "Phi-4", "value": "Phi-4" },
+                            { "label": "Phi-4-multimodal-instruct", "value": "Phi-4-multimodal-instruct" },
                           { "label": "gpt-4o", "value": "gpt-4o" },
                           { "label": "gpt-4o-mini", "value": "gpt-4o-mini" },
                           { "label": "gpt-4.1", "value": "gpt-4.1" },
                           { "label": "gpt-4.1-mini", "value": "gpt-4.1-mini" },
                           { "label": "gpt-4.1-nano", "value": "gpt-4.1-nano" },
-                          { "label": "Phi-4-multimodal-instruct", "value": "Phi-4-multimodal-instruct" },
                           { "label": "DeepSeek-V3-0324", "value": "DeepSeek-V3-0324" }
                       ],
                       "required": true
@@ -303,15 +306,16 @@
                       "name": "questionAnsweringModelName",
                       "type": "Microsoft.Common.DropDown",
                       "label": "Question Answering Model Name",
-                      "defaultValue": "gpt-4o",
+                      "defaultValue": "Phi-4",
                       "constraints": {
                         "allowedValues": [
+                            { "label": "Phi-4", "value": "Phi-4" },
+                            { "label": "Phi-4-multimodal-instruct", "value": "Phi-4-multimodal-instruct" },
                           { "label": "gpt-4o", "value": "gpt-4o" },
                           { "label": "gpt-4o-mini", "value": "gpt-4o-mini" },
                           { "label": "gpt-4.1", "value": "gpt-4.1" },
                           { "label": "gpt-4.1-mini", "value": "gpt-4.1-mini" },
                           { "label": "gpt-4.1-nano", "value": "gpt-4.1-nano" },
-                          { "label": "Phi-4-multimodal-instruct", "value": "Phi-4-multimodal-instruct" },
                           { "label": "DeepSeek-V3-0324", "value": "DeepSeek-V3-0324" }
                         ],
                         "required": true
@@ -372,12 +376,6 @@
           },              
             
 
-         
-
-          
-
-            
-          
           {
             "name": "openAiProvision",
             "label": "Embedding Model Service",
@@ -572,47 +570,59 @@
   "label": "Regulator Configuration",
   "elements": [
     {
-      "name": "regulatorSection",
-      "type": "Microsoft.Common.Section",
-      "label": "Select applicable regulators",
-      "elements": [
-        {
           "name": "enableRBI",
-          "type": "Microsoft.Common.CheckBox",
-          "label": "RBI",
-          "defaultValue": true,
-          "toolTip": "Enable RBI regulator support",
-          "visible": true
+                "type": "Microsoft.Common.DropDown",
+                "label": "Enable RBI regulator",
+                "defaultValue": "Yes",
+                "constraints": {
+                  "allowedValues": [
+                    { "label": "Yes", "value": "Yes" },
+                    { "label": "No", "value": "No" }
+                  ]
+                },
+                "toolTip": "Enable RBI regulator"
         },
         {
           "name": "enableSEBI",
-          "type": "Microsoft.Common.CheckBox",
-          "label": "SEBI",
-          "defaultValue": true,
-          "toolTip": "Enable SEBI regulator support",
-          "visible": true
+                "type": "Microsoft.Common.DropDown",
+                "label": "Enable SEBI regulator",
+                "defaultValue": "Yes",
+                "constraints": {
+                  "allowedValues": [
+                    { "label": "Yes", "value": "Yes" },
+                    { "label": "No", "value": "No" }
+                  ]
+                },
+                "toolTip": "Enable SEBI regulator"
         },
         {
           "name": "enableNPCI",
-          "type": "Microsoft.Common.CheckBox",
-          "label": "NPCI",
-          "defaultValue": true,
-          "toolTip": "Enable NPCI regulator support",
-          "visible": true
+                "type": "Microsoft.Common.DropDown",
+                "label": "Enable NPCI regulator",
+                "defaultValue": "Yes",
+                "constraints": {
+                  "allowedValues": [
+                    { "label": "Yes", "value": "Yes" },
+                    { "label": "No", "value": "No" }
+                  ]
+                },
+                "toolTip": "Enable NPCI regulator"
         },
         {
           "name": "enableIRDAI",
-          "type": "Microsoft.Common.CheckBox",
-          "label": "IRDAI",
-          "defaultValue": true,
-          "toolTip": "Enable IRDAI regulator support",
-          "visible": true
-        }
-      ]
+                "type": "Microsoft.Common.DropDown",
+                "label": "Enable IRDAI regulator",
+                "defaultValue": "Yes",
+                "constraints": {
+                  "allowedValues": [
+                    { "label": "Yes", "value": "Yes" },
+                    { "label": "No", "value": "No" }
+                  ]
+                },
+                "toolTip": "Enable IRDAI regulator"
     }
   ]
 },
-
 
 
           {
@@ -747,11 +757,10 @@
           "postgresName": "[steps('postgresProvision').postgresName]",
           "postgresRegion": "[steps('postgresProvision').postgresRegion]",
 
-          "enableRBI": "[steps('regulatorConfiguration').regulatorSection.enableRBI]",
-          "enableSEBI": "[steps('regulatorConfiguration').regulatorSection.enableSEBI]",
-          "enableNPCI": "[steps('regulatorConfiguration').regulatorSection.enableNPCI]",
-          "enableIRDAI": "[steps('regulatorConfiguration').regulatorSection.enableIRDAI]",
-
+            "enableRBI": "[steps('regulatorConfiguration').enableRBI]",
+            "enableSEBI": "[steps('regulatorConfiguration').enableSEBI]",
+            "enableNPCI": "[steps('regulatorConfiguration').enableNPCI]",
+            "enableIRDAI": "[steps('regulatorConfiguration').enableIRDAI]",
 
           "subscriptionId": "[steps('app_registration_credentials').subscriptionId]",
           "tenantId": "[steps('app_registration_credentials').tenantId]",
