@@ -4,7 +4,7 @@ import importlib
 from datetime import datetime
 from typing import Mapping
 from dynaconf import Dynaconf
-from flask import Flask, Response, jsonify, request, session
+from flask import Flask, Response, jsonify, request, session,has_request_context
 from flask_swagger_ui import get_swaggerui_blueprint
 import io
 import re
@@ -60,6 +60,7 @@ from src.backend.non_functional_block.doc_comparator.process_document import Pro
 from src.backend.license_manager.license_manager import LicenseManagerFactory
 from src.backend.core.dataingestion import DataIngestion
 from src.backend.non_functional_block.regulator_dashboard.regulator_completeness import DZRegulatorCompleteness
+from src.backend.core.subscription_handler import SubscriptionHandlerFactory
 
 logger = logging.getLogger(__name__)
 from src.backend.non_functional_block.regulator_dashboard.regulator_completeness import DZRegulatorCompleteness
@@ -124,13 +125,14 @@ class DZCompliEazeChatBot(DzChatBot):
         self.vector_db = vectordb_handler(
             self.cfg, self.embedding_model, regulator_list=regulator_list
         )
-        username = self.session.get("email")
-        generator =  generator_handler(config=self.cfg, usecase='DEFAULT', text_db=self.text_db,username = username)
+        # Get subscription handler safely - will return None during initialization
+        subscription_handler = self._get_subscription_handler()
+        self.generator = generator_handler(config=self.cfg, subscription_handler=subscription_handler)
         
         self.rag = DZRAGHandler(
             cfg=self.cfg,
             vector_db=self.vector_db,
-            generator=generator,
+            generator=self.generator,
             text_db=self.text_db,
             graph_db=self.graph_db,
         )
@@ -138,7 +140,7 @@ class DZCompliEazeChatBot(DzChatBot):
         self.agent_worflow = workflow_handler(
             config=self.cfg,
             commands=self.commands,
-            generator=generator,
+            generator=self.generator,
             vector_db=self.vector_db,
             graph_db=self.graph_db,
             text_db=self.text_db,
@@ -149,7 +151,40 @@ class DZCompliEazeChatBot(DzChatBot):
             meter=self.meter,
             audit=self.audit,
         )
-        return generator
+        return self.generator
+    
+    
+    def _get_username_safely(self) -> str:
+        """Get username from session safely, handling cases when there's no request context."""
+        try:
+            if has_request_context() and self.session:
+                return self.session.get("email", "")
+            else:
+                # No request context, return empty string or default
+                return ""
+        except Exception as e:
+            logger.warning(f"Could not get username from session: {e}")
+            return ""
+        
+    def _get_subscription_handler(self):
+        """Get subscription handler, creating it lazily if needed."""
+        # Use the safe method instead of direct session access
+        username = self._get_username_safely()
+        print(f"Creating subscription handler with username: {username}", flush=True)
+        
+        try:
+            self._subscription_handler = SubscriptionHandlerFactory.create_handler(
+                config=self.cfg,
+                text_db=self.text_db,
+                username=username
+            )
+        except Exception as e:
+            print(f"Failed to create subscription handler...................................................................: {e}", flush=True)
+            logger.error(f"Failed to create subscription handler: {e}")
+            # Return None or handle gracefully
+            self._subscription_handler = None
+            
+        return self._subscription_handler
         
     def _init_core_components(self) -> None:
         """Initialize core components."""
@@ -168,9 +203,9 @@ class DZCompliEazeChatBot(DzChatBot):
             self.graph_db = None
 
         self.text_db = relationaldb_handler(config=self.cfg)
-        # self.generator = generator_handler(config=self.cfg, text_db=self.text_db)
-        self.generator = None
-        self.upload_doc_generator = generator_handler(config=self.cfg, usecase="CHECKLIST_CREATION", text_db=self.text_db)
+        # Get subscription handler safely - will return None during initialization
+        subscription_handler = self._get_subscription_handler()
+        self.generator = generator_handler(config=self.cfg, subscription_handler=subscription_handler)
 
         self.user_db = userdb_handler(config=self.cfg)
         self.rag = DZRAGHandler(
@@ -207,7 +242,7 @@ class DZCompliEazeChatBot(DzChatBot):
         self.prompt_processor = prompt_processor_handler(
             config=self.upload_cfg,
             general_config=self.cfg,
-            generator=self.upload_doc_generator,
+            generator=self.generator,
             prompts=self.prompt_factory.get_prompts(),
             connector=self.connector,
             statedb_manager=self.statedb_manager,
@@ -1024,10 +1059,10 @@ class DZCompliEazeChatBot(DzChatBot):
         """
         try:
             data = {
-                "question_answering": self.cfg["USECASE"]["QUESTION_ANSWERING"]["MODEL_NAME"],
-                "changes_references": self.cfg["USECASE"]["REFERENCES_CHANGES"]["MODEL_NAME"],
-                "checklist_creation": self.cfg["USECASE"]["CHECKLIST_CREATION"]["MODEL_NAME"],
-                "compare_doc": self.cfg["USECASE"]["COMPARE_DOCUMENT"]["MODEL_NAME"]
+                "question_answering": self.cfg["QUESTION_ANSWERING"]["MODEL_NAME"],
+                "changes_references": self.cfg["REFERENCES_CHANGES"]["MODEL_NAME"],
+                "checklist_creation": self.cfg["CHECKLIST_CREATION"]["MODEL_NAME"],
+                "compare_doc": self.cfg["COMPARE_DOCUMENT"]["MODEL_NAME"]
             }
             return jsonify({"status": "success", "models": data}), 200
         except Exception as e:
