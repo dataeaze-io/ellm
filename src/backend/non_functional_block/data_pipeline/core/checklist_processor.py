@@ -94,7 +94,7 @@ class ChecklistProcessor:
                 # span_response = self.llm.generate_response(final_span_prompt, response_format="json")
                 max_retries = 2
                 for attempt in range(max_retries + 1):
-                    span_response = self.llm.generate_response(final_span_prompt, response_format="json")
+                    span_response = self.llm.generate_response(final_span_prompt, response_format="json",feature = "CHECKLIST_CREATION")
                     try:
                         validated_response = ActionChecklistTextSpan.model_validate_json(span_response)
                         span_response = json.dumps(validated_response.model_dump())
@@ -148,7 +148,7 @@ class ChecklistProcessor:
                 # steps_response = self.llm.generate_response(system_final_steps_prompt, response_format="json")
                 max_retries = 2
                 for attempt in range(max_retries + 1):
-                    steps_response = self.llm.generate_response(system_final_steps_prompt, response_format="json")
+                    steps_response = self.llm.generate_response(system_final_steps_prompt, response_format="json",feature = "CHECKLIST_CREATION")
                     try:
                         validated_response = StepChecklist.model_validate_json(steps_response)
                         steps_response = json.dumps(validated_response.model_dump())
