@@ -5,7 +5,6 @@ from typing import Mapping, Sequence
 from flask import jsonify
 
 from src.backend.core.command import DZCommand
-from src.backend.core.handler import generator_handler
 from src.backend.non_functional_block.rbac.access_required import access_required
 
 
@@ -52,7 +51,7 @@ class Checklist(DZCommand):
         cfg = kwargs["cfg"]
         try:
             user_input = cfg["TEMPLATES"]["CHECKLIST_TEMPLATE"].format(text=user_input)
-            res = self.generator.generate_response(user_input)
+            res = self.generator.generate_response(user_input, feature="CHECKLIST_CREATION")
         except KeyError:
             res =  "Please make sure that you have \
                 something to convert into a checklist!!"
@@ -78,5 +77,5 @@ class Checklist(DZCommand):
 
         """
         self.cfg = kwargs["cfg"]
-        self.generator = generator_handler(config=self.cfg, usecase="CHECKLIST_CREATION")
+        self.generator = kwargs.get("generator", None)
         super().__init__(*args, **kwargs)
