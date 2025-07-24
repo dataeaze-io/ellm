@@ -12,7 +12,7 @@ from src.backend.core.handler import (
     handle_gracefully,
     vectordb_handler,
 )
-
+from src.backend.core.subscription_handler import SubscriptionHandlerFactory
 # Configure logging
 logging.basicConfig(level=logging.INFO)
 
@@ -33,27 +33,13 @@ def validation(config: dict) -> bool:
 
         data_path = validate_data_paths(config)
         rdbms_user = rdbms_validator(config=config, rdbms_type="USER")
-        # rdbms_textdb = rdbms_validator(config=config, rdbms_type="TEXTDB")
-        # generator = generator_handler(config=config).test_connection()
-        generator_statuses = {
-            "COMPARE_DOCUMENT": generator_handler(config=config, usecase="COMPARE_DOCUMENT").test_connection(),
-            "CHECKLIST_CREATION": generator_handler(config=config, usecase="CHECKLIST_CREATION").test_connection(),
-            "REFERENCES_CHANGES": generator_handler(config=config, usecase="REFERENCES_CHANGES").test_connection(),
-            "QUESTION_ANSWERING": generator_handler(config=config, usecase="QUESTION_ANSWERING").test_connection()
-        }
-        for usecase, status in generator_statuses.items():
-                    if status:
-                        logging.info(f"✅ Connection to {config['PLATFORM']} generator for '{usecase}' succeeded.")
-                    else:
-                        logging.warning(f"❌ Connection to {config['PLATFORM']} generator for '{usecase}' failed.")
-
-        generator_all = all(generator_statuses.values())
+        rdbms_textdb = rdbms_validator(config=config, rdbms_type="TEXTDB")
         if data_path:
             logging.info("All paths validation successful.")
         else:
             logging.info("Some paths validation failed.")
 
-        to_validate = [data_path,rdbms_user,generator_all]
+        to_validate = [data_path,rdbms_textdb,rdbms_user]
 
         if not config["DISABLE_VECTOR_DB"]:
             embedder = embedding_handler(config=config).test_connection()
