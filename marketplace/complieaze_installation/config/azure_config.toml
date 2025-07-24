@@ -27,7 +27,8 @@ OPERATIONS_LIST = ["action","changes","compliance", "references","question","cir
 
 UPLOAD_PIPELINE_CONFIG = "/home/azureuser/config/upload_ingestion_config.toml"
 
-PUBLIC_REGULATORS = ["RBI","SEBI","IRDAI","NFRA"]
+# PUBLIC_REGULATORS = ["RBI","SEBI","IRDAI","NFRA"]
+PUBLIC_REGULATORS = []
 
 CHECKLIST_COMMAND = ["action"]
 
