@@ -6,6 +6,8 @@ import logging
 
 import pandas as pd
 import urllib.parse
+from src.backend.license_manager.billing_spike_guard import saas_billing_spike_guard, marketplace_billing_spike_guard
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 logging.basicConfig(level=logging.INFO)
 
 
@@ -18,6 +20,7 @@ def generator_handler(config: dict, username=None, usecase=None, *, text_db=None
         # print("config in generator_handler:", config, flush=True)   
         # Start with the default generator config
         generator_config = dict(config["GENERATOR"])
+        billing_guard = get_billing_decorator(config)
         
         # If a usecase is specified and exists, update generator_config with those overrides
         if usecase and "USECASE" in config and usecase in config["USECASE"]:
@@ -33,7 +36,16 @@ def generator_handler(config: dict, username=None, usecase=None, *, text_db=None
             config["PLATFORM"]: config[config["PLATFORM"]],  # platform-specific keys
             "GENERATOR": generator_config
         }
-        return generator_class(class_config, usecase, text_db, username)
+        generator_instance = generator_class(class_config, usecase, text_db, username)
+    
+        # Apply billing decorator using setattr to bypass Pydantic validation
+        original_method = generator_instance.generate_response
+        guarded_method = billing_guard(original_method)
+        
+        # Use object.__setattr__ to bypass Pydantic's validation
+        object.__setattr__(generator_instance, 'generate_response', guarded_method)
+        
+        return generator_instance
     except Exception as e:
         logging.exception("Exception in generator_handler")
         handle_gracefully(e)
@@ -310,3 +322,62 @@ def clause_extractor_handler(file_path, generator, temp_image_dir, cfg):
     except Exception as e:
         logging.error(f"Error creating clause extractor: {str(e)}")
         raise
+    
+    
+def get_billing_decorator(config):
+    """
+    Returns the appropriate billing decorator based on deployment configuration.
+    
+    Args:
+        config (dict): Configuration dictionary containing deployment information
+        
+    Returns:
+        function: The appropriate billing decorator (saas_billing_spike_guard or marketplace_billing_spike_guard)
+        
+    Usage:
+        # Import and get the decorator
+        from src.backend.license_manager.billing_handler import get_billing_decorator
+        
+        billing_guard = get_billing_decorator(config)
+        
+        # Apply directly to any method
+        class MyService:
+            @billing_guard
+            def upload_docs(self):
+                pass
+                
+            @billing_guard 
+            def process_data(self):
+                pass
+    """
+    
+    def _get_deployment_type():
+        """Extract deployment type from configuration."""
+        try:
+            # Check various possible config paths
+            if "DEPLOYMENT" in config:
+                return config["DEPLOYMENT"].lower()
+            elif "SAAS_DEPLOYMENT" in config:
+                return "saas"
+            elif "MARKETPLACE_DEPLOYMENT" in config:
+                return "marketplace"
+            else:
+                # Check nested deployment config
+                deployment_type = config.get("deployment", {}).get("type", "saas").lower()
+                return deployment_type
+        except (KeyError, AttributeError, TypeError) as e:
+            logger.bind(phase="billing_handler").warning(
+                f"Could not determine deployment type: {e}. Defaulting to 'saas'"
+            )
+            return "saas"
+    
+    deployment_type = _get_deployment_type()
+    
+    if deployment_type == "marketplace":
+        logger.bind(phase="billing_handler").info("Returning marketplace billing decorator")
+        return marketplace_billing_spike_guard
+    else:  # Default to saas
+        logger.bind(phase="billing_handler").info("Returning SaaS billing decorator") 
+        return saas_billing_spike_guard
+
+
