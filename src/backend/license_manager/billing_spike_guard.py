@@ -141,18 +141,38 @@ def marketplace_billing_spike_guard(func):
     A decorator that restricts access to a method if the total number of 
     output tokens in the `doctoken` table exceeds the configured max token value.
     Assumes the instance has a `_text_db` attribute with a SQLModel engine.
+    
+    This decorator handles both:
+    1. Direct decoration of instance methods
+    2. Dynamic application to already-bound methods
     """
     @wraps(func)
-    def wrapper(self_func,*args, **kwargs):
-        class_name = self_func.__class__.__name__ if hasattr(self_func, '__class__') else "Global"
+    def wrapper(*args, **kwargs):
+        # Determine if this is a bound method or unbound method
+        if hasattr(func, '__self__'):
+            # This is a bound method (dynamically applied case)
+            instance = func.__self__
+            # args doesn't contain self in this case
+            call_args = args
+        else:
+            # This is an unbound method (direct decoration case)
+            # First argument is self
+            instance = args[0] if args else None
+            call_args = args
+        
+        class_name = instance.__class__.__name__ if hasattr(instance, '__class__') else "Global"
         logger.bind(phase="marketplace").info(f"[BillingSpikeGuard] Checking billing for {class_name}.{func.__name__}")
 
-        instance = args[0] if args else None
-        db = getattr(instance, "_text_db", None)
+        # Try different possible database attribute names
+        db = None
+        for db_attr in ['_text_db', 'text_db', 'db']:
+            db = getattr(instance, db_attr, None)
+            if db is not None:
+                break
 
         if db is None:
             logger.warning("[BillingSpikeGuard] No database connection found. Skipping billing check.")
-            return func(*args, **kwargs)
+            return func(*call_args, **kwargs)
 
         with Session(db.engine) as session:
             # Fetch total output tokens
@@ -173,7 +193,7 @@ def marketplace_billing_spike_guard(func):
                 raise PermissionError(msg)
 
             logger.info("[BillingSpikeGuard] Billing check passed. Executing function.")
-            return func(*args, **kwargs)
+            return func(*call_args, **kwargs)
 
     return wrapper
 
