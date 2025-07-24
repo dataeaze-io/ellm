@@ -3,49 +3,46 @@ from __future__ import annotations
 
 import importlib
 import logging
-
+import traceback
 import pandas as pd
 import urllib.parse
 from src.backend.license_manager.billing_spike_guard import saas_billing_spike_guard, marketplace_billing_spike_guard
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 logging.basicConfig(level=logging.INFO)
+from src.backend.core.subscription_handler import SubscriptionHandler
+from typing import Optional
 
 
-def generator_handler(config: dict, username=None, usecase=None, *, text_db=None) -> object:
-    """
-    Initialize and return a generator for a given usecase (if provided), 
-    merging usecase config with default generator config.
+def generator_handler(
+    config: dict, 
+    subscription_handler: Optional[SubscriptionHandler] = None
+) -> object:
+    """Initialize and return a generator.
+
+    Args:
+    ----
+        config (dict): Configuration parameters for initializing the generator.
+        subscription_handler: Optional subscription handler for token logging
+
+    Returns:
+    -------
+        obj: An instance of the generator class.
     """
     try:
-        # print("config in generator_handler:", config, flush=True)   
-        # Start with the default generator config
-        generator_config = dict(config["GENERATOR"])
-        billing_guard = get_billing_decorator(config)
+        generator_name = "Dz" + str(config["GENERATOR"]["MODEL_API"])
+        full_import_path = \
+            f"src.backend.app_platform.{config['PLATFORM'].lower()}.generator"
         
-        # If a usecase is specified and exists, update generator_config with those overrides
-        if usecase and "USECASE" in config and usecase in config["USECASE"]:
-            generator_config.update(config["USECASE"][usecase])
-
-        generator_name = "Dz" + str(generator_config["MODEL_API"])
-        full_import_path = f"src.backend.app_platform.{config['PLATFORM'].lower()}.generator"
-        generator_class = getattr(importlib.import_module(full_import_path), generator_name)
+        print(f"Loading generator: {generator_name} from {full_import_path}", flush=True)
         
-        # Build config as expected by generator class
-        class_config = {
-            "PLATFORM": config["PLATFORM"],
-            config["PLATFORM"]: config[config["PLATFORM"]],  # platform-specific keys
-            "GENERATOR": generator_config
-        }
-        generator_instance = generator_class(class_config, usecase, text_db, username)
-    
-        # Apply billing decorator using setattr to bypass Pydantic validation
-        original_method = generator_instance.generate_response
-        guarded_method = billing_guard(original_method)
+        generator_class = getattr(
+            importlib.import_module(full_import_path), 
+            generator_name
+        )
         
-        # Use object.__setattr__ to bypass Pydantic's validation
-        object.__setattr__(generator_instance, 'generate_response', guarded_method)
-        
-        return generator_instance
+        # Simply pass the subscription handler to the generator
+        return generator_class(config, subscription_handler)
+            
     except Exception as e:
         logging.exception("Exception in generator_handler")
         handle_gracefully(e)
@@ -53,30 +50,7 @@ def generator_handler(config: dict, username=None, usecase=None, *, text_db=None
         traceback.print_exc()  # print the full traceback to stderr
         raise   
         return False
-    
-# def generator_handler(config: dict, text_db=None) -> object:
-#     """Initialize and return a generator.
 
-#     Args:
-#     ----
-#         config (dict): Configuration parameters for initializing the generator.
-
-#     Returns:
-#     -------
-#         obj: An instance of the generator class.
-
-#     """
-#     try:
-#         generator_name = "Dz" + str(config["GENERATOR"]["MODEL_API"])
-#         full_import_path = \
-#             f"src.backend.app_platform.{config['PLATFORM'].lower()}.generator"
-#         generator_class = getattr\
-#             (importlib.import_module(full_import_path), generator_name)
-#         return generator_class(config, text_db)
-#     except Exception as e:
-#         logging.exception("Exception in generator_handler")
-#         handle_gracefully(e)
-#         return False
 
 def embedding_handler(config: dict) -> object:
     """Initialize and return an embedding model.
@@ -138,7 +112,10 @@ def vectordb_handler(config: dict, embedding: object,regulator_list:list=["rbi"]
 
     except Exception as e:
         logging.exception("Exception in vectordb_handler:")
-        handle_gracefully(e)
+        # Print the entire call stack
+        for line in traceback.format_stack():
+            logging.error("Stack: %s", line.strip())
+        # handle_gracefully(e)
         return False
 
 def graphdb_handler(config: dict) -> object:
