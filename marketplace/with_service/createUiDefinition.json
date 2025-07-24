@@ -84,12 +84,12 @@
                         "allowedValues": [
                             { "label": "Phi-4", "value": "Phi-4" },
                             { "label": "Phi-4-multimodal-instruct", "value": "Phi-4-multimodal-instruct" },
-                          { "label": "gpt-4o", "value": "gpt-4o" },
-                          { "label": "gpt-4o-mini", "value": "gpt-4o-mini" },
-                          { "label": "gpt-4.1", "value": "gpt-4.1" },
-                          { "label": "gpt-4.1-mini", "value": "gpt-4.1-mini" },
-                          { "label": "gpt-4.1-nano", "value": "gpt-4.1-nano" },
-                          { "label": "DeepSeek-V3-0324", "value": "DeepSeek-V3-0324" }
+                            { "label": "gpt-4o", "value": "gpt-4o" },
+                            { "label": "gpt-4o-mini", "value": "gpt-4o-mini" },
+                            { "label": "gpt-4.1", "value": "gpt-4.1" },
+                            { "label": "gpt-4.1-mini", "value": "gpt-4.1-mini" },
+                            { "label": "gpt-4.1-nano", "value": "gpt-4.1-nano" },
+                            { "label": "DeepSeek-V3-0324", "value": "DeepSeek-V3-0324" }
                         ],
                         "required": true
                       },
@@ -160,12 +160,12 @@
                         "allowedValues": [
                             { "label": "Phi-4", "value": "Phi-4" },
                             { "label": "Phi-4-multimodal-instruct", "value": "Phi-4-multimodal-instruct" },
-                          { "label": "gpt-4o", "value": "gpt-4o" },
-                          { "label": "gpt-4o-mini", "value": "gpt-4o-mini" },
-                          { "label": "gpt-4.1", "value": "gpt-4.1" },
-                          { "label": "gpt-4.1-mini", "value": "gpt-4.1-mini" },
-                          { "label": "gpt-4.1-nano", "value": "gpt-4.1-nano" },
-                          { "label": "DeepSeek-V3-0324", "value": "DeepSeek-V3-0324" }
+                            { "label": "gpt-4o", "value": "gpt-4o" },
+                            { "label": "gpt-4o-mini", "value": "gpt-4o-mini" },
+                            { "label": "gpt-4.1", "value": "gpt-4.1" },
+                            { "label": "gpt-4.1-mini", "value": "gpt-4.1-mini" },
+                            { "label": "gpt-4.1-nano", "value": "gpt-4.1-nano" },
+                            { "label": "DeepSeek-V3-0324", "value": "DeepSeek-V3-0324" }
                         ],
                         "required": true
                       },
@@ -236,12 +236,12 @@
                       "allowedValues": [
                             { "label": "Phi-4", "value": "Phi-4" },
                             { "label": "Phi-4-multimodal-instruct", "value": "Phi-4-multimodal-instruct" },
-                          { "label": "gpt-4o", "value": "gpt-4o" },
-                          { "label": "gpt-4o-mini", "value": "gpt-4o-mini" },
-                          { "label": "gpt-4.1", "value": "gpt-4.1" },
-                          { "label": "gpt-4.1-mini", "value": "gpt-4.1-mini" },
-                          { "label": "gpt-4.1-nano", "value": "gpt-4.1-nano" },
-                          { "label": "DeepSeek-V3-0324", "value": "DeepSeek-V3-0324" }
+                            { "label": "gpt-4o", "value": "gpt-4o" },
+                            { "label": "gpt-4o-mini", "value": "gpt-4o-mini" },
+                            { "label": "gpt-4.1", "value": "gpt-4.1" },
+                            { "label": "gpt-4.1-mini", "value": "gpt-4.1-mini" },
+                            { "label": "gpt-4.1-nano", "value": "gpt-4.1-nano" },
+                            { "label": "DeepSeek-V3-0324", "value": "DeepSeek-V3-0324" }
                       ],
                       "required": true
                       },
@@ -311,12 +311,12 @@
                         "allowedValues": [
                             { "label": "Phi-4", "value": "Phi-4" },
                             { "label": "Phi-4-multimodal-instruct", "value": "Phi-4-multimodal-instruct" },
-                          { "label": "gpt-4o", "value": "gpt-4o" },
-                          { "label": "gpt-4o-mini", "value": "gpt-4o-mini" },
-                          { "label": "gpt-4.1", "value": "gpt-4.1" },
-                          { "label": "gpt-4.1-mini", "value": "gpt-4.1-mini" },
-                          { "label": "gpt-4.1-nano", "value": "gpt-4.1-nano" },
-                          { "label": "DeepSeek-V3-0324", "value": "DeepSeek-V3-0324" }
+                            { "label": "gpt-4o", "value": "gpt-4o" },
+                            { "label": "gpt-4o-mini", "value": "gpt-4o-mini" },
+                            { "label": "gpt-4.1", "value": "gpt-4.1" },
+                            { "label": "gpt-4.1-mini", "value": "gpt-4.1-mini" },
+                            { "label": "gpt-4.1-nano", "value": "gpt-4.1-nano" },
+                            { "label": "DeepSeek-V3-0324", "value": "DeepSeek-V3-0324" }
                         ],
                         "required": true
                       },
@@ -373,9 +373,9 @@
               }                      
 
             ]
-          },              
+          },
             
-
+          
           {
             "name": "openAiProvision",
             "label": "Embedding Model Service",
@@ -565,12 +565,12 @@
               ]
           },
 
-{
-  "name": "regulatorConfiguration",
-  "label": "Regulator Configuration",
-  "elements": [
-    {
-          "name": "enableRBI",
+          {
+            "name": "regulatorConfiguration",
+            "label": "Regulator Configuration",
+            "elements": [
+              {
+                "name": "enableRBI",
                 "type": "Microsoft.Common.DropDown",
                 "label": "Enable RBI regulator",
                 "defaultValue": "Yes",
@@ -581,9 +581,9 @@
                   ]
                 },
                 "toolTip": "Enable RBI regulator"
-        },
-        {
-          "name": "enableSEBI",
+              },
+              {
+                "name": "enableSEBI",
                 "type": "Microsoft.Common.DropDown",
                 "label": "Enable SEBI regulator",
                 "defaultValue": "Yes",
@@ -594,9 +594,9 @@
                   ]
                 },
                 "toolTip": "Enable SEBI regulator"
-        },
-        {
-          "name": "enableNPCI",
+              },
+              {
+                "name": "enableNPCI",
                 "type": "Microsoft.Common.DropDown",
                 "label": "Enable NPCI regulator",
                 "defaultValue": "Yes",
@@ -607,9 +607,9 @@
                   ]
                 },
                 "toolTip": "Enable NPCI regulator"
-        },
-        {
-          "name": "enableIRDAI",
+              },
+              {
+                "name": "enableIRDAI",
                 "type": "Microsoft.Common.DropDown",
                 "label": "Enable IRDAI regulator",
                 "defaultValue": "Yes",
@@ -620,9 +620,9 @@
                   ]
                 },
                 "toolTip": "Enable IRDAI regulator"
-    }
-  ]
-},
+              }
+            ]
+          },
 
 
           {
@@ -716,64 +716,64 @@
               ]
           }
       ],
-      "outputs": {
-          "vmName":"[steps('vmParameters').vmSection.vmName]",
-          "vmSize": "[steps('vmParameters').vmSection.vmSize]",
-          "dnsName": "[steps('vmParameters').vmSection.dnsName]",
+        "outputs": {
+            "vmName":"[steps('vmParameters').vmSection.vmName]",
+            "vmSize": "[steps('vmParameters').vmSection.vmSize]",
+            "dnsName": "[steps('vmParameters').vmSection.dnsName]",
 
-          "checklistCreationModelName": "[steps('llmProvision').checklistCreationSection.checklistCreationModelName]",
-          "checklistCreationServiceName": "[steps('llmProvision').checklistCreationSection.checklistCreationServiceName]",
-          "checklistCreationServiceRegion": "[steps('llmProvision').checklistCreationSection.checklistCreationServiceRegion]",
-          "checklistCreationEndpointName": "[steps('llmProvision').checklistCreationSection.checklistCreationEndpointName]",
-
-
-          "referenceChangesModelName": "[steps('llmProvision').referenceChangesSection.referenceChangesModelName]",
-          "referenceChangesServiceName": "[steps('llmProvision').referenceChangesSection.referenceChangesServiceName]",
-          "referenceChangesServiceRegion": "[steps('llmProvision').referenceChangesSection.referenceChangesServiceRegion]",
-          "referenceChangesEndpointName": "[steps('llmProvision').referenceChangesSection.referenceChangesEndpointName]",
-          
-          "compareDocumentModelName": "[steps('llmProvision').compareDocumentSection.compareDocumentModelName]",
-          "compareDocumentServiceName": "[steps('llmProvision').compareDocumentSection.compareDocumentServiceName]",
-          "compareDocumentServiceRegion": "[steps('llmProvision').compareDocumentSection.compareDocumentServiceRegion]",
-          "compareDocumentEndpointName": "[steps('llmProvision').compareDocumentSection.compareDocumentEndpointName]",
-          
-          "questionAnsweringModelName": "[steps('llmProvision').questionAnsweringSection.questionAnsweringModelName]",
-          "questionAnsweringServiceName": "[steps('llmProvision').questionAnsweringSection.questionAnsweringServiceName]",
-          "questionAnsweringServiceRegion": "[steps('llmProvision').questionAnsweringSection.questionAnsweringServiceRegion]",
-          "questionAnsweringEndpointName": "[steps('llmProvision').questionAnsweringSection.questionAnsweringEndpointName]",
+            "checklistCreationModelName": "[steps('llmProvision').checklistCreationSection.checklistCreationModelName]",
+            "checklistCreationServiceName": "[steps('llmProvision').checklistCreationSection.checklistCreationServiceName]",
+            "checklistCreationServiceRegion": "[steps('llmProvision').checklistCreationSection.checklistCreationServiceRegion]",
+            "checklistCreationEndpointName": "[steps('llmProvision').checklistCreationSection.checklistCreationEndpointName]",
 
 
-          "openaiName": "[steps('openAiProvision').openaiName]",
-          "openaiRegion": "[steps('openAiProvision').openaiRegion]",
-          
-          "azureaiName": "[steps('azureAiProvision').azureaiName]",
-          "azureaiRegion": "[steps('azureAiProvision').azureaiRegion]",
-          "azureaiSku": "[steps('azureAiProvision').azureaiSku]",
+            "referenceChangesModelName": "[steps('llmProvision').referenceChangesSection.referenceChangesModelName]",
+            "referenceChangesServiceName": "[steps('llmProvision').referenceChangesSection.referenceChangesServiceName]",
+            "referenceChangesServiceRegion": "[steps('llmProvision').referenceChangesSection.referenceChangesServiceRegion]",
+            "referenceChangesEndpointName": "[steps('llmProvision').referenceChangesSection.referenceChangesEndpointName]",
+            
+            "compareDocumentModelName": "[steps('llmProvision').compareDocumentSection.compareDocumentModelName]",
+            "compareDocumentServiceName": "[steps('llmProvision').compareDocumentSection.compareDocumentServiceName]",
+            "compareDocumentServiceRegion": "[steps('llmProvision').compareDocumentSection.compareDocumentServiceRegion]",
+            "compareDocumentEndpointName": "[steps('llmProvision').compareDocumentSection.compareDocumentEndpointName]",
+            
+            "questionAnsweringModelName": "[steps('llmProvision').questionAnsweringSection.questionAnsweringModelName]",
+            "questionAnsweringServiceName": "[steps('llmProvision').questionAnsweringSection.questionAnsweringServiceName]",
+            "questionAnsweringServiceRegion": "[steps('llmProvision').questionAnsweringSection.questionAnsweringServiceRegion]",
+            "questionAnsweringEndpointName": "[steps('llmProvision').questionAnsweringSection.questionAnsweringEndpointName]",
 
-          "docIntelligenceName": "[steps('documentIntelligenceProvision').docIntelligenceName]",
-          "docIntelligenceRegion": "[steps('documentIntelligenceProvision').docIntelligenceRegion]",
-          "docIntelligencePricingTier": "[steps('documentIntelligenceProvision').docIntelligencePricingTier]",
 
-          "postgresName": "[steps('postgresProvision').postgresName]",
-          "postgresRegion": "[steps('postgresProvision').postgresRegion]",
+            "openaiName": "[steps('openAiProvision').openaiName]",
+            "openaiRegion": "[steps('openAiProvision').openaiRegion]",
+            
+            "azureaiName": "[steps('azureAiProvision').azureaiName]",
+            "azureaiRegion": "[steps('azureAiProvision').azureaiRegion]",
+            "azureaiSku": "[steps('azureAiProvision').azureaiSku]",
+
+            "docIntelligenceName": "[steps('documentIntelligenceProvision').docIntelligenceName]",
+            "docIntelligenceRegion": "[steps('documentIntelligenceProvision').docIntelligenceRegion]",
+            "docIntelligencePricingTier": "[steps('documentIntelligenceProvision').docIntelligencePricingTier]",
+
+            "postgresName": "[steps('postgresProvision').postgresName]",
+            "postgresRegion": "[steps('postgresProvision').postgresRegion]",
 
             "enableRBI": "[steps('regulatorConfiguration').enableRBI]",
             "enableSEBI": "[steps('regulatorConfiguration').enableSEBI]",
             "enableNPCI": "[steps('regulatorConfiguration').enableNPCI]",
             "enableIRDAI": "[steps('regulatorConfiguration').enableIRDAI]",
 
-          "subscriptionId": "[steps('app_registration_credentials').subscriptionId]",
-          "tenantId": "[steps('app_registration_credentials').tenantId]",
-          "clientId": "[steps('app_registration_credentials').clientId]",
-          "secretKey": "[steps('app_registration_credentials').secretKey]",
-          "emailId": "[steps('app_registration_credentials').emailId]",
-          "managedApplicationName": "[steps('app_registration_credentials').managedApplicationName]",
+            "subscriptionId": "[steps('app_registration_credentials').subscriptionId]",
+            "tenantId": "[steps('app_registration_credentials').tenantId]",
+            "clientId": "[steps('app_registration_credentials').clientId]",
+            "secretKey": "[steps('app_registration_credentials').secretKey]",
+            "emailId": "[steps('app_registration_credentials').emailId]",
+            "managedApplicationName": "[steps('app_registration_credentials').managedApplicationName]",
 
-          "location": "[location()]",
-          "resourceGroup": "[resourceGroup().name]"        
-      },
-      "protectedSettings": {
-        "secretKey": "[steps('app_registration_credentials').secretKey]"
-      }
+            "location": "[location()]",
+            "resourceGroup": "[resourceGroup().name]"        
+        },
+        "protectedSettings": {
+            "secretKey": "[steps('app_registration_credentials').secretKey]"
+        }
   }
 }
