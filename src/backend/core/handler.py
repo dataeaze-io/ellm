@@ -3,35 +3,49 @@ from __future__ import annotations
 
 import importlib
 import logging
-
+import traceback
 import pandas as pd
 import urllib.parse
 logging.basicConfig(level=logging.INFO)
+from src.backend.core.subscription_handler import SubscriptionHandler
+from typing import Optional
 
 
-def generator_handler(config: dict, text_db=None) -> object:
+def generator_handler(
+    config: dict, 
+    subscription_handler: Optional[SubscriptionHandler] = None
+) -> object:
     """Initialize and return a generator.
 
     Args:
     ----
         config (dict): Configuration parameters for initializing the generator.
+        subscription_handler: Optional subscription handler for token logging
 
     Returns:
     -------
         obj: An instance of the generator class.
-
     """
     try:
         generator_name = "Dz" + str(config["GENERATOR"]["MODEL_API"])
         full_import_path = \
             f"src.backend.app_platform.{config['PLATFORM'].lower()}.generator"
-        generator_class = getattr\
-            (importlib.import_module(full_import_path), generator_name)
-        return generator_class(config, text_db)
+        
+        print(f"Loading generator: {generator_name} from {full_import_path}", flush=True)
+        
+        generator_class = getattr(
+            importlib.import_module(full_import_path), 
+            generator_name
+        )
+        
+        # Simply pass the subscription handler to the generator
+        return generator_class(config, subscription_handler)
+            
     except Exception as e:
         logging.exception("Exception in generator_handler")
         handle_gracefully(e)
         return False
+
 
 def embedding_handler(config: dict) -> object:
     """Initialize and return an embedding model.
@@ -93,7 +107,10 @@ def vectordb_handler(config: dict, embedding: object,regulator_list:list=["rbi"]
 
     except Exception as e:
         logging.exception("Exception in vectordb_handler:")
-        handle_gracefully(e)
+        # Print the entire call stack
+        for line in traceback.format_stack():
+            logging.error("Stack: %s", line.strip())
+        # handle_gracefully(e)
         return False
 
 def graphdb_handler(config: dict) -> object:
