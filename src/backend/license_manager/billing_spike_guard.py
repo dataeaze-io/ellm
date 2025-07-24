@@ -1,9 +1,11 @@
 # src/backend/license_manager/billing_decorator.py
 from functools import wraps
 from flask import jsonify
+from functools import wraps
+from sqlmodel import Session, text
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
-def billing_spike_guard(func):
+def saas_billing_spike_guard(func):
     """
     Billing spike guard decorator - works like @trace
     
@@ -131,3 +133,48 @@ def billing_spike_guard(func):
             return func(self_func, *args, **kwargs)
 
     return wrapper
+
+
+
+def marketplace_billing_spike_guard(func):
+    """
+    A decorator that restricts access to a method if the total number of 
+    output tokens in the `doctoken` table exceeds the configured max token value.
+    Assumes the instance has a `_text_db` attribute with a SQLModel engine.
+    """
+    @wraps(func)
+    def wrapper(self_func,*args, **kwargs):
+        class_name = self_func.__class__.__name__ if hasattr(self_func, '__class__') else "Global"
+        logger.bind(phase="marketplace").info(f"[BillingSpikeGuard] Checking billing for {class_name}.{func.__name__}")
+
+        instance = args[0] if args else None
+        db = getattr(instance, "_text_db", None)
+
+        if db is None:
+            logger.warning("[BillingSpikeGuard] No database connection found. Skipping billing check.")
+            return func(*args, **kwargs)
+
+        with Session(db.engine) as session:
+            # Fetch total output tokens
+            token_sum_query = text("SELECT COALESCE(SUM(output), 0) AS total_output_tokens FROM doctoken;")
+            total_output_tokens = session.execute(token_sum_query).scalar() or 0
+
+            # Fetch max token limit
+            limit_query = text("SELECT max_token_value FROM token_limit_config LIMIT 1;")
+            max_token_limit = session.execute(limit_query).scalar()
+            
+            logger.info(f"[BillingSpikeGuard] Total output tokens used: {total_output_tokens}")
+            logger.info(f"[BillingSpikeGuard] Token limit set to: {max_token_limit}")
+            logger.info("[BillingSpikeGuard] Entering token usage validation...")
+
+            if total_output_tokens >= max_token_limit:
+                msg = "Token limit exceeded. Please contact your SuperAdmin."
+                logger.error(f"[BillingSpikeGuard] {msg}")
+                raise PermissionError(msg)
+
+            logger.info("[BillingSpikeGuard] Billing check passed. Executing function.")
+            return func(*args, **kwargs)
+
+    return wrapper
+
+
