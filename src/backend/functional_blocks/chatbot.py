@@ -179,7 +179,6 @@ class DZCompliEazeChatBot(DzChatBot):
                 username=username
             )
         except Exception as e:
-            print(f"Failed to create subscription handler...................................................................: {e}", flush=True)
             logger.error(f"Failed to create subscription handler: {e}")
             # Return None or handle gracefully
             self._subscription_handler = None
