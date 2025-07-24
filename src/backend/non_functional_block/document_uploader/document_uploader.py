@@ -17,7 +17,7 @@ from src.backend.non_functional_block.document_uploader.auditor_document_handler
 from src.backend.non_functional_block.data_pipeline.core.handler import (
     get_file_processor_handler
 )
-from src.backend.license_manager.billing_spike_guard import billing_spike_guard
+from src.backend.core.handler import get_billing_decorator
 
 class DocumentUploaderWrapper:
     """
@@ -46,6 +46,7 @@ class DocumentUploaderWrapper:
         self.prompt_processor = prompt_processor
         self.license_manager=license_manager
         self.document_handler = AuditorDocumentHandler(text_db, command, upload_cfg,cfg)
+        self.billing_guard = get_billing_decorator(self.cfg)
         self.register_routes()
         
     def register_routes(self):
@@ -54,7 +55,16 @@ class DocumentUploaderWrapper:
         """
         self.app.route("/upload_doc/upload_file_type", methods=["POST"])(self.upload_file_type)
         # self.app.route("/upload_doc", methods=["POST","GET"])(api_access_required()(self.upload_docs))
-        self.app.route("/upload_doc", methods=["POST","GET"])(api_access_required()(self.license_manager.license_validator(self.upload_docs)))
+        self.app.route("/upload_doc", methods=["POST","GET"])(
+            api_access_required()(
+                self.license_manager.license_validator(
+                    self.billing_guard(
+                        self.upload_docs
+                    )
+                )
+            )
+        )
+
   
         self.app.route("/check_status")(self.check_status)
         
@@ -243,7 +253,6 @@ class DocumentUploaderWrapper:
             return None
     
     @trace  
-    @billing_spike_guard
     def upload_docs(self):
         """
         Endpoint to handle uploading of PDF or Excel documents.
