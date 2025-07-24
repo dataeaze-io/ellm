@@ -29,7 +29,8 @@ from src.backend.core.handler import (
     relationaldb_handler,
     vectordb_handler,
     workflow_handler,
-    userdb_handler
+    userdb_handler,
+    get_billing_decorator
 )
 from src.backend.functional_blocks.rag_handler import DZRAGHandler
 from src.backend.non_functional_block.chat_history.llm_chat_history import DZChatHistory
@@ -179,6 +180,7 @@ class DZCompliEazeChatBot(DzChatBot):
             text_db=self.text_db,
             graph_db=self.graph_db,
         )
+        self.billing_spike = get_billing_decorator(config=self.cfg)
         self.license_manager = LicenseManagerFactory.get_license_manager(cfg=self.cfg, session=self.session, auth_handler=self.auth_handler, text_db=self.text_db)
         self.data_ingestion = DataIngestion(text_db=self.text_db)
     
