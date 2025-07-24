@@ -11,17 +11,19 @@ class ApplicationType(Enum):
 class SubscriptionHandler(ABC):
     """Abstract base class for handling subscription-based token logging."""
     
-    def __init__(self, application_type: ApplicationType, text_db: Any = None, **kwargs):
+    def __init__(self, application_type: ApplicationType, session: Dict[str, Any], config: dict, text_db: Any = None):
         """Initialize subscription handler with flexible parameters.
         
         Args:
             application_type (ApplicationType): Type of application
+            session (Dict[str, Any]): Session dictionary containing user/subscription data
             text_db (Any): Database connection for token logging
             **kwargs: Additional parameters specific to each application type
         """
         self.application_type = application_type
+        self.session = session
         self.text_db = text_db
-        self.config = kwargs
+        self.config = config
     
     @abstractmethod
     def log_tokens(self, response: Any) -> None:
@@ -36,10 +38,18 @@ class SubscriptionHandler(ABC):
 class SaasSubscriptionHandler(SubscriptionHandler):
     """Handler for SaaS application token logging."""
     
-    def __init__(self, application_type: ApplicationType, text_db: Any, subscription_id: str, subscription_plan_id: str, **kwargs):
-        super().__init__(application_type, text_db, **kwargs)
-        self.subscription_id = subscription_id
-        self.subscription_plan_id = subscription_plan_id
+    def __init__(self, application_type: ApplicationType, session: Dict[str, Any], config: dict, text_db: Any):
+        super().__init__(application_type, session, config, text_db)
+        
+        # Get IDs from session
+        self.subscription_id = self.session.get("subscription_id")
+        self.subscription_plan_id = self.session.get("subscription_plan_id")
+        
+        # Validate required session data
+        if not self.subscription_id:
+            raise ValueError("subscription_id not found in session")
+        if not self.subscription_plan_id:
+            raise ValueError("subscription_plan_id not found in session")
     
     def log_tokens(self, response: Any) -> None:
         """Log tokens for SaaS application."""
@@ -89,26 +99,28 @@ class SubscriptionHandlerFactory:
     """Factory class to create appropriate subscription handlers."""
     
     @staticmethod
-    def create_handler(application_type: ApplicationType, text_db: Any = None, **kwargs) -> SubscriptionHandler:
+    def create_handler(application_type: ApplicationType, session: Dict[str, Any], config: dict, text_db: Any = None) -> SubscriptionHandler:
         """Create appropriate subscription handler based on application type.
         
         Args:
             application_type (ApplicationType): Type of application
+            session (Dict[str, Any]): Session dictionary containing user/subscription data
             text_db (Any): Database connection for token logging
-            **kwargs: Application-specific parameters
+            **kwargs: Additional parameters specific to each application type
             
         Returns:
             SubscriptionHandler: Configured subscription handler
             
         Raises:
-            ValueError: If required parameters are missing or application type is unsupported
+            ValueError: If required session data is missing or application type is unsupported
         """
         
         if application_type == ApplicationType.SAAS:
-            required_params = ['subscription_id', 'subscription_plan_id']
-            missing_params = [param for param in required_params if param not in kwargs]
-            if missing_params:
-                raise ValueError(f"SaaS handler requires: {missing_params}")
-            return SaasSubscriptionHandler(application_type, text_db, **kwargs)
+            # Check for required session keys instead of kwargs
+            required_session_keys = ['subscription_id', 'subscription_plan_id']
+            missing_keys = [key for key in required_session_keys if key not in session]
+            if missing_keys:
+                raise ValueError(f"SaaS handler requires session keys: {missing_keys}")
+            return SaasSubscriptionHandler(application_type, session, config, text_db)
         else:
             raise ValueError(f"Unsupported application type: {application_type}")
