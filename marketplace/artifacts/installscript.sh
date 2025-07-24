@@ -98,6 +98,10 @@ questionAnsweringEndpoint=${29}
 questionAnsweringApiKey=${30}
 referenceChangesEndpoint=${31}
 referenceChangesApiKey=${32}
+enableRBI=${33}
+enableSEBI=${34}
+enableNPCI=${35}
+enableIRDAI=${36}
 
 
 
@@ -117,7 +121,8 @@ if [[ -z "$openaiEndpoint" || -z "$openaiKey" ||
     -z "$checklistCreationEndpoint" || -z "$checklistCreationApiKey" || 
     -z "$compareDocumentEndpoint" || -z "$compareDocumentApiKey" || 
     -z "$questionAnsweringEndpoint" || -z "$questionAnsweringApiKey" ||
-    -z "$referenceChangesEndpoint" || -z "$referenceChangesApiKey" ]]; then
+    -z "$referenceChangesEndpoint" || -z "$referenceChangesApiKey" ||
+    -z "$enableRBI" || -z "$enableSEBI" || -z "$enableNPCI" || -z "$enableIRDAI" ]]; then
     echo "Error: One or more required parameters are missing. Exiting installation."
     echo "Parameters received:"
     echo "openaiEndpoint: $openaiEndpoint"
@@ -152,6 +157,10 @@ if [[ -z "$openaiEndpoint" || -z "$openaiKey" ||
     echo "questionAnsweringApiKey: $questionAnsweringApiKey"
     echo "referenceChangesEndpoint: $referenceChangesEndpoint"
     echo "referenceChangesApiKey: $referenceChangesApiKey"
+    echo "enableRBI: $enableRBI"
+    echo "enableSEBI: $enableSEBI"
+    echo "enableNPCI: $enableNPCI"
+    echo "enableIRDAI: $enableIRDAI"
     exit 1
 fi
 
@@ -192,6 +201,10 @@ echo "questionAnsweringEndpoint = \"$questionAnsweringEndpoint\"" >> "$CONFIG_FI
 echo "questionAnsweringApiKey = \"$questionAnsweringApiKey\"" >> "$CONFIG_FILE"
 echo "referenceChangesEndpoint = \"$referenceChangesEndpoint\"" >> "$CONFIG_FILE"
 echo "referenceChangesApiKey = \"$referenceChangesApiKey\"" >> "$CONFIG_FILE"
+echo "enableRBI = \"$enableRBI\"" >> "$CONFIG_FILE"
+echo "enableSEBI = \"$enableSEBI\"" >> "$CONFIG_FILE"
+echo "enableNPCI = \"$enableNPCI\"" >> "$CONFIG_FILE"
+echo "enableIRDAI = \"$enableIRDAI\"" >> "$CONFIG_FILE"
 
 
 # Ensure /var/lib/waagent/custom-script has correct permissions
