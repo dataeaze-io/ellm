@@ -1,5 +1,3 @@
-
-
 import toml
 
 # Paths to the files
@@ -52,6 +50,10 @@ checklist_creation_endpoint_name = source_config["checklistCreationEndpointName"
 compare_document_endpoint_name = source_config["compareDocumentEndpointName"]
 question_answering_endpoint_name = source_config["questionAnsweringEndpointName"]
 reference_changes_endpoint_name = source_config["referenceChangesEndpointName"]
+enable_rbi = source_config.get("enableRBI", "No")
+enable_sebi = source_config.get("enableSEBI", "No")
+enable_npci = source_config.get("enableNPCI", "No")
+enable_irdai = source_config.get("enableIRDAI", "No")
 
 
 
@@ -63,10 +65,6 @@ secrets_config["AZURE"]["AZURE_KEY"] = openai_key
 secrets_config["AZURE"]["AZURE_GENERATOR_KEY"] = openai_key
 secrets_config["AZURE"]["AZURE_EMBED_KEY"] = openai_key
 secrets_config["AZURE"]["DEFAULT"] = openai_key
-# secrets_config["AZURE"]["CHECKLIST_CREATION_API_KEY"] = checklist_creation_api_key
-# secrets_config["AZURE"]["COMPARE_DOCUMENT_API_KEY"] = compare_document_api_key
-# secrets_config["AZURE"]["QUESTION_ANSWERING_API_KEY"] = question_answering_api_key
-# secrets_config["AZURE"]["REFERENCES_CHANGES_API_KEY"] = references_changes_api_key
 secrets_config["AZURE"]["CHECKLIST_CREATION"] = checklist_creation_api_key
 secrets_config["AZURE"]["COMPARE_DOCUMENT"] = compare_document_api_key
 secrets_config["AZURE"]["QUESTION_ANSWERING"] = question_answering_api_key
@@ -129,11 +127,6 @@ azure_config["USECASE"]["COMPARE_DOCUMENT"]["MODEL_API"] = get_model_api(compare
 azure_config["USECASE"]["QUESTION_ANSWERING"]["MODEL_API"] = get_model_api(question_answering_model_name)
 azure_config["USECASE"]["REFERENCES_CHANGES"]["MODEL_API"] = get_model_api(reference_changes_model_name)
 
-# azure_config["USECASE"]["CHECKLIST_CREATION"]["AZURE_DEPLOYMENT"] = checklist_creation_endpoint_name
-# azure_config["USECASE"]["COMPARE_DOCUMENT"]["AZURE_DEPLOYMENT"] = compare_document_endpoint_name
-# azure_config["USECASE"]["QUESTION_ANSWERING"]["AZURE_DEPLOYMENT"] = question_answering_endpoint_name
-# azure_config["USECASE"]["REFERENCES_CHANGES"]["AZURE_DEPLOYMENT"] = reference_changes_endpoint_name
-
 azure_config["USECASE"]["CHECKLIST_CREATION"]["MODEL"] = checklist_creation_endpoint_name
 azure_config["USECASE"]["COMPARE_DOCUMENT"]["MODEL"] = compare_document_endpoint_name
 azure_config["USECASE"]["QUESTION_ANSWERING"]["MODEL"] = question_answering_endpoint_name
@@ -143,10 +136,6 @@ azure_config["USECASE"]["REFERENCES_CHANGES"]["MODEL"] = reference_changes_endpo
 # Add '/v1' for ChatOpenAI models
 def get_model_endpoint(model_name, base_endpoint):
     return base_endpoint + "/v1" if model_name in chat_openai_models else base_endpoint
-# azure_config["USECASE"]["CHECKLIST_CREATION"]["AZURE_ENDPOINT"] = get_model_endpoint(checklist_creation_model_name, checklist_creation_endpoint)
-# azure_config["USECASE"]["COMPARE_DOCUMENT"]["AZURE_ENDPOINT"] = get_model_endpoint(compare_document_model_name, compare_document_endpoint)
-# azure_config["USECASE"]["QUESTION_ANSWERING"]["AZURE_ENDPOINT"] = get_model_endpoint(question_answering_model_name, question_answering_endpoint)
-# azure_config["USECASE"]["REFERENCES_CHANGES"]["AZURE_ENDPOINT"] = get_model_endpoint(reference_changes_model_name, references_changes_endpoint)
 azure_config["USECASE"]["CHECKLIST_CREATION"]["API_BASE"] = get_model_endpoint(checklist_creation_model_name, checklist_creation_endpoint)
 azure_config["USECASE"]["COMPARE_DOCUMENT"]["API_BASE"] = get_model_endpoint(compare_document_model_name, compare_document_endpoint)
 azure_config["USECASE"]["QUESTION_ANSWERING"]["API_BASE"] = get_model_endpoint(question_answering_model_name, question_answering_endpoint)
@@ -170,10 +159,25 @@ azure_config["VECTOR"]["AZURE_SEARCH_ENDPOINT"] = azure_search_endpoint
 # DOC_INTELLIGENCE_ENDPOINT
 azure_config["OCR"]["DOCUMENT_INTELLIGENCE_ENDPOINT"] = doc_intelligence_indpoint
 
+
+# Construct PUBLIC_REGULATORS list dynamically
+public_regulators = []
+
+if enable_rbi == "Yes":
+    public_regulators.append("RBI")
+if enable_sebi == "Yes":
+    public_regulators.append("SEBI")
+if enable_npci == "Yes":
+    public_regulators.append("NPCI")
+if enable_irdai == "Yes":
+    public_regulators.append("IRDAI")
+
+# Update the azure_config dictionary
+azure_config["PUBLIC_REGULATORS"] = public_regulators
+
+
 # Write the updated azure_config.toml back
 with open(azure_config_file, "w") as azure_file:
     toml.dump(azure_config, azure_file)
 
 print(f"Updated {azure_config_file} successfully!")
-
-
