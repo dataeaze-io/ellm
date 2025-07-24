@@ -13,7 +13,6 @@ from src.backend.core.command import DZCommand
 from src.backend.functional_blocks.advanced_retrieval import DZAdvancedRetrieval
 from src.backend.non_functional_block.rbac.access_required import access_required
 from src.backend.utils.tracer import trace
-from src.backend.core.handler import generator_handler
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 class Circularqa(DZCommand):
@@ -105,7 +104,7 @@ class Circularqa(DZCommand):
             context = "\n".join(context_list)
             user_input = (str(cfg["TEMPLATES"]["RAG_TEMPLATE"]).format
                           (context=context, question=kwargs["user_input"]))
-            result = self.generator.generate_response(user_input)
+            result = self.generator.generate_response(user_input,feature="QUESTION_ANSWERING")
             citation = self.get_citation(unique_id_list, cfg=cfg, text_db=self.text_db)
             return self.response_jsonify(
                 [result, citation[1], citation[2], citation[3], citation[4], citation[5], qa_context_regulator],
@@ -394,5 +393,5 @@ class Circularqa(DZCommand):
         logger.bind(phase="application").info("Initialized Circularqa with usecase: question_answering")
         self.cfg = kwargs["cfg"]
         self.text_db = kwargs["text_db"]
-        self.generator = generator_handler(config=self.cfg, usecase="QUESTION_ANSWERING", text_db=self.text_db)
+        self.generator  = kwargs.get("generator", None)
         super().__init__(*args, **kwargs)
