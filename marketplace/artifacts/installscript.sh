@@ -325,17 +325,17 @@ ELAPSED_TIME=$((END_TIME - START_TIME))
 echo "Chrome cron setup completed in $ELAPSED_TIME seconds. Log: $CHROME_CRON_LOG" | tee -a "$CHROME_CRON_LOG"
 # ) &
 
-# # -------------------------------
-# # Parallel Job 3: Pipeline Cron (measuring execution time and logging to file)
-# # -------------------------------
-# echo "Setting up cron job for the pipeline..."
-# CRON_JOB_LOG="/home/azureuser/cron_job_setup.txt"
+# -------------------------------
+# Pipeline Cron (measuring execution time and logging to file)
+# -------------------------------
+echo "Setting up cron jobs for the pipeline..."
+CRON_JOB_LOG="/home/azureuser/datapipeline_cron_job_setup.txt"
 # (
-#     START_TIME=$(date +%s)
-#     sudo bash /home/azureuser/scripts/cron_job_setup.sh 2>&1 | tee -a "$CRON_JOB_LOG"
-#     END_TIME=$(date +%s)
-#     ELAPSED_TIME=$((END_TIME - START_TIME))
-#     echo "Pipeline cron job setup completed in $ELAPSED_TIME seconds. Log: $CRON_JOB_LOG" | tee -a "$CRON_JOB_LOG"
+START_TIME=$(date +%s)
+sudo bash /home/azureuser/scripts/datapipeline_cron_job_setup.sh 2>&1 | tee -a "$CRON_JOB_LOG"
+END_TIME=$(date +%s)
+ELAPSED_TIME=$((END_TIME - START_TIME))
+echo "Pipeline cron job setup completed in $ELAPSED_TIME seconds. Log: $CRON_JOB_LOG" | tee -a "$CRON_JOB_LOG"
 # ) &
 
 # -------------------------------
