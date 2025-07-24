@@ -16,8 +16,7 @@ from pathlib import Path
 from typing import ClassVar
 from src.backend.license_manager.billing_spike_guard import billing_spike_guard
 from langchain_openai import ChatOpenAI
-import logging
-logging.basicConfig(level=logging.INFO)
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 class DzAzureChatOpenAI(AbstractGenrator, MixinTestConnection, AzureChatOpenAI):
     """A class for interacting with the Azure Chat OpenAI model.
@@ -74,7 +73,7 @@ class DzAzureChatOpenAI(AbstractGenrator, MixinTestConnection, AzureChatOpenAI):
     @classmethod
     def set_user_name(cls, user_name):
         cls.user_name = user_name
-        logging.info(f"User name set to: {cls.user_name}")
+        logger.bind(phase="application").info(f"User name set to: {cls.user_name}")
         
     @classmethod
     def get_user_name(cls):
@@ -105,7 +104,7 @@ class DzAzureChatOpenAI(AbstractGenrator, MixinTestConnection, AzureChatOpenAI):
                 session.add(doctoken)
                 session.commit()
         else:
-            logging.warning("Token logging skipped: No database connection found.")
+            logger.bind(phase="application").warning("Token logging skipped: No database connection found.")
     
     @billing_spike_guard
     @retry(wait=wait_random_exponential(min=1, max=60), stop=stop_after_attempt(10))
@@ -133,7 +132,6 @@ class DzAzureChatOpenAI(AbstractGenrator, MixinTestConnection, AzureChatOpenAI):
 
             # Error if both image URL and image data are provided.
             if input_image_url is not None and input_image_data is not None:
-                print("You can either specify input_image_data or input_image_url, but not both.", flush=True)
                 return None
 
             # Text-only branch.
@@ -176,7 +174,7 @@ class DzAzureChatOpenAI(AbstractGenrator, MixinTestConnection, AzureChatOpenAI):
             result = self.invoke("What is azure?")
             return bool(result)
         except Exception as e:
-            logging.error(f"Connection test failed: {e}")
+            logger.bind(phase="application").error(f"Connection test failed: {e}")
             return False
 
 
@@ -192,9 +190,6 @@ class DzChatOpenAI(AbstractGenrator, MixinTestConnection, ChatOpenAI):
     def __init__(self:DzChatOpenAI, config: dict, usecase, text_db=None, username=None) -> None:
         if usecase is None:
             raise ValueError("Usecase must be provided for ChatOpenAI initialization.")
-        
-        print("usecase in generator ", usecase, flush=True)
-
 
         platform_name = str(config["PLATFORM"])
         api_key = str(config[platform_name][usecase])
@@ -203,8 +198,6 @@ class DzChatOpenAI(AbstractGenrator, MixinTestConnection, ChatOpenAI):
         max_tokens = gen_section.get("MAX_TOKENS")
         base_url = gen_section.get("API_BASE")
         model_name = gen_section.get("MODEL")
-
-        print(platform_name, api_key, temperature, max_tokens, base_url, model_name, flush=True)
 
         super().__init__(
             openai_api_key=api_key,
@@ -220,7 +213,6 @@ class DzChatOpenAI(AbstractGenrator, MixinTestConnection, ChatOpenAI):
     @classmethod
     def set_user_name(cls, user_name):
         cls.user_name = user_name
-        print(f"User name set to: {cls.user_name}")
 
     @classmethod
     def get_user_name(cls):
@@ -251,7 +243,7 @@ class DzChatOpenAI(AbstractGenrator, MixinTestConnection, ChatOpenAI):
                 session.add(doctoken)
                 session.commit()
         else:
-            logging.warning("Token logging skipped: No database connection found.")
+            logger.bind(phase="application").warning("Token logging skipped: No database connection found.")
 
     @billing_spike_guard
     @retry(wait=wait_random_exponential(min=1, max=60), stop=stop_after_attempt(10))
@@ -267,8 +259,6 @@ class DzChatOpenAI(AbstractGenrator, MixinTestConnection, ChatOpenAI):
         """
         Generate a response using the specified model.
         """
-
-        print("This instance was initialized for usecase:", self._usecase, flush=True)
 
         if input_text is None:
             raise ValueError("Input text cannot be None; please provide a valid string input.")
@@ -310,11 +300,11 @@ class DzChatOpenAI(AbstractGenrator, MixinTestConnection, ChatOpenAI):
 
     def test_connection(self:DzChatOpenAI) -> bool:
         """Test the connection to the OpenAI Chat model."""
-        logging.info("============= connected to DzChatOpenAI ==============")
+        logger.bind(phase="application").info("============= connected to DzChatOpenAI ==============")
         try:
             result = self.invoke("What is aws?")
-            logging.info(result)
+            logger.bind(phase="application").info(result)
             return bool(result)
         except Exception as e:
-            logging.error(f"Connection test failed: {e}")
+            logger.bind(phase="application").error(f"Connection test failed: {e}")
             return False

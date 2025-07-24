@@ -1,11 +1,10 @@
-import logging
 import functools
 from sqlalchemy.orm import declarative_base
 from flask import session as flask_session
 from flask import jsonify
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 Base = declarative_base()
-logger = logging.getLogger(__name__)
 
 class AzureLicenseManager:
     def __init__(self, cfg, session, auth_handler, text_db, username=None):
@@ -23,12 +22,12 @@ class AzureLicenseManager:
             self._text_db.create_usage_entry(resource_id=resource_id,dimension=dimension,plan_id=plan_id,user_name=user_name)
 
             print(f"✅✅✅ UsageEvent recorded for {resource_id} by {user_name}")
-            logger.info(
+            logger.bind(phase="application").info(
                 f"✅ UsageEvent recorded - ResourceID: {resource_id}, Dimension: {dimension}, "
                 f"PlanID: {plan_id}, User: {user_name}"
             )
         except Exception as e:
-            logger.error(f"❌ Error recording usage event: {e}")
+            logger.bind(phase="application").error(f"❌ Error recording usage event: {e}")
 
     def license_validator(self, func):
         """
@@ -55,7 +54,7 @@ class AzureLicenseManager:
                 self.record_usage(resource_id, dimension, plan_id, user_name=user_name)
 
             except Exception as e:
-                logger.warning(f"⚠️ Skipping usage logging due to: {e}")
+                logger.bind(phase="application").warning(f"⚠️ Skipping usage logging due to: {e}")
 
             return func(*args, **kwargs)
 

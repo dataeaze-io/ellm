@@ -23,11 +23,8 @@ fi
 echo -e "${YELLOW}Syncing dependencies with uv...${NC}"
 uv sync
 
-# # Step 3: Build the wheel file
-# echo -e "${YELLOW}Building wheel file...${NC}"
-# uv build
 
-# Step 4: Activate venv and install wheel
+# Step 3: Activate venv and install wheel
 echo -e "${YELLOW}Activating venv and installing wheel...${NC}"
 source .venv/bin/activate
 
@@ -35,13 +32,13 @@ source .venv/bin/activate
 echo -e "${YELLOW}Installing wheel file...${NC}"
 uv pip install dist/*.whl
 
-# Step 5: Test the installation
+# Step 4: Test the installation
 echo -e "${YELLOW}Testing the installation...${NC}"
 which ellm
 ellm --help || echo "⚠️  ellm help failed, but continuing..."
 
 
-# Step 6: Start the application
+# Step 5: Start the application
 echo -e "${GREEN}All checks passed. Starting the application...${NC}"
 # Replace the following with however you actually launch your app:
 exec ellm
