@@ -1,0 +1,56 @@
+REGULATOR = 'FSDC'
+
+CUSTOM_REGULATOR = 'False'
+INCREMENTAL = "True"
+INGEST_ONLY_TEXTDB = "False"
+PAGES = "1"
+CHROME_DRIVER_PATH = '/home/azureuser/chromedriver-linux64/chromedriver'
+DESTINATION_TYPE = 'LOCALSTORE'
+REGULATOR_DOC_PROCESS_PROMPT = ["circulars", "acts", "rules", "orders", "frqr_reports", "reports"]
+
+MERGE_COLUMNS = ['subject','date']
+
+CHUNK_SIZE = 500
+CHUNK_OVERLAP = 50
+
+CHECKLIST_CHUNK_SIZE= 10
+CHECKLIST_REMAINDER_THRESHOLD = 2
+
+BROWSER_LAUNCH_ARGS = ["--no-sandbox", "--disable-setuid-sandbox"]
+BROWSER_NAVIGATION_TIMEOUT_MS = 30000
+BROWSER_WAIT_UNTIL_STATE = "networkidle2"
+
+[REGULATOR_DOC_TYPE] 
+circulars = 'https://ibbi.gov.in//en/legal-framework/circulars'
+
+[LOCALSTORE]
+DESTINATION_FOLDER_PATH = '/home/azureuser/data/rbi_data/nfra'
+CSV_FILE_NAME = 'metadata.csv'
+PDF_FOLDER_NAME = 'landing_folder'
+DOC_FOLDER_NAME = 'doc_file_folder'
+PROCESSED_PDF_FOLDER = 'destination_folder'
+MASTER_PDF_SECTION_NAME = 'master_section'
+EMBEDDING_FOLDER = "embedding"
+TEMP_IMAGE_DIR = "/home/azureuser/testing_landing/img_temp"
+# DOCCOMPARE_FOLDER = "/home/user/llm_new/uat/upload1"
+# DOCCOMPARE_FOLDER_RESULT = "/home/user/llm_new/uat/upload1/result"
+
+[AZURESTORE]
+CONNECTION_STRING= ''
+DESTINATION_FOLDER_PATH= ''
+CSV_FILE_NAME= 'metadata.csv'
+PDF_FOLDER_NAME= 'landing_folder'
+PROCESSED_PDF_FOLDER= 'destination_folder'
+MASTER_PDF_SECTION_NAME = 'master_section'
+EMBEDDING_FOLDER = ""
+TEXTDB_BLOB_NAME = ""
+GRAPHDB_BLOB_NAME = ""
+
+
+[PROMPTS]
+TEXTDB = ["create_checklist_prompt",'summary_prompt']
+GRAPHDB = ["kgraph"]
+
+[DATA_INGESTION]
+CONFIG_FILE = "/home/azureuser/config/azure_config.toml"
+SECRET_CONFIG_FILE = "/home/azureuser/config/.secrets.toml"

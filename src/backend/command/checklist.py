@@ -56,9 +56,6 @@ class Checklist(DZCommand):
         except KeyError:
             res =  "Please make sure that you have \
                 something to convert into a checklist!!"
-        except KeyError:
-            res =  "Please make sure that you have \
-                something to convert into a checklist!!"
                  
         return jsonify({
                 "content_type":"DzTextUiComponent",

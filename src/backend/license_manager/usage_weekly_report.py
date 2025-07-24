@@ -39,9 +39,10 @@ print(f"📅 Generating reports for: {START_DATE} to {END_DATE}")
 
 # ------------------------- CSV Queries -------------------------
 
-user_exclusion_clause = " AND " + " AND ".join(
-    [f"username NOT LIKE '{user}%'" for user in EXCLUDED_USERS]
-) if EXCLUDED_USERS else ""
+user_exclusion_clause = (
+    "WHERE " + " AND ".join([f"username NOT LIKE '{user}%'" for user in EXCLUDED_USERS])
+    if EXCLUDED_USERS else ""
+)
 
 
 CSV_REPORTS = {
@@ -102,7 +103,6 @@ CSV_REPORTS = {
     "cumulative_user_audit.csv": (DB_URL_USER_TEXTDB, """
         SELECT username, command, COUNT(*) 
         FROM user_audit 
-        WHERE 1=1
         {user_exclusion_clause}
         GROUP BY username, command 
         ORDER BY username, count DESC;
