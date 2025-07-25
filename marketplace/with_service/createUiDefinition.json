@@ -565,6 +565,7 @@
               ]
           },
 
+
           {
             "name": "regulatorConfiguration",
             "label": "Regulator Configuration",
@@ -761,6 +762,10 @@
             "enableSEBI": "[steps('regulatorConfiguration').enableSEBI]",
             "enableNPCI": "[steps('regulatorConfiguration').enableNPCI]",
             "enableIRDAI": "[steps('regulatorConfiguration').enableIRDAI]",
+            "enableFSDC": "[steps('regulatorConfiguration').enableFSDC]",
+            "enableMORTH": "[steps('regulatorConfiguration').enableMORTH]",
+            "enableNFRA": "[steps('regulatorConfiguration').enableNFRA]",
+
 
             "subscriptionId": "[steps('app_registration_credentials').subscriptionId]",
             "tenantId": "[steps('app_registration_credentials').tenantId]",
