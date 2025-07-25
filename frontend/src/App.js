@@ -8,6 +8,7 @@ import ErrorPage from './Components/Error/Error';
 import Audit from './Components/Audit/Audit';
 import config from './config'
 import DATA_COMPLETENESS from './Components/Data-Completeness/RegulatorList';
+import Validation from './Components/Login/saas_deployment'; 
 
 // import SignInPage from './Components/Register/Register';
 
@@ -23,7 +24,10 @@ function App() {
           <Route path={config.ADMIN_PAGE} exact component={Admin} />
           <Route path={config.AUDIT_DASHBOARD_PAGE} exact component={Audit}/>
           <Route path={config.DATA_COMPLETENESS} exact component={DATA_COMPLETENESS} />
-           <Route path={config.LOGIN_PAGE}component={Login} /> 
+          {config.SAAS_DEPLOYMENT && (
+            <Route path={config.SAAS_VALIDATION} exact component={Validation} />
+          )}
+          <Route path={config.LOGIN_PAGE}component={Login} /> 
            
 
         </Switch>

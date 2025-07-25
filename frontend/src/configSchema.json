@@ -9,6 +9,7 @@
           "ADMIN_PAGE": { "type": "string" },
           "ACCESS_DENIED_PAGE": { "type": "string" },
           "LANDING_PAGE": { "type": "string" },
+          "VALIDATION": { "type": "string" },
           "AUDIT_DASHBOARD_PAGE": { "type": "string" },
           "LOGIN_PAGE": { "type": "string" },
           "RESPONSE_API": { "type": "string" },
@@ -73,8 +74,12 @@
           "GOOGLE_LOGOUT": { "type": "string" },
           "MICROSOFT_LOGIN": { "type": "string" },
           "RBAC_IS_AUDIT_ADMIN": { "type": "string" },
-          "DATA_COMPLETENESS": { "type": "string" }
-
+          "DATA_COMPLETENESS": { "type": "string" },
+          "AutosuggestionThreshold": {"type":"number"},
+          "SAAS_VALIDATION": { "type": "string" },
+          "SAAS_SUBSCRIPTION": { "type": "string" },
+          "SESSION_VALIDATION": { "type": "string" },
+          "SAAS_DEPLOYMENT": { "type": "boolean" }
         },
         "additionalProperties": false
       },
@@ -85,6 +90,7 @@
           "ADMIN_PAGE": { "type": "string" },
           "ACCESS_DENIED_PAGE": { "type": "string" },
           "LANDING_PAGE": { "type": "string" },
+          "VALIDATION": { "type": "string" },
           "AUDIT_DASHBOARD_PAGE": { "type": "string" },
           "LOGIN_PAGE": { "type": "string" },
           "RESPONSE_API": { "type": "string" },
@@ -149,7 +155,12 @@
           "GOOGLE_LOGOUT": { "type": "string" },
           "MICROSOFT_LOGIN": { "type": "string" },
           "RBAC_IS_AUDIT_ADMIN": { "type": "string" },
-          "DATA_COMPLETENESS": { "type": "string" }
+          "DATA_COMPLETENESS": { "type": "string" },
+          "AutosuggestionThreshold": {"type":"number"},
+          "SAAS_VALIDATION": { "type": "string" },
+          "SAAS_SUBSCRIPTION": { "type": "string" },
+          "SESSION_VALIDATION": { "type": "string" },
+          "SAAS_DEPLOYMENT": { "type": "boolean" }
         },
         "additionalProperties": false
       }

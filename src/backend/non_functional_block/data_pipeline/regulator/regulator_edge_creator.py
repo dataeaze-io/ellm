@@ -160,6 +160,7 @@ class RegulatorEdgeCreator(DzEdgeCreator):
                 del change_doc["document_type"]
             
             if "explanation" in change_doc:
+                chg_explanation = change_doc["explanation"].replace('"', '\\"').replace("'", "\\'")
                 del change_doc["explanation"]
             metadata_str = ""
             for i, (k, v) in enumerate(change_doc.items()):
@@ -167,7 +168,7 @@ class RegulatorEdgeCreator(DzEdgeCreator):
                 if i < len(change_doc) - 1:
                     metadata_str += ", "
             change_circular_query = f'MERGE (c{c}:{change_upper_case} {{{metadata_str}}})'
-            change_rela_query = f"MERGE (c1)-[:makes_changes_to]->(c{c})"
+            change_rela_query = f'MERGE (c1)-[:makes_changes_to {{explanation: "{chg_explanation}"}}]->(c{c})'
             all_queries.extend([change_circular_query, change_rela_query]) 
             logger.bind(phase="data_ingestion").info("changes all_queries query: %s", all_queries) 
         return all_queries

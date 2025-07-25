@@ -17,6 +17,7 @@ from src.backend.non_functional_block.document_uploader.auditor_document_handler
 from src.backend.non_functional_block.data_pipeline.core.handler import (
     get_file_processor_handler
 )
+from src.backend.license_manager.billing_spike_guard import billing_spike_guard
 
 class DocumentUploaderWrapper:
     """
@@ -237,6 +238,7 @@ class DocumentUploaderWrapper:
             return None
     
     @trace  
+    @billing_spike_guard
     def upload_docs(self):
         """
         Endpoint to handle uploading of PDF or Excel documents.
@@ -276,6 +278,9 @@ class DocumentUploaderWrapper:
                 file_info=None
             file_content = file.read()
             pdf_id = self._generate_pdf_id(file_content)
+            if self.cfg['WORKSPACE']:
+                username = self.session.get("email").lower()
+                pdf_id = f"{pdf_id}_{username}" 
             file_extension = Path(file.filename.lower()).suffix
             file.seek(0)  # Reset the file pointer to the beginning
             task_id = str(uuid.uuid4())

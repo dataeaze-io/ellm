@@ -9,7 +9,7 @@ from src.backend.non_functional_block.rbac.rbac_handler import  RBACManager
 from dynaconf import Dynaconf
 from flask import Flask, jsonify, request,session
 from pytz import timezone
-
+from src.backend.temporal_workflows.temporal_utils import TemporalUtils
 
 class DZUserManagement:
     """Class for handling user management routes."""
@@ -339,5 +339,88 @@ class DZUserManagement:
             return jsonify({"error"}), 500
 
 
+    def get_user_sub_id(self:"DZUserManagement",username) -> str:
+        """Get the subscription id of the user.
+
+        Returns
+        -------
+            json: Subscription id
+
+        """
+        try:
+            sub_id = self.handler.get_user_sub_id(username)
+            self.session["subscription_id"] = sub_id
+            return sub_id
+        except KeyError:
+            return jsonify({"error"}), 500
+        
+        
+    def get_user_subscription_plan_id(self:"DZUserManagement",sub_id) -> None:
+        """Get the subscription plan of the user.
+
+        Returns
+        -------
+            json: Subscription plan
+
+        """
+        try:
+            sub_plan = self.handler.get_user_subscription_plan_id(sub_id)
+            print(f"Subscription plan from DB: {sub_plan}", flush=True)
+            temporal_utils = TemporalUtils()  # Get the singleton instance
+            workflow_plan_id = temporal_utils.query_workflow(
+                sub_id[0],
+                "get_plan_id" 
+            )
+            print(f"Workflow plan ID: {workflow_plan_id}")
+            self.session["subscription_plan_id"] = workflow_plan_id
+        except KeyError:
+            return jsonify({"error"}), 500
     
+    
+    def ensure_regulator_access(self: "DZUserManagement", username: str) -> bool:
+        """Ensure that the user has access to the regulator with their first name.
+
+        Parameters
+        ----------
+        firstname : str
+            The first name of the user.
+
+        Returns
+        -------
+        bool
+            True if the user has access, False otherwise.
+        """
+        try:
+            workspace = f'{username}_workspace'
+            print(f"Ensuring access for user: {username}, Workspace: {workspace}", flush=True)
+            if self.rbac_handler.check_duplicate_regulator(workspace):
+                if self.rbac_handler.verify_acl_rule(username, workspace):
+                    return True
+                else:
+                    self.rbac_handler.add_acl_rule(username, "Regulator Admin", workspace, None)
+                    return True
+            else:
+                self.rbac_handler.add_regulator(workspace, "creating a separate workspace for the user", None)
+                self.rbac_handler.add_acl_rule(username, "Regulator Admin", workspace, None)
+                return True
+        except Exception as e:
+            print(f"Error ensuring regulator access: {str(e)}", flush=True)
+            return jsonify({"error": "Error ensuring regulator access"}), 500
+    
+    def update_session_activity(self: "DZUserManagement", user_name: str, user_ip: str) -> None:
+        """Update the last activity timestamp for a session.
+
+        Parameters
+        ----------
+        user_name : str
+            The username of the user.
+        user_ip : str
+            The IP address of the user.
+
+        """
+        try:
+            print(f"Updating session activity for user: {user_name}, IP: {user_ip}", flush=True)
+            self.handler.update_session_activity(user_name, user_ip)
+        except Exception as e:
+            print(f"Error updating session activity: {e}", flush=True)
 

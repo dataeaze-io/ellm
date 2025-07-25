@@ -506,7 +506,7 @@ class ClauseMatcher:
                     ("system", system_prompt),
                     ("human", f"SENTENCE 1 : {agreement_text} \n\n SENTENCE 2 : {draft_text}"),
                 ]
-                response = self.generator.generate_response(messages)
+                response = self.generator.generate_response(messages,feature = "COMPARE_DOCUMENT")
                 results.append(response)
         
             return results
