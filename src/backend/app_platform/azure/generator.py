@@ -82,7 +82,7 @@ class DzAzureChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
         """
         return await self.ainvoke(text)
 
-    def _set_model(self, model_name: str = None) -> None:
+    def _set_model(self, feature: str = None) -> None:
         """Set the model name for the OpenAI generator.
         
         This method reinitializes the ChatOpenAI instance with the new model
@@ -92,17 +92,17 @@ class DzAzureChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
         ----
             model_name (str): Name of the model to use
         """
-        if model_name is None:
-            model_name = "MODEL_NAME"
-            print("No model name provided defaulting ", self._config["GENERATOR"][model_name])
+        if feature is None:
+            feature =self._config["DEFAULT"]["MODEL_NAME"]
+            print("No model name provided defaulting ", self._config["DEFAULT"]["MODEL_NAME"])
             
         # Save current state
         subscription_handler = self._subscription_handler  # Save subscription handler
-        model_id = self._config["GENERATOR"][model_name]
-        openai_api_key = self._config["AZURE"]["GENERATOR"]
-        temperature = self._config["GENERATOR"]["TEMPERATURE"]
-        max_tokens = self._config["GENERATOR"]["MAX_TOKENS"]
-        base_url = self._config["GENERATOR"]["BASE_URL"]
+        model_id = self._config[feature]["MODEL_NAME"]
+        openai_api_key = self._config["AZURE"][feature]
+        temperature = self._config[feature]["TEMPERATURE"]
+        max_tokens = self._config[feature]["MAX_TOKENS"]
+        base_url = self._config[feature]["BASE_URL"]
         config = self._config
         
         # Reinitialize ChatOpenAI with new model
