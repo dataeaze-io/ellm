@@ -188,7 +188,7 @@ class AddHeader():
                         ("system",  system_prompt ),
                         ("human",  text )
                 ]
-            response = self.generator.generate_response(messages)
+            response = self.generator.generate_response(messages,feature = "COMPARE_DOCUMENT")
             return  response
         except Exception as e:
             print(f"Gen_heading exception: {text}, Error: {e}", flush=True)
