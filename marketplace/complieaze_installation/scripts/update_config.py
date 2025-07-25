@@ -50,11 +50,7 @@ checklist_creation_endpoint_name = source_config["checklistCreationEndpointName"
 compare_document_endpoint_name = source_config["compareDocumentEndpointName"]
 question_answering_endpoint_name = source_config["questionAnsweringEndpointName"]
 reference_changes_endpoint_name = source_config["referenceChangesEndpointName"]
-enable_rbi = source_config.get("enableRBI", "No")
-enable_sebi = source_config.get("enableSEBI", "No")
-enable_npci = source_config.get("enableNPCI", "No")
-enable_irdai = source_config.get("enableIRDAI", "No")
-
+public_regulators = source_config.get("enabled_regulators", [])
 
 
 # Update the secrets.toml values
@@ -160,19 +156,7 @@ azure_config["VECTOR"]["AZURE_SEARCH_ENDPOINT"] = azure_search_endpoint
 azure_config["OCR"]["DOCUMENT_INTELLIGENCE_ENDPOINT"] = doc_intelligence_indpoint
 
 
-# Construct PUBLIC_REGULATORS list dynamically
-public_regulators = []
-
-if enable_rbi == "Yes":
-    public_regulators.append("RBI")
-if enable_sebi == "Yes":
-    public_regulators.append("SEBI")
-if enable_npci == "Yes":
-    public_regulators.append("NPCI")
-if enable_irdai == "Yes":
-    public_regulators.append("IRDAI")
-
-# Update the azure_config dictionary
+# Update the azure_config 
 azure_config["PUBLIC_REGULATORS"] = public_regulators
 
 
