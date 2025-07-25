@@ -196,6 +196,15 @@ class RegulatorPromptFactory(DzPromptFactory):
                         ### OUTPUT FORMAT
                         - The output Checklist should be in the JSON format
                         
+                        ### IMPORTANT JSON FORMATTING REQUIREMENTS:
+                        1. Generate valid JSON only - no additional text before or after
+                        2. Keep all text in steps_required on a single line - do not use actual line breaks
+                        3. Use \\n to represent line breaks within strings if needed
+                        4. Ensure all strings are properly enclosed in double quotes
+                        5. Do not include any explanatory text outside the JSON structure
+                        6. The output JSON should follow SCHEMA provided below which conforms to the standard JSON SCHEMA Specification version 2020-12(draft)
+                        7. Do not return the schema definition itself as the output. If no audit-relevant information is found in the input text, return a valid JSON object that conforms to the expected schema but contains no data
+
                         ### SCHEMA:
                         {schema}
                         
@@ -234,6 +243,15 @@ class RegulatorPromptFactory(DzPromptFactory):
                             
                             ### OUTPUT FORMAT
                             - The output Checklist should be in the JSON format
+                            
+                            ### IMPORTANT JSON FORMATTING REQUIREMENTS:
+                            1. Generate valid JSON only - no additional text before or after
+                            2. Keep all text in steps_required on a single line - do not use actual line breaks
+                            3. Use \\n to represent line breaks within strings if needed
+                            4. Ensure all strings are properly enclosed in double quotes
+                            5. Do not include any explanatory text outside the JSON structure
+                            6. The output JSON should follow SCHEMA provided below which conforms to the standard JSON SCHEMA Specification version 2020-12(draft)
+                            7. Do not return the schema definition itself as the output. If no audit-relevant information is found in the input text, return a valid JSON object that conforms to the expected schema but contains no data.
                         
                             ### SCHEMA:
                             {schema}
@@ -265,6 +283,16 @@ class RegulatorPromptFactory(DzPromptFactory):
                         
                         ### OUTPUT FORMAT
                         - The output Checklist should be in the JSON format
+                        
+                        ### IMPORTANT JSON FORMATTING REQUIREMENTS:
+                        1. Generate valid JSON only - no additional text before or after
+                        2. Keep all text in steps_required on a single line - do not use actual line breaks
+                        3. Use \\n to represent line breaks within strings if needed
+                        4. Ensure all strings are properly enclosed in double quotes
+                        5. Do not include any explanatory text outside the JSON structure
+                        6. The output JSON should follow SCHEMA provided below which conforms to the standard JSON SCHEMA Specification version 2020-12(draft)
+                        7. Do not return the schema definition itself as the output. If no audit-relevant information is found in the input text, return a valid JSON object that conforms to the expected schema but contains no data
+
                     
                         ### SCHEMA:
                         {schema}
