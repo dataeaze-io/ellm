@@ -566,64 +566,64 @@
           },
 
 
-          {
-            "name": "regulatorConfiguration",
-            "label": "Regulator Configuration",
-            "elements": [
-              {
-                "name": "enableRBI",
-                "type": "Microsoft.Common.DropDown",
-                "label": "Enable RBI regulator",
-                "defaultValue": "Yes",
-                "constraints": {
-                  "allowedValues": [
-                    { "label": "Yes", "value": "Yes" },
-                    { "label": "No", "value": "No" }
-                  ]
-                },
-                "toolTip": "Enable RBI regulator"
-              },
-              {
-                "name": "enableSEBI",
-                "type": "Microsoft.Common.DropDown",
-                "label": "Enable SEBI regulator",
-                "defaultValue": "Yes",
-                "constraints": {
-                  "allowedValues": [
-                    { "label": "Yes", "value": "Yes" },
-                    { "label": "No", "value": "No" }
-                  ]
-                },
-                "toolTip": "Enable SEBI regulator"
-              },
-              {
-                "name": "enableNPCI",
-                "type": "Microsoft.Common.DropDown",
-                "label": "Enable NPCI regulator",
-                "defaultValue": "Yes",
-                "constraints": {
-                  "allowedValues": [
-                    { "label": "Yes", "value": "Yes" },
-                    { "label": "No", "value": "No" }
-                  ]
-                },
-                "toolTip": "Enable NPCI regulator"
-              },
-              {
-                "name": "enableIRDAI",
-                "type": "Microsoft.Common.DropDown",
-                "label": "Enable IRDAI regulator",
-                "defaultValue": "Yes",
-                "constraints": {
-                  "allowedValues": [
-                    { "label": "Yes", "value": "Yes" },
-                    { "label": "No", "value": "No" }
-                  ]
-                },
-                "toolTip": "Enable IRDAI regulator"
-              }
-            ]
-          },
+{
+  "name": "regulatorConfiguration",
+  "label": "Regulator Configuration",
+  "elements": [
+    {
+      "name": "enableRBI",
+      "type": "Microsoft.Common.DropDown",
+      "label": "Enable RBI regulator",
+      "defaultValue": "Yes",
+      "constraints": {
+        "allowedValues": [
+          { "label": "Yes", "value": "Yes" },
+          { "label": "No", "value": "No" }
+        ]
+      },
+      "toolTip": "Enable RBI regulator"
+    },
+    {
+      "name": "enableSEBI",
+      "type": "Microsoft.Common.DropDown",
+      "label": "Enable SEBI regulator",
+      "defaultValue": "Yes",
+      "constraints": {
+        "allowedValues": [
+          { "label": "Yes", "value": "Yes" },
+          { "label": "No", "value": "No" }
+        ]
+      },
+      "toolTip": "Enable SEBI regulator"
+    },
+    {
+      "name": "enableNPCI",
+      "type": "Microsoft.Common.DropDown",
+      "label": "Enable NPCI regulator",
+      "defaultValue": "Yes",
+      "constraints": {
+        "allowedValues": [
+          { "label": "Yes", "value": "Yes" },
+          { "label": "No", "value": "No" }
+        ]
+      },
+      "toolTip": "Enable NPCI regulator"
+    },
+    {
+      "name": "enableIRDAI",
+      "type": "Microsoft.Common.DropDown",
+      "label": "Enable IRDAI regulator",
+      "defaultValue": "Yes",
+      "constraints": {
+        "allowedValues": [
+          { "label": "Yes", "value": "Yes" },
+          { "label": "No", "value": "No" }
+        ]
+      },
+      "toolTip": "Enable IRDAI regulator"
+    }
+  ]
+},
 
 
           {
