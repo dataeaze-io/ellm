@@ -98,10 +98,7 @@ questionAnsweringEndpoint=${29}
 questionAnsweringApiKey=${30}
 referenceChangesEndpoint=${31}
 referenceChangesApiKey=${32}
-enableRBI=${33}
-enableSEBI=${34}
-enableNPCI=${35}
-enableIRDAI=${36}
+enabled_regulators_csv=${33}
 
 
 
@@ -122,7 +119,7 @@ if [[ -z "$openaiEndpoint" || -z "$openaiKey" ||
     -z "$compareDocumentEndpoint" || -z "$compareDocumentApiKey" || 
     -z "$questionAnsweringEndpoint" || -z "$questionAnsweringApiKey" ||
     -z "$referenceChangesEndpoint" || -z "$referenceChangesApiKey" ||
-    -z "$enableRBI" || -z "$enableSEBI" || -z "$enableNPCI" || -z "$enableIRDAI" ]]; then
+    -z "$enabled_regulators_csv"  ]]; then
     echo "Error: One or more required parameters are missing. Exiting installation."
     echo "Parameters received:"
     echo "openaiEndpoint: $openaiEndpoint"
@@ -157,10 +154,7 @@ if [[ -z "$openaiEndpoint" || -z "$openaiKey" ||
     echo "questionAnsweringApiKey: $questionAnsweringApiKey"
     echo "referenceChangesEndpoint: $referenceChangesEndpoint"
     echo "referenceChangesApiKey: $referenceChangesApiKey"
-    echo "enableRBI: $enableRBI"
-    echo "enableSEBI: $enableSEBI"
-    echo "enableNPCI: $enableNPCI"
-    echo "enableIRDAI: $enableIRDAI"
+    echo "enabled_regulators_csv: $enabled_regulators_csv"
     exit 1
 fi
 
@@ -201,10 +195,13 @@ echo "questionAnsweringEndpoint = \"$questionAnsweringEndpoint\"" >> "$CONFIG_FI
 echo "questionAnsweringApiKey = \"$questionAnsweringApiKey\"" >> "$CONFIG_FILE"
 echo "referenceChangesEndpoint = \"$referenceChangesEndpoint\"" >> "$CONFIG_FILE"
 echo "referenceChangesApiKey = \"$referenceChangesApiKey\"" >> "$CONFIG_FILE"
-echo "enableRBI = \"$enableRBI\"" >> "$CONFIG_FILE"
-echo "enableSEBI = \"$enableSEBI\"" >> "$CONFIG_FILE"
-echo "enableNPCI = \"$enableNPCI\"" >> "$CONFIG_FILE"
-echo "enableIRDAI = \"$enableIRDAI\"" >> "$CONFIG_FILE"
+# ✅ Replace the old CSV line with this safe version
+# Clean up CSV string and convert to TOML array
+IFS=',' read -ra REGULATORS <<< "$enabled_regulators_csv"
+formatted_regulators=$(printf '"%s", ' "${REGULATORS[@]}")
+formatted_regulators="[${formatted_regulators%, }]"
+echo "enabled_regulators = $formatted_regulators" >> "$CONFIG_FILE"
+
 
 
 # Ensure /var/lib/waagent/custom-script has correct permissions
@@ -222,7 +219,7 @@ storing1="enterprisellmstorage"
 containering1="isg-deployment-withservice-testing-uv"
 
 # Construct complete blob URLs using split variables
-complieaze_installation_toki1="?sp=r&st=2025-07-23T08:25:05Z&se=2026-10-16T16:40:05Z&spr=https&sv=2024-11-04&sr=b&sig=R1gc0rxpTnRTDwAQ1Kcv%2FDi%2FFoBj5CY%2Bny6R73LKq%2Bo%3D"
+complieaze_installation_toki1="?sp=r&st=2025-07-25T06:49:40Z&se=2027-04-10T15:04:40Z&spr=https&sv=2024-11-04&sr=b&sig=z70IM1SSaCMC3MKtPOeW%2B1cOgJ24tKRzyD64614%2Baxw%3D"
 complieaze_installation="https://${storing1}.blob.core.windows.net/${containering1}/complieaze_installation.zip${complieaze_installation_toki1}"
 
 exe_installation_toki2="?sp=r&st=2025-07-02T09:55:22Z&se=2027-03-16T17:55:22Z&spr=https&sv=2024-11-04&sr=b&sig=AkkUl8o0WUqfRunnD2rX%2F6q%2BhfDLpT1Q4DcpnpJ4zus%3D"
@@ -339,17 +336,17 @@ echo "Chrome cron setup completed in $ELAPSED_TIME seconds. Log: $CHROME_CRON_LO
 # ) &
 
 # -------------------------------
-# Pipeline Cron (measuring execution time and logging to file)
+# Parallel Job 3: Pipeline Cron (measuring execution time and logging to file)
 # -------------------------------
 echo "Setting up cron jobs for the pipeline..."
 CRON_JOB_LOG="/home/azureuser/datapipeline_cron_job_setup.txt"
-# (
+(
 START_TIME=$(date +%s)
 sudo bash /home/azureuser/scripts/datapipeline_cron_job_setup.sh 2>&1 | tee -a "$CRON_JOB_LOG"
 END_TIME=$(date +%s)
 ELAPSED_TIME=$((END_TIME - START_TIME))
 echo "Pipeline cron job setup completed in $ELAPSED_TIME seconds. Log: $CRON_JOB_LOG" | tee -a "$CRON_JOB_LOG"
-# ) &
+) &
 
 # -------------------------------
 # Parallel Job 4: Usage Billing Cron (measuring execution time and logging to file)
