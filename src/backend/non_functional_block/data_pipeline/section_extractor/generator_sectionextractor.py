@@ -296,7 +296,7 @@ class GeneratorSectionextractor(AbstractSectionextractor):
     
 
     @trace_datapipeline(phase="data_ingestion")
-    def extract_section(self, file_text, metadata=None, regulator=None, page_count=5):
+    def extract_section(self, file_text, metadata=None, regulator=None, max_page_count=5):
         # all_texts = self.process_pdf_in_chunks(file_path)
         # page_count = self.connector.get_page_count(file_path)
         page_count_query_template = "select count(*) as count from docmeta where id like '{doc_id}%' and meta->>'doc_type'='page';"
@@ -306,7 +306,7 @@ class GeneratorSectionextractor(AbstractSectionextractor):
         total_pages = self.text_db.execute_query(page_count_query)
         page_count = int(total_pages[0]['count'])
         all_sections = []
-        if page_count <= page_count:
+        if page_count <= max_page_count:
             all_text = file_text#self.connector.get_pdf_text(file_path)
             all_text = re.sub(r'[^\x00-\x7F]+', '', all_text)
             all_sections.append({'chapter_name': metadata['subject'], 'text': all_text})
