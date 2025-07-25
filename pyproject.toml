@@ -124,9 +124,8 @@ exclude = [
 ]
 
 [project.scripts]
-ellm = "src.complieaze_uv_webapp:main"
-data-ingestion = "src.data_ingestion:main"
-
+complieaze_webapp= "src.complieaze_uv_webapp:main"
+complieaze_data_ingestion = "src.complieaze_data_ingestion:main"
 
 [tool.hatch.metadata]
 allow-direct-references = true
