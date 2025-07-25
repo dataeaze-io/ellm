@@ -136,9 +136,22 @@ class ChecklistGeneration():
         #         temperature=0.01
         #     )                                                              #gpt
         # response_content = response.choices[0].message.content
-        response_content = self.client.generate_response(final_prompt, response_format="json",feature = "DEFAULT") #claude
+        # response_content = self.client.generate_response(final_prompt, response_format="json") #claude
+        max_retries = 2
+        for attempt in range(max_retries + 1):
+            response_content = self.client.generate_response(final_prompt, response_format="json",feature = "DEFAULT")
+            try:
+                validated_response = HeaderSection.model_validate_json(response_content)
+                response_content = json.dumps(validated_response.model_dump())
+                break
+            except ValidationError as v:
+                logger.bind(phase="data_ingestion").error(
+                    f"Validation error in relevancy response on attempt {attempt+1}: {v}")
+                if attempt == max_retries:
+                    logger.bind(phase="data_ingestion").error(
+                        f"Final validation failure for relevancy response.")
 
-        logger.bind(phase="data_ingestion").info(f"Response content: {response_content}")
+        logger.bind(phase="data_ingestion").info(f"Response content header 144: {response_content}")
         
         print(response_content)
 
@@ -242,7 +255,7 @@ class ChecklistGeneration():
             #     )
             
             # response_content = response.choices[0].message.content
-            response_content = self.client.generate_response(final_prompt, response_format="json",feature = "CHECKLIST_CREATION") #claude
+            response_content = self.client.generate_response(final_prompt, response_format="json",feature = "CHECKLIST_CREATION")
 
 
             # print(response_content)

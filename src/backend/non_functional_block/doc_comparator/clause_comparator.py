@@ -96,7 +96,7 @@ class ClauseComparator:
             """
             }
         ]
-        response = self.generator.generate_response(messages,feature = "COMPARE_DOCUMENT")
+        response = self.generator.generate_response(messages, feature="COMPARE_DOCUMENT")
         return response
     
     def extract_similarity(self:"ClauseComparator",text:str) -> str:
@@ -298,7 +298,7 @@ class ClauseComparator:
                 }
             ]
     
-        response = self.generator.generate_response(messages,feature = "COMPARE_DOCUMENT")
+        response = self.generator.generate_response(messages, feature="COMPARE_DOCUMENT")
         return response
     
     def get_highlight_from_model_parallel(self:"ClauseComparator", df:pd.DataFrame) -> pd.DataFrame:

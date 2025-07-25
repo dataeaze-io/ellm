@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 from typing import Any, Optional, Dict
 from sqlmodel import Session
 from enum import Enum
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 class ApplicationType(Enum):
     """Enum for different application types."""
@@ -28,7 +29,7 @@ class SubscriptionHandler(ABC):
         self.username = username  # Optional username for Managed applications
     
     @abstractmethod
-    def log_tokens(self, response: Any,feature = None) -> None:
+    def log_tokens(self, response: Any,feature=None) -> None:
         """Log tokens for the specific application type."""
         pass
     
@@ -96,13 +97,12 @@ class SaasSubscriptionHandler(SubscriptionHandler):
             print(f"Signaled SaaS workflow for subscription {self.subscription_id} to increment tokens by {output_tokens}", flush=True)
         except Exception as e:
             print(f"Error signaling SaaS workflow: {str(e)}", flush=True)
-            
 
 class ManagedSubscriptionHandler(SubscriptionHandler):  # Fixed typo: was "MaanagedSubscriptionHandler"
     """Handler for Managed application token logging."""
     
     def __init__(self, application_type: ApplicationType, session: Dict[str, Any], config: dict, text_db: Any,username: Optional[str]):
-        super().__init__(application_type, session, config, text_db)
+        super().__init__(application_type, session, config, text_db,username)
         
         # Get required data from session
         self.username = username # Check both email and username
@@ -113,8 +113,7 @@ class ManagedSubscriptionHandler(SubscriptionHandler):  # Fixed typo: was "Maana
             raise ValueError("username/email not found in session")
 
     
-    def log_tokens(self, response: Any,feature = None) -> None:
-        """Log tokens for Managed application using the same pattern as DzAzureChatOpenAI._log_tokens."""
+    def log_tokens(self, response: Any, feature=None) -> None:
         try:
             if self.username is None:
                 print("Token logging skipped: No username provided.", flush=True)
@@ -129,26 +128,28 @@ class ManagedSubscriptionHandler(SubscriptionHandler):  # Fixed typo: was "Maana
                     'user_name': self.username,
                     'func_name': feature
                 }
-                print(f"Managed doc_row: {doc_row}", flush=True)
                 
-                # Create and save the token record
-                doctoken = self.text_db.DocToken(**doc_row)
-                
+                # Improved session handling with proper exception management
                 with Session(self.text_db.engine) as session:
-                    session.add(doctoken)
-                    session.commit()
-                    print("Managed tokens logged successfully", flush=True)
-                
-                # Signal workflow
-                output_tokens = token_usage.get('completion_tokens', 0)
-                self.signal_workflow(output_tokens)
-                
+                    try:
+                        doctoken = self.text_db.DocToken(**doc_row)
+                        session.add(doctoken)
+                        session.commit()
+                        session.refresh(doctoken)  # Ensure the object is refreshed
+                        logger.bind(phase="application").info(f"Successfully logged token with ID: {doctoken.id}")
+                    except Exception as db_error:
+                        logger.bind(phase="application").error(f"Database error: {str(db_error)}")
+                        session.rollback()  # Now properly within session context
+                        raise  # Re-raise the exception to be handled by outer try-catch
             else:
-                print("Token logging skipped: No database connection found.", flush=True)
-                
+                logger.bind(phase="application").error(f"Successfully logged token with ID: {doctoken.id}")
+                raise ValueError("Database connection (text_db) is not available")
+                        
         except Exception as e:
-            print(f"Error logging Managed tokens: {str(e)}", flush=True)
-    
+            logger.bind(phase="application").error(f"Error logging tokens: {str(e)}")
+            raise
+
+            
     def signal_workflow(self, output_tokens: int) -> None:
         """Signal Managed workflow to increment token count."""
         try:
@@ -156,6 +157,8 @@ class ManagedSubscriptionHandler(SubscriptionHandler):  # Fixed typo: was "Maana
             print(f"Managed workflow signaling not implemented yet for {output_tokens} tokens", flush=True)
         except Exception as e:
             print(f"Error signaling Managed workflow: {str(e)}", flush=True)
+
+    
 
 class SubscriptionHandlerFactory:
     """Factory class to create appropriate subscription handlers."""

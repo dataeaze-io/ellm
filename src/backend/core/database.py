@@ -144,6 +144,8 @@ class CompliDataBase(DzTextDB):
         id: int = Field(default=None, sa_column=Column(Integer, autoincrement=True, primary_key=True))
         input: int = Field(default=None, sa_column=Column(Integer, nullable=False))
         output: int = Field(default=None, sa_column=Column(Integer, nullable=False))
+        user_name: str = Field(default=None, sa_column=Column(String(255), nullable=True))
+        func_name: str = Field(default=None, sa_column=Column(String(255), nullable=True))
         created_at: str = Field(default=None, sa_column=Column(TIMESTAMP, server_default=func.now()))
         user_name: str = Field(default="", nullable=True)
         func_name: str = Field(default="", sa_column=Column(String, nullable=False, server_default=""))
