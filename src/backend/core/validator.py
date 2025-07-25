@@ -5,7 +5,7 @@ import logging
 from pathlib import Path
 from sqlmodel import Session, create_engine, text
 
-from backend.core.handler import (
+from src.backend.core.handler import (
     embedding_handler,
     generator_handler,
     graphdb_handler,
@@ -34,17 +34,12 @@ def validation(config: dict) -> bool:
         data_path = validate_data_paths(config)
         rdbms_user = rdbms_validator(config=config, rdbms_type="USER")
         rdbms_textdb = rdbms_validator(config=config, rdbms_type="TEXTDB")
-        generator = generator_handler(config=config).test_connection()
-        if generator:
-                logging.info("Connection to %s generator successful .",config["PLATFORM"])
-        else:
-            logging.info("Connection to %s generator failed .",config["PLATFORM"])
         if data_path:
             logging.info("All paths validation successful.")
         else:
             logging.info("Some paths validation failed.")
 
-        to_validate = [data_path,rdbms_textdb,rdbms_user,generator]
+        to_validate = [data_path,rdbms_textdb,rdbms_user]
 
         if not config["DISABLE_VECTOR_DB"]:
             embedder = embedding_handler(config=config).test_connection()
