@@ -4,7 +4,7 @@ import importlib
 from datetime import datetime
 from typing import Mapping
 from dynaconf import Dynaconf
-from flask import Flask, Response, jsonify, request, session
+from flask import Flask, Response, jsonify, request, session,has_request_context
 from flask_swagger_ui import get_swaggerui_blueprint
 import io
 import re
@@ -56,6 +56,7 @@ from src.backend.utils.checklist_download_excel import ChecklistExcelGenerator
 from src.backend.non_functional_block.document_uploader.document_uploader import DocumentUploaderWrapper
 from src.backend.non_functional_block.document_uploader.get_pdf import GetPdf
 from src.backend.non_functional_block.doc_comparator.process_document import ProcessDocument
+from src.backend.core.subscription_handler import SubscriptionHandlerFactory
 
 logger = logging.getLogger(__name__)
 from src.backend.non_functional_block.regulator_dashboard.regulator_completeness import DZRegulatorCompleteness
@@ -120,6 +121,10 @@ class DZCompliEazeChatBot(DzChatBot):
         self.vector_db = vectordb_handler(
             self.cfg, self.embedding_model, regulator_list=regulator_list
         )
+        # Get subscription handler safely - will return None during initialization
+        subscription_handler = self._get_subscription_handler()
+        self.generator = generator_handler(config=self.cfg, subscription_handler=subscription_handler)
+        
         
         self.rag = DZRAGHandler(
             cfg=self.cfg,
@@ -143,14 +148,48 @@ class DZCompliEazeChatBot(DzChatBot):
             meter=self.meter,
             audit=self.audit,
         )
+    def _get_username_safely(self) -> str:
+        """Get username from session safely, handling cases when there's no request context."""
+        try:
+            if has_request_context() and self.session:
+                username =  self.session.get("email", "")
+                return username
+            else:
+                # No request context, return empty string or default
+                return ""
+        except Exception as e:
+            logger.warning(f"Could not get username from session: {e}")
+            return ""
         
+    def _get_subscription_handler(self):
+        """Get subscription handler, creating it lazily if needed."""
+        # Use the safe method instead of direct session access
+        username = self._get_username_safely()
+        print(f"Creating subscription handler with username: {username}", flush=True)
+        
+        try:
+            if not username:
+                username = ""
+            self._subscription_handler = SubscriptionHandlerFactory.create_handler(
+                config=self.cfg,
+                text_db=self.text_db,
+                username=username
+            )
+        except Exception as e:
+            logger.error(f"Failed to create subscription handler: {e}")
+            # Return None or handle gracefully
+            self._subscription_handler = None
+            
+        return self._subscription_handler
+    
     def _init_core_components(self) -> None:
         """Initialize core components."""
         self.license_manage = LicenseManager(config=self.cfg, session=self.session)
 
         if not self.cfg["DISABLE_VECTOR_DB"]:
-            self.vector_db = vectordb_handler( config=self.cfg, embedding=self.embedding_model)
             self.embedding_model = embedding_handler(config=self.cfg)
+            self.vector_db = vectordb_handler( config=self.cfg, embedding=self.embedding_model)
+            
         else:
             self.vector_db = None
             self.embedding_model = None
@@ -161,7 +200,8 @@ class DZCompliEazeChatBot(DzChatBot):
             self.graph_db = None
 
         self.text_db = relationaldb_handler(config=self.cfg)
-        self.generator = generator_handler(config=self.cfg, text_db=self.text_db)
+        subscription_handler = self._get_subscription_handler()
+        self.generator = generator_handler(config=self.cfg, subscription_handler=subscription_handler)
         self.user_db = userdb_handler(config=self.cfg)
         self.rag = DZRAGHandler(
             cfg=self.cfg,

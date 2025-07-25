@@ -37,7 +37,7 @@ class DZRAGHandler:
         self.text_db = text_db
         self.graph_db = graph_db
         self.adv_texts = DZAdvancedRetrieval(self.text_db, self.graph_db)
-        self.document_compressor = LLMChainFilter.from_llm(generator)
+        self.document_compressor = LLMChainFilter.from_llm(self.generator)
 
     def parse_date(self, date_str):
     # Define possible date formats
@@ -121,7 +121,7 @@ class DZRAGHandler:
                             ("human", user_input),
                         ]
             start = time.time()
-            response = self.generator.generate_response(final_prompt)
+            response = self.generator.generate_response(final_prompt,feature = "QUESTION_ANSWERING")
             end = time.time()
             print(f"Time taken to generate response: {end - start}", flush=True)
             return chunk_ids, response
@@ -160,6 +160,6 @@ class DZRAGHandler:
             user_input = (self.cfg["TEMPLATES"]["CHAT_TEMPLATE"].format
                           (context=context, question=question,
                            chat_history=history))
-            return self.generator.generate_response(user_input)
+            return self.generator.generate_response(user_input,feature = "QUESTION_ANSWERING")
         except KeyError as e:
             return f"An error occurred in chat_response: {e}"

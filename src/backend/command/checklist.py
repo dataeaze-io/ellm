@@ -50,7 +50,7 @@ class Checklist(DZCommand):
         cfg = kwargs["cfg"]
         try:
             user_input = cfg["TEMPLATES"]["CHECKLIST_TEMPLATE"].format(text=user_input)
-            res = generator.generate_response(user_input)
+            res = generator.generate_response(user_input,feature = "CHECKLIST_CREATION")
         except KeyError:
             res =  "Please make sure that you have \
                 something to convert into a checklist!!"
