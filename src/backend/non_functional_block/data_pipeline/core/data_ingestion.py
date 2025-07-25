@@ -19,6 +19,7 @@ from src.backend.non_functional_block.data_pipeline.document.document_statedb_ma
 from src.backend.non_functional_block.data_pipeline.core.data_pull_manager import DataPullManager
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from src.backend.core.subscription_handler import SubscriptionHandlerFactory, SubscriptionHandler
 
 class DataIngestion:
     def __init__(self, config_data_ingestion) -> None:
@@ -28,7 +29,12 @@ class DataIngestion:
         self.embedding_model = embedding_handler(config=self.app_platform_config)
         self.graph_db = graphdb_handler(config=self.app_platform_config)
         self.text_db = relationaldb_handler(config=self.app_platform_config)
-        self.generator = generator_handler(config=self.app_platform_config, text_db=self.text_db)
+        self.subscription_handler = SubscriptionHandlerFactory.create_handler(
+                config=self.config_data_ingestion,
+                text_db=self.text_db,
+                username="data-ingestion"
+            )
+        self.generator = generator_handler(config=self.app_platform_config, subscription_handler=self.subscription_handler)
         self.vector_db = vectordb_handler(config=self.app_platform_config, embedding=self.embedding_model,regulator_list=[self.config_data_ingestion["REGULATOR"].lower()])
         self.processor = get_data_processor_handler(config=self.config_data_ingestion, chunk_size=self.config_data_ingestion['CHUNK_SIZE'], chunk_overlap=self.config_data_ingestion['CHUNK_OVERLAP'], connector=self.connector)
         self.statedb_manager = DocumentStatedbManager(text_db=self.text_db, processor=self.processor, config_data_ingestion=config_data_ingestion, connector=self.connector)

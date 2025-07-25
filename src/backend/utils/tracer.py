@@ -4,7 +4,7 @@ import time
 from typing import Callable, Any
 from src.backend.utils.timer import Timer
 from rich.logging import RichHandler
-from backend.non_functional_block.data_pipeline.utils.logging_config import logger as data_pipeline_logger
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger as data_pipeline_logger
 
 
 # logging.basicConfig(level=logging.INFO,                   

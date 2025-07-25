@@ -1,19 +1,16 @@
 from abc import ABC, abstractmethod
 from typing import Dict, NoReturn, Optional, List, Any
 from zoneinfo import ZoneInfo
-from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text, Integer, select
+from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text, Text, Integer, select, String
 from datetime import datetime
-from sqlalchemy import TIMESTAMP, func, Time, DateTime
-from sqlalchemy import JSON, DateTime, Integer, String, Text, Boolean
-from backend.non_functional_block.data_pipeline.utils.logging_config import logger
-
+from sqlalchemy import TIMESTAMP, func, Time, DateTime, Boolean
 import json
 from pathlib import Path
 import logging
 from tqdm import tqdm
 from datetime import time
-import uuid
-from uuid import UUID
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from src.backend.utils.tracer import trace
 
 class DzTextDB(ABC):
     class DocText(SQLModel, table=True):
@@ -143,8 +140,17 @@ class CompliDataBase(DzTextDB):
         id: int = Field(default=None, sa_column=Column(Integer, autoincrement=True, primary_key=True))
         input: int = Field(default=None, sa_column=Column(Integer, nullable=False))
         output: int = Field(default=None, sa_column=Column(Integer, nullable=False))
+        user_name: str = Field(default=None, sa_column=Column(String(255), nullable=True))
+        func_name: str = Field(default=None, sa_column=Column(String(255), nullable=True))
         created_at: str = Field(default=None, sa_column=Column(TIMESTAMP, server_default=func.now()))
-
+        effective_start_time: str = Field(default=None, sa_column=Column(TIMESTAMP, nullable=True))
+        reported_to_azure: bool = Field(default=False, sa_column=Column(Boolean, server_default='false', nullable=False))
+        usage_event_id: str = Field(default=None, sa_column=Column(String(255), nullable=True))
+        azure_status: str = Field(default=None, sa_column=Column(String(50), nullable=True))
+        dimension: str = Field(default='token', sa_column=Column(String(100), server_default='token', nullable=False))
+        subscription_id: str = Field(default=None,sa_column=Column(String, nullable=True))
+        plan_id: str = Field(default=None, sa_column=Column(String(255), nullable=True))
+        
         __table_args__ = {"extend_existing": True}
         
     class CompareDocResult(SQLModel, table=True):
@@ -218,7 +224,27 @@ class CompliDataBase(DzTextDB):
         __table_args__ = {"extend_existing": True}
 
 
-
+    class WebhookEvent(SQLModel, table=True):
+        """Model to store webhook events from Azure Marketplace"""
+        __tablename__ = 'webhook_events'
+        
+        id: Optional[int] = Field(default=None, sa_column=Column(Integer, primary_key=True))
+        user_id: Optional[str] = Field(default=None, max_length=64)  # Optional user ID if available
+        event_id: str = Field(unique=True, max_length=64)
+        action: str = Field(max_length=50)
+        subscription_id: str = Field(max_length=64)
+        publisher_id: Optional[str] = Field(default=None, max_length=64)
+        offer_id: Optional[str] = Field(default=None, max_length=64)
+        plan_id: Optional[str] = Field(default=None, max_length=64)
+        quantity: Optional[int] = Field(default=None)
+        timestamp: Optional[datetime] = Field(default=None, sa_column=Column(DateTime, server_default=func.now()))
+        status: str = Field(default='pending', max_length=20)
+        payload: str = Field(sa_column=Column(Text))  # Store the full JSON payload
+        
+        __table_args__ = {"extend_existing": True}
+        
+        def __repr__(self):
+            return f"<WebhookEvent(id={self.id}, action={self.action}, subscription_id={self.subscription_id})>"
 
 
     def __init__(
@@ -289,6 +315,7 @@ class CompliDataBase(DzTextDB):
     #             session.rollback()
     #         return lis
     
+    @trace
     def execute_query(
         self,
         query: Optional[str] = None,
@@ -346,7 +373,33 @@ class CompliDataBase(DzTextDB):
             # Save changes
             session.add(doc)
             session.commit()
-            
+
+    def get_text(
+        self,
+        id: Optional[str] = None,
+    ) -> Dict[str, str]:
+        query = f"""SELECT id, text FROM doctext WHERE id = '{id}'"""
+        res = self.execute_query(query=query)
+        return res[0]
+
+    def get_sections(
+        self,
+        id: Optional[str] = None,
+    ) -> Dict[str, str]:
+        try:
+            sections = self.execute_query(f"select meta ->> 'sections' as sections from docmeta where id = '{id}'")
+        except Exception:
+            return False
+        if len(sections) > 0:
+            section_str = sections[0]['sections']
+            if section_str:
+                section_lis = json.loads(section_str)
+                return section_lis
+            else:
+                return False
+        else:
+            return False
+        
     def update_reg_metadata(
         self,
         id: str,
@@ -390,14 +443,6 @@ class CompliDataBase(DzTextDB):
             # Save changes
             session.add(doc)
             session.commit()
-
-    def get_text(
-        self,
-        id: Optional[str] = None,
-    ) -> Dict[str, str]:
-        query = f"""SELECT id, text FROM doctext WHERE id = '{id}'"""
-        res = self.execute_query(query=query)
-        return res[0]
 
     def get_parent(
         self,
