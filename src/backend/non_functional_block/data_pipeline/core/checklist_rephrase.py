@@ -95,7 +95,7 @@ class ChecklistRephraseProcessor:
             # response = self.generator.generate_response(final0, response_format="json")
             max_retries = 2
             for attempt in range(max_retries + 1):
-                response = self.generator.generate_response(final0, response_format="json")
+                response = self.generator.generate_response(final0, response_format="json",feature = "CHECKLIST_CREATION")
                 try:
                     validated_response = RelevanceResponse.model_validate_json(response)
                     response = json.dumps(validated_response.model_dump())
@@ -131,7 +131,7 @@ class ChecklistRephraseProcessor:
             #     response = self.extract_json(response)
             max_retries = 2
             for attempt in range(max_retries + 1):
-                response = self.generator.generate_response(final1, response_format="json")
+                response = self.generator.generate_response(final1, response_format="json",feature = "CHECKLIST_CREATION")
                 try:
                     validated_response = RephrasedChecklistPoint.model_validate_json(response)
                     response = json.dumps(validated_response.model_dump())
@@ -167,7 +167,7 @@ class ChecklistRephraseProcessor:
             #     response = self.extract_json(response)
             max_retries = 2
             for attempt in range(max_retries + 1):
-                response = self.generator.generate_response(final2, response_format="json")
+                response = self.generator.generate_response(final2, response_format="json",feature = "CHECKLIST_CREATION")
                 try:
                     validated_response = RephrasedActionSteps.model_validate_json(response)
                     response = json.dumps(validated_response.model_dump())
