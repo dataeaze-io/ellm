@@ -53,7 +53,7 @@ class RegulatorPromptFactory(DzPromptFactory):
                 template="""
                 Please generate a short consise summary of the given text in one paragraph and respond in the following json format.
                 
-                generate JSON as provided below JSON Schema of standard (draft 2020‑12)
+                generate JSON as provided below JSON Schema of standard (draft 2020-12)
                 Schema:
                 {schema}
 
@@ -80,21 +80,24 @@ class RegulatorPromptFactory(DzPromptFactory):
     - If the given chapters/sections do not contain ANY audit-relevant information or actionable items, return an empty list. 
     - Make sure the action items are phrased from the perspective of an auditor, avoid usage of terms like "ensure" and use "review, verify, check" instead.
     
-    IMPORTANT JSON FORMATTING REQUIREMENTS:
+    ### OUTPUT FORMAT
+    - The output Checklist should be in the JSON format
+    
+    ### IMPORTANT JSON FORMATTING REQUIREMENTS
     1. Generate valid JSON only - no additional text before or after
     2. Keep all text in steps_required on a single line - do not use actual line breaks
     3. Use \\n to represent line breaks within strings if needed
     4. Ensure all strings are properly enclosed in double quotes
     5. Do not include any explanatory text outside the JSON structure
+    6. The output JSON should follow SCHEMA provided below which conforms to the standard JSON SCHEMA Specification version 2020-12(draft)
     
-    generate JSON as provided below JSON Schema of standard (draft 2020‑12)
-    Schema:
+    ### SCHEMA
     {schema}
 
     Text:
     {context}
         """
-                )
+        )
         
         self.circular_number_prompt = PromptTemplate(
                     input_variables=["context"],
@@ -129,7 +132,7 @@ class RegulatorPromptFactory(DzPromptFactory):
                                 4. Ensure all strings are properly enclosed in double quotes
                                 5. Do not include any explanatory text outside the JSON structure
 
-                                generate JSON as provided below JSON Schema of standard (draft 2020‑12)
+                                generate JSON as provided below JSON Schema of standard (draft 2020-12)
                                 Schema:
                                 {schema}
                                 """
@@ -144,15 +147,19 @@ class RegulatorPromptFactory(DzPromptFactory):
                     Here is the relevant section from the circular, keep the steps grounded to this:
                     {section_text}
                     
-                    IMPORTANT JSON FORMATTING REQUIREMENTS:
+                    ### OUTPUT FORMAT
+                    - The output Checklist should be in the JSON format
+                    
+                    ### IMPORTANT JSON FORMATTING REQUIREMENTS:
                     1. Generate valid JSON only - no additional text before or after
                     2. Keep all text in steps_required on a single line - do not use actual line breaks
                     3. Use \\n to represent line breaks within strings if needed
                     4. Ensure all strings are properly enclosed in double quotes
                     5. Do not include any explanatory text outside the JSON structure
+                    6. The output JSON should follow SCHEMA provided below which conforms to the standard JSON SCHEMA Specification version 2020-12(draft)
 
-                    generate JSON as provided below JSON Schema of standard (draft 2020‑12)
-                    Schema:
+
+                    ### SCHEMA:
                     {schema}
                     """
                 )
@@ -182,8 +189,12 @@ class RegulatorPromptFactory(DzPromptFactory):
 
                         From the checklist point generated for a specifc document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee, avoid usage of terms like "ensure" and use "review, verify, check" instead.
                         
-                        generate JSON as provided below JSON Schema of standard (draft 2020‑12)
-                        Schema:
+                        The output JSON should follow SCHEMA provided below which conforms to the standard JSON SCHEMA Specification version 2020-12(draft)
+                        
+                        ### OUTPUT FORMAT
+                        - The output Checklist should be in the JSON format
+                        
+                        ### SCHEMA:
                         {schema}
                         
                         Checklist point:
@@ -217,8 +228,12 @@ class RegulatorPromptFactory(DzPromptFactory):
 
                             From the action steps generated for a specific document, can you make sure to phrase it from the perspective of an Auditor and not an Auditee, avoid usage of terms like "ensure" and use "review, verify, check" instead.
                             
-                            generate JSON as provided below JSON Schema of standard (draft 2020‑12)
-                            Schema:
+                            The output JSON should follow SCHEMA provided below which conforms to the standard JSON SCHEMA Specification version 2020-12(draft)
+                            
+                            ### OUTPUT FORMAT
+                            - The output Checklist should be in the JSON format
+                        
+                            ### SCHEMA:
                             {schema}
                         
                             Action steps:
@@ -244,8 +259,12 @@ class RegulatorPromptFactory(DzPromptFactory):
 
                         Please respond only in the prescribed JSON format.
                         
-                        generate JSON as provided below JSON Schema of standard (draft 2020‑12)
-                        Schema:
+                        The output JSON should follow SCHEMA provided below which conforms to the standard JSON SCHEMA Specification version 2020-12(draft)
+                        
+                        ### OUTPUT FORMAT
+                        - The output Checklist should be in the JSON format
+                    
+                        ### SCHEMA:
                         {schema}
 
                         Checklist point:
@@ -258,8 +277,12 @@ class RegulatorPromptFactory(DzPromptFactory):
                                 For each of the headers get a short chunk of text that is unique from under the headers' section, that is not the header itself, that can be used for string matching in the original text.
                                 Return your response in the prescribed json format.
                                 
-                                generate JSON as provided below JSON Schema of standard (draft 2020‑12)
-                                Schema:
+                                The output JSON should follow SCHEMA provided below which conforms to the standard JSON SCHEMA Specification version 2020-12(draft)
+                                
+                                ### OUTPUT FORMAT
+                                - The output Checklist should be in the JSON format
+                            
+                                ### SCHEMA:
                                 {schema}
 
                                 Text:
@@ -281,8 +304,12 @@ class RegulatorPromptFactory(DzPromptFactory):
                                 "text" : "new short chunk of text to match the header by."
                                 }}
                                 
-                                generate JSON as provided below JSON Schema of standard (draft 2020‑12)
-                                Schema:
+                                The output JSON should follow SCHEMA provided below which conforms to the standard JSON SCHEMA Specification version 2020-12(draft)
+                                
+                                ### OUTPUT FORMAT
+                                - The output Checklist should be in the JSON format
+                            
+                                ### SCHEMA:
                                 {schema}
 
                                 Text:
@@ -298,16 +325,20 @@ class RegulatorPromptFactory(DzPromptFactory):
 
                         Extract only actions relevant to an auditor. Duties to be performed by Governments or their agencies are not relevant to an auditor. Extract each action item as a seperate entry in the list. You can return an empty list if you do not find any actions as specified. Make sure the action items are phrased from the perspective of an auditor, avoid usage of terms like "ensure" and use "review, verify, check" instead.
                         
-                        IMPORTANT JSON FORMATTING REQUIREMENTS:
+                        ### OUTPUT FORMAT
+                        - The output Checklist should be in the JSON format
+                        
+                        ### IMPORTANT JSON FORMATTING REQUIREMENTS
                         1. Generate valid JSON only - no additional text before or after
                         2. Keep all text in steps_required on a single line - do not use actual line breaks
                         3. Use \\n to represent line breaks within strings if needed
                         4. Ensure all strings are properly enclosed in double quotes
                         5. Do not include any explanatory text outside the JSON structure
+                        6. The output JSON should follow SCHEMA provided below which conforms to the standard JSON SCHEMA Specification version 2020-12(draft)
                         
-                        generate JSON as provided below JSON Schema of standard (draft 2020‑12)
-                        Schema:
+                        ### SCHEMA
                         {schema}
+
 
                         Text:
                         {context}
@@ -321,9 +352,13 @@ class RegulatorPromptFactory(DzPromptFactory):
                 I am providing you summaries created from different parts of the same document.
                 Please generate a short consise summary from the given summaries that can encapsulate all the information and respond in the following json format. 
                 
-                generate JSON as provided below JSON Schema of standard (draft 2020‑12)
-                Schema:
-                {schema}
+                The output JSON should follow SCHEMA provided below which conforms to the standard JSON SCHEMA Specification version 2020-12(draft)
+                
+                ### OUTPUT FORMAT
+                    - The output Checklist should be in the JSON format
+                    
+                ### SCHEMA:
+                    {schema}
 
                 Summaries:
                 {context}
