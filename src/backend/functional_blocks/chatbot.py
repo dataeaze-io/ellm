@@ -129,6 +129,7 @@ class DZCompliEazeChatBot(DzChatBot):
         subscription_handler = self._get_subscription_handler()
         self.generator = generator_handler(config=self.cfg, subscription_handler=subscription_handler)
         
+        
         self.rag = DZRAGHandler(
             cfg=self.cfg,
             vector_db=self.vector_db,
@@ -151,14 +152,12 @@ class DZCompliEazeChatBot(DzChatBot):
             meter=self.meter,
             audit=self.audit,
         )
-        return self.generator
-    
-    
     def _get_username_safely(self) -> str:
         """Get username from session safely, handling cases when there's no request context."""
         try:
             if has_request_context() and self.session:
-                return self.session.get("email", "")
+                username =  self.session.get("email", "")
+                return username
             else:
                 # No request context, return empty string or default
                 return ""
@@ -173,6 +172,8 @@ class DZCompliEazeChatBot(DzChatBot):
         print(f"Creating subscription handler with username: {username}", flush=True)
         
         try:
+            if not username:
+                username = ""
             self._subscription_handler = SubscriptionHandlerFactory.create_handler(
                 config=self.cfg,
                 text_db=self.text_db,
@@ -184,14 +185,15 @@ class DZCompliEazeChatBot(DzChatBot):
             self._subscription_handler = None
             
         return self._subscription_handler
-        
+    
     def _init_core_components(self) -> None:
         """Initialize core components."""
         # self.license_manage = LicenseManager(config=self.cfg, session=self.session)
         self.embedding_model = embedding_handler(config=self.cfg)
         if not self.cfg["DISABLE_VECTOR_DB"]:
-            self.vector_db = vectordb_handler( config=self.cfg, embedding=self.embedding_model)
             self.embedding_model = embedding_handler(config=self.cfg)
+            self.vector_db = vectordb_handler( config=self.cfg, embedding=self.embedding_model)
+            
         else:
             self.vector_db = None
             self.embedding_model = None
@@ -202,10 +204,8 @@ class DZCompliEazeChatBot(DzChatBot):
             self.graph_db = None
 
         self.text_db = relationaldb_handler(config=self.cfg)
-        # Get subscription handler safely - will return None during initialization
         subscription_handler = self._get_subscription_handler()
         self.generator = generator_handler(config=self.cfg, subscription_handler=subscription_handler)
-
         self.user_db = userdb_handler(config=self.cfg)
         self.rag = DZRAGHandler(
             cfg=self.cfg,

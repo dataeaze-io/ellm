@@ -326,7 +326,7 @@ class Changes(DZCommand):
 
                     prompt_str = prompt.format(circular1=circ1_text, circular2=circ2_text)
                     try:
-                        explanation_result = self.generator.generate_response(prompt_str,feature="REFERENCES_CHANGES")
+                        explanation_result = self.generator.generate_response(prompt_str,feature = "REFERENCES_CHANGES")
                     except Exception:
                         return jsonify("Context length exceeded")
 

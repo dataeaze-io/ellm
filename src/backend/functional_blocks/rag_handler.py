@@ -37,9 +37,8 @@ class DZRAGHandler:
         self.text_db = text_db
         self.graph_db = graph_db
         self.adv_texts = DZAdvancedRetrieval(self.text_db, self.graph_db)
-        
         self.document_compressor = LLMChainFilter.from_llm(self.generator)
-        
+
     def parse_date(self, date_str):
     # Define possible date formats
         date_formats = ["%d-%m-%Y", "%d-%m-%Y", "%d.%m.%Y"]

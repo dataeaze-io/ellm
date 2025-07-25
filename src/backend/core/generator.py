@@ -17,7 +17,7 @@ from pydantic import BaseModel
 
 # Import the subscription handler components
 from src.backend.core.subscription_handler import SubscriptionHandler
-
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 class Generator(ABC):
     """An abstract base class defining the interface for response generation.
 
@@ -164,7 +164,7 @@ class Generator(ABC):
         """
         try:
             if self._subscription_handler is not None:
-                self._subscription_handler.log_tokens(response,feature=feature)
+                self._subscription_handler.log_tokens(response,feature)
             else:
                 print("No subscription handler available for token logging", flush=True)
                 
