@@ -357,7 +357,7 @@
             if(equals(parameters('enableNFRA'), 'Yes'), createArray('NFRA'), createArray())
         )]"
     },
-    
+
 
 
     "resources": [
@@ -411,7 +411,7 @@
                 "endIpAddress": "255.255.255.255"
             }
         },
-        
+
 
 // ------------------------------------------------------------------------------------------------------------------------------
         //Checklist creation Phi-4 Model(services)
@@ -2587,7 +2587,7 @@
                     ),
                     listKeys(resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('referenceChangesServiceName'), '-mlw'), parameters('referenceChangesEndpointName')), '2024-07-01-preview').primaryKey,
                     listKeys(resourceId('Microsoft.CognitiveServices/accounts', parameters('referenceChangesServiceName')), '2023-05-01').key1
-                    ),
+                    ), 
                     join(variables('enabledRegulators'), ',')
                     )]"
                 }
