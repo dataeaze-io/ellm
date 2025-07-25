@@ -67,9 +67,10 @@ def get_connector_handler(config)->object:
                 (importlib.import_module(full_import_path), connector_class_name)
             return connector_class(config=config)
         except Exception as e:
-            logging.exception("Exception in get_connector:")
+            import traceback
+            traceback.print_exc()
+            logging.exception("Exception in get_connector:",e)
             handle_gracefully(e)
-            return False
 
 def get_section_extractor_handler(config, **kwargs)->object: 
         try:
