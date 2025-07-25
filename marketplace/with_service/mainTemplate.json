@@ -211,6 +211,24 @@
                 "description": "Enable or disable IRDAI configuration"
             }
         },
+        "enableFSDC": {
+            "type": "string",
+            "metadata": {
+                "description": "Enable or disable FSDC configuration"
+            }
+        },
+        "enableMORTH": {
+            "type": "string",
+            "metadata": {
+                "description": "Enable or disable MORTH configuration"
+            }
+        },
+        "enableNFRA": {
+            "type": "string",
+            "metadata": {
+                "description": "Enable or disable NFRA configuration"
+            }
+        },
 
         "managedApplicationName": {
             "type": "string",
@@ -327,6 +345,17 @@
                 "description": "Fully qualified modelId for AzureML DeepSeek model Id"
             }
         }
+    },
+    "variables": {
+        "enabledRegulators": "[union(
+            if(equals(parameters('enableRBI'), 'Yes'), createArray('RBI'), createArray()),
+            if(equals(parameters('enableSEBI'), 'Yes'), createArray('SEBI'), createArray()),
+            if(equals(parameters('enableNPCI'), 'Yes'), createArray('NPCI'), createArray()),
+            if(equals(parameters('enableIRDAI'), 'Yes'), createArray('IRDAI'), createArray()),
+            if(equals(parameters('enableFSDC'), 'Yes'), createArray('FSDC'), createArray()),
+            if(equals(parameters('enableMORTH'), 'Yes'), createArray('MORTH'), createArray()),
+            if(equals(parameters('enableNFRA'), 'Yes'), createArray('NFRA'), createArray())
+        )]"
     },
     
 
@@ -2125,7 +2154,6 @@
 //----------------------------------------------------------------------------------------------------------------
 
 
-
         //Checklist creation Phi-4-multimodal model service
         {
             "condition": "[equals(parameters('checklistCreationModelName'), 'Phi-4-multimodal-instruct')]",
@@ -2375,10 +2403,10 @@
             "properties": {
                 "model": {
                     "format": "OpenAI",
-                    // "name": "gpt-4o",
-                    // "version": "2024-05-13"
-                    "name": "gpt-4o-mini",
-                    "version": "2024-07-18"
+                    "name": "gpt-4o",
+                    "version": "2024-05-13"
+                    // "name": "gpt-4o-mini",
+                    // "version": "2024-07-18"
                 },
                 "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
             }
@@ -2440,13 +2468,13 @@
                 "[resourceId('Microsoft.Search/searchServices', parameters('azureaiName'))]",
                 "[resourceId('Microsoft.CognitiveServices/accounts', parameters('docIntelligenceName'))]",
                 // Checklist creation
-                "[if(or(equals(parameters('checklistCreationModelName'), 'Phi-4-multimodal-instruct'), equals(parameters('checklistCreationModelName'), 'DeepSeek-V3-0324')), resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('checklistCreationServiceName'), '-mlw'), parameters('checklistCreationEndpointName')), resourceId('Microsoft.CognitiveServices/accounts', parameters('checklistCreationServiceName')))]",
+                "[if(or(equals(parameters('checklistCreationModelName'), 'Phi-4-multimodal-instruct'), equals(parameters('checklistCreationModelName'), 'DeepSeek-V3-0324'), equals(parameters('checklistCreationModelName'), 'Phi-4')), resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('checklistCreationServiceName'), '-mlw'), parameters('checklistCreationEndpointName')), resourceId('Microsoft.CognitiveServices/accounts', parameters('checklistCreationServiceName')))]",
                 // Compare document
-                "[if(or(equals(parameters('compareDocumentModelName'), 'Phi-4-multimodal-instruct'), equals(parameters('compareDocumentModelName'), 'DeepSeek-V3-0324')), resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('compareDocumentServiceName'), '-mlw'), parameters('compareDocumentEndpointName')), resourceId('Microsoft.CognitiveServices/accounts', parameters('compareDocumentServiceName')))]",
+                "[if(or(equals(parameters('compareDocumentModelName'), 'Phi-4-multimodal-instruct'), equals(parameters('compareDocumentModelName'), 'DeepSeek-V3-0324'), equals(parameters('compareDocumentModelName'), 'Phi-4')), resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('compareDocumentServiceName'), '-mlw'), parameters('compareDocumentEndpointName')), resourceId('Microsoft.CognitiveServices/accounts', parameters('compareDocumentServiceName')))]",
                 // Question answering
-                "[if(or(equals(parameters('questionAnsweringModelName'), 'Phi-4-multimodal-instruct'), equals(parameters('questionAnsweringModelName'), 'DeepSeek-V3-0324')), resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('questionAnsweringServiceName'), '-mlw'), parameters('questionAnsweringEndpointName')), resourceId('Microsoft.CognitiveServices/accounts', parameters('questionAnsweringServiceName')))]",
+                "[if(or(equals(parameters('questionAnsweringModelName'), 'Phi-4-multimodal-instruct'), equals(parameters('questionAnsweringModelName'), 'DeepSeek-V3-0324'), equals(parameters('questionAnsweringModelName'), 'Phi-4')), resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('questionAnsweringServiceName'), '-mlw'), parameters('questionAnsweringEndpointName')), resourceId('Microsoft.CognitiveServices/accounts', parameters('questionAnsweringServiceName')))]",
                 // Reference changes
-                "[if(or(equals(parameters('referenceChangesModelName'), 'Phi-4-multimodal-instruct'), equals(parameters('referenceChangesModelName'), 'DeepSeek-V3-0324')), resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('referenceChangesServiceName'), '-mlw'), parameters('referenceChangesEndpointName')), resourceId('Microsoft.CognitiveServices/accounts', parameters('referenceChangesServiceName')))]"
+                "[if(or(equals(parameters('referenceChangesModelName'), 'Phi-4-multimodal-instruct'), equals(parameters('referenceChangesModelName'), 'DeepSeek-V3-0324'), equals(parameters('referenceChangesModelName'), 'Phi-4')), resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('referenceChangesServiceName'), '-mlw'), parameters('referenceChangesEndpointName')), resourceId('Microsoft.CognitiveServices/accounts', parameters('referenceChangesServiceName')))]"
             ],  
             "properties": {
                 "publisher": "Microsoft.Azure.Extensions",
@@ -2462,7 +2490,7 @@
                     ]
                 },
                 "protectedSettings": {
-                "commandToExecute": "[format('chmod +x installscript.sh && bash installscript.sh https://{0}.openai.azure.com {1} https://{2}.search.windows.net {3} https://{4}.cognitiveservices.azure.com {5} {6}.postgres.database.azure.com {7}.{8}.cloudapp.azure.com {9} {10} {11} {12} {13} {14} {15} {16} {17} {18} {19} {20} {21} {22} {23} {24} {25} {26} {27} {28} {29} {30} {31} {32} {33} {34} {35} {36}', 
+                "commandToExecute": "[format('chmod +x installscript.sh && bash installscript.sh https://{0}.openai.azure.com {1} https://{2}.search.windows.net {3} https://{4}.cognitiveservices.azure.com {5} {6}.postgres.database.azure.com {7}.{8}.cloudapp.azure.com {9} {10} {11} {12} {13} {14} {15} {16} {17} {18} {19} {20} {21} {22} {23} {24} {25} {26} {27} {28} {29} {30} {31} {32} {33}', 
                     parameters('openaiName'),
                     listKeys(resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName')), '2023-05-01').key1,
                     parameters('azureaiName'),
@@ -2560,10 +2588,7 @@
                     listKeys(resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('referenceChangesServiceName'), '-mlw'), parameters('referenceChangesEndpointName')), '2024-07-01-preview').primaryKey,
                     listKeys(resourceId('Microsoft.CognitiveServices/accounts', parameters('referenceChangesServiceName')), '2023-05-01').key1
                     ),
-                    parameters('enableRBI'),
-                    parameters('enableSEBI'),
-                    parameters('enableNPCI'),
-                    parameters('enableIRDAI')
+                    join(variables('enabledRegulators'), ',')
                     )]"
                 }
             }
