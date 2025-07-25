@@ -7,8 +7,7 @@ from dynaconf import Dynaconf
 from langchain.retrievers.document_compressors import LLMChainFilter
 
 from src.backend.functional_blocks.advanced_retrieval import DZAdvancedRetrieval
-from src.backend.core.handler import generator_handler
-
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 class DZRAGHandler:
     """Handles RAG (Retrieve and Generate) operations.
@@ -34,12 +33,11 @@ class DZRAGHandler:
         """
         self.cfg = cfg
         self.vector_db = vector_db
-        # self.generator = generator
+        self.generator = generator
         self.text_db = text_db
         self.graph_db = graph_db
         self.adv_texts = DZAdvancedRetrieval(self.text_db, self.graph_db)
         
-        self.generator = generator_handler(config=self.cfg, usecase="QUESTION_ANSWERING", text_db=self.text_db)
         self.document_compressor = LLMChainFilter.from_llm(self.generator)
         
     def parse_date(self, date_str):
@@ -124,10 +122,10 @@ class DZRAGHandler:
                             ("human", user_input),
                         ]
             start = time.time()
-            self.generator.set_user_name(user_name=kwargs["username"])
-            response = self.generator.generate_response(final_prompt)
+            response = self.generator.generate_response(final_prompt,feature = "QUESTION_ANSWERING")
             end = time.time()
-            print(f"Time taken to generate response: {end - start}", flush=True)
+            logger.bind(phase="application").info(f"Time taken to generate the response: {end - start} seconds", flush=True)
+
             return chunk_ids, response
         except KeyError as e:
             return None, f"An error occurred in search_response: {e}"
@@ -164,6 +162,6 @@ class DZRAGHandler:
             user_input = (self.cfg["TEMPLATES"]["CHAT_TEMPLATE"].format
                           (context=context, question=question,
                            chat_history=history))
-            return self.generator.generate_response(user_input)
+            return self.generator.generate_response(user_input,feature = "QUESTION_ANSWERING")
         except KeyError as e:
             return f"An error occurred in chat_response: {e}"

@@ -65,8 +65,8 @@ class Comparedoc(DZCommand):
         self.generator_with_img = generator_handler(config=self.cfg, usecase="DEFAULT", text_db=self.text_db)
         print("Comparedoc initialized with COMPARE_DOCUMENT generator", flush=True)
 
-        self.generator.set_user_name(user_name=user_email)
-        self.generator_with_img.set_user_name(user_name=user_email)
+        # self.generator.set_user_name(user_name=user_email)
+        # self.generator_with_img.set_user_name(user_name=user_email)
 
         # Initialize document handlers
         self.matcher = ClauseMatcher(generator=self.generator, cfg=self.cfg)

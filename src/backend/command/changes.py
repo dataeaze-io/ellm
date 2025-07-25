@@ -11,7 +11,6 @@ from langchain.prompts.prompt import PromptTemplate
 from src.backend.core.command import DZCommand
 from src.backend.non_functional_block.rbac.access_required import access_required
 from src.backend.utils.tracer import trace
-from src.backend.core.handler import generator_handler
 
 # from src.backend.domain.complieaze import DzComplieaze as application
 CIRC1_TEXT_QUERY = "SELECT text from doctext where id= '{start_node}'"
@@ -45,8 +44,7 @@ class Changes(DZCommand):
             print("Warning: 'text_db' not provided to Changes command.")
 
         try:
-            # self.generator = kwargs["generator"]
-            self.generator = generator_handler(config=self.cfg, usecase="REFERENCES_CHANGES", text_db=self.text_db)
+            self.generator = kwargs["generator"]
         except KeyError:
             self.generator = None
             print("Warning: 'generator' not provided to Changes command.")
@@ -328,7 +326,7 @@ class Changes(DZCommand):
 
                     prompt_str = prompt.format(circular1=circ1_text, circular2=circ2_text)
                     try:
-                        explanation_result = self.generator.generate_response(prompt_str)
+                        explanation_result = self.generator.generate_response(prompt_str,feature="REFERENCES_CHANGES")
                     except Exception:
                         return jsonify("Context length exceeded")
 

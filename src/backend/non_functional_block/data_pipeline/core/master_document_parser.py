@@ -8,7 +8,6 @@ import os
 from src.backend.utils.tracer import trace_datapipeline
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 from src.backend.non_functional_block.data_pipeline.core.json_schemas import HeaderTextPair, HeaderSection
-from src.backend.core.handler import generator_handler
 
 
 class ChecklistGeneration():
@@ -16,13 +15,11 @@ class ChecklistGeneration():
         self.config = config
         self.all_responses = []
         self.connector = connector
-        # self.client = generator
+        self.client = generator
         self.text_db = text_db
         self.save_dir = save_dir
         self.string_match_prompt = string_match_prompt 
         self.recreation_prompt = recreation_prompt
-        self.client = generator_handler(config=general_config, usecase="DEFAULT", text_db=self.text_db)
-        self.checklist_generator = generator_handler(config=general_config, usecase="CHECKLIST_CREATION", text_db=self.text_db)
 
 
     @trace_datapipeline(phase="data_ingestion")
@@ -139,7 +136,7 @@ class ChecklistGeneration():
         #         temperature=0.01
         #     )                                                              #gpt
         # response_content = response.choices[0].message.content
-        response_content = self.client.generate_response(final_prompt, response_format="json") #claude
+        response_content = self.client.generate_response(final_prompt, response_format="json",feature = "DEFAULT") #claude
 
         logger.bind(phase="data_ingestion").info(f"Response content: {response_content}")
         
@@ -176,7 +173,7 @@ class ChecklistGeneration():
                 # test_response_content = self.client.generate_response(end_prompt, response_format="json")
                 max_retries = 2
                 for attempt in range(max_retries + 1):
-                    test_response_content = self.client.generate_response(end_prompt, response_format="json")
+                    test_response_content = self.client.generate_response(end_prompt, response_format="json",feature = "DEFAULT")
                     logger.bind(phase="data_ingestion").info(f"Test response content: {test_response_content}")
                     try:
                         validated_response = HeaderTextPair.model_validate_json(test_response_content)
@@ -245,8 +242,7 @@ class ChecklistGeneration():
             #     )
             
             # response_content = response.choices[0].message.content
-            # response_content = self.client.generate_response(final_prompt, response_format="json")
-            response_content = self.checklist_generator.generate_response(final_prompt, response_format="json")
+            response_content = self.client.generate_response(final_prompt, response_format="json",feature = "CHECKLIST_CREATION") #claude
 
 
             # print(response_content)
