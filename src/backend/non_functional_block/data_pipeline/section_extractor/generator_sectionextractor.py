@@ -154,7 +154,7 @@ class GeneratorSectionextractor(AbstractSectionextractor):
         # response_content = self.client.generate_response(final_prompt, response_format="json") #claude
         max_retries = 2
         for attempt in range(max_retries + 1):
-            response_content = self.client.generate_response(final_prompt, response_format="json")
+            response_content = self.client.generate_response(final_prompt, response_format="json", feature="DEFAULT")
             try:
                 validated_response = HeaderSection.model_validate_json(response_content)
                 response_content = json.dumps(validated_response.model_dump())
@@ -201,7 +201,7 @@ class GeneratorSectionextractor(AbstractSectionextractor):
                 # test_response_content = self.client.generate_response(end_prompt, response_format="json")
                 max_retries = 2
                 for attempt in range(max_retries + 1):
-                    test_response_content = self.client.generate_response(end_prompt, response_format="json")
+                    test_response_content = self.client.generate_response(end_prompt, response_format="json", feature="DEFAULT")
                     logger.bind(phase="data_ingestion").info(f"Test response content: {test_response_content}")
                     try:
                         validated_response = HeaderTextPair.model_validate_json(test_response_content)
@@ -270,7 +270,7 @@ class GeneratorSectionextractor(AbstractSectionextractor):
             #     )
             
             # response_content = response.choices[0].message.content
-            response_content = self.client.generate_response(final_prompt, response_format="json")
+            response_content = self.client.generate_response(final_prompt, response_format="json", feature="DEFAULT")
 
 
             # print(response_content)

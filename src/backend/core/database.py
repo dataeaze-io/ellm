@@ -140,6 +140,8 @@ class CompliDataBase(DzTextDB):
         id: int = Field(default=None, sa_column=Column(Integer, autoincrement=True, primary_key=True))
         input: int = Field(default=None, sa_column=Column(Integer, nullable=False))
         output: int = Field(default=None, sa_column=Column(Integer, nullable=False))
+        user_name: str = Field(default=None, sa_column=Column(String(255), nullable=True))
+        func_name: str = Field(default=None, sa_column=Column(String(255), nullable=True))
         created_at: str = Field(default=None, sa_column=Column(TIMESTAMP, server_default=func.now()))
         effective_start_time: str = Field(default=None, sa_column=Column(TIMESTAMP, nullable=True))
         reported_to_azure: bool = Field(default=False, sa_column=Column(Boolean, server_default='false', nullable=False))

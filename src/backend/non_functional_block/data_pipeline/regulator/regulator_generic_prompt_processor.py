@@ -62,7 +62,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                 logger.bind(phase="data_ingestion").info(f"Final prompt for section {chapter_name}: {final_prompt}")
                 max_retries = 2
                 for attempt in range(max_retries + 1):
-                    response_content = self.generator.generate_response(final_prompt, response_format="json")
+                    response_content = self.generator.generate_response(final_prompt, response_format="json",feature = "CHECKLIST_CREATION")
                     logger.bind(phase="data_ingestion").info(f"Response content for section {chapter_name} (Attempt {attempt+1}): {response_content}")
                     try:
                         validated_response = ActionChecklist.model_validate_json(response_content)
@@ -114,10 +114,10 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                         for j in file_info['column_list']:
                             content += j+': '+str(json.loads(text1[0]['text'])[j])+'\n'
                             content_dict[j] = str(json.loads(text1[0]['text'])[j])
-                        res1 = self.generator.generate_response(self.prompts['textdb']["create_checklist_prompt"].format(context=content))
+                        res1 = self.generator.generate_response(self.prompts['textdb']["create_checklist_prompt"].format(context=content), feature="CHECKLIST_CREATION")
                         res1 = self.extract_json(res1)
                         json_string = text1[0]['text']#json.dumps(context)
-                        action_steps = self.generator.generate_response(self.prompts['textdb']["action_steps_prompt"].format(checklist=res1, section_text=json_string))
+                        action_steps = self.generator.generate_response(self.prompts['textdb']["action_steps_prompt"].format(checklist=res1, section_text=json_string), feature="CHECKLIST_CREATION")
                         ac_res = self.extract_json(action_steps)
                         action_steps = json.loads(ac_res)
                         action = json.loads(res1)
@@ -179,7 +179,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                     prompt_template = self._get_text_prompt(prompt_name)
                     pdf_text = self.statedb_manager.get_first_page_text(doc_id = metadata['id'])
                     input_text = prompt_template.format(context=pdf_text)
-                    response = self.generator.generate_response(input_text)
+                    response = self.generator.generate_response(input_text, feature = "DEFAULT")
                     json_obj = self._process_circular_number_response(response=response)
                     return (json_obj,)
                 elif prompt_name == "summary_prompt":
@@ -239,7 +239,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                         prompt_template = self._get_text_prompt(prompt_name)
                         pdf_text = self.statedb_manager.get_first_page_text(doc_id = metadata['id'])
                         input_text = prompt_template.format(context=pdf_text)
-                        response = self.generator.generate_response(input_text)
+                        response = self.generator.generate_response(input_text, feature = "DEFAULT")
                         json_obj = self._process_circular_number_response(response=response)
                         return json_obj
                 except Exception:
@@ -287,7 +287,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         else:
             final_prompt = final_prompt.format(context=pdf_text, schema=schema)
         #final_prompt = final_prompt.format(context=pdf_text)
-        output = self.generator.generate_response(final_prompt, response_format="json")
+        output = self.generator.generate_response(final_prompt, response_format="json", feature="DEFAULT")
 
         logger.bind(phase="data_ingestion").info(f"generate_json:- {output}")
         print("generate_json:-",output)
