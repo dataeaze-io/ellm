@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 from typing import Any, Optional, Dict
 from sqlmodel import Session
 from enum import Enum
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 class ApplicationType(Enum):
     """Enum for different application types."""
@@ -135,16 +136,18 @@ class ManagedSubscriptionHandler(SubscriptionHandler):  # Fixed typo: was "Maana
                         session.add(doctoken)
                         session.commit()
                         session.refresh(doctoken)  # Ensure the object is refreshed
-                        print(f"Successfully logged token with ID: {doctoken.id}", flush=True)
+                        logger.bind(phase="application").info(f"Successfully logged token with ID: {doctoken.id}")
                     except Exception as db_error:
-                        print(f"Database error: {str(db_error)}", flush=True)
+                        logger.bind(phase="application").error(f"Database error: {str(db_error)}")
                         session.rollback()  # Now properly within session context
                         raise  # Re-raise the exception to be handled by outer try-catch
             else:
-                print("Token logging skipped: No database connection available.", flush=True)
+                logger.bind(phase="application").error(f"Successfully logged token with ID: {doctoken.id}")
+                raise ValueError("Database connection (text_db) is not available")
                         
         except Exception as e:
-            print(f"Error logging tokens: {str(e)}", flush=True)
+            logger.bind(phase="application").error(f"Error logging tokens: {str(e)}")
+            raise
 
             
     def signal_workflow(self, output_tokens: int) -> None:
