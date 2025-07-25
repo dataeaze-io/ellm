@@ -128,22 +128,24 @@ class ManagedSubscriptionHandler(SubscriptionHandler):  # Fixed typo: was "Maana
                     'func_name': feature
                 }
                 
-                # Try this improved session handling
-                try:
-                    with Session(self.text_db.engine) as session:
+                # Improved session handling with proper exception management
+                with Session(self.text_db.engine) as session:
+                    try:
                         doctoken = self.text_db.DocToken(**doc_row)
                         session.add(doctoken)
                         session.commit()
                         session.refresh(doctoken)  # Ensure the object is refreshed
                         print(f"Successfully logged token with ID: {doctoken.id}", flush=True)
-                except Exception as db_error:
-                    print(f"Database error: {str(db_error)}", flush=True)
-                    # Try to rollback if needed
-                    session.rollback()
-                    raise
-                    
+                    except Exception as db_error:
+                        print(f"Database error: {str(db_error)}", flush=True)
+                        session.rollback()  # Now properly within session context
+                        raise  # Re-raise the exception to be handled by outer try-catch
+            else:
+                print("Token logging skipped: No database connection available.", flush=True)
+                        
         except Exception as e:
-            print(f"Error logging Managed tokens: {str(e)}", flush=True)
+            print(f"Error logging tokens: {str(e)}", flush=True)
+
             
     def signal_workflow(self, output_tokens: int) -> None:
         """Signal Managed workflow to increment token count."""
