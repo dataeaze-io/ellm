@@ -155,7 +155,7 @@ class Generator(ABC):
                 {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{input_image_data}"}},
             ])
 
-    def _log_tokens(self, response: Any) -> None:
+    def _log_tokens(self, response: Any,feature = None) -> None:
         """Helper method to log token usage using subscription handler.
         
         Args:
@@ -164,7 +164,7 @@ class Generator(ABC):
         """
         try:
             if self._subscription_handler is not None:
-                self._subscription_handler.log_tokens(response)
+                self._subscription_handler.log_tokens(response,feature=feature)
             else:
                 print("No subscription handler available for token logging", flush=True)
                 
@@ -175,7 +175,7 @@ class Generator(ABC):
         self,
         input_text: str = "",
         messages: List = None,
-        model_name: Optional[str] = None,
+        feature: Optional[str] = None,
         input_image_url: Optional[str] = None,
         input_image_data: Optional[str] = None,
         response_format: Optional[dict] = None,
@@ -215,7 +215,7 @@ class Generator(ABC):
         self._validate_input(input_text, input_image_url, input_image_data)
         
         # Set model if specified
-        self._set_model(model_name)
+        self._set_model(feature)
         
         # Process content (text + optional image)
         processed_content = self._process_image_content(input_text, input_image_url, input_image_data)
@@ -224,7 +224,7 @@ class Generator(ABC):
         response = self._invoke_model(processed_content, response_format)
         
         # Log tokens using subscription handler
-        self._log_tokens(response)
+        self._log_tokens(response,feature=feature)
         
         # Handle JSON mode validation - SIMPLIFIED CALL
         if json_mode and schema_model is not None:
@@ -308,7 +308,7 @@ class Generator(ABC):
             bool: True if connection succeeded, False otherwise
         """
         try:
-            result = self.generate_response("What is AI?")
+            result = self.generate_response("What is AI?",feature = "DEFAULT")
             return bool(result)
         except Exception as e:
             print(f"Connection test failed: {str(e)}", flush=True)

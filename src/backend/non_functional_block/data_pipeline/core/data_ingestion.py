@@ -19,6 +19,7 @@ from src.backend.non_functional_block.data_pipeline.document.document_statedb_ma
 from src.backend.non_functional_block.data_pipeline.core.data_pull_manager import DataPullManager
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from src.backend.core.subscription_handler import SubscriptionHandlerFactory
 
 class DataIngestion:
     def __init__(self, config_data_ingestion) -> None:
@@ -28,8 +29,12 @@ class DataIngestion:
         self.embedding_model = embedding_handler(config=self.app_platform_config)
         self.graph_db = graphdb_handler(config=self.app_platform_config)
         self.text_db = relationaldb_handler(config=self.app_platform_config)
-        # self.generator = generator_handler(config=self.app_platform_config, text_db=self.text_db)
-        self.generator = generator_handler(config=self.app_platform_config, usecase="DEFAULT", text_db=self.text_db)
+        subscription_handler = SubscriptionHandlerFactory.create_handler(
+            config=self.cfg,
+            text_db=self.text_db,
+            username="data-ingestion"  # Default username for data ingestion tasks
+        )
+        self.generator = generator_handler(config=self.app_platform_config, subscription_handler=subscription_handler)
         if self.generator is None:
             logging.error("Generator initialization failed. Please check the configuration.")
             raise ValueError("Generator initialization failed. Please check the configuration.")    

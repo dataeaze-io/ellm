@@ -346,7 +346,7 @@ class ScannedDocumentTextExtractor:
                             """
 
             print("Checkpoint 1", flush=True)
-            response = self.generator.generate_response(input_text=input_text, input_image_data=base64_image, model_name="phi_base_model")
+            response = self.generator.generate_response(input_text=input_text, input_image_data=base64_image,feature = "DEFAULT")
             print("Checkpoint 2", flush=True)
 
             # Extract the text from the response

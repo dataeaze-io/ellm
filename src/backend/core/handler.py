@@ -29,6 +29,11 @@ def generator_handler(
         obj: An instance of the generator class.
     """
     try:
+        billing_guard = get_billing_decorator(config)
+        generator_config = dict(config["GENERATOR"])
+        
+
+        generator_name = "Dz" + str(generator_config["MODEL_API"])
         generator_name = "Dz" + str(config["GENERATOR"]["MODEL_API"])
         full_import_path = \
             f"src.backend.app_platform.{config['PLATFORM'].lower()}.generator"
@@ -39,9 +44,20 @@ def generator_handler(
             importlib.import_module(full_import_path), 
             generator_name
         )
+      
+        generator_instance = generator_class(config, subscription_handler)
+    
+        # Apply billing decorator using setattr to bypass Pydantic validation
+        original_method = generator_instance.generate_response
+        guarded_method = billing_guard(original_method)
+        
+        # Use object.__setattr__ to bypass Pydantic's validation
+        object.__setattr__(generator_instance, 'generate_response', guarded_method)
+        
+        return generator_instance
         
         # Simply pass the subscription handler to the generator
-        return generator_class(config, subscription_handler)
+        # return generator_class(class_config, subscription_handler)
             
     except Exception as e:
         logging.exception("Exception in generator_handler")
