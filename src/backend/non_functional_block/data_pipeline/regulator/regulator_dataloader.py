@@ -99,8 +99,6 @@ class RegulatorDataLoader(DocumentDataLoader):
                         logger.bind(phase="data_ingestion").info(f"Document ID {str(metadata['id'])} has already been processed for graphdb. Skipping.")
                     else:
                         if str(metadata["regulator_document_type"]) in self.data_ingestion_config["REGULATOR_DOC_PROCESS_GRAPH_PROMPT"]:
-                            self.connector.mark_doc_id_as_processed(str(metadata['id']), "graph_checkpoint_file.txt")
-                        else:
                             json_data = self.prompt_processor.process_graph_prompt(file_text=file_text, metadata=metadata, prompt_name=prompt_name)
                             if json_data is not None:
                                 try:

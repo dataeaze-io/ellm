@@ -68,10 +68,10 @@ class DzAzureChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
             response = json_llm.invoke(data)
         else:
             response = self.invoke(data)
-        elapsed = time.time() - t_start
-        if timer_label is None:
-            timer_label = model_name if model_name else "model"
-        print(f"Time taken for model response: {timer_label} {elapsed}", flush=True)
+        # elapsed = time.time() - t_start
+        # if timer_label is None:
+        #     timer_label = model_name if model_name else "model"
+        # print(f"Time taken for model response: {timer_label} {elapsed}", flush=True)
         print("====================== ", flush=True)
         print(response, flush=True)
         print(getattr(response, "response_metadata", {}), flush=True)
