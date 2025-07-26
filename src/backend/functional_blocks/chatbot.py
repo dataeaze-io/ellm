@@ -728,7 +728,7 @@ class DZCompliEazeChatBot(DzChatBot):
             command = self.commands.get("circularqa")
             response = command.run(
                 user_input=user_input,
-                generator=generator,
+                generator=self.generator,
                 session=self.session,
                 vector_db=self.vector_db,
                 cfg=self.cfg,
@@ -750,7 +750,7 @@ class DZCompliEazeChatBot(DzChatBot):
             command = command_handler(self.session["mode"].capitalize())
             response = command.run(
                 user_input=user_input,
-                generator=generator,
+                generator=self.generator,
                 session=self.session,
                 vector_db=self.vector_db,
                 cfg=self.cfg,
@@ -767,7 +767,7 @@ class DZCompliEazeChatBot(DzChatBot):
             command = command_handler(self.session["mode"].capitalize())
             response = command.run(
                 user_input=user_input,
-                generator=generator,
+                generator=self.generator,
                 session=self.session,
                 vector_db=self.vector_db,
                 cfg=self.cfg,
