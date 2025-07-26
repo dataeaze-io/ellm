@@ -13,7 +13,7 @@ class ApplicationType(Enum):
 class SubscriptionHandler(ABC):
     """Abstract base class for handling subscription-based token logging."""
     
-    def __init__(self, application_type: ApplicationType, session: Dict[str, Any], config: dict, text_db: Any = None,username: Optional[str] = None):
+    def __init__(self, application_type: ApplicationType, session: Dict[str, Any], config: dict, text_db: Any = None,username: Optional[str] = None, rate_limiter=None):
         """Initialize subscription handler with flexible parameters.
         
         Args:
@@ -25,6 +25,7 @@ class SubscriptionHandler(ABC):
         self.application_type = application_type
         self.session = session
         self.text_db = text_db
+        self.rate_limiter = rate_limiter
         self.config = config
         self.username = username  # Optional username for Managed applications
     
@@ -53,6 +54,13 @@ class SaasSubscriptionHandler(SubscriptionHandler):
             raise ValueError("subscription_id not found in session")
         if not self.subscription_plan_id:
             raise ValueError("subscription_plan_id not found in session")
+        
+    def rate_limit(self):
+        """Check if rate limiting is enabled and apply it."""
+        if self.rate_limiter:
+            self.rate_limiter.acquire()
+        else:
+            raise ValueError("Rate limiter is not set for ManagedSubscriptionHandler")
     
     def log_tokens(self, response: Any,feature = None) -> None:
         """Log tokens for SaaS application."""
@@ -101,8 +109,8 @@ class SaasSubscriptionHandler(SubscriptionHandler):
 class ManagedSubscriptionHandler(SubscriptionHandler):  # Fixed typo: was "MaanagedSubscriptionHandler"
     """Handler for Managed application token logging."""
     
-    def __init__(self, application_type: ApplicationType, session: Dict[str, Any], config: dict, text_db: Any,username: Optional[str]):
-        super().__init__(application_type, session, config, text_db,username)
+    def __init__(self, application_type: ApplicationType, session: Dict[str, Any], config: dict, text_db: Any,username: Optional[str], rate_limiter: Optional[Any] = None):
+        super().__init__(application_type, session, config, text_db,username, rate_limiter)
         
         # Get required data from session
         self.username = username # Check both email and username
@@ -111,6 +119,13 @@ class ManagedSubscriptionHandler(SubscriptionHandler):  # Fixed typo: was "Maana
         # Validate required session data
         if not self.username:
             raise ValueError("username/email not found in session")
+        
+    def rate_limit(self):
+        """Check if rate limiting is enabled and apply it."""
+        if self.rate_limiter:
+            self.rate_limiter.acquire()
+        else:
+            raise ValueError("Rate limiter is not set for ManagedSubscriptionHandler")
 
     
     def log_tokens(self, response: Any, feature=None) -> None:
@@ -164,7 +179,7 @@ class SubscriptionHandlerFactory:
     """Factory class to create appropriate subscription handlers."""
     
     @staticmethod
-    def create_handler(config: dict, text_db: Any = None, username: Any = None, session: Dict[str, Any] = None) -> SubscriptionHandler:
+    def create_handler(config: dict, text_db: Any = None, username: Any = None, session: Dict[str, Any] = None, rate_limiter = None) -> SubscriptionHandler:
         """Create appropriate subscription handler based on application type.
         
         Args:
@@ -210,7 +225,7 @@ class SubscriptionHandlerFactory:
             return SaasSubscriptionHandler(application_type, session, config, text_db)
             
         elif application_type == ApplicationType.MANAGED:
-            return ManagedSubscriptionHandler(application_type, session, config, text_db, username=username)
+            return ManagedSubscriptionHandler(application_type, session, config, text_db, username=username, rate_limiter=rate_limiter)
 
         else:
             raise ValueError(f"Unsupported application type: {application_type}")
