@@ -20,7 +20,8 @@ class DocumentDataLoader(DzDataLoader):
         app_platform_config,
         statedb_manager,
         connector,
-        vector_db
+        vector_db,
+        rate_limiter
     ) -> None:
         self.landing_folder = os.path.join(
             str(data_ingestion_config[data_ingestion_config['DESTINATION_TYPE']]['DESTINATION_FOLDER_PATH']),
@@ -41,6 +42,7 @@ class DocumentDataLoader(DzDataLoader):
         self.statedb_manager = statedb_manager
         self.connector = connector
         self.vector_db = vector_db
+        self.rate_limiter = rate_limiter
         connector.initialize_checkpoint_file("textdb_checkpoint_file.txt")
         connector.initialize_checkpoint_file("embedding_checkpoint.txt")
 

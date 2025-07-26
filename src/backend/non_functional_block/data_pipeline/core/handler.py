@@ -57,7 +57,7 @@ def prompt_factory_handler(config, **kwargs):
         handle_gracefully(e)
         return False  
     
-def get_connector_handler(config)->object: 
+def get_connector_handler(config, **kwargs)->object: 
         try:
             full_import_path = \
                 f"src.backend.non_functional_block.data_pipeline.connector.{config['DESTINATION_TYPE'].lower()}_connector"
@@ -65,7 +65,7 @@ def get_connector_handler(config)->object:
             connector_class_name = f"{config['DESTINATION_TYPE'].capitalize()}Connector"
             connector_class = getattr\
                 (importlib.import_module(full_import_path), connector_class_name)
-            return connector_class(config=config)
+            return connector_class(config=config, **kwargs)
         except Exception as e:
             import traceback
             traceback.print_exc()
