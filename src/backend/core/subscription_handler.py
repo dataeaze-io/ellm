@@ -111,13 +111,6 @@ class ManagedSubscriptionHandler(SubscriptionHandler):  # Fixed typo: was "Maana
     def __init__(self, application_type: ApplicationType, session: Dict[str, Any], config: dict, text_db: Any, rate_limiter: Optional[Any] = None):
         super().__init__(application_type, session, config, text_db, rate_limiter)
         
-        # Get required data from session
-        self.username = self._get_username_from_session()
-        
-        # Only validate if we have a non-empty session and we're in a request context
-        if session and self._has_request_context() and not self.username:
-            logger.bind(phase="application").warning(f"⚠️ Warning: username/email not found in session during initialization", flush=True)
-            
     def _has_request_context(self) -> bool:
         """Check if we're in a Flask request context."""
         try:
