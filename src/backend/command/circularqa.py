@@ -67,7 +67,7 @@ class Circularqa(DZCommand):
             graph_db = kwargs["graph_db"]
             adv_texts = DZAdvancedRetrieval(self.text_db, graph_db)
             embedding_model = kwargs["embedding_model"]
-            # generator = kwargs["generator"]
+            generator = kwargs["generator"]
             texts_subset = session["texts_subset"]
             text_embeddings_subset = session["text_embeddings_subset"]
             metadatas_subset = session["metadatas_subset"]
