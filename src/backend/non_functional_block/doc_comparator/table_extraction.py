@@ -16,15 +16,11 @@ from src.backend.non_functional_block.doc_comparator.comparedoc_prompts import C
 from src.backend.utils.tracer import trace
 
 class TableExtract:
-    def __init__(self,cfg):
+    def __init__(self,cfg,generator):
         self.prompt = CompareDocPrompts()
         self.cfg = cfg
-        self.platform_name:str  = str(self.cfg["PLATFORM"])
-        self.api_base = str(self.cfg["GENERATOR"]["AZURE_ENDPOINT"])
-        self.api_key =  str(self.cfg[self.platform_name]["AZURE_GENERATOR_KEY"])
-        self.deployment_name = str(self.cfg["GENERATOR"]["AZURE_DEPLOYMENT"])
-        self.api_version = str(self.cfg["GENERATOR"]["OPENAI_API_VERSION"])
-    
+        self.generator = generator
+
     def inches_to_pixels(self,inches, dpi=75):
         """Convert inches to pixels using the given DPI (dots per inch)."""
         return int(inches * dpi)
@@ -170,48 +166,46 @@ class TableExtract:
  
         return table_json_pairs, match_array_thresholded1
 
-
-    def extract_table_content_difference_for_single_table(self,json_extracted_tables1, json_extracted_tables2):
-        # Initialize the AzureOpenAI client
-        client = AzureOpenAI(
-            api_key=self.api_key,
-            api_version=self.api_version,
-            base_url=f"{self.api_base}/openai/deployments/{self.deployment_name}"
-        )
-
-        messages = [
-            {"role": "system", "content": self.prompt.extract_table_content_difference_for_single_table_system_prompt},
-            {
-                "role": "user",
-                "content": [
-                    {
-                        "type": "text",
-                        "text": self.prompt.extract_table_content_difference_for_single_table_user_prompt.format(
-                            str(json_extracted_tables1), str(json_extracted_tables2)
-                        )
-                    },
-                ],
-            }
-        ]
-
-        # Make a chat completion request
-        response = client.chat.completions.create(
-            model=self.deployment_name,
-            messages=messages,
-            max_tokens=4096
-        )
-
-        # Get the assistant's reply
-        assistant_reply = response.choices[0].message.content
-
-        result = assistant_reply.strip().replace("json", "").strip()
-        result = result.strip().replace("```", "")#.strip()
-
-        response_json = json.loads(result)
-        status = response_json.get("status", "Unknown")
-        difference = response_json.get("differences", [])
-
-        return status, difference
+    def extract_table_content_difference_for_single_table(self, json_extracted_tables1, json_extracted_tables2):
+        """
+        Extract table content differences using the generator instead of direct Azure OpenAI client.
+        
+        Args:
+            json_extracted_tables1: First table data
+            json_extracted_tables2: Second table data
+            
+        Returns:
+            tuple: Status and differences
+        """
+        try:
+            # Create the prompt using the existing prompt template
+            user_prompt = self.prompt.extract_table_content_difference_for_single_table_user_prompt.format(
+                str(json_extracted_tables1), str(json_extracted_tables2)
+            )
+            
+            # Use the generator to get the response
+            response_content = self.generator.generate_response(
+                input_text=user_prompt,
+                feature="table_comparison"  # You can adjust this feature name as needed
+            )
+            
+            # Process the response
+            result = response_content.strip().replace("json", "").strip()
+            result = result.strip().replace("```", "")
+            
+            response_json = json.loads(result)
+            status = response_json.get("status", "Unknown")
+            difference = response_json.get("differences", [])
+            
+            return status, difference
+            
+        except json.JSONDecodeError as e:
+            print(f"Error parsing JSON response: {e}", flush=True)
+            return "Error", [f"Failed to parse response: {str(e)}"]
+        except Exception as e:
+            print(f"Error in table comparison: {e}", flush=True)
+            return "Error", [f"Comparison failed: {str(e)}"]
+    
     
     def generate_random_string(self,length=6):
         # Create a pool of uppercase, lowercase letters and digits.
