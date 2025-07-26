@@ -755,7 +755,7 @@ class RBACManager:
                 logger.bind(phase="application").info("Access granted...")
                 return True  # Access is granted
             
-            logger.bind(phase="application").info("Access denied...
+            logger.bind(phase="application").info(f"Access denied for user {username}: insufficient permissions.")
             return False
         except Exception:
             error_message = "Failed to check access"
@@ -964,7 +964,7 @@ class RBACManager:
         SELECT max_token_value FROM token_limit_config LIMIT 1
         """
         result = self.text_db.execute_query(query)
-        logger.bind(phase="application").info(f"Global token limit result: {result}"
+        logger.bind(phase="application").info(f"Global token limit result: {result}")
         return result[0]['max_token_value'] if result else None
 
 
