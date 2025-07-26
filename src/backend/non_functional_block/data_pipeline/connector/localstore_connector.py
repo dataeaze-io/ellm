@@ -15,17 +15,23 @@ from langchain_core.documents import Document
 from src.backend.core.subscription_handler import SubscriptionHandlerFactory, SubscriptionHandler
 
 class LocalstoreConnector(AbstractConnector):
-    def __init__(self,config, **kwargs):
+    def __init__(self,config,subscription_handler, **kwargs):
         self.config = config
         self.app_platform_config = Dynaconf(settings_files=[self.config["DATA_INGESTION"]["CONFIG_FILE"], self.config["DATA_INGESTION"]["SECRET_CONFIG_FILE"]])
         self.text_db = relationaldb_handler(config=self.app_platform_config)
-        self.subscription_handler = SubscriptionHandlerFactory.create_handler(
-                config=self.app_platform_config,
+
+        self.subscription_handler = subscription_handler
+        if not subscription_handler:
+            subscription_handler = SubscriptionHandlerFactory.create_handler(
+                config=self.config,
                 text_db=self.text_db,
-                username="data-ingestion",
-                rate_limiter = kwargs.get("rate_limiter", None)
+                session={"email":"data-ingestion"}
             )
-        self.generator = generator_handler(config=self.app_platform_config, subscription_handler=self.subscription_handler)
+        
+        self.generator = generator_handler(
+            config=self.app_platform_config, 
+            subscription_handler=self.subscription_handler
+        )
         self.pdf_processor = PDFProcessor(self.generator, temp_image_dir=self.config['LOCALSTORE']["TEMP_IMAGE_DIR"], config = config)
 
         self.destination_folder_path = self.config['LOCALSTORE']['DESTINATION_FOLDER_PATH']
