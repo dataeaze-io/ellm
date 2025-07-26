@@ -9,6 +9,7 @@ import requests
 from typing import List, Dict, Any
 import time
 from io import BytesIO
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 class PPStructV3ScannedDocumentTextExtractor:
 
@@ -329,6 +330,7 @@ class ScannedDocumentTextExtractor:
 
         :return: A list of tuples containing page numbers and extracted text.
         """
+        logger.bind(phase="data_ingestion").info(f"Extracting text from images in {self.pdf_path}")
         extracted_texts = []
         for idx, page_image in enumerate(self.images):
             # Save the page image as a JPEG file
@@ -418,12 +420,7 @@ class PDFProcessor:
 
         :return: Extracted texts from the scanned PDF.
         """
-        # Assuming docling_api is a function that handles the API call
-        # and returns the extracted text.
-        print("Processing with Docling API", flush=True)
-        # extractor = DoclingScannedDocumentTextExtractor(
-        #     base_url="http://34.171.196.17:5001"
-        # )
+        logger.bind(phase="data_ingestion").info("Processing scanned PDF.")
         if self.config['PDF_PROCESSOR']['TEXT_EXTRACTOR_NAME'] == "PPStruct":
             extractor = PPStructV3ScannedDocumentTextExtractor(config = self.config)
             extracted_texts = extractor.extract_pages(self.pdf_path)
@@ -436,7 +433,9 @@ class PDFProcessor:
                 pdf_path=self.pdf_path,
                 temp_image_dir=self.temp_image_dir
             )
+            extractor.convert_pdf_to_images()
             extracted_texts = extractor.extract_text_from_images()
+            extractor.cleanup()
 
         print("---------------------------------------------------------")
         print(f"Text extracted from the PDF using {self.config['PDF_PROCESSOR']['TEXT_EXTRACTOR_NAME']} :", extracted_texts, flush=True)
@@ -468,9 +467,11 @@ class PDFProcessor:
             return self.process_with_pipeline_scanned_document_loader()
         else:
             if self.is_scanned_pdf():
+                logger.bind(phase="data_ingestion").info("Detected a scanned PDF. Using scanned document loader for text extraction.")
                 print("Detected a scanned PDF. Using GPT-4 Vision for text extraction.")
                 # return self.process_with_scanned_document_loader()
                 return self.process_with_pipeline_scanned_document_loader() 
             else:
+                logger.bind(phase="data_ingestion").info("Detected a digital PDF. Using PyPDFLoader for text extraction.")
                 print("Detected a digital PDF. Using PyPDFLoader for text extraction.")
                 return self.process_with_digital_pdf_loader()

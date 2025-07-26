@@ -127,6 +127,7 @@ class Generator(ABC):
         -------
             Union[str, HumanMessage]: Either plain text or a structured message with image
         """
+        logger.bind(phase="data_ingestion").info("Processing image content for response generation.")
         # Text-only case
         if input_image_url is None and input_image_data is None:
             return input_text
@@ -143,17 +144,21 @@ class Generator(ABC):
                     image_response = httpx.get(input_image_url)
                     encoded_image = base64.b64encode(image_response.content).decode("utf-8")
             
-            return HumanMessage(content=[
+            return [HumanMessage(content=[
                 {"type": "text", "text": input_text},
                 {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{encoded_image}"}},
-            ])
+            ])]
         
         # Image data processing (already base64 encoded)
         elif input_image_data is not None:
-            return HumanMessage(content=[
-                {"type": "text", "text": input_text},
-                {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{input_image_data}"}},
-            ])
+            logger.bind(phase="data_ingestion").info("Processing base64 encoded image data.")
+            return [
+                    HumanMessage(content=[
+                        {"type": "text", "text": input_text},
+                        {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{input_image_data}"}},
+                    ])
+                    ]
+
 
     def _log_tokens(self, response: Any,feature = None) -> None:
         """Helper method to log token usage using subscription handler.
