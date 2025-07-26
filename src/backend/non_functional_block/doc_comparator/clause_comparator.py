@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 import multiprocessing
 from src.backend.non_functional_block.doc_comparator.table_extraction import TableExtract
 from src.backend.utils.tracer import trace
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 class ClauseComparator:
     def __init__(self, generator,cfg):
@@ -28,14 +29,14 @@ class ClauseComparator:
             df = self.get_status_from_model_parallel(df)
             return df
         except KeyError as e:
-            print(f"add status Error: {e}")
+            logger.bind(phase="application").error(f"add status Error: {e}")
     
     def get_status_from_model_parallel(self:"ClauseComparator", df:pd.DataFrame) -> pd.DataFrame:
         """
         Processes the DataFrame to add similarity status in parallel.
         
         Args:
-            df (pd.DataFrame): The DataFrame containing 'Template' and 'Agreement' columns.
+            df (pd.DataFrame): The DataFrame containing 'doc1' and 'doc2' columns.
             max_workers (int, optional): The maximum number of worker threads. Defaults to 4.
         
         Returns:
@@ -43,16 +44,16 @@ class ClauseComparator:
         """
         try:
             def process_row(row):
-                template_text = row['Template']
-                agreement_text = row['Agreement']
-                result_text = self.gen_status(self.prompt.user_prompt_status, template_text, agreement_text)
+                doc1_text = row['doc1']
+                doc2_text = row['doc2']
+                result_text = self.gen_status(self.prompt.user_prompt_status, doc1_text, doc2_text)
                 sim_value = self.extract_similarity(result_text)
                 return sim_value
 
             with ThreadPoolExecutor(max_workers=self.num_cores) as executor:
                 differences = list(executor.map(process_row, [row for _, row in df.iterrows()]))
             df["Similarity"] = differences
-            df.loc[df["Similarity"].astype(str).str.lower() == "missing", "Agreement"] = ""
+            df.loc[df["Similarity"].astype(str).str.lower() == "missing", "doc2"] = ""
             df.loc[df["Similarity"].astype(str).str.lower() == "missing", "doc2_page_num"] = ""
             df.loc[df["Similarity"].astype(str).str.lower() == "missing", "doc2_bb"] = ""
             # df.loc[df["Similarity"].astype(str).str.lower() == "missing", "doc2_clause_type"] = ""
@@ -62,16 +63,16 @@ class ClauseComparator:
                 raise KeyError("The column 'Similarity' does not exist in the DataFrame.")
             return df
         except KeyError as e:
-            print(f"get_status_from_model_parallel Error : {e}")
+            logger.bind(phase="application").error(f"get_status_from_model_parallel Error : {e}")
     
-    def gen_status(self:"ClauseComparator", system_prompt:str, template_text:str, agreement_text:str) -> str:
+    def gen_status(self:"ClauseComparator", system_prompt:str, doc1_text:str, doc2_text:str) -> str:
         """
         Generates a response comparing two sentences and logs the output.
 
         Args:
             system_prompt (str): The system instruction for guiding the response generation.
-            template_text (str): The reference sentence (template) for comparison.
-            agreement_text (str): The sentence from the agreement document to be compared.
+            doc1_text (str): The reference sentence (doc1) for comparison.
+            doc2_text (str): The sentence from the doc2 document to be compared.
 
         Returns:
             str: The generated response comparing the two sentences.
@@ -81,7 +82,7 @@ class ClauseComparator:
         """
         # messages = [
         #     ("system", system_prompt),
-        #     ("human", f"SENTENCE 1 : {template_text} \n\n SENTENCE 2 : {agreement_text}"),
+        #     ("human", f"SENTENCE 1 : {doc1_text} \n\n SENTENCE 2 : {doc2_text}"),
         # ]
         messages = [
             {"role": "system",
@@ -89,10 +90,10 @@ class ClauseComparator:
             {"role":"user",
             "content": f"""{self.prompt.user_prompt_status}
             
-            SENTENCE 1 : {template_text} 
+            SENTENCE 1 : {doc1_text} 
             
             
-            SENTENCE 2 : {agreement_text}
+            SENTENCE 2 : {doc2_text}
             """
             }
         ]
@@ -113,19 +114,19 @@ class ClauseComparator:
                 return match.group(1)
             return None
         except Exception as e:
-            print(f"extract_similarity Error : {e}")
+            logger.bind(phase="application").error(f"extract_similarity Error : {e}")
     
     @trace
-    def get_differences(self:"ClauseComparator", df: pd.DataFrame, matched_ids, unmatched_agreement,
+    def get_differences(self:"ClauseComparator", df: pd.DataFrame, matched_ids, unmatched_doc2,
                     doc1_json_file_path, doc2_json_file_path, doc1_local_pdf_path, doc2_local_pdf_path) -> pd.DataFrame:
         try:
             status_df = self.add_status(df)    
-            concat_df = self.get_absent_clause(status_df,matched_ids,unmatched_agreement)
+            concat_df = self.get_absent_clause(status_df,matched_ids,unmatched_doc2)
             highlight_df = self.add_diff_highlight_col(concat_df)
             bullet_df = self.add_bullets(highlight_df)
             return bullet_df
         except Exception as e:  
-            print(f"get_differences Error : {e}")
+            logger.bind(phase="application").error(f"get_differences Error : {e}")
     
     def get_clause_text(self, clause):
         """
@@ -158,27 +159,27 @@ class ClauseComparator:
         return clause.get("type")
     
     
-    def get_absent_clause(self, df: pd.DataFrame, matched_ids, unmatched_agreement):
+    def get_absent_clause(self, df: pd.DataFrame, matched_ids, unmatched_doc2):
         """
-        Identifies clauses from the agreement document that are not present in the template.
+        Identifies clauses from the doc2 document that are not present in the doc1.
         
         Args:
             df (pd.DataFrame): DataFrame containing matched clauses
             matched_ids: IDs of clauses that have been matched (not used in current implementation)
-            unmatched_agreement: List of clauses from the agreement that didn't match with template
+            unmatched_doc2: List of clauses from the doc2 that didn't match with doc1
             
         Returns:
             pd.DataFrame: Original DataFrame with added rows for absent clauses
         """
         try:
-            # Create a set of existing agreement texts for faster lookups
-            existing_agreement_texts = set(df['Agreement'].astype(str).tolist())
+            # Create a set of existing doc2 texts for faster lookups
+            existing_doc2_texts = set(df['doc2'].astype(str).tolist())
             
             # Extract and collect unique unmatched clauses
             unique_unmatched = []
             seen_texts = set()
             
-            for clause in unmatched_agreement:
+            for clause in unmatched_doc2:
                 clause_text = self.get_clause_text(clause)
                 
                 # Skip empty clauses or clauses we've already seen
@@ -189,7 +190,7 @@ class ClauseComparator:
                 seen_texts.add(clause_text)
                 
                 # Skip clauses that are already in the DataFrame
-                if clause_text in existing_agreement_texts:
+                if clause_text in existing_doc2_texts:
                     continue
                     
                 # Get additional metadata
@@ -209,7 +210,7 @@ class ClauseComparator:
                 df_ab = pd.DataFrame(
                     absent, 
                     columns=[
-                        'Template', 'Agreement', 'Similarity', 
+                        'doc1', 'doc2', 'Similarity', 
                         "doc2_page_num", "doc2_bb", 
                         "doc1_page_num", "doc1_bb", 
                         "doc1_clause_type", "doc2_clause_type"
@@ -222,7 +223,7 @@ class ClauseComparator:
             return df
             
         except Exception as e:
-            print(f"get_absent_clause Error: {e}")
+            logger.bind(phase="application").error(f"get_absent_clause Error: {e}")
             return df
     
     def add_diff_highlight_col(self:"ClauseComparator", df:pd.DataFrame) -> pd.DataFrame:
@@ -241,14 +242,14 @@ class ClauseComparator:
     
     def get_diff_from_model_parallel(self:"ClauseComparator", df:pd.DataFrame) -> pd.DataFrame:
         """
-        Processes a DataFrame to compute differences between 'Template' and 'Agreement' texts 
+        Processes a DataFrame to compute differences between 'doc1' and 'doc2' texts 
         for rows where 'Similarity' is 'similar', using a parallel execution approach.
 
         Args:
             self (Comparedoc): The instance of the Comparedoc class.
             df (pd.DataFrame): A DataFrame containing the following columns:
-                - 'Template' (str): The template text.
-                - 'Agreement' (str): The agreement text.
+                - 'doc1' (str): The doc1 text.
+                - 'doc2' (str): The doc2 text.
                 - 'Similarity' (str, optional): A similarity indicator, expected to be 'similar' for comparison.
 
         Returns:
@@ -257,28 +258,28 @@ class ClauseComparator:
         """
         try:
             def process_row(row):
-                template_text = row['Template']
-                agreement_text = row['Agreement']
+                doc1_text = row['doc1']
+                doc2_text = row['doc2']
                 similarity = (row.get('Similarity') or "").strip().lower()
-                if not agreement_text or similarity != "different" :
+                if not doc2_text or similarity != "different" :
                     return ""
-                return self.gen_response_diff( self.prompt.system_prompt_diff, template_text, agreement_text)
+                return self.gen_response_diff( self.prompt.system_prompt_diff, doc1_text, doc2_text)
             
             with ThreadPoolExecutor(max_workers=self.num_cores) as executor:
                 differences = list(executor.map(process_row, [row for _, row in df.iterrows()]))
             df['Difference'] = differences
             return df
         except Exception as e:
-            print(f"get_diff_from_model_parallel Error : {e}")
+            logger.bind(phase="application").error(f"get_diff_from_model_parallel Error : {e}")
     
-    def gen_response_diff(self:"ClauseComparator", system_prompt:str, template_text:str, agreement_text:str) -> str:
+    def gen_response_diff(self:"ClauseComparator", system_prompt:str, doc1_text:str, doc2_text:str) -> str:
         """
         Generates a response comparing two text sentences using an AI-based generator.
 
         Args:
             system_prompt (str): The system instruction for guiding the response generation.
-            template_text (str): The reference sentence (template) for comparison.
-            agreement_text (str): The sentence from the agreement document to be compared.
+            doc1_text (str): The reference sentence (doc1) for comparison.
+            doc2_text (str): The sentence from the doc2 document to be compared.
 
         Returns:
             str: The generated response comparing the two sentences.
@@ -291,7 +292,7 @@ class ClauseComparator:
                     "content": [
                         {
                             "type": "text",
-                            "text": system_prompt.format(template_text,agreement_text)
+                            "text": system_prompt.format(doc1_text,doc2_text)
                             
                         },
                     ],
@@ -303,45 +304,45 @@ class ClauseComparator:
     
     def get_highlight_from_model_parallel(self:"ClauseComparator", df:pd.DataFrame) -> pd.DataFrame:
         """
-        Processes a DataFrame in parallel to generate highlights based on template and agreement similarity.
+        Processes a DataFrame in parallel to generate highlights based on doc1 and doc2 similarity.
         
         Args:
-            df (DataFrame): Input DataFrame containing 'Template', 'Agreement', and 'Similarity' columns.
+            df (DataFrame): Input DataFrame containing 'doc1', 'doc2', and 'Similarity' columns.
         
         Returns:
             DataFrame: Updated DataFrame with a new column 'highlights'.
         """
         def process_row(row):
-            # template_text, agreement_text, similarity = row['Template'], row['Agreement'], row["Similarity"]
-            template_text = row['Template']
-            agreement_text = row['Agreement']
+            # doc1_text, doc2_text, similarity = row['doc1'], row['doc2'], row["Similarity"]
+            doc1_text = row['doc1']
+            doc2_text = row['doc2']
             similarity = (row.get('Similarity') or "").strip().lower()
             
-            # if len(agreement_text) == 0 or similarity != "similar":
-            if not agreement_text or similarity != "different":
+            # if len(doc2_text) == 0 or similarity != "similar":
+            if not doc2_text or similarity != "different":
                 return ""
-            return self.gen_response_highlights(self.prompt.system_prompt_highlight,template_text, agreement_text)
+            return self.gen_response_highlights(self.prompt.system_prompt_highlight,doc1_text, doc2_text)
     
         with ThreadPoolExecutor(max_workers=self.num_cores) as executor:
             differences = list(executor.map(process_row, [row for _, row in df.iterrows()]))
         df['highlights'] = differences
         return df
     
-    def gen_response_highlights(self:"ClauseComparator",system_prompt:str,template_text:str, agreement_text:str) -> str:
+    def gen_response_highlights(self:"ClauseComparator",system_prompt:str,doc1_text:str, doc2_text:str) -> str:
         """
-        Generates response highlights based on the provided system prompt, template text, and agreement text.
+        Generates response highlights based on the provided system prompt, doc1 text, and doc2 text.
         
         Args:
             system_prompt (str): The system-generated prompt for response generation.
-            template_text (str): The template text to compare.
-            agreement_text (str): The agreement text to compare.
+            doc1_text (str): The doc1 text to compare.
+            doc2_text (str): The doc2 text to compare.
         
         Returns:
             str: The generated response highlights.
         """
         messages = [
                         ( "system", system_prompt ),
-                        ("human", f"SENTENCE 1 : {template_text} \n\n SENTENCE 2 : {agreement_text}"),
+                        ("human", f"SENTENCE 1 : {doc1_text} \n\n SENTENCE 2 : {doc2_text}"),
                     ]
         response = self.generator.generate_response(messages,feature = "COMPARE_DOCUMENT")
         return  response
@@ -381,7 +382,7 @@ class ClauseComparator:
             df['Bullets'] = differences
             return df
         except Exception as e:
-            print(f"get_bullets_from_model_parallel Error: {e}")
+            logger.bind(phase="application").error(f"get_bullets_from_model_parallel Error: {e}")
     
     def gen_bullets(self:"ClauseComparator", system_prompt, text):
         """
