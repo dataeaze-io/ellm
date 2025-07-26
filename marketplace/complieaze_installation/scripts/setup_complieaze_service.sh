@@ -2,7 +2,7 @@
 # Must be run as root
 set -euo pipefail
 
-SERVICE_NAME="ellm"
+SERVICE_NAME="complieaze_webapp"
 USER="azureuser"
 HOME_DIR="/home/${USER}"
 WRAPPER="${HOME_DIR}/scripts/start_ellm.sh"
@@ -26,7 +26,7 @@ export PATH="${HOME}/.local/bin:${PATH}"
 uv pip install --break-system-packages --upgrade "${HOME}/scripts/dist/"*.whl
 
 # ✅ Run the app
-exec ellm
+exec complieaze_webapp
 EOF
 
 # 2) Make the wrapper executable and set ownership
@@ -36,7 +36,7 @@ chmod 755 "${WRAPPER}"
 # 3) Write the systemd service unit file
 cat > "${SERVICE_FILE}" <<EOF
 [Unit]
-Description=Complieaze (ellm) Web Application
+Description=Complieaze (complieaze_webapp) Web Application
 After=network.target
 
 [Service]
