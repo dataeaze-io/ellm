@@ -90,7 +90,7 @@ class RegulatorPromptFactory(DzPromptFactory):
     4. Ensure all strings are properly enclosed in double quotes
     5. Do not include any explanatory text outside the JSON structure
     6. The output JSON should follow SCHEMA provided below which conforms to the standard JSON SCHEMA Specification version 2020-12(draft)
-    7. Do not return the schema definition itself as the output. If no audit-relevant information is found in the Text, return a valid JSON object that conforms to the expected schema but contains no data.
+    7. Do not return the schema definition itself as the output. If no relevant information is found in the Text, return a valid JSON object that conforms to the expected schema but contains no data.
     
     ### SCHEMA
     {schema}
@@ -133,7 +133,7 @@ class RegulatorPromptFactory(DzPromptFactory):
                                 4. Ensure all strings are properly enclosed in double quotes
                                 5. Do not include any explanatory text outside the JSON structure
                                 6. The output JSON should follow SCHEMA provided below which conforms to the standard JSON SCHEMA Specification version 2020-12(draft)
-                                7. Do not return the schema definition itself as the output. If no audit-relevant information is found in the input text, return a valid JSON object that conforms to the expected schema but contains no data
+                                7. Do not return the schema definition itself as the output. If no relevant information is found in the input text, return a valid JSON object that conforms to the expected schema but contains no data
 
                                 ### Schema
                                 {schema}
@@ -159,7 +159,7 @@ class RegulatorPromptFactory(DzPromptFactory):
                     4. Ensure all strings are properly enclosed in double quotes
                     5. Do not include any explanatory text outside the JSON structure
                     6. The output JSON should follow SCHEMA provided below which conforms to the standard JSON SCHEMA Specification version 2020-12(draft)
-                    7. Do not return the schema definition itself as the output. If no audit-relevant information is found in the input text, return a valid JSON object that conforms to the expected schema but contains no data
+                    7. Do not return the schema definition itself as the output. If no relevant information is found in the input text, return a valid JSON object that conforms to the expected schema but contains no data
 
                     ### SCHEMA:
                     {schema}
@@ -203,7 +203,7 @@ class RegulatorPromptFactory(DzPromptFactory):
                         4. Ensure all strings are properly enclosed in double quotes
                         5. Do not include any explanatory text outside the JSON structure
                         6. The output JSON should follow SCHEMA provided below which conforms to the standard JSON SCHEMA Specification version 2020-12(draft)
-                        7. Do not return the schema definition itself as the output. If no audit-relevant information is found in the input text, return a valid JSON object that conforms to the expected schema but contains no data
+                        7. Do not return the schema definition itself as the output. If no relevant information is found in the input text, return a valid JSON object that conforms to the expected schema but contains no data
 
                         ### SCHEMA:
                         {schema}
@@ -251,7 +251,7 @@ class RegulatorPromptFactory(DzPromptFactory):
                             4. Ensure all strings are properly enclosed in double quotes
                             5. Do not include any explanatory text outside the JSON structure
                             6. The output JSON should follow SCHEMA provided below which conforms to the standard JSON SCHEMA Specification version 2020-12(draft)
-                            7. Do not return the schema definition itself as the output. If no audit-relevant information is found in the input text, return a valid JSON object that conforms to the expected schema but contains no data.
+                            7. Do not return the schema definition itself as the output. If no relevant information is found in the input text, return a valid JSON object that conforms to the expected schema but contains no data.
                         
                             ### SCHEMA:
                             {schema}
@@ -291,7 +291,7 @@ class RegulatorPromptFactory(DzPromptFactory):
                         4. Ensure all strings are properly enclosed in double quotes
                         5. Do not include any explanatory text outside the JSON structure
                         6. The output JSON should follow SCHEMA provided below which conforms to the standard JSON SCHEMA Specification version 2020-12(draft)
-                        7. Do not return the schema definition itself as the output. If no audit-relevant information is found in the input text, return a valid JSON object that conforms to the expected schema but contains no data
+                        7. Do not return the schema definition itself as the output. If no relevant information is found in the input text, return a valid JSON object that conforms to the expected schema but contains no data
 
                     
                         ### SCHEMA:
@@ -319,7 +319,7 @@ class RegulatorPromptFactory(DzPromptFactory):
                                 4. Ensure all strings are properly enclosed in double quotes
                                 5. Do not include any explanatory text outside the JSON structure
                                 6. The output JSON should follow SCHEMA provided below which conforms to the standard JSON SCHEMA Specification version 2020-12(draft)
-                                7. Do not return the schema definition itself as the output. If no audit-relevant information is found in the input text, return a valid JSON object that conforms to the expected schema but contains no data
+                                7. Do not return the schema definition itself as the output. If no relevant information is found in the input text, return a valid JSON object that conforms to the expected schema but contains no data
                                                      
                                 ### SCHEMA:
                                 {schema}
@@ -355,7 +355,7 @@ class RegulatorPromptFactory(DzPromptFactory):
                                 4. Ensure all strings are properly enclosed in double quotes
                                 5. Do not include any explanatory text outside the JSON structure
                                 6. The output JSON should follow SCHEMA provided below which conforms to the standard JSON SCHEMA Specification version 2020-12(draft)
-                                7. Do not return the schema definition itself as the output. If no audit-relevant information is found in the input text, return a valid JSON object that conforms to the expected schema but contains no data
+                                7. Do not return the schema definition itself as the output. If no relevant information is found in the input text, return a valid JSON object that conforms to the expected schema but contains no data
                                 
                                 ### SCHEMA:
                                 {schema}
@@ -383,7 +383,7 @@ class RegulatorPromptFactory(DzPromptFactory):
                         4. Ensure all strings are properly enclosed in double quotes
                         5. Do not include any explanatory text outside the JSON structure
                         6. The output JSON should follow SCHEMA provided below which conforms to the standard JSON SCHEMA Specification version 2020-12(draft)
-                        7. Do not return the schema definition itself as the output. If no audit-relevant information is found in the input text, return a valid JSON object that conforms to the expected schema but contains no data
+                        7. Do not return the schema definition itself as the output. If no relevant information is found in the input text, return a valid JSON object that conforms to the expected schema but contains no data
                         
                         ### SCHEMA
                         {schema}
@@ -413,7 +413,7 @@ class RegulatorPromptFactory(DzPromptFactory):
                 4. Ensure all strings are properly enclosed in double quotes
                 5. Do not include any explanatory text outside the JSON structure
                 6. The output JSON should follow SCHEMA provided below which conforms to the standard JSON SCHEMA Specification version 2020-12(draft)
-                7. Do not return the schema definition itself as the output. If no audit-relevant information is found in the input text, return a valid JSON object that conforms to the expected schema but contains no data
+                7. Do not return the schema definition itself as the output. If no relevant information is found in the input text, return a valid JSON object that conforms to the expected schema but contains no data
                 
                 ### SCHEMA:
                     {schema}
