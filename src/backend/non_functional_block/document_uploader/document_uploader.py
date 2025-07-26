@@ -301,6 +301,9 @@ class DocumentUploaderWrapper:
             task_id = str(uuid.uuid4())
             command = self.commands.get("action")
             user_name = self.session["user_name"]
+            email = self.session["email"]
+            # Update connector session with current user info
+            self._update_connector_session(email)
             existing_doc = self.document_handler.handle_existing_document(file_id=pdf_id)
             if existing_doc:
                 return existing_doc
@@ -308,10 +311,10 @@ class DocumentUploaderWrapper:
                 response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","taskID":task_id})
                 # response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","pdf_id":pdf_id})
                 self.text_db.create_upload_entry(task_id,"accepted",{'id':pdf_id})
-                limit_allowed,jsonfied_response = self.audit.audit_access({"document_id":pdf_id,"subject":subject},use_function_name_as_class_name=True)
+                limit_allowed,jsonfied_response =self.audit.audit_access({"document_id":pdf_id,"subject":subject},use_function_name_as_class_name=True)
                 if not limit_allowed:
                     return jsonfied_response
-                process_thread = Thread(target=self.process_document, args=(file_content, pdf_id, subject, date, command, task_id, user_name, custom_regulator_name, file_info, file_extension))
+                process_thread = Thread(target=self.process_document, args=(file_content, pdf_id, subject, date, command, task_id, user_name, custom_regulator_name, file_info, file_extension,email))
                 process_thread.start()
                 return response, 202
         except Exception as e:
@@ -389,7 +392,7 @@ class DocumentUploaderWrapper:
         self.connector.save_pdf(file_content, file_path[0])
         return file_path
     
-    def process_document(self, file_content, pdf_id, subject, date, command, task_id, user_name, custom_regulator_name, file_info,file_extension):
+    def process_document(self, file_content, pdf_id, subject, date, command, task_id, user_name, custom_regulator_name, file_info,file_extension,email):
         """
         Background task to save and process uploaded document.
 
@@ -417,6 +420,8 @@ class DocumentUploaderWrapper:
             File extension (.pdf, .xls, .xlsx)
         """
         try:
+            self._update_connector_session(email)
+            
             #save file
             file_path =  self._save_file(file_content, pdf_id,file_extension)
 
@@ -433,7 +438,7 @@ class DocumentUploaderWrapper:
             self.prompt_processor.set_user_name(user_name)
             self.data_loader.prompt_processor.generator._username = user_name
             #process document
-            self.data_loader.run(files_to_be_processed=file_path, metas_to_be_processed=metadata, custom_regulator_name=custom_regulator_name, file_info=file_info)
+            self.data_loader.run(files_to_be_processed=file_path, metas_to_be_processed=metadata, custom_regulator_name=custom_regulator_name, file_info=file_info,parallel=False)
             
             #update status and metadata
             status = {"status":"completed"}
@@ -492,4 +497,43 @@ class DocumentUploaderWrapper:
 
         except Exception as e:
             self.logger.exception(f"Error in check_status: {e}")
-            return self._create_error_response("Unable to check document status at the moment.",status=500)
+            return jsonify({'error': 'Unable to check document status at the moment.'}), 500
+    
+    def _update_connector_session(self, user_name):
+        """Update the connector's subscription handler session with current user info."""
+        try:
+            if hasattr(self.connector, 'subscription_handler') and self.connector.subscription_handler:
+                # Get current Flask session
+                from flask import session as flask_session, has_request_context
+                
+                current_session = {}
+                
+                # Try to get session from Flask first
+                if has_request_context():
+                    try:
+                        current_session = dict(flask_session)
+                        print(f"✅ Got Flask session: {list(current_session.keys())}", flush=True)
+                    except Exception as e:
+                        print(f"⚠️ Could not access Flask session: {e}", flush=True)
+                
+                # Ensure user email is in session
+                if not current_session.get('email') and user_name:
+                    current_session['email'] = user_name
+                    current_session['username'] = user_name
+                    current_session['user_name'] = user_name
+                    
+                # Also use the wrapper's session if available
+                if hasattr(self, 'session') and self.session:
+                    for key, value in self.session.items():
+                        if key not in current_session:
+                            current_session[key] = value
+                            
+                print(f"✅ Final session to update: {list(current_session.keys())}", flush=True)
+                
+                # Update the subscription handler's session
+                self.connector.subscription_handler.session = current_session
+                print(f"✅ Updated subscription handler session with user: {current_session.get('email', 'no-email')}", flush=True)
+                
+        except Exception as e:
+            print(f"❌ Error updating connector session: {e}", flush=True)
+        

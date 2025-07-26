@@ -1306,15 +1306,15 @@ const [tokenUsage, setTokenUsage] = useState(null);
 
   const sonarsuggestions = [
     {
-      command: "/sonar_que search_after_date_filter: None",
+      command: "/sonarq search_after_date_filter: None",
       hint: "(add date in format of dd/mm/yyyy)"
     },
     {
-      command: "/sonar_que search_before_date_filter: None",
+      command: "/sonarq search_before_date_filter: None",
       hint: "(add date in format of dd/mm/yyyy)"
     },
     {
-      command: "/sonar_que search_context_size: high",
+      command: "/sonarq search_context_size: high",
       hint: ""
     }
   ];
@@ -3983,8 +3983,12 @@ const [tokenUsage, setTokenUsage] = useState(null);
         typeof message === "string"
             ? message.trim()
             : String(inputText || "").trim();
-    let textToSend = originalMessage;
-    controllerRefSend.current = new AbortController();
+            let textToSend = originalMessage;
+            if (chatMode === "advanced") {
+              textToSend = `/sonarq ${textToSend}`;
+            }
+            
+            controllerRefSend.current = new AbortController();
     const signal = controllerRefSend.current.signal;
   
     try {
@@ -6481,7 +6485,6 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                       <label className="label-switch">Advanced</label>
                     </div>
 
-                    {/* Advanced Mode Icons */}
                     {chatMode === "advanced" && (
                       <div className="advanced-controls-icons">
                      <Tooltip title="Search before date" placement="top">
@@ -6530,7 +6533,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         value={sonarStartDate}
                         onChange={(e) => {
                           setSonarStartDate(e.target.value);
-                          setInputText(`/sonar search_before_date_filter: ${e.target.value}`);
+                          setInputText(`/sonarq search_before_date_filter: ${e.target.value}`);
                           setShowStartDate(false);
                         }}
                       />
@@ -6542,7 +6545,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         value={sonarEndDate}
                         onChange={(e) => {
                           setSonarEndDate(e.target.value);
-                          setInputText(`/sonar search_after_date_filter: ${e.target.value}`);
+                          setInputText(`/sonarq search_after_date_filter: ${e.target.value}`);
                           setShowEndDate(false);
                         }}
                       />
@@ -6554,7 +6557,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         value={contextSize}
                         onChange={(e) => {
                           setContextSize(e.target.value);
-                          setInputText(`/sonar search_context_size: ${e.target.value}`);
+                          setInputText(`/sonarq search_context_size: ${e.target.value}`);
                           setShowContextDropdown(false);
                         }}
                       >
@@ -6595,45 +6598,6 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                           </ul>
                         )}
                       </div>
-                      {/* {inputText.startsWith("/sonar_que") && (
-  <div className="sonar-controls">
-    {inputText.includes("search_before_date_filter") && (
-      <div className="calendar-control">
-        <label>Start Date:</label>
-        <input
-          type="date"
-          value={sonarstartDate}
-          onChange={(e) => setsonarStartDate(e.target.value)}
-        />
-      </div>
-    )}
-
-    {inputText.includes("search_after_date_filter") && (
-      <div className="calendar-control">
-        <label>End Date:</label>
-        <input
-          type="date"
-          value={sonarendDate}
-          onChange={(e) => setsonarEndDate(e.target.value)}
-        />
-      </div>
-    )}
-
-    {inputText.includes("search_context_size") && (
-      <div className="dropdown-control">
-        <label>Context Size:</label>
-        <select
-          value={contextSize}
-          onChange={(e) => setContextSize(e.target.value)}
-        >
-          <option value="high">High</option>
-          <option value="medium">Medium</option>
-          <option value="low">Low</option>
-        </select>
-      </div>
-    )}
-  </div>
-)} */}
 
                       <button
                         id="autoclick"
@@ -6648,45 +6612,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         </div>
                       </button>
                     </div>
-                    {/* {inputText.startsWith("/sonar_que") && (
-  <div className="sonar-controls">
-    {inputText.includes("search_before_date_filter") && (
-      <div className="calendar-control">
-        <label>Start Date:</label>
-        <input
-          type="date"
-          value={sonarstartDate}
-          onChange={(e) => setsonarStartDate(e.target.value)}
-        />
-      </div>
-    )}
-
-    {inputText.includes("search_after_date_filter") && (
-      <div className="calendar-control">
-        <label>End Date:</label>
-        <input
-          type="date"
-          value={sonarendDate}
-          onChange={(e) => setsonarEndDate(e.target.value)}
-        />
-      </div>
-    )}
-
-    {inputText.includes("search_context_size") && (
-      <div className="dropdown-control">
-        <label>Context Size:</label>
-        <select
-          value={contextSize}
-          onChange={(e) => setContextSize(e.target.value)}
-        >
-          <option value="high">High</option>
-          <option value="medium">Medium</option>
-          <option value="low">Low</option>
-        </select>
-      </div>
-    )}
-  </div>
-)} */}
+                   
                     <button
                       className="clear-chat-button"
                       onClick={() => {
