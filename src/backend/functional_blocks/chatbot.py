@@ -94,6 +94,7 @@ class DZCompliEazeChatBot(DzChatBot):
         self.meter = meter
         self.audit = audit
         self.auth_handler = auth_handler
+        self._subscription_handler = None
         self._init_core_components()
         self._init_data_pipeline_components()
         self._init_handlers()
@@ -162,24 +163,23 @@ class DZCompliEazeChatBot(DzChatBot):
             return ""
         
     def _get_subscription_handler(self):
-        """Get subscription handler, creating it lazily if needed."""
-        # Use the safe method instead of direct session access
-        username = self._get_username_safely()
-        print(f"Creating subscription handler with username: {username}", flush=True)
-        
-        try:
-            if not username:
-                username = ""
-            self._subscription_handler = SubscriptionHandlerFactory.create_handler(
-                config=self.cfg,
-                text_db=self.text_db,
-                username=username
-            )
-        except Exception as e:
-            logger.error(f"Failed to create subscription handler: {e}")
-            # Return None or handle gracefully
-            self._subscription_handler = None
-            
+        """Get subscription handler, creating it safely."""
+        if self._subscription_handler is None:
+            try:
+                # Create with current session, even if empty
+                current_session = {}
+                if has_request_context() and self.session:
+                    current_session = self.session
+                
+                self._subscription_handler = SubscriptionHandlerFactory.create_handler(
+                    config=self.cfg,
+                    text_db=self.text_db,
+                    session=current_session
+                )
+            except Exception as e:
+                logger.error(f"Failed to create subscription handler: {e}")
+                self._subscription_handler = None
+                
         return self._subscription_handler
     
     def _init_core_components(self) -> None:
@@ -213,7 +213,11 @@ class DZCompliEazeChatBot(DzChatBot):
     
     def _init_data_pipeline_components(self) -> None:
         """Initialize data pipeline components."""
-        self.connector = get_connector_handler(config=self.upload_cfg)
+        subscription_handler = self._get_subscription_handler()
+        self.connector = get_connector_handler(
+            config=self.upload_cfg, 
+            subscription_handler=subscription_handler
+        )
         self.processor = get_file_processor_handler(
             file_type="pdf",
             chunk_size=self.upload_cfg["CHUNK_SIZE"],
