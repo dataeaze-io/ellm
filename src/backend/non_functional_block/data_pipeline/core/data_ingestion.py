@@ -22,10 +22,12 @@ from src.backend.non_functional_block.data_pipeline.utils.logging_config import 
 from src.backend.core.subscription_handler import SubscriptionHandlerFactory, SubscriptionHandler
 
 class DataIngestion:
-    def __init__(self, config_data_ingestion) -> None:
+    def __init__(self, config_data_ingestion, rate_limiter=None) -> None:
+        self.rate_limiter = rate_limiter
         self.config_data_ingestion=config_data_ingestion
         self.app_platform_config = Dynaconf(settings_files=[config_data_ingestion["DATA_INGESTION"]["CONFIG_FILE"], config_data_ingestion["DATA_INGESTION"]["SECRET_CONFIG_FILE"]])
-        self.connector = get_connector_handler(config=config_data_ingestion)
+        self.connector = get_connector_handler(config=config_data_ingestion, rate_limiter=self.rate_limiter)
+        # self.connector = get_connector_handler(config=config_data_ingestion)
         self.embedding_model = embedding_handler(config=self.app_platform_config)
         self.graph_db = graphdb_handler(config=self.app_platform_config)
         self.text_db = relationaldb_handler(config=self.app_platform_config)
@@ -51,7 +53,7 @@ class DataIngestion:
                                           node_creator=self.node_creator,
                                           edge_creator=self.edge_creator,
                                           node_resolver=self.node_resolver,
-                                          prompt_processor=self.prompt_processor,connector=self.connector,vector_db=self.vector_db)
+                                          prompt_processor=self.prompt_processor,connector=self.connector,vector_db=self.vector_db,  rate_limiter=self.rate_limiter)
     
     def pull_data(self, doc_type, link):
         try:

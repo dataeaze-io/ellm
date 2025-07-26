@@ -15,7 +15,7 @@ from langchain_core.documents import Document
 from src.backend.core.subscription_handler import SubscriptionHandlerFactory, SubscriptionHandler
 
 class LocalstoreConnector(AbstractConnector):
-    def __init__(self,config):
+    def __init__(self,config, **kwargs):
         self.config = config
         self.app_platform_config = Dynaconf(settings_files=[self.config["DATA_INGESTION"]["CONFIG_FILE"], self.config["DATA_INGESTION"]["SECRET_CONFIG_FILE"]])
         self.text_db = relationaldb_handler(config=self.app_platform_config)

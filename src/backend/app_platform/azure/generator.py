@@ -65,9 +65,19 @@ class DzAzureChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
         """
         if response_format is not None:
             json_llm = self.bind(response_format={"type": "json_object"})
-            return json_llm.invoke(data)
+            response = json_llm.invoke(data)
         else:
-            return self.invoke(data)
+            response = self.invoke(data)
+        elapsed = time.time() - t_start
+        if timer_label is None:
+            timer_label = model_name if model_name else "model"
+        print(f"Time taken for model response: {timer_label} {elapsed}", flush=True)
+        print("====================== ", flush=True)
+        print(response, flush=True)
+        print(getattr(response, "response_metadata", {}), flush=True)
+        self._log_tokens(response)
+        return response
+
 
     async def _async_invoke(self, text: str):
         """Async Azure OpenAI model invocation for concurrent processing.
