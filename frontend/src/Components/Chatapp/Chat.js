@@ -408,6 +408,8 @@ const [tokenUsage, setTokenUsage] = useState(null);
   };
 
   useEffect(() => {
+    if (!config.SAAS_DEPLOYMENT) return;
+  
     const intervalId = setInterval(async () => {
       try {
         const res = await fetch(config.SESSION_VALIDATION, {
@@ -430,14 +432,12 @@ const [tokenUsage, setTokenUsage] = useState(null);
   
           // Check the reason for logout
           if (data.reason === "session_cleared" || data.reason === "session_deactivated") {
-            // Graceful logout - just redirect, no API calls needed
             console.log('Session deactivated by another tab, redirecting...');
             window.location.href = "/";
           } else {
-            // Manual logout from this tab - call full logout process
             console.log('Session invalid, starting full logout process...');
   
-            // Your existing logout API calls...
+            // Perform full logout process
             const authTypeResponse = await fetch(config.LOGOUT_API, {
               method: "POST",
               credentials: "include",
@@ -452,6 +452,7 @@ const [tokenUsage, setTokenUsage] = useState(null);
   
     return () => clearInterval(intervalId);
   }, []);
+  
   
   useEffect(() => {
     fetch('/get_user_token_usage', {
@@ -2236,16 +2237,19 @@ const [tokenUsage, setTokenUsage] = useState(null);
       setCompareErrorMessage("");
       controllerRefSend.current = new AbortController();
       const signal = controllerRefSend.current.signal;
-  
       try {
-        const response = await fetch(config.BROWSE_COMPAREDOC_RESULT, { signal });
-  
+        const response = await fetch(config.BROWSE_COMPAREDOC_RESULT);
         if (!response.ok) {
           throw new Error(`HTTP error! Status: ${response.status}`);
         }
   
         const data = await response.json();
-        this.transform(data.result || []);  // Always call transform
+        if (!data.result || data.result.length === 0) {
+          setResultData([]);
+          setCompareErrorMessage("No result found.");
+        } else {
+          this.transform(data.result);
+        }
       } catch (error) {
         console.error("Error fetching results:", error);
         setCompareErrorMessage("Error fetching results. Please try again.");
@@ -2255,122 +2259,99 @@ const [tokenUsage, setTokenUsage] = useState(null);
     }
   
     transform(data) {
-      const uploadButton = (
-        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "10px" }}>
-          <button className="compare-button" onClick={handleUploadFilesClick}>
-            Upload Files
-          </button>
-        </div>
-      );
+      const compareTableData = data.map((item, index) => ({
+        id: index + 1,
+        doc1_name: item.doc1_name,
+        doc1_url: item.doc1_url,
+        doc2_name: item.doc2_name,
+        doc2_url: item.doc2_url,
+        // lob: item.lob,
+        username: item.username,
+        date: item.date,
+        end_time: item.end_time,
+        start_time:item.start_time,
+        status: item.status,
+        doc1_id: item.doc1_id,
+        doc2_id: item.doc2_id,
+      }));
   
-      let botResponse;
-  
-      if (data.length === 0) {
-        botResponse = {
-          text: (
-            <div>
-              {uploadButton}
-              <div style={{ textAlign: "center", color: "#888", marginTop: "20px" }}>
-                No result found.
-              </div>
-            </div>
+      const columns = [
+        {
+          field: "doc1_name",
+          headerName: "Doc1 Name",
+          width: 250,
+          renderCell: (params) => (
+            <Tooltip title={params.value} arrow>
+            <a href={params.row.doc1_url} target="_blank" rel="noopener noreferrer" className="doc-link">
+              {params.value}
+            </a>
+            </Tooltip>
           ),
-          isTable: true,
-        };
-      } else {
-        const compareTableData = data.map((item, index) => ({
-          id: index + 1,
-          doc1_name: item.doc1_name,
-          doc1_url: item.doc1_url,
-          doc2_name: item.doc2_name,
-          doc2_url: item.doc2_url,
-          username: item.username,
-          date: item.date,
-          end_time: item.end_time,
-          start_time: item.start_time,
-          status: item.status,
-          doc1_id: item.doc1_id,
-          doc2_id: item.doc2_id,
-        }));
-  
-        const columns = [
-          {
-            field: "doc1_name",
-            headerName: "Doc1 Name",
-            width: 250,
-            renderCell: (params) => (
-              <Tooltip title={params.value} arrow>
-                <a href={params.row.doc1_url} target="_blank" rel="noopener noreferrer" className="doc-link">
-                  {params.value}
-                </a>
-              </Tooltip>
-            ),
-          },
-          {
-            field: "doc2_name",
-            headerName: "Doc2 Name",
-            width: 250,
-            renderCell: (params) => (
-              <Tooltip title={params.value} arrow>
-                <a href={params.row.doc2_url} target="_blank" rel="noopener noreferrer" className="doc-link">
-                  {params.value}
-                </a>
-              </Tooltip>
-            ),
-          },
-          { field: "username", headerName: "Username", width: 250 },
-          { field: "date", headerName: "Date", width: 200 },
-          {
-            field: "processing_time",
-            headerName: "Processing Time Taken",
-            width: 200,
-            renderCell: (params) => {
-              const dateStr = "1970-01-01";
-              const startTime = new Date(`${dateStr}T${params.row.start_time}`);
-              const endTime = new Date(`${dateStr}T${params.row.end_time}`);
-  
-              if (isNaN(startTime) || isNaN(endTime)) return "N/A";
-  
-              const timeTaken = Math.abs(endTime - startTime) / 1000;
-              return `${timeTaken} sec`;
-            },
-          },
-          {
-            field: "status",
-            headerName: "Status",
-            width: 150,
-            renderCell: (params) => {
-              const { doc1_id, doc2_id, status } = params.row;
-              return status === "completed" ? (
-                <button className="complete-button" onClick={() => handleCompareDocuments(doc1_id, doc2_id)}>
-                  Complete
-                </button>
-              ) : (
-                status
-              );
-            },
-          },
-        ];
-  
-        botResponse = {
-          text: (
-            <div>
-              {uploadButton}
-              <div style={{ height: "auto", width: "auto", alignSelf: "center" }}>
-                <DataGrid
-                  rows={compareTableData}
-                  columns={columns}
-                  pageSize={20}
-                  pagination={true}
-                  rowsPerPageOptions={[20, 50, 100]}
-                />
-              </div>
-            </div>
+        },
+        {
+          field: "doc2_name",
+          headerName: "Doc2 Name",
+          width: 250,
+          renderCell: (params) => (
+            <Tooltip title={params.value} arrow>
+            <a href={params.row.doc2_url} target="_blank" rel="noopener noreferrer" className="doc-link">
+              {params.value}
+            </a>
+            </Tooltip>
           ),
-          isTable: true,
-        };
-      }
+        },
+        // { field: "lob", headerName: "LOB", width: 100 },
+        { field: "username", headerName: "Username", width: 250 },
+        { field: "date", headerName: "Date", width: 200 },
+        {
+          field: "processing_time",
+          headerName: "Processing Time Taken",
+          width: 200,
+          renderCell: (params) => {
+            const dateStr = "1970-01-01"; 
+            const startTime = new Date(`${dateStr}T${params.row.start_time}`);
+            const endTime = new Date(`${dateStr}T${params.row.end_time}`);
+          
+            if (isNaN(startTime) || isNaN(endTime)) return "N/A";
+          
+            const timeTaken = Math.abs(endTime - startTime) / 1000; 
+            return `${timeTaken} sec`;
+          },
+        },
+        {
+          field: "status",
+          headerName: "Status",
+          width: 150,
+          renderCell: (params) => {
+            const { doc1_id, doc2_id, status } = params.row;
+            return status === "completed" ? (
+              <button className="complete-button" onClick={() => handleCompareDocuments(doc1_id, doc2_id)}>
+                Complete
+              </button>
+            ) : (
+              status
+            );
+          },
+        },
+      ];
   
+      let botResponse = {
+        text: (
+          <div>
+      
+            <div style={{ height: "auto", width: "auto",alignSelf: "center" }}>
+              <DataGrid
+                rows={compareTableData}
+                columns={columns}
+                pageSize={20}
+                pagination={true}
+                rowsPerPageOptions={[20, 50, 100]}
+              />
+            </div>
+          </div>
+        ),
+        isTable: true,
+      };
       setMessages((prevMessages) => [...prevMessages, botResponse]);
     }
   }
@@ -4022,7 +4003,7 @@ const [tokenUsage, setTokenUsage] = useState(null);
       }
   
         setUserMessage(originalMessage);
-        if (textToSend.startsWith("/comparedoc_upload")) {
+        if (textToSend.startsWith("/comparedoc")) {
             setFileUploadVisible(true);
             setCompareButtonVisible(true);
             setUserMessage(originalMessage);
@@ -5998,7 +5979,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                 <FaPaperclip title="Upload File" className="upload-icon" />
               ) : (
                 <>
-                  <FaPaperclip className="upload-icon" /> Upload
+                Upload
                 </>
               )}
             </label>
@@ -6223,6 +6204,13 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                       onClick={() => handleCompareDocuments1(file1, file2)}
                     >
                       Compare Documents
+                    </button>
+                    <button
+                      type="button"
+                      className="compare-button"
+                      onClick={fetchComparedDocResults}
+                    >
+                      Show Result
                     </button>
                     </div>
                     {CompareErrorMessage && <p className="error-message">{CompareErrorMessage}</p>}

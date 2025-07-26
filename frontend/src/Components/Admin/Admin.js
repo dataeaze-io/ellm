@@ -7,6 +7,9 @@ import 'react-toastify/dist/ReactToastify.css';
 import MultiSelectDropdown from './Multiselectdropdown';
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import config from "../../config";
+import { FiLogOut } from "react-icons/fi"; 
+import { MdAdminPanelSettings } from "react-icons/md"; 
+import { BsClipboardData } from "react-icons/bs"; 
 
 const RBACPage = () => {
   const [roles, setRoles] = useState([]);
@@ -1734,20 +1737,25 @@ const handleCloseChangeTokenLimit =() =>{
                 )}
                 
                 {isUserProfileDropdownOpen && (
-                  <div className="user-profile-dropdown">
-                    <div onClick={() => handleUserOptionClick("Logout")}>
-                      Logout
-                    </div>
-                      <div onClick={() => handleUserOptionClick("Prompt")}>
-                        Prompt
-                      </div>
-                      {(isSuperAdmin || isAuditAdmin) && (
-                      <div onClick={() => handleUserOptionClick("Audit Dashboard")}>
-                        Audit Dashboard
-                      </div>
-                    )}
-                  </div>
-                )}
+                                 <div className="user-profile-dropdown">
+                                   <div onClick={() => handleUserOptionClick("Logout")}>
+                                   <FiLogOut className="dropdown-icon" />
+                                     Logout
+                                   </div>
+                                   {isSuperAdmin && (
+                                     <div onClick={() => handleUserOptionClick("Prompt")}>
+                                       <MdAdminPanelSettings className="dropdown-icon" />
+                                       Prompt
+                                     </div>
+                                   )}
+                                   {(isSuperAdmin || isAuditAdmin) && (
+                                     <div onClick={() => handleUserOptionClick("Audit Dashboard")}>
+                                        <BsClipboardData className="dropdown-icon" />
+                                       Audit Dashboard
+                                     </div>
+                                   )}
+                                 </div>
+                               )}
               </div>
       </div>
 

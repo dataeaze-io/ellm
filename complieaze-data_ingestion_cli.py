@@ -6,6 +6,9 @@ from src.backend.non_functional_block.data_pipeline.core.data_ingestion import D
 from src.backend.non_functional_block.data_pipeline.core.data_dump_ingest import DataDumpIngest
 from tqdm import tqdm
 logging.basicConfig(level=logging.INFO)
+import ray
+from dynaconf import Dynaconf
+import time
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Data Pipeline CLI")
@@ -15,6 +18,51 @@ def parse_args():
     parser.add_argument("--doc-type", type=str, nargs="+" ,choices=["circulars", "master_circulars","master_directions"], required=False, help="Document type to ingest")
     return parser.parse_args()
 
+@ray.remote
+class RateLimiter:
+    def __init__(self, rpm):
+        self.rpm = rpm
+        self.tokens = rpm
+        self.last_refill = time.time()
+
+    def acquire(self):
+        now = time.time()
+        elapsed = now - self.last_refill
+        # Refill tokens every minute
+        if elapsed >= 60:
+            self.tokens = self.rpm
+            self.last_refill = now
+        while self.tokens <= 0:
+            time.sleep(0.1)
+            now = time.time()
+            elapsed = now - self.last_refill
+            if elapsed >= 60:
+                self.tokens = self.rpm
+                self.last_refill = now
+        self.tokens -= 1
+        return True
+    
+    def get_status(self):
+        now = time.time()
+        elapsed = now - self.last_refill
+        return {
+            "rpm_limit": self.rpm,
+            "tokens_remaining": self.tokens,
+            "seconds_since_last_refill": round(elapsed, 2),
+            "will_refill_in": max(0, round(60 - elapsed, 2)),
+        }
+    
+class RayRateLimiterWrapper:
+    def __init__(self, ray_actor):
+        self.ray_actor = ray_actor
+
+    def acquire(self):
+        # Always blocking in this context
+        return ray.get(self.ray_actor.acquire.remote())
+
+    def get_status(self):
+        return ray.get(self.ray_actor.get_status.remote())
+    
 if __name__ == "__main__":
     args = parse_args()
     header_b = pkgutil.get_data('version','version.txt' )
@@ -22,7 +70,11 @@ if __name__ == "__main__":
     print(header_utf,flush=True)
     try:
         config = toml.load(args.config_file)
-        data_ingest = DataIngestion(config_data_ingestion=config)
+        azure_config = Dynaconf(settings_files=[config["DATA_INGESTION"]["CONFIG_FILE"], config["DATA_INGESTION"]["SECRET_CONFIG_FILE"]])
+        ray.init(ignore_reinit_error=True, num_cpus=azure_config['RAY']['NUM_CPUS'])
+        rate_limiter_actor = RateLimiter.remote(azure_config['GENERATOR']['RATE_LIMITS'])
+        rate_limiter = RayRateLimiterWrapper(rate_limiter_actor)
+        data_ingest = DataIngestion(config_data_ingestion=config, rate_limiter=rate_limiter)
         data_dump = DataDumpIngest(config=config)
         circular_dict = config['REGULATOR_DOC_TYPE']
         regulator = config["REGULATOR"]

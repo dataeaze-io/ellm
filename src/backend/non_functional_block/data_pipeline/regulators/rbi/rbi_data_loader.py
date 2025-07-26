@@ -15,5 +15,6 @@ class RbiDataLoader(RegulatorDataLoader):
                          edge_creator = kwargs["edge_creator"],
                          prompt_processor = kwargs["prompt_processor"],
                          connector = kwargs["connector"],
-                         vector_db=kwargs["vector_db"]
+                         vector_db=kwargs["vector_db"],
+                         rate_limiter=kwargs["rate_limiter"]
                          )    
