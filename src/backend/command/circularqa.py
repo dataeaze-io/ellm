@@ -103,7 +103,7 @@ class Circularqa(DZCommand):
             context = "\n".join(context_list)
             user_input = (str(cfg["TEMPLATES"]["RAG_TEMPLATE"]).format
                           (context=context, question=kwargs["user_input"]))
-            result = generator.generate_response(user_input,featute = "QUESTION_ANSWERING")
+            result = generator.generate_response(user_input,feature = "QUESTION_ANSWERING")
             citation = self.get_citation(unique_id_list, cfg=cfg, text_db=self.text_db)
             return self.response_jsonify(
                 [result, citation[1], citation[2], citation[3], citation[4], citation[5], qa_context_regulator],
