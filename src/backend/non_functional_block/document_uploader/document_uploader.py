@@ -9,6 +9,7 @@ from threading import Thread
 import uuid
 import pytz
 import random
+import xxhash
 from pathlib import Path
 import logging
 from src.backend.non_functional_block.rbac.access_required import api_access_required
@@ -133,9 +134,9 @@ class DocumentUploaderWrapper:
         str
             SHA256 hash string.
         """
-        hash_obj = hashlib.sha256()
-        hash_obj.update(content)
-        return hash_obj.hexdigest()
+        hash_object = xxhash.xxh64()
+        hash_object.update(content)
+        return hash_object.hexdigest()
     
     def _normalize_date(self, date):
         """
