@@ -3,6 +3,7 @@ from typing import Dict, Tuple
 from langchain_core.documents import Document
 from src.backend.utils.tracer import trace
 import logging
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 class DocumentStatedbManager():
     def __init__(self, text_db, processor, connector, config_data_ingestion) -> None:
@@ -83,6 +84,7 @@ class DocumentStatedbManager():
                 if file_info is not None:
                     pages = self.processor.read_file_pages(file_path=file_path, file_info=file_info)
                 else:
+                    logger.bind(phase="data_ingestion").info(f"Reading file pages from {file_path}")
                     pages = self.processor.read_file_pages(file_path=file_path)
                 if isinstance(pages, dict):
                     sections = pages.get('sections', None)
