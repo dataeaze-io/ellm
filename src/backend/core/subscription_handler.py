@@ -214,7 +214,7 @@ class ManagedSubscriptionHandler(SubscriptionHandler):  # Fixed typo: was "Maana
         if self.rate_limiter:
             self.rate_limiter.acquire()
         else:
-            raise ValueError("Rate limiter is not set for ManagedSubscriptionHandler")
+            logger.bind(phase="application").info("Rate limiter is not set for ManagedSubscriptionHandler")
 
     
     def log_tokens(self, response: Any, feature=None) -> None:
