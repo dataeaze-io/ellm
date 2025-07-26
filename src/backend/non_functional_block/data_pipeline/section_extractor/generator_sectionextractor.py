@@ -306,7 +306,7 @@ class GeneratorSectionextractor(AbstractSectionextractor):
         total_pages = self.text_db.execute_query(page_count_query)
         page_count = int(total_pages[0]['count'])
         all_sections = []
-        if metadata.get('regulator_document_type') == "circulars" and page_count <= page_count:
+        if page_count <= page_count:
             all_text = file_text#self.connector.get_pdf_text(file_path)
             all_text = re.sub(r'[^\x00-\x7F]+', '', all_text)
             all_sections.append({'chapter_name': metadata['subject'], 'text': all_text})
