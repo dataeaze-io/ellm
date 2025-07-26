@@ -16,8 +16,16 @@ if ! command -v docker &> /dev/null; then
     echo "Docker not found. Installing Docker..."
     curl -fsSL https://get.docker.com | sh
     sudo usermod -aG docker "$USER"
-    newgrp docker
-    echo "Docker installed."
+    echo "Docker installed. Please reboot or re-login to apply Docker group permissions."
+    echo "Exiting early. Re-run this script after reboot."
+    exit 0
+fi
+
+# Check if user is in docker group
+if ! groups "$USER" | grep -q "\bdocker\b"; then
+    echo "User '$USER' is not in the 'docker' group yet. Please reboot or log out and log in again."
+    echo "Exiting to allow Docker permissions to take effect."
+    exit 0
 fi
 
 # Define container settings
