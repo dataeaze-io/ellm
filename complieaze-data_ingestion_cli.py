@@ -56,7 +56,7 @@ class RayRateLimiterWrapper:
     def __init__(self, ray_actor):
         self.ray_actor = ray_actor
 
-    def acquire(self, blocking=True):
+    def acquire(self):
         # Always blocking in this context
         return ray.get(self.ray_actor.acquire.remote())
 

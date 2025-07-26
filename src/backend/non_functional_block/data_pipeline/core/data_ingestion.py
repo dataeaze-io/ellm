@@ -34,7 +34,8 @@ class DataIngestion:
         self.subscription_handler = SubscriptionHandlerFactory.create_handler(
                 config=self.config_data_ingestion,
                 text_db=self.text_db,
-                username="data-ingestion"
+                username="data-ingestion", 
+                rate_limiter =rate_limiter
             )
         self.generator = generator_handler(config=self.app_platform_config, subscription_handler=self.subscription_handler)
         self.vector_db = vectordb_handler(config=self.app_platform_config, embedding=self.embedding_model,regulator_list=[self.config_data_ingestion["REGULATOR"].lower()])

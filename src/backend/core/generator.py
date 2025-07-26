@@ -170,6 +170,10 @@ class Generator(ABC):
                 
         except Exception as e:
             print(f"Error logging tokens: {str(e)}", flush=True)
+            
+    def _rate_limit(self):
+        """Check if rate limiting is enabled and apply it."""
+        self._subscription_handler.rate_limit()
 
     def generate_response(
         self,
@@ -226,6 +230,7 @@ class Generator(ABC):
         # Log tokens using subscription handler
         self._log_tokens(response,feature=feature)
         
+        self._rate_limit()
         # Handle JSON mode validation - SIMPLIFIED CALL
         if json_mode and schema_model is not None:
             validation_result = validate_json_response(response.content, schema_model)
