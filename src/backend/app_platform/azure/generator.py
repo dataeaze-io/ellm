@@ -72,10 +72,6 @@ class DzAzureChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
         # if timer_label is None:
         #     timer_label = model_name if model_name else "model"
         # print(f"Time taken for model response: {timer_label} {elapsed}", flush=True)
-        print("====================== ", flush=True)
-        print(response, flush=True)
-        print(getattr(response, "response_metadata", {}), flush=True)
-        self._log_tokens(response)
         return response
 
 
