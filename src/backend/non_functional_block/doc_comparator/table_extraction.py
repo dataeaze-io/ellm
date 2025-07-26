@@ -186,7 +186,7 @@ class TableExtract:
             # Use the generator to get the response
             response_content = self.generator.generate_response(
                 input_text=user_prompt,
-                feature="table_comparison"  # You can adjust this feature name as needed
+                feature="COMPARE_DOCUMENT"  # You can adjust this feature name as needed
             )
             
             # Process the response
