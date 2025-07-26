@@ -7,6 +7,7 @@ import inspect
 import json
 from typing import List, Tuple, Dict, Any
 from flask import jsonify
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 audit_insert_query ="""
 INSERT INTO user_actions_audit (user_id, action,
@@ -268,7 +269,7 @@ class DZLLMAuditManagerHandler:
                 try:
                     parameter_str = json.dumps(parameter)
                 except Exception as e:
-                    print(f"Failed to convert parameter to JSON: {e}", flush=True)
+                    logger.bind(phase="application").info(f"Failed to convert parameter to JSON: {e}")
                     parameter_str = str(parameter)
             else:
                 parameter_str = parameter
@@ -279,9 +280,9 @@ class DZLLMAuditManagerHandler:
             # Get username from session
             username = self.session.get("email")
             if not username:
-                print("Username is empty", flush=True)
+                logger.bind(phase="application").info("Username is empty")
                 return False
-            print(f"Username: {username}", flush=True)
+            logger.bind(phase="application").info(f"Username: {username}")
 
             # Get regulator from session, defaulting to 'rbi'
             regulator = self.session.get("topics") or ["rbi"]
@@ -291,7 +292,7 @@ class DZLLMAuditManagerHandler:
                 regulator = regulator.lower()
 
             if not regulator:
-                print("Regulator is not available.", flush=True)
+                logger.bind(phase="application").info("Regulator is not available.")
                 return False
 
             caller_frame = inspect.stack()[2]
@@ -308,7 +309,7 @@ class DZLLMAuditManagerHandler:
             )
             
             if not self.check_count(caller_identifier):
-                print(f"Usage limit exceeded for command: {caller_identifier}", flush=True)
+                logger.bind(phase="application").info(f"Usage limit exceeded for command: {caller_identifier}")
                 return False, self._build_limit_response("Usage limit exceeded. Upgrade your plan.")
             
             # Use parameterized query
@@ -361,7 +362,7 @@ class DZLLMAuditManagerHandler:
         
         # Check for LOB conditions
         if where_clause and "LOWER(lob) IN" in where_clause:
-            print(f"Processing WHERE clause with LOB: {where_clause}", flush=True)
+            logger.bind(phase="application").info(f"Processing WHERE clause with LOB: {where_clause}")
             
             # Split into individual conditions
             where_parts = where_clause.replace("WHERE ", "").split(" AND ")
@@ -387,11 +388,11 @@ class DZLLMAuditManagerHandler:
             # as it will be added in the template where needed
             if lob_parts:
                 lob_condition = f" WHERE {' AND '.join(lob_parts)}"
-                print(f"Extracted LOB condition: {lob_condition}", flush=True)
+                logger.bind(phase="application").info(f"Extracted LOB condition: {lob_condition}")
             
             # Reconstruct the remaining WHERE clause
             where_clause = f" WHERE {' AND '.join(other_parts)}" if other_parts else ""
-            print(f"Remaining WHERE clause: {where_clause}", flush=True)
+            logger.bind(phase="application").info(f"Remaining WHERE clause: {where_clause}")
         
         return where_clause, lob_condition, params
 
@@ -557,7 +558,7 @@ class DZLLMAuditManagerHandler:
             return usage_count < plan_limit
 
         except Exception as e:
-            print(f"Error checking command count: {e}", flush=True)
+            logger.bind(phase="application").info(f"Error checking command count: {e}")
             return False
         
     def _build_limit_response(self, msg: str) -> dict:

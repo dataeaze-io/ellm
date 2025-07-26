@@ -1,57 +1,8 @@
 #!/bin/bash
+set -euo pipefail
 
-# Update package list
-# sudo apt update
-sudo apt-get update
-
-# Install OpenJDK 17
-# sudo apt install -y openjdk-17-jdk
-sudo apt-get install -y openjdk-17-jdk
-
-# Download Neo4j package
-wget -O "/home/azureuser/neo4j-community-5.24.2-unix.tar.gz" "https://enterprisellmstorage.blob.core.windows.net/complieaze-installation/neo4j-community-5.24.2-unix.tar.gz?sp=r&st=2025-01-10T12:27:13Z&se=2025-12-30T20:27:13Z&spr=https&sv=2022-11-02&sr=b&sig=jZJsdU1rTJNvqthmW%2FrakkRzFgBPfaARQa94%2F6Jd3lw%3D"
-
-# Extract the downloaded tarball
-sudo tar -xzf /home/azureuser/neo4j-community-5.24.2-unix.tar.gz -C /opt/
-
-# Create a symlink for easy access
-sudo ln -s /opt/neo4j-community-5.24.2 /opt/neo4j
-
-# Create neo4j group and user
-sudo groupadd neo4j
-sudo useradd -g neo4j -s /bin/bash neo4j
-
-# Change ownership of Neo4j directory
-sudo chown -R neo4j:neo4j /opt/neo4j-community-5.24.2
-
-# Check if Neo4j is already running
-if pgrep -f "neo4j" > /dev/null; then
-    echo "Neo4j is already running."
-else
-    # Start Neo4j for the first time to set up the initial password
-    echo "Starting Neo4j..."
-    sudo -u neo4j /opt/neo4j/bin/neo4j start
-
-    # Wait for Neo4j to fully start
-    echo "Waiting for Neo4j to fully start..."
-    for i in {1..30}; do
-        if curl -s http://localhost:7474/; then
-            echo "Neo4j is up and running!"
-            break
-        fi
-        echo "Waiting..."
-        sleep 2
-    done
-fi
-
-# Stop Neo4j
-sudo -u neo4j /opt/neo4j/bin/neo4j stop
-
-
-
-# Read tenant_id from config.toml
 CONFIG_FILE="/home/azureuser/config.toml"
-TENANT_ID=$(grep 'tenant_id' "$CONFIG_FILE" | cut -d '"' -f2)
+TENANT_ID=$(grep 'tenant_id' "$CONFIG_FILE" | cut -d '=' -f2 | tr -d " '\"")
 
 if [[ -z "$TENANT_ID" ]]; then
     echo "Error: tenant_id is missing in the config.toml file. Exiting Neo4j setup."
@@ -60,75 +11,91 @@ fi
 
 echo "tenant_id (used as Neo4j password): $TENANT_ID"
 
+# Ensure Docker is installed
+if ! command -v docker &> /dev/null; then
+    echo "Docker not found. Installing Docker..."
+    curl -fsSL https://get.docker.com | sh
+    sudo usermod -aG docker "$USER"
+    echo "Docker installed. Please reboot or re-login to apply Docker group permissions."
+    echo "Exiting early. Re-run this script after reboot."
+    exit 0
+fi
 
+# Check if user is in docker group
+if ! groups "$USER" | grep -q "\bdocker\b"; then
+    echo "User '$USER' is not in the 'docker' group yet. Please reboot or log out and log in again."
+    echo "Exiting to allow Docker permissions to take effect."
+    exit 0
+fi
 
-# Create a system service for Neo4j
-cat << EOF | sudo tee /etc/systemd/system/neo4j.service
-[Unit]
-Description=Neo4j Graph Database
-After=network.target
+# Define container settings
+NEO4J_VERSION="5.24.2"
+NEO4J_IMAGE="neo4j:$NEO4J_VERSION"
+NEO4J_CONTAINER_NAME="neo4j"
+NEO4J_DATA_DIR="/var/lib/neo4j/data"
 
-[Service]
-Type=simple
-ExecStart=/opt/neo4j/bin/neo4j console
-ExecStop=/opt/neo4j/bin/neo4j stop
-User=neo4j
-Group=neo4j
-Restart=always
-LimitNOFILE=40000
+echo "Pulling Neo4j Docker image: $NEO4J_IMAGE"
+docker pull $NEO4J_IMAGE
 
-[Install]
-WantedBy=multi-user.target
-EOF
+# Remove existing container if it exists
+if docker ps -a --format '{{.Names}}' | grep -Eq "^${NEO4J_CONTAINER_NAME}$"; then
+    echo "Removing existing Neo4j container..."
+    docker stop $NEO4J_CONTAINER_NAME || true
+    docker rm $NEO4J_CONTAINER_NAME || true
+fi
 
-# Reload systemd and enable the service to start on boot
-sudo systemctl daemon-reload
-sudo systemctl enable neo4j
+# Create volume directory
+sudo mkdir -p $NEO4J_DATA_DIR
+sudo chown -R 7474:7474 $NEO4J_DATA_DIR
 
-# Start the Neo4j service
-sudo systemctl start neo4j
+# Start the container manually (for systemd compatibility)
+echo "Starting Neo4j Docker container..."
+docker run -d \
+    --name $NEO4J_CONTAINER_NAME \
+    -p 7474:7474 -p 7687:7687 \
+    -v $NEO4J_DATA_DIR:/data \
+    -e NEO4J_AUTH="neo4j/$TENANT_ID" \
+    --restart unless-stopped \
+    $NEO4J_IMAGE
 
-# Wait for the Neo4j service to fully start
+# Wait for readiness
 echo "Waiting for Neo4j service to fully start..."
 for i in {1..30}; do
-    if curl -s http://localhost:7474/; then
-        echo "Neo4j service is up and running!"
+    if curl -s http://localhost:7474/ > /dev/null; then
+        echo "Neo4j is up and running!"
         break
     fi
     echo "Waiting..."
     sleep 2
 done
 
-# Add /opt/neo4j/bin to the system PATH if not already present
-if ! grep -q "/opt/neo4j/bin" ~/.bashrc; then
-    echo "Adding /opt/neo4j/bin to system PATH..."
-    echo 'export PATH=$PATH:/opt/neo4j/bin' >> ~/.bashrc
-    echo "PATH updated in .bashrc"
+# Optional PATH fix
+if ! grep -q "/usr/local/bin" ~/.bashrc; then
+    echo 'export PATH=$PATH:/usr/local/bin' >> ~/.bashrc
+    source ~/.bashrc
 fi
 
-# Source the updated .bashrc
-echo "Sourcing ~/.bashrc..."
-source ~/.bashrc
-echo "PATH after sourcing: $PATH"
+# Create a systemd service for managing Neo4j Docker container
+echo "Creating systemd service for Neo4j Docker container..."
+cat <<EOF | sudo tee /etc/systemd/system/neo4j-docker.service
+[Unit]
+Description=Neo4j Docker Container
+After=docker.service
+Requires=docker.service
 
-# Change Neo4j password
-echo "Changing Neo4j default password..."
-/opt/neo4j/bin/cypher-shell -u neo4j -p neo4j --database=system "ALTER CURRENT USER SET PASSWORD FROM 'neo4j' TO '$TENANT_ID';"
-if [ $? -eq 0 ]; then
-    echo "Password changed successfully."
-else
-    echo "Failed to change Neo4j password. Please check logs or retry manually."
-fi
+[Service]
+Restart=always
+ExecStart=/usr/bin/docker start -a $NEO4J_CONTAINER_NAME
+ExecStop=/usr/bin/docker stop $NEO4J_CONTAINER_NAME
 
-echo "Neo4j installation and setup completed!"
+[Install]
+WantedBy=multi-user.target
+EOF
 
+# Enable and start the service
+sudo systemctl daemon-reload
+sudo systemctl enable neo4j-docker
+sudo systemctl start neo4j-docker
 
-
-
-
-
-
-
-
-
+echo "Neo4j Docker-based installation and service setup completed successfully."
 

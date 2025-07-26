@@ -126,6 +126,7 @@ exclude = [
 [project.scripts]
 complieaze_webapp= "src.complieaze_uv_webapp:main"
 complieaze_data_ingestion = "src.complieaze_data_ingestion:main"
+managedapp_billing_service = "src.backend.license_manager.managedapp_usage_billing_manager:main"
 
 [tool.hatch.metadata]
 allow-direct-references = true

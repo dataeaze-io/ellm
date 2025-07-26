@@ -5,6 +5,7 @@ from dynaconf import Dynaconf
 import traceback
 from sqlmodel import Session, text
 from src.backend.utils.tracer import trace
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 
 get_acl_rule_query = "SELECT * FROM acl_rule;"
@@ -183,7 +184,7 @@ class RBACManager:
         # Check if user is already a super admin
         params = {"username": username}
         super_admin_result = self.user_db.execute_query(super_admin_check_query, params)
-        print(f"Super admin result: {super_admin_result}", flush=True)
+        logger.bind(phase="application").info(f"Super admin result: {super_admin_result}")
         if super_admin_result and super_admin_result[0][0] > 0:
             return {"message": "User already has full access."}
 
@@ -502,12 +503,12 @@ class RBACManager:
 
             # Validate the username
             if not username:
-                print("Username is empty, returning False", flush=True)
+                logger.bind(phase="application").info("Username is empty, returning False")
                 return False
                 
             # Make sure self.user_db is properly initialized
             if not hasattr(self, 'user_db') or self.user_db is None:
-                print("Database connection not initialized", flush=True)
+                logger.bind(phase="application").info("Database connection not initialized")
                 return False
 
             params = {"username": username}
@@ -517,7 +518,7 @@ class RBACManager:
             return bool(result and result[0][0] > 0)
             
         except Exception as e:
-            print(f"Error checking super admin status: {str(e)}", flush=True)
+            logger.bind(phase="application").error(f"Error checking super admin status: {str(e)}")
             return False
 
     def get_super_admins(self: "RBACManager") -> list[dict]:
@@ -551,10 +552,10 @@ class RBACManager:
         # Check if the user is already a Super Admin
         params = {"username": username}
         result = self.user_db.execute_query(super_admin_check_query, params)
-        print("result...", result)
+        logger.bind(phase="application").info("result...", result)
         
         if result and result[0][0] > 0:  # Assuming result contains the count
-            print("User is already a Super Admin")
+            logger.bind(phase="application").info("User is already a Super Admin")
             return {"message": f"User '{username}' is already a Super Admin."}
 
         # Get user's LOB
@@ -612,14 +613,14 @@ class RBACManager:
         username = self.session.get("email", "UNKNOWN")
         # Validate the username
         if not username:
-            print("Username is empty", flush=True)
+            logger.bind(phase="application").info("Username is empty")
             return False
-        print(f"Username: {username}", flush=True)
+        logger.bind(phase="application").info(f"Username: {username}")
         
         # Check if user is a super admin
         params = {"username": username}
         super_admin_result = self.user_db.execute_query(super_admin_check_query, params)
-        print(f"Super admin result: {super_admin_result}", flush=True)
+        logger.bind(phase="application").info(f"Super admin result: {super_admin_result}")
         
         if super_admin_result and super_admin_result[0][0] > 0:
             # Get all regulators for super admin
@@ -651,15 +652,15 @@ class RBACManager:
         username = self.session.get("email", "UNKNOWN")
         # Validate the username
         if not username:
-            print("Username is empty", flush=True)
+            logger.bind(phase="application").info("Username is empty")
             return False
         
-        print(f"Username: {username}", flush=True)
+        logger.bind(phase="application").info(f"Username: {username}")
         
         # Check if user is a super admin
         params = {"username": username}
         super_admin_result = self.user_db.execute_query(super_admin_check_query, params)
-        print(f"Super admin result: {super_admin_result}", flush=True)
+        logger.bind(phase="application").info(f"Super admin result: {super_admin_result}")
         
         # If the user is a super admin, fetch all regulators
         if super_admin_result and super_admin_result[0][0] > 0:
@@ -702,14 +703,14 @@ class RBACManager:
             username = self.session.get("email", "UNKNOWN")
             # Validate the username
             if not username:
-                print("Username is empty", flush=True)
+                logger.bind(phase="application").info("Username is empty")
                 return False
-            print(f"Username: {username}", flush=True)       
+            logger.bind(phase="application").info(f"Username: {username}")       
             
             # Check if user is a super admin
             admin_params = {"username": username}
             super_admin_result = self.user_db.execute_query(super_admin_check_query, admin_params)
-            print(f"Super admin result: {super_admin_result}", flush=True)
+            logger.bind(phase="application").info(f"Super admin result: {super_admin_result}")
                         
             # Get regulator from the session and validate
             regulator = self.session.get("topics") or ["rbi"]  # Default to 'rbi'
@@ -734,11 +735,11 @@ class RBACManager:
             
             # Check for command access
             if not regulator:
-                print("Regulator is not available.", flush=True)
+                logger.bind(phase="application").info("Regulator is not available.")
                 return False
                 
             if super_admin_result and super_admin_result[0][0] > 0:
-                print("Access granted: Super admin.", flush=True)
+                logger.bind(phase="application").info("Access granted: Super admin.")
                 return True
     
             cmd_params = {
@@ -747,19 +748,19 @@ class RBACManager:
                 "command": command
             }
             result = self.user_db.execute_query(access_command_query, cmd_params)
-            print("result...", result, flush=True)
+            logger.bind(phase="application").info("result...", result)
             
             # Check if result is not empty and process it
             if result and result[0][0]:
-                print("Access granted...", flush=True)
+                logger.bind(phase="application").info("Access granted...")
                 return True  # Access is granted
             
-            print("Access denied...", flush=True)
+            logger.bind(phase="application").info("Access denied...
             return False
         except Exception:
             error_message = "Failed to check access"
-            print(error_message, flush=True)
-            print("Traceback:", traceback.format_exc(), flush=True)
+            logger.bind(phase="application").error(error_message)
+            logger.bind(phase="application").error("Traceback:", traceback.format_exc())
             return False
         
     def get_reader_access_regulators(self, username):
@@ -778,7 +779,7 @@ class RBACManager:
         return result
     
     def check_webpage_access(self,command,username):
-        print(f"Command: {command}", flush=True)
+        logger.bind(phase="application").info(f"Command: {command}")
         
         # Escape username to prevent SQL injection
         safe_username = username.replace("'", "''")
@@ -789,17 +790,17 @@ class RBACManager:
         result = self.user_db.execute_query(access_webpage_query, params)
         # Check if result is not empty and process it
         if result and result[0][0]:
-            print("Access granted...", flush=True)
+            logger.bind(phase="application").info("Access granted...")
             return True
             
-        print("Access denied...", flush=True)
+        logger.bind(phase="application").info("Access denied...")
         return False
     
     def check_audit_admin(self):
         username = self.session.get("email", "")
         # Validate the username
         if not username:
-            print("Username is empty", flush=True)
+            logger.bind(phase="application").info("Username is empty")
             return False
         # Check if user is an audit admin
         params = {"username": username}
@@ -851,7 +852,7 @@ class RBACManager:
                     "output_tokens_used": output_tokens
                 }
         except Exception as e:
-            print("Error fetching token limit:", e, flush=True)
+            logger.bind(phase="application").error("Error fetching token limit:", e)
 
         return {"error": "Could not fetch token limit"}, 500
 
@@ -875,7 +876,7 @@ class RBACManager:
             return {"success": True, "message": "Token limit incremented successfully"}
         
         except Exception as e:
-            print("Error incrementing token limit:", e, flush=True)
+            logger.bind(phase="application").info("Error incrementing token limit:", e)
             return {"success": False, "message": "Failed to update token limit"}
 
     
@@ -894,7 +895,7 @@ class RBACManager:
         with all three metrics."""
 
         user_name = self.session.get('email')
-        print(f"User name: {user_name}", flush=True)
+        logger.bind(phase="application").info(f"User name: {user_name}")
 
         # 1) Fetch all three at once:
         query = f"""
@@ -963,7 +964,7 @@ class RBACManager:
         SELECT max_token_value FROM token_limit_config LIMIT 1
         """
         result = self.text_db.execute_query(query)
-        print(f"Global token limit result: {result}", flush=True)
+        logger.bind(phase="application").info(f"Global token limit result: {result}"
         return result[0]['max_token_value'] if result else None
 
 
@@ -1080,13 +1081,13 @@ class RBACManager:
             
             # Pass parameters as a dictionary
             params = {"state": state, "user_name": user_name}
-            print("query...", update_user_token_state_query, flush=True)
+            logger.bind(phase="application").info("query...", update_user_token_state_query)
             result = self.text_db.execute_query(update_user_token_state_query, params)
-            print("result...", result, flush=True)
+            logger.bind(phase="application").info("result...", result)
             if result:
                 return {"success": True}
         except Exception as e:
-            print(f"Error updating token state: {str(e)}", flush=True)
+            logger.bind(phase="application").error(f"Error updating token state: {str(e)}",)
             return {"error": f"Exception occurred while updating token state: {str(e)}"}
     
     def edit_user_token(self: "RBACManager", user_name: str, token_limit: int) -> dict:
@@ -1115,7 +1116,7 @@ class RBACManager:
             if result:
                 return {"success": True}
         except Exception as e:
-            print(f"Error updating token limit: {str(e)}", flush=True)
+            logger.bind(phase="application").error(f"Error updating token limit: {str(e)}")
             return {"error": "Exception occurred while updating token limit."}
         
     def delete_user_tokens(self: "RBACManager", user_name: str) -> dict:
@@ -1138,13 +1139,13 @@ class RBACManager:
             """
             params = {"user_name": user_name}
             result = self.text_db.execute_query(delete_user_tokens_query, params)
-            print("result...", result, flush=True)
+            logger.bind(phase="application").info("result...", result)
             if result:
                 return {"message": f"All tokens for user '{user_name}' have been deleted."}
             else:
                 return {"error": "Failed to delete tokens."}
         except Exception as e:
-            print(f"Error deleting tokens: {str(e)}", flush=True)
+            logger.bind(phase="application").error(f"Error deleting tokens: {str(e)}")
             return {"error": "Exception occurred while deleting tokens."}
     
     @trace

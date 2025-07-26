@@ -40,6 +40,12 @@
                 "description": "DNS name for the public IP."
             }
         },
+        "vmRegion": {
+            "type": "string",
+            "metadata": {
+                "description": "Region of the VM."
+            }
+        },
 
         "checklistCreationModelName": {
             "type": "string",
@@ -1145,7 +1151,7 @@
             "type": "Microsoft.Network/virtualNetworks",
             "apiVersion": "2023-06-01",
             "name": "[concat(parameters('vmName'), '-vnet')]",
-            "location": "[parameters('location')]",
+            "location": "[parameters('vmRegion')]",
             "properties": {
                 "addressSpace": {
                     "addressPrefixes": ["10.0.0.0/16"]
@@ -1164,7 +1170,7 @@
             "type": "Microsoft.Network/publicIPAddresses",
             "apiVersion": "2023-06-01",
             "name": "[concat(parameters('vmName'), '-ip')]",
-            "location": "[parameters('location')]",
+            "location": "[parameters('vmRegion')]",
             "properties": {
                 "publicIPAllocationMethod": "Dynamic",
                 "dnsSettings": {
@@ -1176,7 +1182,7 @@
             "type": "Microsoft.Network/networkSecurityGroups",
             "apiVersion": "2023-06-01",
             "name": "[concat(parameters('vmName'), '-nsg')]",
-            "location": "[parameters('location')]",
+            "location": "[parameters('vmRegion')]",
             "properties": {
                 "securityRules": [
                     {
@@ -1238,7 +1244,7 @@
             "type": "Microsoft.Network/networkInterfaces",
             "apiVersion": "2023-06-01",
             "name": "[concat(parameters('vmName'), '-nic')]",
-            "location": "[parameters('location')]",
+            "location": "[parameters('vmRegion')]",
             "dependsOn": [
                 "[resourceId('Microsoft.Network/virtualNetworks', concat(parameters('vmName'), '-vnet'))]",
                 "[resourceId('Microsoft.Network/publicIPAddresses', concat(parameters('vmName'), '-ip'))]",
@@ -1268,7 +1274,7 @@
             "type": "Microsoft.Compute/virtualMachines",
             "apiVersion": "2023-09-01",
             "name": "[parameters('vmName')]",
-            "location": "[parameters('location')]",
+            "location": "[parameters('vmRegion')]",
             "identity": {
                 "type": "SystemAssigned"
             },
@@ -2460,7 +2466,7 @@
             "type": "Microsoft.Compute/virtualMachines/extensions",
             "apiVersion": "2021-07-01",
             "name": "[concat(parameters('vmName'), '/', 'customScript')]",
-            "location": "[parameters('location')]",
+            "location": "[parameters('vmRegion')]",
             "dependsOn": [
                 "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
                 "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', parameters('postgresName'))]",
@@ -2499,7 +2505,7 @@
                     listKeys(resourceId('Microsoft.CognitiveServices/accounts', parameters('docIntelligenceName')), '2023-05-01').key1,
                     parameters('postgresName'),
                     parameters('dnsName'),
-                    parameters('location'),
+                    parameters('vmRegion'),
                     parameters('clientId'),
                     parameters('secretKey'),
                     parameters('tenantId'),
