@@ -14,5 +14,5 @@ export PATH="${HOME}/.local/bin:${PATH}"
 uv pip install --break-system-packages --upgrade "${HOME}/scripts/dist/"*.whl
 
 # ✅ Run the application (installed via the wheel)
-exec ellm
+exec complieaze_webapp
 
