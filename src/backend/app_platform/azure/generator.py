@@ -10,6 +10,7 @@ from pydantic.v1 import PrivateAttr
 from typing import Any, Optional
 from openai import BadRequestError
 from src.backend.core.subscription_handler import SubscriptionHandler
+from langchain_core.messages import HumanMessage
 
 class DzAzureChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
     """A class for interacting with the Azure Chat OpenAI model.
@@ -63,6 +64,8 @@ class DzAzureChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
         -------
             The response object from the Azure OpenAI model
         """
+        if isinstance(data, HumanMessage):
+            data = [data]
         if response_format is not None:
             json_llm = self.bind(response_format={"type": "json_object"})
             response = json_llm.invoke(data)
