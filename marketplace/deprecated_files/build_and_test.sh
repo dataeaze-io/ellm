@@ -34,11 +34,11 @@ uv pip install dist/*.whl
 
 # Step 4: Test the installation
 echo -e "${YELLOW}Testing the installation...${NC}"
-which ellm
-ellm --help || echo "⚠️  ellm help failed, but continuing..."
+which complieaze_webapp
+complieaze_webapp --help || echo "⚠️  ellm help failed, but continuing..."
 
 
 # Step 5: Start the application
 echo -e "${GREEN}All checks passed. Starting the application...${NC}"
 # Replace the following with however you actually launch your app:
-exec ellm
+exec complieaze_webapp
