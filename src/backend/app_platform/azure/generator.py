@@ -10,6 +10,7 @@ from pydantic.v1 import PrivateAttr
 from typing import Any, Optional
 from openai import BadRequestError
 from src.backend.core.subscription_handler import SubscriptionHandler
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 from langchain_core.messages import HumanMessage
 
 class DzAzureChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
@@ -70,6 +71,7 @@ class DzAzureChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
             json_llm = self.bind(response_format={"type": "json_object"})
             response = json_llm.invoke(data)
         else:
+            logger.bind(phase="data_ingestion").info("Invoking Azure OpenAI model with text input.")
             response = self.invoke(data)
         # elapsed = time.time() - t_start
         # if timer_label is None:
