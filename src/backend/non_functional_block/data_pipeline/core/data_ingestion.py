@@ -32,9 +32,9 @@ class DataIngestion:
         self.graph_db = graphdb_handler(config=self.app_platform_config)
         self.text_db = relationaldb_handler(config=self.app_platform_config)
         self.subscription_handler = SubscriptionHandlerFactory.create_handler(
-                config=self.config_data_ingestion,
+                config=self.app_platform_config,
                 text_db=self.text_db,
-                username="data-ingestion", 
+                session={"email":"data-ingestion"}, 
                 rate_limiter =rate_limiter
             )
         self.generator = generator_handler(config=self.app_platform_config, subscription_handler=self.subscription_handler)
