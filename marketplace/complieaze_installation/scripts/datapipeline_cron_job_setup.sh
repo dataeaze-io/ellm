@@ -17,6 +17,10 @@ sudo systemctl start cron
 CONFIG_PARSER="/home/azureuser/scripts/get_public_regulators.py"
 DATAPIPELINE_EXE="/home/azureuser/datapipelineexe"
 CONFIG_DIR="/home/azureuser/config"
+WHEEL_PATH="/home/azureuser/scripts/dist/*.whl"
+
+echo "📦 Installing wheel package with uv..."
+uv pip install $WHEEL_PATH
 
 # ✅ Step 3: Read regulators using virtualenv Python
 echo "📄 Reading regulators from azure_config.toml..."
@@ -38,7 +42,7 @@ for index in "${!REGULATORS[@]}"; do
     reg="${REGULATORS[$index]}"
     hour=$(( (START_HOUR + index * 2) % 24 ))  # Staggered every 2 hours
     CONFIG_FILE="$CONFIG_DIR/${reg,,}_data_ingestion_config.toml"
-    COMMAND="cd /home/azureuser && sudo $DATAPIPELINE_EXE -c \"$CONFIG_FILE\" -t \"pull_and_ingest\""
+    COMMAND="cd /home/azureuser && sudo complieaze_data_ingestion -c \"$CONFIG_FILE\" -t \"pull_and_ingest\""
     CRON_JOB="0 $hour * * * $COMMAND"
     CRON_ENTRIES+=("$CRON_JOB")
 done
