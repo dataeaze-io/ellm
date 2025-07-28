@@ -1,5 +1,3 @@
-
-
 #!/usr/bin/env python3
 """
 Optimized Streaming Parallel Azure Search Migrator
@@ -10,7 +8,7 @@ Optimized Streaming Parallel Azure Search Migrator
 
 import concurrent.futures
 import json
-import logging
+import os
 import time
 import datetime
 from typing import List, Dict, Optional, Tuple, Any
@@ -19,20 +17,57 @@ import threading
 import sys
 import re
 import hashlib
+import argparse
+from pathlib import Path
+from src.backend.utils.config_parser import parse_arguments,validate_config_files
 
-from azure.core.credentials import AzureKeyCredential
-from azure.search.documents import SearchClient
-from azure.search.documents.indexes import SearchIndexClient
-from azure.core.exceptions import ResourceNotFoundError
-import tqdm
-from dynaconf import Dynaconf
+# Try to import custom logger first, fallback to standard logging
+try:
+    from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+    # Bind the phase once for this module
+    logger = logger.bind(phase="azure_search_migration")
+    print("✅ Using custom logger from project")
+except ImportError as e:
+    print(f"⚠️  Custom logger not found ({e}), using standard logging")
+    import logging
+    logging.basicConfig(
+        level=logging.INFO,
+        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+        handlers=[
+            logging.StreamHandler(sys.stdout),
+            logging.FileHandler('azure_search_migration.log')
+        ]
+    )
+    logger = logging.getLogger(__name__)
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
+# Try to import required dependencies
+try:
+    from azure.core.credentials import AzureKeyCredential
+    from azure.search.documents import SearchClient
+    from azure.search.documents.indexes import SearchIndexClient
+    from azure.core.exceptions import ResourceNotFoundError
+except ImportError:
+    logger.error("Azure Search SDK not found. Install with: pip install azure-search-documents azure-core")
+    sys.exit(1)
+
+try:
+    import tqdm
+except ImportError:
+    logger.error("tqdm package not found. Install with: pip install tqdm")
+    sys.exit(1)
+
+try:
+    from dynaconf import Dynaconf
+except ImportError:
+    logger.error("dynaconf package not found. Install with: pip install dynaconf")
+    sys.exit(1)
+
+try:
+    import toml
+except ImportError:
+    logger.error("toml package not found. Install with: pip install toml")
+    sys.exit(1)
+
 
 @dataclass
 class BatchStats:
@@ -117,6 +152,9 @@ class OptimizedStreamingParallelAzureSearchMigrator:
         """Load configuration from files"""
         try:
             secret_config_file = re.sub(r'[^a-zA-Z0-9\-_.\/]', '', secret_config_file)
+            logger.info(f"Loading config from: {config_file}")
+            logger.info(f"Loading secrets from: {secret_config_file}")
+            
             config = Dynaconf(settings_files=[config_file, secret_config_file])
             logger.info("Configuration loaded successfully")
             return config
@@ -137,7 +175,8 @@ class OptimizedStreamingParallelAzureSearchMigrator:
             self.source_key = self._get_config_value([
                 ("VECTOR", "SOURCE_AZURE_SEARCH_KEY"),
                 ("AZURE", "SOURCE_AZURE_SEARCH_KEY"),
-                ("SECRETS", "SOURCE_AZURE_SEARCH_KEY")
+                ("SECRETS", "SOURCE_AZURE_SEARCH_KEY"),
+                ("SOURCE_AZURE_SEARCH_KEY",)  # Direct key
             ])
             
             # Target Azure Search
@@ -150,20 +189,37 @@ class OptimizedStreamingParallelAzureSearchMigrator:
             self.target_key = self._get_config_value([
                 ("VECTOR", "AZURE_SEARCH_KEY"),
                 ("AZURE", "AZURE_SEARCH_KEY"),
-                ("SECRETS", "AZURE_SEARCH_KEY")
+                ("SECRETS", "AZURE_SEARCH_KEY"),
+                ("AZURE_SEARCH_KEY",)  # Direct key
             ])
             
-            logger.info("Azure Search configuration loaded successfully")
+            logger.info("✅ Azure Search configuration loaded successfully")
+            logger.info(f"   Source endpoint: {self.source_endpoint}")
+            logger.info(f"   Target endpoint: {self.target_endpoint}")
             
         except Exception as e:
             logger.error(f"Error loading Azure configuration: {e}")
+            logger.error("Required configuration structure:")
+            logger.error("  [VECTOR] or [AZURE] section with:")
+            logger.error("    SOURCE_AZURE_SEARCH_ENDPOINT = 'https://...'")
+            logger.error("    AZURE_SEARCH_ENDPOINT = 'https://...'")
+            logger.error("  Secrets file with:")
+            logger.error("    SOURCE_AZURE_SEARCH_KEY = 'key...'")
+            logger.error("    AZURE_SEARCH_KEY = 'key...'")
             raise
     
-    def _get_config_value(self, paths: List[Tuple[str, str]]) -> str:
+    def _get_config_value(self, paths: List[Tuple[str, ...]]) -> str:
         """Get configuration value from multiple possible paths"""
-        for section, key in paths:
+        for path in paths:
             try:
-                value = self.config[section][key]
+                if len(path) == 1:
+                    # Direct key access
+                    value = self.config.get(path[0])
+                else:
+                    # Nested access
+                    section, key = path
+                    value = self.config[section][key]
+                
                 if value:
                     return value
             except (KeyError, TypeError):
@@ -211,6 +267,7 @@ class OptimizedStreamingParallelAzureSearchMigrator:
                 logger.error(f"No key field found in index {index_name}")
                 return None, None
             
+            logger.info(f"✅ Index schema obtained for {regulator}, key field: {key_field}")
             return index, key_field
             
         except ResourceNotFoundError:
@@ -251,7 +308,9 @@ class OptimizedStreamingParallelAzureSearchMigrator:
                 include_total_count=True,
                 top=0
             )
-            return results.get_count()
+            count = results.get_count()
+            logger.info(f"📊 {regulator}: Found {count:,} documents")
+            return count
             
         except Exception as e:
             logger.error(f"Error getting document count for {regulator}: {e}")
@@ -562,9 +621,9 @@ class OptimizedStreamingParallelAzureSearchMigrator:
     
     def print_migration_summary(self, all_stats: Dict[str, MigrationStats], total_duration: float):
         """Print comprehensive migration summary"""
-        print(f"\n{'='*80}")
-        print("🏆 OPTIMIZED PARALLEL MIGRATION SUMMARY")
-        print(f"{'='*80}")
+        logger.info(f"\n{'='*80}")
+        logger.info("🏆 OPTIMIZED PARALLEL MIGRATION SUMMARY")
+        logger.info(f"{'='*80}")
         
         total_docs = sum(stats.total_documents for stats in all_stats.values())
         total_processed = sum(stats.processed_documents for stats in all_stats.values())
@@ -572,45 +631,45 @@ class OptimizedStreamingParallelAzureSearchMigrator:
         total_streaming_time = sum(stats.streaming_time for stats in all_stats.values())
         total_batches = sum(stats.total_batches for stats in all_stats.values())
         
-        print(f"📊 OVERALL RESULTS:")
-        print(f"   Total Regulators: {len(all_stats)}")
-        print(f"   Total Documents: {total_docs:,}")
-        print(f"   Successfully Migrated: {total_processed:,}")
-        print(f"   Failed: {total_failed:,}")
-        print(f"   Success Rate: {(total_processed/total_docs)*100:.2f}%" if total_docs > 0 else "N/A")
-        print(f"   Total Duration: {total_duration:.2f} seconds ({total_duration/60:.2f} minutes)")
+        logger.info(f"📊 OVERALL RESULTS:")
+        logger.info(f"   Total Regulators: {len(all_stats)}")
+        logger.info(f"   Total Documents: {total_docs:,}")
+        logger.info(f"   Successfully Migrated: {total_processed:,}")
+        logger.info(f"   Failed: {total_failed:,}")
+        logger.info(f"   Success Rate: {(total_processed/total_docs)*100:.2f}%" if total_docs > 0 else "N/A")
+        logger.info(f"   Total Duration: {total_duration:.2f} seconds ({total_duration/60:.2f} minutes)")
         
         if total_processed > 0 and total_duration > 0:
-            print(f"   Overall Throughput: {total_processed/total_duration:.2f} docs/sec")
+            logger.info(f"   Overall Throughput: {total_processed/total_duration:.2f} docs/sec")
         
-        print(f"\n🚀 OPTIMIZED PERFORMANCE:")
-        print(f"   Regulator Workers: {self.regulator_workers} (parallel regulators)")
-        print(f"   Streaming Workers: {self.streaming_workers} (per regulator)")
-        print(f"   Batch Size: {self.streaming_batch_size:,} docs (optimized)")
-        print(f"   Upload Chunks: {self.upload_chunk_size:,} docs")
-        print(f"   Total Batches: {total_batches}")
+        logger.info(f"\n🚀 OPTIMIZED PERFORMANCE:")
+        logger.info(f"   Regulator Workers: {self.regulator_workers} (parallel regulators)")
+        logger.info(f"   Streaming Workers: {self.streaming_workers} (per regulator)")
+        logger.info(f"   Batch Size: {self.streaming_batch_size:,} docs (optimized)")
+        logger.info(f"   Upload Chunks: {self.upload_chunk_size:,} docs")
+        logger.info(f"   Total Batches: {total_batches}")
         
-        print(f"\n🎯 OPTIMIZATION FEATURES:")
-        print(f"   ✅ Regulator Parallelism: Process {self.regulator_workers} regulators simultaneously")
-        print(f"   ✅ Larger Batches: {self.streaming_batch_size:,} docs per batch")
-        print(f"   ✅ Connection Pooling: Reuse Azure clients")
-        print(f"   ✅ Parallel Chunk Uploads: Multiple upload threads")
-        print(f"   ✅ Optimized Retry Logic: Faster failure recovery")
+        logger.info(f"\n🎯 OPTIMIZATION FEATURES:")
+        logger.info(f"   ✅ Regulator Parallelism: Process {self.regulator_workers} regulators simultaneously")
+        logger.info(f"   ✅ Larger Batches: {self.streaming_batch_size:,} docs per batch")
+        logger.info(f"   ✅ Connection Pooling: Reuse Azure clients")
+        logger.info(f"   ✅ Parallel Chunk Uploads: Multiple upload threads")
+        logger.info(f"   ✅ Optimized Retry Logic: Faster failure recovery")
         
-        print(f"\n📋 PER-REGULATOR RESULTS:")
+        logger.info(f"\n📋 PER-REGULATOR RESULTS:")
         for regulator, stats in all_stats.items():
             status = "✅" if stats.failed_documents == 0 else "❌"
             success_rate = (stats.processed_documents/stats.total_documents)*100 if stats.total_documents > 0 else 0
             throughput = stats.get_throughput()
             
-            print(f"   {status} {regulator.upper()}: {stats.processed_documents:,}/{stats.total_documents:,} "
+            logger.info(f"   {status} {regulator.upper()}: {stats.processed_documents:,}/{stats.total_documents:,} "
                   f"({success_rate:.1f}%) - {throughput:.1f} docs/sec")
         
         successful_regulators = sum(1 for stats in all_stats.values() if stats.failed_documents == 0)
-        print(f"\n✅ Successful Regulators: {successful_regulators}/{len(all_stats)}")
+        logger.info(f"\n✅ Successful Regulators: {successful_regulators}/{len(all_stats)}")
         
         if total_failed == 0:
-            print("🎉 PERFECT MIGRATION: ALL DOCUMENTS MIGRATED SUCCESSFULLY!")
+            logger.info("🎉 PERFECT MIGRATION: ALL DOCUMENTS MIGRATED SUCCESSFULLY!")
             
             # Calculate performance improvement
             previous_throughput = 116.07  # From your results
@@ -618,61 +677,79 @@ class OptimizedStreamingParallelAzureSearchMigrator:
             improvement = current_throughput / previous_throughput if previous_throughput > 0 else 1
             
             if improvement > 1.2:
-                print(f"🚀 PERFORMANCE BOOST: {improvement:.1f}x faster than previous run!")
+                logger.info(f"🚀 PERFORMANCE BOOST: {improvement:.1f}x faster than previous run!")
         
-        print(f"{'='*80}")
+        logger.info(f"{'='*80}")
 
 def main():
     """Main function"""
-    # Configuration
-    config_file = "/home/azureuser/config/azure_config.toml"
-    secrets_file = "/home/azureuser/config/.secrets.toml"
-    
-    print("🚀 OPTIMIZED PARALLEL AZURE SEARCH INDEX MIGRATOR")
-    print("=" * 70)
-    print("🎯 OPTIMIZATION FEATURES:")
-    print("   • Regulator-level parallelism: Multiple regulators simultaneously")
-    print("   • Larger batch sizes: 10K documents per batch")
-    print("   • Connection pooling: Reuse Azure Search clients")
-    print("   • Parallel chunk uploads: Multiple upload threads per batch")
-    print("   • Optimized retry logic: Faster failure recovery")
-    print("   • Enhanced progress tracking: Real-time throughput monitoring")
-    print("=" * 70)
+    print("=== Azure Search Migration Script Starting ===")
+    print(f"Python version: {sys.version}")
+    print(f"Current working directory: {os.getcwd()}")
     
     try:
+        # Parse command line arguments
+        args = parse_arguments()
+        
+        logger.info("Starting Azure Search Migration Script")
+        logger.info(f"Config file: {args.config}")
+        logger.info(f"Secrets file: {args.secrets}")
+        
+        # Validate configuration files
+        validate_config_files(args.config, args.secrets)
+        
+        logger.info("🚀 OPTIMIZED PARALLEL AZURE SEARCH INDEX MIGRATOR")
+        logger.info("=" * 70)
+        logger.info("🎯 OPTIMIZATION FEATURES:")
+        logger.info("   • Regulator-level parallelism: Multiple regulators simultaneously")
+        logger.info("   • Larger batch sizes: 10K documents per batch")
+        logger.info("   • Connection pooling: Reuse Azure Search clients")
+        logger.info("   • Parallel chunk uploads: Multiple upload threads per batch")
+        logger.info("   • Optimized retry logic: Faster failure recovery")
+        logger.info("   • Enhanced progress tracking: Real-time throughput monitoring")
+        logger.info("=" * 70)
+        
         # Initialize optimized migrator
-        migrator = OptimizedStreamingParallelAzureSearchMigrator(config_file, secrets_file)
+        migrator = OptimizedStreamingParallelAzureSearchMigrator(args.config, args.secrets)
+        
+        # Override with command line arguments if provided
+        if args.batch_size != 5000:
+            migrator.streaming_batch_size = args.batch_size
+        if args.regulator_workers != 3:
+            migrator.regulator_workers = args.regulator_workers
+        if args.streaming_workers != 12:
+            migrator.streaming_workers = args.streaming_workers
         
         # Display configuration
-        print(f"\n⚙️ OPTIMIZED CONFIGURATION:")
-        print(f"   Regulator Workers: {migrator.regulator_workers} (parallel regulators)")
-        print(f"   Streaming Workers: {migrator.streaming_workers} (per regulator)")
-        print(f"   Batch Size: {migrator.streaming_batch_size:,} documents")
-        print(f"   Upload Chunks: {migrator.upload_chunk_size:,} documents")
-        print(f"   Max Retries: {migrator.max_retries}")
-        print(f"   Retry Delay: {migrator.retry_delay}s")
+        logger.info(f"\n⚙️ OPTIMIZED CONFIGURATION:")
+        logger.info(f"   Regulator Workers: {migrator.regulator_workers} (parallel regulators)")
+        logger.info(f"   Streaming Workers: {migrator.streaming_workers} (per regulator)")
+        logger.info(f"   Batch Size: {migrator.streaming_batch_size:,} documents")
+        logger.info(f"   Upload Chunks: {migrator.upload_chunk_size:,} documents")
+        logger.info(f"   Max Retries: {migrator.max_retries}")
+        logger.info(f"   Retry Delay: {migrator.retry_delay}s")
         
-        print(f"\n🎯 MIGRATION TARGETS:")
+        logger.info(f"\n🎯 MIGRATION TARGETS:")
         for i, regulator in enumerate(migrator.regulators, 1):
-            print(f"   {i}. {regulator.upper()}")
+            logger.info(f"   {i}. {regulator.upper()}")
         
         # Performance estimation
         if len(migrator.regulators) == 1:
-            print(f"\n📊 PERFORMANCE ESTIMATION for single regulator:")
+            logger.info(f"\n📊 PERFORMANCE ESTIMATION for single regulator:")
             estimated_throughput = 300  # docs/sec with optimizations
             total_docs = 124697  # Your example
             estimated_time = total_docs / estimated_throughput
-            print(f"   Expected throughput: ~{estimated_throughput} docs/sec")
-            print(f"   Estimated time: ~{estimated_time:.0f}s ({estimated_time/60:.1f} minutes)")
+            logger.info(f"   Expected throughput: ~{estimated_throughput} docs/sec")
+            logger.info(f"   Estimated time: ~{estimated_time:.0f}s ({estimated_time/60:.1f} minutes)")
             improvement_vs_previous = estimated_throughput / 116.07  # Your previous result
-            print(f"   Expected improvement: {improvement_vs_previous:.1f}x faster")
+            logger.info(f"   Expected improvement: {improvement_vs_previous:.1f}x faster")
         else:
-            print(f"\n📊 PERFORMANCE ESTIMATION for {len(migrator.regulators)} regulators:")
-            print(f"   Parallel processing: {migrator.regulator_workers} regulators simultaneously")
-            print(f"   Expected parallel speedup: ~{min(migrator.regulator_workers, len(migrator.regulators))}x")
+            logger.info(f"\n📊 PERFORMANCE ESTIMATION for {len(migrator.regulators)} regulators:")
+            logger.info(f"   Parallel processing: {migrator.regulator_workers} regulators simultaneously")
+            logger.info(f"   Expected parallel speedup: ~{min(migrator.regulator_workers, len(migrator.regulators))}x")
         
         # Run migration
-        print(f"\n🚀 Starting optimized parallel migration...")
+        logger.info(f"\n🚀 Starting optimized parallel migration...")
         start_time = time.time()
         
         all_stats = migrator.migrate_all_indexes_parallel()
@@ -684,50 +761,56 @@ def main():
         total_docs = sum(stats.processed_documents for stats in all_stats.values())
         total_failed = sum(stats.failed_documents for stats in all_stats.values())
         
-        print(f"\n🏁 OPTIMIZED MIGRATION COMPLETED!")
-        print(f"⏱️ Total Time: {total_time:.2f} seconds ({total_time/60:.2f} minutes)")
-        print(f"📊 Documents Migrated: {total_docs:,}")
-        print(f"❌ Failed Documents: {total_failed:,}")
+        logger.info(f"\n🏁 OPTIMIZED MIGRATION COMPLETED!")
+        logger.info(f"⏱️ Total Time: {total_time:.2f} seconds ({total_time/60:.2f} minutes)")
+        logger.info(f"📊 Documents Migrated: {total_docs:,}")
+        logger.info(f"❌ Failed Documents: {total_failed:,}")
         
         if total_time > 0:
             current_throughput = total_docs / total_time
-            print(f"⚡ Overall Throughput: {current_throughput:.2f} docs/sec")
+            logger.info(f"⚡ Overall Throughput: {current_throughput:.2f} docs/sec")
             
             # Compare with previous performance
             previous_throughput = 116.07  # From your results
             improvement = current_throughput / previous_throughput
             if improvement > 1.2:
-                print(f"🎉 PERFORMANCE BOOST: {improvement:.1f}x faster than previous run!")
-                print(f"   Previous: {previous_throughput:.1f} docs/sec")
-                print(f"   Current:  {current_throughput:.1f} docs/sec")
+                logger.info(f"🎉 PERFORMANCE BOOST: {improvement:.1f}x faster than previous run!")
+                logger.info(f"   Previous: {previous_throughput:.1f} docs/sec")
+                logger.info(f"   Current:  {current_throughput:.1f} docs/sec")
             elif improvement > 1.05:
-                print(f"✅ PERFORMANCE IMPROVEMENT: {improvement:.1f}x faster")
+                logger.info(f"✅ PERFORMANCE IMPROVEMENT: {improvement:.1f}x faster")
             else:
-                print(f"📊 Performance: {improvement:.1f}x vs previous run")
+                logger.info(f"📊 Performance: {improvement:.1f}x vs previous run")
         
         # Optimization benefits
-        print(f"\n🌟 OPTIMIZATION BENEFITS ACHIEVED:")
-        print(f"   ✅ Regulator Parallelism: {len(migrator.regulators)} regulators processed")
+        logger.info(f"\n🌟 OPTIMIZATION BENEFITS ACHIEVED:")
+        logger.info(f"   ✅ Regulator Parallelism: {len(migrator.regulators)} regulators processed")
         if len(migrator.regulators) > 1:
             sequential_time = sum(stats.get_duration() for stats in all_stats.values())
             parallel_speedup = sequential_time / total_time if total_time > 0 else 1
-            print(f"   ✅ Parallel Speedup: {parallel_speedup:.1f}x vs sequential processing")
-        print(f"   ✅ Larger Batches: {migrator.streaming_batch_size:,} docs per batch")
-        print(f"   ✅ Connection Pooling: Reused Azure clients")
-        print(f"   ✅ Parallel Uploads: Multiple threads per batch")
+            logger.info(f"   ✅ Parallel Speedup: {parallel_speedup:.1f}x vs sequential processing")
+        logger.info(f"   ✅ Larger Batches: {migrator.streaming_batch_size:,} docs per batch")
+        logger.info(f"   ✅ Connection Pooling: Reused Azure clients")
+        logger.info(f"   ✅ Parallel Uploads: Multiple threads per batch")
         
         if total_failed == 0:
-            print("🎉 SUCCESS: All documents migrated successfully!")
-            print("🚀 Optimizations: Parallel regulators + Enhanced performance!")
+            logger.info("🎉 SUCCESS: All documents migrated successfully!")
+            logger.info("🚀 Optimizations: Parallel regulators + Enhanced performance!")
         else:
-            print(f"⚠️ WARNING: {total_failed:,} documents failed migration")
+            logger.warning(f"⚠️ WARNING: {total_failed:,} documents failed migration")
+        
+        # Return appropriate exit code
+        sys.exit(0 if total_failed == 0 else 1)
         
     except KeyboardInterrupt:
-        logger.info("🛑 Migration interrupted by user")
+        logger.error("🛑 Migration interrupted by user")
         sys.exit(1)
     except Exception as e:
         logger.error(f"❌ Migration failed: {e}")
+        import traceback
+        traceback.print_exc()
         sys.exit(1)
+
 
 if __name__ == "__main__":
     main()

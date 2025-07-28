@@ -5,7 +5,6 @@ Creates database and restores from backup using TOML configuration file
 Supports regulator-based directory selection for parallel/sequential restores
 """
 
-import toml
 import subprocess
 import sys
 import time
@@ -15,21 +14,45 @@ import logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import List, Dict, Tuple
 import re
-from dynaconf import Dynaconf
+import argparse
+from src.backend.utils.config_parser import parse_arguments,validate_config_files
 
-# Setup logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(levelname)s - %(message)s',
-    handlers=[
-        logging.FileHandler('db_restore.log'),
-        logging.StreamHandler(sys.stdout)
-    ]
-)
-logger = logging.getLogger(__name__)
+try:
+    from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+    # Bind the phase once for this module
+    logger = logger.bind(phase="database_ingestion_automation")
+    print("✅ Using custom logger from project")
+except ImportError as e:
+    print(f"⚠️  Custom logger not found ({e}), using standard logging")
+    import logging
+    logging.basicConfig(
+        level=logging.INFO,
+        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+        handlers=[
+            logging.StreamHandler(sys.stdout),
+            logging.FileHandler('database_restore.log')
+        ]
+    )
+    logger = logging.getLogger(__name__)
+
+# Try to import required dependencies
+try:
+    import toml
+except ImportError:
+    logger.error("toml package not found. Install with: pip install toml")
+    sys.exit(1)
+
+try:
+    from dynaconf import Dynaconf
+except ImportError:
+    logger.error("dynaconf package not found. Install with: pip install dynaconf")
+    sys.exit(1)
+
+
+
 
 class DatabaseRestoreManager:
-    def __init__(self,config_file,secret_config_file):
+    def __init__(self, config_file, secret_config_file):
         self.config_file = config_file
         self.secret_config_file = secret_config_file
         self.config = self.load_config()
@@ -39,40 +62,55 @@ class DatabaseRestoreManager:
         try:
             # Clean secret config filename to prevent injection
             self.secret_config_file = re.sub(r'[^a-zA-Z0-9\-_.\/]', '', self.secret_config_file)
-            print("secret:",self.secret_config_file)
-            print("config....",self.config_file)
+            logger.info(f"Loading config from: {self.config_file}")
+            logger.info(f"Loading secrets from: {self.secret_config_file}")
 
             # Use Dynaconf to load settings from both config files
             config = Dynaconf(settings_files=[self.config_file, self.secret_config_file])
-            logger.info(f"Configuration loaded: {config}")
-
+            logger.info("Configuration loaded successfully")
 
             # Extract database connection details from config 
-            self.host = str(config["RDBMS"]["TEXTDB"]["HOST"])
-            self.username = str(config["RDBMS"]["TEXTDB"]["USERNAME"])
-            self.password = str(config["RDBMS_PASSWORD"]["TEXTDB_PASSWORD"])
-            self.port = int(config["RDBMS"]["TEXTDB"]["PORT"])
-            self.database_name = str(config["RDBMS"]["TEXTDB"]["DATABASE_NAME"])
+            try:
+                self.host = str(config["RDBMS"]["TEXTDB"]["HOST"])
+                self.username = str(config["RDBMS"]["TEXTDB"]["USERNAME"])
+                self.password = str(config["RDBMS_PASSWORD"]["TEXTDB_PASSWORD"])
+                self.port = int(config["RDBMS"]["TEXTDB"]["PORT"])
+                self.database_name = str(config["RDBMS"]["TEXTDB"]["DATABASE_NAME"])
+            except KeyError as e:
+                logger.error(f"Missing required configuration key: {e}")
+                logger.error("Required config structure:")
+                logger.error("[RDBMS.TEXTDB] - HOST, USERNAME, PORT, DATABASE_NAME")
+                logger.error("[RDBMS_PASSWORD] - TEXTDB_PASSWORD")
+                sys.exit(1)
 
             # Validate regulator list
             if 'PUBLIC_REGULATORS' not in config or not config['PUBLIC_REGULATORS']:
                 logger.error("No regulators specified in config")
+                logger.error("Add PUBLIC_REGULATORS = ['regulator1', 'regulator2'] to your config file")
                 sys.exit(1)
 
-            logger.info("Configuration loaded successfully")
+            # Validate dump directory
+            if 'DUMP_DIRECTORY' not in config:
+                logger.error("DUMP_DIRECTORY not specified in config")
+                sys.exit(1)
+
+            logger.info(f"Database: {self.database_name}@{self.host}:{self.port}")
+            logger.info(f"Regulators: {config['PUBLIC_REGULATORS']}")
+            logger.info(f"Dump directory: {config['DUMP_DIRECTORY']}")
+            
             return config
 
-        except toml.TomlDecodeError as e:
-            logger.error(f"Invalid TOML in config file: {e}")
-            sys.exit(1)
         except Exception as e:
             logger.error(f"Error loading config: {e}")
+            import traceback
+            traceback.print_exc()
             sys.exit(1)
 
     
     def set_pgpassword(self):
         """Set PGPASSWORD environment variable"""
         os.environ['PGPASSWORD'] = self.password
+        logger.info("PostgreSQL password environment variable set")
     
     def run_command(self, command, description):
         """Execute a command and return success status"""
@@ -94,8 +132,8 @@ class DatabaseRestoreManager:
             
             logger.info(f"✅ {description} completed successfully in {duration:.2f} seconds")
             
-            if result.stdout:
-                logger.info(f"Output: {result.stdout}")
+            if result.stdout.strip():
+                logger.info(f"Output: {result.stdout.strip()}")
                 
             return True, duration
             
@@ -108,6 +146,13 @@ class DatabaseRestoreManager:
             logger.error(f"Error output: {e.stderr}")
             
             return False, duration
+        except FileNotFoundError as e:
+            logger.error(f"❌ Command not found: {command[0]}")
+            logger.error("Make sure PostgreSQL client tools are installed:")
+            logger.error("  Ubuntu/Debian: sudo apt-get install postgresql-client")
+            logger.error("  CentOS/RHEL: sudo yum install postgresql-client")
+            logger.error("  macOS: brew install postgresql")
+            return False, 0
     
     def check_regulator_directory(self, regulator: str) -> bool:
         """Verify regulator-specific dump directory exists"""
@@ -126,9 +171,32 @@ class DatabaseRestoreManager:
         logger.info(f"✅ Regulator dump directory verified: {regulator_dump_path}")
         return True
     
+    def check_postgresql_tools(self):
+        """Check if PostgreSQL tools are available"""
+        tools = ['dropdb', 'createdb', 'pg_restore']
+        missing_tools = []
+        
+        for tool in tools:
+            try:
+                subprocess.run([tool, '--version'], capture_output=True, check=True)
+                logger.info(f"✅ {tool} is available")
+            except (subprocess.CalledProcessError, FileNotFoundError):
+                missing_tools.append(tool)
+                logger.error(f"❌ {tool} is not available")
+        
+        if missing_tools:
+            logger.error("Missing PostgreSQL tools. Install with:")
+            logger.error("  Ubuntu/Debian: sudo apt-get install postgresql-client")
+            logger.error("  CentOS/RHEL: sudo yum install postgresql-client")
+            logger.error("  macOS: brew install postgresql")
+            return False
+        
+        return True
+    
     def drop_database(self):
         """Drop existing database if specified"""
         if not self.config.get('DROP_EXISTING', False):
+            logger.info("Skipping database drop (DROP_EXISTING = False)")
             return True, 0
             
         command = [
@@ -160,7 +228,7 @@ class DatabaseRestoreManager:
     
     def get_regulator_config(self, regulator: str) -> Dict:
         """Get regulator-specific configuration, merging with global config"""
-        regulator_config = self.config
+        regulator_config = dict(self.config)
         
         # Override with regulator-specific settings if they exist
         if 'regulator_specific_settings' in self.config:
@@ -185,7 +253,7 @@ class DatabaseRestoreManager:
             '-h', self.host,
             '-p', str(self.port),
             '-U', self.username,
-            '-j', str(reg_config.get('PARALLEL_JOBS', self.config['PARALLEL_JOBS'])),
+            '-j', str(reg_config.get('PARALLEL_JOBS', self.config.get('PARALLEL_JOBS', 4))),
             '-Fd',                          # Format: Directory
             '--no-owner',                   # Skip ownership assignments
             '--no-acl',                     # Skip access control lists (GRANTs)
@@ -245,11 +313,15 @@ class DatabaseRestoreManager:
             else:
                 logger.info(f"✅ {description} completed successfully in {duration:.2f} seconds")
                 
-                if result.stdout:
-                    logger.info(f"Output: {result.stdout}")
+                if result.stdout.strip():
+                    logger.info(f"Output: {result.stdout.strip()}")
                     
                 return True, duration
                 
+        except FileNotFoundError as e:
+            logger.error(f"❌ Command not found: {command[0]}")
+            logger.error("Make sure PostgreSQL client tools are installed")
+            return False, 0
         except Exception as e:
             end_time = time.time()
             duration = end_time - start_time
@@ -317,6 +389,11 @@ class DatabaseRestoreManager:
         logger.info("=" * 80)
         
         total_start_time = time.time()
+        
+        # Check PostgreSQL tools
+        if not self.check_postgresql_tools():
+            logger.error("PostgreSQL tools not available. Aborting.")
+            return False
         
         # Set password
         self.set_pgpassword()
@@ -390,11 +467,27 @@ class DatabaseRestoreManager:
 def main():
     """Main function"""
     try:
-        config_file='/home/azureuser/config/azure_config.toml'
-        secret_config_file='/home/azureuser/config/.secrets.toml'
-
-        restore_manager = DatabaseRestoreManager(config_file, secret_config_file)
+        # Parse command line arguments
+        args = parse_arguments()
+        
+        logger.info("Starting Database Restore Script")
+        logger.info(f"Config file: {args.config}")
+        logger.info(f"Secrets file: {args.secrets}")
+        
+        # Validate configuration files
+        validate_config_files(args.config, args.secrets)
+        
+        # Create restore manager and run the process
+        logger.info("Creating DatabaseRestoreManager...")
+        restore_manager = DatabaseRestoreManager(args.config, args.secrets)
+        logger.info("✅ DatabaseRestoreManager created successfully")
+        
         success = restore_manager.run_restore_process()
+        
+        if success:
+            logger.info("Database restore process completed successfully")
+        else:
+            logger.error("Database restore process failed")
         
         sys.exit(0 if success else 1)
         
@@ -403,7 +496,10 @@ def main():
         sys.exit(1)
     except Exception as e:
         logger.error(f"Unexpected error: {e}")
+        import traceback
+        traceback.print_exc()
         sys.exit(1)
+
 
 if __name__ == "__main__":
     main()

@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """
 Optimized Neo4j Data Import Automation Script
@@ -7,47 +6,90 @@ High-performance batch processing with transaction management and indexing
 
 import pandas as pd
 import time
-import logging
+import os
 from typing import Dict, Any, Optional, List, Tuple
 from pathlib import Path
 from tqdm import tqdm
-from neo4j import GraphDatabase
-import toml
 import sys
 import argparse
 import re
-from dynaconf import Dynaconf
 from datetime import datetime, timedelta
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import queue
 import threading
+from src.backend.utils.config_parser import parse_arguments,validate_config_files
 
-def setup_logging(log_level: str = "INFO") -> logging.Logger:
-    """Setup logging configuration"""
+# Try to import custom logger first, fallback to standard logging
+try:
+    from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+    # Bind the phase once for this module
+    logger = logger.bind(phase="database_ingestion_automation")
+    print("✅ Using custom logger from project")
+except ImportError as e:
+    print(f"⚠️  Custom logger not found ({e}), using standard logging")
+    import logging
     logging.basicConfig(
-        level=getattr(logging, log_level.upper()),
+        level=logging.INFO,
         format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
         handlers=[
-            logging.FileHandler('neo4j_import.log'),
-            logging.StreamHandler(sys.stdout)
+            logging.StreamHandler(sys.stdout),
+            logging.FileHandler('neo4j_import.log')
         ]
     )
-    return logging.getLogger(__name__)
+    logger = logging.getLogger(__name__)
+
+# Try to import required dependencies
+try:
+    from neo4j import GraphDatabase
+except ImportError:
+    logger.error("neo4j package not found. Install with: pip install neo4j")
+    sys.exit(1)
+
+try:
+    import toml
+except ImportError:
+    logger.error("toml package not found. Install with: pip install toml")
+    sys.exit(1)
+
+try:
+    from dynaconf import Dynaconf
+except ImportError:
+    logger.error("dynaconf package not found. Install with: pip install dynaconf")
+    sys.exit(1)
+
+try:
+    import pandas as pd
+except ImportError:
+    logger.error("pandas package not found. Install with: pip install pandas")
+    sys.exit(1)
+
+try:
+    from tqdm import tqdm
+except ImportError:
+    logger.error("tqdm package not found. Install with: pip install tqdm")
+    sys.exit(1)
 
 
 def load_config(config_file: str, secret_config_file: str) -> Dict[str, Any]:
     """Load configuration from TOML files"""
-    secret_config_file = re.sub(r'[^a-zA-Z0-9\-_.\/]', '', secret_config_file)
-    config = Dynaconf(settings_files=[config_file, secret_config_file])
-    return config
+    try:
+        secret_config_file = re.sub(r'[^a-zA-Z0-9\-_.\/]', '', secret_config_file)
+        logger.info(f"Loading config from: {config_file}")
+        logger.info(f"Loading secrets from: {secret_config_file}")
+        
+        config = Dynaconf(settings_files=[config_file, secret_config_file])
+        logger.info("Configuration loaded successfully")
+        return config
+    except Exception as e:
+        logger.error(f"Error loading configuration: {e}")
+        raise
 
 
 class OptimizedNeo4jDataImporter:
     """Optimized Neo4j Data Importer with batch processing and parallelization"""
     
-    def __init__(self, config: Dict[str, Any], logger: logging.Logger):
+    def __init__(self, config: Dict[str, Any]):
         self.config = config
-        self.logger = logger
         self.driver = None
         self.stats = {
             'nodes_created': 0,
@@ -69,11 +111,26 @@ class OptimizedNeo4jDataImporter:
     def connect_to_neo4j(self):
         """Establish connection to Neo4j database with optimized settings"""
         try:
+            # Check if NEO4J_GRAPH configuration exists
+            if "NEO4J_GRAPH" not in self.config:
+                raise ValueError("NEO4J_GRAPH configuration not found in config file")
+            
             uri = self.config["NEO4J_GRAPH"]['URL']
             username = self.config["NEO4J_GRAPH"]['USERNAME']
-            password = self.config["AZURE"]["NEO4J_PASSWORD"]
             
-            print(f"Connecting to Neo4j at {uri} with user {username}")
+            # Try different password locations
+            password = None
+            if "AZURE" in self.config and "NEO4J_PASSWORD" in self.config["AZURE"]:
+                password = self.config["AZURE"]["NEO4J_PASSWORD"]
+            elif "NEO4J_PASSWORD" in self.config:
+                password = self.config["NEO4J_PASSWORD"]
+            elif "NEO4J_GRAPH" in self.config and "PASSWORD" in self.config["NEO4J_GRAPH"]:
+                password = self.config["NEO4J_GRAPH"]["PASSWORD"]
+            
+            if not password:
+                raise ValueError("Neo4j password not found. Add NEO4J_PASSWORD to your secrets file")
+            
+            logger.info(f"Connecting to Neo4j at {uri} with user {username}")
             
             if not uri or not password:
                 raise ValueError("Neo4j URI and password must be provided in config")
@@ -87,7 +144,7 @@ class OptimizedNeo4jDataImporter:
                 connection_acquisition_timeout=60
             )
             
-            self.logger.info("Successfully connected to Neo4j database")
+            logger.info("Successfully connected to Neo4j database")
             
             # Test connection
             with self.driver.session() as session:
@@ -95,7 +152,7 @@ class OptimizedNeo4jDataImporter:
                 result.consume()
                 
         except Exception as e:
-            self.logger.error(f"Failed to connect to Neo4j: {str(e)}")
+            logger.error(f"Failed to connect to Neo4j: {str(e)}")
             raise
     
     def create_indexes(self):
@@ -113,15 +170,15 @@ class OptimizedNeo4jDataImporter:
                 for index_query in indexes_to_create:
                     try:
                         session.run(index_query)
-                        self.logger.debug(f"Created index: {index_query}")
+                        logger.debug(f"Created index: {index_query}")
                     except Exception as e:
                         # Index might already exist
-                        self.logger.debug(f"Index creation skipped: {str(e)}")
+                        logger.debug(f"Index creation skipped: {str(e)}")
                 
-                self.logger.info("Database indexes created/verified")
+                logger.info("Database indexes created/verified")
                 
         except Exception as e:
-            self.logger.warning(f"Error creating indexes: {str(e)}")
+            logger.warning(f"Error creating indexes: {str(e)}")
     
     def load_csv_data(self, csv_path: str, chunk_size: int = 50000) -> pd.DataFrame:
         """Load CSV data in chunks for memory efficiency"""
@@ -135,11 +192,11 @@ class OptimizedNeo4jDataImporter:
                 chunks.append(chunk)
             
             df = pd.concat(chunks, ignore_index=True)
-            self.logger.info(f"Successfully loaded CSV with {len(df)} rows")
+            logger.info(f"Successfully loaded CSV with {len(df)} rows")
             return df
             
         except Exception as e:
-            self.logger.error(f"Error loading CSV: {str(e)}")
+            logger.error(f"Error loading CSV: {str(e)}")
             raise
     
     def prepare_batch_data(self, df: pd.DataFrame) -> Tuple[List[Dict], List[Dict]]:
@@ -243,11 +300,11 @@ class OptimizedNeo4jDataImporter:
                         self.stats['regular_nodes_created'] += len(label_nodes)
                 
                 self.stats['nodes_created'] += len(batch)
-                self.logger.debug(f"Created batch of {len(batch)} nodes")
+                logger.debug(f"Created batch of {len(batch)} nodes")
                 
         except Exception as e:
             self.stats['errors'] += 1
-            self.logger.error(f"Error creating nodes batch: {str(e)}")
+            logger.error(f"Error creating nodes batch: {str(e)}")
             raise
     
     def create_relationships_batch(self, session, relationships_batch: List[Dict], batch_size: int = 1000):
@@ -298,11 +355,11 @@ class OptimizedNeo4jDataImporter:
                     
                     session.run(query, rels=batch)
                     self.stats['total_relationships'] += len(batch)
-                    self.logger.debug(f"Created batch of {len(batch)} {rel_type} relationships")
+                    logger.debug(f"Created batch of {len(batch)} {rel_type} relationships")
                 
         except Exception as e:
             self.stats['errors'] += 1
-            self.logger.error(f"Error creating relationships batch: {str(e)}")
+            logger.error(f"Error creating relationships batch: {str(e)}")
             raise
     
     def import_data_optimized(self, csv_path: str, batch_size: int = 5000, max_workers: int = 4):
@@ -311,7 +368,7 @@ class OptimizedNeo4jDataImporter:
             self.stats['start_time'] = datetime.now()
             df = self.load_csv_data(csv_path)
             
-            self.logger.info(f"Starting optimized import of {len(df)} rows with batch size {batch_size}")
+            logger.info(f"Starting optimized import of {len(df)} rows with batch size {batch_size}")
             
             # Prepare all data first
             nodes_batch, relationships_batch = self.prepare_batch_data(df)
@@ -320,25 +377,25 @@ class OptimizedNeo4jDataImporter:
             with self.driver.session() as session:
                 # Use a single transaction for better performance
                 with session.begin_transaction() as tx:
-                    self.logger.info(f"Creating {len(nodes_batch)} nodes...")
+                    logger.info(f"Creating {len(nodes_batch)} nodes...")
                     self.create_nodes_batch(tx, nodes_batch, batch_size)
                     tx.commit()
-                    self.logger.info("Nodes creation committed")
+                    logger.info("Nodes creation committed")
                 
                 # Create relationships in separate transaction
                 with session.begin_transaction() as tx:
-                    self.logger.info(f"Creating {len(relationships_batch)} relationships...")
+                    logger.info(f"Creating {len(relationships_batch)} relationships...")
                     self.create_relationships_batch(tx, relationships_batch, batch_size)
                     tx.commit()
-                    self.logger.info("Relationships creation committed")
+                    logger.info("Relationships creation committed")
             
             self.stats['rows_processed'] = len(df)
             self.stats['end_time'] = datetime.now()
-            self.logger.info("Optimized data import completed successfully")
+            logger.info("Optimized data import completed successfully")
                 
         except Exception as e:
             self.stats['end_time'] = datetime.now()
-            self.logger.error(f"Error during optimized data import: {str(e)}")
+            logger.error(f"Error during optimized data import: {str(e)}")
             raise
     
     def import_data_chunked(self, csv_path: str, chunk_size: int = 10000, batch_size: int = 5000):
@@ -349,12 +406,12 @@ class OptimizedNeo4jDataImporter:
             if not Path(csv_path).exists():
                 raise FileNotFoundError(f"CSV file not found: {csv_path}")
             
-            self.logger.info(f"Starting chunked import with chunk size {chunk_size}")
+            logger.info(f"Starting chunked import with chunk size {chunk_size}")
             
             chunk_count = 0
             for chunk_df in pd.read_csv(csv_path, chunksize=chunk_size):
                 chunk_count += 1
-                self.logger.info(f"Processing chunk {chunk_count} with {len(chunk_df)} rows")
+                logger.info(f"Processing chunk {chunk_count} with {len(chunk_df)} rows")
                 
                 # Process this chunk
                 nodes_batch, relationships_batch = self.prepare_batch_data(chunk_df)
@@ -375,14 +432,14 @@ class OptimizedNeo4jDataImporter:
                 self.stats['rows_processed'] += len(chunk_df)
                 self.stats['batches_processed'] += 1
                 
-                self.logger.info(f"Completed chunk {chunk_count}")
+                logger.info(f"Completed chunk {chunk_count}")
             
             self.stats['end_time'] = datetime.now()
-            self.logger.info(f"Chunked import completed. Processed {chunk_count} chunks")
+            logger.info(f"Chunked import completed. Processed {chunk_count} chunks")
                 
         except Exception as e:
             self.stats['end_time'] = datetime.now()
-            self.logger.error(f"Error during chunked import: {str(e)}")
+            logger.error(f"Error during chunked import: {str(e)}")
             raise
     
     def get_database_statistics(self) -> Dict[str, Any]:
@@ -421,96 +478,96 @@ class OptimizedNeo4jDataImporter:
                 }
                 
         except Exception as e:
-            self.logger.error(f"Error getting database statistics: {str(e)}")
+            logger.error(f"Error getting database statistics: {str(e)}")
             return {}
     
     def print_statistics(self):
         """Print comprehensive statistics with performance metrics"""
         if not self.stats['start_time'] or not self.stats['end_time']:
-            self.logger.warning("Cannot calculate statistics - start or end time not recorded")
+            logger.warning("Cannot calculate statistics - start or end time not recorded")
             return
         
         duration = self.stats['end_time'] - self.stats['start_time']
         total_seconds = duration.total_seconds()
         
-        print("\n" + "="*70)
-        print("              OPTIMIZED IMPORT STATISTICS")
-        print("="*70)
+        logger.info("\n" + "="*70)
+        logger.info("              OPTIMIZED IMPORT STATISTICS")
+        logger.info("="*70)
         
         # Time statistics
-        print(f"Start Time:              {self.stats['start_time'].strftime('%Y-%m-%d %H:%M:%S')}")
-        print(f"End Time:                {self.stats['end_time'].strftime('%Y-%m-%d %H:%M:%S')}")
-        print(f"Total Duration:          {str(duration).split('.')[0]}")
-        print(f"Total Seconds:           {total_seconds:.2f}")
+        logger.info(f"Start Time:              {self.stats['start_time'].strftime('%Y-%m-%d %H:%M:%S')}")
+        logger.info(f"End Time:                {self.stats['end_time'].strftime('%Y-%m-%d %H:%M:%S')}")
+        logger.info(f"Total Duration:          {str(duration).split('.')[0]}")
+        logger.info(f"Total Seconds:           {total_seconds:.2f}")
         
         # Processing statistics
-        print(f"\nRows Processed:          {self.stats['rows_processed']:,}")
-        print(f"Batches Processed:       {self.stats['batches_processed']:,}")
+        logger.info(f"\nRows Processed:          {self.stats['rows_processed']:,}")
+        logger.info(f"Batches Processed:       {self.stats['batches_processed']:,}")
         if total_seconds > 0:
-            print(f"Processing Rate:         {self.stats['rows_processed']/total_seconds:.2f} rows/second")
+            logger.info(f"Processing Rate:         {self.stats['rows_processed']/total_seconds:.2f} rows/second")
         
         # Node statistics
-        print(f"\nNodes Created:           {self.stats['nodes_created']:,}")
-        print(f"  - Subject Nodes:       {self.stats['subject_nodes_created']:,}")
-        print(f"  - Regular Nodes:       {self.stats['regular_nodes_created']:,}")
+        logger.info(f"\nNodes Created:           {self.stats['nodes_created']:,}")
+        logger.info(f"  - Subject Nodes:       {self.stats['subject_nodes_created']:,}")
+        logger.info(f"  - Regular Nodes:       {self.stats['regular_nodes_created']:,}")
         if total_seconds > 0:
-            print(f"Node Creation Rate:      {self.stats['nodes_created']/total_seconds:.2f} nodes/second")
+            logger.info(f"Node Creation Rate:      {self.stats['nodes_created']/total_seconds:.2f} nodes/second")
         
         # Relationship statistics
-        print(f"\nRelationships Created:   {self.stats['total_relationships']:,}")
-        print(f"  - makes_changes_to:    {self.stats['makes_changes_to_relationships']:,}")
-        print(f"  - has_title:           {self.stats['has_title_relationships']:,}")
-        print(f"  - refers_to:           {self.stats['refers_to_relationships']:,}")
+        logger.info(f"\nRelationships Created:   {self.stats['total_relationships']:,}")
+        logger.info(f"  - makes_changes_to:    {self.stats['makes_changes_to_relationships']:,}")
+        logger.info(f"  - has_title:           {self.stats['has_title_relationships']:,}")
+        logger.info(f"  - refers_to:           {self.stats['refers_to_relationships']:,}")
         if total_seconds > 0:
-            print(f"Relationship Rate:       {self.stats['total_relationships']/total_seconds:.2f} relationships/second")
+            logger.info(f"Relationship Rate:       {self.stats['total_relationships']/total_seconds:.2f} relationships/second")
         
         # Error statistics
-        print(f"\nErrors Encountered:      {self.stats['errors']:,}")
+        logger.info(f"\nErrors Encountered:      {self.stats['errors']:,}")
         if self.stats['errors'] > 0:
-            print(f"Error Rate:              {(self.stats['errors']/self.stats['rows_processed'])*100:.2f}%")
+            logger.info(f"Error Rate:              {(self.stats['errors']/self.stats['rows_processed'])*100:.2f}%")
         
         # Database statistics
-        print(f"\n{'='*70}")
-        print("                  DATABASE STATISTICS")
-        print("="*70)
+        logger.info(f"\n{'='*70}")
+        logger.info("                  DATABASE STATISTICS")
+        logger.info("="*70)
         
         db_stats = self.get_database_statistics()
         if db_stats:
-            print(f"Total Nodes in DB:       {db_stats['total_nodes']:,}")
-            print(f"Total Relationships:     {db_stats['total_relationships']:,}")
+            logger.info(f"Total Nodes in DB:       {db_stats['total_nodes']:,}")
+            logger.info(f"Total Relationships:     {db_stats['total_relationships']:,}")
             
             if db_stats['labels_distribution']:
-                print(f"\nNode Labels Distribution:")
+                logger.info(f"\nNode Labels Distribution:")
                 for label, count in db_stats['labels_distribution'].items():
-                    print(f"  {label}: {count:,}")
+                    logger.info(f"  {label}: {count:,}")
             
             if db_stats['relationship_types_distribution']:
-                print(f"\nRelationship Types:")
+                logger.info(f"\nRelationship Types:")
                 for rel_type, count in db_stats['relationship_types_distribution'].items():
-                    print(f"  {rel_type}: {count:,}")
+                    logger.info(f"  {rel_type}: {count:,}")
         
         # Performance insights
-        print(f"\n{'='*70}")
-        print("                  PERFORMANCE INSIGHTS")
-        print("="*70)
+        logger.info(f"\n{'='*70}")
+        logger.info("                  PERFORMANCE INSIGHTS")
+        logger.info("="*70)
         
         if total_seconds > 0:
             total_operations = self.stats['nodes_created'] + self.stats['total_relationships']
-            print(f"Total Operations:        {total_operations:,}")
-            print(f"Operations per Second:   {total_operations/total_seconds:.2f}")
+            logger.info(f"Total Operations:        {total_operations:,}")
+            logger.info(f"Operations per Second:   {total_operations/total_seconds:.2f}")
             
             if total_seconds > 60:
-                print(f"Operations per Minute:   {total_operations/(total_seconds/60):.2f}")
+                logger.info(f"Operations per Minute:   {total_operations/(total_seconds/60):.2f}")
             
             # Performance improvement estimate
             old_estimated_time = self.stats['rows_processed'] * 0.1  # Assume 0.1s per row in old script
             improvement_factor = old_estimated_time / total_seconds if total_seconds > 0 else 1
-            print(f"Estimated Speed Improvement: {improvement_factor:.1f}x faster")
+            logger.info(f"Estimated Speed Improvement: {improvement_factor:.1f}x faster")
         
-        print("="*70)
+        logger.info("="*70)
         
         # Log to file as well
-        self.logger.info(f"Optimized import completed in {duration}. "
+        logger.info(f"Optimized import completed in {duration}. "
                         f"Processed {self.stats['rows_processed']} rows, "
                         f"Created {self.stats['nodes_created']} nodes, "
                         f"{self.stats['total_relationships']} relationships. "
@@ -520,29 +577,31 @@ class OptimizedNeo4jDataImporter:
         """Close database connection"""
         if self.driver:
             self.driver.close()
-            self.logger.info("Database connection closed")
-
+            logger.info("Database connection closed")
 
 def main():
     """Main function with optimization options"""
-    
-    config_file = "/home/azureuser/config/azure_config.toml"
-    secrets_file = "/home/azureuser/config/.secrets.toml"
-  
-    
-    # Optimized settings
-    log_level = "INFO"
-    batch_size = 5000  # Increased batch size
-    chunk_size = 50000  # For large file processing
-    use_chunked_processing = False  # Set to True for very large files (>1M rows)
-    
-    # Setup logging
-    logger = setup_logging(log_level)
+    print("=== Neo4j Data Import Script Starting ===")
+    print(f"Python version: {sys.version}")
+    print(f"Current working directory: {os.getcwd()}")
     
     try:
+        # Parse command line arguments
+        args = parse_arguments()
+        
+        logger.info("Starting Neo4j Data Import Script")
+        logger.info(f"Config file: {args.config}")
+        logger.info(f"Secrets file: {args.secrets}")
+        logger.info(f"Batch size: {args.batch_size}")
+        logger.info(f"Chunk size: {args.chunk_size}")
+        logger.info(f"Use chunked processing: {args.use_chunked}")
+        
+        # Validate configuration files
+        validate_config_files(args.config, args.secrets)
+        
         # Load configuration
         logger.info("Loading configuration...")
-        config = load_config(config_file, secrets_file)
+        config = load_config(args.config, args.secrets)
         
         # Get CSV file path from config
         csv_file = config.get("CSV_FILE_PATH")
@@ -551,27 +610,38 @@ def main():
         
         logger.info(f"CSV file path from config: {csv_file}")
         
+        # Check if CSV file exists
+        if not Path(csv_file).exists():
+            raise FileNotFoundError(f"CSV file not found: {csv_file}")
+        
         # Check file size to determine processing method
         file_size = Path(csv_file).stat().st_size / (1024 * 1024)  # Size in MB
         logger.info(f"CSV file size: {file_size:.2f} MB")
         
         # Initialize optimized importer
         logger.info("Initializing optimized Neo4j importer...")
-        importer = OptimizedNeo4jDataImporter(config, logger)
+        importer = OptimizedNeo4jDataImporter(config)
         
-        # Choose import method based on file size
-        if use_chunked_processing or file_size > 500:  # Use chunked processing for files > 500MB
-            logger.info(f"Using chunked processing for large file (chunk size: {chunk_size})")
-            importer.import_data_chunked(csv_file, chunk_size, batch_size)
+        # Choose import method based on file size or user preference
+        if args.use_chunked or file_size > 500:  # Use chunked processing for files > 500MB
+            logger.info(f"Using chunked processing for large file (chunk size: {args.chunk_size})")
+            importer.import_data_chunked(csv_file, args.chunk_size, args.batch_size)
         else:
-            logger.info(f"Using optimized batch processing (batch size: {batch_size})")
-            importer.import_data_optimized(csv_file, batch_size)
+            logger.info(f"Using optimized batch processing (batch size: {args.batch_size})")
+            importer.import_data_optimized(csv_file, args.batch_size)
         
         # Print comprehensive statistics
         importer.print_statistics()
         
+        logger.info("Neo4j data import completed successfully")
+        
+    except KeyboardInterrupt:
+        logger.error("Process interrupted by user")
+        sys.exit(1)
     except Exception as e:
-        logger.error(f"Optimized import failed: {str(e)}")
+        logger.error(f"Neo4j import failed: {str(e)}")
+        import traceback
+        traceback.print_exc()
         sys.exit(1)
         
     finally:
