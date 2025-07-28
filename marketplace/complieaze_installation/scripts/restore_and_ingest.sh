@@ -1,3 +1,4 @@
+
 #!/bin/bash
 
 # Logging paths
@@ -11,6 +12,11 @@ ZIP_FILE="/home/azureuser/complieaze_data.zip"
 TARGET_DIR="/home/azureuser"
 VENV_PATH="/home/azureuser/.venv"
 PG_VERSION=17
+
+# Configuration paths
+CONFIG_PATH="/home/azureuser/config/azure_config.toml"
+SECRETS_PATH="/home/azureuser/config/.secrets.toml"
+DIST_DIR="/home/azureuser/scripts/dist"
 
 # Step 0: Ensure correct directory structure exists
 echo "Ensuring necessary directories exist with correct permissions..." | tee -a "$LOG_FILE"
@@ -58,21 +64,33 @@ else
     exit 1
 fi
 
-# Step 4: Ensure ingestion script exists
-SCRIPT_PATH="/home/azureuser/scripts/restore_and_ingest_complydb.py"
-if [ ! -f "$SCRIPT_PATH" ]; then
-    echo "❌ Ingestion script not found at $SCRIPT_PATH" | tee -a "$LOG_FILE"
+# Step 4: Install .whl file using uv pip
+echo "📦 Installing .whl package..." | tee -a "$LOG_FILE"
+INSTALL_START_TIME=$(date +%s)
+
+sudo -u azureuser bash -c "
+  source $VENV_PATH/bin/activate
+  uv pip install $DIST_DIR/*.whl
+" >> "$LOG_FILE" 2>&1
+
+INSTALL_END_TIME=$(date +%s)
+INSTALL_DURATION=$((INSTALL_END_TIME - INSTALL_START_TIME))
+
+if [ $? -eq 0 ]; then
+    echo "✅ .whl package installation successful. Time taken: $INSTALL_DURATION seconds." | tee -a "$LOG_FILE"
+else
+    echo "❌ .whl package installation failed. See log." | tee -a "$LOG_FILE"
     exit 1
 fi
 
-# Step 5: Run ingestion script
-echo "🚀 Running ingestion script via virtual environment..." | tee -a "$LOG_FILE"
+# Step 5: Run text_db_ingestion command
+echo "🚀 Running text_db_ingestion command..." | tee -a "$LOG_FILE"
 INGESTION_START_TIME=$(date +%s)
 
 sudo -u azureuser bash -c "
   source $VENV_PATH/bin/activate
   export PATH=\"/usr/lib/postgresql/\$PG_VERSION/bin:\$PATH\"
-  python $SCRIPT_PATH
+  text_db_ingestion -c $CONFIG_PATH -s $SECRETS_PATH
 " >> "$LOG_FILE" 2>&1
 
 INGESTION_END_TIME=$(date +%s)
@@ -96,7 +114,8 @@ echo "End Time (epoch): $RESTORE_INGEST_END_TIME" | tee -a "$TIME_LOG"
 echo "Total Execution Time: $TOTAL_DURATION seconds." | tee -a "$TIME_LOG"
 echo "ZIP Download Time: $ZIP_DOWNLOAD_DURATION seconds." | tee -a "$TIME_LOG"
 echo "Unzipping Time: $UNZIP_DURATION seconds." | tee -a "$TIME_LOG"
-echo "Ingestion Script Time: $INGESTION_DURATION seconds." | tee -a "$TIME_LOG"
+echo ".whl Installation Time: $INSTALL_DURATION seconds." | tee -a "$TIME_LOG"
+echo "Ingestion Command Time: $INGESTION_DURATION seconds." | tee -a "$TIME_LOG"
 echo "===============================================================" | tee -a "$TIME_LOG"
 
 echo "" | tee -a "$LOG_FILE"
