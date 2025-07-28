@@ -53,7 +53,7 @@ echo "🚀 Running vector_db_ingestion command..." | tee -a "$LOG_FILE"
 INGESTION_START_TIME=$(date +%s)
 
 sudo -u azureuser bash -c "
-    source $VENV_PATH/bin/activate
+  source $VENV_PATH/bin/activate
   vector_db_ingestion -c $CONFIG_PATH -s $SECRETS_PATH
 " >> "$LOG_FILE" 2>&1
 VECTOR_INGEST_STATUS=$?
