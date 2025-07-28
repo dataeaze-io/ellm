@@ -135,13 +135,16 @@ class OptimizedNeo4jDataImporter:
             if not uri or not password:
                 raise ValueError("Neo4j URI and password must be provided in config")
             
+            max_connection_pool_size = self.config["NEO4J_GRAPH"]["MAX_CONNECTION_POOL_SIZE"]
+            connection_acquisition_timeout = self.config["NEO4J_GRAPH"]["CONNECTION_ACQUISITION_TIMEOUT"]
+            max_connection_lifetime = self.config["NEO4J_GRAPH"]["MAX_CONNECTION_LIFETIME_MINUTES"]
             # Optimized driver configuration
             self.driver = GraphDatabase.driver(
                 uri, 
                 auth=(username, password),
-                max_connection_lifetime=30 * 60,  # 30 minutes
-                max_connection_pool_size=50,
-                connection_acquisition_timeout=60
+                max_connection_lifetime=max_connection_lifetime,  # 30 minutes
+                max_connection_pool_size=max_connection_pool_size,
+                connection_acquisition_timeout=connection_acquisition_timeout
             )
             
             logger.info("Successfully connected to Neo4j database")
