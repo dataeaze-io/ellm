@@ -13,11 +13,11 @@ class AddHeader():
     
     def get_heading(self: "AddHeader", 
         df: pd.DataFrame, 
-        RERA_list: list,
-        RERA_headings:list,
-        Agreement_list: list,
-        Agreement_headings:list) -> pd.DataFrame:
-        df = self.process_dataframe(df,RERA_list,RERA_headings,Agreement_list,Agreement_headings)        
+        doc1_list: list,
+        doc1_headings:list,
+        doc2_list: list,
+        doc2_headings:list) -> pd.DataFrame:
+        df = self.process_dataframe(df,doc1_list,doc1_headings,doc2_list,doc2_headings)        
         return df
     
     def add_heading(self:"AddHeader", df:pd.DataFrame) -> pd.DataFrame:
@@ -36,10 +36,10 @@ class AddHeader():
     
     def process_dataframe(self: "AddHeader", 
         df: pd.DataFrame, 
-        RERA_list: list,
-        RERA_headings:list ,
-        Agreement_list: list,
-        Agreement_headings:list) -> pd.DataFrame:
+        doc1_list: list,
+        doc1_headings:list ,
+        doc2_list: list,
+        doc2_headings:list) -> pd.DataFrame:
         """
         Processes a DataFrame by filling missing headings using provided mappings.
 
@@ -47,23 +47,23 @@ class AddHeader():
             self (Comparedoc): Instance of the Comparedoc class.
             df (pd.DataFrame): The DataFrame to process.
             clause_to_heading (dict): A dictionary mapping clauses to headings.
-            agreement_clause_to_heading (dict): A dictionary mapping agreement clauses to headings.
+            doc2_clause_to_heading (dict): A dictionary mapping doc2 clauses to headings.
 
         Returns:
             pd.DataFrame: The processed DataFrame with updated headings.
         """
-        rera_clause_to_heading = {}
-        for clause, heading in zip(RERA_list, RERA_headings):
+        doc1_clause_to_heading = {}
+        for clause, heading in zip(doc1_list, doc1_headings):
             key = self.make_hashable(clause)
-            if key not in rera_clause_to_heading:
-                rera_clause_to_heading[key] = heading
+            if key not in doc1_clause_to_heading:
+                doc1_clause_to_heading[key] = heading
                 
-        agreement_clause_to_heading = {}
-        for clause, heading in zip(Agreement_list, Agreement_headings):
+        doc2_clause_to_heading = {}
+        for clause, heading in zip(doc2_list, doc2_headings):
             key = self.make_hashable(clause)
-            agreement_clause_to_heading[key] = heading
+            doc2_clause_to_heading[key] = heading
         # Fill missing headings using our mapping (which now calls make_hashable)
-        df = self.add_heading_to_df(df, rera_clause_to_heading,agreement_clause_to_heading)
+        df = self.add_heading_to_df(df, doc1_clause_to_heading,doc2_clause_to_heading)
         
         # Print rows that still have missing headings (if any)
         df_without_heading = df[df['Heading'].isna() | (df['Heading'] == '')].copy()
@@ -75,35 +75,35 @@ class AddHeader():
             df.update(df_with_new_headings)
         return df
     
-    def add_heading_to_df(self:"AddHeader", df: pd.DataFrame, clause_to_heading: dict, agreement_clause_to_heading: dict) -> pd.DataFrame:
+    def add_heading_to_df(self:"AddHeader", df: pd.DataFrame, clause_to_heading: dict, doc2_clause_to_heading: dict) -> pd.DataFrame:
         """
-        Adds a 'Heading' column to the given DataFrame by mapping clause and agreement values to headings.
+        Adds a 'Heading' column to the given DataFrame by mapping clause and doc2 values to headings.
 
         Parameters:
-        - df (pd.DataFrame): The input DataFrame containing 'Template' and 'Agreement' columns.
+        - df (pd.DataFrame): The input DataFrame containing 'doc1' and 'doc2' columns.
         - clause_to_heading (dict): A dictionary mapping clause identifiers to their respective headings.
-        - agreement_clause_to_heading (dict): A dictionary mapping agreement identifiers to their respective headings.
+        - doc2_clause_to_heading (dict): A dictionary mapping doc2 identifiers to their respective headings.
 
         Returns:
         - pd.DataFrame: The updated DataFrame with an added 'Heading' column.
 
         Notes:
-        - The function first attempts to retrieve the heading using the 'Agreement' column.
-        - If the agreement heading differs from the clause heading, the agreement heading is used.
+        - The function first attempts to retrieve the heading using the 'doc2' column.
+        - If the doc2 heading differs from the clause heading, the doc2 heading is used.
         - If no valid heading is found, the 'Heading' column is set to None.
         """        
         def get_heading(row):
             # Create keys using a helper (adjust as needed)
-            clause_key = self.make_hashable(row['Template'])
-            agreement_key = self.make_hashable(row['Agreement'])
+            clause_key = self.make_hashable(row['doc1'])
+            doc2_key = self.make_hashable(row['doc2'])
             
             # Look up headings from the provided dictionaries
             clause_heading = clause_to_heading.get(clause_key)
-            agreement_heading = agreement_clause_to_heading.get(agreement_key)
+            doc2_heading = doc2_clause_to_heading.get(doc2_key)
 
-            # If agreement heading exists and differs from clause heading, use the agreement heading.
-            if agreement_heading is not None and clause_heading != agreement_heading:
-                return agreement_heading
+            # If doc2 heading exists and differs from clause heading, use the doc2 heading.
+            if doc2_heading is not None and clause_heading != doc2_heading:
+                return doc2_heading
             # Otherwise, use the clause heading (could be None if neither exist).
             return clause_heading
         
@@ -130,15 +130,15 @@ class AddHeader():
         Processes a DataFrame in parallel to generate headings for each row.
         
         Args:
-            df (DataFrame): Input DataFrame containing 'Template' and 'Agreement' columns.
+            df (DataFrame): Input DataFrame containing 'doc1' and 'doc2' columns.
         
         Returns:
             DataFrame: Updated DataFrame with a new column 'Heading'.
         """
         def process_row(row):
-            text = row['Template'] 
+            text = row['doc1'] 
             if row["Similarity"] == "Additional":
-                text = row['Agreement'] 
+                text = row['doc2'] 
             return  self.gen_heading(self.prompt.system_prompt_heading,text)
 
         with ThreadPoolExecutor(max_workers=self.num_cores) as executor:

@@ -20,12 +20,7 @@ class TableExtract:
         self.prompt = CompareDocPrompts()
         self.cfg = cfg
         self.generator = generator
-        # self.platform_name:str  = str(self.cfg["PLATFORM"])
-        # self.api_base = str(self.cfg["GENERATOR"]["AZURE_ENDPOINT"])
-        # self.api_key =  str(self.cfg[self.platform_name]["AZURE_GENERATOR_KEY"])
-        # self.deployment_name = str(self.cfg["GENERATOR"]["AZURE_DEPLOYMENT"])
-        # self.api_version = str(self.cfg["GENERATOR"]["OPENAI_API_VERSION"])
-    
+
     def inches_to_pixels(self,inches, dpi=75):
         """Convert inches to pixels using the given DPI (dots per inch)."""
         return int(inches * dpi)
@@ -171,48 +166,46 @@ class TableExtract:
  
         return table_json_pairs, match_array_thresholded1
 
-
-    def extract_table_content_difference_for_single_table(self,json_extracted_tables1, json_extracted_tables2):
-        # Initialize the AzureOpenAI client
-        client = AzureOpenAI(
-            api_key=self.api_key,
-            api_version=self.api_version,
-            base_url=f"{self.api_base}/openai/deployments/{self.deployment_name}"
-        )
-
-        messages = [
-            {"role": "system", "content": self.prompt.extract_table_content_difference_for_single_table_system_prompt},
-            {
-                "role": "user",
-                "content": [
-                    {
-                        "type": "text",
-                        "text": self.prompt.extract_table_content_difference_for_single_table_user_prompt.format(
-                            str(json_extracted_tables1), str(json_extracted_tables2)
-                        )
-                    },
-                ],
-            }
-        ]
-
-        # Make a chat completion request
-        response = client.chat.completions.create(
-            model=self.deployment_name,
-            messages=messages,
-            max_tokens=4096
-        )
-
-        # Get the assistant's reply
-        assistant_reply = response.choices[0].message.content
-
-        result = assistant_reply.strip().replace("json", "").strip()
-        result = result.strip().replace("```", "")#.strip()
-
-        response_json = json.loads(result)
-        status = response_json.get("status", "Unknown")
-        difference = response_json.get("differences", [])
-
-        return status, difference
+    def extract_table_content_difference_for_single_table(self, json_extracted_tables1, json_extracted_tables2):
+        """
+        Extract table content differences using the generator instead of direct Azure OpenAI client.
+        
+        Args:
+            json_extracted_tables1: First table data
+            json_extracted_tables2: Second table data
+            
+        Returns:
+            tuple: Status and differences
+        """
+        try:
+            # Create the prompt using the existing prompt doc1
+            user_prompt = self.prompt.extract_table_content_difference_for_single_table_user_prompt.format(
+                str(json_extracted_tables1), str(json_extracted_tables2)
+            )
+            
+            # Use the generator to get the response
+            response_content = self.generator.generate_response(
+                input_text=user_prompt,
+                feature="COMPARE_DOCUMENT"  # You can adjust this feature name as needed
+            )
+            
+            # Process the response
+            result = response_content.strip().replace("json", "").strip()
+            result = result.strip().replace("```", "")
+            
+            response_json = json.loads(result)
+            status = response_json.get("status", "Unknown")
+            difference = response_json.get("differences", [])
+            
+            return status, difference
+            
+        except json.JSONDecodeError as e:
+            print(f"Error parsing JSON response: {e}", flush=True)
+            return "Error", [f"Failed to parse response: {str(e)}"]
+        except Exception as e:
+            print(f"Error in table comparison: {e}", flush=True)
+            return "Error", [f"Comparison failed: {str(e)}"]
+    
     
     def generate_random_string(self,length=6):
         # Create a pool of uppercase, lowercase letters and digits.
@@ -263,80 +256,6 @@ class TableExtract:
         return base64_image
 
 
-    # def extract_table_content_difference_for_all_tables(self,input_file1, input_file2, pdf_file1, pdf_file2):
-        
-    #     # Extract table data with and without indexes
-    #     json_extracted_tables1_idx = self.extract_table_data(input_file1)
-    #     json_extracted_tables2_idx = self.extract_table_data(input_file2)
-        
-    #     json_extracted_tables1 = self.extract_table_data(input_file1, results_with_index=False)
-    #     json_extracted_tables2 = self.extract_table_data(input_file2, results_with_index=False)
-        
-    #     # Find matching table pairs
-    #     table_json_pairs, match_array_thresholded1 = self.find_table_json_matching_pairs(
-    #         json_extracted_tables1, json_extracted_tables2, 
-    #         json_extracted_tables1_idx, json_extracted_tables2_idx
-    #     )
-        
-    #     # Load JSON data
-    #     with open(input_file1, "r") as file:
-    #         data1 = json.load(file)
-    #     with open(input_file2, "r") as file:
-    #         data2 = json.load(file)
-        
-    #     table_data1 = data1.get("tables", [])
-    #     table_data2 = data2.get("tables", [])
-        
-    #     # Extract table bounding boxes
-    #     bounding_boxes1, page_num1 = self.extract_table_images(table_data1)
-    #     bounding_boxes2, page_num2 = self.extract_table_images(table_data2)
-
-    #     print(page_num1)
-    #     print(page_num2)
-
-    #     bounding_boxes1 = list(bounding_boxes1.values())
-    #     bounding_boxes2 = list(bounding_boxes2.values())
-    #     print(bounding_boxes1)
-    #     print(bounding_boxes2)
-
-    #     bbox_pairs = [
-    #     (bounding_boxes1[idx1], bounding_boxes2[idx2])
-    #     for idx1, idx2 in enumerate(match_array_thresholded1) if idx2 != -1
-    #     ]
-
-    #     print(bbox_pairs)
-
-    #     page_pairs = [
-    #     (page_num1[idx1], page_num2[idx2])
-    #     for idx1, idx2 in enumerate(match_array_thresholded1) if idx2 != -1
-    #     ]
-    #     print("page_pairs")
-    #     print(page_pairs)
-
-    #     img_pairs = []
-    #     for bbox, page in zip(bbox_pairs, page_pairs): 
-    #         print(pdf_file1, page[0], bbox[0])
-    #         table1_img = self.extract_bbox_from_pdf(pdf_file1, page[0], bbox[0])
-    #         # table1_img.save("crop1.png")
-    #         table2_img = self.extract_bbox_from_pdf(pdf_file2, page[1], bbox[1])
-    #         # table2_img.save("crop2.png")
-    #         img_pairs.append((table1_img, table2_img))
-
-    #     TABLE_LEVEL_STATUS = []
-    #     TABLE_LEVEL_DIFFERENCE = []
-    #     FINAL_TABLE_COMPARE_ARRAY = []
-        
-    #     idx = 0
-    #     for (table1, table2), img,bbox_pair,page_pair in zip(table_json_pairs, img_pairs,bbox_pairs,page_pairs):
-    #         status, difference = self.extract_table_content_difference_for_single_table(table1, table2)
-    #         TABLE_LEVEL_STATUS.append(status)
-    #         TABLE_LEVEL_DIFFERENCE.append(difference)
-    #         FINAL_TABLE_COMPARE_ARRAY.append((idx, img, status, difference,bbox_pair,page_pair))
-    #         idx = idx + 1 
-
-    #     print(FINAL_TABLE_COMPARE_ARRAY,flush=True)
-
-    #     return FINAL_TABLE_COMPARE_ARRAY
     
     @trace
     def extract_table_content_difference_for_all_tables(self, input_file1, input_file2, pdf_file1, pdf_file2):

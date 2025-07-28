@@ -499,30 +499,72 @@ class PDFClauseExtractor(ClauseExtractor):
             print(f"Error in inches_to_pixels: {e}", flush=True)
             return 0
     
-    def extract_headings_from_image(self,image_path):
-        """Extract headings using GPT-4o."""
-        input_text = self.prompt.extract_headings_from_image_prompt
-        # input_text = (
-        #     "Extract only the headers along with bullet points number if present from the text in this image. "
-        #     "Do not extract subheadings."
-        #     "Do NOT include explanations, descriptions, or any other text. "
-        #     "Each header should be returned as plain text in a JSON array. "
-        #     "If no headers are detected, return an empty array []."
-        # )
-        base64_image = self.encode_image(image_path)
-
-        response = self.generator.generate_response(input_text=input_text, input_image_data=base64_image,feature = "COMPARE_DOCUMENT")
+    def _clean_and_validate_json_response(self, response):
+        """Clean and validate JSON response from GPT-4o.
+        
+        Args:
+            response (str): Raw response string from the API
+            
+        Returns:
+            list: List of cleaned headings, or empty list if parsing fails
+        """
         if response is None:
             return []
-
-        cleaned_response = response.strip().strip("```json").strip("```").strip()
-    
+        
+        # Clean the response by removing common markdown formatting
+        cleaned_response = (response.strip()
+                        .strip("```json")
+                        .strip("```")
+                        .strip())
         
         try:
             data = json.loads(cleaned_response)
-            return [heading.strip() for heading in data if isinstance(data, list) and heading.strip()]
-        except json.JSONDecodeError:
+            
+            # Validate that we got a list
+            if not isinstance(data, list):
+                print(f"Warning: Expected list but got {type(data).__name__}")
+                return []
+            
+            # Extract and clean headings
+            headings = []
+            for item in data:
+                if isinstance(item, str) and item.strip():
+                    headings.append(item.strip())
+                elif isinstance(item, dict) and 'heading' in item:
+                    # Handle case where response is list of objects with heading field
+                    heading = item['heading']
+                    if isinstance(heading, str) and heading.strip():
+                        headings.append(heading.strip())
+            
+            return headings
+            
+        except json.JSONDecodeError as e:
+            print(f"JSON decode error: {e}")
             return []
+        except Exception as e:
+            print(f"Unexpected error processing JSON response: {e}")
+            return []
+
+
+    def extract_headings_from_image(self, image_path):
+        """Extract headings using GPT-4o.
+        
+        Args:
+            image_path (str): Path to the image file
+            
+        Returns:
+            list: List of extracted headings
+        """
+        input_text = self.prompt.extract_headings_from_image_prompt
+        base64_image = self.encode_image(image_path)
+
+        response = self.generator.generate_response(
+            input_text=input_text, 
+            input_image_data=base64_image,
+            feature="COMPARE_DOCUMENT",
+        )
+        
+        return self._clean_and_validate_json_response(response)
 
     def download_file(self,url):
         # Parse the URL to extract the file extension
