@@ -23,7 +23,7 @@ class LocalstoreConnector(AbstractConnector):
         self.subscription_handler = subscription_handler
         if not subscription_handler:
             subscription_handler = SubscriptionHandlerFactory.create_handler(
-                config=self.config,
+                config=self.app_platform_config,
                 text_db=self.text_db,
                 session={"email":"data-ingestion"}
             )
