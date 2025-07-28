@@ -155,3 +155,4 @@ audit_checklist_dataset.jsonl
 *.swp
 marketplace/complieaze_installation/neo4j-community-5.24.2-unix.tar.gz
 Mambaforge-Linux-x86_64.sh
+.dccache
