@@ -10,6 +10,7 @@ RESTORE_INGEST_START_TIME=$(date +%s)
 ZIP_FILE="/home/azureuser/complieaze_data.zip"
 TARGET_DIR="/home/azureuser"
 VENV_PATH="/home/azureuser/.venv"
+PG_VERSION=17
 
 # Step 0: Ensure correct directory structure exists
 echo "Ensuring necessary directories exist with correct permissions..." | tee -a "$LOG_FILE"
