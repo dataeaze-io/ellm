@@ -25,7 +25,7 @@ from datetime import datetime
 from PIL import Image
 from src.backend.non_functional_block.rbac.access_required import access_required
 from src.backend.utils.tracer import trace
-
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 class Comparedoc(DZCommand):
     def __init__(self):
         pass
@@ -86,11 +86,11 @@ class Comparedoc(DZCommand):
             self.doc1_name = match.group(5)
             self.doc2_name = match.group(6)
             self.task_id = match.group(7)
-            print(f"Extracted Document 1 Path: {self.file1}")
-            print(f"Extracted Document 2 Path: {self.file2}")
-            print(f"Task ID: {self.task_id}")
+            logger.bind(phase="application").info(f"Extracted Document 1 Path: {self.file1}")
+            logger.bind(phase="application").info(f"Extracted Document 2 Path: {self.file2}")
+            logger.bind(phase="application").info(f"Task ID: {self.task_id}")
         else:
-            print("Invalid user_input format. Could not extract document paths.")
+            logger.bind(phase="application").error("Invalid user_input format. Could not extract document paths.")
         logging.info(f"Document 1 Path: {self.file1}, Document 2 Path: {self.file2}, Task ID: {self.task_id}")
 
     
@@ -200,27 +200,27 @@ class Comparedoc(DZCommand):
         return extracted_data,doc_local_pdf_path,doc_table_placeholder_in_para_list,doc_analyze_read_result,doc_image_paths, doc_page_dimensions,doc_json_file_path
     
     @trace    
-    def get_matching_clause(self: "Comparedoc",RERA_data,Agreement_data):
+    def get_matching_clause(self: "Comparedoc",doc1_data,doc2_data):
         """
         Matches clauses between two datasets using rapidfuzz and retrieval logic.
 
         Args:
-            RERA_data: Extracted clauses from document 1.
-            Agreement_data: Extracted clauses from document 2.
+            doc1_data: Extracted clauses from document 1.
+            doc2_data: Extracted clauses from document 2.
 
         Returns:
-            tuple: Matched dataframe, exact matches, matched clause IDs, unmatched agreement clauses.
+            tuple: Matched dataframe, exact matches, matched clause IDs, unmatched doc2 clauses.
 
         Raises:
             RuntimeError: If clause matching fails.
         """
         try:
-            df_exact_matching, unmatched_rera, unmatched_agreement = self.matcher.rapidfuzz_match_clauses(
-                RERA_data=RERA_data,
-                Agreement_data=Agreement_data
+            df_exact_matching, unmatched_doc1_data, unmatched_doc2_data = self.matcher.rapidfuzz_match_clauses(
+                doc1_data=doc1_data,
+                doc2_data=doc2_data
             )
-            matching_list, matched_ids,df = self.matcher.match_retrieval_clauses(unmatched_rera,unmatched_agreement)
-            return df,df_exact_matching,matched_ids,unmatched_agreement
+            matching_list, matched_ids,df = self.matcher.match_retrieval_clauses(unmatched_doc1_data,unmatched_doc2_data)
+            return df,df_exact_matching,matched_ids,unmatched_doc2_data
         except Exception as e:
             logging.exception("Clause matching failed")
             raise RuntimeError("Failed to match clauses") from e
@@ -279,7 +279,7 @@ class Comparedoc(DZCommand):
                 # Extract actual page number from filename
                 page_num = self.extract_page_number_from_filename(img_path)
                 if page_num is None:
-                    print(f"Warning: Could not extract page number from {img_path}", flush=True)
+                    logger.bind(phase="application").warning(f"Warning: Could not extract page number from {img_path}", flush=True)
                     continue
                 
                 # Convert to base64 and get dimensions
@@ -290,7 +290,7 @@ class Comparedoc(DZCommand):
                 if page_num in doc_page_dimensions:
                     page_dimension = doc_page_dimensions[page_num]
                 else:
-                    print(f"Warning: Page {page_num} not found in doc1_page_dimensions", flush=True)
+                    logger.bind(phase="application").warning(f"Warning: Page {page_num} not found in doc1_page_dimensions", flush=True)
                     page_dimension = {"width": image_size[0], "height": image_size[1]}
                 
                 # Create structured data with correct page number
@@ -301,9 +301,9 @@ class Comparedoc(DZCommand):
                     "image_size": image_size
                 })
                 
-                print(f"Successfully processed doc1 page {page_num}", flush=True)
+                logger.bind(phase="application").info(f"Successfully processed doc1 page {page_num}", flush=True)
             except Exception as e:
-                print(f"Error processing image {img_path}: {str(e)}", flush=True)
+                logger.bind(phase="application").error(f"Error processing image {img_path}: {str(e)}", flush=True)
         
         # Sort by page number to ensure correct order
         doc_pages_structured.sort(key=lambda x: x["page_num"])
@@ -315,14 +315,14 @@ class Comparedoc(DZCommand):
         df_exact_matching: pd.DataFrame,
         *,                              # ← everything after this is keyword-only
         doc1_clause_col: str = "doc1_clause",
-        template_col: str = "Template",
+        doc1_col: str = "doc1",
         clause_id_col: str = "clause_id",
         ) -> tuple[pd.DataFrame, pd.DataFrame]:
         """
         Guarantee that *df12* has a column called *clause_id_col*.
 
         • If the ID column is missing in *df12* but present in *df_exact_matching*,
-        pull it across by matching *doc1_clause_col* ↔ *template_col*.
+        pull it across by matching *doc1_clause_col* ↔ *doc1_col*.
         • Otherwise synthesise an ID from the row index.
 
         Returns
@@ -338,12 +338,12 @@ class Comparedoc(DZCommand):
         if clause_id_col in df_exact_matching.columns:
             df12 = (
                 df12.merge(
-                    df_exact_matching[[template_col, clause_id_col]],
+                    df_exact_matching[[doc1_col, clause_id_col]],
                     how="left",
                     left_on=doc1_clause_col,
-                    right_on=template_col,
+                    right_on=doc1_col,
                 )
-                .drop(columns=[template_col])      # tidy up helper col
+                .drop(columns=[doc1_col])      # tidy up helper col
             )
         else:
             # Fall back: make a synthetic ID
@@ -357,22 +357,22 @@ class Comparedoc(DZCommand):
         Process the comparison of two documents in the background.
         """
         try:
-            self.table_extract = TableExtract(cfg)
-            RERA_data,doc1_local_pdf_path,doc1_table_placeholder_in_para_list,doc1_analyze_read_result,doc1_image_paths, doc1_page_dimensions,doc1_json_file_path = self.extract_clause(doc1_id,text_db,cfg,result_dir)
-            Agreement_data,doc2_local_pdf_path,doc2_table_placeholder_in_para_list,doc2_analyze_read_result,doc2_image_paths, doc2_page_dimensions,doc2_json_file_path = self.extract_clause(doc2_id,text_db,cfg,result_dir)
-            df,df_exact_matching,matched_ids,unmatched_agreement = self.get_matching_clause(RERA_data,Agreement_data)
-            df = self.comparator.get_differences(df,matched_ids,unmatched_agreement,
+            self.table_extract = TableExtract(cfg,self.generator)
+            doc1_data,doc1_local_pdf_path,doc1_table_placeholder_in_para_list,doc1_analyze_read_result,doc1_image_paths, doc1_page_dimensions,doc1_json_file_path = self.extract_clause(doc1_id,text_db,cfg,result_dir)
+            doc2_data,doc2_local_pdf_path,doc2_table_placeholder_in_para_list,doc2_analyze_read_result,doc2_image_paths, doc2_page_dimensions,doc2_json_file_path = self.extract_clause(doc2_id,text_db,cfg,result_dir)
+            df,df_exact_matching,matched_ids,unmatched_doc2 = self.get_matching_clause(doc1_data,doc2_data)
+            df = self.comparator.get_differences(df,matched_ids,unmatched_doc2,
                                                 doc1_json_file_path,doc2_json_file_path,
                                                 doc1_local_pdf_path,doc2_local_pdf_path)
             df = self.matcher.compute_cdist_scores_rowwise(df)
             df2 = pd.concat([df, df_exact_matching], ignore_index=True)
             rename_dict = {
                     "Heading" : "section_name",
-                    "Template":"doc1_clause",
-                    "Agreement" : "doc2_clause",
+                    "doc1":"doc1_clause",
+                    "doc2" : "doc2_clause",
                     "Similarity": "status",
-                    "Page Num Template": "doc1_page",
-                    "Page Num Agreement": "doc2_page",
+                    "Page Num doc1": "doc1_page",
+                    "Page Num doc2": "doc2_page",
                 }
             
             df12 = df2.rename(columns=rename_dict)   
@@ -386,7 +386,7 @@ class Comparedoc(DZCommand):
                     df12,
                     df_exact_matching,
                     doc1_clause_col="doc1_clause",     # optional – uses defaults shown
-                    template_col="Template",
+                    doc1_col="doc1",
                     clause_id_col="clause_id",
                 )
        
