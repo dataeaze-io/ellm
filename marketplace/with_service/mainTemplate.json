@@ -162,6 +162,19 @@
             }
         },
 
+        "defaultModelServiceName": {
+            "type": "string",
+            "metadata": {
+                "description": "Default model service name."
+            }
+        },
+        "defaultModelEndpointName": {
+            "type": "string",
+            "metadata": {
+                "description": "Default model endpoint name."
+            }
+        },
+
         "azureaiName": {
             "type": "string",
             "metadata": {
@@ -368,7 +381,7 @@
 
     "resources": [
 
-
+        // Postgres service
         {
             "type": "Microsoft.DBforPostgreSQL/flexibleServers",
             "apiVersion": "2022-12-01",
@@ -2377,7 +2390,8 @@
             "apiVersion": "2023-05-01",
             "name": "[concat(parameters('openaiName'), '/embedding-model')]",
             "dependsOn": [
-                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName'))]"
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName'))]",
+                "[resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('defaultModelServiceName'), '-mlw'), parameters('defaultModelEndpointName'))]"
             ],
             "sku": {
                 "name": "Standard",
@@ -2392,31 +2406,87 @@
                 "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
             }
         },
+
+
+
+        //Phi-4 default
         {
-            "type": "Microsoft.CognitiveServices/accounts/deployments",
-            "apiVersion": "2023-05-01",
-            "name": "[concat(parameters('openaiName'), '/gpt4o-chat')]",
-            "dependsOn": [
-                // "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
-                
-                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName'))]",
-                "[concat(resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName')), '/deployments/embedding-model')]"
-            ],
-            "sku": {
-                "name": "Standard",
-                "capacity": 10
-            },
+            "type": "Microsoft.Storage/storageAccounts",
+            "apiVersion": "2023-04-01",
+            "name": "[concat(parameters('defaultModelServiceName'), 'stg')]",
+            "location": "[parameters('vmRegion')]",
+            "sku": { "name": "Standard_LRS" },
+            "kind": "StorageV2",
+            "properties": {}
+        },
+        {
+            "type": "Microsoft.KeyVault/vaults",
+            "apiVersion": "2023-07-01",
+            "name": "[concat(parameters('defaultModelServiceName'), 'kv')]",
+            "location": "[parameters('vmRegion')]",
             "properties": {
-                "model": {
-                    "format": "OpenAI",
-                    "name": "gpt-4o",
-                    "version": "2024-05-13"
-                    // "name": "gpt-4o-mini",
-                    // "version": "2024-07-18"
-                },
-                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
+                "tenantId": "[subscription().tenantId]",
+                "sku": { "family": "A", "name": "standard" },
+                "accessPolicies": [],
+                "enabledForDeployment": true,
+                "enabledForTemplateDeployment": true,
+                "enabledForDiskEncryption": true
             }
         },
+        {
+            "type": "Microsoft.Insights/components",
+            "apiVersion": "2020-02-02",
+            "name": "[concat(parameters('defaultModelServiceName'), 'ai')]",
+            "location": "[parameters('vmRegion')]",
+            "properties": {
+                "Application_Type": "web"
+            }
+        },
+        {
+            "type": "Microsoft.MachineLearningServices/workspaces",
+            "apiVersion": "2023-04-01",
+            "name": "[concat(parameters('defaultModelServiceName'), '-mlw')]",
+            "location": "[parameters('vmRegion')]",
+            "identity": { "type": "SystemAssigned" },
+            "sku": { "name": "Basic" },
+            "properties": {
+                "description": "Checklist Phi Workspace",
+                "friendlyName": "[concat(parameters('defaultModelServiceName'), '-mlw')]",
+                "storageAccount": "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('defaultModelServiceName'), 'stg'))]",
+                "keyVault": "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('defaultModelServiceName'), 'kv'))]",
+                "applicationInsights": "[resourceId('Microsoft.Insights/components', concat(parameters('defaultModelServiceName'), 'ai'))]"
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('defaultModelServiceName'), 'stg'))]",
+                "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('defaultModelServiceName'), 'kv'))]",
+                "[resourceId('Microsoft.Insights/components', concat(parameters('defaultModelServiceName'), 'ai'))]"
+            ]
+        },
+        {
+            "type": "Microsoft.MachineLearningServices/workspaces/serverlessEndpoints",
+            "apiVersion": "2024-07-01-preview",
+            "name": "[concat(parameters('defaultModelServiceName'), '-mlw/', parameters('defaultModelEndpointName'))]",
+            "location": "[parameters('vmRegion')]",
+            "sku": {
+                "name": "Consumption",
+                "tier": "Free"
+            },
+            "properties": {
+                "modelSettings": {
+                "modelId": "[parameters('Phi4ModelId')]"
+                },
+                "authMode": "Key",
+                "contentSafety": {
+                "contentSafetyStatus": "Enabled"
+                }
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.MachineLearningServices/workspaces', concat(parameters('defaultModelServiceName'), '-mlw'))]"
+            ]
+        },
+
+
+        // AI search serviced
         {
             "type": "Microsoft.Search/searchServices",
             "apiVersion": "2023-11-01",
@@ -2440,6 +2510,7 @@
                 }
             }
         },
+        //Doc intelligance
         {
             "type": "Microsoft.CognitiveServices/accounts",
                 "apiVersion": "2023-05-01",
@@ -2453,13 +2524,6 @@
                 "customSubDomainName": "[parameters('docIntelligenceName')]",
                 "publicNetworkAccess": "Enabled"
             }
-            // ,
-            // "dependsOn": [
-            //     // "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
-
-            //     "[resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName'))]",
-            //     "[resourceId('Microsoft.Search/searchServices', parameters('azureaiName'))]"
-            // ]
         },
 
         {
@@ -2473,6 +2537,7 @@
                 "[resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName'))]",
                 "[resourceId('Microsoft.Search/searchServices', parameters('azureaiName'))]",
                 "[resourceId('Microsoft.CognitiveServices/accounts', parameters('docIntelligenceName'))]",
+                "[resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('defaultModelServiceName'), '-mlw'), parameters('defaultModelEndpointName'))]",
                 // Checklist creation
                 "[if(or(equals(parameters('checklistCreationModelName'), 'Phi-4-multimodal-instruct'), equals(parameters('checklistCreationModelName'), 'DeepSeek-V3-0324'), equals(parameters('checklistCreationModelName'), 'Phi-4')), resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('checklistCreationServiceName'), '-mlw'), parameters('checklistCreationEndpointName')), resourceId('Microsoft.CognitiveServices/accounts', parameters('checklistCreationServiceName')))]",
                 // Compare document
@@ -2496,7 +2561,7 @@
                     ]
                 },
                 "protectedSettings": {
-                "commandToExecute": "[format('chmod +x installscript.sh && bash installscript.sh https://{0}.openai.azure.com {1} https://{2}.search.windows.net {3} https://{4}.cognitiveservices.azure.com {5} {6}.postgres.database.azure.com {7}.{8}.cloudapp.azure.com {9} {10} {11} {12} {13} {14} {15} {16} {17} {18} {19} {20} {21} {22} {23} {24} {25} {26} {27} {28} {29} {30} {31} {32} {33}', 
+                "commandToExecute": "[format('chmod +x installscript.sh && bash installscript.sh https://{0}.openai.azure.com {1} https://{2}.search.windows.net {3} https://{4}.cognitiveservices.azure.com {5} {6}.postgres.database.azure.com {7}.{8}.cloudapp.azure.com {9} {10} {11} {12} {13} {14} {15} {16} {17} {18} {19} {20} {21} {22} {23} {24} {25} {26} {27} {28} {29} {30} {31} {32} {33} {34} {35}', 
                     parameters('openaiName'),
                     listKeys(resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName')), '2023-05-01').key1,
                     parameters('azureaiName'),
@@ -2594,7 +2659,9 @@
                     listKeys(resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('referenceChangesServiceName'), '-mlw'), parameters('referenceChangesEndpointName')), '2024-07-01-preview').primaryKey,
                     listKeys(resourceId('Microsoft.CognitiveServices/accounts', parameters('referenceChangesServiceName')), '2023-05-01').key1
                     ), 
-                    join(variables('enabledRegulators'), ',')
+                    join(variables('enabledRegulators'), ','),
+                    format('https://{0}.{1}.models.ai.azure.com/v1', parameters('defaultModelEndpointName'), parameters('vmRegion')),
+                    listKeys(resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('defaultModelServiceName'), '-mlw'), parameters('defaultModelEndpointName')), '2024-07-01-preview').primaryKey
                     )]"
                 }
             }
