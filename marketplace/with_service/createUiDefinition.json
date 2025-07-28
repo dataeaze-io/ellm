@@ -318,6 +318,39 @@
                 "label": "General Services Configuration",
                 "elements": [
                     {
+                        "name": "defaultModelSection",
+                        "type": "Microsoft.Common.Section",
+                        "label": "Default Model Service Configuration",
+                        "elements": [
+                            {
+                                "name": "defaultModelServiceName",
+                                "type": "Microsoft.Common.TextBox",
+                                "label": "Default Model Service Name",
+                                "placeholder": "Enter a name for your Default Model service",
+                                "defaultValue": "[concat(steps('vmParameters').vmSection.vmName, '-defaultmodelsvc')]",
+                                "toolTip": "Enter the Default Model Service name. Use only allowed characters. If a service with this name was previously deleted, enter a new unique name.",
+                                "visible": true,
+                                "constraints": {
+                                    "required": true,
+                                    "regex": "^[a-z0-9]{1,15}$",
+                                    "validationMessage": "Default Model Service Name must be lowercase alphanumeric, no hyphens, and max 15 characters long."                                }
+                            },
+                            {
+                                "name": "defaultModelEndpointName",
+                                "type": "Microsoft.Common.TextBox",
+                                "label": "Default Model Endpoint Name",
+                                "placeholder": "Enter a name for your Default Model endpoint",
+                                "defaultValue": "[concat(steps('vmParameters').vmSection.vmName, '-defaultendpoint')]",
+                                "toolTip": "Enter the Default Model Endpoint name. Use only allowed characters. If an endpoint with this name was previously deleted, enter a new unique name.",
+                                "visible": true,
+                                "constraints": {
+                                    "required": true,
+                                    "regex": "^[a-z0-9]{1,15}$",
+                                    "validationMessage": "Default Model Endpoint Name must be lowercase alphanumeric, no hyphens, and max 15 characters long."                                }
+                            }
+                        ]
+                    },
+                    {
                         "name": "openaiSection",
                         "type": "Microsoft.Common.Section",
                         "label": "Embedding Model Service Configuration",
@@ -649,6 +682,9 @@
             "questionAnsweringServiceName": "[steps('llmProvision').questionAnsweringSection.questionAnsweringServiceName]",
             "questionAnsweringServiceRegion": "[steps('vmParameters').vmSection.vmRegion]",
             "questionAnsweringEndpointName": "[steps('llmProvision').questionAnsweringSection.questionAnsweringEndpointName]",
+
+            "defaultModelServiceName": "[steps('generalServices').defaultModelSection.defaultModelServiceName]",
+            "defaultModelEndpointName": "[steps('generalServices').defaultModelSection.defaultModelEndpointName]",
 
             "openaiName": "[steps('generalServices').openaiSection.openaiName]",
             "openaiRegion": "[steps('vmParameters').vmSection.vmRegion]",
