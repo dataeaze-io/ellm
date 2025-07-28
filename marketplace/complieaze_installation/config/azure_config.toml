@@ -249,6 +249,9 @@ BULK_SIZE = 2000
 GRAPH_DATABASE_API = "Neo4jGraph"
 USERNAME = "neo4j"
 URL = "neo4j://localhost:7687"
+MAX_CONNECTION_LIFETIME_MINUTES = 60    # Longer lifetime for stable connections
+MAX_CONNECTION_POOL_SIZE = 100          # Larger pool for high concurrency
+CONNECTION_ACQUISITION_TIMEOUT = 120   
 
 [CONTACTUS]
 EMAIL_SEND = "krishna.sharma@dataeaze.io"
