@@ -1,7 +1,7 @@
 import React from "react";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import { saveAs } from "file-saver";
-import * as XLSX from "xlsx";
+import * as XLSX from "@e965/xlsx";
 import { FaDownload } from "react-icons/fa"; // Importing the download icon
 import "./CommandWiseUsage.css";
 
