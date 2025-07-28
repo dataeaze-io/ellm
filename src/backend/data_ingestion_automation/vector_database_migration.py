@@ -7,18 +7,13 @@ Optimized Streaming Parallel Azure Search Migrator
 """
 
 import concurrent.futures
-import json
 import os
 import time
-import datetime
 from typing import List, Dict, Optional, Tuple, Any
 from dataclasses import dataclass
 import threading
 import sys
 import re
-import hashlib
-import argparse
-from pathlib import Path
 from src.backend.utils.config_parser import parse_arguments,validate_config_files
 
 # Try to import custom logger first, fallback to standard logging
@@ -62,11 +57,6 @@ except ImportError:
     logger.error("dynaconf package not found. Install with: pip install dynaconf")
     sys.exit(1)
 
-try:
-    import toml
-except ImportError:
-    logger.error("toml package not found. Install with: pip install toml")
-    sys.exit(1)
 
 
 @dataclass
@@ -628,10 +618,9 @@ class OptimizedStreamingParallelAzureSearchMigrator:
         total_docs = sum(stats.total_documents for stats in all_stats.values())
         total_processed = sum(stats.processed_documents for stats in all_stats.values())
         total_failed = sum(stats.failed_documents for stats in all_stats.values())
-        total_streaming_time = sum(stats.streaming_time for stats in all_stats.values())
         total_batches = sum(stats.total_batches for stats in all_stats.values())
         
-        logger.info(f"📊 OVERALL RESULTS:")
+        logger.info("📊 OVERALL RESULTS:")
         logger.info(f"   Total Regulators: {len(all_stats)}")
         logger.info(f"   Total Documents: {total_docs:,}")
         logger.info(f"   Successfully Migrated: {total_processed:,}")
@@ -642,21 +631,21 @@ class OptimizedStreamingParallelAzureSearchMigrator:
         if total_processed > 0 and total_duration > 0:
             logger.info(f"   Overall Throughput: {total_processed/total_duration:.2f} docs/sec")
         
-        logger.info(f"\n🚀 OPTIMIZED PERFORMANCE:")
+        logger.info("\n🚀 OPTIMIZED PERFORMANCE:")
         logger.info(f"   Regulator Workers: {self.regulator_workers} (parallel regulators)")
         logger.info(f"   Streaming Workers: {self.streaming_workers} (per regulator)")
         logger.info(f"   Batch Size: {self.streaming_batch_size:,} docs (optimized)")
         logger.info(f"   Upload Chunks: {self.upload_chunk_size:,} docs")
         logger.info(f"   Total Batches: {total_batches}")
         
-        logger.info(f"\n🎯 OPTIMIZATION FEATURES:")
+        logger.info("\n🎯 OPTIMIZATION FEATURES:")
         logger.info(f"   ✅ Regulator Parallelism: Process {self.regulator_workers} regulators simultaneously")
         logger.info(f"   ✅ Larger Batches: {self.streaming_batch_size:,} docs per batch")
-        logger.info(f"   ✅ Connection Pooling: Reuse Azure clients")
-        logger.info(f"   ✅ Parallel Chunk Uploads: Multiple upload threads")
-        logger.info(f"   ✅ Optimized Retry Logic: Faster failure recovery")
+        logger.info("   ✅ Connection Pooling: Reuse Azure clients")
+        logger.info("   ✅ Parallel Chunk Uploads: Multiple upload threads")
+        logger.info("   ✅ Optimized Retry Logic: Faster failure recovery")
         
-        logger.info(f"\n📋 PER-REGULATOR RESULTS:")
+        logger.info("\n📋 PER-REGULATOR RESULTS:")
         for regulator, stats in all_stats.items():
             status = "✅" if stats.failed_documents == 0 else "❌"
             success_rate = (stats.processed_documents/stats.total_documents)*100 if stats.total_documents > 0 else 0
@@ -721,7 +710,7 @@ def main():
             migrator.streaming_workers = args.streaming_workers
         
         # Display configuration
-        logger.info(f"\n⚙️ OPTIMIZED CONFIGURATION:")
+        logger.info("\n⚙️ OPTIMIZED CONFIGURATION:")
         logger.info(f"   Regulator Workers: {migrator.regulator_workers} (parallel regulators)")
         logger.info(f"   Streaming Workers: {migrator.streaming_workers} (per regulator)")
         logger.info(f"   Batch Size: {migrator.streaming_batch_size:,} documents")
@@ -729,13 +718,13 @@ def main():
         logger.info(f"   Max Retries: {migrator.max_retries}")
         logger.info(f"   Retry Delay: {migrator.retry_delay}s")
         
-        logger.info(f"\n🎯 MIGRATION TARGETS:")
+        logger.info("\n🎯 MIGRATION TARGETS:")
         for i, regulator in enumerate(migrator.regulators, 1):
             logger.info(f"   {i}. {regulator.upper()}")
         
         # Performance estimation
         if len(migrator.regulators) == 1:
-            logger.info(f"\n📊 PERFORMANCE ESTIMATION for single regulator:")
+            logger.info("\n📊 PERFORMANCE ESTIMATION for single regulator:")
             estimated_throughput = 300  # docs/sec with optimizations
             total_docs = 124697  # Your example
             estimated_time = total_docs / estimated_throughput
@@ -749,7 +738,7 @@ def main():
             logger.info(f"   Expected parallel speedup: ~{min(migrator.regulator_workers, len(migrator.regulators))}x")
         
         # Run migration
-        logger.info(f"\n🚀 Starting optimized parallel migration...")
+        logger.info("\n🚀 Starting optimized parallel migration...")
         start_time = time.time()
         
         all_stats = migrator.migrate_all_indexes_parallel()
@@ -761,7 +750,7 @@ def main():
         total_docs = sum(stats.processed_documents for stats in all_stats.values())
         total_failed = sum(stats.failed_documents for stats in all_stats.values())
         
-        logger.info(f"\n🏁 OPTIMIZED MIGRATION COMPLETED!")
+        logger.info("\n🏁 OPTIMIZED MIGRATION COMPLETED!")
         logger.info(f"⏱️ Total Time: {total_time:.2f} seconds ({total_time/60:.2f} minutes)")
         logger.info(f"📊 Documents Migrated: {total_docs:,}")
         logger.info(f"❌ Failed Documents: {total_failed:,}")
@@ -783,15 +772,15 @@ def main():
                 logger.info(f"📊 Performance: {improvement:.1f}x vs previous run")
         
         # Optimization benefits
-        logger.info(f"\n🌟 OPTIMIZATION BENEFITS ACHIEVED:")
+        logger.info("\n🌟 OPTIMIZATION BENEFITS ACHIEVED:")
         logger.info(f"   ✅ Regulator Parallelism: {len(migrator.regulators)} regulators processed")
         if len(migrator.regulators) > 1:
             sequential_time = sum(stats.get_duration() for stats in all_stats.values())
             parallel_speedup = sequential_time / total_time if total_time > 0 else 1
             logger.info(f"   ✅ Parallel Speedup: {parallel_speedup:.1f}x vs sequential processing")
         logger.info(f"   ✅ Larger Batches: {migrator.streaming_batch_size:,} docs per batch")
-        logger.info(f"   ✅ Connection Pooling: Reused Azure clients")
-        logger.info(f"   ✅ Parallel Uploads: Multiple threads per batch")
+        logger.info("   ✅ Connection Pooling: Reused Azure clients")
+        logger.info("   ✅ Parallel Uploads: Multiple threads per batch")
         
         if total_failed == 0:
             logger.info("🎉 SUCCESS: All documents migrated successfully!")

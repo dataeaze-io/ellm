@@ -14,7 +14,6 @@ import logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import List, Dict, Tuple
 import re
-import argparse
 from src.backend.utils.config_parser import parse_arguments,validate_config_files
 
 try:
@@ -35,12 +34,6 @@ except ImportError as e:
     )
     logger = logging.getLogger(__name__)
 
-# Try to import required dependencies
-try:
-    import toml
-except ImportError:
-    logger.error("toml package not found. Install with: pip install toml")
-    sys.exit(1)
 
 try:
     from dynaconf import Dynaconf
@@ -146,7 +139,7 @@ class DatabaseRestoreManager:
             logger.error(f"Error output: {e.stderr}")
             
             return False, duration
-        except FileNotFoundError as e:
+        except FileNotFoundError:
             logger.error(f"❌ Command not found: {command[0]}")
             logger.error("Make sure PostgreSQL client tools are installed:")
             logger.error("  Ubuntu/Debian: sudo apt-get install postgresql-client")
@@ -318,7 +311,7 @@ class DatabaseRestoreManager:
                     
                 return True, duration
                 
-        except FileNotFoundError as e:
+        except FileNotFoundError:
             logger.error(f"❌ Command not found: {command[0]}")
             logger.error("Make sure PostgreSQL client tools are installed")
             return False, 0
