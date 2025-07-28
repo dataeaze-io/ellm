@@ -77,7 +77,7 @@ echo "Total Execution Time: $TOTAL_TIME seconds" | tee -a "$LOG_FILE"
 echo "==================== Script Execution Finished ====================" | tee -a "$LOG_FILE"
 
 # Write to separate time log
-echo "==================== Vector DB Migration Time Summary ====================" >> "$VECTOR_TIME_LOG"
+echo "==================== Vector DB Ingestion Time Summary ====================" >> "$VECTOR_TIME_LOG"
 echo "Start Time : $(date -d @$START_TIME)" >> "$VECTOR_TIME_LOG"
 echo "End Time   : $(date -d @$END_TIME)" >> "$VECTOR_TIME_LOG"
 echo "Status     : $STATUS" >> "$VECTOR_TIME_LOG"
