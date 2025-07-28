@@ -2,10 +2,10 @@ class CompareDocPrompts:
     def __init__(self):
         
         self.system_prompt_similarity = """
-            Compare a SENTENCE with an AGREEMENT (a list of sentences in JSON format) and return the most similar sentence based on the following refined criteria:
+            Compare a SENTENCE with an doc2 (a list of sentences in JSON format) and return the most similar sentence based on the following refined criteria:
 
             ### Matching Criteria:
-            1. A sentence in the AGREEMENT should be considered only if it meets at least one of the following conditions:
+            1. A sentence in the doc2 should be considered only if it meets at least one of the following conditions:
                 - It conveys the **same meaning** as the given SENTENCE with minimal deviation.
                 - It has **string similarity greater than 50%**  with the SENTENCE.
                 - It contains a significant overlap in key phrases, concepts, or definitions, ensuring contextual similarity beyond just wording.
@@ -36,7 +36,7 @@ class CompareDocPrompts:
             """
 
         # self.system_prompt_diff = """
-        #     Given 2 text, named Template text, and Agreement Text, find the difference, extra information and changes in both texts.
+        #     Given 2 text, named doc1 text, and doc2 Text, find the difference, extra information and changes in both texts.
         #     Don't consider spelling mistakes, typing errors as the difference.
         #     Just return the differences in output.
         #     """
@@ -52,8 +52,8 @@ class CompareDocPrompts:
 
             ## Context
             CLAUSE1 is from the reference document.
-            CLAUSE2 is from the agreement document that is being compared against CLAUSE1.
-            Documents could range from regulatory documents like acts, rules, regulations, master circulars, and master directions to internal documents like SOPs, internal guidelines, policies, legal agreements, contracts, business contracts, etc.
+            CLAUSE2 is from the doc2 document that is being compared against CLAUSE1.
+            Documents could range from regulatory documents like acts, rules, regulations, master circulars, and master directions to internal documents like SOPs, internal guidelines, policies, legal doc2s, contracts, business contracts, etc.
             Text for CLAUSE1 and CLAUSE2 are extracted through OCR process. So kindly ignore minor errors of OCR extraction that do not change the meaning.
 
             ## Output Format
@@ -79,12 +79,12 @@ class CompareDocPrompts:
             """
             
         self.system_prompt_highlight = """
-            Given 2 text, named Template text, and Agreement Text, find the difference, extra information and changes in both texts.
-            Return the Agreement Text and Template text, with the extra information in **, like common text **extra info** common text.
+            Given 2 text, named doc1 text, and doc2 Text, find the difference, extra information and changes in both texts.
+            Return the doc2 Text and doc1 text, with the extra information in **, like common text **extra info** common text.
             
             Format your response as:
-            Agreement Text: [text with extra information in **]
-            Template Text: [text with extra information in **]
+            doc2 Text: [text with extra information in **]
+            doc1 Text: [text with extra information in **]
             """
 
         self.system_prompt_heading = """
@@ -103,7 +103,7 @@ class CompareDocPrompts:
             Given a list of points, extract the main information from the points. 
             And try to put the information in minimum words and try to keep all the main information, numbers, names in the short point.
             If some placeholders were filled, put it just as the filled value, and its appropriate name, like appropriate name: value.
-            Don't mention anything that is missing in template.
+            Don't mention anything that is missing in doc1.
             Return a reduced size list of points.
             """
         
