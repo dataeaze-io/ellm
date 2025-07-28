@@ -1,10 +1,12 @@
 import functools
-from sqlalchemy.orm import declarative_base
+from sqlalchemy.orm import DeclarativeBase
 from flask import session as flask_session
 from flask import jsonify
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
-Base = declarative_base()
+class Base(DeclarativeBase):
+    """Modern SQLAlchemy 2.0+ declarative base"""
+    pass
 
 class AzureLicenseManager:
     def __init__(self, cfg, session, auth_handler, text_db, username=None):
@@ -19,9 +21,15 @@ class AzureLicenseManager:
         Records a usage event in the database without a 'quantity' field.
         """
         try:
-            self._text_db.create_usage_entry(resource_id=resource_id,dimension=dimension,plan_id=plan_id,user_name=user_name)
-
-            logger.bind(phase="application").info(f"✅✅✅ UsageEvent recorded for {resource_id} by {user_name}")
+            self._text_db.create_usage_entry(
+                resource_id=resource_id,
+                dimension=dimension,
+                plan_id=plan_id,
+                user_name=user_name
+            )
+            logger.bind(phase="application").info(
+                f"✅✅✅ UsageEvent recorded for {resource_id} by {user_name}"
+            )
             logger.bind(phase="application").info(
                 f"✅ UsageEvent recorded - ResourceID: {resource_id}, Dimension: {dimension}, "
                 f"PlanID: {plan_id}, User: {user_name}"
@@ -43,14 +51,18 @@ class AzureLicenseManager:
 
                 user_name = flask_session.get("email", self._username or "unknown")
                 logger.bind(phase="application").info(f"✅ Email from session: {user_name}")
-                logger.bind(phase="application").info(f"✅ API executed successfully for {func.__name__}, proceeding to record usage")
+                logger.bind(phase="application").info(
+                    f"✅ API executed successfully for {func.__name__}, proceeding to record usage"
+                )
 
                 resource_id = self.cfg.get("RESOURCE_URI")
                 dimension = self.cfg.get("PLAN_DIMENSION")
                 plan_id = self.cfg.get("PLAN_ID")
-
-                logger.bind(phase="application").info(f"✅ Using RESOURCE_URI={resource_id}, PLAN_DIMENSION={dimension}, PLAN_ID={plan_id}")
-
+                
+                logger.bind(phase="application").info(
+                    f"✅ Using RESOURCE_URI={resource_id}, PLAN_DIMENSION={dimension}, PLAN_ID={plan_id}"
+                )
+                
                 self.record_usage(resource_id, dimension, plan_id, user_name=user_name)
 
             except Exception as e:
