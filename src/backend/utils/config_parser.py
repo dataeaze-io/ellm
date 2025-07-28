@@ -7,7 +7,7 @@ from pathlib import Path
 try:
     from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
     # Bind the phase once for this module
-    logger = logger.bind(phase="azure_search_migration")
+    logger = logger.bind(phase="database_ingestion_automation")
     print("✅ Using custom logger from project")
 except ImportError as e:
     print(f"⚠️  Custom logger not found ({e}), using standard logging")
@@ -17,7 +17,7 @@ except ImportError as e:
         format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
         handlers=[
             logging.StreamHandler(sys.stdout),
-            logging.FileHandler('azure_search_migration.log')
+            logging.FileHandler('database_ingestion_automation.log')
         ]
     )
     logger = logging.getLogger(__name__)
