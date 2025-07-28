@@ -5950,14 +5950,14 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
         </button>
 
         {hasRegulatorInList && (
-          <div className="browse-mode-button">
+          <div className="browse-mode-button" onClick={handleIconClick}>
             <input
               type="file"
               id="file-input"
               style={{ display: "none" }}
               multiple
             />
-            <label htmlFor="file-input" onClick={handleIconClick}>
+            <label>
               {isCollapsed ? (
                 <FaPaperclip title="Upload File" className="upload-icon" />
               ) : (
@@ -5968,7 +5968,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
             </label>
           </div>
         )}
-
+      
         {!isCollapsed && (
           <div className="chat-history-dropdown">
             <button className="dropdown-toggle" onClick={toggleChatHistory}>
@@ -6512,7 +6512,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         value={sonarStartDate}
                         onChange={(e) => {
                           setSonarStartDate(e.target.value);
-                          setInputText(`/sonarq search_before_date_filter: ${e.target.value}`);
+                          setInputText(`search_before_date_filter: ${e.target.value}`);
                           setShowStartDate(false);
                         }}
                       />
@@ -6524,7 +6524,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         value={sonarEndDate}
                         onChange={(e) => {
                           setSonarEndDate(e.target.value);
-                          setInputText(`/sonarq search_after_date_filter: ${e.target.value}`);
+                          setInputText(`search_after_date_filter: ${e.target.value}`);
                           setShowEndDate(false);
                         }}
                       />
@@ -6536,7 +6536,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         value={contextSize}
                         onChange={(e) => {
                           setContextSize(e.target.value);
-                          setInputText(`/sonarq search_context_size: ${e.target.value}`);
+                          setInputText(`search_context_size: ${e.target.value}`);
                           setShowContextDropdown(false);
                         }}
                       >
