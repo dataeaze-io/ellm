@@ -5,18 +5,12 @@ High-performance batch processing with transaction management and indexing
 """
 
 import pandas as pd
-import time
 import os
-from typing import Dict, Any, Optional, List, Tuple
+from typing import Dict, Any, List, Tuple
 from pathlib import Path
-from tqdm import tqdm
 import sys
-import argparse
 import re
-from datetime import datetime, timedelta
-from concurrent.futures import ThreadPoolExecutor, as_completed
-import queue
-import threading
+from datetime import datetime
 from src.backend.utils.config_parser import parse_arguments,validate_config_files
 
 # Try to import custom logger first, fallback to standard logging
@@ -46,12 +40,6 @@ except ImportError:
     sys.exit(1)
 
 try:
-    import toml
-except ImportError:
-    logger.error("toml package not found. Install with: pip install toml")
-    sys.exit(1)
-
-try:
     from dynaconf import Dynaconf
 except ImportError:
     logger.error("dynaconf package not found. Install with: pip install dynaconf")
@@ -62,13 +50,6 @@ try:
 except ImportError:
     logger.error("pandas package not found. Install with: pip install pandas")
     sys.exit(1)
-
-try:
-    from tqdm import tqdm
-except ImportError:
-    logger.error("tqdm package not found. Install with: pip install tqdm")
-    sys.exit(1)
-
 
 def load_config(config_file: str, secret_config_file: str) -> Dict[str, Any]:
     """Load configuration from TOML files"""
@@ -540,12 +521,12 @@ class OptimizedNeo4jDataImporter:
             logger.info(f"Total Relationships:     {db_stats['total_relationships']:,}")
             
             if db_stats['labels_distribution']:
-                logger.info(f"\nNode Labels Distribution:")
+                logger.info("\nNode Labels Distribution:")
                 for label, count in db_stats['labels_distribution'].items():
                     logger.info(f"  {label}: {count:,}")
             
             if db_stats['relationship_types_distribution']:
-                logger.info(f"\nRelationship Types:")
+                logger.info("\nRelationship Types:")
                 for rel_type, count in db_stats['relationship_types_distribution'].items():
                     logger.info(f"  {rel_type}: {count:,}")
         
