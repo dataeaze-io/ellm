@@ -70,7 +70,7 @@ INGESTION_START_TIME=$(date +%s)
 
 sudo -u azureuser bash -c "
   source $VENV_PATH/bin/activate
-  export PATH=\"/usr/lib/postgresql/17/bin:\$PATH\"
+  export PATH=\"/usr/lib/postgresql/\$PG_VERSION/bin:\$PATH\"
   python $SCRIPT_PATH
 " >> "$LOG_FILE" 2>&1
 
