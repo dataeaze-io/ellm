@@ -25,7 +25,7 @@ LOBS_LIST = [""]
 
 OPERATIONS_LIST = ["action","changes","compliance", "references","question","circularqa","upload_doc","circular","browse_document", "comparedoc", "audit-dashboard",'billing_admin']
 
-UPLOAD_PIPELINE_CONFIG = "/home/azureuser/config/upload_ingestion_config.toml"
+UPLOAD_PIPELINE_CONFIG = "/home/azureuser/config/custom_ingestion_config.toml"
 
 # PUBLIC_REGULATORS = ["RBI","SEBI","IRDAI","NFRA"]
 PUBLIC_REGULATORS = []
