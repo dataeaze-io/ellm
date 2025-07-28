@@ -355,6 +355,9 @@ class DZCompliEazeChatBot(DzChatBot):
             "question": command_handler(
                 "question", rule="/question", methods=["GET", "POST"], **kwargs,
             ),
+            "sonarq": command_handler(
+                "sonarq", rule="/sonarq", methods=["GET", "POST"], **kwargs,
+            ),
             "search": command_handler("search"),
             "circularqa": command_handler("circularqa"),
             "comparedoc": command_handler("comparedoc"),
@@ -394,6 +397,7 @@ class DZCompliEazeChatBot(DzChatBot):
             "question": [],
             "search": [],
             "circularqa": [],
+            "sonarq":[]
         }
 
         for command, routes in self.command_routes.items():
@@ -550,7 +554,7 @@ class DZCompliEazeChatBot(DzChatBot):
         # Validate command
         valid_commands = {
             "action", "changes", "chat", "checklist", "compliance", "help", 
-            "new", "references", "question", "search", "circular", "comparedoc"
+            "new", "references", "question", "search", "circular", "comparedoc","sonarq"
         }
         
         if command_name not in valid_commands:
