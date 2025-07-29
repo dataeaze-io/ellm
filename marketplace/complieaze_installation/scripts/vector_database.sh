@@ -1,19 +1,21 @@
-
 #!/bin/bash
 
 # vector_database.sh
 # Runs the vector_db_ingestion CLI command using already installed wheel
 
-# ==============================
-# Configurable Paths
-# ==============================
-AZURE_HOME="/home/azureuser"
-LOG_FILE="$AZURE_HOME/vector_database_migration_log.txt"
-VECTOR_TIME_LOG="$AZURE_HOME/vector_database_time_calculation_log.txt"
-VENV_PATH="$AZURE_HOME/scripts/.venv"
-SCRIPTS_PATH="$AZURE_HOME/scripts"
-CONFIG_PATH="$AZURE_HOME/config/azure_config.toml"
-SECRETS_PATH="$AZURE_HOME/config/.secrets.toml"
+# Get the directory where this script is located
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# Source configuration file
+CONFIG_FILE="$SCRIPT_DIR/settings.conf"
+if [[ -f "$CONFIG_FILE" ]]; then
+    source "$CONFIG_FILE"
+    echo "✅ Configuration loaded from: $CONFIG_FILE"
+else
+    echo "❌ Configuration file not found: $CONFIG_FILE"
+    echo "💡 Please ensure settings.conf exists in the same directory as this script."
+    exit 1
+fi
 
 echo "==================== Starting Vector Database Ingestion ====================" | tee -a "$LOG_FILE"
 START_TIME=$(date +%s)
