@@ -116,7 +116,7 @@ class ManagedSubscriptionHandler(SubscriptionHandler):  # Fixed typo: was "Maana
         try:
             from flask import has_request_context
             return has_request_context()
-        except:
+        except Exception:
             return False
     
     def _get_username_from_session(self) -> Optional[str]:

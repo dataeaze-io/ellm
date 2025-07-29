@@ -4,8 +4,7 @@ from __future__ import annotations
 from src.backend.core.generator import Generator
 from langchain_community.chat_models import ChatOpenAI
 from src.backend.core.mixin_text_connection import MixinTestConnection
-from pydantic.v1 import PrivateAttr
-from typing import Any, Optional
+from typing import Optional
 from src.backend.core.subscription_handler import SubscriptionHandler
 
 class DzChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 from abc import ABC, abstractmethod
-from sqlmodel import Session
 from typing import List, Optional, Union, Any
 import asyncio
 from itertools import islice

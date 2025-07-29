@@ -8,9 +8,10 @@ import pandas as pd
 import urllib.parse
 from src.backend.license_manager.billing_spike_guard import saas_billing_spike_guard, marketplace_billing_spike_guard
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
-logging.basicConfig(level=logging.INFO)
 from src.backend.core.subscription_handler import SubscriptionHandler
 from typing import Optional
+logging.basicConfig(level=logging.INFO)
+
 
 
 def generator_handler(
@@ -126,7 +127,7 @@ def vectordb_handler(config: dict, embedding: object,regulator_list:list=["rbi"]
         return vectordb_class(config, embedding,index_list)
 
 
-    except Exception as e:
+    except Exception:
         logging.exception("Exception in vectordb_handler:")
         # Print the entire call stack
         for line in traceback.format_stack():

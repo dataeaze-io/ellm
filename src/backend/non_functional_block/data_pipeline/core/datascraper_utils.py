@@ -16,9 +16,10 @@ import pymupdf as fitz
 import hashlib
 import logging
 from tenacity import retry, stop_after_attempt, wait_random_exponential
-logging.basicConfig(level=logging.INFO)
 from src.backend.utils.tracer import trace_datapipeline
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+
+logging.basicConfig(level=logging.INFO)
 
 @retry(stop=stop_after_attempt(12), wait=wait_random_exponential(multiplier=1, max=10))
 def fetch_url(url):

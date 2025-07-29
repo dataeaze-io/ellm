@@ -1,7 +1,6 @@
 import json
 import numpy as np
 import os
-from openai import AzureOpenAI
 import rapidfuzz
 from rapidfuzz.distance import Levenshtein
 from typing import List
