@@ -1,12 +1,7 @@
 import functools
-from sqlalchemy.orm import DeclarativeBase
 from flask import session as flask_session
 from flask import jsonify
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
-
-class Base(DeclarativeBase):
-    """Modern SQLAlchemy 2.0+ declarative base"""
-    pass
 
 class AzureLicenseManager:
     def __init__(self, cfg, session, auth_handler, text_db, username=None):
