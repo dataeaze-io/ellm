@@ -5,7 +5,6 @@ from typing import Mapping, Sequence
 from flask import jsonify
 
 from src.backend.core.command import DZCommand
-from src.backend.non_functional_block.rbac.access_required import access_required
 
 
 class Checklist(DZCommand):
@@ -47,7 +46,7 @@ class Checklist(DZCommand):
         """
         session = kwargs["session"]
         user_input=session["history"][0][1]
-        # generator = kwargs["generator"]
+        generator = kwargs["generator"]
         cfg = kwargs["cfg"]
         try:
             user_input = cfg["TEMPLATES"]["CHECKLIST_TEMPLATE"].format(text=user_input)
