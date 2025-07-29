@@ -74,7 +74,8 @@
       "SAAS_SUBSCRIPTION": "/saas_subscriptions",
       "SAAS_VALIDATION": "/saas_validation",
       "SESSION_VALIDATION": "/session_validation",
-      "SAAS_DEPLOYMENT": false
+      "SAAS_DEPLOYMENT": false,
+       "SELECT_DOMAIN_ACCESS":"/get_domain"
     },
     "production": {
       "CHAT_PAGE":"/chat",
@@ -151,7 +152,8 @@
       "SAAS_SUBSCRIPTION": "/saas_subscriptions",
       "SAAS_VALIDATION": "/saas_validation",
       "SESSION_VALIDATION": "/session_validation",
-      "SAAS_DEPLOYMENT": false
+      "SAAS_DEPLOYMENT": false,
+       "SELECT_DOMAIN_ACCESS":"/get_domain"
     }
   }
   
