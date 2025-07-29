@@ -105,7 +105,7 @@ class ChecklistRephraseProcessor:
                         f"Validation error in relevancy response on attempt {attempt+1}: {v}")
                     if attempt == max_retries:
                         logger.bind(phase="data_ingestion").error(
-                            f"Final validation failure for relevancy response.")
+                            "Final validation failure for relevancy response.")
             json_response = json.loads(response)#json.loads(self.extract_json(response))
 
             return json_response.get('relevant', 'yes')
@@ -141,7 +141,7 @@ class ChecklistRephraseProcessor:
                         f"Validation error in action item response on attempt {attempt+1}: {v}")
                     if attempt == max_retries:
                         logger.bind(phase="data_ingestion").error(
-                            f"Final validation failure for action item response. Skipping this chunk.")
+                            "Final validation failure for action item response. Skipping this chunk.")
             json_response = json.loads(response)
             return json_response.get('action_item', action_item)
         except Exception:
@@ -177,7 +177,7 @@ class ChecklistRephraseProcessor:
                         f"Validation error in action steps response on attempt {attempt+1}: {v}")
                     if attempt == max_retries:
                         logger.bind(phase="data_ingestion").error(
-                            f"Final validation failure for action steps response. Skipping this chunk.")
+                            "Final validation failure for action steps response. Skipping this chunk.")
             json_response = json.loads(response)
             return json_response.get('action_steps', action_steps)
         except Exception:

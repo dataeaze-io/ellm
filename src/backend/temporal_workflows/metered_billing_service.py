@@ -1,7 +1,6 @@
 # billing_starter.py
 import asyncio
 from temporalio.client import Client
-from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 class MeteredBillingWorkflow:
     """Class to handle metered billing workflow"""
