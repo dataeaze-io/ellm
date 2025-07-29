@@ -14,6 +14,11 @@ CONFIG_PATH="$AZURE_HOME/config/azure_config.toml"
 SECRETS_PATH="$AZURE_HOME/config/.secrets.toml"
 CONFIG_DIR="$AZURE_HOME/config"
 
+# Fix: Ensure log files have correct ownership
+sudo chown azureuser:azureuser "$LOG_FILE" "$TIME_LOG" 2>/dev/null || true
+sudo touch "$LOG_FILE" "$TIME_LOG"
+sudo chown azureuser:azureuser "$LOG_FILE" "$TIME_LOG"
+
 echo "==================== Starting Data Pipeline Ingestion ====================" | tee -a "$LOG_FILE"
 START_TIME=$(date +%s)
 echo "Start Time: $(date -d @$START_TIME)" | tee -a "$LOG_FILE"
@@ -24,7 +29,6 @@ echo "📋 Reading regulators from $CONFIG_PATH..." | tee -a "$LOG_FILE"
 RAW_REGULATORS=$(grep "^PUBLIC_REGULATORS" "$CONFIG_PATH" | cut -d '=' -f2- | tr -d '[]" ')
 IFS=',' read -r -a REGULATORS <<< "$RAW_REGULATORS"
 echo "✅ Found regulators: ${REGULATORS[*]}" | tee -a "$LOG_FILE"
-
 
 # Step 1: Install .whl using uv pip (with improved error handling)
 echo "📦 Installing .whl package..." | tee -a "$LOG_FILE"
@@ -76,25 +80,47 @@ if [ ! -f "$VENV_PATH/bin/activate" ]; then
     exit 1
 fi
 
+# Create a temporary log file for the installation process
+TEMP_LOG=$(mktemp)
+sudo chown azureuser:azureuser "$TEMP_LOG"
+
 sudo -u azureuser HOME="$AZURE_HOME" bash -c "
   set -e
   export PATH=\$HOME/.local/bin:\$PATH
   cd \"$AZURE_HOME\"
-  echo \"Activating virtual environment...\" | tee -a \"$LOG_FILE\"
+  
+  echo \"Activating virtual environment...\" >> \"$TEMP_LOG\"
   source \"$VENV_PATH/bin/activate\"
 
-  echo \"Python version: \$(python --version)\" | tee -a \"$LOG_FILE\"
-  echo \"Pip version: \$(pip --version)\" | tee -a \"$LOG_FILE\"
+  echo \"Python version: \$(python --version)\" >> \"$TEMP_LOG\"
+  echo \"Pip version: \$(pip --version)\" >> \"$TEMP_LOG\"
+  echo \"PATH: \$PATH\" >> \"$TEMP_LOG\"
 
-  echo \"UV version: \$(uv --version)\" | tee -a \"$LOG_FILE\"
-  echo \"Installing wheel files from $DIST_DIR...\" | tee -a \"$LOG_FILE\"
+  # Check if uv is available
+  if command -v uv &> /dev/null; then
+    echo \"UV version: \$(uv --version)\" >> \"$TEMP_LOG\"
+    echo \"UV location: \$(which uv)\" >> \"$TEMP_LOG\"
+  else
+    echo \"❌ uv command not found in PATH\" >> \"$TEMP_LOG\"
+    echo \"Available commands in ~/.local/bin:\" >> \"$TEMP_LOG\"
+    ls -la \$HOME/.local/bin/ >> \"$TEMP_LOG\" 2>&1 || echo \"~/.local/bin does not exist\" >> \"$TEMP_LOG\"
+    exit 1
+  fi
+
+  echo \"Installing wheel files from $DIST_DIR...\" >> \"$TEMP_LOG\"
 
   for whl_file in \"$DIST_DIR\"/*.whl; do
-    echo \"Installing: \$whl_file\" | tee -a \"$LOG_FILE\"
-    uv pip install --break-system-packages \"\$whl_file\" | tee -a \"$LOG_FILE\"
+    echo \"Installing: \$whl_file\" >> \"$TEMP_LOG\"
+    uv pip install --break-system-packages \"\$whl_file\" >> \"$TEMP_LOG\" 2>&1
   done
-" 2>&1
+  
+  echo \"Installation completed successfully\" >> \"$TEMP_LOG\"
+"
 INSTALL_STATUS=$?
+
+# Copy temp log to main log file
+cat "$TEMP_LOG" >> "$LOG_FILE"
+rm "$TEMP_LOG"
 
 INSTALL_END_TIME=$(date +%s)
 INSTALL_DURATION=$((INSTALL_END_TIME - INSTALL_START_TIME))
@@ -115,8 +141,6 @@ else
     exit 1
 fi
 
-
-
 # Step 2: (Manual CLI ingestion skipped)
 
 # Step 3: Set up cron jobs for each regulator
@@ -128,13 +152,15 @@ for index in "${!REGULATORS[@]}"; do
     reg="${REGULATORS[$index]}"
     hour=$(( (START_HOUR + index * 2) % 24 ))
     CONFIG_FILE="$CONFIG_DIR/${reg,,}_data_ingestion_config.toml"
-    COMMAND="cd \"$AZURE_HOME\" && \"$VENV_PATH/bin/complieaze_data_ingestion\" -c \"$CONFIG_FILE\" -t \"pull_and_ingest\""
+    COMMAND="export PATH=/home/azureuser/.local/bin:\$PATH && cd \"$AZURE_HOME\" && \"$VENV_PATH/bin/complieaze_data_ingestion\" -c \"$CONFIG_FILE\" -t \"pull_and_ingest\""
     CRON_JOB="0 $hour * * * $COMMAND"
     CRON_ENTRIES+=("$CRON_JOB")
 done
 
 # Clear previous CLI-based cron jobs and apply new ones
-( crontab -l 2>/dev/null | grep -v "complieaze_data_ingestion" ; printf "%s\n" "${CRON_ENTRIES[@]}" ) | crontab -
+sudo -u azureuser bash -c "
+  ( crontab -l 2>/dev/null | grep -v \"complieaze_data_ingestion\" ; printf \"%s\n\" \"${CRON_ENTRIES[@]}\" ) | crontab -
+"
 
 echo "✅ Cron jobs successfully configured." | tee -a "$LOG_FILE"
 
