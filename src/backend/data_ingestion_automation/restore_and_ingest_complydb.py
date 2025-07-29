@@ -23,17 +23,6 @@ try:
     print("✅ Using custom logger from project")
 except ImportError as e:
     print(f"⚠️  Custom logger not found ({e}), using standard logging")
-    import logging
-    logging.basicConfig(
-        level=logging.INFO,
-        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-        handlers=[
-            logging.StreamHandler(sys.stdout),
-            logging.FileHandler('database_restore.log')
-        ]
-    )
-    logger = logging.getLogger(__name__)
-
 
 try:
     from dynaconf import Dynaconf

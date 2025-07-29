@@ -24,17 +24,7 @@ try:
     print("✅ Using custom logger from project")
 except ImportError as e:
     print(f"⚠️  Custom logger not found ({e}), using standard logging")
-    import logging
-    logging.basicConfig(
-        level=logging.INFO,
-        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-        handlers=[
-            logging.StreamHandler(sys.stdout),
-            logging.FileHandler('azure_search_migration.log')
-        ]
-    )
-    logger = logging.getLogger(__name__)
-
+    
 # Try to import required dependencies
 try:
     from azure.core.credentials import AzureKeyCredential
