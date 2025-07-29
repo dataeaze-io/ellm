@@ -1,38 +1,34 @@
-
 #!/bin/bash
 
-# Logging paths
-LOG_FILE="/home/azureuser/restore_and_ingest_log.txt"
-TIME_LOG="/home/azureuser/restore_and_ingest_time_log.txt"
+# Paths
+AZURE_HOME="/home/azureuser"
+LOG_FILE="$AZURE_HOME/restore_and_ingest_log.txt"
+TIME_LOG="$AZURE_HOME/restore_and_ingest_time_log.txt"
+ZIP_FILE="$AZURE_HOME/complieaze_data.zip"
+TARGET_DIR="$AZURE_HOME"
+VENV_PATH="$AZURE_HOME/.venv"
+PG_VERSION=17
+CONFIG_PATH="$AZURE_HOME/config/azure_config.toml"
+SECRETS_PATH="$AZURE_HOME/config/.secrets.toml"
+DIST_DIR="$AZURE_HOME/scripts/dist"
 
-# Start time of the whole process
 RESTORE_INGEST_START_TIME=$(date +%s)
 
-ZIP_FILE="/home/azureuser/complieaze_data.zip"
-TARGET_DIR="/home/azureuser"
-VENV_PATH="/home/azureuser/.venv"
-PG_VERSION=17
-
-# Configuration paths
-CONFIG_PATH="/home/azureuser/config/azure_config.toml"
-SECRETS_PATH="/home/azureuser/config/.secrets.toml"
-DIST_DIR="/home/azureuser/scripts/dist"
-
-# Step 0: Ensure correct directory structure exists
+# Step 0: Ensure correct permissions
 echo "Ensuring necessary directories exist with correct permissions..." | tee -a "$LOG_FILE"
-sudo chown -R azureuser:azureuser /home/azureuser/data/
-sudo chmod -R 755 /home/azureuser/data/
+sudo chown -R azureuser:azureuser "$AZURE_HOME/data/"
+sudo chmod -R 755 "$AZURE_HOME/data/"
 sudo chmod -R 755 "$TARGET_DIR"
 
 echo "==================== Starting Database Restore ====================" | tee -a "$LOG_FILE"
 echo "Timestamp: $(date)" | tee -a "$LOG_FILE"
 echo "" | tee -a "$LOG_FILE"
 
-# Step 1: Download ZIP file
+# Step 1: Download ZIP
 echo "📥 Downloading complieaze_data.zip..." | tee -a "$LOG_FILE"
 ZIP_DOWNLOAD_START_TIME=$(date +%s)
 
-if aria2c -c -x 16 -s 16 -d "/home/azureuser" -o "complieaze_data.zip" "https://enterprisellmstorage.blob.core.windows.net/complieaze-installation/complieaze_data.zip?sp=r&st=2025-07-09T09:45:34Z&se=2027-01-22T17:45:34Z&spr=https&sv=2024-11-04&sr=b&sig=Tfs94tr001cvEyfjMX074UBciPX0z7%2BozsAfHAh6HSQ%3D"; then
+if aria2c -c -x 16 -s 16 -d "$AZURE_HOME" -o "complieaze_data.zip" "https://enterprisellmstorage.blob.core.windows.net/complieaze-installation/complieaze_data.zip?sp=r&st=2025-07-09T09:45:34Z&se=2027-01-22T17:45:34Z&spr=https&sv=2024-11-04&sr=b&sig=Tfs94tr001cvEyfjMX074UBciPX0z7%2BozsAfHAh6HSQ%3D"; then
     ZIP_DOWNLOAD_END_TIME=$(date +%s)
     ZIP_DOWNLOAD_DURATION=$((ZIP_DOWNLOAD_END_TIME - ZIP_DOWNLOAD_START_TIME))
     echo "✅ ZIP download successful. Time taken: $ZIP_DOWNLOAD_DURATION seconds." | tee -a "$LOG_FILE"
@@ -41,7 +37,7 @@ else
     exit 1
 fi
 
-# Step 2: Check if ZIP exists
+# Step 2: Validate ZIP exists
 if [ ! -f "$ZIP_FILE" ]; then
     echo "❌ ZIP file not found at $ZIP_FILE" | tee -a "$LOG_FILE"
     exit 1
@@ -64,11 +60,12 @@ else
     exit 1
 fi
 
-# Step 4: Install .whl file using uv pip
+# Step 4: Install .whl
 echo "📦 Installing .whl package..." | tee -a "$LOG_FILE"
 INSTALL_START_TIME=$(date +%s)
 
-sudo -u azureuser bash -c "
+sudo -u azureuser HOME=$AZURE_HOME bash -c "
+  cd $AZURE_HOME
   source $VENV_PATH/bin/activate
   uv pip install $DIST_DIR/*.whl
 " >> "$LOG_FILE" 2>&1
@@ -83,13 +80,14 @@ else
     exit 1
 fi
 
-# Step 5: Run text_db_ingestion command
+# Step 5: Run text_db_ingestion
 echo "🚀 Running text_db_ingestion command..." | tee -a "$LOG_FILE"
 INGESTION_START_TIME=$(date +%s)
 
-sudo -u azureuser bash -c "
+sudo -u azureuser HOME=$AZURE_HOME bash -c "
+  cd $AZURE_HOME
   source $VENV_PATH/bin/activate
-  export PATH=\"/usr/lib/postgresql/\$PG_VERSION/bin:\$PATH\"
+  export PATH=\"/usr/lib/postgresql/$PG_VERSION/bin:\$PATH\"
   text_db_ingestion -c $CONFIG_PATH -s $SECRETS_PATH
 " >> "$LOG_FILE" 2>&1
 
@@ -103,11 +101,10 @@ else
     exit 1
 fi
 
-# Total process end time
+# Step 6: Summary
 RESTORE_INGEST_END_TIME=$(date +%s)
 TOTAL_DURATION=$((RESTORE_INGEST_END_TIME - RESTORE_INGEST_START_TIME))
 
-# Write time metrics to file
 echo "==================== Execution Time Summary ====================" | tee "$TIME_LOG"
 echo "Start Time (epoch): $RESTORE_INGEST_START_TIME" | tee -a "$TIME_LOG"
 echo "End Time (epoch): $RESTORE_INGEST_END_TIME" | tee -a "$TIME_LOG"
