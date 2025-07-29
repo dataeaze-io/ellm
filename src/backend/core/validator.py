@@ -7,12 +7,10 @@ from sqlmodel import Session, create_engine, text
 
 from src.backend.core.handler import (
     embedding_handler,
-    generator_handler,
     graphdb_handler,
     handle_gracefully,
     vectordb_handler,
 )
-from src.backend.core.subscription_handler import SubscriptionHandlerFactory
 # Configure logging
 logging.basicConfig(level=logging.INFO)
 
