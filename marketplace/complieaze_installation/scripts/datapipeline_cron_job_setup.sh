@@ -1,67 +1,156 @@
-
 #!/bin/bash
-set -euo pipefail  # Exit on error, undefined var, or pipefail
 
-# ✅ Step 0: Define virtualenv path
-UV_ENV_PATH="/home/azureuser/.venv"
+# datapipeline_cron_job_setup.sh
+# Installs the wheel and sets up cron jobs per regulator
 
-# ✅ Step 1: Install and start cron service
-echo "📦 Installing cron..."
-sudo apt-get update
-sudo apt-get install -y cron
-sudo systemctl enable cron
-sudo systemctl start cron
+# Set AZURE_HOME, allow override via environment
+AZURE_HOME="/home/azureuser" 
 
-# ✅ Step 2: Path configurations
-CONFIG_PARSER="/home/azureuser/scripts/get_public_regulators.py"
-DATAPIPELINE_EXE="/home/azureuser/datapipelineexe"
-CONFIG_DIR="/home/azureuser/config"
-WHEEL_PATH="/home/azureuser/scripts/dist/*.whl"
+LOG_FILE="$AZURE_HOME/data_pipeline_cron_log.txt"
+TIME_LOG="$AZURE_HOME/data_pipeline_cron_time_log.txt"
+VENV_PATH="$AZURE_HOME/scripts/.venv"
+DIST_DIR="$AZURE_HOME/scripts/dist"
+CONFIG_PATH="$AZURE_HOME/config/azure_config.toml"
+SECRETS_PATH="$AZURE_HOME/config/.secrets.toml"
+CONFIG_DIR="$AZURE_HOME/config"
 
-# ✅ Step 2.1: Activate uv environment and install wheel package
-echo "🔧 Activating uv environment and installing wheel package..."
-source "${UV_ENV_PATH}/bin/activate"
-uv pip install $WHEEL_PATTERN
+echo "==================== Starting Data Pipeline Ingestion ====================" | tee -a "$LOG_FILE"
+START_TIME=$(date +%s)
+echo "Start Time: $(date -d @$START_TIME)" | tee -a "$LOG_FILE"
+echo "" | tee -a "$LOG_FILE"
+
+# Step 0: Read PUBLIC_REGULATORS from config
+echo "📋 Reading regulators from $CONFIG_PATH..." | tee -a "$LOG_FILE"
+RAW_REGULATORS=$(grep "^PUBLIC_REGULATORS" "$CONFIG_PATH" | cut -d '=' -f2- | tr -d '[]" ')
+IFS=',' read -r -a REGULATORS <<< "$RAW_REGULATORS"
+echo "✅ Found regulators: ${REGULATORS[*]}" | tee -a "$LOG_FILE"
 
 
-echo "📦 Installing wheel package with uv..."
-uv pip install $WHEEL_PATH
+# Step 1: Install .whl using uv pip (with improved error handling)
+echo "📦 Installing .whl package..." | tee -a "$LOG_FILE"
+INSTALL_START_TIME=$(date +%s)
 
-# ✅ Step 3: Read regulators using virtualenv Python
-echo "📄 Reading regulators from azure_config.toml..."
-REGULATORS=($("$UV_ENV_PATH" "$CONFIG_PARSER"))
+# Check if dist directory exists and contains .whl files
+if [ ! -d "$DIST_DIR" ]; then
+    echo "❌ Distribution directory $DIST_DIR does not exist." | tee -a "$LOG_FILE"
+    STATUS="Directory Missing"
+    END_TIME=$(date +%s)
+    TOTAL_TIME=$((END_TIME - START_TIME))
+    {
+        echo "End Time   : $(date -d @$END_TIME)"
+        echo "Status     : $STATUS"
+        echo "Total Time : $TOTAL_TIME seconds"
+    } >> "$TIME_LOG"
+    exit 1
+fi
 
-# ✅ Step 4: Remove duplicates and prepare crontab
-echo "🧹 Cleaning previous cron entries for these regulators..."
-CURRENT_CRONTAB=$(crontab -l 2>/dev/null || true)
-for reg in "${REGULATORS[@]}"; do
-    escaped_cmd=$(echo "$DATAPIPELINE_EXE" | sed 's/\//\\\//g')
-    CURRENT_CRONTAB=$(echo "$CURRENT_CRONTAB" | grep -v "$escaped_cmd.*${reg,,}_data_ingestion_config.toml")
-done
+WHL_COUNT=$(find "$DIST_DIR" -name "*.whl" | wc -l)
+if [ "$WHL_COUNT" -eq 0 ]; then
+    echo "❌ No .whl files found in $DIST_DIR" | tee -a "$LOG_FILE"
+    echo "Contents of $DIST_DIR:" | tee -a "$LOG_FILE"
+    ls -la "$DIST_DIR" | tee -a "$LOG_FILE"
+    STATUS="No Wheel Files"
+    END_TIME=$(date +%s)
+    TOTAL_TIME=$((END_TIME - START_TIME))
+    {
+        echo "End Time   : $(date -d @$END_TIME)"
+        echo "Status     : $STATUS"
+        echo "Total Time : $TOTAL_TIME seconds"
+    } >> "$TIME_LOG"
+    exit 1
+fi
 
-# ✅ Step 5: Build new cron jobs
-echo "🛠️ Adding new cron jobs..."
+echo "Found $WHL_COUNT .whl file(s) in $DIST_DIR" | tee -a "$LOG_FILE"
+
+# Check if virtual environment exists
+if [ ! -f "$VENV_PATH/bin/activate" ]; then
+    echo "❌ Virtual environment not found at $VENV_PATH" | tee -a "$LOG_FILE"
+    STATUS="Virtual Environment Missing"
+    END_TIME=$(date +%s)
+    TOTAL_TIME=$((END_TIME - START_TIME))
+    {
+        echo "End Time   : $(date -d @$END_TIME)"
+        echo "Status     : $STATUS"
+        echo "Total Time : $TOTAL_TIME seconds"
+    } >> "$TIME_LOG"
+    exit 1
+fi
+
+sudo -u azureuser HOME="$AZURE_HOME" bash -c "
+  set -e
+  export PATH=\$HOME/.local/bin:\$PATH
+  cd \"$AZURE_HOME\"
+  echo \"Activating virtual environment...\" | tee -a \"$LOG_FILE\"
+  source \"$VENV_PATH/bin/activate\"
+
+  echo \"Python version: \$(python --version)\" | tee -a \"$LOG_FILE\"
+  echo \"Pip version: \$(pip --version)\" | tee -a \"$LOG_FILE\"
+
+  echo \"UV version: \$(uv --version)\" | tee -a \"$LOG_FILE\"
+  echo \"Installing wheel files from $DIST_DIR...\" | tee -a \"$LOG_FILE\"
+
+  for whl_file in \"$DIST_DIR\"/*.whl; do
+    echo \"Installing: \$whl_file\" | tee -a \"$LOG_FILE\"
+    uv pip install --break-system-packages \"\$whl_file\" | tee -a \"$LOG_FILE\"
+  done
+" 2>&1
+INSTALL_STATUS=$?
+
+INSTALL_END_TIME=$(date +%s)
+INSTALL_DURATION=$((INSTALL_END_TIME - INSTALL_START_TIME))
+
+if [ $INSTALL_STATUS -eq 0 ]; then
+    echo "✅ .whl package installation successful. Time taken: $INSTALL_DURATION seconds." | tee -a "$LOG_FILE"
+    STATUS="Install Success"
+else
+    echo "❌ .whl package installation failed. Time taken: $INSTALL_DURATION seconds. Check log for details." | tee -a "$LOG_FILE"
+    STATUS="Wheel Installation Failed"
+    END_TIME=$(date +%s)
+    TOTAL_TIME=$((END_TIME - START_TIME))
+    {
+        echo "End Time   : $(date -d @$END_TIME)"
+        echo "Status     : $STATUS"
+        echo "Total Time : $TOTAL_TIME seconds"
+    } >> "$TIME_LOG"
+    exit 1
+fi
+
+
+
+# Step 2: (Manual CLI ingestion skipped)
+
+# Step 3: Set up cron jobs for each regulator
+echo "🛠️ Adding cron jobs for each regulator..." | tee -a "$LOG_FILE"
 START_HOUR=1
 CRON_ENTRIES=()
+
 for index in "${!REGULATORS[@]}"; do
     reg="${REGULATORS[$index]}"
-    hour=$(( (START_HOUR + index * 2) % 24 ))  # Staggered every 2 hours
+    hour=$(( (START_HOUR + index * 2) % 24 ))
     CONFIG_FILE="$CONFIG_DIR/${reg,,}_data_ingestion_config.toml"
-    COMMAND="cd /home/azureuser && sudo complieaze_data_ingestion -c \"$CONFIG_FILE\" -t \"pull_and_ingest\""
+    COMMAND="cd \"$AZURE_HOME\" && \"$VENV_PATH/bin/complieaze_data_ingestion\" -c \"$CONFIG_FILE\" -t \"pull_and_ingest\""
     CRON_JOB="0 $hour * * * $COMMAND"
     CRON_ENTRIES+=("$CRON_JOB")
 done
 
-# ✅ Step 6: Merge and install the crontab
-{
-    echo "$CURRENT_CRONTAB"
-    printf "%s\n" "${CRON_ENTRIES[@]}"
-} | crontab -
+# Clear previous CLI-based cron jobs and apply new ones
+( crontab -l 2>/dev/null | grep -v "complieaze_data_ingestion" ; printf "%s\n" "${CRON_ENTRIES[@]}" ) | crontab -
 
-# ✅ Step 7: Final confirmation
-echo "✅ Cron job setup complete. Following jobs scheduled:"
-for index in "${!REGULATORS[@]}"; do
-    reg="${REGULATORS[$index]}"
-    hour=$(( (START_HOUR + index * 2) % 24 ))
-    printf "   🔁 %s -> Daily at %02d:00\n" "$reg" "$hour"
-done
+echo "✅ Cron jobs successfully configured." | tee -a "$LOG_FILE"
+
+# Step 4: Final time log
+END_TIME=$(date +%s)
+TOTAL_TIME=$((END_TIME - START_TIME))
+
+echo "" | tee -a "$LOG_FILE"
+echo "End Time: $(date -d @$END_TIME)" | tee -a "$LOG_FILE"
+echo "Total Execution Time: $TOTAL_TIME seconds" | tee -a "$LOG_FILE"
+echo "==================== Script Execution Finished ====================" | tee -a "$LOG_FILE"
+
+{
+    echo "==================== Data Pipeline Ingestion Time Summary ===================="
+    echo "Start Time : $(date -d @$START_TIME)"
+    echo "End Time   : $(date -d @$END_TIME)"
+    echo "Status     : $STATUS"
+    echo "Total Time : $TOTAL_TIME seconds"
+} >> "$TIME_LOG"
