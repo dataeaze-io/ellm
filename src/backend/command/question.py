@@ -57,8 +57,12 @@ class Question(DZCommand):
             self.text_db = kwargs["text_db"]
             # self.audit = kwargs["audit"]
             session = kwargs["session"]
-            self.audit.audit_access({"question":question},use_function_name_as_class_name=False)
-            
+            limit_allowed,jsonfied_response = self.audit.audit_access({"question":question},use_function_name_as_class_name=False)
+            print("limit_allowed",limit_allowed,flush=True)
+            print("jsonfied_response",jsonfied_response,flush=True)
+            if not limit_allowed:
+                    return jsonfied_response
+                
             regulators = get_regulators(session)
             print("regulator_in_question_mode",regulators,flush=True)
             rag = kwargs["rag"]
@@ -94,10 +98,11 @@ class Question(DZCommand):
                 question=question,
                 RETRIEVE_NO_CHUNKS=retrieve_no_chunks,
                 tool_selected="broad",
+                username=session["email"]
             )
             end = time.time()
             print(f"Time taken for entire process: {end - start}", flush=True)
-            username = session.get("profile", {}).get("email")
+            username = session.get("email")
             meter(question, response, username)
             session["history"] = [(question, response)]
 

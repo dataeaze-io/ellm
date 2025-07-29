@@ -63,6 +63,7 @@ import { FiLogOut } from "react-icons/fi";
 import { MdAdminPanelSettings } from "react-icons/md"; 
 import { BsClipboardData } from "react-icons/bs"; 
 import { faInfoCircle , faCalendarAlt, faChevronDown} from '@fortawesome/free-solid-svg-icons';
+import DataIngestionComponent from './DataIngestionComponent';
 import {
   ThumbsUp,
   ThumbsDown,
@@ -164,7 +165,9 @@ const ChatUI = () => {
   const [questionSuggestions, setQuestionSuggestions] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [chatSearchTerm, setChatSearchTerm] = useState('');
-  const [isCollapsed, setIsCollapsed] = useState(true);
+  const [isCollapsed, setIsCollapsed] = useState(true);  const [showIngestionPopup, setShowIngestionPopup] = useState(false);
+  
+
   const recognitionRef = useRef(null)
   const [selectedRows, setSelectedRows] = useState([]);
   const [selectedRowIds, setSelectedRowIds] = useState([]);
@@ -3885,9 +3888,11 @@ const domainDropdownRef = useRef(null);
   };
 
   const [circularNumberr, setCirNumber] = useState("");
-  const [qaContextValue, setQAContext] = useState("");
+  const [qaContextValue, setQAContext] = useState(""); 
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [isAuditAdmin, setIsAuditAdmin] = useState(false);
+
+  const [isBillingAdmin, setIsBillingAdmin] = useState(false); 
 
   useEffect(() => {
     const fetchDoc = async () => {
@@ -3999,6 +4004,19 @@ const domainDropdownRef = useRef(null);
       .catch((error) => {
         console.error("Error fetching super admin status:", error);
       });
+  }, []);
+
+   useEffect(() => {
+    const fetchBillingAdminStatus = async () => {
+      try {
+        const response = await axios.get(config.IS_BILLING_ADMIN); // Replace with the correct API endpoint
+        setIsBillingAdmin(response.data.is_billing_admin);
+      } catch (error) {
+        console.error('Error fetching billing admin status:', error);
+      }
+    };
+  
+    fetchBillingAdminStatus();
   }, []);
 
   const controllerRefSend = useRef(null);
@@ -5959,7 +5977,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                     <FiLogOut className="dropdown-icon" />
                       Logout
                     </div>
-                    {isSuperAdmin && (
+                    {(isSuperAdmin || isBillingAdmin) && (
                       <div onClick={() => handleUserOptionClick("Admin")}>
                         <MdAdminPanelSettings className="dropdown-icon" />
                         Admin
@@ -5970,6 +5988,9 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                          <BsClipboardData className="dropdown-icon" />
                         Audit Dashboard
                       </div>
+                    )}
+                    {isSuperAdmin && (
+                      <div onClick={() => setShowIngestionPopup(true)}>Data Ingestion</div>
                     )}
                   </div>
                 )}
@@ -6750,6 +6771,176 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
               </>
             ) : (
               <>
+                <div className="header-content">
+                  <div className="header-text">
+                    {renderMetadataRows()}
+                  </div>
+
+
+
+                   {models && (
+                    <Tooltip
+                    title={
+                      <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
+                        <li><strong>Models Used:</strong></li>
+                        <li>Changes & References: {models.changes_references}</li>
+                        <li>Checklist Creation: {models.checklist_creation}</li>
+                        <li>Compare Doc: {models.compare_doc}</li>
+                        <li>Question Answering: {models.question_answering}</li>
+                      </ul>
+                    }
+                    arrow
+                    placement="top"
+                    componentsProps={{
+                      tooltip: {
+                        sx: {
+                          maxWidth: 300,
+                          fontSize: "0.95rem",      
+                          backgroundColor: "white", 
+                          color: "black",           
+                          border: "1px solid #ccc", 
+                          boxShadow: 2,           
+                        },
+                      },
+                      arrow: {
+                        sx: {
+                          color: "white", 
+                        },
+                      },
+                    }}
+                  >
+                      <FontAwesomeIcon icon={faInfoCircle} className="model-info-icon" />
+                  </Tooltip>
+                  
+                  )}
+
+
+
+                  <button
+                    className="regulator-button"
+                    variant="outlined"
+                    onClick={handleToggleForm}
+                  >
+                    Select Regulator
+                  </button>
+                  {showRegulatorForm && (
+                    <div className="form-containerrr" ref={formRef}>
+                      <IconButton
+                        className="close-button"
+                        onClick={handleCloseForm}
+                      >
+                        <CloseIcon />
+                      </IconButton>
+
+                      <div className="checkbox-container-regulator">
+                            <input
+                              type="text"
+                              className="regulator-search-bar"
+                              placeholder="Search regulators..."
+                              value={searchTerm}
+                              onChange={(e) => setSearchTerm(e.target.value)}
+                            />
+
+                            <label className="checkbox-item">
+                            <input
+                              type="checkbox"
+                              checked={isSelectAll}
+                              onChange={handleSelectAllChange}
+                            />
+                            Select All
+                          </label>
+                              <div className="checkbox-items-grid">
+                              {regulators
+                                  .filter((regulator) =>
+                                    regulator.toLowerCase().includes(searchTerm.toLowerCase())
+                                  )
+                                  .map((regulator, index) => (
+                                    <label
+                                      key={index}
+                                      className="checkbox-item"
+                                      title={regulator}
+                                    >
+                                      <input
+                                        type="checkbox"
+                                        value={regulator}
+                                        onChange={() => handleRegulatorChange(regulator)}
+                                        checked={selectedRegulator.includes(regulator)}
+                                      />
+                                      {regulator.length > 25 ? `${regulator.slice(0, 25)}...` : regulator}
+                                    </label>
+                                ))}
+
+                        </div>
+                    </div>
+                      <button className="regulator-submit-button" variant="contained" color="primary" onClick={handleSubmit}>
+                        Submit
+                      </button>
+                      {isFormLoading && (
+                        <div className="form-loader-container">
+                          <div className="formloader"></div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  <div className="user-profile-container">
+                    {userDetails ? (
+                      <>
+                        {/* <span className="user-name">
+                          {userDetails.firstname}{" "}{userDetails.lastname}
+                        </span> */}
+                        <button
+                          id="profile-btn"
+                          className="user-profile-button"
+                          type="button"
+                          onClick={toggleUserProfileDropdown}
+                        >
+                          <div className="user-profile-initials">
+                            {userDetails.firstname[0].toUpperCase()}
+                            {userDetails.lastname[0].toUpperCase()}
+                            <div className="user-tooltip">
+                              {userDetails.firstname} {userDetails.lastname}
+                            </div>
+                          </div>
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        id="profile-btn"
+                        className="user-profile-button"
+                        type="button"
+                        onClick={toggleUserProfileDropdown}
+                      >
+                        <div className="user-profile-initials">--</div>
+                      </button>
+                    )}
+                    
+                    {isUserProfileDropdownOpen && (
+                  <div className="user-profile-dropdown">
+                    <div onClick={() => handleUserOptionClick("Logout")}>
+                      Logout
+                    </div>
+                    {isSuperAdmin || isBillingAdmin && (
+                      <div onClick={() => handleUserOptionClick("Admin")}>
+                        Admin
+                      </div>
+                    )}
+                     {(isSuperAdmin || isAuditAdmin) && (
+                      <div onClick={() => handleUserOptionClick("Audit Dashboard")}>
+                        Audit Dashboard
+                      </div>
+                    )}
+                    {isSuperAdmin && (
+                      <div onClick={() => setShowIngestionPopup(true)}>Data Ingestion</div>
+                    )}
+                    <div onClick={() => handleUserOptionClick("Data Completeness")}>
+                        Data Completeness
+                      </div>
+                  </div>
+                )}
+                  </div>
+
+                </div>
+                {/* <hr className="browse-divider" /> */}
                 <div className="browse-mode-content">
                   <div className="dropdown-container">
                   <div
@@ -7059,6 +7250,10 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
         <div className="loader-containerr">
           <div className="loaderr"></div>
         </div>
+      )}
+      {/* Show Data Ingestion Popup */}
+        {showIngestionPopup && (
+          <DataIngestionComponent onClose={() => setShowIngestionPopup(false)} />
       )}
       <ToastContainer
         position="top-center"

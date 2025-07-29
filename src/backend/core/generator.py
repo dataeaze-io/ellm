@@ -318,7 +318,7 @@ class Generator(ABC):
             bool: True if connection succeeded, False otherwise
         """
         try:
-            result = self.generate_response("What is AI?")
+            result = self.generate_response("What is AI?",feature = "DEFAULT")
             return bool(result)
         except Exception as e:
             print(f"Connection test failed: {str(e)}", flush=True)

@@ -18,7 +18,8 @@ class DZUserManagement:
                  cfg: Dynaconf,
                  app: Flask,
                  session: session,
-                 user_db:str     
+                 user_db:str,
+                text_db:str       
                  ) -> None:
         """Initialize the UserManagementWrapper with a UserManagementHandler instance.
 
@@ -36,9 +37,10 @@ class DZUserManagement:
         self.session=session
         self.cfg = cfg
         self.user_db=user_db
-        self.handler = DZUserManagementHandler(cfg=self.cfg, session=session, user_db=self.user_db)
+        self.text_db=text_db
+        self.handler = DZUserManagementHandler(cfg=self.cfg, session=session, user_db=self.user_db, text_db=self.text_db)
         self.register_routes()
-        self.rbac_handler = RBACManager(session=session,user_db=self.user_db,cfg=self.cfg)
+        self.rbac_handler = RBACManager(session=session,user_db=self.user_db,cfg=self.cfg, text_db=self.text_db)
         
     def register_routes(self: "DZUserManagement") -> None:
         """Register routes for handling API endpoints."""
@@ -111,9 +113,10 @@ class DZUserManagement:
             role = data.get("role")
             regulator = data.get("regulators")
             lob = data.get("lob")
+            token = data.get("token")
             lob_string = ','.join(lob)
             self.rbac_handler.add_acl_rule(invitee_email, role, regulator,lob_string)
-            result = self.handler.invite_user(invitee_email,firstname,lastname,invitation_status,lob_string)
+            result = self.handler.invite_user(invitee_email,firstname,lastname,invitation_status,lob_string,token)
             return jsonify(result)
         except KeyError:
             return jsonify({"error": "Error inviting user"}), 500

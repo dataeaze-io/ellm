@@ -18,14 +18,14 @@ from src.backend.non_functional_block.document_uploader.auditor_document_handler
 from src.backend.non_functional_block.data_pipeline.core.handler import (
     get_file_processor_handler
 )
-from src.backend.license_manager.billing_spike_guard import billing_spike_guard
+from src.backend.core.handler import get_billing_decorator
 
 class DocumentUploaderWrapper:
     """
     Wrapper class for DocumentUploader to handle file uploads.
     """
 
-    def __init__(self,app,statedb_manager,text_db,command,session,connector,upload_cfg,data_loader,cfg,audit):
+    def __init__(self,app,statedb_manager,text_db,command,session,connector,upload_cfg,data_loader,cfg,audit,prompt_processor,license_manager):
         """
         Initialize the DocumentUploaderWrapper with a DocumentUploader instance.
 
@@ -44,7 +44,10 @@ class DocumentUploaderWrapper:
         self.processor = get_file_processor_handler(file_type='pdf', chunk_size=self.upload_cfg['CHUNK_SIZE'], chunk_overlap=self.upload_cfg['CHUNK_OVERLAP'], connector=self.connector)
 
         self.logger = logging.getLogger(__name__)
+        self.prompt_processor = prompt_processor
+        self.license_manager=license_manager
         self.document_handler = AuditorDocumentHandler(text_db, command, upload_cfg,cfg)
+        self.billing_guard = get_billing_decorator(self.cfg)
         self.register_routes()
         
     def register_routes(self):
@@ -52,7 +55,17 @@ class DocumentUploaderWrapper:
         Registers all the API endpoints associated with document upload.
         """
         self.app.route("/upload_doc/upload_file_type", methods=["POST"])(self.upload_file_type)
-        self.app.route("/upload_doc", methods=["POST","GET"])(api_access_required()(self.upload_docs))
+        # self.app.route("/upload_doc", methods=["POST","GET"])(api_access_required()(self.upload_docs))
+        self.app.route("/upload_doc", methods=["POST","GET"])(
+            api_access_required()(
+                self.license_manager.license_validator(
+                    self.billing_guard(
+                        self.upload_docs
+                    )
+                )
+            )
+        )
+
   
         self.app.route("/check_status")(self.check_status)
         
@@ -151,15 +164,17 @@ class DocumentUploaderWrapper:
         except ValueError:
             return None
         
-    def _create_error_response(self, message):
+    def _create_error_response(self, message, status=400):
         """
         Creates standardized error response.
-        
+
         Parameters
         ----------
         message : str
             Error message
-            
+        status : int
+            HTTP status code (default is 400)
+
         Returns
         -------
         tuple
@@ -168,7 +183,7 @@ class DocumentUploaderWrapper:
         return jsonify({
             "content_type": "DzTextUiComponent",
             "content": {"asstresponse": message},
-        }), 400
+        }), status
         
     def _validate_file(self, file):
         """
@@ -239,7 +254,6 @@ class DocumentUploaderWrapper:
             return None
     
     @trace  
-    @billing_spike_guard
     def upload_docs(self):
         """
         Endpoint to handle uploading of PDF or Excel documents.
@@ -297,7 +311,9 @@ class DocumentUploaderWrapper:
                 response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","taskID":task_id})
                 # response = jsonify({"message": "Document upload accepted. You will be notified when the processing is complete.","pdf_id":pdf_id})
                 self.text_db.create_upload_entry(task_id,"accepted",{'id':pdf_id})
-                self.audit.audit_access({"document_id":pdf_id,"subject":subject},use_function_name_as_class_name=True)
+                limit_allowed,jsonfied_response =self.audit.audit_access({"document_id":pdf_id,"subject":subject},use_function_name_as_class_name=True)
+                if not limit_allowed:
+                    return jsonfied_response
                 process_thread = Thread(target=self.process_document, args=(file_content, pdf_id, subject, date, command, task_id, user_name, custom_regulator_name, file_info, file_extension,email))
                 process_thread.start()
                 return response, 202
@@ -418,7 +434,7 @@ class DocumentUploaderWrapper:
             # Adjust file path for Azure storage if needed
             if self.upload_cfg["DESTINATION_TYPE"] == "AZURESTORE":
                 file_path = [self.upload_cfg[self.upload_cfg["DESTINATION_TYPE"]]["PDF_FOLDER_NAME"] + "/" + pdf_id + ".pdf"]
-            
+                
             #process document
             self.data_loader.run(files_to_be_processed=file_path, metas_to_be_processed=metadata, custom_regulator_name=custom_regulator_name, file_info=file_info,parallel=False)
             
@@ -428,6 +444,7 @@ class DocumentUploaderWrapper:
             self.text_db.update_upload_status(task_id, "completed", metadata[0])
 
         except Exception as e:
+            print("error in process_document", e, flush=True)
             self.logger.exception(f"Error in process_document: {e}")
             self.text_db.update_upload_status(task_id,"failed",{'id':pdf_id,'error':str(e)})
 
@@ -469,12 +486,12 @@ class DocumentUploaderWrapper:
                 if status == 'completed':
                     return self._handle_completed_status(status_info)
                 elif status == 'failed':
-                    return self._create_error_response("Error processing document, please try again later"), 500
+                    return self._create_error_response("Error processing document, please try again later",status=500)
 
                 else:
                     return jsonify({"status": "processing"}), 202
             else:
-                    return self._create_error_response("Error processing document, please try again later"), 404
+                    return self._create_error_response("Error processing document, please try again later",status=404)
 
         except Exception as e:
             self.logger.exception(f"Error in check_status: {e}")

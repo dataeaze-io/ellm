@@ -1,6 +1,6 @@
 # from backend.non_functional_block.data_pipeline.regulators.sebi.prompt_factory import kgraph_prompt, checklist_prompt, action_plan_prompt
 from src.backend.non_functional_block.data_pipeline.core.prompt_processor import DZPromptProcessor
-from src.backend.non_functional_block.data_pipeline.core.master_document_parser import MasterDocumentParser
+# from src.backend.non_functional_block.data_pipeline.core.master_document_parser import MasterDocumentParser
 import os
 import json
 from datetime import datetime
@@ -15,17 +15,20 @@ from src.backend.non_functional_block.data_pipeline.core.handler import (
 from src.backend.utils.tracer import trace
 from src.backend.non_functional_block.data_pipeline.core.json_schemas import ActionChecklist, DocumentKnowledgeGraphSchema, SummaryResponse
 from pydantic import ValidationError
+from typing import ClassVar
 
 class RegulatorGenericPromptProcessor(DZPromptProcessor):
-    def __init__(self, config, generator, prompts, connector, statedb_manager) -> None:
+    user_name: ClassVar[str] = None
+    def __init__(self, config, general_config,generator, prompts, connector, statedb_manager,text_db) -> None:
         self.config = config
         self.generator=generator
+        self.text_db = text_db
         self.prompts = prompts
         self.connector = connector
         self.statedb_manager = statedb_manager
-        self.master_parser = get_section_extractor_handler(config=config, generator=generator, connector=connector, string_match_prompt=self.prompts['textdb']['string_match_prompt'], recreation_prompt=self.prompts['textdb']['recreation_prompt'], text_db=self.statedb_manager.text_db, save_dir=None)
-        self.checklist_rephrase_processor = ChecklistRephraseProcessor(generator=generator)
-        self.checklist_processor = ChecklistProcessor(generator=generator, system_prompt=self.prompts['textdb']['system_prompt'])
+        self.master_parser = get_section_extractor_handler(config=config, generator=self.generator, connector=connector, string_match_prompt=self.prompts['textdb']['string_match_prompt'], recreation_prompt=self.prompts['textdb']['recreation_prompt'], text_db=self.statedb_manager.text_db, save_dir=None)
+        self.checklist_rephrase_processor = ChecklistRephraseProcessor(generator=self.generator)
+        self.checklist_processor = ChecklistProcessor(generator=self.generator, system_prompt=self.prompts['textdb']['system_prompt'])
 
     def _get_text_prompt(self, prompt_name):
         if prompt_name in self.prompts["textdb"]:
@@ -35,7 +38,16 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
         if prompt_name in self.prompts["graphdb"]:
             return self.prompts["graphdb"][prompt_name]
 
-    @trace
+    @classmethod
+    def set_user_name(cls, user_name):
+        cls.user_name = user_name
+        print(f"User name set to: {cls.user_name}")
+
+    @classmethod
+    def get_user_name(cls):
+        return cls.user_name
+    
+    @trace_datapipeline(phase="data_ingestion")
     def extract_action_from_section(self, all_sections, prompt, metadata):
         try:
             # json_obj = {}
@@ -242,13 +254,15 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                         response = self.generator.generate_response(input_text, feature = "DEFAULT")
                         json_obj = self._process_circular_number_response(response=response)
                         return json_obj
-                except Exception:
-                    print("An error occurred:")
+                except Exception as e:
+                    logger.bind(phase="data_ingestion").error(f"Error while processing prompt: {prompt_name} for file: {metadata['id']}. Error: {str(e)}")
+                    print("An error occurred:",e,flush=True)
             else:
                 return
 
-        except Exception:
-            print("An error occurred:")
+        except Exception as e:
+            logger.bind(phase="data_ingestion").error(f"Error while processing prompt: {prompt_name} for file: {metadata['id']}. Error: {str(e)}")
+            print("An error occurred:",e,flush=True)
         # return json_obj
     
     @trace

@@ -8,10 +8,10 @@ import os
 from src.backend.utils.tracer import trace_datapipeline
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 from src.backend.non_functional_block.data_pipeline.core.json_schemas import HeaderTextPair, HeaderSection
-from pydantic import ValidationError
 
-class MasterDocumentParser():
-    def __init__(self, config, generator,connector, string_match_prompt, recreation_prompt, text_db=None, save_dir=None) -> None:
+
+class ChecklistGeneration():
+    def __init__(self, config, general_config,generator,connector, string_match_prompt, recreation_prompt, text_db=None, save_dir=None) -> None:
         self.config = config
         self.all_responses = []
         self.connector = connector
