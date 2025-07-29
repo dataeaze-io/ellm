@@ -2,10 +2,23 @@
 # Must be run as root
 set -euo pipefail
 
-SERVICE_NAME="complieaze_webapp"
-USER="azureuser"
-HOME_DIR="/home/${USER}"
-WRAPPER="${HOME_DIR}/scripts/start_ellm.sh"
+# --- Load configuration from settings.conf ---
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CONFIG_FILE="${SCRIPT_DIR}/settings.conf"
+
+if [[ -f "$CONFIG_FILE" ]]; then
+    source "$CONFIG_FILE"
+    echo "✅ Loaded configuration from $CONFIG_FILE"
+else
+    echo "❌ settings.conf not found at $CONFIG_FILE"
+    exit 1
+fi
+
+# --- Use variables from config or set defaults if missing ---
+SERVICE_NAME="${WEBAPP_SERVICE_NAME:-complieaze_webapp}"
+USER="${WEBAPP_USER:-azureuser}"
+HOME_DIR="${AZURE_HOME:-/home/${USER}}"
+WRAPPER="${WEBAPP_WRAPPER_SCRIPT:-${HOME_DIR}/scripts/start_ellm.sh}"
 SERVICE_FILE="/etc/systemd/system/${SERVICE_NAME}.service"
 
 # 1) Write the wrapper script with absolute paths
@@ -43,7 +56,6 @@ After=network.target
 Type=simple
 User=${USER}
 WorkingDirectory=${HOME_DIR}
-# ✅ Set HOME and PATH for correct non-login shell behavior
 Environment=HOME=${HOME_DIR}
 Environment=PATH=${HOME_DIR}/.venv/bin:${HOME_DIR}/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 ExecStart=${WRAPPER}
@@ -57,8 +69,8 @@ EOF
 
 # 4) Fix ownership of critical directories
 echo "🔧 Fixing venv & dist permissions..."
-chown -R "${USER}:${USER}" "${HOME_DIR}/.venv"
-chown -R "${USER}:${USER}" "${HOME_DIR}/scripts/dist"
+chown -R "${USER}:${USER}" "${VENV_PATH}"
+chown -R "${USER}:${USER}" "${DIST_DIR}"
 echo "✅ Permissions corrected."
 
 # 5) Reload systemd, enable & restart service
