@@ -1,7 +1,6 @@
 """Module for Chat Bot functionality."""
 
 from datetime import datetime
-import hashlib
 import os
 from flask import jsonify, request
 import json

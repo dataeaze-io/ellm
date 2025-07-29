@@ -1,7 +1,6 @@
 
 from temporalio import activity
 from src.backend.non_functional_block.user_management.user_management_handler import DZUserManagementHandler
-from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 class UserActivities:
     """User Activities class to handle user-related operations"""

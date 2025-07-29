@@ -104,7 +104,7 @@ class ChecklistProcessor:
                             f"Validation error in span response on attempt {attempt+1}: {v}")
                         if attempt == max_retries:
                             logger.bind(phase="data_ingestion").error(
-                                f"Final validation failure for span response. Skipping this chunk."
+                                "Final validation failure for span response. Skipping this chunk."
                             )
                 # print("RESPONSE:", span_response)
 
@@ -158,7 +158,7 @@ class ChecklistProcessor:
                             f"Validation error in steps response on attempt {attempt+1}: {v}")
                         if attempt == max_retries:
                             logger.bind(phase="data_ingestion").error(
-                                f"Final validation failure for steps response. Skipping this chunk."
+                                "Final validation failure for steps response. Skipping this chunk."
                             )
                 # print("RESPONSE:", steps_response)
 
