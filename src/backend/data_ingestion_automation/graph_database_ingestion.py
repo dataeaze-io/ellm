@@ -12,47 +12,13 @@ from pathlib import Path
 import sys
 import re
 from datetime import datetime
+from neo4j import GraphDatabase
+from dynaconf import Dynaconf
+from src.backend.utils.config_parser import validate_config_files
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
-# Try to import custom config parser, fallback to argparse
-try:
-    from src.backend.utils.config_parser import validate_config_files
-    print("✅ Using custom config validator from project")
-except ImportError as e:
-    print(f"⚠️  Custom config validator not found ({e}), using basic validation")
-    def validate_config_files(config_file, secrets_file):
-        """Basic config file validation"""
-        if not Path(config_file).exists():
-            raise FileNotFoundError(f"Config file not found: {config_file}")
-        if not Path(secrets_file).exists():
-            raise FileNotFoundError(f"Secrets file not found: {secrets_file}")
-
-# Try to import custom logger first, fallback to standard logging
-try:
-    from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
-    # Bind the phase once for this module
-    logger = logger.bind(phase="database_ingestion_automation")
-    print("✅ Using custom logger from project")
-except ImportError as e:
-    print(f"⚠️  Custom logger not found ({e}), using standard logging")
-
-# Try to import required dependencies
-try:
-    from neo4j import GraphDatabase
-except ImportError:
-    logger.error("neo4j package not found. Install with: pip install neo4j")
-    sys.exit(1)
-
-try:
-    from dynaconf import Dynaconf
-except ImportError:
-    logger.error("dynaconf package not found. Install with: pip install dynaconf")
-    sys.exit(1)
-
-try:
-    import pandas as pd
-except ImportError:
-    logger.error("pandas package not found. Install with: pip install pandas")
-    sys.exit(1)
+# Bind the phase once for this module
+logger = logger.bind(phase="database_ingestion_automation")
 
 def parse_arguments():
     """Parse command line arguments"""
