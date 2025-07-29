@@ -4,26 +4,18 @@ ELLM Data Pipeline CLI Entry Point
 """
 
 import sys
-import os
 from pathlib import Path
 import argparse
 import toml
 import logging
 import pkgutil
 from tqdm import tqdm
-
+from src.backend.non_functional_block.data_pipeline.core.data_ingestion import DataIngestion
+from src.backend.non_functional_block.data_pipeline.core.data_dump_ingest import DataDumpIngest
 # Add the current directory to Python path to handle imports
 current_dir = Path(__file__).parent
 sys.path.insert(0, str(current_dir))
 
-# Import the data pipeline classes
-try:
-    from src.backend.non_functional_block.data_pipeline.core.data_ingestion import DataIngestion
-    from src.backend.non_functional_block.data_pipeline.core.data_dump_ingest import DataDumpIngest
-except ImportError as e:
-    print(f"Error importing data pipeline modules: {e}")
-    print("Please ensure the backend module is properly installed.")
-    sys.exit(1)
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
