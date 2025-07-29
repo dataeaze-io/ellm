@@ -3382,41 +3382,107 @@ cursor: pointer;
 .icon-button:first-child {
   margin-left: 0;
 }
+.domain-dropdown-wrapper {
+  position: relative;
+  margin-left: 10px;
+  min-width: 150px;
+  font-size: 0.9rem;
+}
 
-/* Active state for Thumbs Up button - this applies to the icon, not the button background */
+.domain-dropdown-toggle {
+  padding: 6px 10px;
+  background: #3f9ba1;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 7vw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.domain-dropdown-menu {
+  position: absolute;
+  bottom: 105%;
+  left: 0;
+  width: 13vw;
+  background: white;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  z-index: 9999;
+  padding: 8px;
+  max-height: 250px;
+  overflow-y: auto;;
+}
+
+.domain-search {
+  width: 90%;
+  padding: 5px 8px;
+  margin-bottom: 6px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+
+.domain-options {
+  max-height: 200px;
+  overflow-y: auto;
+  align-items: center;
+  padding: 4px;
+}
+
+.domain-option {
+  padding: 6px 8px;
+  cursor: pointer;
+  border-radius: 4px;
+  color: black;
+}
+
+.domain-option:hover {
+  background: #f0f0f0;
+}
+
+.domain-option.selected {
+  background: #e6ebf0;
+  font-weight: bold;
+}
+
+.selected-domains-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
 .icon-button.thumbs-up-active .thumbs-up-icon {
-  color: #2EBDD1;  /* Blue color for the icon */
+  color: #2EBDD1;  
 }
 
-/* Active state for Thumbs Down button - this applies to the icon, not the button background */
 .icon-button.thumbs-down-active .thumbs-down-icon {
-  color: #2EBDD1;  /* Blue color for the icon */
+  color: #2EBDD1;  
 }
 
-/* Hover effect for Thumbs Up button - applies shadow above the icon and lifts it */
 .icon-button .thumbs-up-icon:hover {
-  transform: translateY(-4px); /* Lift the icon upwards */
+  transform: translateY(-4px); 
 }
 
-/* Hover effect for Thumbs Down button - applies shadow above the icon and lifts it */
 .icon-button .thumbs-down-icon:hover {
-  transform: translateY(-4px); /* Lift the icon upwards */
+  transform: translateY(-4px); 
 }
 
-/* Hover effect for .icon-button-stream */
 .icon-button-stream:hover {
   opacity: 0.8;
 }
 
-/* Style for liked .icon-button-stream */
 .icon-button-stream.liked {
-  color: #007BFF; /* Blue color for liked state */
+  color: #007BFF;
 }
 
-
-/* Style for .icon-button-stream when not liked and hovered */
 .icon-button-stream:not(.liked):hover {
-  color: #666; /* Gray color on hover when not liked */
+  color: #666; 
 }
 
 .required {
