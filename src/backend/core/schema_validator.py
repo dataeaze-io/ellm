@@ -1,7 +1,6 @@
-from pydantic import BaseModel, ValidationError, Field
+from pydantic import BaseModel, ValidationError
 import json
-from typing import Dict, Any, Optional, Union, NamedTuple
-import re
+from typing import Any, Optional, Union, NamedTuple
 
 class ValidationResult(NamedTuple):
     """Container for validation results with detailed error information"""

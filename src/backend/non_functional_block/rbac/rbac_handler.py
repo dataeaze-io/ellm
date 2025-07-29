@@ -1164,5 +1164,5 @@ class RBACManager:
             entry = self.text_db.create_token_entry(email,token)
             if entry:
                 return {"success": True}
-        except Exception as e:
+        except Exception:
             return {"error": "Exception occurred while creating token entry."}

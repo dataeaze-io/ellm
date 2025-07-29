@@ -58,7 +58,6 @@ class Comparedoc(DZCommand):
         self.session = context["session"]
         self.text_db = context["text_db"]
         self.audit = context["audit"]
-        user_email = self.session["email"]
 
         # Initialize document handlers
         self.matcher = ClauseMatcher(generator=self.generator, cfg=self.cfg)

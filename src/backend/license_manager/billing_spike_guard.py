@@ -1,7 +1,6 @@
 # src/backend/license_manager/billing_decorator.py
 from functools import wraps
 from flask import jsonify
-from functools import wraps
 from sqlmodel import Session, text
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
@@ -100,7 +99,6 @@ def saas_billing_spike_guard(func):
                 return func(self_func, *args, **kwargs)
 
             # Check if it's a trial plan
-            is_trial_plan = actual_plan_id and ('trial' in actual_plan_id.lower())
             trial_plan_ids = [self_func.cfg["SAAS_DEPLOYMENT"]["TRIAL_PLAN"]]
             is_trial_explicit = actual_plan_id in trial_plan_ids
 

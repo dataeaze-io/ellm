@@ -19,7 +19,7 @@ from src.backend.non_functional_block.data_pipeline.document.document_statedb_ma
 from src.backend.non_functional_block.data_pipeline.core.data_pull_manager import DataPullManager
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
-from src.backend.core.subscription_handler import SubscriptionHandlerFactory, SubscriptionHandler
+from src.backend.core.subscription_handler import SubscriptionHandlerFactory
 
 class DataIngestion:
     def __init__(self, config_data_ingestion, rate_limiter=None) -> None:

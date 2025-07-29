@@ -4,7 +4,7 @@ import json
 from tqdm import tqdm
 import re
 import os
-
+from pydantic import ValidationError
 from src.backend.utils.tracer import trace_datapipeline
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 from src.backend.non_functional_block.data_pipeline.core.json_schemas import HeaderTextPair, HeaderSection
@@ -149,7 +149,7 @@ class ChecklistGeneration():
                     f"Validation error in relevancy response on attempt {attempt+1}: {v}")
                 if attempt == max_retries:
                     logger.bind(phase="data_ingestion").error(
-                        f"Final validation failure for relevancy response.")
+                        "Final validation failure for relevancy response.")
 
         logger.bind(phase="data_ingestion").info(f"Response content header 144: {response_content}")
         
@@ -197,7 +197,7 @@ class ChecklistGeneration():
                             f"Validation error in verify_string_match response on attempt {attempt+1}: {v}")
                         if attempt == max_retries:
                             logger.bind(phase="data_ingestion").error(
-                                f"Final validation failure for verify_string_match response. Skipping this chunk.")
+                                "Final validation failure for verify_string_match response. Skipping this chunk.")
                 
 
                 logger.bind(phase="data_ingestion").info(f"Test response content: {test_response_content}")

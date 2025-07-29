@@ -68,7 +68,7 @@ class DataPullManager():
                     try:                        
                         doc_id_response = generate_pdf_id_from_url(pdf_link)
                         doc_id= doc_id_response[0]
-                        if doc_id == None:
+                        if doc_id is None:
                             raise ValueError(doc_id_response[1])
                         
                         if doc_id in self.textdb_doc_ids:
@@ -102,7 +102,7 @@ class DataPullManager():
                         doc_id_response = asyncio.run(generate_id_from_html_text(pdf_link, self.config))
                         logger.bind(phase="data_scrapping").info(f"Generated doc_id_response {doc_id_response} for HTML link {pdf_link}")
                         doc_id= doc_id_response[0]
-                        if doc_id == None:
+                        if doc_id is None:
                             raise ValueError(doc_id_response[1])
                         if doc_id in self.textdb_doc_ids:
                             continue

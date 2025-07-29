@@ -10,7 +10,6 @@ import sys
 import time
 import os
 from pathlib import Path
-import logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import List, Dict, Tuple
 import re
