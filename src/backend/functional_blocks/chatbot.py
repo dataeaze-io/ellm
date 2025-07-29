@@ -527,8 +527,8 @@ class DZCompliEazeChatBot(DzChatBot):
             self.session["user_lob"] = lob_str if lob_str else ""
             
         # Refresh vector DB and RAG components with updated regulator list
-        generator = self._refresh_components(regulator_list)
-        return generator
+        self._refresh_components(regulator_list)
+        return self.generator
         
     def _get_regulator_list(self):
         """Get the list of regulators from the session."""
@@ -735,7 +735,7 @@ class DZCompliEazeChatBot(DzChatBot):
             command = self.commands.get("circularqa")
             response = command.run(
                 user_input=user_input,
-                generator=self.generator,
+                generator=generator,
                 session=self.session,
                 vector_db=self.vector_db,
                 cfg=self.cfg,
@@ -757,7 +757,7 @@ class DZCompliEazeChatBot(DzChatBot):
             command = command_handler(self.session["mode"].capitalize())
             response = command.run(
                 user_input=user_input,
-                generator=self.generator,
+                generator=generator,
                 session=self.session,
                 vector_db=self.vector_db,
                 cfg=self.cfg,
@@ -774,7 +774,7 @@ class DZCompliEazeChatBot(DzChatBot):
             command = command_handler(self.session["mode"].capitalize())
             response = command.run(
                 user_input=user_input,
-                generator=self.generator,
+                generator=generator,
                 session=self.session,
                 vector_db=self.vector_db,
                 cfg=self.cfg,
