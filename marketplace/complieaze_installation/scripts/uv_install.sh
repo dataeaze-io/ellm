@@ -131,7 +131,29 @@ sudo -u "$USERNAME" bash -c "
   pip list
 "
 
-# 10) Add activation helper to bashrc
+# 10) Install wheel file if it exists
+echo "🎯 Installing wheel file..."
+sudo -u "$USERNAME" bash -c "
+  export PATH=\$HOME/.local/bin:\$PATH
+  cd $PROJECT_PATH
+  
+  # Check if dist directory and wheel files exist
+  if [ -d \"$DIST_PATH\" ] && ls $DIST_PATH/*.whl >/dev/null 2>&1; then
+    echo '📦 Installing wheel file(s) from dist directory...'
+    source .venv/bin/activate
+    uv pip install $DIST_PATH/*.whl
+    echo '✅ Wheel file(s) installed successfully'
+  else
+    echo '⚠️ No wheel files found in $DIST_PATH - skipping wheel installation'
+    echo '💡 You can build and install the wheel later with:'
+    echo '   cd $PROJECT_PATH'
+    echo '   source .venv/bin/activate'
+    echo '   python -m build'
+    echo '   uv pip install dist/*.whl'
+  fi
+"
+
+# 11) Add activation helper to bashrc
 echo "🔧 Adding uv environment activation helper to .bashrc..."
 sudo -u "$USERNAME" bash -c "
   ACTIVATION_ALIAS='alias activate-project=\"cd ${PROJECT_PATH} && source .venv/bin/activate\"'
@@ -145,7 +167,7 @@ sudo -u "$USERNAME" bash -c "
   fi
 "
 
-# 11) Add auto-activation on login (optional)
+# 12) Add auto-activation on login (optional)
 echo "🔧 Adding auto-activation on project directory entry to .bashrc..."
 sudo -u "$USERNAME" bash -c "
   AUTO_ACTIVATE_CODE='
@@ -163,7 +185,7 @@ fi'
   fi
 "
 
-echo "✅ Setup complete! UV environment created, dependencies installed, and environment activated."
+echo "✅ Setup complete! UV environment created, dependencies installed, and wheel file installed."
 echo ""
 echo "🎉 The virtual environment is now active in your current session!"
 echo ""

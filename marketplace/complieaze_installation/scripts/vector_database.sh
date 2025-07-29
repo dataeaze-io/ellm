@@ -9,7 +9,7 @@
 AZURE_HOME="/home/azureuser"
 LOG_FILE="$AZURE_HOME/vector_database_migration_log.txt"
 VECTOR_TIME_LOG="$AZURE_HOME/vector_database_time_calculation_log.txt"
-VENV_PATH="$AZURE_HOME/.venv"
+VENV_PATH="$AZURE_HOME/scripts/.venv"
 DIST_DIR="$AZURE_HOME/scripts/dist"
 CONFIG_PATH="$AZURE_HOME/config/azure_config.toml"
 SECRETS_PATH="$AZURE_HOME/config/.secrets.toml"

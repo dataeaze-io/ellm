@@ -6,18 +6,18 @@ LOG_FILE="$AZURE_HOME/restore_and_ingest_log.txt"
 TIME_LOG="$AZURE_HOME/restore_and_ingest_time_log.txt"
 ZIP_FILE="$AZURE_HOME/complieaze_data.zip"
 TARGET_DIR="$AZURE_HOME"
-VENV_PATH="$AZURE_HOME/.venv"
+VENV_PATH="$AZURE_HOME/scripts/.venv"
+SCRIPTS_PATH="$AZURE_HOME/scripts"
 PG_VERSION=17
 CONFIG_PATH="$AZURE_HOME/config/azure_config.toml"
 SECRETS_PATH="$AZURE_HOME/config/.secrets.toml"
-DIST_DIR="$AZURE_HOME/scripts/dist"
 
 RESTORE_INGEST_START_TIME=$(date +%s)
 
 # Step 0: Ensure correct permissions
 echo "Ensuring necessary directories exist with correct permissions..." | tee -a "$LOG_FILE"
-sudo chown -R azureuser:azureuser "$AZURE_HOME/data/"
-sudo chmod -R 755 "$AZURE_HOME/data/"
+sudo chown -R azureuser:azureuser "$AZURE_HOME/data/" 2>/dev/null || true
+sudo chmod -R 755 "$AZURE_HOME/data/" 2>/dev/null || true
 sudo chmod -R 755 "$TARGET_DIR"
 
 echo "==================== Starting Database Restore ====================" | tee -a "$LOG_FILE"
@@ -34,12 +34,28 @@ if aria2c -c -x 16 -s 16 -d "$AZURE_HOME" -o "complieaze_data.zip" "https://ente
     echo "✅ ZIP download successful. Time taken: $ZIP_DOWNLOAD_DURATION seconds." | tee -a "$LOG_FILE"
 else
     echo "❌ ZIP download failed." | tee -a "$LOG_FILE"
+    STATUS="ZIP Download Failed"
+    END_TIME=$(date +%s)
+    TOTAL_TIME=$((END_TIME - RESTORE_INGEST_START_TIME))
+    {
+        echo "End Time   : $(date -d @$END_TIME)"
+        echo "Status     : $STATUS"
+        echo "Total Time : $TOTAL_TIME seconds"
+    } >> "$TIME_LOG"
     exit 1
 fi
 
 # Step 2: Validate ZIP exists
 if [ ! -f "$ZIP_FILE" ]; then
     echo "❌ ZIP file not found at $ZIP_FILE" | tee -a "$LOG_FILE"
+    STATUS="ZIP File Not Found"
+    END_TIME=$(date +%s)
+    TOTAL_TIME=$((END_TIME - RESTORE_INGEST_START_TIME))
+    {
+        echo "End Time   : $(date -d @$END_TIME)"
+        echo "Status     : $STATUS"
+        echo "Total Time : $TOTAL_TIME seconds"
+    } >> "$TIME_LOG"
     exit 1
 fi
 
@@ -57,26 +73,70 @@ if unzip -o "$ZIP_FILE" -d "$TARGET_DIR" >> "$LOG_FILE" 2>&1; then
     sudo chmod -R 755 "$TARGET_DIR"
 else
     echo "❌ Unzip failed. Exiting." | tee -a "$LOG_FILE"
+    STATUS="Unzip Failed"
+    END_TIME=$(date +%s)
+    TOTAL_TIME=$((END_TIME - RESTORE_INGEST_START_TIME))
+    {
+        echo "End Time   : $(date -d @$END_TIME)"
+        echo "Status     : $STATUS"
+        echo "Total Time : $TOTAL_TIME seconds"
+    } >> "$TIME_LOG"
     exit 1
 fi
 
-# Step 4: Install .whl
-echo "📦 Installing .whl package..." | tee -a "$LOG_FILE"
-INSTALL_START_TIME=$(date +%s)
+# Step 4: Verify virtual environment and wheel package installation
+echo "🔍 Verifying virtual environment and installed packages..." | tee -a "$LOG_FILE"
+VERIFY_START_TIME=$(date +%s)
 
+# Check if virtual environment exists
+if [ ! -d "$VENV_PATH" ]; then
+    echo "❌ Virtual environment not found at $VENV_PATH" | tee -a "$LOG_FILE"
+    echo "💡 Please run the UV installation script first to create the environment and install dependencies." | tee -a "$LOG_FILE"
+    STATUS="Virtual Environment Not Found"
+    END_TIME=$(date +%s)
+    TOTAL_TIME=$((END_TIME - RESTORE_INGEST_START_TIME))
+    {
+        echo "End Time   : $(date -d @$END_TIME)"
+        echo "Status     : $STATUS"
+        echo "Total Time : $TOTAL_TIME seconds"
+    } >> "$TIME_LOG"
+    exit 1
+fi
+
+# Verify that text_db_ingestion command is available
 sudo -u azureuser HOME=$AZURE_HOME bash -c "
-  cd $AZURE_HOME
+  export PATH=\$HOME/.local/bin:\$PATH
+  cd $SCRIPTS_PATH
   source $VENV_PATH/bin/activate
-  uv pip install $DIST_DIR/*.whl
+  
+  echo '🔍 Checking if text_db_ingestion command is available...'
+  if command -v text_db_ingestion >/dev/null 2>&1; then
+    echo '✅ text_db_ingestion command found'
+    echo '📦 Command location:' \$(which text_db_ingestion)
+  else
+    echo '❌ text_db_ingestion command not found'
+    echo '💡 Available commands:'
+    pip list | grep -i ellm || echo 'No ellm package found'
+    exit 1
+  fi
 " >> "$LOG_FILE" 2>&1
+VERIFY_STATUS=$?
+VERIFY_END_TIME=$(date +%s)
+VERIFY_DURATION=$((VERIFY_END_TIME - VERIFY_START_TIME))
 
-INSTALL_END_TIME=$(date +%s)
-INSTALL_DURATION=$((INSTALL_END_TIME - INSTALL_START_TIME))
-
-if [ $? -eq 0 ]; then
-    echo "✅ .whl package installation successful. Time taken: $INSTALL_DURATION seconds." | tee -a "$LOG_FILE"
+if [ $VERIFY_STATUS -eq 0 ]; then
+    echo "✅ Environment verification successful. Time taken: $VERIFY_DURATION seconds." | tee -a "$LOG_FILE"
 else
-    echo "❌ .whl package installation failed. See log." | tee -a "$LOG_FILE"
+    echo "❌ Environment verification failed. The wheel package may not be installed properly." | tee -a "$LOG_FILE"
+    echo "💡 Please run the UV installation script first to install the wheel package." | tee -a "$LOG_FILE"
+    STATUS="Environment Verification Failed"
+    END_TIME=$(date +%s)
+    TOTAL_TIME=$((END_TIME - RESTORE_INGEST_START_TIME))
+    {
+        echo "End Time   : $(date -d @$END_TIME)"
+        echo "Status     : $STATUS"
+        echo "Total Time : $TOTAL_TIME seconds"
+    } >> "$TIME_LOG"
     exit 1
 fi
 
@@ -85,35 +145,50 @@ echo "🚀 Running text_db_ingestion command..." | tee -a "$LOG_FILE"
 INGESTION_START_TIME=$(date +%s)
 
 sudo -u azureuser HOME=$AZURE_HOME bash -c "
-  cd $AZURE_HOME
+  export PATH=\$HOME/.local/bin:\$PATH
+  cd $SCRIPTS_PATH
   source $VENV_PATH/bin/activate
   export PATH=\"/usr/lib/postgresql/$PG_VERSION/bin:\$PATH\"
+  
+  echo '🐍 Virtual environment activated'
+  echo '📍 Current working directory:' \$(pwd)
+  echo '🔧 PostgreSQL version:' \$(psql --version 2>/dev/null || echo 'PostgreSQL client not found')
+  echo '🔧 Running text_db_ingestion with config files...'
+  
   text_db_ingestion -c $CONFIG_PATH -s $SECRETS_PATH
 " >> "$LOG_FILE" 2>&1
-
+TEXT_INGEST_STATUS=$?
 INGESTION_END_TIME=$(date +%s)
 INGESTION_DURATION=$((INGESTION_END_TIME - INGESTION_START_TIME))
 
-if [ $? -eq 0 ]; then
-    echo "✅ Data ingestion completed successfully. Time taken: $INGESTION_DURATION seconds." | tee -a "$LOG_FILE"
+if [ $TEXT_INGEST_STATUS -eq 0 ]; then
+    echo "✅ Text DB ingestion completed successfully. Time taken: $INGESTION_DURATION seconds." | tee -a "$LOG_FILE"
+    STATUS="Success"
 else
-    echo "❌ Ingestion failed. See log." | tee -a "$LOG_FILE"
-    exit 1
+    echo "❌ Text DB ingestion failed. Check logs for more info." | tee -a "$LOG_FILE"
+    STATUS="Ingestion Failed"
 fi
 
 # Step 6: Summary
 RESTORE_INGEST_END_TIME=$(date +%s)
 TOTAL_DURATION=$((RESTORE_INGEST_END_TIME - RESTORE_INGEST_START_TIME))
 
-echo "==================== Execution Time Summary ====================" | tee "$TIME_LOG"
-echo "Start Time (epoch): $RESTORE_INGEST_START_TIME" | tee -a "$TIME_LOG"
-echo "End Time (epoch): $RESTORE_INGEST_END_TIME" | tee -a "$TIME_LOG"
-echo "Total Execution Time: $TOTAL_DURATION seconds." | tee -a "$TIME_LOG"
-echo "ZIP Download Time: $ZIP_DOWNLOAD_DURATION seconds." | tee -a "$TIME_LOG"
-echo "Unzipping Time: $UNZIP_DURATION seconds." | tee -a "$TIME_LOG"
-echo ".whl Installation Time: $INSTALL_DURATION seconds." | tee -a "$TIME_LOG"
-echo "Ingestion Command Time: $INGESTION_DURATION seconds." | tee -a "$TIME_LOG"
-echo "===============================================================" | tee -a "$TIME_LOG"
-
 echo "" | tee -a "$LOG_FILE"
+echo "End Time: $(date -d @$RESTORE_INGEST_END_TIME)" | tee -a "$LOG_FILE"
+echo "Total Execution Time: $TOTAL_DURATION seconds" | tee -a "$LOG_FILE"
 echo "==================== Script Execution Finished ====================" | tee -a "$LOG_FILE"
+
+# Save detailed time metrics
+{
+    echo "==================== Text DB Restore & Ingest Time Summary ===================="
+    echo "Start Time : $(date -d @$RESTORE_INGEST_START_TIME)"
+    echo "End Time   : $(date -d @$RESTORE_INGEST_END_TIME)"
+    echo "Status     : $STATUS"
+    echo "Total Time : $TOTAL_DURATION seconds"
+    echo ""
+    echo "Phase Breakdown:"
+    echo "  ZIP Download  : $ZIP_DOWNLOAD_DURATION seconds"
+    echo "  Unzipping     : $UNZIP_DURATION seconds"
+    echo "  Verification  : $VERIFY_DURATION seconds"
+    echo "  Ingestion     : $INGESTION_DURATION seconds"
+} >> "$TIME_LOG"

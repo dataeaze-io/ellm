@@ -56,7 +56,7 @@ CSV_FILE="$AZURE_HOME/all_graphdb_export.csv"
 VENV_PATH="$AZURE_HOME/scripts/.venv"
 CONFIG_PATH="$AZURE_HOME/config/azure_config.toml"
 SECRETS_PATH="$AZURE_HOME/config/.secrets.toml"
-DIST_DIR="$AZURE_HOME/scripts/dist"
+SCRIPTS_PATH="$AZURE_HOME/scripts"
 
 echo "==================== Starting Graph DB Ingestion ====================" | tee -a "$LOG_FILE"
 START_TIME=$(date +%s)
@@ -94,24 +94,52 @@ if [ ! -f "$CSV_FILE" ]; then
     exit 1
 fi
 
-# Step 3: Install .whl using uv pip
-echo "📦 Installing .whl package..." | tee -a "$LOG_FILE"
-INSTALL_START_TIME=$(date +%s)
+# Step 3: Verify virtual environment and wheel package installation
+echo "🔍 Verifying virtual environment and installed packages..." | tee -a "$LOG_FILE"
+VERIFY_START_TIME=$(date +%s)
 
+# Check if virtual environment exists
+if [ ! -d "$VENV_PATH" ]; then
+    echo "❌ Virtual environment not found at $VENV_PATH" | tee -a "$LOG_FILE"
+    echo "💡 Please run the UV installation script first to create the environment and install dependencies." | tee -a "$LOG_FILE"
+    STATUS="Virtual Environment Not Found"
+    END_TIME=$(date +%s)
+    TOTAL_TIME=$((END_TIME - START_TIME))
+    {
+        echo "End Time   : $(date -d @$END_TIME)"
+        echo "Status     : $STATUS"
+        echo "Total Time : $TOTAL_TIME seconds"
+    } >> "$GRAPH_TIME_LOG"
+    exit 1
+fi
+
+# Verify that graph_db_ingestion command is available
 sudo -u azureuser HOME=$AZURE_HOME bash -c "
-  cd $AZURE_HOME
+  export PATH=\$HOME/.local/bin:\$PATH
+  cd $SCRIPTS_PATH
   source $VENV_PATH/bin/activate
-  uv pip install $DIST_DIR/*.whl
+  
+  echo '🔍 Checking if graph_db_ingestion command is available...'
+  if command -v graph_db_ingestion >/dev/null 2>&1; then
+    echo '✅ graph_db_ingestion command found'
+    echo '📦 Command location:' \$(which graph_db_ingestion)
+  else
+    echo '❌ graph_db_ingestion command not found'
+    echo '💡 Available commands:'
+    pip list | grep -i ellm || echo 'No ellm package found'
+    exit 1
+  fi
 " >> "$LOG_FILE" 2>&1
-INSTALL_STATUS=$?
-INSTALL_END_TIME=$(date +%s)
-INSTALL_DURATION=$((INSTALL_END_TIME - INSTALL_START_TIME))
+VERIFY_STATUS=$?
+VERIFY_END_TIME=$(date +%s)
+VERIFY_DURATION=$((VERIFY_END_TIME - VERIFY_START_TIME))
 
-if [ $INSTALL_STATUS -eq 0 ]; then
-    echo "✅ .whl package installation successful. Time taken: $INSTALL_DURATION seconds." | tee -a "$LOG_FILE"
+if [ $VERIFY_STATUS -eq 0 ]; then
+    echo "✅ Environment verification successful. Time taken: $VERIFY_DURATION seconds." | tee -a "$LOG_FILE"
 else
-    echo "❌ .whl package installation failed. See log." | tee -a "$LOG_FILE"
-    STATUS="Wheel Installation Failed"
+    echo "❌ Environment verification failed. The wheel package may not be installed properly." | tee -a "$LOG_FILE"
+    echo "💡 Please run the UV installation script first to install the wheel package." | tee -a "$LOG_FILE"
+    STATUS="Environment Verification Failed"
     END_TIME=$(date +%s)
     TOTAL_TIME=$((END_TIME - START_TIME))
     {
@@ -127,8 +155,14 @@ echo "🚀 Running graph_db_ingestion command..." | tee -a "$LOG_FILE"
 INGESTION_START_TIME=$(date +%s)
 
 sudo -u azureuser HOME=$AZURE_HOME bash -c "
-  cd $AZURE_HOME
+  export PATH=\$HOME/.local/bin:\$PATH
+  cd $SCRIPTS_PATH
   source $VENV_PATH/bin/activate
+  
+  echo '🐍 Virtual environment activated'
+  echo '📍 Current working directory:' \$(pwd)
+  echo '🔧 Running graph_db_ingestion with config files...'
+  
   graph_db_ingestion -c $CONFIG_PATH -s $SECRETS_PATH
 " >> "$LOG_FILE" 2>&1
 GRAPH_INGEST_STATUS=$?
@@ -159,4 +193,8 @@ echo "==================== Script Execution Finished ====================" | tee
     echo "End Time   : $(date -d @$END_TIME)"
     echo "Status     : $STATUS"
     echo "Total Time : $TOTAL_TIME seconds"
+    echo ""
+    echo "Phase Breakdown:"
+    echo "  Verification: $VERIFY_DURATION seconds"
+    echo "  Ingestion   : $INGESTION_DURATION seconds"
 } >> "$GRAPH_TIME_LOG"
