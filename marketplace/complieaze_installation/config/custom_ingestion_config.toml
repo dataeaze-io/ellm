@@ -19,12 +19,20 @@ CHUNK_OVERLAP = 50
 BROWSER_LAUNCH_ARGS = ["--no-sandbox", "--disable-setuid-sandbox"]
 BROWSER_NAVIGATION_TIMEOUT_MS = 30000
 BROWSER_WAIT_UNTIL_STATE = "networkidle2"
-
+REGULATOR_DOC_PROCESS_GRAPH_PROMPT = ["upload_doc"]
 
 [REGULATOR_DOC_TYPE] 
 master_directions = ''
 master_circulars = ''
 circulars = ''
+
+[PDF_PROCESSOR]
+TEXT_EXTRACTOR_NAME = ''
+
+[SECTION_EXTRACTOR]  #OPTIONS mineru, generator, mineruserver
+SECTION_EXTRACTOR_NAME = 'generator'
+MAX_TEXT_LENGTH = 30000
+CLASS_NAME = ''
 
 [LOCALSTORE]
 DESTINATION_FOLDER_PATH = '/home/azureuser/testing_landing/upload_directory'
