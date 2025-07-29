@@ -5,10 +5,11 @@ import pkgutil
 from src.backend.non_functional_block.data_pipeline.core.data_ingestion import DataIngestion
 from src.backend.non_functional_block.data_pipeline.core.data_dump_ingest import DataDumpIngest
 from tqdm import tqdm
-logging.basicConfig(level=logging.INFO)
 import ray
 from dynaconf import Dynaconf
 import time
+logging.basicConfig(level=logging.INFO)
+
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Data Pipeline CLI")
