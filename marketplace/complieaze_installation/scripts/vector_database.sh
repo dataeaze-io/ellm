@@ -1,20 +1,18 @@
-
 #!/bin/bash
 
 # vector_database.sh
 # Installs the wheel and runs the vector_db_ingestion CLI command
 
-# Log file for detailed script execution
-LOG_FILE="/home/azureuser/vector_database_migration_log.txt"
-
-# Log file to store script execution time
-VECTOR_TIME_LOG="/home/azureuser/vector_database_time_calculation_log.txt"
-
-# Paths
-VENV_PATH="/home/azureuser/.venv"
-DIST_DIR="/home/azureuser/scripts/dist"
-CONFIG_PATH="/home/azureuser/config/azure_config.toml"
-SECRETS_PATH="/home/azureuser/config/.secrets.toml"
+# ==============================
+# Configurable Paths
+# ==============================
+AZURE_HOME="/home/azureuser"
+LOG_FILE="$AZURE_HOME/vector_database_migration_log.txt"
+VECTOR_TIME_LOG="$AZURE_HOME/vector_database_time_calculation_log.txt"
+VENV_PATH="$AZURE_HOME/.venv"
+DIST_DIR="$AZURE_HOME/scripts/dist"
+CONFIG_PATH="$AZURE_HOME/config/azure_config.toml"
+SECRETS_PATH="$AZURE_HOME/config/.secrets.toml"
 
 echo "==================== Starting Vector Database Ingestion ====================" | tee -a "$LOG_FILE"
 START_TIME=$(date +%s)
@@ -25,7 +23,8 @@ echo "" | tee -a "$LOG_FILE"
 echo "📦 Installing .whl package..." | tee -a "$LOG_FILE"
 INSTALL_START_TIME=$(date +%s)
 
-sudo -u azureuser bash -c "
+sudo -u azureuser HOME=$AZURE_HOME bash -c "
+  cd $AZURE_HOME
   source $VENV_PATH/bin/activate
   uv pip install $DIST_DIR/*.whl
 " >> "$LOG_FILE" 2>&1
@@ -52,7 +51,8 @@ fi
 echo "🚀 Running vector_db_ingestion command..." | tee -a "$LOG_FILE"
 INGESTION_START_TIME=$(date +%s)
 
-sudo -u azureuser bash -c "
+sudo -u azureuser HOME=$AZURE_HOME bash -c "
+  cd $AZURE_HOME
   source $VENV_PATH/bin/activate
   vector_db_ingestion -c $CONFIG_PATH -s $SECRETS_PATH
 " >> "$LOG_FILE" 2>&1
