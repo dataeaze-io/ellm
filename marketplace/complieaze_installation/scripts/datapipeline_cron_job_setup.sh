@@ -141,28 +141,41 @@ else
     exit 1
 fi
 
-# Step 2: (Manual CLI ingestion skipped)
-
 # Step 3: Set up cron jobs for each regulator
 echo "🛠️ Adding cron jobs for each regulator..." | tee -a "$LOG_FILE"
 START_HOUR=1
-CRON_ENTRIES=()
 
+# Create a temporary file in azureuser's home directory to avoid permission issues
+CRON_TEMP="$AZURE_HOME/temp_crontab_$"
+
+# Get existing cron jobs (excluding our data ingestion jobs) and save to temp file
+sudo -u azureuser bash -c "crontab -l 2>/dev/null | grep -v 'complieaze_data_ingestion' > '$CRON_TEMP'" || sudo -u azureuser touch "$CRON_TEMP"
+
+# Add new cron jobs for each regulator
 for index in "${!REGULATORS[@]}"; do
     reg="${REGULATORS[$index]}"
     hour=$(( (START_HOUR + index * 2) % 24 ))
     CONFIG_FILE="$CONFIG_DIR/${reg,,}_data_ingestion_config.toml"
-    COMMAND="export PATH=/home/azureuser/.local/bin:\$PATH && cd \"$AZURE_HOME\" && \"$VENV_PATH/bin/complieaze_data_ingestion\" -c \"$CONFIG_FILE\" -t \"pull_and_ingest\""
-    CRON_JOB="0 $hour * * * $COMMAND"
-    CRON_ENTRIES+=("$CRON_JOB")
+    
+    # Create the cron job entry with proper escaping
+    CRON_ENTRY="0 $hour * * * export PATH=/home/azureuser/.local/bin:\$PATH && cd /home/azureuser && /home/azureuser/scripts/.venv/bin/complieaze_data_ingestion -c $CONFIG_FILE -t pull_and_ingest"
+    
+    # Append to temp file as azureuser
+    sudo -u azureuser bash -c "echo '$CRON_ENTRY' >> '$CRON_TEMP'"
+    echo "Added cron job for $reg: runs at $hour:00 daily" | tee -a "$LOG_FILE"
 done
 
-# Clear previous CLI-based cron jobs and apply new ones
-sudo -u azureuser bash -c "
-  ( crontab -l 2>/dev/null | grep -v \"complieaze_data_ingestion\" ; printf \"%s\n\" \"${CRON_ENTRIES[@]}\" ) | crontab -
-"
+# Install the new crontab
+sudo -u azureuser crontab "$CRON_TEMP"
+
+# Clean up
+sudo rm -f "$CRON_TEMP"
 
 echo "✅ Cron jobs successfully configured." | tee -a "$LOG_FILE"
+
+# Optional: Display the installed cron jobs for verification
+echo "📅 Current cron jobs:" | tee -a "$LOG_FILE"
+sudo -u azureuser crontab -l | tee -a "$LOG_FILE"
 
 # Step 4: Final time log
 END_TIME=$(date +%s)
