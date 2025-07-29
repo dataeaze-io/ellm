@@ -3,8 +3,7 @@
 set -euo pipefail  # Exit on error, undefined var, or pipefail
 
 # ✅ Step 0: Define virtualenv path
-VENV_PATH="/home/azureuser/.venv"
-VENV_PYTHON="${VENV_PATH}/bin/python"
+UV_ENV_PATH="/home/azureuser/.venv"
 
 # ✅ Step 1: Install and start cron service
 echo "📦 Installing cron..."
@@ -19,12 +18,18 @@ DATAPIPELINE_EXE="/home/azureuser/datapipelineexe"
 CONFIG_DIR="/home/azureuser/config"
 WHEEL_PATH="/home/azureuser/scripts/dist/*.whl"
 
+# ✅ Step 2.1: Activate uv environment and install wheel package
+echo "🔧 Activating uv environment and installing wheel package..."
+source "${UV_ENV_PATH}/bin/activate"
+uv pip install $WHEEL_PATTERN
+
+
 echo "📦 Installing wheel package with uv..."
 uv pip install $WHEEL_PATH
 
 # ✅ Step 3: Read regulators using virtualenv Python
 echo "📄 Reading regulators from azure_config.toml..."
-REGULATORS=($("$VENV_PYTHON" "$CONFIG_PARSER"))
+REGULATORS=($("$UV_ENV_PATH" "$CONFIG_PARSER"))
 
 # ✅ Step 4: Remove duplicates and prepare crontab
 echo "🧹 Cleaning previous cron entries for these regulators..."

@@ -6,12 +6,25 @@ High-performance batch processing with transaction management and indexing
 
 import pandas as pd
 import os
+import argparse
 from typing import Dict, Any, List, Tuple
 from pathlib import Path
 import sys
 import re
 from datetime import datetime
-from src.backend.utils.config_parser import parse_arguments,validate_config_files
+
+# Try to import custom config parser, fallback to argparse
+try:
+    from src.backend.utils.config_parser import validate_config_files
+    print("✅ Using custom config validator from project")
+except ImportError as e:
+    print(f"⚠️  Custom config validator not found ({e}), using basic validation")
+    def validate_config_files(config_file, secrets_file):
+        """Basic config file validation"""
+        if not Path(config_file).exists():
+            raise FileNotFoundError(f"Config file not found: {config_file}")
+        if not Path(secrets_file).exists():
+            raise FileNotFoundError(f"Secrets file not found: {secrets_file}")
 
 # Try to import custom logger first, fallback to standard logging
 try:
@@ -50,6 +63,17 @@ try:
 except ImportError:
     logger.error("pandas package not found. Install with: pip install pandas")
     sys.exit(1)
+
+def parse_arguments():
+    """Parse command line arguments"""
+    parser = argparse.ArgumentParser(description="Neo4j Data Import Script")
+    parser.add_argument("-c", "--config", required=True, help="Path to config file")
+    parser.add_argument("-s", "--secrets", required=True, help="Path to secrets file")
+    parser.add_argument("--batch-size", type=int, default=5000, help="Batch size for processing (default: 5000)")
+    parser.add_argument("--chunk-size", type=int, default=10000, help="Chunk size for large file processing (default: 10000)")
+    parser.add_argument("--use-chunked", action="store_true", help="Force use of chunked processing")
+    parser.add_argument("--max-workers", type=int, default=4, help="Maximum number of worker threads (default: 4)")
+    return parser.parse_args()
 
 def load_config(config_file: str, secret_config_file: str) -> Dict[str, Any]:
     """Load configuration from TOML files"""
@@ -579,6 +603,7 @@ def main():
         logger.info(f"Batch size: {args.batch_size}")
         logger.info(f"Chunk size: {args.chunk_size}")
         logger.info(f"Use chunked processing: {args.use_chunked}")
+        logger.info(f"Max workers: {args.max_workers}")
         
         # Validate configuration files
         validate_config_files(args.config, args.secrets)
@@ -612,7 +637,7 @@ def main():
             importer.import_data_chunked(csv_file, args.chunk_size, args.batch_size)
         else:
             logger.info(f"Using optimized batch processing (batch size: {args.batch_size})")
-            importer.import_data_optimized(csv_file, args.batch_size)
+            importer.import_data_optimized(csv_file, args.batch_size, args.max_workers)
         
         # Print comprehensive statistics
         importer.print_statistics()
