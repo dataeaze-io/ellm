@@ -131,6 +131,7 @@ managedapp_billing_service = "src.backend.license_manager.managedapp_usage_billi
 text_db_ingestion = "src.backend.data_ingestion_automation.restore_and_ingest_complydb:main"
 graph_db_ingestion = "src.backend.data_ingestion_automation.graph_database_ingestion:main"
 vector_db_ingestion = "src.backend.data_ingestion_automation.vector_database_migration:main"
+usage_billing = "src.backend.data_ingestion_automation.usage_billing_manager:main"
 
 [tool.hatch.metadata]
 allow-direct-references = true
