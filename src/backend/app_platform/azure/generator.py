@@ -5,10 +5,7 @@ from __future__ import annotations
 from langchain_community.chat_models import ChatOpenAI
 from src.backend.core.generator import Generator
 from src.backend.core.mixin_text_connection import MixinTestConnection
-from tenacity import retry, stop_after_attempt, wait_random_exponential
-from pydantic.v1 import PrivateAttr
-from typing import Any, Optional
-from openai import BadRequestError
+from typing import Optional
 from src.backend.core.subscription_handler import SubscriptionHandler
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 from langchain_core.messages import HumanMessage
