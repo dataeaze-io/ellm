@@ -14,40 +14,16 @@ from dataclasses import dataclass
 import threading
 import sys
 import re
+import tqdm
+from dynaconf import Dynaconf
 from src.backend.utils.config_parser import parse_arguments,validate_config_files
-
-# Try to import custom logger first, fallback to standard logging
-try:
-    from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
-    # Bind the phase once for this module
-    logger = logger.bind(phase="azure_search_migration")
-    print("✅ Using custom logger from project")
-except ImportError as e:
-    print(f"⚠️  Custom logger not found ({e}), using standard logging")
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from azure.core.credentials import AzureKeyCredential
+from azure.search.documents import SearchClient
+from azure.search.documents.indexes import SearchIndexClient
+from azure.core.exceptions import ResourceNotFoundError
     
-# Try to import required dependencies
-try:
-    from azure.core.credentials import AzureKeyCredential
-    from azure.search.documents import SearchClient
-    from azure.search.documents.indexes import SearchIndexClient
-    from azure.core.exceptions import ResourceNotFoundError
-except ImportError:
-    logger.error("Azure Search SDK not found. Install with: pip install azure-search-documents azure-core")
-    sys.exit(1)
-
-try:
-    import tqdm
-except ImportError:
-    logger.error("tqdm package not found. Install with: pip install tqdm")
-    sys.exit(1)
-
-try:
-    from dynaconf import Dynaconf
-except ImportError:
-    logger.error("dynaconf package not found. Install with: pip install dynaconf")
-    sys.exit(1)
-
-
+logger = logger.bind(phase="azure_search_migration")
 
 @dataclass
 class BatchStats:

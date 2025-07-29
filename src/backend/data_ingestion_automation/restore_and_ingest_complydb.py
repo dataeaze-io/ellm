@@ -15,21 +15,10 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import List, Dict, Tuple
 import re
 from src.backend.utils.config_parser import parse_arguments,validate_config_files
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from dynaconf import Dynaconf
 
-try:
-    from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
-    # Bind the phase once for this module
-    logger = logger.bind(phase="database_ingestion_automation")
-    print("✅ Using custom logger from project")
-except ImportError as e:
-    print(f"⚠️  Custom logger not found ({e}), using standard logging")
-
-try:
-    from dynaconf import Dynaconf
-except ImportError:
-    logger.error("dynaconf package not found. Install with: pip install dynaconf")
-    sys.exit(1)
-
+logger = logger.bind(phase="database_ingestion_automation")
 
 
 
