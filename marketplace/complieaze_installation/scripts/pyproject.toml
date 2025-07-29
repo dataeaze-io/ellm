@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "ellm"
+name = "complieaze"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
