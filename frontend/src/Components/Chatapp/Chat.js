@@ -180,6 +180,13 @@ const [openImage, setOpenImage] = useState(false);
 const [highlightData, setHighlightData] = useState(null);
 const [isHighlightLoading, setIsHighlightLoading] = useState(false);
 const [tokenUsage, setTokenUsage] = useState(null);
+const [domains, setDomains] = useState([]);
+const [selectedDomains, setSelectedDomains] = useState([]);
+const [showDomainDropdown, setShowDomainDropdown] = useState(false);
+const [domainSearch, setDomainSearch] = useState("");
+const [customDomain, setCustomDomain] = useState("");
+const domainDropdownRef = useRef(null);
+
 
   const openPdfInModal = (pdfUrl) => {
     setSelectedPdfUrl(pdfUrl);
@@ -403,6 +410,22 @@ const [tokenUsage, setTokenUsage] = useState(null);
       handleCloseForm();  
     }
   };
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (
+        domainDropdownRef.current &&
+        !domainDropdownRef.current.contains(event.target)
+      ) {
+        setShowDomainDropdown(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
+  
 
   useEffect(() => {
     if (!config.SAAS_DEPLOYMENT) return;
@@ -1231,6 +1254,26 @@ const [tokenUsage, setTokenUsage] = useState(null);
       console.error("Error fetching regulators:", error);
     }
   };
+  useEffect(() => {
+    if (chatMode === "advanced") {
+      fetchDomains();
+    }
+  }, [chatMode]);
+  
+  const fetchDomains = async () => {
+    try {
+      const response = await fetch(config.SELECT_DOMAIN_ACCESS);
+      const data = await response.json();
+  
+      // Use the correct key "domain"
+      const domainList = data.domain.map((domain) => domain);
+      setDomains(domainList);
+    } catch (error) {
+      console.error("Error fetching domains:", error);
+    }
+  };
+  
+  
   
   const handleToggleForm = () => {
     setShowRegulatorForm((prev) => !prev);
@@ -4005,13 +4048,26 @@ const [tokenUsage, setTokenUsage] = useState(null);
             return; 
         }
         setUserMessage(originalMessage);
-
+        
         if (originalMessage !== "") {
             const userMessage = { text: originalMessage, isUser: true };
             setMessages((prevMessages) => [...prevMessages, userMessage]);
             setLoading(true);
             setInputText("");
             setSuggestionsVisible(false);
+
+            const payload = {
+              user_input: textToSend,
+            };
+      
+            if (chatMode === "advanced") {
+              payload.domain = selectedDomains.includes("Other")
+                ? [
+                    ...selectedDomains.filter((d) => d !== "Other"),
+                    customDomain
+                  ]
+                : selectedDomains;
+            }
   
             const response = await fetch(config.RESPONSE_API, {
                 method: "POST",
@@ -4019,7 +4075,7 @@ const [tokenUsage, setTokenUsage] = useState(null);
                     "Content-Type": "application/json",
                     "X-CSRF-Token": sessionToken,
                 },
-                body: JSON.stringify({ user_input: textToSend }),
+                body: JSON.stringify(payload),
                 signal,
             });
   
@@ -6501,6 +6557,92 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                           }}
                         />
                       </Tooltip>
+                      <div
+  className="domain-dropdown-wrapper"
+  ref={domainDropdownRef} 
+>
+  <div
+    className="domain-dropdown-toggle"
+    onClick={() => setShowDomainDropdown((prev) => !prev)}
+    title={
+      selectedDomains.length > 0
+        ? selectedDomains.join(", ")
+        : "Select Domain"
+    }
+  >
+    <span className="selected-domains-text">
+      {(() => {
+        const text = selectedDomains.join(", ");
+        return text.length > 40 ? text.slice(0, 40) + "..." : text || "Select Domain";
+      })()}
+    </span>
+    <span className="dropdown-arrow">▼</span>
+  </div>
+
+  {showDomainDropdown && (
+    <div className="domain-dropdown-menu">
+      <input
+        type="text"
+        className="domain-search"
+        placeholder="Search domain..."
+        value={domainSearch}
+        onChange={(e) => setDomainSearch(e.target.value)}
+      />
+      <div className="domain-options">
+        {domains
+          .filter((d) =>
+            d.toLowerCase().includes(domainSearch.toLowerCase())
+          )
+          .map((domain, idx) => {
+            const isSelected = selectedDomains.includes(domain);
+            return (
+              <label key={idx} className="domain-option">
+                <input
+                  type="checkbox"
+                  checked={isSelected}
+                  onChange={() => {
+                    setSelectedDomains((prev) =>
+                      prev.includes(domain)
+                        ? prev.filter((item) => item !== domain)
+                        : [...prev, domain]
+                    );
+                  }}
+                />
+                {domain}
+              </label>
+            );
+          })}
+
+  
+        <label className="domain-option">
+          <input
+            type="checkbox"
+            checked={selectedDomains.includes("Other")}
+            onChange={() => {
+              setSelectedDomains((prev) =>
+                prev.includes("Other")
+                  ? prev.filter((item) => item !== "Other")
+                  : [...prev, "Other"]
+              );
+            }}
+          />
+          Other
+        </label>
+
+        {selectedDomains.includes("Other") && (
+          <input
+            type="text"
+            className="other-domain-input"
+            placeholder="Enter custom domain"
+            value={customDomain}
+            onChange={(e) => setCustomDomain(e.target.value)}
+          />
+        )}
+      </div>
+    </div>
+  )}
+</div>
+
 
                       </div>
                     )}

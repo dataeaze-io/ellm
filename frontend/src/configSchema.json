@@ -79,7 +79,8 @@
           "SAAS_VALIDATION": { "type": "string" },
           "SAAS_SUBSCRIPTION": { "type": "string" },
           "SESSION_VALIDATION": { "type": "string" },
-          "SAAS_DEPLOYMENT": { "type": "boolean" }
+          "SAAS_DEPLOYMENT": { "type": "boolean" },
+          "SELECT_DOMAIN_ACCESS":{ "type": "string" }
         },
         "additionalProperties": false
       },
@@ -160,7 +161,8 @@
           "SAAS_VALIDATION": { "type": "string" },
           "SAAS_SUBSCRIPTION": { "type": "string" },
           "SESSION_VALIDATION": { "type": "string" },
-          "SAAS_DEPLOYMENT": { "type": "boolean" }
+          "SAAS_DEPLOYMENT": { "type": "boolean" },
+          "SELECT_DOMAIN_ACCESS":{ "type": "string" }
         },
         "additionalProperties": false
       }
