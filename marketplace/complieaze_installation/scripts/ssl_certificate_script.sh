@@ -1,16 +1,25 @@
 #!/bin/bash
+set -euo pipefail
+
+# Get the directory of this script and load settings.conf
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CONFIG_FILE="${SCRIPT_DIR}/settings.conf"
+
+if [[ -f "$CONFIG_FILE" ]]; then
+    source "$CONFIG_FILE"
+    echo "✅ Loaded settings from $CONFIG_FILE"
+else
+    echo "❌ settings.conf not found in $SCRIPT_DIR"
+    exit 1
+fi
 
 # Update and install required packages
-# sudo apt update
-# sudo apt install -y certbot python3-certbot-apache
-
 sudo apt-get update
 sudo apt-get install -y certbot python3-certbot-apache
 
-
-# Set email address and extract the domain name from config.toml file
-EMAIL_ADDRESS=$(grep 'email_id' /home/azureuser/config.toml | cut -d '=' -f2 | tr -d '[:space:]' | tr -d '"')
-DOMAIN_NAME=$(grep 'dns_name' /home/azureuser/config.toml | cut -d '=' -f2 | tr -d '[:space:]' | tr -d '"')
+# Set email address and extract the domain name from the config.toml file
+EMAIL_ADDRESS=$(grep 'emailID' "$CFG_PATH" | cut -d '=' -f2 | tr -d '[:space:]' | tr -d '"')
+DOMAIN_NAME=$(grep 'dnsName' "$CFG_PATH" | cut -d '=' -f2 | tr -d '[:space:]' | tr -d '"')
 
 # Check if certbot is installed
 if ! command -v certbot &> /dev/null; then
@@ -38,7 +47,6 @@ SSL_CONF="/etc/apache2/sites-available/default-ssl.conf"
 if ! grep -q "ProxyPreserveHost On" "$HTTP_CONF"; then
   echo "Updating $HTTP_CONF with proxy settings..."
   
-  # Insert proxy settings just below the DocumentRoot line
   sudo sed -i '/DocumentRoot \/var\/www\/html/a \
         ProxyPreserveHost On\n        ProxyPass / http://127.0.0.1:5000/\n        ProxyPassReverse / http://127.0.0.1:5000/' "$HTTP_CONF"
 else
@@ -49,7 +57,6 @@ fi
 if ! grep -q "ProxyPreserveHost On" "$SSL_CONF"; then
   echo "Updating $SSL_CONF with proxy settings..."
   
-  # Insert proxy settings just below the DocumentRoot line
   sudo sed -i '/DocumentRoot \/var\/www\/html/a \
         ProxyPreserveHost On\n        ProxyPass / http://127.0.0.1:5000/\n        ProxyPassReverse / http://127.0.0.1:5000/' "$SSL_CONF"
 else
@@ -81,6 +88,3 @@ sudo ufw reload
 echo "Firewall rules updated: HTTP (80) and HTTPS (443) allowed, port 5000 denied."
 echo "Apache2 restarted successfully."
 echo "SSL setup and configuration complete."
-
-
-
