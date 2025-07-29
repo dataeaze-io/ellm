@@ -6,14 +6,10 @@ from pathlib import Path
 from datetime import datetime
 from dynaconf import Dynaconf
 from src.backend.core.handler import relationaldb_handler
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
-try:
-    from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
-    # Bind the phase once for this module
-    logger = logger.bind(phase="azure_search_migration")
-    print("✅ Using custom logger from project")
-except ImportError as e:
-    print(f"⚠️  Custom logger not found ({e}), using standard logging")
+logger = logger.bind(phase="azure_search_migration")
+
     
 class ManagedAppUsageBillingManager:
     def __init__(self, cfg):
