@@ -1,14 +1,24 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-USERNAME="azureuser"
-USER_HOME="/home/${USERNAME}"
-PROJECT_PATH="${USER_HOME}/scripts"
-DIST_PATH="${PROJECT_PATH}/dist"
-PYPROJECT_FILE="${PROJECT_PATH}/pyproject.toml"
-WHEEL_FILE="${DIST_PATH}/ellm-0.1.0-py3-none-any.whl"
-VENV_PATH="${USER_HOME}/.venv"
+# Step 0: Load settings from external config
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CONFIG_FILE="${SCRIPT_DIR}/settings.conf"
 
+if [[ -f "$CONFIG_FILE" ]]; then
+    source "$CONFIG_FILE"
+    echo "✅ Loaded settings from $CONFIG_FILE"
+else
+    echo "❌ settings.conf not found in $SCRIPT_DIR"
+    exit 1
+fi
+
+echo "Using USERNAME: $USERNAME"
+echo "Using PROJECT_PATH: $PROJECT_PATH"
+echo "Using DIST_PATH: $DIST_PATH"
+echo "Using PYPROJECT_FILE: $PYPROJECT_FILE"
+echo "Using VENV_PATH: $VENV_PATH"
+echo "Using WHEEL_FILE: $WHEEL_FILE"
 
 
 # 2) Add PostgreSQL APT repository (if not already added)
@@ -27,7 +37,6 @@ else
   echo "✅ PostgreSQL APT repo already configured."
 fi
 
-
 # 3) Install PostgreSQL 17 client tools (pg_restore, psql, etc.)
 if ! command -v /usr/lib/postgresql/17/bin/pg_restore >/dev/null 2>&1; then
   echo "📦 Installing PostgreSQL 17 client tools..."
@@ -36,9 +45,7 @@ else
   echo "✅ PostgreSQL 17 client tools already installed."
 fi
 
-
-
-# 1) Ensure `python` points to python3 (optional; uv handles Python)
+# 1) Ensure python points to python3
 if ! command -v python >/dev/null 2>&1; then
   echo "🔗 Creating symlink: python -> python3"
   sudo ln -s /usr/bin/python3 /usr/bin/python
@@ -52,7 +59,7 @@ else
   echo "✅ uv is already installed in ${USER_HOME}"
 fi
 
-# 3) Ensure ~/.local/bin is in PATH for azureuser's bashrc
+# 3) Ensure ~/.local/bin is in PATH in bashrc
 echo "🔧 Ensuring ~/.local/bin is in PATH in ${USER_HOME}/.bashrc..."
 sudo -u "$USERNAME" bash -c "
   if ! grep -Fxq 'export PATH=\"\$HOME/.local/bin:\$PATH\"' ${USER_HOME}/.bashrc; then
@@ -76,21 +83,7 @@ else
   echo "✅ Virtual environment already exists at $VENV_PATH."
 fi
 
-# 6) Ensure ~/.local/bin is in PATH for azureuser's bashrc
-echo "🔧 Ensuring ~/.local/bin is in PATH in ${USER_HOME}/.bashrc..."
-sudo -u "$USERNAME" bash -c "
-  if ! grep -Fxq 'export PATH=\"\$HOME/.local/bin:\$PATH\"' ${USER_HOME}/.bashrc; then
-    echo 'export PATH=\"\$HOME/.local/bin:\$PATH\"' >> ${USER_HOME}/.bashrc
-    echo '✅ Added ~/.local/bin to PATH in .bashrc'
-  else
-    echo '✅ PATH already configured in .bashrc'
-  fi
-"
-
 # 7) Set project path and check for pyproject.toml
-PROJECT_PATH="${USER_HOME}/scripts"
-PYPROJECT_FILE="${PROJECT_PATH}/pyproject.toml"
-
 if [ ! -f "$PYPROJECT_FILE" ]; then
   echo "❌ ERROR: pyproject.toml not found in $PROJECT_PATH"
   exit 1
@@ -103,11 +96,8 @@ echo "🐍 Setting up uv environment and installing dependencies..."
 sudo -u "$USERNAME" bash -c "
   export PATH=\$HOME/.local/bin:\$PATH
   cd $PROJECT_PATH
-  
-  # Create/sync uv environment based on pyproject.toml
   echo '📦 Running uv sync to create environment and install dependencies...'
   uv sync
-  
   echo '✅ uv environment created and dependencies installed'
 "
 
@@ -116,17 +106,12 @@ echo "🔄 Activating uv environment..."
 sudo -u "$USERNAME" bash -c "
   export PATH=\$HOME/.local/bin:\$PATH
   cd $PROJECT_PATH
-  
-  # Source the virtual environment
   source .venv/bin/activate
-  
   echo '✅ Virtual environment activated'
   echo '🐍 Python version:' \$(python --version)
   echo '📍 Python location:' \$(which python)
   echo '📦 Pip location:' \$(which pip)
   echo '📦 uv version:' \$(uv --version)
-  
-  # Show installed packages
   echo '📋 Installed packages:'
   pip list
 "
@@ -136,8 +121,6 @@ echo "🎯 Installing wheel file..."
 sudo -u "$USERNAME" bash -c "
   export PATH=\$HOME/.local/bin:\$PATH
   cd $PROJECT_PATH
-  
-  # Check if dist directory and wheel files exist
   if [ -d \"$DIST_PATH\" ] && ls $DIST_PATH/*.whl >/dev/null 2>&1; then
     echo '📦 Installing wheel file(s) from dist directory...'
     source .venv/bin/activate
@@ -167,7 +150,7 @@ sudo -u "$USERNAME" bash -c "
   fi
 "
 
-# 12) Add auto-activation on login (optional)
+# 12) Auto-activate on login (optional)
 echo "🔧 Adding auto-activation on project directory entry to .bashrc..."
 sudo -u "$USERNAME" bash -c "
   AUTO_ACTIVATE_CODE='
@@ -176,7 +159,6 @@ if [[ \"\$PWD\" == \"${PROJECT_PATH}\"* ]] && [[ -f \"${PROJECT_PATH}/.venv/bin/
   echo \"🐍 Auto-activating project environment...\"
   source ${PROJECT_PATH}/.venv/bin/activate
 fi'
-
   if ! grep -Fq 'Auto-activate UV environment' ${USER_HOME}/.bashrc; then
     echo \"\$AUTO_ACTIVATE_CODE\" >> ${USER_HOME}/.bashrc
     echo '✅ Added auto-activation on directory entry to .bashrc'
