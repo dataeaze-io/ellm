@@ -21,9 +21,9 @@ with open(azure_config_file, "r") as f:
 
 # ========== REQUIRED KEYS VALIDATION ==========
 required_keys = [
-    "dns_name", "tenant_id", "postgresHost", "openaiEndpoint", "openaiKey",
-    "azureSearchEndpoint", "azureSearchKey", "client_id", "client_secret_key",
-    "subscription_id", "resource_group", "application_name", "email_id",
+    "dnsName", "tenantID", "postgresHost", "openaiEndpoint", "openaiKey",
+    "azureSearchEndpoint", "azureSearchKey", "clientID", "clientSecretKey",
+    "subscriptionID", "resourceGroup", "applicationName", "emailID",
     "docIntelligenceEndpoint", "docIntelligenceKey",
     "checklistCreationEndpoint", "checklistCreationApiKey",
     "compareDocumentEndpoint", "compareDocumentApiKey",
