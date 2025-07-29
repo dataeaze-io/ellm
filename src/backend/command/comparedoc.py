@@ -58,6 +58,7 @@ class Comparedoc(DZCommand):
         self.session = context["session"]
         self.text_db = context["text_db"]
         self.audit = context["audit"]
+        user_email = self.session["email"]
 
         # Initialize document handlers
         self.matcher = ClauseMatcher(generator=self.generator, cfg=self.cfg)
@@ -109,13 +110,15 @@ class Comparedoc(DZCommand):
             RuntimeError: If audit logging fails.
         """
         try:
-            self.audit.audit_access(
+            limit_allowed,jsonfied_response = self.audit.audit_access(
                 {
                     "document_id": [self.doc1_id, self.doc2_id], 
                     "subject": f"{self.doc1_name}, {self.doc2_name}", 
                 },
                 use_function_name_as_class_name=False
-            )    
+            )   
+            if not limit_allowed:
+                    return jsonfied_response
         except Exception as e:
             logging.exception("Failed to audit document access")
             raise RuntimeError("Audit logging failed") from e

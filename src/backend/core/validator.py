@@ -12,7 +12,7 @@ from src.backend.core.handler import (
     handle_gracefully,
     vectordb_handler,
 )
-
+from src.backend.core.subscription_handler import SubscriptionHandlerFactory
 # Configure logging
 logging.basicConfig(level=logging.INFO)
 

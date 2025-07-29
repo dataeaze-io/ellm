@@ -29,11 +29,12 @@ from src.backend.core.handler import (
     relationaldb_handler,
     vectordb_handler,
     workflow_handler,
-    userdb_handler
+    userdb_handler,
+    get_billing_decorator
 )
 from src.backend.functional_blocks.rag_handler import DZRAGHandler
 from src.backend.non_functional_block.chat_history.llm_chat_history import DZChatHistory
-from src.backend.license_manager.license_manager import LicenseManager
+# from src.backend.license_manager.license_manager import LicenseManager
 from src.backend.non_functional_block.data_pipeline.document.document_statedb_manager import DocumentStatedbManager
 from src.backend.non_functional_block.data_pipeline.regulator.regulator_node_creator import RegulatorNodeCreator
 from src.backend.non_functional_block.data_pipeline.regulator.regulator_edge_creator import RegulatorEdgeCreator
@@ -56,6 +57,9 @@ from src.backend.utils.checklist_download_excel import ChecklistExcelGenerator
 from src.backend.non_functional_block.document_uploader.document_uploader import DocumentUploaderWrapper
 from src.backend.non_functional_block.document_uploader.get_pdf import GetPdf
 from src.backend.non_functional_block.doc_comparator.process_document import ProcessDocument
+from src.backend.license_manager.license_manager import LicenseManagerFactory
+from src.backend.core.dataingestion import DataIngestion
+from src.backend.non_functional_block.regulator_dashboard.regulator_completeness import DZRegulatorCompleteness
 from src.backend.core.subscription_handler import SubscriptionHandlerFactory
 
 logger = logging.getLogger(__name__)
@@ -110,7 +114,7 @@ class DZCompliEazeChatBot(DzChatBot):
             cfg=self.cfg,
             app=self.app,
             text_db=self.text_db,
-            license_manage=self.license_manage,
+            license_manager=self.license_manager,
             audit=self.audit,
         )
     
@@ -184,8 +188,8 @@ class DZCompliEazeChatBot(DzChatBot):
     
     def _init_core_components(self) -> None:
         """Initialize core components."""
-        self.license_manage = LicenseManager(config=self.cfg, session=self.session)
-
+        # self.license_manage = LicenseManager(config=self.cfg, session=self.session)
+        self.embedding_model = embedding_handler(config=self.cfg)
         if not self.cfg["DISABLE_VECTOR_DB"]:
             self.embedding_model = embedding_handler(config=self.cfg)
             self.vector_db = vectordb_handler( config=self.cfg, embedding=self.embedding_model)
@@ -210,6 +214,9 @@ class DZCompliEazeChatBot(DzChatBot):
             text_db=self.text_db,
             graph_db=self.graph_db,
         )
+        self.billing_spike = get_billing_decorator(config=self.cfg)
+        self.license_manager = LicenseManagerFactory.get_license_manager(cfg=self.cfg, session=self.session, auth_handler=self.auth_handler, text_db=self.text_db)
+        self.data_ingestion = DataIngestion(text_db=self.text_db)
     
     def _init_data_pipeline_components(self) -> None:
         """Initialize data pipeline components."""
@@ -237,11 +244,14 @@ class DZCompliEazeChatBot(DzChatBot):
         self.regulator_completeness = DZRegulatorCompleteness(session=self.session,app=self.app,cfg=self.cfg)
         self.prompt_processor = prompt_processor_handler(
             config=self.upload_cfg,
+            general_config=self.cfg,
             generator=self.generator,
             prompts=self.prompt_factory.get_prompts(),
             connector=self.connector,
             statedb_manager=self.statedb_manager,
+            text_db=self.text_db
         )
+
         self.data_loader = data_loader_handler(
             config=self.upload_cfg,
             statedb_manager=self.statedb_manager,
@@ -276,13 +286,13 @@ class DZCompliEazeChatBot(DzChatBot):
     def _init_additional_components(self) -> None:
         """Initialize additional components."""
         self.rbac_manager = RbacManagerWrapper(
-            app=self.app, session=self.session, cfg=self.cfg, user_db=self.user_db
+            app=self.app, session=self.session, cfg=self.cfg, user_db=self.user_db,text_db=self.text_db
         )
         self.browse = DZDocumentBrowse(
             cfg=self.cfg, app=self.app, session=self.session, audit=self.audit
         )
         self.user_management_handler = DZUserManagementHandler(
-            cfg=self.cfg, session=self.session, user_db=self.user_db
+            cfg=self.cfg, session=self.session, user_db=self.user_db,text_db=self.text_db
         )
         self.chat_history = DZChatHistory(
             cfg=self.cfg,
@@ -317,7 +327,9 @@ class DZCompliEazeChatBot(DzChatBot):
             upload_cfg=self.upload_cfg,
             data_loader=self.data_loader,
             cfg = self.cfg,
-            audit = self.audit
+            audit = self.audit,
+            prompt_processor = self.prompt_processor,
+            license_manager=self.license_manager
         )
         self.get_pdf = GetPdf(text_db=self.text_db, app=self.app, auth_handler=self.auth_handler)
         self.process_doc = ProcessDocument(text_db = self.text_db,cfg = self.cfg,connector=self.connector)
@@ -344,7 +356,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 "changes", rule="/changes", methods=["GET", "POST"], **kwargs,
             ),
             "chat": command_handler("chat"),
-            "checklist": command_handler("checklist"),
+            "checklist": command_handler("checklist",**kwargs),
             "compliance": command_handler("compliance", **kwargs),
             "help": command_handler("help"),
             "info": command_handler("info"),
@@ -359,7 +371,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 "sonarq", rule="/sonarq", methods=["GET", "POST"], **kwargs,
             ),
             "search": command_handler("search"),
-            "circularqa": command_handler("circularqa"),
+            "circularqa": command_handler("circularqa",**kwargs),
             "comparedoc": command_handler("comparedoc"),
         }
         self.commands["circular"] = command_handler(
@@ -439,7 +451,7 @@ class DZCompliEazeChatBot(DzChatBot):
     def apply_decorators(self, view_func):
         decorated = self.auth_handler.login_required(view_func)
         if self.cfg.get("ENABLE_LICENSE_VALIDATION"):
-            decorated = self.license_manage.license_validator(decorated)
+            decorated = self.license_manager.license_validator(decorated)
         return decorated
 
 
@@ -460,6 +472,8 @@ class DZCompliEazeChatBot(DzChatBot):
         self.app.route("/get_regulator")(self.get_regulator)
         self.app.route("/swagger.json", methods=["GET"])(self.swagger)
         self.app.route("/get_docs", methods = ["GET"])(self.get_docs)
+        self.app.route("/data_ingestion", methods=["POST"])(self.data_ingestion_api)
+        self.app.route("/models_info", methods=["POST"])(self.models_info_api)
         self.app.route("/highlight_span", methods=["POST","GET"])(self.get_highlight_page_route)
         if self.cfg['DEPLOYMENT'] == 'SAAS':
             self.app.route("/session_validation", methods=["GET"])(self.session_validation)
@@ -514,7 +528,8 @@ class DZCompliEazeChatBot(DzChatBot):
             self.session["user_lob"] = lob_str if lob_str else ""
             
         # Refresh vector DB and RAG components with updated regulator list
-        self._refresh_components(regulator_list)
+        generator = self._refresh_components(regulator_list)
+        return generator
         
     def _get_regulator_list(self):
         """Get the list of regulators from the session."""
@@ -654,7 +669,7 @@ class DZCompliEazeChatBot(DzChatBot):
         
         # Initialize session variables if not present
         self._init_session_variables()
-        self._setup_regulators_and_components()
+        generator = self._setup_regulators_and_components()
 
         response = None
         files = None
@@ -701,7 +716,7 @@ class DZCompliEazeChatBot(DzChatBot):
             command = self.commands.get(user_input[0].lower())
             response = command.run(
                 user_input=user_input,
-                generator=self.generator,
+                generator=generator,
                 session=self.session,
                 vector_db=self.vector_db,
                 cfg=self.cfg,
@@ -717,7 +732,8 @@ class DZCompliEazeChatBot(DzChatBot):
             )
 
         elif self.session["mode"] == "circularqa":
-            command = command_handler(self.session["mode"].capitalize())
+            # command = command_handler(self.session["mode"].capitalize())
+            command = self.commands.get("circularqa")
             response = command.run(
                 user_input=user_input,
                 generator=self.generator,
@@ -995,6 +1011,72 @@ class DZCompliEazeChatBot(DzChatBot):
         
         print("Both documents processed successfully!",flush=True)
         return ("Documents uploaded successfully", doc1_id, doc2_id, document1_path, document2_path,task_id)
+
+    def get_username(self):
+        return self.session.get("email")
+    
+    
+    def data_ingestion_api(self):
+        """
+        API endpoint to trigger the data ingestion script.
+        If already ingested, returns a message without running the script again.
+        If not ingested, updates the flag first, then starts ingestion.
+        """
+        try:
+            # Step 1: Check ingestion status
+            print("Step 1: Checking ingestion status...", flush=True)
+            status_result = self.data_ingestion.check_ingestion_status()
+            print(f"Step 1: Status check result - {status_result}", flush=True)
+
+            if status_result["status"] == "already_ingested":
+                print("Data is already ingested, returning status.", flush=True)
+                # Return message that data is already ingested
+                return jsonify(status_result)
+
+            # Step 2: Mark ingestion as started BEFORE triggering script
+            print("Step 2: Updating ingestion flag...", flush=True)
+            update_result = self.text_db.update_ingestion_flag()
+            print(f"Step 2: Ingestion flag update result - {update_result}", flush=True)
+
+            if update_result.get("status") != "updated":
+                print("Failed to update ingestion flag.", flush=True)
+                # If updating the flag fails, return an error response
+                return jsonify({"status": "failed", "message": "Failed to update ingestion flag before starting script."})
+
+            # Step 3: Run the ingestion script
+            print("Step 3: Executing ingestion script...", flush=True)
+            script_path = self.cfg["DATABASE_UPDATE_SCRIPT"]
+            response = self.data_ingestion.execute_script(script_path)
+            print(f"Step 3: Script execution result - {response}", flush=True)
+
+            # Return the script execution response
+            return jsonify(response)
+
+        except Exception as e:
+            # Log and return a generic error message if something goes wrong
+            print(f"An error occurred: {str(e)}", flush=True)
+            logging.error(f"API Error: {e}")
+            return jsonify({"status": "failed", "message": "An error occurred during data ingestion."}), 500
+    
+    def models_info_api(self):
+        """s
+        API endpoint to fetch model configuration information for various use cases.
+        Returns:
+            JSON response with model names or error message on failure.
+        """
+        try:
+            data = {
+                "question_answering": self.cfg["QUESTION_ANSWERING"]["MODEL_NAME"],
+                "changes_references": self.cfg["REFERENCES_CHANGES"]["MODEL_NAME"],
+                "checklist_creation": self.cfg["CHECKLIST_CREATION"]["MODEL_NAME"],
+                "compare_doc": self.cfg["COMPARE_DOCUMENT"]["MODEL_NAME"]
+            }
+            return jsonify({"status": "success", "models": data}), 200
+        except Exception as e:
+            logging.error(f"[models_info_api] Error occurred: {e}", exc_info=True)
+            return jsonify({"status": "failed", "message": "Unable to fetch model information", "error": str(e)}), 500
+
+    
     
     def get_highlight_page_route(self):
         try:

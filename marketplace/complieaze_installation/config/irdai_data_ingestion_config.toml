@@ -1,0 +1,55 @@
+REGULATOR = 'IRDAI'
+
+CUSTOM_REGULATOR = 'False'
+INCREMENTAL = "False"
+PAGES = "29"
+CHROME_DRIVER_PATH = "/home/azureuser/chromedriver-linux64/chromedriver"
+DESTINATION_TYPE = 'LOCALSTORE'
+
+MERGE_COLUMNS = ['subject','date']
+
+CHECKLIST_CHUNK_SIZE = 10
+CHECKLIST_REMAINDER_THRESHOLD = 2
+
+CHUNK_SIZE = 500
+CHUNK_OVERLAP = 50
+
+BROWSER_LAUNCH_ARGS = ["--no-sandbox", "--disable-setuid-sandbox"]
+BROWSER_NAVIGATION_TIMEOUT_MS = 30000
+BROWSER_WAIT_UNTIL_STATE = "networkidle2"
+
+INGEST_ONLY_TEXTDB = "False"
+
+REGULATOR_DOC_PROCESS_PROMPT = ["circulars","acts", "rules", "orders", "notices", "guidelines", "consolidated_reg", "updated_regulations", "exposure_drafts", "notifications", "warning_penaulties"]
+
+[REGULATOR_DOC_TYPE] 
+circulars = 'https://irdai.gov.in/circulars'
+
+[LOCALSTORE]
+DESTINATION_FOLDER_PATH = '/home/azureuser/data/irdai_data'
+DOC_FOLDER_NAME = 'doc_file_folder'
+CSV_FILE_NAME = 'metadata.csv'
+PDF_FOLDER_NAME = 'landing_folder'
+PROCESSED_PDF_FOLDER = 'destination_folder'
+MASTER_PDF_SECTION_NAME = 'master_section'
+EMBEDDING_FOLDER = "embedding"
+TEMP_IMAGE_DIR = "/home/azureuser/testing_landing/img_temp"
+
+[AZURESTORE]
+CONNECTION_STRING= ''
+DESTINATION_FOLDER_PATH= ''
+CSV_FILE_NAME= 'metadata.csv'
+PDF_FOLDER_NAME= 'landing_folder'
+PROCESSED_PDF_FOLDER= 'destination_folder'
+MASTER_PDF_SECTION_NAME = 'master_section'
+EMBEDDING_FOLDER = ""
+TEXTDB_BLOB_NAME = ""
+GRAPHDB_BLOB_NAME = ""
+
+[PROMPTS]
+TEXTDB = ["summary_prompt", "create_checklist_prompt","circular_number_subject_date_prompt"]#, "create_checklist_prompt"
+GRAPHDB = ["kgraph"]
+
+[DATA_INGESTION]
+CONFIG_FILE = "/home/azureuser/config/azure_config.toml"
+SECRET_CONFIG_FILE = "/home/azureuser/config/.secrets.toml"

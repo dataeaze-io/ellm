@@ -27,10 +27,10 @@ class DzReact(DzWorkflow):
         **kwargs,
     ):
         self.commands = commands
+        self.text_db = text_db
         self.generator = generator
         self.vector_db = vector_db
         self.graph_db = graph_db
-        self.text_db = text_db
         self.tsession = session
         self.rag = rag
         self.cfg = cfg

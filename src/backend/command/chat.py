@@ -6,7 +6,6 @@ from typing import Mapping, Sequence
 from src.backend.core.command import DZCommand
 from flask import jsonify, request
 
-
 class Chat(DZCommand):
     """A class representing a chat command for interacting with the assistant.
 
@@ -72,6 +71,7 @@ class Chat(DZCommand):
                 "content":{
                         "asstresponse": assistant_response,
                         }})
+             
         except KeyError:
             return jsonify({
                 "content_type":"DzTextUiComponent",
