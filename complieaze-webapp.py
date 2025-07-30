@@ -4,7 +4,9 @@ import gunicorn.app.base
 import argparse
 import pkgutil
 import re
-
+from pathlib import Path
+import os
+base_dir = str(Path.home())
 
 def number_of_workers():
     return (multiprocessing.cpu_count() * 2) + 1
@@ -31,9 +33,8 @@ if __name__ == '__main__':
     header_b = pkgutil.get_data('version','version.txt' )
     header_utf = header_b.decode('UTF-8', 'ignore')
     print(header_utf,flush=True)
-    config_file = "/home/azureuser/config/on_premise_config.toml"
-
-    secret_config_file = "/home/azureuser/config/.secrets.toml"
+    config_file = os.path.join(base_dir, "config/on_premise_config.toml")
+    secret_config_file = os.path.join(base_dir, "config/.secrets.toml")
     secret_config_file = re.sub(r'[^a-zA-Z0-9\-_.\/]', '', secret_config_file)
 
 
