@@ -1,4 +1,3 @@
-import re
 from src.backend.non_functional_block.data_pipeline.document.document_dataprocessor import DocumentDataProcessor
 
 class NfraDataProcessor(DocumentDataProcessor):

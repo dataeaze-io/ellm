@@ -98,6 +98,6 @@ def validate_config_files(config_file: str, secret_config_file: str):
         logger.error(f"Secrets file is not readable: {secret_config_file}")
         sys.exit(1)
     
-    logger.info(f"✅ Configuration files validated successfully")
+    logger.info("✅ Configuration files validated successfully")
     logger.info(f"   Config file: {config_path.absolute()}")
     logger.info(f"   Secrets file: {secret_path.absolute()}")

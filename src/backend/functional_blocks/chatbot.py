@@ -63,7 +63,6 @@ from src.backend.non_functional_block.regulator_dashboard.regulator_completeness
 from src.backend.core.subscription_handler import SubscriptionHandlerFactory
 
 logger = logging.getLogger(__name__)
-from src.backend.non_functional_block.regulator_dashboard.regulator_completeness import DZRegulatorCompleteness
 class DZCompliEazeChatBot(DzChatBot):
     """Class representing the chatbot functionality."""
 

@@ -1,4 +1,3 @@
-import os
 import contextlib
 import time
 import logging
@@ -7,7 +6,6 @@ import re
 from flask import jsonify, request
 from src.backend.core.command import DZCommand
 from src.backend.non_functional_block.rbac.access_required import access_required
-from src.backend.utils.tracer import trace
 from src.backend.utils.get_regulators import get_regulators
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 

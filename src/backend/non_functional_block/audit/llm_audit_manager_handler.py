@@ -2,7 +2,6 @@
 
 
 from dynaconf import Dynaconf
-import traceback
 import inspect
 import json
 from typing import List, Tuple, Dict, Any

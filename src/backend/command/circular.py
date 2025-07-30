@@ -6,12 +6,10 @@ from typing import Mapping, Optional, Sequence
 import json
 import logging
 from flask import jsonify
-import logging
 from src.backend.core.command import DZCommand
 from src.backend.non_functional_block.rbac.access_required import access_required
 from src.backend.utils.tracer import trace
 from src.backend.utils.get_regulators import get_regulators
-from src.backend.utils.tracer import trace
 
 
 
@@ -159,7 +157,7 @@ class Circular(DZCommand):
                         },
                         )
 
-        except Exception as e:
+        except Exception:
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",

@@ -40,7 +40,6 @@ class DataLoaderUtilsMixin:
 
         output_folder = folder
         
-        pdf_file_name = filename.replace('.docx', '.pdf').replace('.doc', '.pdf')
 
         logger.bind(phase="data_ingestion").info("Converting %s to PDF", doc_folder_path+"/"+filename)
         command = [

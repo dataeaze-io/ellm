@@ -1,8 +1,6 @@
-import os
 import requests
 import uuid
 import argparse
-from pathlib import Path
 from datetime import datetime
 from dynaconf import Dynaconf
 from src.backend.core.handler import relationaldb_handler
