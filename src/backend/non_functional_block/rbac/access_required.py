@@ -9,9 +9,9 @@ from src.backend.core.handler import (
 )
 
 # Load configuration files
-config_file = "config/azure_config.toml"
+config_file = "/home/azureuser/config/on_premise_config.toml"
 
-secret_config_file = "config/.secrets.toml"
+secret_config_file = "/home/azureuser/config/.secrets.toml"
 secret_config_file = re.sub(r'[^a-zA-Z0-9\-_.\/]', '', secret_config_file)
 
 cfg = Dynaconf(settings_files=[config_file, secret_config_file])
@@ -43,11 +43,12 @@ def access_required():
                 return jsonify({"error": "Access denied", "status": 403}), 403
 
             # Step 2: Check token limit after RBAC check
-            token_check_result = token_limit_checker()
-            print("Token check result:", token_check_result, flush=True)
-            if token_check_result:
-                # If token limit check fails, return the error response
-                return token_check_result
+            if cfg["DEPLOYMENT"] == "MARKETPLACE":
+                token_check_result = token_limit_checker()
+                print("Token check result:", token_check_result, flush=True)
+                if token_check_result:
+                    # If token limit check fails, return the error response
+                    return token_check_result
             print("Access granted", access_result,flush=True)  # Return error if token limit exceeded
 
             return f(*args, **kwargs)
@@ -72,11 +73,12 @@ def api_access_required():
                 print("Access denied", flush=True)
                 return jsonify({"error": "Access denied", "status": 403}), 403
 
-            token_check_result = token_limit_checker()
-            print("Token check result:", token_check_result, flush=True)
-            if token_check_result:
-                # If token limit check fails, return the error response
-                return token_check_result
+            if cfg["DEPLOYMENT"] == "MARKETPLACE":
+                token_check_result = token_limit_checker()
+                print("Token check result:", token_check_result, flush=True)
+                if token_check_result:
+                    # If token limit check fails, return the error response
+                    return token_check_result
             print("Access granted", access_result,flush=True)
             return f(*args, **kwargs)
         return decorated_function

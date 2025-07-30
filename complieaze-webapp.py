@@ -31,9 +31,9 @@ if __name__ == '__main__':
     header_b = pkgutil.get_data('version','version.txt' )
     header_utf = header_b.decode('UTF-8', 'ignore')
     print(header_utf,flush=True)
-    config_file = "config/azure_config.toml"
+    config_file = "/home/azureuser/config/on_premise_config.toml"
 
-    secret_config_file = "config/.secrets.toml"
+    secret_config_file = "/home/azureuser/config/.secrets.toml"
     secret_config_file = re.sub(r'[^a-zA-Z0-9\-_.\/]', '', secret_config_file)
 
 

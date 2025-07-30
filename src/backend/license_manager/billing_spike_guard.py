@@ -17,16 +17,22 @@ def saas_billing_spike_guard(func):
             pass
     """
     @wraps(func)
-    def wrapper(self_func, *args, **kwargs):
-        # Attempt to get class name from the first arg (typically 'self')
-        class_name = self_func.__class__.__name__ if hasattr(self_func, '__class__') else "Global"
+    def wrapper(*args, **kwargs):
+        if hasattr(func, '__self__'):
+            instance = func.__self__
+            call_args = args
+        else:
+            instance = args[0] if args else None
+            call_args = args
+        
+        class_name = instance.__class__.__name__ if hasattr(instance, '__class__') else "Global"
         
         logger.bind(phase="saas_manager").info(f"[BillingSpikeGuard] Checking billing for {class_name}.{func.__name__}")
         
         try:
             # Get subscription details from the function's class instance
-            subscription_id = self_func.session["subscription_id"] 
-            subscription_plan_id = self_func.session["subscription_plan_id"]
+            subscription_id = instance.session["subscription_id"] 
+            subscription_plan_id = instance.session["subscription_plan_id"]
             
 
             # **FIX: Proper extraction of subscription_id from tuple/list**
@@ -37,7 +43,7 @@ def saas_billing_spike_guard(func):
                 
             # Handle plan_id (usually already a string)
             if isinstance(subscription_plan_id, (list, tuple)) and len(subscription_plan_id) > 0:
-                actual_plan_id = subscription_plan_id
+                actual_plan_id = subscription_plan_id[0]
             else:
                 actual_plan_id = subscription_plan_id
             
@@ -47,13 +53,13 @@ def saas_billing_spike_guard(func):
             
 
             # Get database connection
-            text_db = self_func.text_db 
+            text_db = instance.text_db 
 
             if not text_db:
-                return func(self_func, *args, **kwargs)
+                return func(*call_args, **kwargs)
 
             if not actual_subscription_id or not actual_plan_id:
-                return func(self_func, *args, **kwargs)
+                return func(*call_args, **kwargs)
 
             # Get total output tokens
             token_query = """
@@ -96,17 +102,17 @@ def saas_billing_spike_guard(func):
             except Exception as e:
                 logger.bind(phase="saas_manager").error(f"Token query error: {str(e)}")
                 # On query error, allow access but log the issue
-                return func(self_func, *args, **kwargs)
+                return func(*call_args, **kwargs)
 
             # Check if it's a trial plan
-            trial_plan_ids = [self_func.cfg["SAAS_DEPLOYMENT"]["TRIAL_PLAN"]]
+            trial_plan_ids = [instance.cfg["SAAS_DEPLOYMENT"]["TRIAL_PLAN"]]
             is_trial_explicit = actual_plan_id in trial_plan_ids
-
+            #print("total output token : ",total_output_tokens, flush=True)
             # **FOR TESTING - Uncomment to force trigger**
             # total_output_tokens = 6000  # Force exceed limit for testing
 
             # Check trial plan limit (5000 tokens) OR any plan limit
-            if is_trial_explicit or total_output_tokens >= self_func.cfg["SAAS_DEPLOYMENT"]["TRIAL_PLAN_LIMIT"]:
+            if is_trial_explicit or total_output_tokens >= instance.cfg["SAAS_DEPLOYMENT"]["TRIAL_PLAN_LIMIT"]:
                 msg = (f"You've reached your usage limit of 5,000 tokens "
                        f"(used: {total_output_tokens:,}). Upgrade to a paid plan to continue using the service.")
                 logger.bind(phase="saas_manager").info(f"Usage limit exceeded for {actual_subscription_id}: {msg}")
@@ -120,15 +126,15 @@ def saas_billing_spike_guard(func):
 
             else:
                 logger.bind(phase="saas_manager").info(f"[BillingSpikeGuard] ✅ Billing check passed for {class_name}.{func.__name__} (used: {total_output_tokens}/5000)", flush=True)
-                return func(self_func, *args, **kwargs)
+                return func(*call_args, **kwargs)
 
         except KeyError as e:
             logger.bind(phase="saas_manager").error(f"BillingSpikeGuard session error: {str(e)}")
-            return func(self_func, *args, **kwargs)
+            return func(*call_args, **kwargs)
             
         except Exception as e:
             logger.bind(phase="saas_manager").error(f"BillingSpikeGuard error: {str(e)}")
-            return func(self_func, *args, **kwargs)
+            return func(*call_args, **kwargs)
 
     return wrapper
 

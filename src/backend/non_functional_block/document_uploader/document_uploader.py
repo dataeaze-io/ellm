@@ -253,6 +253,7 @@ class DocumentUploaderWrapper:
             return None
     
     @trace  
+    # @billing_spike_guard  #uncomment only for saas
     def upload_docs(self):
         """
         Endpoint to handle uploading of PDF or Excel documents.
@@ -301,7 +302,7 @@ class DocumentUploaderWrapper:
             command = self.commands.get("action")
             user_name = self.session["user_name"]
             email = self.session["email"]
-            # Update connector session with current user info
+            session_copy = dict(self.session) if hasattr(self, 'session') and self.session else {}
             self._update_connector_session(email)
             existing_doc = self.document_handler.handle_existing_document(file_id=pdf_id)
             if existing_doc:
@@ -313,7 +314,7 @@ class DocumentUploaderWrapper:
                 limit_allowed,jsonfied_response =self.audit.audit_access({"document_id":pdf_id,"subject":subject},use_function_name_as_class_name=True)
                 if not limit_allowed:
                     return jsonfied_response
-                process_thread = Thread(target=self.process_document, args=(file_content, pdf_id, subject, date, command, task_id, user_name, custom_regulator_name, file_info, file_extension,email))
+                process_thread = Thread(target=self.process_document, args=(file_content, pdf_id, subject, date, command, task_id, user_name, custom_regulator_name, file_info, file_extension,email,session_copy))
                 process_thread.start()
                 return response, 202
         except Exception as e:
@@ -391,7 +392,7 @@ class DocumentUploaderWrapper:
         self.connector.save_pdf(file_content, file_path[0])
         return file_path
     
-    def process_document(self, file_content, pdf_id, subject, date, command, task_id, user_name, custom_regulator_name, file_info,file_extension,email):
+    def process_document(self, file_content, pdf_id, subject, date, command, task_id, user_name, custom_regulator_name, file_info,file_extension,email,session_data):
         """
         Background task to save and process uploaded document.
 
@@ -419,6 +420,7 @@ class DocumentUploaderWrapper:
             File extension (.pdf, .xls, .xlsx)
         """
         try:
+            self.session = session_data            
             self._update_connector_session(email)
             
             #save file

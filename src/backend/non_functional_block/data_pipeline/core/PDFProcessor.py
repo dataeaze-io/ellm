@@ -9,9 +9,10 @@ import requests
 from typing import List, Dict, Any
 import time
 from io import BytesIO
+import magic
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
-class PPStructV3ScannedDocumentTextExtractor:
+class PPStructV3ScannedDocumentTextExtractorRunpod:
 
     def __init__(self, config):
         self.config = config 
@@ -200,6 +201,242 @@ class PPStructV3ScannedDocumentTextExtractor:
             mapping[page_num] = bbox_text_tups_list
         return mapping
 
+
+class PPStructV3ScannedDocumentTextExtractor:
+
+    def __init__(self, config):
+        self.config = config 
+        self.base_url = config["PDF_PROCESSOR"]["BASE_URL"]  
+        self.api_key = config["PDF_PROCESSOR"].get("API_KEY", None) 
+ 
+    def extract_pages(self, pdf_path, poll_interval: int = 2) -> Dict[str, Any]:
+        """
+        Extract pages, sections, and bboxes from a PDF document.
+        
+        Args:
+            pdf_path: Path to the PDF file
+            poll_interval: Not used anymore (kept for backward compatibility)
+            
+        Returns:
+            Dictionary containing pages, sections, and bboxes
+        """
+        try:
+            file_id = os.path.splitext(os.path.basename(pdf_path))[0]
+            
+            with open(pdf_path, "rb") as f:
+                file_binary = f.read()
+
+            # Process document synchronously
+            output = self._process_document_sync(file_id, file_binary)
+            
+            # Get configuration flags
+            process_sections = self.config["PDF_PROCESSOR"]["PROCESS_SECTIONS"]
+            process_bboxes = self.config["PDF_PROCESSOR"]["PROCESS_BBOX"]
+            
+            # Extract pages
+            page_list = self.get_pages(output)
+            page_docs = []
+            for ind, page in enumerate(page_list):
+                page_text = page.get("text", "").strip()
+                page_idx = page.get("idx", ind)
+                doc = Document(page_content=page_text, metadata={"page": page_idx})
+                page_docs.append(doc)
+            
+            # Extract sections if needed
+            section_list = None
+            if process_sections:
+                if self.config["PDF_PROCESSOR"]["PAGES_AS_SECTIONS"]:
+                    section_list = []
+                    for ind, page in enumerate(page_list):
+                        page_text = page.get("text", "").strip()
+                        page_idx = page.get("idx", ind)
+                        section_list.append({"chapter_name": f"Page {page_idx}", "text": page_text})
+                else:
+                    section_list = self.get_section(output)
+            
+            # Extract bboxes if needed
+            bboxes = None
+            if process_bboxes:
+                bboxes = self.get_bbox_text_mappings(output)
+            
+            return dict(pages=page_docs, sections=section_list, bboxes=bboxes)
+            
+        except Exception as e:
+            print("Error occurred inside scanned document extraction method:")
+            print(f"Exception type: {type(e).__name__}")
+            print(f"Exception message: {str(e)}")
+            print("Full traceback:")
+            print(traceback.format_exc())
+            raise e
+
+    def _process_document_sync(self, file_id: str, file_binary: bytes) -> Dict[str, Any]:
+        """Process document using FastAPI synchronous endpoint."""
+        try:
+            # Convert to base64 for the /process-base64 endpoint
+            file_base64 = base64.b64encode(file_binary).decode('utf-8')
+            
+            data = {
+                'file_data': file_base64,
+                'filename': file_id
+            }
+            
+            headers = {'Content-Type': 'application/json'}
+            if self.api_key:
+                headers['Authorization'] = f"Bearer {self.api_key}"
+            
+            # Make synchronous request to FastAPI
+            response = requests.post(
+                f"{self.base_url}/process-base64", 
+                headers=headers, 
+                json=data,
+                timeout=300  # 5 minute timeout for processing
+            )
+            response.raise_for_status()
+            
+            result = response.json()
+            
+            if result.get("status") != "success":
+                raise Exception(f"Processing failed: {result}")
+            
+            return result.get("results", {})
+            
+        except requests.exceptions.Timeout:
+            raise Exception("Request timeout - document processing took too long")
+        except requests.exceptions.RequestException as e:
+            raise Exception(f"Request failed: {str(e)}")
+        except Exception as e:
+            raise Exception(f"Document processing failed: {str(e)}")
+
+    def _process_document_with_file_upload(self, file_id: str, file_binary: bytes) -> Dict[str, Any]:
+        """Alternative method using file upload endpoint."""
+        try:
+            # Determine file type
+            mime_type = magic.from_buffer(file_binary, mime=True)
+            if mime_type == "application/pdf":
+                filename = f"{file_id}.pdf"
+            else:
+                raise Exception(f"Unsupported file type: {mime_type}")
+            
+            files = {'file': (filename, file_binary, mime_type)}
+            headers = {}
+            if self.api_key:
+                headers['Authorization'] = f"Bearer {self.api_key}"
+            
+            response = requests.post(
+                f"{self.base_url}/process-document",
+                headers=headers,
+                files=files,
+                timeout=300
+            )
+            response.raise_for_status()
+            
+            result = response.json()
+            if result.get("status") != "success":
+                raise Exception(f"Processing failed: {result}")
+                
+            return result.get("results", {})
+            
+        except Exception as e:
+            raise Exception(f"File upload processing failed: {str(e)}")
+
+    # Keep all your existing helper methods unchanged
+    def clean_unicode(self, text: str) -> str:
+        """
+        Cleans unwanted Unicode characters, LaTeX-style formatting, and encoding issues.
+        """
+        # Remove non-ASCII characters
+        text = re.sub(r"[^\x00-\x7F]+", "", text)
+
+        # Replace problematic LaTeX patterns
+        text = re.sub(r"\$(\d+)\^\{\\mathrm\{(\w+)\}\}\$", r"\1\2", text)
+        text = re.sub(r"\$(\d+)\^\{\\mathtt\{(\w+)\}\}\$", r"\1\2", text)
+        text = re.sub(r"\\cdot", "·", text)
+        text = re.sub(r"(\d+)\{\}(\d+)~\\mathsf\{pm\}", r"\1:\2 PM", text)
+
+        # Replace common problematic escape sequences
+        replacements = { 
+            r"\$\&\$": "&", r'\\"': '"', r"\\\)": ")", r"\\\(": "(", 
+            r"\\n": " ", r"\\t": " ", r"\\\\": "", r"\\": "", 
+        }
+        for pattern, replacement in replacements.items():
+            text = re.sub(pattern, replacement, text)
+
+        # Attempt to fix JSON-like structures
+        text = re.sub(r"(\w+):", r'"\1":', text)  # Add quotes around keys
+        text = re.sub(r",\s*}", "}", text)  # Remove trailing commas in objects
+        text = re.sub(r",\s*]", "]", text)  # Remove trailing commas in arrays
+
+        # Remove excess whitespace
+        text = re.sub(r"\s+", " ", text).strip()
+
+        return text
+
+    def clean_section_list(self, section_list: List[Dict[str, str]]):
+        cleaned_section_list = []
+        for section in section_list:
+            text = section.get("text")
+            chapter_name = section.get("chapter_name")
+            if text == "" or chapter_name == "":
+                pass
+            else:
+                text = text.strip()
+                text = self.clean_unicode(text)
+                cleaned_section_list.append({"chapter_name": chapter_name, "text": text})
+        return cleaned_section_list
+    
+    def parse_merged_parsing_res(self, parsing_res_list: List[Dict[str, str]]):
+        ignore_labels = ["table", "footnote", "seal", "formula", "algorithm"]
+        title_labels = ["paragraph_title", "doc_title"]
+        section_list = []
+        chapter_name = ""
+        text = ""
+        for ind, block in enumerate(parsing_res_list):
+            curr_label = block.get("block_label")
+            curr_text = block.get("block_content")
+            if curr_label in title_labels:
+                section_list.append({"chapter_name": chapter_name, "text": text})
+                chapter_name = curr_text
+                text = ""
+                continue
+            if curr_label in ignore_labels:
+                continue
+            text += block.get("block_content")
+            text += "\n"
+        section_list.append({"chapter_name": chapter_name, "text": text})
+        section_list = self.clean_section_list(section_list)
+        return section_list 
+
+    def get_section(self, output):
+        merged_parsing_res_list = []
+        output = sorted(output.items(), key = lambda x: int(x[0]))
+        for page_num, page_data in output:
+            layout_parsing_res = page_data.get("parsing_res_list")
+            merged_parsing_res_list.extend(layout_parsing_res)
+        section_list = self.parse_merged_parsing_res(merged_parsing_res_list)
+        return section_list
+
+    def get_pages(self, output):
+        page_list = []
+        for page_num, page_data in output.items():
+            ocr_res = page_data.get("overall_ocr_res")
+            rec_texts = ocr_res.get("rec_texts")
+            text = "\n".join(rec_texts)
+            page_list.append({"text": text, "idx" : int(page_num)})
+        return sorted(page_list, key = lambda x: x.get("idx"))
+    
+    def get_bbox_text_mappings(self, output):
+        mapping = {}
+        for page_num, parsing_res in output.items():
+            bbox_text_tups_list = []
+            parsing_res_list = parsing_res["parsing_res_list"]
+            for block in parsing_res_list:
+                if block["block_label"] == "text":
+                    bbox = block["block_bbox"]
+                    content = block["block_content"]
+                    bbox_text_tups_list.append((bbox, content))
+            mapping[page_num] = bbox_text_tups_list
+        return mapping
+
 class DoclingScannedDocumentTextExtractor:
     """
     Class to extract text from scanned PDF documents using Azure OpenAI.
@@ -208,7 +445,6 @@ class DoclingScannedDocumentTextExtractor:
 
     def __init__(self, config):
         self.base_url = config["PDF_PROCESSOR"]["BASE_URL"] 
-
 
     def extract_pages(self, pdf_path, poll_interval: int = 2) -> Dict[str, Any]:
         """
@@ -425,7 +661,7 @@ class PDFProcessor:
             extractor = PPStructV3ScannedDocumentTextExtractor(config = self.config)
             extracted_texts = extractor.extract_pages(self.pdf_path)
         elif self.config['PDF_PROCESSOR']['TEXT_EXTRACTOR_NAME'] == "Docling":
-            extractor = DoclingScannedDocumentTextExtractor(base_url=self.config['PDF_PROCESSOR']['BASE_URL'])
+            extractor = DoclingScannedDocumentTextExtractor(config = self.config)
             extracted_texts = extractor.extract_pages(self.pdf_path)
         else:
             extractor = ScannedDocumentTextExtractor(
@@ -437,10 +673,8 @@ class PDFProcessor:
             extracted_texts = extractor.extract_text_from_images()
             extractor.cleanup()
 
-        print("---------------------------------------------------------")
         print(f"Text extracted from the PDF using {self.config['PDF_PROCESSOR']['TEXT_EXTRACTOR_NAME']} :", extracted_texts, flush=True)
         return extracted_texts
-
     
     def process_with_digital_pdf_loader(self):
         """
