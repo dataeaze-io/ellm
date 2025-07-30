@@ -216,10 +216,10 @@ const domainDropdownRef = useRef(null);
     if (circularNumberMatch) {
       const extractedCircularNumber = circularNumberMatch[1];
       handleSendMessage(`/summary ${extractedCircularNumber}`);
-      setIsPromptMode(false);
+      setIsPromptMode(true);
     } else {
       handleSendMessage(`/summary ${circularString}`);
-      setIsPromptMode(false);
+      setIsPromptMode(true);
     }
     scrollToBottom();
   };
@@ -3321,50 +3321,64 @@ const domainDropdownRef = useRef(null);
     // Log extracted dynamic column names
     console.log("Extracted Dynamic Column Keys:", Array.from(dynamicColumnKeys));
 
-        const checklistRows = json_response.checklist.flatMap((chapter, chapterIndex) =>
-      chapter.checklist.map((item, itemIndex) => {
-        const actionId = item.unique_action_id || null;
-        const stepId = item.steps_id || null;   
-        const feedbackChecklist = feedbackMap[actionId] || {};
-        const feedbackAuditStep = feedbackMap[stepId] || {};
-        console.log("feedback checklist",feedbackChecklist)
-
-         const dynamicValues = {};
-    if (item.dynamic_rows) {
-      Object.entries(item.dynamic_rows).forEach(([key, value]) => {
-        dynamicValues[key] = value || null;
-      });
-    }
-
-        return {
+    
+    const checklistRows = json_response.checklist.flatMap((chapter, chapterIndex) =>
+      chapter.checklist
+        .filter(
+          (item) =>
+            item.short_title ||
+            item.text_span ||
+            (Array.isArray(item.action_item) && item.action_item.length > 0) ||
+            (Array.isArray(item.steps) && item.steps.length > 0)
+        )
+        .map((item, itemIndex) => {
+          const actionId = item.unique_action_id || null;
+          const stepId = item.steps_id || null;   
+          const feedbackChecklist = feedbackMap[actionId] || {};
+          const feedbackAuditStep = feedbackMap[stepId] || {};
+          console.log("feedback checklist",feedbackChecklist)
+    
+          const dynamicValues = {};
+          if (item.dynamic_rows) {
+            Object.entries(item.dynamic_rows).forEach(([key, value]) => {
+              dynamicValues[key] = value || null;
+            });
+          }
+    
+          return {
             id: `${chapterIndex}-${itemIndex}`,
             Chapter: chapter.chapter_name,
-          Clause: item.text_span || null,
-          Action: item.action_item,
-          Attributes_tested: item.attributes_tested|| null,
-          Control: item.control|| null,
-          Risk_Description: item.risk_description|| null,
-          Test_Performed: item.test_performed|| null,
-          Action_id: actionId,
-          Step_id: stepId,
+            Clause: item.text_span || null,
+            Action: Array.isArray(item.action_item)
+              ? item.action_item.join(", ")
+              : item.action_item || "",
+            Attributes_tested: item.attributes_tested|| null,
+            Control: item.control|| null,
+            Risk_Description: item.risk_description|| null,
+            Test_Performed: item.test_performed|| null,
+            Action_id: actionId,
+            Step_id: stepId,
             ChecklistPoint: item.short_title,
-            AuditSteps: item.steps.join(", "),
-          feedback_category_checklist: feedbackChecklist.category || null,
-          feedback_details_checklist: feedbackChecklist.details || null,
-          feedback_category_audit: feedbackAuditStep.category || null,
-          feedback_details_audit: feedbackAuditStep.details || null,
-          correct_response_checklist: feedbackChecklist.correctResponse || null,
-          rating_checklist: feedbackChecklist.Rating || null,
-          correct_response_audit: feedbackAuditStep.correctResponse || null,
-          rating_audit: feedbackAuditStep.Rating || null,
-          liked: feedbackChecklist.type === "like",
-          disliked: feedbackChecklist.type === "dislike",
-          auditStepLiked: feedbackAuditStep.type === "like",
-          auditStepDisliked: feedbackAuditStep.type === "dislike",
-          ...dynamicValues,
-        };
-      })
+            AuditSteps: Array.isArray(item.steps)
+              ? item.steps.join(", ")
+              : item.steps || "",
+            feedback_category_checklist: feedbackChecklist.category || null,
+            feedback_details_checklist: feedbackChecklist.details || null,
+            feedback_category_audit: feedbackAuditStep.category || null,
+            feedback_details_audit: feedbackAuditStep.details || null,
+            correct_response_checklist: feedbackChecklist.correctResponse || null,
+            rating_checklist: feedbackChecklist.Rating || null,
+            correct_response_audit: feedbackAuditStep.correctResponse || null,
+            rating_audit: feedbackAuditStep.Rating || null,
+            liked: feedbackChecklist.type === "like",
+            disliked: feedbackChecklist.type === "dislike",
+            auditStepLiked: feedbackAuditStep.type === "like",
+            auditStepDisliked: feedbackAuditStep.type === "dislike",
+            ...dynamicValues,
+          };
+        })
     );
+    
     
     const data = checklistRows;
     console.log("data", data)
@@ -6771,175 +6785,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
               </>
             ) : (
               <>
-                <div className="header-content">
-                  <div className="header-text">
-                    {renderMetadataRows()}
-                  </div>
-
-
-
-                   {models && (
-                    <Tooltip
-                    title={
-                      <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
-                        <li><strong>Models Used:</strong></li>
-                        <li>Changes & References: {models.changes_references}</li>
-                        <li>Checklist Creation: {models.checklist_creation}</li>
-                        <li>Compare Doc: {models.compare_doc}</li>
-                        <li>Question Answering: {models.question_answering}</li>
-                      </ul>
-                    }
-                    arrow
-                    placement="top"
-                    componentsProps={{
-                      tooltip: {
-                        sx: {
-                          maxWidth: 300,
-                          fontSize: "0.95rem",      
-                          backgroundColor: "white", 
-                          color: "black",           
-                          border: "1px solid #ccc", 
-                          boxShadow: 2,           
-                        },
-                      },
-                      arrow: {
-                        sx: {
-                          color: "white", 
-                        },
-                      },
-                    }}
-                  >
-                      <FontAwesomeIcon icon={faInfoCircle} className="model-info-icon" />
-                  </Tooltip>
-                  
-                  )}
-
-
-
-                  <button
-                    className="regulator-button"
-                    variant="outlined"
-                    onClick={handleToggleForm}
-                  >
-                    Select Regulator
-                  </button>
-                  {showRegulatorForm && (
-                    <div className="form-containerrr" ref={formRef}>
-                      <IconButton
-                        className="close-button"
-                        onClick={handleCloseForm}
-                      >
-                        <CloseIcon />
-                      </IconButton>
-
-                      <div className="checkbox-container-regulator">
-                            <input
-                              type="text"
-                              className="regulator-search-bar"
-                              placeholder="Search regulators..."
-                              value={searchTerm}
-                              onChange={(e) => setSearchTerm(e.target.value)}
-                            />
-
-                            <label className="checkbox-item">
-                            <input
-                              type="checkbox"
-                              checked={isSelectAll}
-                              onChange={handleSelectAllChange}
-                            />
-                            Select All
-                          </label>
-                              <div className="checkbox-items-grid">
-                              {regulators
-                                  .filter((regulator) =>
-                                    regulator.toLowerCase().includes(searchTerm.toLowerCase())
-                                  )
-                                  .map((regulator, index) => (
-                                    <label
-                                      key={index}
-                                      className="checkbox-item"
-                                      title={regulator}
-                                    >
-                                      <input
-                                        type="checkbox"
-                                        value={regulator}
-                                        onChange={() => handleRegulatorChange(regulator)}
-                                        checked={selectedRegulator.includes(regulator)}
-                                      />
-                                      {regulator.length > 25 ? `${regulator.slice(0, 25)}...` : regulator}
-                                    </label>
-                                ))}
-
-                        </div>
-                    </div>
-                      <button className="regulator-submit-button" variant="contained" color="primary" onClick={handleSubmit}>
-                        Submit
-                      </button>
-                      {isFormLoading && (
-                        <div className="form-loader-container">
-                          <div className="formloader"></div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                  <div className="user-profile-container">
-                    {userDetails ? (
-                      <>
-                        {/* <span className="user-name">
-                          {userDetails.firstname}{" "}{userDetails.lastname}
-                        </span> */}
-                        <button
-                          id="profile-btn"
-                          className="user-profile-button"
-                          type="button"
-                          onClick={toggleUserProfileDropdown}
-                        >
-                          <div className="user-profile-initials">
-                            {userDetails.firstname[0].toUpperCase()}
-                            {userDetails.lastname[0].toUpperCase()}
-                            <div className="user-tooltip">
-                              {userDetails.firstname} {userDetails.lastname}
-                            </div>
-                          </div>
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        id="profile-btn"
-                        className="user-profile-button"
-                        type="button"
-                        onClick={toggleUserProfileDropdown}
-                      >
-                        <div className="user-profile-initials">--</div>
-                      </button>
-                    )}
-                    
-                    {isUserProfileDropdownOpen && (
-                  <div className="user-profile-dropdown">
-                    <div onClick={() => handleUserOptionClick("Logout")}>
-                      Logout
-                    </div>
-                    {isSuperAdmin || isBillingAdmin && (
-                      <div onClick={() => handleUserOptionClick("Admin")}>
-                        Admin
-                      </div>
-                    )}
-                     {(isSuperAdmin || isAuditAdmin) && (
-                      <div onClick={() => handleUserOptionClick("Audit Dashboard")}>
-                        Audit Dashboard
-                      </div>
-                    )}
-                    {isSuperAdmin && (
-                      <div onClick={() => setShowIngestionPopup(true)}>Data Ingestion</div>
-                    )}
-                    <div onClick={() => handleUserOptionClick("Data Completeness")}>
-                        Data Completeness
-                      </div>
-                  </div>
-                )}
-                  </div>
-
-                </div>
+               
                 {/* <hr className="browse-divider" /> */}
                 <div className="browse-mode-content">
                   <div className="dropdown-container">
