@@ -27,6 +27,114 @@ flex-direction: column;
 padding-left: 28px;
 width: 15.9vw;
 }
+
+.token-header{
+  display: flex;
+}
+.manage-btn{
+  color: #006d72;
+  padding: 10px;
+}
+.subscription-details {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  font-size: 0.95rem;
+  color: #333;
+}
+
+.detail-row {
+  display: flex;
+  gap: 8px;
+  line-height: 1.4;
+}
+
+.detail-row .label {
+  font-weight: 600;
+  min-width: 150px;
+  color: #444;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 25px;
+}
+
+.cancel-button-admin {
+  padding: 8px 16px;
+  background-color: #d33;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: background-color 0.2s;
+}
+
+.cancel-button-admin:hover {
+  background-color: #b22;
+}
+.admin-header-text{
+    display: flex;
+    width: 81vw;
+    height: 8vh;
+    justify-content: center;
+    text-align: center;
+    align-items: center;
+}
+.manage-btn{
+  color: #006d72;
+  padding: 10px;
+}
+.subscription-details {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  font-size: 0.95rem;
+  color: #333;
+}
+
+.detail-row {
+  display: flex;
+  gap: 8px;
+  line-height: 1.4;
+}
+
+.detail-row .label {
+  font-weight: 600;
+  min-width: 150px;
+  color: #444;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 25px;
+}
+
+.cancel-button-admin {
+  padding: 8px 16px;
+  background-color: #d33;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: background-color 0.2s;
+}
+
+.cancel-button-admin:hover {
+  background-color: #b22;
+}
+.admin-header-text{
+    display: flex;
+    width: 81vw;
+    height: 8vh;
+    justify-content: center;
+    text-align: center;
+    align-items: center;
+}
 .sidebar {
   width: 15.9vw;
 padding: 16px;
@@ -617,3 +725,86 @@ cursor: pointer;
 border-radius: 20px;
 }
 
+
+
+
+
+
+
+
+
+.token-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  margin: 20px 0;
+  }
+
+
+  .current-token-limit{
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border: 1px solid #ccc; 
+    border-radius: 5px;
+    background-color: #f9f9f9; 
+    font-family: 'Manrope', sans-serif; 
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 10px;
+    /* margin-top: 10px; */
+    width: 250px
+  }
+
+  .token-limit-container {
+    padding: 20px;
+    background-color: #f7f9fc;
+    border-radius: 8px;
+    text-align: center;
+  }
+  
+  .current-limit {
+    font-size: 18px;
+    margin-bottom: 10px;
+  }
+
+
+  .limit-input {
+    padding: 10px;
+    width: 300px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 16px;
+    margin-top: 10px;
+    margin-bottom: 15px;
+    text-align: center;
+  }
+  
+
+  .change-token-limit-button{
+    background-color: #3F9BA1;
+    color: white;
+    padding: 8px 16px;
+    border: none;
+    cursor: pointer;
+    border-radius: 10px;
+    }
+  
+  .change-token-limit-button:disabled {
+    background-color: #ccc;
+    cursor: not-allowed;
+  }
+
+  /* Add to Admin.css if you want the new state-toggle button styled */
+.state-toggle-btn {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 4px;
+  background: #3f9ba1;
+  color: #fff;
+  cursor: pointer;
+}
+.state-toggle-btn:hover { opacity: 0.9; }

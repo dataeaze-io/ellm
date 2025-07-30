@@ -56,7 +56,7 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
   const handleFileUpload = async (event) => {
     const file = event.target.files[0];
     if (!file) return;
-
+    setLoading(true);
     const formData = new FormData();
     formData.append("file", file);
 
@@ -100,7 +100,9 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
         }
     } catch (error) {
         console.error("Error uploading file:", error);
+        setLoading(false)
     }
+    setLoading(false)
 };
 
 
@@ -255,7 +257,7 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
     <div className="modal-overlay">
       <div className="popup-modal-content">
         <h2>Upload Document</h2>
-        <form onSubmit={handleSubmit}>
+        <form className ='upload-form'onSubmit={handleSubmit}>
           <div className="form-group">
             <label>Upload File <span className="required-asterisk">*</span>
             <FontAwesomeIcon
@@ -264,12 +266,12 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
                     onMouseLeave={() => setTooltipFileVisible(false)}
                     className="info-icon"
                   />
-                  {tooltipFileVisible && <div className="file-tooltip">Please select a file (.pdf, .xls, or .xlsx)</div>}
+                  {tooltipFileVisible && <div className="file-tooltip">Please select a file (.pdf, .xls, .doc, docx or .xlsx)</div>}
             </label>
             <input
               ref={fileInputRef}
               type="file"
-              accept=".pdf,.xlsx"
+              accept=".pdf,.xlsx, .doc, .docx"
               onChange={handleFileUpload}
               className={`input-field ${errors.file ? 'input-error' : ''}`}
               required
@@ -320,7 +322,7 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
                   className={`input-field ${errors.regulator ? 'input-error' : ''}`}
                   required
                 >
-                  <option value="">-- Select Regulator --</option>
+                  <option value="">-- Select Internal Guidelines --</option>
                   {regulators.map((regulator, index) => (
                     <option key={index} value={regulator}>{regulator}</option>
                   ))}
