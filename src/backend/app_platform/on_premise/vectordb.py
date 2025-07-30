@@ -1,6 +1,5 @@
 
 import logging
-
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain_community.document_loaders import PyMuPDFLoader
 from langchain_community.vectorstores.opensearch_vector_search import (
@@ -14,8 +13,7 @@ from src.backend.core.vectordb import AbstractVectorDB
 
 
 class DzFaiss(AbstractVectorDB,MixinTestConnection,FAISS):
-    """A class for interacting with the FAISS vector search engine.
-class DzFaiss(AbstractVectorDB,MixinTestConnection,FAISS):
+#     """A class for interacting with the FAISS vector search engine.
     """A class for interacting with the FAISS vector search engine.
 
     This class inherits from AbstractVectorDB for general vector database functionality,
@@ -100,7 +98,7 @@ class DzFaiss(AbstractVectorDB,MixinTestConnection,FAISS):
             logging.exception("Exception in query_from_documents of DzBedrockChat:")
             return False
 
-    def query_similarity_search_with_score(self:DzFaiss,query: str,k: int = 4) -> list:
+    # def query_similarity_search_with_score(self:DzFaiss,query: str,k: int = 4) -> list:
     def query_similarity_search_with_score(self:DzFaiss,query: str,k: int = 4) -> list:
         """Execute a similarity search query with scores.
 
@@ -158,8 +156,8 @@ class DzFaiss(AbstractVectorDB,MixinTestConnection,FAISS):
     
     def get_sub_dataset(self,doc_ids:list,regulator_name)->list:
         
-        """Create the subset of dataset for given ids."""
-        
+        """ Create the subset of dataset for given ids
+        """
         query = {
             "query": {
                 "ids": {

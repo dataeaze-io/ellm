@@ -61,6 +61,7 @@ from src.backend.license_manager.license_manager import LicenseManagerFactory
 from src.backend.core.dataingestion import DataIngestion
 from src.backend.non_functional_block.regulator_dashboard.regulator_completeness import DZRegulatorCompleteness
 from src.backend.core.subscription_handler import SubscriptionHandlerFactory
+from src.backend.functional_blocks.rate_limiter import RateLimiter, RayRateLimiterWrapper
 
 logger = logging.getLogger(__name__)
 class DZCompliEazeChatBot(DzChatBot):
@@ -122,36 +123,38 @@ class DZCompliEazeChatBot(DzChatBot):
         
     def _refresh_components(self, regulator_list) -> None:
         """Refresh components with updated regulator list."""
-        self.vector_db = vectordb_handler(
-            self.cfg, self.embedding_model, regulator_list=regulator_list
-        )
         # Get subscription handler safely - will return None during initialization
         subscription_handler = self._get_subscription_handler()
         self.generator = generator_handler(config=self.cfg, subscription_handler=subscription_handler)
         
-        
-        self.rag = DZRAGHandler(
-            cfg=self.cfg,
-            vector_db=self.vector_db,
-            generator=self.generator,
-            text_db=self.text_db,
-            graph_db=self.graph_db,
-        )
-        
-        self.agent_worflow = workflow_handler(
-            config=self.cfg,
-            commands=self.commands,
-            generator=self.generator,
-            vector_db=self.vector_db,
-            graph_db=self.graph_db,
-            text_db=self.text_db,
-            session=self.session,
-            rag=self.rag,
-            cfg=self.cfg,
-            embedding_model=self.embedding_model,
-            meter=self.meter,
-            audit=self.audit,
-        )
+        if not self.cfg["DISABLE_VECTOR_DB"]:
+            self.vector_db = vectordb_handler(
+                self.cfg, self.embedding_model, regulator_list=regulator_list
+            )
+            
+            self.rag = DZRAGHandler(
+                cfg=self.cfg,
+                vector_db=self.vector_db,
+                generator=self.generator,
+                text_db=self.text_db,
+                graph_db=self.graph_db,
+            )
+            
+            self.agent_worflow = workflow_handler(
+                config=self.cfg,
+                commands=self.commands,
+                generator=self.generator,
+                vector_db=self.vector_db,
+                graph_db=self.graph_db,
+                text_db=self.text_db,
+                session=self.session,
+                rag=self.rag,
+                cfg=self.cfg,
+                embedding_model=self.embedding_model,
+                meter=self.meter,
+                audit=self.audit,
+            )
+
     def _get_username_safely(self) -> str:
         """Get username from session safely, handling cases when there's no request context."""
         try:
@@ -188,8 +191,9 @@ class DZCompliEazeChatBot(DzChatBot):
     def _init_core_components(self) -> None:
         """Initialize core components."""
         # self.license_manage = LicenseManager(config=self.cfg, session=self.session)
-        self.embedding_model = embedding_handler(config=self.cfg)
+        
         if not self.cfg["DISABLE_VECTOR_DB"]:
+            self.embedding_model = embedding_handler(config=self.cfg)
             self.embedding_model = embedding_handler(config=self.cfg)
             self.vector_db = vectordb_handler( config=self.cfg, embedding=self.embedding_model)
             
@@ -250,7 +254,8 @@ class DZCompliEazeChatBot(DzChatBot):
             statedb_manager=self.statedb_manager,
             text_db=self.text_db
         )
-
+        rate_limiter_actor = RateLimiter.remote(self.cfg['RATE_LIMITER']['RATE_LIMITS'])
+        self.rate_limiter = RayRateLimiterWrapper(rate_limiter_actor)
         self.data_loader = data_loader_handler(
             config=self.upload_cfg,
             statedb_manager=self.statedb_manager,
@@ -263,6 +268,7 @@ class DZCompliEazeChatBot(DzChatBot):
             prompt_processor=self.prompt_processor,
             connector=self.connector,
             vector_db=self.vector_db,
+            rate_limiter=self.rate_limiter
         )
 
     def _init_handlers(self) -> None:
@@ -472,7 +478,8 @@ class DZCompliEazeChatBot(DzChatBot):
         self.app.route("/swagger.json", methods=["GET"])(self.swagger)
         self.app.route("/get_docs", methods = ["GET"])(self.get_docs)
         self.app.route("/data_ingestion", methods=["POST"])(self.data_ingestion_api)
-        self.app.route("/models_info", methods=["POST"])(self.models_info_api)
+        if self.cfg['DEPLOYMENT'] == 'MARKETPLACE':
+            self.app.route("/models_info", methods=["POST"])(self.models_info_api)
         self.app.route("/highlight_span", methods=["POST","GET"])(self.get_highlight_page_route)
         if self.cfg['DEPLOYMENT'] == 'SAAS':
             self.app.route("/session_validation", methods=["GET"])(self.session_validation)
@@ -916,27 +923,28 @@ class DZCompliEazeChatBot(DzChatBot):
             saas_workspace = f'{username.lower()}_workspace'
             regulator_list = [saas_workspace]
 
-        self.vector_db = vectordb_handler(self.cfg, self.embedding_model,regulator_list=regulator_list)
+        if not self.cfg["DISABLE_VECTOR_DB"]:
+            self.vector_db = vectordb_handler(self.cfg, self.embedding_model,regulator_list=regulator_list)
 
-        self.rag = DZRAGHandler(
-            cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db,
-        )
+            self.rag = DZRAGHandler(
+                cfg=self.cfg, vector_db=self.vector_db, generator=self.generator, text_db=self.text_db, graph_db=self.graph_db,
+            )
 
-        self.agent_worflow = workflow_handler(
-            config=self.cfg,
-            commands=self.commands,
-            generator=self.generator,
-            vector_db=self.vector_db,
-            graph_db=self.graph_db,
-            text_db=self.text_db,
-            session=self.session,
-            rag=self.rag,
-            cfg=self.cfg,
-            embedding_model=self.embedding_model,
-            meter=self.meter,
-            audit = self.audit
-        )
-
+            self.agent_worflow = workflow_handler(
+                config=self.cfg,
+                commands=self.commands,
+                generator=self.generator,
+                vector_db=self.vector_db,
+                graph_db=self.graph_db,
+                text_db=self.text_db,
+                session=self.session,
+                rag=self.rag,
+                cfg=self.cfg,
+                embedding_model=self.embedding_model,
+                meter=self.meter,
+                audit = self.audit
+            )
+        
         return jsonify(message="session variable set")
     
     def upload_file(

@@ -1,5 +1,6 @@
 import importlib
 import logging
+import traceback
 logging.basicConfig(level=logging.INFO)
 
 
@@ -24,6 +25,7 @@ def prompt_processor_handler(config, **kwargs):
             f"src.backend.non_functional_block.data_pipeline.regulators.{config['REGULATOR'].lower()}.{config['REGULATOR'].lower()}_prompt_processor"
         prompt_processor_class = getattr\
             (importlib.import_module(full_import_path), prompt_processor_name)
+        print("Using prompt processor", prompt_processor_class, flush=True)
         return prompt_processor_class(config,**kwargs)
     except Exception as e:
         logging.exception("Exception in prompt_processor_handler")
@@ -67,22 +69,22 @@ def get_connector_handler(config, subscription_handler=None,**kwargs)->object:
                 (importlib.import_module(full_import_path), connector_class_name)
             return connector_class(config=config,subscription_handler=subscription_handler, **kwargs)
         except Exception as e:
-            import traceback
-            traceback.print_exc()
+            print(f"Exception in get_connector_handler: {str(e)}", flush=True)
+            # traceback.print_exc()
             logging.exception("Exception in get_connector:",e)
             handle_gracefully(e)
 
-def get_section_extractor_handler(config, **kwargs)->object: 
+def get_section_extractor_handler(**kwargs)->object: 
         try:
-            config = config
+            config = kwargs['config']
             extractor_name = config["SECTION_EXTRACTOR"]["SECTION_EXTRACTOR_NAME"]
             full_import_path = \
                 f"src.backend.non_functional_block.data_pipeline.section_extractor.{extractor_name}_sectionextractor"
             
-            sectionextractor_class_name = f"{extractor_name.capitalize()}Sectionextractor"
+            sectionextractor_class_name = "PpstructSectionextractor"
             sectionextractor_class = getattr\
                 (importlib.import_module(full_import_path), sectionextractor_class_name)
-            return sectionextractor_class(config, **kwargs)
+            return sectionextractor_class(**kwargs)
         except Exception as e:
             logging.exception("Exception in get_section_extractor_handler:")
             handle_gracefully(e)
@@ -102,13 +104,15 @@ def get_data_processor_handler(config, **kwargs)->object:
             handle_gracefully(e)
             return False
     
-# def get_section_extractor_handler(config, **kwargs)->object: 
+# def get_section_extractor_handler(**kwargs)->object: 
 #         try:
 #             # config = kwargs['config']
+#             # full_import_path = \
+#             #     "src.backend.non_functional_block.data_pipeline.section_extractor.docling_sectionextractor"
 #             full_import_path = \
-#                 "src.backend.non_functional_block.data_pipeline.section_extractor.docling_sectionextractor"
-            
-#             sectionextractor_class_name = "DoclingSectionextractor"
+#                 "src.backend.non_functional_block.data_pipeline.section_extractor.ppstruct_sectionextractor"
+#             # sectionextractor_class_name = "DoclingSectionextractor"
+#             sectionextractor_class_name = "PpstructSectionextractor"
 #             sectionextractor_class = getattr\
 #                 (importlib.import_module(full_import_path), sectionextractor_class_name)
 #             return sectionextractor_class(**kwargs)

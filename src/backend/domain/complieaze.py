@@ -193,7 +193,8 @@ class DzComplieaze(DZApplication):
         self.app.route("/generate_token", methods = ["POST"])(self.generate_token)
         self.app.route("/logout_type", methods = ["POST"])(self.authentication_type)
         self.app.route("/serve_frontend")(self.authorize_microsoft.login_required(self.serve_frontend))
-        self.app.route("/saas_validation", endpoint="saas_validation")(self.workflow_validation)
+        if self.cfg['DEPLOYMENT'] == 'SAAS':
+            self.app.route("/saas_validation", endpoint="saas_validation")(self.workflow_validation)
 
     def authentication_type(self: "DzComplieaze"):
         authentication_type = session.get("login_type", "")

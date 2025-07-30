@@ -121,7 +121,7 @@ class RegulatorDataLoader(DocumentDataLoader):
             return f"Failed {metadata['id']}: {ex}"
         
     @trace_datapipeline(phase="data_ingestion")
-    def run(self, files_to_be_processed, metas_to_be_processed, custom_regulator_name=None, modify_textdb=False, file_info=None, parallel=True):
+    def run(self, files_to_be_processed, metas_to_be_processed, custom_regulator_name=None, modify_textdb=False, file_info=None, parallel=False):
         try:
             logger.bind(phase="data_ingestion").info("In Regulator Data Loader run method")
             # ray.init(ignore_reinit_error=True, num_cpus=16)

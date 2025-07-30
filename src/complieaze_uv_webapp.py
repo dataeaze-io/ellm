@@ -77,8 +77,8 @@ def create_app():
     logger.bind(phase="application").info(get_version())
     
     # Configuration files
-    config_file = "config/azure_config.toml"
-    secret_config_file = "config/.secrets.toml"
+    config_file = "/home/azureuser/config/on_premise_config.toml"
+    secret_config_file = "/home/azureuser/config/.secrets.toml"
     
     # Sanitize the secret config file path
     secret_config_file = re.sub(r'[^a-zA-Z0-9\-_.\/]', '', secret_config_file)
