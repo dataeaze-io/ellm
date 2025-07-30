@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 from typing import Dict, NoReturn, Optional, List, Any
 from zoneinfo import ZoneInfo
 from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text, Text, Integer, select, String
+from sqlalchemy.dialects.postgresql import JSONB
 from datetime import datetime
 from sqlalchemy import TIMESTAMP, func, Time, DateTime, Boolean
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
@@ -337,6 +338,7 @@ class CompliDataBase(DzTextDB):
 
         # Create all the tables that we have defined in the database
         SQLModel.metadata.create_all(self.engine)
+        self.ensure_meta_is_jsonb(engine=self.engine,table_name="docmeta",column_name="meta")
         self.insert_default_token_limit_config()
         self.insert_default_data_ingestion_status()
 
