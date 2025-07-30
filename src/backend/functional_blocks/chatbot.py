@@ -476,6 +476,13 @@ class DZCompliEazeChatBot(DzChatBot):
         self.app.route("/highlight_span", methods=["POST","GET"])(self.get_highlight_page_route)
         if self.cfg['DEPLOYMENT'] == 'SAAS':
             self.app.route("/session_validation", methods=["GET"])(self.session_validation)
+        self.app.route("/get_questions",methods=["GET"])(self.get_questions)
+
+            
+    def get_questions(self):
+        query = """ select question from questions;"""
+        result = self.text_db.execute_query(query)
+        return jsonify(result)
 
     def session_validation(self):
         if "session_token" in self.session:
