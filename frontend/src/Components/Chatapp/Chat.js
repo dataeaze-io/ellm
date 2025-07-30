@@ -216,10 +216,10 @@ const domainDropdownRef = useRef(null);
     if (circularNumberMatch) {
       const extractedCircularNumber = circularNumberMatch[1];
       handleSendMessage(`/summary ${extractedCircularNumber}`);
-      setIsPromptMode(false);
+      setIsPromptMode(true);
     } else {
       handleSendMessage(`/summary ${circularString}`);
-      setIsPromptMode(false);
+      setIsPromptMode(true);
     }
     scrollToBottom();
   };
@@ -3321,50 +3321,64 @@ const domainDropdownRef = useRef(null);
     // Log extracted dynamic column names
     console.log("Extracted Dynamic Column Keys:", Array.from(dynamicColumnKeys));
 
-        const checklistRows = json_response.checklist.flatMap((chapter, chapterIndex) =>
-      chapter.checklist.map((item, itemIndex) => {
-        const actionId = item.unique_action_id || null;
-        const stepId = item.steps_id || null;   
-        const feedbackChecklist = feedbackMap[actionId] || {};
-        const feedbackAuditStep = feedbackMap[stepId] || {};
-        console.log("feedback checklist",feedbackChecklist)
-
-         const dynamicValues = {};
-    if (item.dynamic_rows) {
-      Object.entries(item.dynamic_rows).forEach(([key, value]) => {
-        dynamicValues[key] = value || null;
-      });
-    }
-
-        return {
+    
+    const checklistRows = json_response.checklist.flatMap((chapter, chapterIndex) =>
+      chapter.checklist
+        .filter(
+          (item) =>
+            item.short_title ||
+            item.text_span ||
+            (Array.isArray(item.action_item) && item.action_item.length > 0) ||
+            (Array.isArray(item.steps) && item.steps.length > 0)
+        )
+        .map((item, itemIndex) => {
+          const actionId = item.unique_action_id || null;
+          const stepId = item.steps_id || null;   
+          const feedbackChecklist = feedbackMap[actionId] || {};
+          const feedbackAuditStep = feedbackMap[stepId] || {};
+          console.log("feedback checklist",feedbackChecklist)
+    
+          const dynamicValues = {};
+          if (item.dynamic_rows) {
+            Object.entries(item.dynamic_rows).forEach(([key, value]) => {
+              dynamicValues[key] = value || null;
+            });
+          }
+    
+          return {
             id: `${chapterIndex}-${itemIndex}`,
             Chapter: chapter.chapter_name,
-          Clause: item.text_span || null,
-          Action: item.action_item,
-          Attributes_tested: item.attributes_tested|| null,
-          Control: item.control|| null,
-          Risk_Description: item.risk_description|| null,
-          Test_Performed: item.test_performed|| null,
-          Action_id: actionId,
-          Step_id: stepId,
+            Clause: item.text_span || null,
+            Action: Array.isArray(item.action_item)
+              ? item.action_item.join(", ")
+              : item.action_item || "",
+            Attributes_tested: item.attributes_tested|| null,
+            Control: item.control|| null,
+            Risk_Description: item.risk_description|| null,
+            Test_Performed: item.test_performed|| null,
+            Action_id: actionId,
+            Step_id: stepId,
             ChecklistPoint: item.short_title,
-            AuditSteps: item.steps.join(", "),
-          feedback_category_checklist: feedbackChecklist.category || null,
-          feedback_details_checklist: feedbackChecklist.details || null,
-          feedback_category_audit: feedbackAuditStep.category || null,
-          feedback_details_audit: feedbackAuditStep.details || null,
-          correct_response_checklist: feedbackChecklist.correctResponse || null,
-          rating_checklist: feedbackChecklist.Rating || null,
-          correct_response_audit: feedbackAuditStep.correctResponse || null,
-          rating_audit: feedbackAuditStep.Rating || null,
-          liked: feedbackChecklist.type === "like",
-          disliked: feedbackChecklist.type === "dislike",
-          auditStepLiked: feedbackAuditStep.type === "like",
-          auditStepDisliked: feedbackAuditStep.type === "dislike",
-          ...dynamicValues,
-        };
-      })
+            AuditSteps: Array.isArray(item.steps)
+              ? item.steps.join(", ")
+              : item.steps || "",
+            feedback_category_checklist: feedbackChecklist.category || null,
+            feedback_details_checklist: feedbackChecklist.details || null,
+            feedback_category_audit: feedbackAuditStep.category || null,
+            feedback_details_audit: feedbackAuditStep.details || null,
+            correct_response_checklist: feedbackChecklist.correctResponse || null,
+            rating_checklist: feedbackChecklist.Rating || null,
+            correct_response_audit: feedbackAuditStep.correctResponse || null,
+            rating_audit: feedbackAuditStep.Rating || null,
+            liked: feedbackChecklist.type === "like",
+            disliked: feedbackChecklist.type === "dislike",
+            auditStepLiked: feedbackAuditStep.type === "like",
+            auditStepDisliked: feedbackAuditStep.type === "dislike",
+            ...dynamicValues,
+          };
+        })
     );
+    
     
     const data = checklistRows;
     console.log("data", data)
