@@ -41,6 +41,7 @@ dependencies:
   - ruff
   - pip:
     - openpyxl
+    - cchardet
     - bitsandbytes
     - huggingface-hub
     - neo4j

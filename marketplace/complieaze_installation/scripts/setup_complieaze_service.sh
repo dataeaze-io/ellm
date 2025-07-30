@@ -1,52 +1,81 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Must be run as root
+set -euo pipefail
 
-# Define variables
-SERVICE_NAME="complieaze-webapp"
-EXECUTABLE_PATH="/home/azureuser/complieaze-webapp"
-WORKING_DIR="/home/azureuser"
-USER_NAME="azureuser"
+# --- Load configuration from settings.conf ---
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CONFIG_FILE="${SCRIPT_DIR}/settings.conf"
 
-# Check if running as root
-if [ "$(id -u)" -ne 0 ]; then
-  echo "This script must be run as root. Use 'sudo ./setup_complieaze_service.sh'."
-  exit 1
+if [[ -f "$CONFIG_FILE" ]]; then
+    source "$CONFIG_FILE"
+    echo "✅ Loaded configuration from $CONFIG_FILE"
+else
+    echo "❌ settings.conf not found at $CONFIG_FILE"
+    exit 1
 fi
 
-# Step 1: Create systemd service file
-SERVICE_FILE="/etc/systemd/system/$SERVICE_NAME.service"
+# --- Use variables from config or set defaults if missing ---
+SERVICE_NAME="${WEBAPP_SERVICE_NAME:-complieaze_webapp}"
+USER="${WEBAPP_USER:-azureuser}"
+HOME_DIR="${AZURE_HOME:-/home/${USER}}"
+WRAPPER="${WEBAPP_WRAPPER_SCRIPT:-${HOME_DIR}/scripts/start_ellm.sh}"
+SERVICE_FILE="/etc/systemd/system/${SERVICE_NAME}.service"
 
-echo "Creating systemd service file: $SERVICE_FILE"
+# 1) Write the wrapper script with absolute paths
+cat > "${WRAPPER}" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
 
-cat <<EOL >$SERVICE_FILE
+# ✅ Set HOME explicitly for systemd non-login shell
+export HOME="/home/azureuser"
+
+# ✅ Activate the virtual environment
+source "${HOME}/.venv/bin/activate"
+
+# ✅ Ensure uv is in PATH
+export PATH="${HOME}/.local/bin:${PATH}"
+
+# ✅ Install or upgrade your wheel (scripts/dist path)
+uv pip install --break-system-packages --upgrade "${HOME}/scripts/dist/"*.whl
+
+# ✅ Run the app
+exec complieaze_webapp
+EOF
+
+# 2) Make the wrapper executable and set ownership
+chown "${USER}:${USER}" "${WRAPPER}"
+chmod 755 "${WRAPPER}"
+
+# 3) Write the systemd service unit file
+cat > "${SERVICE_FILE}" <<EOF
 [Unit]
-Description=Complieaze Web Application
+Description=Complieaze (complieaze_webapp) Web Application
 After=network.target
 
 [Service]
-ExecStart=/usr/bin/sudo $EXECUTABLE_PATH -i 0.0.0.0 -p 5000 -w 4 -t 180
-WorkingDirectory=$WORKING_DIR
+Type=simple
+User=${USER}
+WorkingDirectory=${HOME_DIR}
+Environment=HOME=${HOME_DIR}
+Environment=PATH=${HOME_DIR}/.venv/bin:${HOME_DIR}/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=${WRAPPER}
 Restart=always
-User=$USER_NAME
-Environment="PATH=/home/$USER_NAME/miniconda3/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+StandardOutput=journal
+StandardError=journal
 
 [Install]
 WantedBy=multi-user.target
-EOL
+EOF
 
-# Step 2: Reload systemd to recognize the new service
-echo "Reloading systemd daemon..."
+# 4) Fix ownership of critical directories
+echo "🔧 Fixing venv & dist permissions..."
+chown -R "${USER}:${USER}" "${VENV_PATH}"
+chown -R "${USER}:${USER}" "${DIST_DIR}"
+echo "✅ Permissions corrected."
+
+# 5) Reload systemd, enable & restart service
 systemctl daemon-reload
+systemctl enable "${SERVICE_NAME}.service"
+systemctl restart "${SERVICE_NAME}.service"
 
-# Step 3: Enable the service to start on boot
-echo "Enabling $SERVICE_NAME service to start on boot..."
-systemctl enable $SERVICE_NAME.service
-
-# Step 4: Start the service
-echo "Starting $SERVICE_NAME service..."
-systemctl start $SERVICE_NAME.service
-
-# # Step 5: Check service status
-# echo "Checking $SERVICE_NAME service status..."
-# systemctl status $SERVICE_NAME.service
-
-echo "Setup complete. The $SERVICE_NAME service will start automatically on VM boot."
+echo "✅ Service ${SERVICE_NAME} restarted. Check with: sudo systemctl status ${SERVICE_NAME}.service"

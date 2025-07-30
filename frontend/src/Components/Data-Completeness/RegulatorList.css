@@ -1,0 +1,52 @@
+.doc-sync-container {
+    padding: 20px;
+    font-family: Arial, sans-serif;
+    overflow: auto;
+    margin-top: 5%;
+   
+  }
+  .scrollable-table {
+    max-height: 400px; 
+    overflow-y: auto;
+  }
+  .data-chat-details{
+    display: flex;
+    flex-direction: column;
+    background-color: #fff;
+    height: 92vh;
+    margin: 66px 10px 10px 10px;
+    overflow: hidden;
+  }
+  .doc-sync-table {
+    width: 80%;
+    margin: auto;
+    border-collapse: collapse;
+    text-align: left;
+  }
+  
+  .doc-sync-table th,
+  .doc-sync-table td {
+    border: 1px solid #999;
+    padding: 10px;
+  }
+  
+  .details-btn {
+    background-color: transparent;
+    border: none;
+    color: blue;
+    cursor: pointer;
+  }
+  .spinner {
+    border: 4px solid #eee;
+    border-top: 4px solid #3b82f6;
+    border-radius: 50%;
+    width: 30px;
+    height: 30px;
+    animation: spin 1s linear infinite;
+    margin: 20px auto;
+  }
+  
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }

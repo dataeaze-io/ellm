@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, Component } from "react";
+import React, { useState, useRef, useEffect, Component, useMemo } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faTrash } from "@fortawesome/free-solid-svg-icons";
 import MobileMenu from "./MobileMenu";
@@ -58,12 +58,20 @@ import MultiSelectDropdown from '../Admin/Multiselectdropdown';
 import CompareDocumentComponent from "./compare_doc"
 import Tooltip from "@mui/material/Tooltip";
 import config from "../../config";
-
+import Fuse from 'fuse.js';
+import { FiLogOut } from "react-icons/fi"; 
+import { MdAdminPanelSettings } from "react-icons/md"; 
+import { BsClipboardData } from "react-icons/bs"; 
+import { faInfoCircle , faCalendarAlt, faChevronDown} from '@fortawesome/free-solid-svg-icons';
+import DataIngestionComponent from './DataIngestionComponent';
 import {
   ThumbsUp,
   ThumbsDown,
   Star,
 } from "lucide-react";
+import { FaAngleLeft, FaAngleRight, FaPlus, FaSearch, FaCompass ,FaPaperclip} from "react-icons/fa";
+import { AiOutlineFileText } from "react-icons/ai";
+
 
 const ChatUI = () => {
   const urlParams = new URLSearchParams(window.location.href);
@@ -83,7 +91,8 @@ const ChatUI = () => {
   const [browseInputText, setBrowseInputText] = useState("");
   const [messages, setMessages] = useState([]);
   const [chatHistory, setChatHistory] = useState([]);
-  const [inputText, setInputText] = useState([]);
+  const [inputText, setInputText] = useState("");
+  const [hintText, setHintText] = useState("");
   const [userMessage, setUserMessage] = useState([]);
   const [isLoading, setLoading] = useState(false);
   const [isBrowseLoading, setBrowseLoading] = useState(false);
@@ -92,7 +101,7 @@ const ChatUI = () => {
   const [activeChatIndex, setActiveChatIndex] = useState(null);
   const chatContainerRef = useRef(null);
   const [isLogoutVisible, setIsLogoutVisible] = useState(false);
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [isPromptMode, setIsPromptMode] = useState(true); 
   const [isMobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [suggestions, setSuggestions] = useState([]);
   const [responseData, setResponseData] = useState(null);
@@ -118,8 +127,7 @@ const ChatUI = () => {
   const [topicsByRegulator, setTopicsByRegulator] = useState({});
   const [errorMessage, setErrorMessage] = useState(null);
   const [isErrorModalOpen, setIsErrorModalOpen] = useState(false);
-  const [isUserProfileDropdownOpen, setIsUserProfileDropdownOpen] =
-    useState(false);
+  const [isUserProfileDropdownOpen, setIsUserProfileDropdownOpen] = useState(false);
   const [isCommentFormOpen, setIsCommentFormOpen] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState("");
@@ -152,8 +160,37 @@ const ChatUI = () => {
   const [comparisonResponse, setComparisonResponse] = useState([]); 
   const [CompareErrorMessage, setCompareErrorMessage] = useState(null);
   const [resultData, setResultData] = useState([]);
+  const [docData, setDocData] = useState(null);
+  const [circularSuggestions, setCircularSuggestions] = useState([]);
+  const [questionSuggestions, setQuestionSuggestions] = useState([]);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [chatSearchTerm, setChatSearchTerm] = useState('');
+  const [isCollapsed, setIsCollapsed] = useState(true);  const [showIngestionPopup, setShowIngestionPopup] = useState(false);
   
-  
+
+  const recognitionRef = useRef(null)
+  const [selectedRows, setSelectedRows] = useState([]);
+  const [selectedRowIds, setSelectedRowIds] = useState([]);
+  const [sonarStartDate, setSonarStartDate] = useState("");
+const [sonarEndDate, setSonarEndDate] = useState("");
+const [contextSize, setContextSize] = useState("high");
+const [selectionRefreshKey, setSelectionRefreshKey] = useState(0);
+const [chatMode, setChatMode] = useState("normal"); // or "advanced"
+const [showStartDate, setShowStartDate] = useState(false);
+const [showEndDate, setShowEndDate] = useState(false);
+const [showContextDropdown, setShowContextDropdown] = useState(false);
+const [openImage, setOpenImage] = useState(false);
+const [highlightData, setHighlightData] = useState(null);
+const [isHighlightLoading, setIsHighlightLoading] = useState(false);
+const [tokenUsage, setTokenUsage] = useState(null);
+const [domains, setDomains] = useState([]);
+const [selectedDomains, setSelectedDomains] = useState([]);
+const [showDomainDropdown, setShowDomainDropdown] = useState(false);
+const [domainSearch, setDomainSearch] = useState("");
+const [customDomain, setCustomDomain] = useState("");
+const domainDropdownRef = useRef(null);
+
+
   const openPdfInModal = (pdfUrl) => {
     setSelectedPdfUrl(pdfUrl);
     setpdfModalOpen(true);
@@ -178,11 +215,11 @@ const ChatUI = () => {
     );
     if (circularNumberMatch) {
       const extractedCircularNumber = circularNumberMatch[1];
-      handleSendMessage(`/circular ${extractedCircularNumber}`);
-      setIsDarkMode(false);
+      handleSendMessage(`/summary ${extractedCircularNumber}`);
+      setIsPromptMode(false);
     } else {
-      handleSendMessage(`/circular ${circularString}`);
-      setIsDarkMode(false);
+      handleSendMessage(`/summary ${circularString}`);
+      setIsPromptMode(false);
     }
     scrollToBottom();
   };
@@ -275,70 +312,6 @@ const ChatUI = () => {
     }
   };
 
-  // const handleBrowseSubmit1 = async () => {
-  //   setCurrentPage(0);
-  //   console.log("getting called");
-  //   controllerRefBrowse.current = new AbortController();
-  //   const signal = controllerRefBrowse.current.signal;
-  //   const payload = {
-  //     pageSize: rowsPerPage,
-  //     currentPage: currentPage + 1,
-  //   };
-  //   if (selectedTopic) payload.topic = selectedTopic;
-  //   if (startDate) payload.startDate = format(startDate, "dd-MM-yyyy");
-  //   if (endDate) payload.endDate = format(endDate, "dd-MM-yyyy");
-  //   if (selectedOption && browseInputText) {
-  //     let inputText = browseInputText;
-  //     if (selectedOption.toLowerCase().replace(/ /g, "_") === "circular_number") {
-  //       inputText = inputText.replace(/\\n/g, "\n");
-  //     }
-  //     payload[selectedOption.toLowerCase().replace(/ /g, "_")] = inputText;
-  //   }
-  //   setBrowseLoading(true);
-  //   setApiResponse([]);
-  //   setNoDataMessage("");
-  //   try {
-  //     const response = await axios.post(config.BROWSE_DOCUMENT, payload, { signal });
-  //     const responseData = response.data;
-  
-  //     // Extract total_count from the first object in the response
-  //     if (Array.isArray(responseData) && responseData.length > 0) {
-  //       const { total_count } = responseData[0];
-  //       setTotalDataCount(total_count || 0); // Set total_count or default to 0 if undefined
-  //     }
-  
-  //     if (
-  //       Array.isArray(responseData) &&
-  //       responseData.length === 1 &&
-  //       typeof responseData[0] === "string" &&
-  //       responseData[0].includes("No documents found matching the search criteria.")
-  //     ) {
-  //       setNoDataMessage("No documents found matching the search criteria.");
-  //       setApiResponse([]);
-  //     } else if (
-  //       typeof responseData === "string" &&
-  //       responseData.includes("No documents found matching the search criteria.")
-  //     ) {
-  //       setNoDataMessage("No documents found matching the search criteria.");
-  //       setApiResponse([]);
-  //     } else if (Array.isArray(responseData) && responseData.length === 0) {
-  //       setNoDataMessage("No documents found matching the search criteria.");
-  //     } else if (responseData.status === 403) {
-  //       toast.error("You don’t have access to this regulator.");
-  //     } else {
-  //       setApiResponse(responseData);
-  //     }
-  //   } catch (error) {
-  //     if (error.name === "CanceledError") {
-  //       console.log("Request canceled");
-  //     } else {
-  //       console.error("Error submitting browse data:", error);
-  //       setNoDataMessage("An error occurred while searching for documents.");
-  //     }
-  //   } finally {
-  //     setBrowseLoading(false);
-  //   }
-  // };
   
   const handleBrowseSubmit1 = async (page = 0, pageSize = rowsPerPage) => {
     console.log("Fetching data for page:", page + 1);
@@ -442,6 +415,89 @@ const ChatUI = () => {
   };
 
   useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (
+        domainDropdownRef.current &&
+        !domainDropdownRef.current.contains(event.target)
+      ) {
+        setShowDomainDropdown(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
+  
+
+  useEffect(() => {
+    if (!config.SAAS_DEPLOYMENT) return;
+  
+    const intervalId = setInterval(async () => {
+      try {
+        const res = await fetch(config.SESSION_VALIDATION, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        });
+  
+        if (!res.ok) throw new Error('Failed to validate session');
+  
+        const data = await res.json();
+  
+        if (data.status === true) {
+          console.log('Session is valid, continuing to monitor...');
+        }
+  
+        if (data.status === false) {
+          clearInterval(intervalId);
+  
+          // Check the reason for logout
+          if (data.reason === "session_cleared" || data.reason === "session_deactivated") {
+            console.log('Session deactivated by another tab, redirecting...');
+            window.location.href = "/";
+          } else {
+            console.log('Session invalid, starting full logout process...');
+  
+            // Perform full logout process
+            const authTypeResponse = await fetch(config.LOGOUT_API, {
+              method: "POST",
+              credentials: "include",
+            });
+            // ... rest of logout logic
+          }
+        }
+      } catch (error) {
+        console.error('Error validating session:', error);
+      }
+    }, 5000);
+  
+    return () => clearInterval(intervalId);
+  }, []);
+  
+  
+  useEffect(() => {
+    fetch('/get_user_token_usage', {
+      method: 'GET', 
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    })
+      .then(res => {
+        if (!res.ok) throw new Error('Failed to fetch token usage');
+        return res.json();
+      })
+      .then(data => {
+        setTokenUsage(data.token_usage); 
+      })
+      .catch(error => {
+        console.error('Error fetching token usage:', error);
+      });
+  }, []);
+
+
+  useEffect(() => {
     document.addEventListener('mousedown', handleOutsideClick);
     return () => {
       document.removeEventListener('mousedown', handleOutsideClick);
@@ -486,11 +542,15 @@ const ChatUI = () => {
     setInputText(commandText);
     setChatPlaceholder("");
   };
+  const getButtonClass = (type) => {
+    return `box ${config.SAAS_DEPLOYMENT && type !== "checklist" ? "disabled-box" : ""}`;
+  };
+
   const placeholderText = () => {
     return (
       <div className="containerr">
         <div className="row1">
-          <button className="box"
+          <button className={getButtonClass("question")}
           onClick={() => handleSendMessage("/question How often should IRRBB guidelines be reviewed?")}>
             <img
               src="/question-icon.png"
@@ -538,7 +598,7 @@ const ChatUI = () => {
               </ul>
             </span>
           </button>
-          <button className="box"
+          <button className={getButtonClass("references")}
           onClick={() => handleSendMessage("/references DoR.RET.REC.59/12.01.001/2023-24")}>
 
             <img
@@ -587,7 +647,7 @@ const ChatUI = () => {
               </ul>
             </span>
           </button>
-          <button className="box"
+          <button className={getButtonClass("changes")}
           onClick={() => handleSendMessage("/changes A.P. (DIR Series) Circular No. 13")}>
 
             <img src="/changes-icon.png" alt="Question Icon" className="icon" />
@@ -632,7 +692,7 @@ const ChatUI = () => {
               </ul>
             </span>
           </button>
-          <button className="box"
+          <button className={getButtonClass("checklist")}
           onClick={() => handleSendMessage("/checklist DoR.RET.REC.59/12.01.001/2023-24")}>
 
             <img src="/action-icon.png" alt="Question Icon" className="icon" />
@@ -678,44 +738,271 @@ const ChatUI = () => {
               </ul>
             </span>
           </button>
-          <button className="box"
-            onClick={() => handleSendMessage("/browse")}>
+        
+          <button className={getButtonClass("circular")}
+            onClick={() => setInputText("/circular")}>
 
             <img
-              src="/compliance-icon.png"
+              src="/circular-icon.png"
               alt="Question Icon"
               className="icon"
             />
-            <h4>Browse</h4>
+            <h4>Circular</h4>
             <img src="/info.png" alt="Info Icon" className="info-icon" />
             <span className="header-tooltip">
               <ul>
                 <li>
-                  <strong>Description:</strong> Get an interactive table showing
-                  all the RBI circulars
+                  <strong>Description:</strong> Get the important information
+                  about a circular, an AI generated summary along with three
+                  buttons to access the references, changes and actions related
+                  to that circular.
                 </li>
                 <li>
-                  <strong>Syntax:</strong> /browse
+                  {/* <strong>Syntax:</strong> /circular &lt;circular_number&gt; */}
+                  <strong>Syntax:</strong>{" "}
+                  <span
+                    className="clickable-link"
+                    // onClick={() => setInputText("/circular")}
+                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                  >
+                    /circular
+                  </span>
+                  &nbsp;
+                  <span style={{ color: "inherit" }}>&lt;circular_number&gt;</span>
                 </li>
                 <li>
                   <strong>Example:</strong>
                   <span
                     className="clickable-link"
-                    // onClick={() => handleSendMessage("/browse")}
+                    // onClick={() =>
+                    //   handleSendMessage(
+                    //     "/circular DoR.REG/LIC.No.72/16.05.000/2023-24"
+                    //   )
+                    // }
                   >
-                    /browse
+                    /circular DoR.REG/LIC.No.72/16.05.000/2023-24
                   </span>
                 </li>
                 <li>
-                  <strong>Natural Language example:</strong> 1. List all the RBI
-                  circulars from last month <br /> 2. List all the RBI circulars
-                  from first quarter of 2023
+                  <strong>Natural Language example:</strong> Natural language
+                  support for this command is still under development
+                </li>
+              </ul>
+            </span>
+          </button>
+          <button className={getButtonClass("comparedoc")}
+            onClick={() => handleSendMessage("/comparedoc")}>
+
+            <img
+              src="/circular-icon.png"
+              alt="Question Icon"
+              className="icon"
+            />
+            <h4>Compare Doc</h4>
+            <img src="/info.png" alt="Info Icon" className="info-icon" />
+            <span className="header-tooltip-compare">
+              <ul>
+                <li>
+                  <strong>Description:</strong> 
+                </li>
+                <li>
+                  {/* <strong>Syntax:</strong> /circular &lt;circular_number&gt; */}
+                  <strong>Syntax:</strong>{" "}
+                  <span
+                    className="clickable-link"
+                    // onClick={() => setInputText("/comparedoc")}
+                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                  >
+                    /comparedoc
+                  </span>
+                </li>
+                <li>
+                  <strong>Example:</strong>
+                  <span
+                    className="clickable-link"
+                    // onClick={() =>
+                    //   handleSendMessage(
+                    //     "/comparedoc"
+                    //   )
+                    // }
+                  >
+                    /comparedoc
+                  </span>
+                </li>
+                <li>
+                  <strong>Natural Language example:</strong> Natural language
+                  support for this command is still under development
+                </li>
+              </ul>
+            </span>
+          </button>
+        </div>
+      </div>
+    );
+  };
+
+  const browseplaceholderText = () => {
+    return (
+      <div className="containerr">
+        <div className="row1">
+          <button className="box"
+          disabled={selectedRows.length !== 1}
+          onClick={() => {
+            setIsPromptMode(true);
+            handleSendMessage(`/references ${selectedRows[0].circularNumber}`);
+          }}>
+
+            <img
+              src="/references-icon.png"
+              alt="Question Icon"
+              className="icon"
+            />
+            <h4>References</h4>
+            <img src="/info.png" alt="Info Icon" className="info-icon" />
+            <span className="header-tooltip">
+              <ul>
+                <li>
+                  <strong>Description:</strong> Get an interactive graph showing
+                  the references made by a particular circular
+                </li>
+                <li>
+                  {/* <strong>Syntax:</strong> /references &lt;circular_number&gt; */}
+                  <strong>Syntax:</strong>{" "}
+                  <span
+                    className="clickable-link"
+                    // onClick={() => setInputText("/references")}
+                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                  >
+                    /references
+                  </span>
+                  <span style={{ marginLeft: "3px", color: "inherit" }}>&lt;user_query&gt;</span>
+                  </li>
+                <li>
+                  <strong>Example:</strong>
+                  <span
+                    className="clickable-link"
+                    // onClick={() =>
+                    //   handleSendMessage(
+                    //     "/references DoR.RET.REC.59/12.01.001/2023-24"
+                    //   )
+                    // }
+                  >
+                    /references DoR.RET.REC.59/12.01.001/2023-24
+                  </span>
+                </li>
+                <li>
+                  <strong>Natural Language example:</strong> What are the
+                  circulars referred by circular
+                  DoR.RET.REC.59/12.01.001/2023-24
                 </li>
               </ul>
             </span>
           </button>
           <button className="box"
-            onClick={() => handleSendMessage("/circular DoR.REG/LIC.No.72/16.05.000/2023-24")}>
+           disabled={selectedRows.length !== 1}
+           onClick={() => {
+             setIsPromptMode(true);
+             handleSendMessage(`/changes ${selectedRows[0].circularNumber}`);
+           }}>
+
+            <img src="/changes-icon.png" alt="Question Icon" className="icon" />
+            <h4>Changes</h4>
+            <img src="/info.png" alt="Info Icon" className="info-icon" />
+            <span className="header-tooltip">
+              <ul>
+                <li>
+                  <strong>Description:</strong> Get an interactive graph showing
+                  the changes made by a particular circular
+                </li>
+                <li>
+                  {/* <strong>Syntax:</strong> /changes &lt;circular_number&gt; */}
+                  <strong>Syntax:</strong>{" "}
+                  <span
+                    className="clickable-link"
+                    // onClick={() => setInputText("/changes")}
+                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                  >
+                    /changes
+                  </span>
+                  &nbsp;
+                  <span style={{ color: "inherit" }}>&lt;circular_number&gt;</span>
+                </li>
+                <li>
+                  <strong>Example:</strong>
+                  <span
+                    className="clickable-link"
+                    // onClick={() =>
+                    //   handleSendMessage(
+                    //     "/changes A.P. (DIR Series) Circular No. 13"
+                    //   )
+                    // }
+                  >
+                    /changes A.P. (DIR Series) Circular No. 13
+                  </span>
+                </li>
+                <li>
+                  <strong>Natural Language example:</strong> What are the
+                  changes made by circular A.P. (DIR Series) Circular No. 13
+                </li>
+              </ul>
+            </span>
+          </button>
+          <button className="box"
+          disabled={selectedRows.length !== 1}
+          onClick={() => {
+            setIsPromptMode(true);
+            handleSendMessage(`/checklist ${selectedRows[0].circularNumber}`);
+          }}>
+
+            <img src="/action-icon.png" alt="Question Icon" className="icon" />
+            <h4>Checklist</h4>
+            <img src="/info.png" alt="Info Icon" className="info-icon" />
+            <span className="header-tooltip">
+              <ul>
+                <li>
+                  <strong>Description:</strong> Get a table showing the action
+                  items present in particular circular
+                </li>
+                <li>
+                  {/* <strong>Syntax:</strong> /checklist &lt;circular_number&gt; */}
+                  <strong>Syntax:</strong>{" "}
+                  <span
+                    className="clickable-link"
+                    // onClick={() => setInputText("/checklist")}
+                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+                  >
+                    /checklist
+                  </span>
+                  &nbsp;
+                  <span style={{ color: "inherit" }}>&lt;circular_number&gt;</span>
+                </li>
+                <li>
+                  <strong>Example:</strong>
+                  <span
+                    className="clickable-link"
+                    // onClick={() =>
+                    //   handleSendMessage(
+                    //     "/checklist DoR.RET.REC.59/12.01.001/2023-24"
+                    //   )
+                    // }
+                  >
+                    /checklist DoR.RET.REC.59/12.01.001/2023-24
+                  </span>
+                </li>
+                <li>
+                  <strong>Natural Language example:</strong> What are action
+                  items mentioned in the circular
+                  DoR.RET.REC.59/12.01.001/2023-24
+                </li>
+              </ul>
+            </span>
+          </button>
+         
+          <button className="box"
+          onClick={() => {
+            setIsPromptMode(true);
+            handleSendMessage(`/circular ${selectedRows[0].circularNumber}`);
+          }}>
 
             <img
               src="/circular-icon.png"
@@ -766,7 +1053,12 @@ const ChatUI = () => {
             </span>
           </button>
           <button className="box"
-            onClick={() => handleSendMessage("/comparedoc")}>
+             disabled={selectedRows.length !== 2}
+             onClick={() => {
+               setIsPromptMode(true);
+               handleSendMessage(`/comparedoc ${selectedRows.map(r => r.circularNumber).join(" ")}`);
+             }}
+             >
 
             <img
               src="/circular-icon.png"
@@ -875,23 +1167,6 @@ const ChatUI = () => {
   }, [selectedRegulator, regulators]);
 
 
-  // const regulators = ['RBI', 'SEBI', 'INTERNAL GUIDELINES'];
-
-  // const handleRegulatorChange = useCallback(
-  //   debounce((event) => {
-  //     const { value } = event.target;
-  //     setSelectedRegulator(typeof value === 'string' ? value.split(',') : value);
-  //   }, 300), // 300ms debounce
-  //   []
-  // );
- 
-  // const handleRegulatorChange = useCallback(
-  //   debounce((newSelectedOptions) => {
-  //     console.log("Updated Selected Regulators:", newSelectedOptions);
-  //     setSelectedRegulator(newSelectedOptions);
-  //   }, 300), // 300ms debounce
-  //   []
-  // );
   const fetchTopics = async () => {
     try {
       const payloadRegulators = selectedRegulator.map((regulator) => regulator);
@@ -971,19 +1246,7 @@ const ChatUI = () => {
   const handleCloseForm = () => {
     setShowRegulatorForm(false);
   };
-  // const fetchRegulators = async () => {
-  //   try {
-  //     const response = await fetch("/rbac/select_regulator_access");
-  //     const data = await response.json();
-  //     const regulatorList = data.regulators.map((regulator) => ({
-  //       name: regulator,
-  //     }));
-
-  //     setRegulators(regulatorList);
-  //   } catch (error) {
-  //     console.error("Error fetching regulators:", error);
-  //   }
-  // };
+ 
   const fetchRegulators = async () => {
     try {
       const response = await fetch(config.SELECT_REGULATOR_ACCESS);
@@ -994,6 +1257,26 @@ const ChatUI = () => {
       console.error("Error fetching regulators:", error);
     }
   };
+  useEffect(() => {
+    if (chatMode === "advanced") {
+      fetchDomains();
+    }
+  }, [chatMode]);
+  
+  const fetchDomains = async () => {
+    try {
+      const response = await fetch(config.SELECT_DOMAIN_ACCESS);
+      const data = await response.json();
+  
+      // Use the correct key "domain"
+      const domainList = data.domain.map((domain) => domain);
+      setDomains(domainList);
+    } catch (error) {
+      console.error("Error fetching domains:", error);
+    }
+  };
+  
+  
   
   const handleToggleForm = () => {
     setShowRegulatorForm((prev) => !prev);
@@ -1054,18 +1337,44 @@ const ChatUI = () => {
     setMobileMenuOpen(!isMobileMenuOpen);
   };
 
+  const circularsuggetions = [
+    "RBI/2023/01",
+    "RBI/2023/02",
+    "RBI/2023/03",
+    "SEBI/2023/01",
+    "SEBI/2023/02",
+    "SEBI/2023/03",
+    "Reorganisation of Districts in the State of Rajasthan – Review of Lead Bank Responsibility",
+  ];
+
+  const sonarsuggestions = [
+    {
+      command: "/sonarq search_after_date_filter: None",
+      hint: "(add date in format of dd/mm/yyyy)"
+    },
+    {
+      command: "/sonarq search_before_date_filter: None",
+      hint: "(add date in format of dd/mm/yyyy)"
+    },
+    {
+      command: "/sonarq search_context_size: high",
+      hint: ""
+    }
+  ];
+  
+
   const allSuggestions = [
-    "/question How often should IRRBB policies be reviewed?",
-    "/question What is the limit for offline payment transactions as of 2024?",
-    "/question What is KYC?",
-    "/question What is AML?",
-    "/question What are the safeguards that banks should take for preventing misuse of lost/stolen cards?",
-    "/question List the steps that banks with foreign branches should do to translate their financial statements",
-    "/question What should banks do to obtain consent for sharing customer information?",
-    "/question What should banks do to ensure that the consumer knows about the calculation of finance charges?",
-    "/question What should banks do before reporting the default status of a credit card holder to CIBIL?",
-    "/question What should banks do so that the identity of the person withdrawing cash from the ATM can be established?",
-    "/question How should the request for closure of credit card be treated by the bank ?",
+    // "/question How often should IRRBB policies be reviewed?",
+    // "/question What is the limit for offline payment transactions as of 2024?",
+    // "/question What is KYC?",
+    // "/question What is AML?",
+    // "/question What are the safeguards that banks should take for preventing misuse of lost/stolen cards?",
+    // "/question List the steps that banks with foreign branches should do to translate their financial statements",
+    // "/question What should banks do to obtain consent for sharing customer information?",
+    // "/question What should banks do to ensure that the consumer knows about the calculation of finance charges?",
+    // "/question What should banks do before reporting the default status of a credit card holder to CIBIL?",
+    // "/question What should banks do so that the identity of the person withdrawing cash from the ATM can be established?",
+    // "/question How should the request for closure of credit card be treated by the bank ?",
     "/circular DoR.REG/LIC.No.72/16.05.000/2023-24",
     "/changes A.P. (DIR Series) Circular No. 13",
     "/checklist Master Direction on Information Technology Governance, Risk, Controls and Assurance Practices",
@@ -1086,21 +1395,23 @@ const ChatUI = () => {
     "How should the request for closure of credit card be treated by the bank ?",
     "List all the circulars from last year.",
     "/help",
+    ...circularsuggetions,
+    ...sonarsuggestions.map((s) => `${s.command} ${s.hint}`.trim())
     // '/info',
   ];
 
   const rbiSuggestions = [
-    "/question How often should IRRBB policies be reviewed?",
-    "/question What is the limit for offline payment transactions as of 2024?",
-    "/question What is KYC?",
-    "/question What is AML?",
-    "/question What are the safeguards that banks should take for preventing misuse of lost/stolen cards?",
-    "/question List the steps that banks with foreign branches should do to translate their financial statements",
-    "/question What should banks do to obtain consent for sharing customer information?",
-    "/question What should banks do to ensure that the consumer knows about the calculation of finance charges?",
-    "/question What should banks do before reporting the default status of a credit card holder to CIBIL?",
-    "/question What should banks do so that the identity of the person withdrawing cash from the ATM can be established?",
-    "/question How should the request for closure of credit card be treated by the bank ?",
+    // "/question How often should IRRBB policies be reviewed?",
+    // "/question What is the limit for offline payment transactions as of 2024?",
+    // "/question What is KYC?",
+    // "/question What is AML?",
+    // "/question What are the safeguards that banks should take for preventing misuse of lost/stolen cards?",
+    // "/question List the steps that banks with foreign branches should do to translate their financial statements",
+    // "/question What should banks do to obtain consent for sharing customer information?",
+    // "/question What should banks do to ensure that the consumer knows about the calculation of finance charges?",
+    // "/question What should banks do before reporting the default status of a credit card holder to CIBIL?",
+    // "/question What should banks do so that the identity of the person withdrawing cash from the ATM can be established?",
+    // "/question How should the request for closure of credit card be treated by the bank ?",
     "/circular DoR.REG/LIC.No.72/16.05.000/2023-24",
     "/changes A.P. (DIR Series) Circular No. 13",
     "/checklist Master Direction on Information Technology Governance, Risk, Controls and Assurance Practices",
@@ -1123,16 +1434,17 @@ const ChatUI = () => {
     "/help",
     // '/info',
     "List all the circulars from last year.",
+    ...sonarsuggestions.map((s) => `${s.command} ${s.hint}`.trim())
   ];
 
   const sebiSuggestions = [
-    "/question What is the new requirement for fund managers of commodity-based funds like Gold ETFs and Silver ETFs?",
-    "/question What principle must stock exchanges follow when monitoring clients funds with stock brokers?",
-    "/question What change has SEBI made regarding the fit and proper text on contract notes?",
-    "/question When is the new effective date for top 100 listed entities to verify market rumours?",
-    "/question What is a Zero Coupon Zero Principal Instrument?",
-    "/question How long is the validity of the accreditation certificate if an applicant meets the eligibility criteria for each of the preceding two financial years?",
-    '/question What is the purpose of the "Aggregate Escrow Demat Account"?',
+    // "/question What is the new requirement for fund managers of commodity-based funds like Gold ETFs and Silver ETFs?",
+    // "/question What principle must stock exchanges follow when monitoring clients funds with stock brokers?",
+    // "/question What change has SEBI made regarding the fit and proper text on contract notes?",
+    // "/question When is the new effective date for top 100 listed entities to verify market rumours?",
+    // "/question What is a Zero Coupon Zero Principal Instrument?",
+    // "/question How long is the validity of the accreditation certificate if an applicant meets the eligibility criteria for each of the preceding two financial years?",
+    // '/question What is the purpose of the "Aggregate Escrow Demat Account"?',
     "/circular SEBI/HO/DDHS/DDHS-PoD-2/P/CIR/2024/108",
     "/references SEBI/HO/DDHS/DDHS-PoD-2/P/CIR/2024/115",
     "/changes SEBI/HO/DDHS/DDHS-PoD-2/P/CIR/2024/108",
@@ -1149,11 +1461,12 @@ const ChatUI = () => {
     'What is the purpose of the "Aggregate Escrow Demat Account"?',
     "List all the circulars from last year.",
     "/help",
+    ...sonarsuggestions.map((s) => `${s.command} ${s.hint}`.trim())
     // '/info',
   ];
+ 
   const [regulator, setRegulator] = useState("");
-  const [filteredSuggestions, setFilteredSuggestions] =
-    useState(allSuggestions);
+  const [filteredSuggestions, setFilteredSuggestions] = useState(allSuggestions);
   useEffect(() => {
     if (regulator === "RBI") {
       setFilteredSuggestions(rbiSuggestions);
@@ -1165,22 +1478,74 @@ const ChatUI = () => {
       setFilteredSuggestions(allSuggestions);
     }
   }, [regulator]);
+  
   const handleInputChange = (event) => {
     const newText = event.target.value;
     setInputText(newText);
-    const filtered = filteredSuggestions.filter((suggestion) =>
-      suggestion.toLowerCase().includes(newText.toLowerCase())
-    );
-
+  
+    let filtered = [];
+  
+    const lowerText = newText.toLowerCase().trim();
+  
+    if (lowerText.startsWith("/circular") && circularSuggestions.length > 0) {
+      const keyword = lowerText.replace("/circular", "").trim();
+  
+      const fuse = new Fuse(
+        circularSuggestions.map(text => ({ text })),
+        {
+          keys: ['text'],
+          threshold: config.AutosuggestionThreshold,
+        }
+      );
+  
+      const results = fuse.search(keyword);
+      filtered = results.map(res => res.item.text);
+    }
+  
+    else if (lowerText.startsWith("/question") && questionSuggestions.length > 0) {
+      const keyword = lowerText.replace("/question", "").trim();
+  
+      const fuse = new Fuse(
+        questionSuggestions.map(text => ({ text })),
+        {
+          keys: ['text'],
+          threshold: config.AutosuggestionThreshold,
+        }
+      );
+  
+      const results = fuse.search(keyword);
+      filtered = results.map(res => res.item.text);
+    }
+  
+    else {
+      filtered = filteredSuggestions.filter((suggestion) =>
+        suggestion.toLowerCase().includes(lowerText)
+      );
+    }
+  
     setSuggestions(filtered);
     setSuggestionsVisible(newText.trim() !== "" && filtered.length > 0);
-
-    if (newText.trim() === "" && messages.length === 0) {
-      setChatPlaceholder(placeholderText);
-    } else {
-      setChatPlaceholder(placeholderText);
-    }
+    setChatPlaceholder(placeholderText);
   };
+  
+  useEffect(() => {
+    const fetchQuestions = async () => {
+      try {
+        const response = await fetch('/get_questions');
+        if (!response.ok) throw new Error('Network response was not ok');
+
+        const data = await response.json();
+        const formatted = data.map(q => `/question ${q}`); 
+        setQuestionSuggestions(formatted);
+      } catch (error) {
+        console.error('Error fetching questions:', error);
+      }
+    };
+
+    fetchQuestions();
+  }, []);
+  
+ 
   const regulatorArray = regulator.split(",").map((reg) => reg.trim().toLowerCase());
 
   const hasRegulatorInList = !regulatorArray.every((reg) =>
@@ -1191,6 +1556,8 @@ const ChatUI = () => {
     {
       field: "serialNumber",
       headerName: "Sr. No.",
+      flex:1,
+      width: 90,
       renderCell: (params) => params.row.serialNumber,
     },
 
@@ -1225,8 +1592,8 @@ const ChatUI = () => {
     {
       field: "subject",
       headerName: "Title",
-      flex: 1,
-      width: 90,
+      flex: 2,
+      width: 100,
       renderCell: (params) => (
         <div
           title={params.value}
@@ -1322,18 +1689,7 @@ const ChatUI = () => {
         ]
       : []),
   ];
-  // const handleSelectAllChange = useCallback(
-  //   debounce(() => {
-  //     if (isSelectAll) {
-  //       setSelectedRegulator([]); 
-  //     } else {
-  //       setSelectedRegulator(regulators); 
-  //     }
-  //     setIsSelectAll(!isSelectAll);
-  //   }, 300), 
-  //   [isSelectAll, regulators] 
-  // );
-
+  
   const transformApiResponse = (apiResponse) => {
     const transformedData = apiResponse.map((item, index) => {
       let circularNumber;
@@ -1711,6 +2067,62 @@ const ChatUI = () => {
     }
   }
 
+  class DzSonarUiComponent extends DzUiComponent {
+    constructor() {
+      super();
+    }
+  
+    transform(res) {
+      try {
+        const assistantMessages = res;
+        const content = assistantMessages["content"];
+        const asstResponse = content["asstresponse"];
+        const pdfLinks = content["pdf_link"];
+        const QA_context = content["qa_context"];
+        setQAContext(`${QA_context}`);
+  
+        const botResponse = {
+          text: (
+            <span>
+              {pdfmodalOpen && (
+                <PdfModalPage pdfUrl={selectedPdfUrl} onClose={closePdfModal} />
+              )}
+              {/* Assistant response rendered using Markdown */}
+              <ReactMarkdown>{asstResponse}</ReactMarkdown>
+              <br />
+  
+              {/* List of PDF links if present */}
+              {pdfLinks && pdfLinks.length > 0 && (
+                <div>
+                  <strong>Source PDFs:</strong>
+                  <ul className="sonar-pdf-list">
+                    {pdfLinks.map((pdfLink, index) => (
+                      <li key={index}>
+                        <a
+                          href={pdfLink}
+                          onClick={(e) => openPdfInMinimizedWindow(e, pdfLink)}
+                        >
+                          {index + 1}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </span>
+          ),
+        };
+  
+        setMessages((prevMessages) => [...prevMessages, botResponse]);
+        setLoading(false);
+      } catch (error) {
+        console.error("Error in DzSonarUiComponent:", error);
+        setBotResponse("Error: Failed to process DzSonarUiComponent response.");
+      }
+    }
+  }
+  
+
   class DzSearchUiComponent extends DzUiComponent {
     constructor() {
       super();
@@ -1846,6 +2258,18 @@ const ChatUI = () => {
     openPdfInModal(pdfUrl);
   };
 
+  const [compareTableComponent, setCompareTableComponent] = useState(null);
+
+  const handleUploadFilesClick = () => {
+    const newMessage = {
+      isUser: true,
+      text: "/comparedoc_upload"
+    };
+    setMessages((prevMessages) => [...prevMessages, newMessage]);
+    setFileUploadVisible(true);
+  };
+  
+  
   class DzCompareTableUiComponent extends DzUiComponent {
     constructor() {
       super();
@@ -1974,7 +2398,9 @@ const ChatUI = () => {
       setMessages((prevMessages) => [...prevMessages, botResponse]);
     }
   }
-
+  
+ 
+  
   class DzTableUiComponent extends DzUiComponent {
     constructor() {
       super();
@@ -2307,7 +2733,6 @@ const ChatUI = () => {
   ) => {
     console.log("Clicked:", { id, type, value, fieldType, feedback_category_checklist, feedback_details_checklist, feedback_category_audit, feedback_details_audit });
   
-    // Update messages
     setMessages((prevMessages) => {
       const updatedMessages = prevMessages.map((message) =>
         message.id === id
@@ -2317,8 +2742,7 @@ const ChatUI = () => {
       console.log("Updated Messages:", updatedMessages);
       return updatedMessages;
     });
-  
-    // Prepare feedback data
+
     const feedbackData = {
       document_id,
       type,
@@ -2330,7 +2754,6 @@ const ChatUI = () => {
     setSelectedFeedback(feedbackData);
     console.log("Selected Feedback:", feedbackData);
   
-    // Handle forms and text for like and dislike
     if (type === "like") {
       setFeedbackFormVisible(true);
       setDislikeFormVisible(false);
@@ -2350,13 +2773,11 @@ const ChatUI = () => {
       setDislikeFormVisible(true);
     }
   
-    // Prepare the payload: send only one key, checklist_id or audit_steps_id
     const payload = {
       doc_id: document_id,
       ...(fieldType === "ChecklistPoint" ? { checklist_id: id } : { audit_steps_id: id }),
     };
   
-    // API Call to fetch feedback (called every time, for both like and dislike)
     fetch(config.SHOW_INSTANT_CHECKLIST_FEEDBACK, {
       method: "POST",
       headers: {
@@ -2656,6 +3077,47 @@ const ChatUI = () => {
     setRating(star);
   };
 
+  const handleChecklistClick = async (documentId, pageNum, span) => {
+    setHighlightData(null); 
+    setIsHighlightLoading(true); 
+    setOpenImage(true); 
+  
+    try {
+      const sessionToken = document.cookie.replace(
+        /(?:(?:^|.;\s)sessionToken\s*=\s*([^;]).$)|^.*$/,
+        "$1"
+      );
+      const pageMatch = pageNum.match(/\d+/);
+      const page = pageMatch ? parseInt(pageMatch[0], 10) : 1;
+  
+      const params = new URLSearchParams({
+        id: documentId,
+        page_num: page,
+        target_span: span
+      });
+  
+      const response = await fetch(`/highlight_span?${params.toString()}`, {
+        method: "GET",
+        headers: {
+          "X-CSRF-Token": sessionToken
+        }
+      });
+  
+      if (!response.ok) {
+        throw new Error(`Failed to fetch: ${response.status}`);
+      }
+  
+      const json = await response.json();
+      console.log("JSON Response:", json);
+      setHighlightData(json);
+  
+    } catch (err) {
+      console.error("Error fetching highlight image:", err);
+      setHighlightData({ message: "No data found" });
+    } finally {
+      setIsHighlightLoading(false); 
+    }
+  };
 
   class DzAuditorUiComponent extends DzUiComponent {
     constructor() {
@@ -3054,24 +3516,42 @@ const ChatUI = () => {
           },
             ]
           : []),
+
           {
             field: "ChecklistPoint",
             headerName: "Recommended CHECKLIST POINT",
             flex: 3,
             minWidth: 300,
-            renderCell: (params) => (
-              <div
-              title={`${params.row.ChecklistPoint}: ${params.row.Action}`}
-                style={{
-                  whiteSpace: "normal",
-                  overflowWrap: "break-word",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                }}
-              >
-               {`${params.row.ChecklistPoint}: ${params.row.Action}`.length > 100
-        ? `${params.row.ChecklistPoint.slice(0, 50)}: ${params.row.Action.slice(0, 50)}...`
-        : `${params.row.ChecklistPoint}: ${params.row.Action}`}
+            renderCell: (params) => {
+                  const showIcon = config.SAAS_DEPLOYMENT;
+              return (
+                <div
+                  title={`${params.row.ChecklistPoint}: ${params.row.Action}`}
+                  // onClick={() =>
+                  //   handleChecklistClick(document_id, params.row.Chapter, params.row.Action)
+                  // }
+                  style={{
+                    cursor: "pointer",
+                    whiteSpace: "normal",
+                    overflowWrap: "break-word",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  }}
+                >
+                  {`${params.row.ChecklistPoint}: ${params.row.Action}`.length > 100
+                    ? `${params.row.ChecklistPoint.slice(0, 50)}: ${params.row.Action.slice(0, 50)}...`
+                    : `${params.row.ChecklistPoint}: ${params.row.Action}`}
+                  {/* existing thumbs buttons below */}
+                   {showIcon && (
+                  <AiOutlineFileText
+          size={18}
+          style={{ cursor: "pointer" }}
+          title="Highlight this span"
+          onClick={() =>
+            handleChecklistClick(document_id, params.row.Chapter, params.row.Action)
+          }
+        />
+           )}
                 <div className="message-actions">
                   <button
                     className={`icon-button ${params.row.liked ? "thumbs-up-active" : ""
@@ -3106,66 +3586,72 @@ const ChatUI = () => {
                   </button>
                 </div>
               </div>
-            ),
+            );
+            },
           },
-          {
-            field: "AuditSteps",
-            headerName: "Recommended AUDIT STEPS",
-            flex: 3,
-            minWidth: 300,
-            renderCell: (params) => (
-              <div
-                title={params.value}
-                style={{
-                  whiteSpace: "normal",
-                  overflowWrap: "break-word",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                }}
-              >
-                {isExpanded
-                  ? params.value
-                  : params.value.length > 100
-                    ? `${params.value.slice(0, 100)}...`
-                    : params.value}
-                <div className="message-actions">
-                  <button
-                    className={`icon-button ${params.row.auditStepLiked ? "thumbs-up-active" : ""
-                      }`}
-                      onClick={() =>{
-                        params.row.auditStepLiked = true; 
-                        // params.row.auditStepDisliked = false; 
-                      
-                        handleFeedback1(params.row.Step_id, "like", params.value, "AuditSteps", document_id, params.row.Chapter,params.row.feedback_category_checklist,params.row.feedback_details_checklist,params.row.feedback_category_audit,params.row.feedback_details_audit,params.row.correct_response_checklist,params.row.rating_checklist,params.row.correct_response_audit,params.row.rating_audit)
-                      }}
-                  >
-                    <ThumbsUp
-                      className="w-4 h-4 text-gray-500 thumbs-up-icon"
-                      fill={params.row.auditStepLiked ? "#2EBDD1" : "none"}
-                      stroke={params.row.auditStepLiked ? "#2EBDD1" : "#000"}
-                    />
-                  </button>
-                  <button
-                    className={`icon-button ml-2 ${params.row.auditStepDisliked ? "thumbs-down-active" : ""
-                      }`}
-                    onClick={() =>
-                        {
-                          params.row.auditStepDisliked = true; 
-                          // params.row.auditStepLiked = false; 
-                        
-                          handleFeedback1(params.row.Step_id, "dislike", params.value, "AuditSteps", document_id, params.row.Chapter,params.row.feedback_category_checklist,params.row.feedback_details_checklist,params.row.feedback_category_audit,params.row.feedback_details_audit,params.row.correct_response_checklist,params.row.rating_checklist,params.row.correct_response_audit,params.row.rating_audit)
+          ...(!config.SAAS_DEPLOYMENT
+            ? [
+                  {
+                    field: "AuditSteps",
+                    headerName: "Recommended AUDIT STEPS",
+                    flex: 3,
+                    minWidth: 300,
+                    renderCell: (params) => (
+                      <div
+                        title={params.value}
+                        style={{
+                          whiteSpace: "normal",
+                          overflowWrap: "break-word",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
                         }}
-                  >
-                    <ThumbsDown
-                      className="w-4 h-4 text-gray-500 thumbs-down-icon"
-                      fill={params.row.auditStepDisliked ? "#2EBDD1" : "none"}
-                      stroke={params.row.auditStepDisliked ? "#2EBDD1" : "#000"}
-                    />
-                  </button>
-                </div>
-              </div>
-            ),
-          },
+                      >
+                        {isExpanded
+                          ? params.value
+                          : params.value.length > 100
+                            ? `${params.value.slice(0, 100)}...`
+                            : params.value}
+                        <div className="message-actions">
+                          <button
+                            className={`icon-button ${params.row.auditStepLiked ? "thumbs-up-active" : ""
+                              }`}
+                              onClick={() =>{
+                                params.row.auditStepLiked = true; 
+                                // params.row.auditStepDisliked = false; 
+                              
+                                handleFeedback1(params.row.Step_id, "like", params.value, "AuditSteps", document_id, params.row.Chapter,params.row.feedback_category_checklist,params.row.feedback_details_checklist,params.row.feedback_category_audit,params.row.feedback_details_audit,params.row.correct_response_checklist,params.row.rating_checklist,params.row.correct_response_audit,params.row.rating_audit)
+                              }}
+                          >
+                            <ThumbsUp
+                              className="w-4 h-4 text-gray-500 thumbs-up-icon"
+                              fill={params.row.auditStepLiked ? "#2EBDD1" : "none"}
+                              stroke={params.row.auditStepLiked ? "#2EBDD1" : "#000"}
+                            />
+                          </button>
+                          <button
+                            className={`icon-button ml-2 ${params.row.auditStepDisliked ? "thumbs-down-active" : ""
+                              }`}
+                            onClick={() =>
+                                {
+                                  params.row.auditStepDisliked = true; 
+                                  // params.row.auditStepLiked = false; 
+                                
+                                  handleFeedback1(params.row.Step_id, "dislike", params.value, "AuditSteps", document_id, params.row.Chapter,params.row.feedback_category_checklist,params.row.feedback_details_checklist,params.row.feedback_category_audit,params.row.feedback_details_audit,params.row.correct_response_checklist,params.row.rating_checklist,params.row.correct_response_audit,params.row.rating_audit)
+                                }}
+                          >
+                            <ThumbsDown
+                              className="w-4 h-4 text-gray-500 thumbs-down-icon"
+                              fill={params.row.auditStepDisliked ? "#2EBDD1" : "none"}
+                              stroke={params.row.auditStepDisliked ? "#2EBDD1" : "#000"}
+                            />
+                          </button>
+                        </div>
+                      </div>
+                    ),
+                  },
+                   ]
+            : []),
+
            // Add dynamic columns
   ...Array.from(dynamicColumnKeys).map((key) => ({
     field: key,
@@ -3310,80 +3796,7 @@ const ChatUI = () => {
       isProcessing = false;
     }
   };
-  // const handleFormSubmit = async (formData) => {
-  //   setLoading(true);
-  //   setBrowseLoading(true);
-    
-  //   try {
-  //     // Log formData to verify its structure
-  //     for (var pair of formData.entries()) {
-  //       console.log(pair[0], pair[1]);
-  //     }
-  
-  
-  //     const response = await fetch("/upload_doc", {
-  //       method: "POST",
-  //       body: formData,
-  //     });
-  
-  //     // Check if the response is not JSON
-  //     const contentType = response.headers.get("content-type");
-  //     if (!contentType || !contentType.includes("application/json")) {
-  //       const errorText = await response.text(); // Get the HTML or text error response
-  //       console.error("Server returned an HTML error response:", errorText);
-  //       throw new Error("Unexpected server response. Please try again.");
-  //     }
-  
-  //     // Handle response based on status
-  //     if (response.status === 202) {
-  //       alert("Upload accepted, processing will complete soon.");
-  //       const responseData = await response.json();
-  //       const taskID = responseData.taskID;
-  
-  //       // Start polling to check for completion
-  //       await handleBrowseSubmit();
-  //       pollStatus(taskID);
-  
-  //     } else if (response.status === 200) {
-  //       alert("Upload accepted, processing will complete soon.");
-  //       const responseData = await response.json();
-  //       const content_type = responseData["content_type"];
-  //       const content = responseData["content"];
-  //       const title = content["title"];
-  //       const dzAuditorComponent = UIComponentFactory(content_type);
-  //       dzAuditorComponent.transform(responseData);
-  //       alert(
-  //         `Document ${title} already exists in the database. Switch to prompt window to see the results.`
-  //       );
-  
-  //     } else if (response.status === 403) {
-  //       toast.error("You don’t have access to this regulator.");
-  
-  //     } else {
-  //       const responseData = await response.json();
-  //       const content_type = responseData["content_type"];
-  //       const dzAuditorComponent = UIComponentFactory(content_type);
-  //       dzAuditorComponent.transform(responseData);
-  //       alert("Error processing data");
-  //       await handleBrowseSubmit();
-  //     }
-  
-  //   } catch (error) {
-  //     // Log the full error for debugging purposes
-  //     console.error("Error in submission:", error);
-  
-  //     // User-friendly alert for unexpected server responses or network issues
-  //     if (error instanceof TypeError) {
-  //       alert("Network error. Please check your internet connection.");
-  //     } else {
-  //       alert(`Error submitting data: ${error.message}`);
-  //     }
-  
-  //   } finally {
-  //     setLoading(false);
-  //     setBrowseLoading(false);
-  //   }
-  // };
+
   const handleFormSubmit = async (formData) => {
     setLoading(true);
     setBrowseLoading(true);
@@ -3449,54 +3862,7 @@ const ChatUI = () => {
     }
 };
   
-  
-  // const handleFormSubmit = async (formData) => {
-  //   setLoading(true);
-  //   setBrowseLoading(true);
-  //   try {
-  //     const response = await fetch("/upload_doc", {
-  //       method: "POST",
-  //       body: formData,
-  //     });
-
-  //     if (response.status === 202) {
-  //       alert("Upload accepted, processing will complete soon.");
-  //       const responseData = await response.json();
-  //       const taskID = responseData.taskID;
-  //       // const pdfID = responseData.pdf_id;
-  //       // Start polling to check for completion
-  //       await handleBrowseSubmit();
-  //       pollStatus(taskID);
-  //     } else if (response.status === 200) {
-  //       alert("Upload accepted, processing will complete soon.");
-  //       const responseData = await response.json();
-  //       const content_type = responseData["content_type"];
-  //       const content = responseData["content"];
-  //       const title = content["title"];
-  //       const dzAuditorComponent = UIComponentFactory(content_type);
-  //       dzAuditorComponent.transform(responseData);
-  //       alert(
-  //         `Document ${title} already exists in the database. Switch to prompt window to see the results.`
-  //       );
-  //     } else if (response.status === 403) {
-  //       toast.error("You don’t have access to this regulator.");
-  //     } else {
-  //       const responseData = await response.json();
-  //       const content_type = responseData["content_type"];
-  //       const dzAuditorComponent = UIComponentFactory(content_type);
-  //       dzAuditorComponent.transform(responseData);
-  //       alert("Error processing data");
-  //       await handleBrowseSubmit();
-  //     }
-  //   } catch (error) {
-  //     console.log(formData)
-  //     console.error("Error:", error);
-  //     alert("Error submitting data");
-  //   } finally {
-  //     setLoading(false);
-  //     setBrowseLoading(false);
-  //   }
-  // };
+ 
   const handleFileChange = async (e) => {
     const files = e.target.files;
     setSelectedFiles([...files]);
@@ -3522,69 +3888,103 @@ const ChatUI = () => {
   };
 
   const [circularNumberr, setCirNumber] = useState("");
-  const [qaContextValue, setQAContext] = useState("");
-
-  // const handleSendMessage = async (message = null) => {
-  // const originalMessage = typeof message === 'string' ? message.trim() : String(inputText || '').trim();
-  // let textToSend = originalMessage; // Display original message to user
-
-  //   try {
-  //     const sessionToken = document.cookie.replace(
-  //       /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
-  //       '$1'
-  //     );
-
-  //   // Modify message for the API payload only
-  //     if (textToSend.includes('/browse')) {
-  //       textToSend = '/compliance';
-  //     } else if (textToSend.toLowerCase().includes('/checklist')) {
-  //       textToSend = textToSend.replace(/\/checklist/gi, '/action');
-  //     }
-
-  //   if (originalMessage !== '') {
-  //     console.log(originalMessage)
-  //     const userMessage = { text: originalMessage, isUser: true };
-  //     console.log(userMessage)
-  //       setMessages((prevMessages) => [...prevMessages, userMessage]);
-  //       setLoading(true);
-  //       setInputText('');
-  //       setSuggestionsVisible(false);
-
-  //       const response = await fetch('/get_response', {
-  //         method: 'POST',
-  //         headers: {
-  //           'Content-Type': 'application/json',
-  //           'X-CSRF-Token': sessionToken,
-  //         },
-  //       body: JSON.stringify({ user_input: textToSend }),
-  //       });
-
-  //       if (response.ok) {
-  //         const Response_body = await response.json();
-  //         const content = Response_body['content'];
-  //         const content_type = Response_body['content_type'];
-  //         const Component = UIComponentFactory(content_type);
-  //         Component.transform(Response_body);
-  //       } else if (response.status === 302) {
-  //         const redirectedUrl = response.headers.get('Location');
-  //       } else if (response.status === 403) {
-  //         // Show toast notification if access is forbidden
-  //         toast.error('You don’t have access to this regulator.');
-  //       } else {
-  //         console.error('Error:', response.statusText);
-  //       }
-  //     }
-  //   } catch (error) {
-  //     console.error('Error:', error);
-  //   } finally {
-  //     setLoading(false);
-  //   }
-  // };
+  const [qaContextValue, setQAContext] = useState(""); 
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [isAuditAdmin, setIsAuditAdmin] = useState(false);
 
+  const [isBillingAdmin, setIsBillingAdmin] = useState(false); 
+
   useEffect(() => {
-    // Fetch super admin status
+    const fetchDoc = async () => {
+      try {
+        const response = await fetch('/get_docs');
+  
+        if (!response.ok) {
+          throw new Error(`HTTP error! Status: ${response.status}`);
+        }
+  
+        const data = await response.json();
+        console.log("✅ Raw API response:", data);
+  
+        if (!Array.isArray(data)) {
+          console.error("❌ API response is not an array");
+          return;
+        }
+  
+        // Filter based on selected regulator
+        const filteredDocs = data.filter(doc => doc.regulator?.toLowerCase() === regulator.toLowerCase());
+        console.log("🔍 Filtered docs for regulator:", regulator, filteredDocs);
+  
+        const suggestions = filteredDocs.flatMap((doc, index) => {
+          const entries = [
+            doc.table_circular_number,
+            doc.subject,
+            doc.circular_number
+          ]
+            .filter(Boolean)
+            .map(text => `/circular ${text}`);
+  
+          return entries;
+        });
+  
+        console.log("✅ Filtered circular suggestions:", suggestions);
+        setDocData(filteredDocs);
+        setCircularSuggestions(suggestions);
+      } catch (error) {
+        console.error('❌ Error fetching /get_docs:', error);
+      }
+    };
+  
+    if (regulator) {
+      fetchDoc();
+    }
+  }, [regulator]); 
+  
+  useEffect(() => {
+    const fetchQuestions = async () => {
+      try {
+        const response = await fetch('/get_questions');
+        if (!response.ok) throw new Error('Network response was not ok');
+  
+        const data = await response.json();
+        const formatted = data.map(q => `/question ${q}`); // Prefix with /question
+        setQuestionSuggestions(formatted);
+      } catch (error) {
+        console.error('Error fetching questions:', error);
+      }
+    };
+  
+    fetchQuestions();
+  }, []);
+  
+  const [models, setModels] = useState(null);
+
+  useEffect(() => {
+    fetch('models_info', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({})
+    })
+      .then(response => {
+        if (!response.ok) {
+          throw new Error('Failed to fetch models info');
+        }
+        return response.json();
+      })
+      .then(data => {
+        setModels(data.models);
+        setLoading(false);
+      })
+      .catch(error => {
+        console.error('Error fetching models info:', error);
+        setLoading(false);
+      });
+  }, []);
+  
+  
+  useEffect(() => {
     axios
       .get(config.RBAC_IS_SUPER_ADMIN)
       .then((response) => {
@@ -3596,7 +3996,6 @@ const ChatUI = () => {
   }, []);
 
   useEffect(() => {
-    // Fetch audit admin status
     axios
       .get(config.RBAC_IS_AUDIT_ADMIN)
       .then((response) => {
@@ -3607,6 +4006,19 @@ const ChatUI = () => {
       });
   }, []);
 
+   useEffect(() => {
+    const fetchBillingAdminStatus = async () => {
+      try {
+        const response = await axios.get(config.IS_BILLING_ADMIN); // Replace with the correct API endpoint
+        setIsBillingAdmin(response.data.is_billing_admin);
+      } catch (error) {
+        console.error('Error fetching billing admin status:', error);
+      }
+    };
+  
+    fetchBillingAdminStatus();
+  }, []);
+
   const controllerRefSend = useRef(null);
 
   const handleSendMessage = async (message = null) => {
@@ -3614,8 +4026,12 @@ const ChatUI = () => {
         typeof message === "string"
             ? message.trim()
             : String(inputText || "").trim();
-    let textToSend = originalMessage;
-    controllerRefSend.current = new AbortController();
+            let textToSend = originalMessage;
+            if (chatMode === "advanced") {
+              textToSend = `/sonarq ${textToSend}`;
+            }
+            
+            controllerRefSend.current = new AbortController();
     const signal = controllerRefSend.current.signal;
   
     try {
@@ -3629,6 +4045,9 @@ const ChatUI = () => {
         } else if (textToSend.toLowerCase().includes("/checklist")) {
             textToSend = textToSend.replace(/\/checklist/gi, "/action");
         }
+        else if (textToSend.toLowerCase().includes("/summary")) {
+          textToSend = textToSend.replace(/\/summary/gi, "/circular");
+      }
   
         setUserMessage(originalMessage);
         if (textToSend.startsWith("/comparedoc")) {
@@ -3647,13 +4066,26 @@ const ChatUI = () => {
             return; 
         }
         setUserMessage(originalMessage);
-
+        
         if (originalMessage !== "") {
             const userMessage = { text: originalMessage, isUser: true };
             setMessages((prevMessages) => [...prevMessages, userMessage]);
             setLoading(true);
             setInputText("");
             setSuggestionsVisible(false);
+
+            const payload = {
+              user_input: textToSend,
+            };
+      
+            if (chatMode === "advanced") {
+              payload.domain = selectedDomains.includes("Other")
+                ? [
+                    ...selectedDomains.filter((d) => d !== "Other"),
+                    customDomain
+                  ]
+                : selectedDomains;
+            }
   
             const response = await fetch(config.RESPONSE_API, {
                 method: "POST",
@@ -3661,7 +4093,7 @@ const ChatUI = () => {
                     "Content-Type": "application/json",
                     "X-CSRF-Token": sessionToken,
                 },
-                body: JSON.stringify({ user_input: textToSend }),
+                body: JSON.stringify(payload),
                 signal,
             });
   
@@ -4013,6 +4445,9 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
         break;
       case "DzCompareUiComponent":
         return new DzCompareUiComponent();
+        break;
+      case "DzSonarUiComponent":
+        return new DzSonarUiComponent();
         break;
       default:
         return new DzSearchUiComponent();
@@ -4573,108 +5008,10 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
   const [isSavingChat, setIsSavingChat] = useState(false);
 
 
-  // const handleNewChat = async () => {
-  //   try {
-  //     if (messages.length > 0) {
-  //       setIsSavingChat(true);
-
-  //     const sanitizedMessages = messages.map((message) => ({
-  //       text: message.text,
-  //       isUser: message.isUser,
-  //       contentType: message.contentType || null, 
-  //       additionalInfo: message.additionalInfo || null, 
-  //     }));
-
-  //       let saveChatResponse = null;
-  
-  //       if (!chatApiResponse) {
-  //         console.error("chatApiResponse is not available.");
-  //         setIsSavingChat(false);
-  //         return;
-  //       }
-  
-  //       if (activeChatIndex !== null) {
-  //         if (
-  //           Number.isInteger(activeChatIndex) &&
-  //           activeChatIndex >= 0 &&
-  //           activeChatIndex < chatHistory.length
-  //         ) {
-  //           const chatAtIndex = chatHistory[activeChatIndex];
-  //           const updatedChat = {
-  //             id: chatAtIndex.id,
-  //             name: chatAtIndex.name,
-  //           };
-  
-  //           saveChatResponse = await fetch("/save_chat", {
-  //             method: "POST",
-  //             headers: {
-  //               "Content-Type": "application/json",
-  //             },
-  //             body: JSON.stringify({
-  //               chatId: updatedChat.id,
-  //               chatName: updatedChat.name,
-  //               chatApiResponse, 
-  //             }),
-  //           });
-  //         } else {
-  //           throw new Error("Invalid active chat index");
-  //         }
-  //       } else {
-  //         const firstUserMessage = messages.find((message) => message.isUser);
-  //         const chatName = firstUserMessage ? firstUserMessage.text : "New Chat";
-  
-  //         saveChatResponse = await fetch("/save_chat", {
-  //           method: "POST",
-  //           headers: {
-  //             "Content-Type": "application/json",
-  //           },
-  //           body: JSON.stringify({
-  //             chatName: chatName,
-  //             chatApiResponse, 
-  //           }),
-  //         });
-  //         setChatHistory([{ name: chatName }, ...chatHistory]);
-  //       }
-  
-  //       if (saveChatResponse && saveChatResponse.ok) {
-  //         const savedChatData = await saveChatResponse.json();
-  //         await fetch(`/get_chatnames?chatId=${savedChatData.chatId}`, {
-  //           method: "GET",
-  //           headers: {
-  //             "Content-Type": "application/json",
-  //           },
-  //         });
-  //         alert("Chat saved successfully!");
-  //         window.location.reload();
-  //       } else {
-  //         const errorText = saveChatResponse
-  //           ? await saveChatResponse.text()
-  //           : "Unknown error";
-  //         console.error("Error in save_chat:", errorText);
-  //       }
-  //       setIsSavingChat(false);
-  //       setResponseData(null);
-  //       setMessages([]);
-  //         setchatApiResponse([]);
-  //       setChatPlaceholder(placeholderText);
-  //     } else {
-  //       setMessages([]);
-  //       setResponseData(null);
-  //         setchatApiResponse([]);
-  //       setActiveChatIndex(null);
-  //       setChatPlaceholder(placeholderText);
-  //     }
-  //   } catch (error) {
-  //     setIsSavingChat(false);
-  //     console.error("Error in handleNewChat:", error);
-  //   }
-  // };
   const handleNewChat = async () => {
     try {
       if (messages.length > 0) {
         setIsSavingChat(true);
-  
-        // Sanitize messages
         const sanitizedMessages = messages.map((message) => ({
           text: message.text,
           isUser: message.isUser,
@@ -4685,8 +5022,6 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
         console.log("Before fetching chatApiResponse:", chatApiResponse);
   
         let effectiveChatApiResponse = chatApiResponse;
-  
-        // Fetch chat history if chatApiResponse is empty
         if (!chatApiResponse || chatApiResponse.length === 0) {
           try {
             const historyResponse = await fetch(config.HISTORY_API, {
@@ -4698,7 +5033,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
   
             if (historyResponse.ok) {
               const chatHistoryResponse = await historyResponse.json();
-              effectiveChatApiResponse = chatHistoryResponse; // Use fetched data
+              effectiveChatApiResponse = chatHistoryResponse; 
               console.log("Fetched chat history:", chatHistoryResponse);
             } else {
               console.error("Failed to fetch chat history.");
@@ -4736,7 +5071,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
               body: JSON.stringify({
                 chatId: updatedChat.id,
                 chatName: updatedChat.name,
-                chatApiResponse: effectiveChatApiResponse, // Use effective chatApiResponse
+                chatApiResponse: effectiveChatApiResponse, 
               }),
             });
           } else {
@@ -4753,7 +5088,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
             },
             body: JSON.stringify({
               chatName: chatName,
-              chatApiResponse: effectiveChatApiResponse, // Use effective chatApiResponse
+              chatApiResponse: effectiveChatApiResponse, 
             }),
           });
           setChatHistory([{ name: chatName }, ...chatHistory]);
@@ -4778,13 +5113,12 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
         setIsSavingChat(false);
         setResponseData(null);
         setMessages([]);
-        setchatApiResponse([]); // Clear chatApiResponse for new chats
+        setchatApiResponse([]); 
         setChatPlaceholder(placeholderText);
       } else {
-        // Reset state if no messages
         setMessages([]);
         setResponseData(null);
-        setchatApiResponse([]); // Clear chatApiResponse
+        setchatApiResponse([]); 
         setActiveChatIndex(null);
         setChatPlaceholder(placeholderText);
       }
@@ -5089,20 +5423,25 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
         break;
 
       case "Prompt":
-        setIsDarkMode(true);
+        setIsPromptMode(true);
         break;
 
       case "Admin":
         window.location.href = config.ADMIN_PAGE;
         break;
 
+        
       case 'Audit Dashboard':
         window.location.href = config.AUDIT_DASHBOARD_PAGE;
         break;
 
       case "Browse":
-        setIsDarkMode(false);
+        setIsPromptMode(false);
         break;
+      case "Data Completeness":
+          window.location.href = config.DATA_COMPLETENESS;
+          break;
+  
 
       // case 'Multiple Regulator':
       //   setIsUserProfileDropdownOpen(false);
@@ -5113,16 +5452,20 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
         break;
     }
   };
-  const toggleDarkMode = () => {
-    setIsDarkMode((prevMode) => {
-      if (!prevMode) {
-        handleBrowseSubmit();
-      }
-      return !prevMode;
-    });
-
-    // console.log(isDarkMode ? 'Switched to Prompt' : 'Switched to Browse');
+  const switchToPrompt = () => {
+    if (!isPromptMode) {
+      setIsPromptMode(true); 
+    }
   };
+  
+  const switchToBrowse = () => {
+    if (isPromptMode) {
+      setIsPromptMode(false); 
+      handleBrowseSubmit(); 
+    }
+  };
+  
+  
 
   const handleDocumentClick = (event) => {
     if (event.target.closest(".user-profile-container") === null) {
@@ -5158,6 +5501,46 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
   const handleEndDateChange = (date) => {
     setEndDate(date);
   };
+
+  useEffect(() => {
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (SpeechRecognition) {
+      const recognition = new SpeechRecognition();
+      recognition.lang = "en-US";
+      recognition.interimResults = false;
+      recognition.continuous = false;
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        setInputText((prevText) => prevText + " " + transcript);
+      };
+
+      recognition.onend = () => {
+        setIsListening(false);
+      };
+
+      recognition.onerror = () => {
+        setIsListening(false);
+      };
+
+      recognitionRef.current = recognition;
+    }
+  }, []);
+
+  const handleMicClick = () => {
+    if (recognitionRef.current) {
+      if (!isListening) {
+        recognitionRef.current.start();
+        setIsListening(true);
+      } else {
+        recognitionRef.current.stop();
+        setIsListening(false);
+      }
+    }
+  };
+
 
   const [userDetails, setUserDetails] = useState(null);
   useEffect(() => {
@@ -5201,10 +5584,21 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
   };
 
   const handleSuggestionClick = (suggestion) => {
-    handleSendMessage(suggestion);
+    const matchedSonar = sonarsuggestions.find((s) =>
+      suggestion.startsWith(s.command)
+    );
+  
+    if (matchedSonar) {
+      setInputText(matchedSonar.command);
+      setHintText(matchedSonar.hint); // custom state for displaying hint
+    } else {
+      handleSendMessage(suggestion);
+    }
+  
     setSuggestionsVisible(false);
     suggestionIndexRef.current = -1;
   };
+  
 
   const [circularCount, setCircularCount] = useState(0);
   const [masterCircularCount, setMasterCircularCount] = useState(0);
@@ -5246,7 +5640,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
   const [showModal, setShowModal] = useState(false);
 
   const renderCountValue = (key) => {
-    return metadata[key]?.count || 0;
+    return metadata[key] || 0;
   };
 
   const renderLatestValue = (key) => {
@@ -5281,9 +5675,9 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
     const firstRow = (
       <div key="top-row" className="metadata-pair">
         <span className="key1">Browse Context: </span>
-        <span className="value">{displayRegulator}</span>
+        <span className="value-Header">{displayRegulator}</span>
         <span className="key1">QA Context: </span>
-        <span className="value" title={qaContextValue}>
+        <span className="value-Header" title={qaContextValue}>
           {qaContextValueTruncated}
         </span>
       </div>
@@ -5378,100 +5772,11 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
   };
   
   
-  // const renderMetadataRows = (contextLengthLimit = 70) => {
-  //   const rows = [];
-  //   const displayRegulator =
-  //     regulator === "CUSTOM" ? "INTERNAL GUIDELINES" : regulator;
-  //   const qaContextValueTruncated =
-  //     qaContextValue.length > contextLengthLimit
-  //       ? `${qaContextValue.slice(0, contextLengthLimit)}...`
-  //       : qaContextValue;
+  const [isChatHistoryOpen, setChatHistoryOpen] = useState(false);
 
-  //   const firstRow = (
-  //     <div key="top-row" className="metadata-pair">
-  //       <span className="key1">Browse Context: </span>
-  //       <span className="value">{regulator}</span>
-  //       <span className="key1">QA Context: </span>
-  //       <span className="value" title={qaContextValue}>
-  //         {qaContextValueTruncated}
-  //       </span>
-  //     </div>
-  //   );
-
-  //   rows.push(
-  //     <div key="first-row" className="row">
-  //       {firstRow}
-  //       <button className="toggle-link" onClick={() => setShowMore(!showMore)}>
-  //         {showMore ? "Less..." : "More..."}
-  //       </button>
-  //     </div>
-  //   );
-
-  //   if (showMore) {
-  //     rows.push(
-  //       <div key="summary-section" className="row-summary">
-  //         <h3>Summary of Documents</h3>
-  //         <div className="summary-section">
-  //           <div className="section">
-  //             <h4>Count of Documents</h4>
-  //             <div className="table-row1">
-  //               <div className="metadata-pair-count">
-  //                 <span className="key">Circulars:</span>
-  //                 <span className="value">{renderCountValue("Circulars")}</span>
-  //               </div>
-  //               <div className="metadata-pair-count">
-  //                 <span className="key">Master Circulars:</span>
-  //                 <span className="value">
-  //                   {renderCountValue("Master_Circulars")}
-  //                 </span>
-  //               </div>
-  //               <div className="metadata-pair-count">
-  //                 <span className="key">Master Directions:</span>
-  //                 <span className="value">
-  //                   {renderCountValue("Master_Directions")}
-  //                 </span>
-  //               </div>
-  //             </div>
-  //             <div className="table-row2">
-  //               <div className="metadata-pair-count">
-  //                 <span className="key">Acts:</span>
-  //                 <span className="value">{renderCountValue("Acts")}</span>
-  //               </div>
-  //               <div className="metadata-pair-count">
-  //                 <span className="key">Regulations:</span>
-  //                 <span className="value">
-  //                   {renderCountValue("Regulations")}
-  //                 </span>
-  //               </div>
-  //               <div className="metadata-pair-count">
-  //                 <span className="key">Rules:</span>
-  //                 <span className="value">{renderCountValue("Rules")}</span>
-  //               </div>
-  //             </div>
-  //           </div>
-
-  //           <div className="section">
-  //             <h4>Latest Circular</h4>
-  //             <div className="metadata-pair">
-  //               <span className="key">Latest Circular Name:</span>
-  //               <span className="value">
-  //                 {renderLatestValue("Latest Circular")}
-  //               </span>
-  //             </div>
-  //             <div className="metadata-pair">
-  //               <span className="key">Latest Circular Date:</span>
-  //               <span className="value">
-  //                 {formatDate(renderLatestValue("Latest Circular Date"))}
-  //               </span>
-  //             </div>
-  //           </div>
-  //         </div>
-  //       </div>
-  //     );
-  //   }
-
-  //   return rows;
-  // };
+  const toggleChatHistory = () => {
+    setChatHistoryOpen((prev) => !prev);
+  };
 
   return (
     <div>
@@ -5486,7 +5791,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
         </div>
       )}
       <div
-        className={`chat-container ${isDarkMode ? "dark-mode" : "light-mode"} ${
+        className={`chat-container ${isPromptMode ? "dark-mode" : "light-mode"} ${
           isSavingChat || ishistoryLoading ? "saving" : ""
         }`}
       >
@@ -5501,128 +5806,55 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
           />
         )}
         <div className="body-container">
-          <div className="sidebar-container">
-            <div className="complieaze-logo">
-              {/* <a href="https://complieaze.ai" target="_blank" rel="noopener noreferrer"> */}
-              <div className="logo">
-                <span style={{ color: "#3F9BA1" }}>Compli</span>
-                <span style={{ color: "#000" }}>eaze</span>
-              </div>
-              {/* </a> */}
-              <h2 className="titlee">Regulatory compliance assistant</h2>
-            </div>
-            <div
-              className={`sidebar ${isDarkMode ? "dark-mode" : "light-mode"}`}
-            >
-              {!isDarkMode ? (
-                <>
-                  <div className="chat-history">
-                    {chatHistory.map((chat, index) => (
-                      <div
-                        key={index}
-                        className={`chat-history-entry ${
-                          index === activeChatIndex ? "active" : ""
-                        }`}
-                        onClick={() => handleChatHistoryClick(index)}
-                      >
-                        {chat.name}
+          <div className="header-container">
+          <div className="complieaze-logo">
+        <div className="logo">
+          <span style={{ color: "#3F9BA1" }}>Compli</span>
+          <span style={{ color: "#000" }}>eaze</span>
+        </div>
+        <h2 className="complieaze-title">Regulatory compliance assistant</h2>
+      </div>
 
-                        {index === activeChatIndex && (
-                          <button
-                            className="delete-button"
-                            onClick={(event) => handleDeleteChat(index, event)}
-                          >
-                            <FontAwesomeIcon icon={faTrash} />
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                  <button
-                    id="newchat"
-                    className="new-chat-button"
-                    onClick={handleNewChat}
-                  >
-                    + New Chat
-                  </button>
-                  <div className="toggle-switch-container">
-                    <span className={isDarkMode ? "" : "selected"}>Prompt</span>
-                    <div className="toggle-switch" onClick={toggleDarkMode}>
-                      <div
-                        className={`toggle-button ${
-                          isDarkMode ? "browse" : "prompt"
-                        }`}
-                      ></div>
-                    </div>
-                    <span className={isDarkMode ? "selected" : ""}>Browse</span>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="chat-history">
-                    {chatHistory.map((chat, index) => (
-                      <div
-                        key={index}
-                        className={`chat-history-entry ${
-                          index === activeChatIndex ? "active" : ""
-                        }`}
-                        onClick={() => handleChatHistoryClick(index)}
-                      >
-                        {chat.name}
-                        {index === activeChatIndex && (
-                          <button
-                            className="delete-button"
-                            onClick={(event) => handleDeleteChat(index, event)}
-                          >
-                            <FontAwesomeIcon icon={faTrash} />
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                  {/* <button id="newchat" className="new-chat-button" onClick={handleNewChat}>
-          + New Chat
-        </button> */}
-                  <div className="toggle-switch-container">
-                    <span className={isDarkMode ? "" : "selected"}>Prompt</span>
-                    <div className="toggle-switch" onClick={toggleDarkMode}>
-                      <div
-                        className={`toggle-button ${
-                          isDarkMode ? "browse" : "prompt"
-                        }`}
-                      ></div>
-                    </div>
-                    <span className={isDarkMode ? "selected" : ""}>Browse</span>
-                  </div>
-                </>
-              )}
-            </div>
+      <div className={`header-content ${showMore ? 'expanded' : 'collapsed'}`}>
 
-            <div className="dataeaze-logo">
-              product by{" "}
-              <img
-                src="/dataease-logo.png"
-                className="footer-image-dataeaze"
-                alt="User"
-              />
-            </div>
-          </div>
-          <Modal
-            isOpen={modalOpen}
-            onClose={() => setModalOpen(false)}
-            data={modalData}
-          />
-          <div
-            className={`chat-content ${
-              isDarkMode ? "dark-mode" : "light-mode"
-            } ${isSavingChat || ishistoryLoading ? "saving" : ""} ${
-              isDarkMode ? "chat-content-browse" : "chat-content"
-            }`}
-          >
-            {!isDarkMode ? (
-              <>
-                <div className="header-content">
                   <div className="header-text">{renderMetadataRows()}</div>
+                  {models && (
+                    <Tooltip
+                    title={
+                      <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
+                        <li><strong>Models Used:</strong></li>
+                        <li>Changes & References: {models.changes_references}</li>
+                        <li>Checklist Creation: {models.checklist_creation}</li>
+                        <li>Compare Doc: {models.compare_doc}</li>
+                        <li>Question Answering: {models.question_answering}</li>
+                      </ul>
+                    }
+                    arrow
+                    placement="top"
+                    componentsProps={{
+                      tooltip: {
+                        sx: {
+                          maxWidth: 300,
+                          fontSize: "0.95rem",      
+                          backgroundColor: "white", 
+                          color: "black",           
+                          border: "1px solid #ccc", 
+                          boxShadow: 2,           
+                        },
+                      },
+                      arrow: {
+                        sx: {
+                          color: "white", 
+                        },
+                      },
+                    }}
+                  >
+                      <FontAwesomeIcon icon={faInfoCircle} className="model-info-icon" />
+                  </Tooltip>
+                  
+                  )}
+               {!config.SAAS_DEPLOYMENT && (
+  <>
                   <button
                     className="regulator-button"
                     variant="outlined"
@@ -5640,7 +5872,15 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         <CloseIcon />
                       </IconButton>
 
-                            <div className="checkbox-container">
+                            <div className="checkbox-container-regulator">
+                            <input
+                              type="text"
+                              className="regulator-search-bar"
+                              placeholder="Search regulators..."
+                              value={searchTerm}
+                              onChange={(e) => setSearchTerm(e.target.value)}
+                            />
+
                             <label className="checkbox-item">
                             <input
                               type="checkbox"
@@ -5650,21 +5890,26 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                             Select All
                           </label>
                               <div className="checkbox-items-grid">
-                            {regulators.map((regulator, index) => (
-                                  <label
-                                key={index}
-                                    className="checkbox-item"
-                                    title={regulator} // Tooltip for the full name
-                                   >
-                                  <input
-                                    type="checkbox"
-                                    value={regulator}
-                                    onChange={() => handleRegulatorChange(regulator)}
-                                    checked={selectedRegulator.includes(regulator)}
-                                />
-                             {regulator.length > 25 ? `${regulator.slice(0, 25)}...` : regulator}
-                                </label>
-                              ))}
+                              {regulators
+                                  .filter((regulator) =>
+                                    regulator.toLowerCase().includes(searchTerm.toLowerCase())
+                                  )
+                                  .map((regulator, index) => (
+                                    <label
+                                      key={index}
+                                      className="checkbox-item"
+                                      title={regulator}
+                                    >
+                                      <input
+                                        type="checkbox"
+                                        value={regulator}
+                                        onChange={() => handleRegulatorChange(regulator)}
+                                        checked={selectedRegulator.includes(regulator)}
+                                      />
+                                      {regulator.length > 25 ? `${regulator.slice(0, 25)}...` : regulator}
+                                    </label>
+                                ))}
+
                         </div>
                     </div>
 
@@ -5684,6 +5929,16 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                       )}
                     </div>
                   )}
+                  </>
+               )}
+
+              {config.SAAS_DEPLOYMENT && tokenUsage !== null && (
+                <Tooltip title={`Full Value: ${tokenUsage}`} arrow placement="top">
+                  <div className="token-usage-header">
+                    Token Usage: <strong>{String(tokenUsage)}</strong>
+                  </div>
+                </Tooltip>
+              )}
                   <div className="user-profile-container">
                 {userDetails ? (
                   <>
@@ -5719,23 +5974,150 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                 {isUserProfileDropdownOpen && (
                   <div className="user-profile-dropdown">
                     <div onClick={() => handleUserOptionClick("Logout")}>
+                    <FiLogOut className="dropdown-icon" />
                       Logout
                     </div>
-                    {isSuperAdmin && (
+                    {(isSuperAdmin || isBillingAdmin) && (
                       <div onClick={() => handleUserOptionClick("Admin")}>
+                        <MdAdminPanelSettings className="dropdown-icon" />
                         Admin
                       </div>
                     )}
                     {(isSuperAdmin || isAuditAdmin) && (
                       <div onClick={() => handleUserOptionClick("Audit Dashboard")}>
+                         <BsClipboardData className="dropdown-icon" />
                         Audit Dashboard
                       </div>
+                    )}
+                    {isSuperAdmin && (
+                      <div onClick={() => setShowIngestionPopup(true)}>Data Ingestion</div>
                     )}
                   </div>
                 )}
               </div>
 
                 </div>
+
+
+          </div>
+       <div className="chat-main-container">
+    <div className={`sidebar-container ${isCollapsed ? "collapsed" : ""}`}>
+      <div className={`chat-sidebar ${isPromptMode ? "dark-mode" : "light-mode"}`}>
+
+        <button className="collapse-toggle" onClick={() => setIsCollapsed(!isCollapsed)}>
+          {isCollapsed ? <FaAngleRight /> : <FaAngleLeft />}
+        </button>
+
+        {isPromptMode && (
+          <button
+            id="newchat"
+            className="new-chat-button"
+            onClick={handleNewChat}
+          >
+            {isCollapsed ? <FaPlus /> : "+ New Chat"}
+          </button>
+        )}
+
+        <button className="browse-mode-button" onClick={switchToPrompt}>
+          {isCollapsed ? <FaSearch /> : "Prompt"}
+        </button>
+
+        <button className="browse-mode-button" onClick={switchToBrowse}>
+          {isCollapsed ? <FaCompass /> : "Browse"}
+        </button>
+
+        {hasRegulatorInList && (
+          <div className="browse-mode-button" onClick={handleIconClick}>
+            <input
+              type="file"
+              id="file-input"
+              style={{ display: "none" }}
+              multiple
+            />
+            <label>
+              {isCollapsed ? (
+                <FaPaperclip title="Upload File" className="upload-icon" />
+              ) : (
+                <>
+                Upload
+                </>
+              )}
+            </label>
+          </div>
+        )}
+      
+        {!isCollapsed && (
+          <div className="chat-history-dropdown">
+            <button className="dropdown-toggle" onClick={toggleChatHistory}>
+              {isChatHistoryOpen ? "▼ Chat History" : "► Chat History"}
+            </button>
+
+            {isChatHistoryOpen && (
+              <div className="chat-history">
+                <input
+                  type="text"
+                  className="chat-history-search-bar"
+                  placeholder="Search chat name..."
+                  value={chatSearchTerm}
+                  onChange={(e) => setChatSearchTerm(e.target.value)}
+                />
+                {chatHistory
+                  .filter(chat =>
+                    chat.name.toLowerCase().includes(chatSearchTerm.toLowerCase())
+                  )
+                  .map((chat, index) => (
+                    <div
+                      key={index}
+                      className={`chat-history-entry ${
+                        index === activeChatIndex ? "active" : ""
+                      }`}
+                      onClick={() => handleChatHistoryClick(index)}
+                    >
+                      {chat.name}
+                      {index === activeChatIndex && (
+                        <button
+                          className="delete-button"
+                          onClick={(event) => handleDeleteChat(index, event)}
+                        >
+                          <FontAwesomeIcon icon={faTrash} />
+                        </button>
+                      )}
+                    </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+      </div>
+
+      <div className="dataeaze-logo">
+        {!isCollapsed && (
+          <>
+            product by{" "}
+            <img
+              src="/dataease-logo.png"
+              className="footer-image-dataeaze"
+              alt="User"
+            />
+          </>
+        )}
+      </div>
+    </div>
+          <Modal
+            isOpen={modalOpen}
+            onClose={() => setModalOpen(false)}
+            data={modalData}
+          />
+          <div
+            className={`chat-content ${
+              isSavingChat || ishistoryLoading ? "saving" : ""
+            } ${showMore ? "expanded" : "collapsed"}`}
+          >
+
+            
+            {isPromptMode ? (
+              <>
                 <div className="chat-details">
                   <div
                     className={`chat-placeholder ${
@@ -5745,85 +6127,6 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                     {chatPlaceholder}
                   </div>
                   <div className="chat-messages" ref={chatContainerRef}>
-                    <div className="chat-history-response">
-                      {responseData &&
-                      responseData.messages &&
-                      responseData.messages.length > 0 ? (
-                        responseData.messages.map(
-                          (messageGroup, groupIndex) => (
-                            <div key={groupIndex}>
-                              {messageGroup.chat.map((message, index) => (
-                                <div
-                                  key={index}
-                                  className={`message ${
-                                    message.isUser
-                                      ? "user-message"
-                                      : "bot-message"
-                                  }`}
-                                >
-                                  <div
-                                    className={`message-content ${
-                                      message.isUser
-                                        ? "user-content"
-                                        : "bot-content"
-                                    }`}
-                                  >
-                                    {message.isUser ? (
-                                      <div className="user-icon">
-                                        <img
-                                          src="/account_circle.png"
-                                          alt="User"
-                                        />
-                                      </div>
-                                    ) : (
-                                      <div className="bot-icon">
-                                        <img
-                                          src="bot-removebg-preview.png"
-                                          alt="Bot"
-                                        />
-                                      </div>
-                                    )}
-                                    <div
-                                      className={`message-text ${
-                                        message.isUser
-                                          ? "user-text"
-                                          : "bot-text"
-                                      }`}
-                                    >
-                                      {typeof message.text === "string" ? (
-                                        message.text
-                                      ) : message.text?.type === "span" ? (
-                                        <div
-                                          dangerouslySetInnerHTML={{
-                                            __html:
-                                              message.text.props.children[1]
-                                                .props.children,
-                                          }}
-                                        />
-                                      ) : (
-                                        // Safely extract and render text if it is a nested object
-                                        JSON.stringify(message.text)
-                                      )}
-                                    </div>
-                                  </div>
-                                  {!message.isUser && (
-                                    <hr
-                                      className={`message-divider ${
-                                        message.isUser
-                                          ? "user-divider"
-                                          : "bot-divider"
-                                      }`}
-                                    />
-                                  )}
-                                </div>
-                              ))}
-                            </div>
-                          )
-                        )
-                      ) : (
-                        <div></div>
-                      )}
-                    </div>
 
                     {messages.map((message, index) => (
                       <div
@@ -5989,28 +6292,20 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                           <div className="message-actions">
                             <button
                               className={`icon-button ${thumbsUpClicked ? 'thumbs-up-active' : ''}`}
-                              // onClick={handleThumbsUpClick}
                               onClick={() => handleFeedback(index, "like")}
                             >
-                              {/* <ThumbsUp className="w-4 h-4 text-gray-500 thumbs-up-icon" /> */}
                               <ThumbsUp
                                 className="w-4 h-4 text-gray-500 thumbs-up-icon"
-                                // fill={thumbsUpClicked ? "#2EBDD1" : "none"}  
-                                // stroke={thumbsUpClicked ? "#2EBDD1" : "#000"}  
                                 fill={message.liked ? "#2EBDD1" : "none"}
                                 stroke={message.liked ? "#2EBDD1" : "#000"}
                               />
                             </button>
                             <button
                               className={`icon-button ml-2 ${thumbsDownClicked ? 'thumbs-down-active' : ''}`}
-                              // onClick={handleThumbsDownClick}
                               onClick={() => handleFeedback(index, "dislike")}
                             >
-                              {/* <ThumbsDown className="w-4 h-4 text-gray-500 thumbs-down-icon" /> */}
                               <ThumbsDown
                                 className="w-4 h-4 text-gray-500 thumbs-down-icon"
-                                // fill={thumbsDownClicked ? "#2EBDD1" : "none"}  
-                                // stroke={thumbsDownClicked ? "#2EBDD1" : "#000"} 
                                 fill={message.disliked ? "#2EBDD1" : "none"}
                                 stroke={message.disliked ? "#2EBDD1" : "#000"}
                               />
@@ -6020,8 +6315,44 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         </div>
                       )}
 
-                        {/* Conditional rendering of the feedback modal */}
-                        {/* {feedbackFormVisible && ( */}
+                      {openImage && (
+                        <div className="image-modal-overlay">
+                          <div className="image-modal-content">
+                            <button className="image-modal-close" onClick={() => setOpenImage(false)}>X</button>
+
+                            {isHighlightLoading ? (
+                              <p>Loading highlight...</p>
+                            ) : highlightData?.message === "No data found" ? (
+                              <p>No data found for the given span.</p>
+                            ) : highlightData?.image ? (
+                              <div className="image-container" style={{ position: "relative", display: "flex" }}>
+                                <img
+                                  src={`data:image/png;base64,${highlightData.image}`}
+                                  alt="Highlighted"
+                                  style={{ maxWidth: "50%", height: "auto" }}
+                                />
+                                {highlightData.bbox && (
+                                  <div
+                                    className="image-highlight-box"
+                                    style={{
+                                      position: "absolute",
+                                      border: "2px solid red",
+                                      // left: `${highlightData.bbox[0] / 2}px`,
+                                      top: `${highlightData.bbox[1] / 2}px`,
+                                      width: `${(highlightData.bbox[2] - highlightData.bbox[0]) / 2}px`,
+                                      height: `${(highlightData.bbox[3] - highlightData.bbox[1]) / 2}px`,
+                                      pointerEvents: "none"
+                                    }}
+                                  />
+                                )}
+                              </div>
+                            ) : (
+                              <p>Image not available</p>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
                         {feedbackFormVisible && (
                           <div className="modal-overlay-feedback">
                             <div className="modal-content-feedback">
@@ -6043,7 +6374,6 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                               </p>
                               <div className="modal-buttons-feedback">
                                 <button onClick={handleCloseModal}>Cancel</button>
-                                {/* <button onClick={handleLikeSubmit}>Submit</button> */}
                                 <button onClick={() => handleLikeSubmit(selectedFeedback.type === "like")}>Submit</button>
 
                               </div>
@@ -6080,8 +6410,6 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                                 value={dislikeDetails}
                                 onChange={(e) => setDislikeDetails(e.target.value)}
                               />
-
-                              {/* Conditionally render the "Correct Response" field */}
                               {dislikeOption === "Incorrect Response" && (
                                 <div>
                                   <label className="label-feed" htmlFor="correct-response">
@@ -6151,8 +6479,15 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                   )}
                   {!fileUploadVisible && (
                   <div className="input-box-container">
+                      <FontAwesomeIcon
+                        icon={faMicrophone}
+                        className={`mic-icon ${isListening ? "listening" : ""}`}
+                        onClick={handleMicClick}
+                        title="Speak"
+                        style={{ marginRight: "10px", cursor: "pointer", color: isListening ? "red" : "#333" }}
+                      />
                     <div className="input-content">
-                      {hasRegulatorInList && (
+                      {/* {hasRegulatorInList && (
                         <>
                           <input
                             type="file"
@@ -6167,8 +6502,20 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                             title="Upload File"
                           />
                         </>
+                      )} */}
+                      {(String(inputText).startsWith("/circular")) && (
+                        <div className="tag-chip">
+                          /circular
+                          <span
+                            className="remove-tag"
+                            onClick={() => setInputText(inputText.replace("/circular", "").trim())}
+                          >
+                            ×
+                          </span>
+                        </div>
                       )}
-                      <input
+                    <div className="input-wrapper">
+                     <input
                         ref={inputRef}
                         type="text"
                         value={inputText}
@@ -6177,7 +6524,192 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         placeholder="Enter your query"
                         className="input-box"
                         disabled={isLoading}
+                      />  
+                      <div className="advanced-icons">  
+                     <div className="chat-mode-toggle">
+                      <label className="label-switch">Normal</label>
+                      <label className="switch">
+                        <input
+                          type="checkbox"
+                          checked={chatMode === "advanced"}
+                          onChange={() =>
+                            setChatMode((prev) => (prev === "normal" ? "advanced" : "normal"))
+                          }
+                        />
+                        <span className="slider round"></span>
+                      </label>
+                      <label className="label-switch">Advanced</label>
+                    </div>
+
+                    {chatMode === "advanced" && (
+                      <div className="advanced-controls-icons">
+                     <Tooltip title="Search before date" placement="top">
+                        <FontAwesomeIcon
+                          icon={faCalendarAlt}
+                          className="sonar-icon"
+                          onClick={() => {
+                            setShowStartDate(true);
+                            setShowEndDate(false);
+                            setShowContextDropdown(false);
+                          }}
+                        />
+                      </Tooltip>
+
+                      <Tooltip title="Search after date" placement="top">
+                        <FontAwesomeIcon
+                          icon={faCalendarAlt}
+                          className="sonar-icon"
+                          onClick={() => {
+                            setShowStartDate(false);
+                            setShowEndDate(true);
+                            setShowContextDropdown(false);
+                          }}
+                        />
+                      </Tooltip>
+
+                      <Tooltip title="Context-based search" placement="top">
+                        <FontAwesomeIcon
+                          icon={faChevronDown}
+                          className="sonar-icon"
+                          onClick={() => {
+                            setShowStartDate(false);
+                            setShowEndDate(false);
+                            setShowContextDropdown(true);
+                          }}
+                        />
+                      </Tooltip>
+                      <div
+  className="domain-dropdown-wrapper"
+  ref={domainDropdownRef} 
+>
+  <div
+    className="domain-dropdown-toggle"
+    onClick={() => setShowDomainDropdown((prev) => !prev)}
+    title={
+      selectedDomains.length > 0
+        ? selectedDomains.join(", ")
+        : "Select Domain"
+    }
+  >
+    <span className="selected-domains-text">
+      {(() => {
+        const text = selectedDomains.join(", ");
+        return text.length > 40 ? text.slice(0, 40) + "..." : text || "Select Domain";
+      })()}
+    </span>
+    <span className="dropdown-arrow">▼</span>
+  </div>
+
+  {showDomainDropdown && (
+    <div className="domain-dropdown-menu">
+      <input
+        type="text"
+        className="domain-search"
+        placeholder="Search domain..."
+        value={domainSearch}
+        onChange={(e) => setDomainSearch(e.target.value)}
+      />
+      <div className="domain-options">
+        {domains
+          .filter((d) =>
+            d.toLowerCase().includes(domainSearch.toLowerCase())
+          )
+          .map((domain, idx) => {
+            const isSelected = selectedDomains.includes(domain);
+            return (
+              <label key={idx} className="domain-option">
+                <input
+                  type="checkbox"
+                  checked={isSelected}
+                  onChange={() => {
+                    setSelectedDomains((prev) =>
+                      prev.includes(domain)
+                        ? prev.filter((item) => item !== domain)
+                        : [...prev, domain]
+                    );
+                  }}
+                />
+                {domain}
+              </label>
+            );
+          })}
+
+  
+        <label className="domain-option">
+          <input
+            type="checkbox"
+            checked={selectedDomains.includes("Other")}
+            onChange={() => {
+              setSelectedDomains((prev) =>
+                prev.includes("Other")
+                  ? prev.filter((item) => item !== "Other")
+                  : [...prev, "Other"]
+              );
+            }}
+          />
+          Other
+        </label>
+
+        {selectedDomains.includes("Other") && (
+          <input
+            type="text"
+            className="other-domain-input"
+            placeholder="Enter custom domain"
+            value={customDomain}
+            onChange={(e) => setCustomDomain(e.target.value)}
+          />
+        )}
+      </div>
+    </div>
+  )}
+</div>
+
+
+                      </div>
+                    )}
+
+                    {/* Conditional Calendar/Dropdown Inputs */}
+                    {showStartDate && (
+                      <input
+                        type="date"
+                        value={sonarStartDate}
+                        onChange={(e) => {
+                          setSonarStartDate(e.target.value);
+                          setInputText(`search_before_date_filter: ${e.target.value}`);
+                          setShowStartDate(false);
+                        }}
                       />
+                    )}
+
+                    {showEndDate && (
+                      <input
+                        type="date"
+                        value={sonarEndDate}
+                        onChange={(e) => {
+                          setSonarEndDate(e.target.value);
+                          setInputText(`search_after_date_filter: ${e.target.value}`);
+                          setShowEndDate(false);
+                        }}
+                      />
+                    )}
+
+                    {showContextDropdown && (
+                      <select
+                      className="context-dropdown"
+                        value={contextSize}
+                        onChange={(e) => {
+                          setContextSize(e.target.value);
+                          setInputText(`search_context_size: ${e.target.value}`);
+                          setShowContextDropdown(false);
+                        }}
+                      >
+                        <option value="high">High</option>
+                        <option value="medium">Medium</option>
+                        <option value="low">Low</option>
+                      </select>
+                    )}
+                    </div>    
+                    </div>          
                       <PopupForm
                         isOpen={isPopupOpen}
                         onClose={handleClosePopup}
@@ -6208,6 +6740,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                           </ul>
                         )}
                       </div>
+
                       <button
                         id="autoclick"
                         onClick={() => handleSendMessage()}
@@ -6221,6 +6754,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         </div>
                       </button>
                     </div>
+                   
                     <button
                       className="clear-chat-button"
                       onClick={() => {
@@ -6241,6 +6775,47 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                   <div className="header-text">
                     {renderMetadataRows()}
                   </div>
+
+
+
+                   {models && (
+                    <Tooltip
+                    title={
+                      <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
+                        <li><strong>Models Used:</strong></li>
+                        <li>Changes & References: {models.changes_references}</li>
+                        <li>Checklist Creation: {models.checklist_creation}</li>
+                        <li>Compare Doc: {models.compare_doc}</li>
+                        <li>Question Answering: {models.question_answering}</li>
+                      </ul>
+                    }
+                    arrow
+                    placement="top"
+                    componentsProps={{
+                      tooltip: {
+                        sx: {
+                          maxWidth: 300,
+                          fontSize: "0.95rem",      
+                          backgroundColor: "white", 
+                          color: "black",           
+                          border: "1px solid #ccc", 
+                          boxShadow: 2,           
+                        },
+                      },
+                      arrow: {
+                        sx: {
+                          color: "white", 
+                        },
+                      },
+                    }}
+                  >
+                      <FontAwesomeIcon icon={faInfoCircle} className="model-info-icon" />
+                  </Tooltip>
+                  
+                  )}
+
+
+
                   <button
                     className="regulator-button"
                     variant="outlined"
@@ -6257,33 +6832,46 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         <CloseIcon />
                       </IconButton>
 
-                      <div className="checkbox-container">
-                                          <label className="checkbox-item">
-                                            <input
-                                              type="checkbox"
-                                              checked={isSelectAll}
-                                              onChange={handleSelectAllChange}
-                                            />
-                                            Select All
-                                          </label>
-                                          <div className="checkbox-items-grid">
-                            {regulators.map((regulator, index) => (
-                                              <label
-                                key={index}
-                                                className="checkbox-item"
-                                                title={regulator} // Tooltip for the full name
-                                              >
+                      <div className="checkbox-container-regulator">
+                            <input
+                              type="text"
+                              className="regulator-search-bar"
+                              placeholder="Search regulators..."
+                              value={searchTerm}
+                              onChange={(e) => setSearchTerm(e.target.value)}
+                            />
+
+                            <label className="checkbox-item">
                             <input
                               type="checkbox"
-                              value={regulator}
-                              onChange={() => handleRegulatorChange(regulator)}
-                              checked={selectedRegulator.includes(regulator)}
-                                />
-        {regulator.length > 25 ? `${regulator.slice(0, 25)}...` : regulator}
+                              checked={isSelectAll}
+                              onChange={handleSelectAllChange}
+                            />
+                            Select All
                           </label>
-                            ))}
-  </div>
-                      </div>
+                              <div className="checkbox-items-grid">
+                              {regulators
+                                  .filter((regulator) =>
+                                    regulator.toLowerCase().includes(searchTerm.toLowerCase())
+                                  )
+                                  .map((regulator, index) => (
+                                    <label
+                                      key={index}
+                                      className="checkbox-item"
+                                      title={regulator}
+                                    >
+                                      <input
+                                        type="checkbox"
+                                        value={regulator}
+                                        onChange={() => handleRegulatorChange(regulator)}
+                                        checked={selectedRegulator.includes(regulator)}
+                                      />
+                                      {regulator.length > 25 ? `${regulator.slice(0, 25)}...` : regulator}
+                                    </label>
+                                ))}
+
+                        </div>
+                    </div>
                       <button className="regulator-submit-button" variant="contained" color="primary" onClick={handleSubmit}>
                         Submit
                       </button>
@@ -6331,7 +6919,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                     <div onClick={() => handleUserOptionClick("Logout")}>
                       Logout
                     </div>
-                    {isSuperAdmin && (
+                    {isSuperAdmin || isBillingAdmin && (
                       <div onClick={() => handleUserOptionClick("Admin")}>
                         Admin
                       </div>
@@ -6341,6 +6929,12 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         Audit Dashboard
                       </div>
                     )}
+                    {isSuperAdmin && (
+                      <div onClick={() => setShowIngestionPopup(true)}>Data Ingestion</div>
+                    )}
+                    <div onClick={() => handleUserOptionClick("Data Completeness")}>
+                        Data Completeness
+                      </div>
                   </div>
                 )}
                   </div>
@@ -6349,6 +6943,13 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                 {/* <hr className="browse-divider" /> */}
                 <div className="browse-mode-content">
                   <div className="dropdown-container">
+                  <div
+                    className={`chat-placeholder ${
+                      chatPlaceholder ? "visible" : ""
+                    }`}
+                  >
+                    {browseplaceholderText()}
+                  </div>
                     <div className="content-dropdown">
                       {/* <select className="browse-dropdown" onChange={handleFirstDropdownChange} value={selectedTopic}>
                         <option value="">Select Topic</option>
@@ -6362,9 +6963,19 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         className="arrow-icon"
                       />
                     </div>
+                    <div className="upload-btn-browse">
+                          <div style={{ flex: 1 }}>
                     <label className="filter-label">
                       Select timeframe for circulars to search
                     </label>
+                          </div>
+                          {hasRegulatorInList && (
+                            <button onClick={handleIconClick} className="upload-button">
+                              Upload
+                            </button>
+                          )}
+                        </div>
+
                     <div className="date-picker-container">
                       <div className="date-picker-wrapper">
                         <DatePicker
@@ -6433,14 +7044,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                       >
                         Clear Search
                       </button>
-                      {hasRegulatorInList && (
-                        <button
-                          onClick={handleIconClick}
-                          className="upload-button"
-                        >
-                          Upload
-                        </button>
-                      )}
+                     
                       <button
                        onClick={() => handleBrowseSubmit()}
                         className="submitt-button"
@@ -6491,62 +7095,83 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                   )}
                   {viewMode === "list" && apiResponse.length > 0 && (
                     <div className="table-container1">
-                      <div style={{ height: 485, width: "1086px" }}>
-                        <DataGrid
-                          rows={currentData}
-                          columns={apiResponseColumns
-                            .filter((column) => column)
-                            .map((column) => {
-                              if (column.field === "circularNumber") {
-                                return {
-                                  ...column,
-                                  renderCell: (params) => (
-                                    <span
-                                      onClick={() =>
-                                        handleCircularNumberClick(params.value)
-                                      }
-                                      style={{
-                                        cursor: "pointer",
-                                        color: "blue",
-                                      }}
-                                    >
-                                      {params.value}
-                                    </span>
-                                  ),
-                                };
-                              }
-                              return column;
-                            })}
-                          pageSize={rowsPerPage}
-                          pagination={true}
-                          paginationMode="server"
-                          rowsPerPageOptions={[10, 20, 50, 100]}
-                          rowCount={totalDataCount}
-                          getRowId={(row) => row.serialNumber}
-                          page={currentPage}
-                          paginationModel={{ page: currentPage, pageSize: rowsPerPage }}
-                          onPaginationModelChange={(model) => {
-                            handlePaginationChange(model); // Call the unified handler
+                    <div style={{ height: 485, width: "70vw" }}>
+                      <DataGrid
+                       key={selectionRefreshKey}
+                        rows={currentData}
+                        columns={apiResponseColumns
+                          .filter((column) => column)
+                          .map((column) => {
+                            if (column.field === "circularNumber") {
+                              return {
+                                ...column,
+                                renderCell: (params) => (
+                                  <span
+                                    onClick={() => handleCircularNumberClick(params.value)}
+                                    style={{
+                                      cursor: "pointer",
+                                      color: "blue",
+                                    }}
+                                  >
+                                    {params.value}
+                                  </span>
+                                ),
+                              };
+                            }
+                            return column;
+                          })}
+                          checkboxSelection
+                          disableRowSelectionOnClick
+                          selectionModel={selectedRowIds}
+                          isRowSelectable={(params) =>
+                            selectedRowIds.length < 2 || selectedRowIds.includes(params.row.serialNumber)
+                          }
+                          onRowSelectionModelChange={(newSelectionModel) => {
+                            if (newSelectionModel.length > 2) {
+                              alert("You can only select up to 2 circulars.");
+                              setSelectionRefreshKey((prev) => prev + 1); // Force re-render
+                              return;
+                            }
+                            setSelectedRowIds(newSelectionModel);
+                          
+                            const selectedIDs = new Set(newSelectionModel);
+                            const selectedRowData = currentData.filter((row) =>
+                              selectedIDs.has(row.serialNumber)
+                            );
+                            setSelectedRows(selectedRowData);
                           }}
-                            onPageChange={(newPage) => {
-                            console.log("Page changed to:", newPage);
-                            setCurrentPage(newPage);
-                          }}
-                            onPageSizeChange={(newPageSize) => {
-                              setRowsPerPage(newPageSize);
-                              setCurrentPage(0); // Reset to first page on page size change
-                            }}
-                          // onRowClick={(params) => { }}
-                          components={{
-                            Toolbar: () => (
-                              <div style={{ padding: "10px" }}>
-                                <GridToolbarExport />
-                              </div>
-                            ),
-                          }}
-                        />
-                      </div>
+                          
+                        
+                        pageSize={rowsPerPage}
+                        pagination={true}
+                        paginationMode="server"
+                        rowsPerPageOptions={[10, 20, 50, 100]}
+                        rowCount={totalDataCount}
+                        getRowId={(row) => row.serialNumber}
+                        page={currentPage}
+                        paginationModel={{ page: currentPage, pageSize: rowsPerPage }}
+                        onPaginationModelChange={(model) => {
+                          handlePaginationChange(model); // Unified handler
+                        }}
+                        onPageChange={(newPage) => {
+                          console.log("Page changed to:", newPage);
+                          setCurrentPage(newPage);
+                        }}
+                        onPageSizeChange={(newPageSize) => {
+                          setRowsPerPage(newPageSize);
+                          setCurrentPage(0); // Reset on page size change
+                        }}
+                        components={{
+                          Toolbar: () => (
+                            <div style={{ padding: "10px" }}>
+                              <GridToolbarExport />
+                            </div>
+                          ),
+                        }}
+                      />
                     </div>
+                  </div>
+                  
                   )}
                   {viewMode === "graph" && apiResponse.length > 0 && (
                     <div>
@@ -6618,12 +7243,17 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
               </>
             )}
           </div>
+          </div>
         </div>
       </div>
       {isSavingChat && (
         <div className="loader-containerr">
           <div className="loaderr"></div>
         </div>
+      )}
+      {/* Show Data Ingestion Popup */}
+        {showIngestionPopup && (
+          <DataIngestionComponent onClose={() => setShowIngestionPopup(false)} />
       )}
       <ToastContainer
         position="top-center"
