@@ -2229,8 +2229,8 @@ input:checked + .slider:before {
 }
 .suggestions-container {
 position: absolute;
-left: 11.5%;
-bottom: 8%;
+left: 10.5%;
+bottom: 12%;
 width: 60%;
 max-height: 50%;
 overflow-y: auto;
