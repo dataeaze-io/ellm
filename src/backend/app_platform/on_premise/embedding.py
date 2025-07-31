@@ -3,16 +3,8 @@
 from __future__ import annotations
 
 from langchain_community.embeddings import HuggingFaceEmbeddings
-"""A class for interacting with the Hugging Face Embeddings model."""
-
-from __future__ import annotations
-
-from langchain_community.embeddings import HuggingFaceEmbeddings
-
 from src.backend.core.embedding import AbstractEmbeddings
 from src.backend.core.mixin_text_connection import MixinTestConnection
-# from langchain_huggingface import HuggingFaceEmbeddings
-# from langchain_openai import OpenAIEmbeddings
 from langchain.embeddings.infinity import InfinityEmbeddings
 
 
@@ -78,9 +70,7 @@ class DzBertEmbeddings(AbstractEmbeddings,MixinTestConnection,InfinityEmbeddings
         return self.embed_query(query)
         return self.embed_query(query)
 
-    def test_connection(self: DzHuggingFaceEmbeddings) -> bool:
-        """Test the connection to the Hugging Face Embeddings model.
-    def test_connection(self: DzHuggingFaceEmbeddings) -> bool:
+    def test_connection(self: HuggingFaceEmbeddings) -> bool:
         """Test the connection to the Hugging Face Embeddings model.
 
         Returns

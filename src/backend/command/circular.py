@@ -107,7 +107,10 @@ class Circular(DZCommand):
             if not self.cfg["DISABLE_VECTOR_DB"]:
                 self.build_vector_DB(circular_id=pdf_id)
             pdf_path = f"{domain}/pdf/{pdf_id!s}"
-            circular_number = metadatas[0]["meta"]["table_circular_number"]
+            if self.cfg["PLATFORM"] == 'ON_PREMISE':
+                circular_number = metadatas[0]["meta"]["subject"]
+            else:
+                circular_number = metadatas[0]["meta"]["table_circular_number"]
             subject = metadatas[0]["meta"]["subject"]
             self.session["subject"]=subject
             audit_limit_allowed,jsonfied_result = self.audit.audit_access({"document_id":pdf_id,"subject":subject},use_function_name_as_class_name=False)
