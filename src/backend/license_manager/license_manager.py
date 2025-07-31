@@ -20,7 +20,7 @@ class LicenseManagerFactory:
 
     @staticmethod
     def get_license_manager(cfg, session, auth_handler, text_db):
-        platform = cfg.get("LICENSE_PLATFORM", "AWS").upper()
+        platform = cfg.get("LICENSE_PLATFORM", "AZURE").upper()
 
         if platform == "AWS":
             return AWSLicenseManager(config=cfg, session=session)

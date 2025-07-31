@@ -4,10 +4,9 @@ from zoneinfo import ZoneInfo
 from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text, Text, Integer, select, String
 from sqlalchemy.dialects.postgresql import JSONB
 from datetime import datetime
-from sqlalchemy import TIMESTAMP, func, Time, DateTime, Boolean
+from sqlalchemy import TIMESTAMP, func, Time, DateTime, Boolean, Text
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 from sqlalchemy.orm import sessionmaker
-
 import json
 from pathlib import Path
 import logging

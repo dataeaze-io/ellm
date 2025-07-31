@@ -435,7 +435,7 @@ class DzAzureSaaSManager:
             """
 
             # Execute the query
-            result = self.text_db.execute_query(sql, params={'subscription_id': subscription_id[0]})
+            result = self.text_db.execute_query(sql, params={'subscription_id': subscription_id})
             logger.bind(phase="saas_fulfillment_apis").info("result", result, flush=True)
 
             # Get the total count

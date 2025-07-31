@@ -173,14 +173,14 @@ class MeteredBillingActivities:
                     UPDATE doctoken 
                     SET 
                         reported_to_azure = TRUE,
-                        usage_event_id = %(usage_event_id)s,
-                        azure_status = %(azure_status)s,
-                        effective_start_time = %(effective_start_time)s
+                        usage_event_id = :usage_event_id,
+                        azure_status = :azure_status,
+                        effective_start_time = :effective_start_time
                     WHERE 
-                        subscription_id = %(subscription_id)s 
-                        AND plan_id = %(plan_id)s
-                        AND dimension = %(dimension)s
-                        AND date_trunc('hour', created_at) = %(hour_start)s
+                        subscription_id = :subscription_id
+                        AND plan_id = :plan_id
+                        AND dimension = :dimension
+                        AND date_trunc('hour', created_at) = :hour_start
                         AND reported_to_azure = FALSE
                     """
                     
@@ -384,9 +384,9 @@ class MeteredBillingActivities:
                     dimension_id, event_timestamp, azure_status, created_at,
                     plan_id, quantity, effective_start_time
                 ) VALUES (
-                    %(subscription_id)s, %(usage_event_id)s, %(token_count)s,
-                    %(dimension_id)s, %(event_timestamp)s, %(azure_status)s, NOW(),
-                    %(plan_id)s, %(quantity)s, %(effective_start_time)s
+                    :subscription_id, :usage_event_id, :token_count,
+                    :dimension_id, :event_timestamp, :azure_status, NOW(),
+                    :plan_id, :quantity, :effective_start_time
                 )
                 ON CONFLICT (usage_event_id) DO NOTHING
             """
@@ -435,7 +435,7 @@ class MeteredBillingActivities:
                     COUNT(DISTINCT plan_id) as unique_plans,
                     COUNT(DISTINCT dimension) as unique_dimensions
                 FROM doctoken 
-                WHERE subscription_id = %(subscription_id)s
+                WHERE subscription_id = :subscription_id
             """
             
             params = {"subscription_id": subscription_id}
@@ -635,14 +635,14 @@ def create_token_usage_reporter(user_db, access_token: str):
                     UPDATE doctoken 
                     SET 
                         reported_to_azure = TRUE,
-                        usage_event_id = %(usage_event_id)s,
-                        azure_status = %(azure_status)s,
-                        effective_start_time = %(effective_start_time)s
+                        usage_event_id = :usage_event_id,
+                        azure_status = :azure_status,
+                        effective_start_time = :effective_start_time
                     WHERE 
-                        subscription_id = %(subscription_id)s 
-                        AND plan_id = %(plan_id)s
-                        AND dimension = %(dimension)s
-                        AND date_trunc('hour', created_at) = %(hour_start)s
+                        subscription_id = :subscription_id
+                        AND plan_id = :plan_id)
+                        AND dimension = :dimension
+                        AND date_trunc('hour', created_at) = :hour_start
                         AND reported_to_azure = FALSE
                     """
                     
