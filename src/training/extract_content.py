@@ -1,6 +1,7 @@
 from dynaconf import Dynaconf
 from src.backend.core.database import CompliDataBase
 import os
+from sqlmodel import Session, select, SQLModel
 
 class ContentExtractor:
     def __init__(self,
@@ -40,11 +41,49 @@ class ContentExtractor:
             dict: The extracted content.
         """
 
-        res = self.db.execute_query(f"SELECT count(*) FROM doctext")
+        res = self.db.execute_query(f"SELECT len(content) FROM doctext WHERE id = '{content_id}'")
+        
         print(res, flush=True)
         pass # Placeholder for actual implementation
     
+    
+    def list_content_ids(self, limit: int = 10) -> list:
+        """
+        Lists content IDs from the database with an optional limit.
+        Args:
+            limit (int): The maximum number of content IDs to retrieve.
+        """
 
+
+        res = self.db.execute_query(f"SELECT id FROM doctext LIMIT {limit}")
+        if not res:
+            print("No content IDs found.", flush=True)
+            return []
+            print(f"Found {len(res)} content IDs:", flush=True)
+        for row in res:
+            print(row, flush=True)
+
+        return res
+    
+
+    def fetch_content(self) -> None:
+        """
+        Fetches content from the database by content ID.
+        
+        Args:
+            content_id (str): The ID of the content to fetch.
+        
+        Returns:
+            dict: The fetched content.
+        """
+        with Session(self.db.engine) as session:
+            table = self.db.DocText
+            statement = select(table).limit(10)
+            res = session.exec(statement).first()
+            print(res.id, flush=True)
+            print(len(res.text), flush=True)
+            print(res.text, flush=True)
+        
 
 if __name__ == "__main__":
     # Example usage
