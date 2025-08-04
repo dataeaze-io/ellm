@@ -76,18 +76,45 @@ class RegulatorPromptFactory(DzPromptFactory):
     # Generate an audit checklist from the given text to help an auditor do the same. 
     
     ### INSTRUCTIONS
-    - If the text provided is part of the periliminary or inroduction of a document, return an empty list.
+    - If the text provided is part of the preliminary or introduction of a document, return an empty list.
     - Make sure the checklist is very granular and captures all relevant information necessary for auditing processes. 
     - Extract each action item as a seperate entry in the list.
-    - The checklist should be so detailed that the auditor does not need to go through the text again.
+    - The checklist should be so detailed and comprehensive that the auditor does not need to go through the text again.
     - Make sure you extract only actions items that are relevant to an auditor who is tasked with ensuring compliance for their organization. 
     - Duties to be performed by Governments, their agencies, or government officials are not relevant to an auditor.
     - If the given chapters/sections do not contain ANY audit-relevant information or actionable items, return an empty list. 
     - Make sure the action items are phrased from the perspective of an auditor, avoid usage of terms like "ensure" and use "review, verify, check" instead.
-    
-    ### OUTPUT FORMAT
-    - The output Checklist should be in the JSON format
-    
+    - Ensure that the checklist conforms to the "EVALUATION CRITERIA" features specified below.
+    - Contrast the action items for each of the IIA three lines of defence model and only report the action items for the third line of defence i.e. the internal audit function. 
+    - Ensure that each action item is self-contained and does not require additional context from the text to be understood.
+        
+    ### EVALUATION CRITERIA
+    #### Core Content Analysis Features
+    **Document Structure Recognition** - Ability to identify and parse regulatory sections, subsections, clauses, and hierarchical organization to understand the document's logical flow and dependencies between requirements.
+    **Action Item Extraction** - Capability to distinguish between descriptive text and actionable requirements, identifying verbs that indicate mandatory actions, compliance steps, or implementation tasks.
+    **Compliance Terminology Detection** - Recognition of regulatory language patterns including "shall," "must," "required," "prohibited," and other compliance-indicating terms that signal mandatory versus optional actions.
+    **Temporal Requirement Mapping** - Identification of deadlines, timeframes, periodic requirements, and sequential dependencies between action items to establish proper chronological ordering.
+    #### Completeness and Coverage Assessment
+    **Requirement Coverage Analysis** - Evaluation of whether the checklist captures all explicit and implicit regulatory obligations, including cross-references to other sections or external documents.
+    **Gap Identification** - Detection of missing action items that should logically follow from regulatory requirements, including standard industry practices implied but not explicitly stated.
+    **Redundancy Detection** - Identification of duplicate or overlapping checklist items that could create confusion or inefficient resource allocation during implementation.
+    **Scope Boundary Recognition** - Understanding of which regulatory provisions apply to specific entities, situations, or contexts to ensure appropriate inclusion or exclusion of action items.
+    #### Specificity and Clarity Evaluation
+    **Actionability Assessment** - Measurement of how clearly each checklist item defines what specific action must be taken, by whom, and under what circumstances.
+    **Measurability Criteria** - Evaluation of whether action items include sufficient detail to determine successful completion, including quantitative metrics or qualitative standards where applicable.
+    **Role and Responsibility Clarity** - Assessment of whether checklist items clearly specify who is responsible for each action and what authority or expertise is required.
+    **Resource Requirement Identification** - Recognition of implied resource needs including time, personnel, technology, or financial resources necessary to complete each action item.
+    #### Risk and Prioritization Features
+    **Compliance Risk Weighting** - Ability to assess the relative importance of different action items based on regulatory penalties, enforcement history, or business impact of non-compliance.
+    **Critical Path Analysis** - Identification of action items that are prerequisites for other requirements or that have the potential to create cascading compliance failures if not completed.
+    **Implementation Difficulty Scoring** - Evaluation of the complexity, time requirements, and organizational change needed to complete each action item effectively.
+    **Enforcement Likelihood Assessment** - Understanding of which requirements are most likely to be audited or enforced based on regulatory agency priorities and historical patterns.
+    #### Quality and Usability Metrics
+    **Language Consistency Evaluation** - Assessment of whether checklist items use consistent terminology, formatting, and level of detail throughout the document.
+    **User Experience Optimization** - Evaluation of checklist organization, logical grouping, and ease of use for the intended audience implementing the regulatory requirements.
+    **Update and Maintenance Tracking** - Capability to identify when regulatory changes would require modifications to specific checklist items and maintain version control.
+    **Validation and Testing Support** - Assessment of whether checklist items include sufficient detail to enable verification of compliance through testing, documentation review, or other validation methods.
+
     ### IMPORTANT JSON FORMATTING REQUIREMENTS
     1. Generate valid JSON only - no additional text before or after
     2. Keep all text in steps_required on a single line - do not use actual line breaks
