@@ -13,8 +13,7 @@ from src.backend.core.command import DZCommand
 from src.backend.functional_blocks.advanced_retrieval import DZAdvancedRetrieval
 from src.backend.non_functional_block.rbac.access_required import access_required
 from src.backend.utils.tracer import trace
-
-logger = logging.getLogger(__name__)
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 class Circularqa(DZCommand):
     """Represents a Circularqa command class.
@@ -74,7 +73,9 @@ class Circularqa(DZCommand):
             metadatas_subset = session["metadatas_subset"]
             document_id=session["circularqa_id"]
             subject= session["subject"]
-            self.audit.audit_access({"document_id":document_id,"subject":subject},use_function_name_as_class_name=False)
+            limit_allowed,jsonfied_response = self.audit.audit_access({"document_id":document_id,"subject":subject},use_function_name_as_class_name=False)
+            if not limit_allowed:
+                    return jsonfied_response
             text_embedding_pairs = zip(texts_subset, text_embeddings_subset)
             if self.vectordb is not None:
                 del self.vectordb
@@ -348,7 +349,7 @@ class Circularqa(DZCommand):
             return (context, combined_date, combined_show_path, combined_page_nums, combined_doc_names, combined_doc_ids)
 
         except Exception as e:
-            logger.error(f"Error in get_citation: {e}", exc_info=True)
+            logger.bind(phase="application").error(f"Error in get_citation: {e}")
             return ("", [], [], [], [], [])
 
     def highlight_chunk(self: "Circularqa", pdf_path: str, save_path: str,
@@ -371,7 +372,7 @@ class Circularqa(DZCommand):
                 highlight.update()
             doc.save(save_path, garbage=4, deflate=True, clean=True)
         except Exception as e:
-            logger.error(f"Error in highlight_chunk: {e}", exc_info=True)
+            logger.bind(phase="application").error(f"Error in highlight_chunk: {e}")
             doc.save(save_path, garbage=4, deflate=True, clean=True)
         return doc
 
@@ -389,4 +390,8 @@ class Circularqa(DZCommand):
 
         """
         self.vectordb = None
+        logger.bind(phase="application").info("Initialized Circularqa with usecase: question_answering")
+        self.cfg = kwargs["cfg"]
+        self.text_db = kwargs["text_db"]
+        self.generator  = kwargs.get("generator", None)
         super().__init__(*args, **kwargs)

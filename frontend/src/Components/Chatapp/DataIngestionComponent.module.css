@@ -1,0 +1,74 @@
+ /* Background overlay */
+  .dataIngestionOverlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+  }
+  
+  /* Popup container */
+  .dataIngestionModal {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    width: 350px;
+    text-align: center;
+    box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.2);
+  }
+  
+  /* Title */
+  .dataIngestionModal h2 {
+    color: #333;
+    margin-bottom: 10px;
+  }
+  
+  /* Description text */
+  .dataIngestionModal p {
+    color: #666;
+    margin-bottom: 20px;
+    font-size: 16px;
+  }
+  
+  /* Buttons container */
+  .dataIngestionButtons {
+    display: flex;
+    justify-content: space-around;
+  }
+  
+  /* Cancel button */
+  .cancelButton {
+    background-color: #ccc;
+    color: #333;
+    border: none;
+    padding: 10px 20px;
+    font-size: 16px;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  
+  /* Confirm button */
+  .confirmButton {
+    background-color: #0078d4;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    font-size: 16px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+  }
+  
+  /* Button hover effects */
+  .confirmButton:hover {
+    background-color: #005a9e;
+  }
+  
+  .cancelButton:hover {
+    background-color: #999;
+  }

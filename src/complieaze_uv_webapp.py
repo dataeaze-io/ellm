@@ -4,7 +4,6 @@ ELLM Web Application Entry Point with Temporal worker
 """
 
 import sys
-import os
 from pathlib import Path
 import multiprocessing
 import gunicorn.app.base
@@ -16,19 +15,23 @@ import signal
 import time
 import threading
 import daemon
+import os
 import daemon.pidfile
 from daemon import DaemonContext
-
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from pathlib import Path
 # Add the current directory to Python path to handle imports
 current_dir = Path(__file__).parent
 sys.path.insert(0, str(current_dir))
+
+base_dir = str(Path.home())
 
 # Import the main application class
 try:
     from src.backend.domain.complieaze import DzComplieaze
 except ImportError as e:
-    print(f"Error importing DzComplieaze: {e}")
-    print("Please ensure the backend module is properly installed.")
+    logger.bind(phase="application").info(f"Error importing DzComplieaze: {e}")
+    logger.bind(phase="application").info("Please ensure the backend module is properly installed.")
     sys.exit(1)
 
 
@@ -73,11 +76,11 @@ def get_version():
 
 def create_app():
     """Create and configure the Flask application."""
-    print(get_version(), flush=True)
+    logger.bind(phase="application").info(get_version())
     
     # Configuration files
-    config_file = "config/azure_config.toml"
-    secret_config_file = "config/.secrets.toml"
+    config_file = os.path.join(base_dir, "config/on_premise_config.toml")
+    secret_config_file = os.path.join(base_dir, "config/.secrets.toml")
     
     # Sanitize the secret config file path
     secret_config_file = re.sub(r'[^a-zA-Z0-9\-_.\/]', '', secret_config_file)
@@ -86,9 +89,9 @@ def create_app():
     HERE = Path(__file__).parent.parent  # Go up to project root
     FRONTEND_BUILD = HERE / "frontend" / "build"
     
-    print(f"Frontend build path: {FRONTEND_BUILD}", flush=True)
+    logger.bind(phase="application").info(f"Frontend build path: {FRONTEND_BUILD}")
     if not FRONTEND_BUILD.exists():
-        print(f"Error: Frontend build directory {FRONTEND_BUILD} does not exist.", flush=True)
+        logger.bind(phase="application").error(f"Error: Frontend build directory {FRONTEND_BUILD} does not exist.")
         sys.exit(1)
     
     # Create the application instance
@@ -113,7 +116,7 @@ def start_temporal_worker_daemon():
         
         # Ensure the worker script exists
         if not worker_script.exists():
-            print(f"Warning: Temporal worker script not found at {worker_script}")
+            logger.bind(phase="application").info(f"Warning: Temporal worker script not found at {worker_script}")
             return False
         
         # Define the daemon task
@@ -148,7 +151,7 @@ def start_temporal_worker_daemon():
         )
         
         # Start the daemon
-        print("Starting Temporal worker daemon...")
+        logger.bind(phase="application").info("Starting Temporal worker daemon...")
         
         def start_daemon():
             with daemon_context:
@@ -163,14 +166,14 @@ def start_temporal_worker_daemon():
         
         # Check if daemon started successfully
         if os.path.exists(pid_file):
-            print(f"Temporal worker daemon started successfully. PID file: {pid_file}")
+            logger.bind(phase="application").info(f"Temporal worker daemon started successfully. PID file: {pid_file}")
             return True
         else:
-            print("Failed to start temporal worker daemon")
+            logger.bind(phase="application").info("Failed to start temporal worker daemon")
             return False
             
     except Exception as e:
-        print(f"Error starting temporal worker daemon: {e}")
+        logger.bind(phase="application").error(f"Error starting temporal worker daemon: {e}")
         return False
 
 
@@ -194,16 +197,16 @@ def stop_temporal_worker_daemon():
             
             # Remove PID file
             os.remove(pid_file)
-            print("Temporal worker daemon stopped")
+            logger.bind(phase="application").info("Temporal worker daemon stopped")
             
     except Exception as e:
-        print(f"Error stopping temporal worker daemon: {e}")
+        logger.bind(phase="application").error(f"Error stopping temporal worker daemon: {e}")
 
 
 def setup_signal_handlers():
     """Setup signal handlers for graceful shutdown."""
     def signal_handler(signum, frame):
-        print(f"\nReceived signal {signum}. Shutting down...")
+        logger.bind(phase="application").info(f"\nReceived signal {signum}. Shutting down...")
         stop_temporal_worker_daemon()
         sys.exit(0)
     
@@ -264,20 +267,20 @@ def main():
     if not args.no_temporal:
         success = start_temporal_worker_daemon()
         if not success:
-            print("Warning: Failed to start temporal worker daemon. Continuing without it...")
+            logger.bind(phase="application").info("Warning: Failed to start temporal worker daemon. Continuing without it...")
     
     # Create the Flask application
     try:
         app = create_app()
     except Exception as e:
-        print(f"Failed to create application: {e}")
+        logger.bind(phase="application").error(f"Failed to create application: {e}")
         stop_temporal_worker_daemon()
         sys.exit(1)
     
     # Configure and start the application
     try:
         if args.debug:
-            print("Running in debug mode...")
+            logger.bind(phase="application").info("Running in debug mode...")
             app.run(host=args.host, port=args.port, debug=True)
         else:
             options = {
@@ -291,16 +294,16 @@ def main():
                 'keepalive': 2,
             }
             
-            print(f"Starting ELLM server on {args.host}:{args.port}")
-            print(f"Workers: {args.workers}, Timeout: {args.timeout}s")
+            logger.bind(phase="application").info(f"Starting ELLM server on {args.host}:{args.port}")
+            logger.bind(phase="application").info(f"Workers: {args.workers}, Timeout: {args.timeout}s")
             
             # Start the Gunicorn server
             StandaloneApplication(app, options).run()
             
     except KeyboardInterrupt:
-        print("\nShutting down...")
+        logger.bind(phase="application").info("\nShutting down...")
     except Exception as e:
-        print(f"Application error: {e}")
+        logger.bind(phase="application").error(f"Application error: {e}")
     finally:
         # Cleanup: stop temporal worker daemon
         stop_temporal_worker_daemon()

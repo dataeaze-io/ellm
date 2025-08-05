@@ -38,16 +38,16 @@ class Changes(DZCommand):
             print("Warning: 'graph_db' not provided to Changes command.")
 
         try:
-            self.generator = kwargs["generator"]
-        except KeyError:
-            self.generator = None
-            print("Warning: 'generator' not provided to Changes command.")
-
-        try:
             self.text_db = kwargs["text_db"]
         except KeyError:
             self.text_db = None
             print("Warning: 'text_db' not provided to Changes command.")
+
+        try:
+            self.generator = kwargs["generator"]
+        except KeyError:
+            self.generator = None
+            print("Warning: 'generator' not provided to Changes command.")
 
         try:
             self.audit = kwargs["audit"]
@@ -237,8 +237,10 @@ class Changes(DZCommand):
                 
                 result_json["circular"].append(current_document)
                 result = json.dumps(result_json)
-                self.audit.audit_access({"document_id":document_id, "subject":record["CircularName"]},use_function_name_as_class_name=False)
+                limit_allowed,jsonfied_response = self.audit.audit_access({"document_id":document_id, "subject":record["CircularName"]},use_function_name_as_class_name=False)
                 print(f"Final result: {result}", flush=True)
+                if not limit_allowed:
+                    return jsonfied_response
 
                 return jsonify(
                     {

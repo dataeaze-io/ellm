@@ -19,7 +19,7 @@ from src.backend.non_functional_block.data_pipeline.document.document_statedb_ma
 from src.backend.non_functional_block.data_pipeline.core.data_pull_manager import DataPullManager
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
-from src.backend.core.subscription_handler import SubscriptionHandlerFactory, SubscriptionHandler
+from src.backend.core.subscription_handler import SubscriptionHandlerFactory
 
 class DataIngestion:
     def __init__(self, config_data_ingestion, rate_limiter=None) -> None:
@@ -45,7 +45,7 @@ class DataIngestion:
         self.edge_creator = RegulatorEdgeCreator(graph_db=self.graph_db)
         self.node_resolver = node_resolver_handler(config=config_data_ingestion, text_db=self.text_db)
         self.prompt_factory = prompt_factory_handler(config=config_data_ingestion)
-        self.prompt_processor = prompt_processor_handler(config=config_data_ingestion, generator=self.generator, prompts=self.prompt_factory.get_prompts(), connector=self.connector, statedb_manager=self.statedb_manager)
+        self.prompt_processor = prompt_processor_handler(config=config_data_ingestion, general_config=self.app_platform_config,generator=self.generator, prompts=self.prompt_factory.get_prompts(), connector=self.connector, statedb_manager=self.statedb_manager,text_db=self.text_db)
         self.data_loader = data_loader_handler(config=config_data_ingestion,
                                           statedb_manager=self.statedb_manager,
                                           embedding_model=self.embedding_model,

@@ -1,7 +1,3 @@
-import asyncio
-from temporalio.client import Client
-from temporalio.worker import Worker
-import threading
 from src.backend.temporal_workflows.workflows.subscription_workflow import SubscriptionWorkflow
 from src.backend.temporal_workflows.workflows.azure_meter_billing_workflow import AzureMeteredBillingWorkflow
 from src.backend.temporal_workflows.activities.azure_activities import AzureActivities
@@ -9,9 +5,13 @@ from src.backend.temporal_workflows.activities.db_activities import DbActivities
 from src.backend.temporal_workflows.activities.user_activities import UserActivities
 from src.backend.temporal_workflows.activities.metered_billing_activities import MeteredBillingActivities
 from src.backend.core.handler import userdb_handler
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+import asyncio
+from temporalio.client import Client
+from temporalio.worker import Worker
+import threading
 import re
 from dynaconf import Dynaconf
-from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 
 class TemporalWorkerManager:
@@ -168,8 +168,8 @@ class TemporalWorkerManager:
 async def main():
     """Main function for standalone worker execution (backward compatibility)"""    
     try:
-        config_file = "/config/on_premise_config.toml"
-        secret_config_file = "/config/.secrets.toml"
+        config_file = "/home/azureuser/config/on_premise_config.toml"
+        secret_config_file = "/home/azureuser/config/.secrets.toml"
         secret_config_file = re.sub(r'[^a-zA-Z0-9\-_.\/]', '', secret_config_file)
 
         config = Dynaconf(settings_files=[config_file, secret_config_file])

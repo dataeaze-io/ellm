@@ -2,14 +2,16 @@ from abc import ABC, abstractmethod
 from typing import Dict, NoReturn, Optional, List, Any
 from zoneinfo import ZoneInfo
 from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text, Text, Integer, select, String
+from sqlalchemy.dialects.postgresql import JSONB
 from datetime import datetime
-from sqlalchemy import TIMESTAMP, func, Time, DateTime, Boolean
+from sqlalchemy import TIMESTAMP, func, Time, DateTime, Boolean, Text
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from sqlalchemy.orm import sessionmaker
 import json
 from pathlib import Path
 import logging
 from tqdm import tqdm
 from datetime import time
-from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 from src.backend.utils.tracer import trace
 
 class DzTextDB(ABC):
@@ -25,7 +27,7 @@ class DzTextDB(ABC):
 
     class DocMeta(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
-        meta: Dict = Field(default={}, sa_column=Column("meta", JSON))
+        meta: Dict = Field(default={}, sa_column=Column("meta", JSONB))
         regulator: str
         __table_args__ = {"extend_existing": True}
 
@@ -78,7 +80,7 @@ class CompliDataBase(DzTextDB):
 
     class DocMeta(SQLModel, table=True):
         id: str = Field(default=None, primary_key=True)
-        meta: Dict = Field(default={}, sa_column=Column("meta", JSON))
+        meta: Dict = Field(default={}, sa_column=Column("meta", JSONB))
         regulator: str
         created_at: datetime = Field(
             default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata"))
@@ -136,6 +138,7 @@ class CompliDataBase(DzTextDB):
         
         __table_args__ = {"extend_existing": True}
 
+    
     class DocToken(SQLModel, table=True):
         id: int = Field(default=None, sa_column=Column(Integer, autoincrement=True, primary_key=True))
         input: int = Field(default=None, sa_column=Column(Integer, nullable=False))
@@ -143,6 +146,8 @@ class CompliDataBase(DzTextDB):
         user_name: str = Field(default=None, sa_column=Column(String(255), nullable=True))
         func_name: str = Field(default=None, sa_column=Column(String(255), nullable=True))
         created_at: str = Field(default=None, sa_column=Column(TIMESTAMP, server_default=func.now()))
+        user_name: str = Field(default="", nullable=True)
+        func_name: str = Field(default="", sa_column=Column(String, nullable=False, server_default=""))
         effective_start_time: str = Field(default=None, sa_column=Column(TIMESTAMP, nullable=True))
         reported_to_azure: bool = Field(default=False, sa_column=Column(Boolean, server_default='false', nullable=False))
         usage_event_id: str = Field(default=None, sa_column=Column(String(255), nullable=True))
@@ -224,6 +229,53 @@ class CompliDataBase(DzTextDB):
         __table_args__ = {"extend_existing": True}
 
 
+    class Token_Limit_Config(SQLModel, table=True):
+        __tablename__ = 'token_limit_config'
+        id: int = Field(default=None, sa_column=Column(Integer, autoincrement=True, primary_key=True))
+        token_limit: int = Field(default=0, sa_column=Column(Integer, nullable=False, server_default="0"))
+        max_token_value: int = Field(default=1000, sa_column=Column(Integer, nullable=False, server_default="1000"))
+
+        __table_args__ = {"extend_existing": True}
+    
+    class UsageEvent(SQLModel, table=True):
+        __tablename__ = 'usage_events'
+        id: int = Field(default=None, sa_column=Column(Integer, autoincrement=True, primary_key=True))
+        user_name: str = Field(default=None, sa_column=Column(String, nullable=True))  # Optional field for user name
+        resource_id: str = Field(default=None, sa_column=Column(String, nullable=False))  # Non-nullable field
+        dimension: str = Field(default=None, sa_column=Column(String, nullable=False))  # Non-nullable field
+        plan_id: str = Field(default=None, sa_column=Column(String, nullable=False))  # Non-nullable field
+        timestamp: datetime = Field(default=datetime.utcnow, sa_column=Column(DateTime, default=datetime.utcnow))  # Auto-set timestamp
+        is_usage_event_sent: bool = Field(default=False, sa_column=Column(Boolean, default=False))  # Boolean field for status
+
+        __table_args__ = {"extend_existing": True}
+
+        
+    class APIUsageTracker(SQLModel, table=True):
+        __tablename__ = 'api_usage_tracker'
+        id: int = Field(default=None, sa_column=Column(Integer, primary_key=True, autoincrement=True))
+        resource_id: str = Field(default=None, sa_column=Column(String, nullable=False))
+        dimension: str = Field(default=None, sa_column=Column(String, nullable=False))
+        plan_id: str = Field(default=None, sa_column=Column(String, nullable=False))
+        timestamp: datetime = Field(default=datetime.utcnow, sa_column=Column(DateTime, default=datetime.utcnow))  # Auto-set timestamp
+
+        __table_args__ = {"extend_existing": True}
+
+    class UserTokenQuota(SQLModel, table=True):
+        __tablename__ = "user_token_quota"  # 👈 match the existing table name exactly
+
+        user_name: str = Field(sa_column=Column(Text, primary_key=True))
+        token_limit: int = Field(sa_column=Column(Integer, nullable=False))
+        state: str = Field(
+            default="resume",
+            sa_column=Column(String(10), nullable=False, server_default="resume")
+        )
+        updated_at: str = Field(
+            default=None,
+            sa_column=Column(TIMESTAMP, nullable=False, server_default=func.now())
+        )
+
+        __table_args__ = {"extend_existing": True}    
+        
     class WebhookEvent(SQLModel, table=True):
         """Model to store webhook events from Azure Marketplace"""
         __tablename__ = 'webhook_events'
@@ -245,12 +297,24 @@ class CompliDataBase(DzTextDB):
         
         def __repr__(self):
             return f"<WebhookEvent(id={self.id}, action={self.action}, subscription_id={self.subscription_id})>"
+        
+    class DataIngestionStatus(SQLModel, table=True):
+        __tablename__ = "data_ingestion_status"
+
+        id: int = Field(default=None, sa_column=Column(Integer, autoincrement=True, primary_key=True))
+        is_ingested: bool = Field(default=False, sa_column=Column(Boolean, nullable=False))
+        ingested_at: Optional[datetime] = Field(default=None, sa_column=Column(DateTime, nullable=True))
+
+        __table_args__ = {"extend_existing": True}
+
 
 
     def __init__(
         self,
         config: Optional[Dict[str, Any]] = None
     ) -> None:
+        
+        self.config = config  # ✅ Assign config to self
 
         # Extract the database name
         self.database_name = config['RDBMS']['TEXTDB']['DATABASE_NAME']
@@ -261,11 +325,76 @@ class CompliDataBase(DzTextDB):
         if not self.check_database(self.database_name, self.protocol, self.endpoint):
             self.create_new_database(new_database_name=self.database_name, protocol=self.protocol, endpoint=self.endpoint)
         # Create the engine to perform operations on database
-        self.engine = create_engine(self.database_link)
+        # self.engine = create_engine(self.database_link)
+        pool_pre_ping = str(config['RDBMS']['TEXTDB'].get("POOL_PRE_PING", "True")).lower() == "true"
+        pool_recycle = int(config['RDBMS']['TEXTDB'].get("POOL_RECYCLE", 1800))
+
+        self.engine = create_engine(
+            self.database_link,
+            pool_pre_ping=pool_pre_ping,          # ✅ Test if connection is alive before using it
+            pool_recycle=pool_recycle,           # ✅ Recycle connections every 30 minutes            # ✅ (Optional) Temporary connections above pool size
+        )
 
         # Create all the tables that we have defined in the database
         SQLModel.metadata.create_all(self.engine)
+        self.ensure_meta_is_jsonb(engine=self.engine,table_name="docmeta",column_name="meta")
+        self.insert_default_token_limit_config()
+        self.insert_default_data_ingestion_status()
 
+        try:
+            self.ensure_docmeta_indexes(self.engine)
+        except Exception as e:
+            logging.error("Error creating docmeta indexes: %s", e, exc_info=True)
+        
+
+    def ensure_meta_is_jsonb(self, engine, table_name: str = "docmeta", column_name: str = "meta"):
+        """
+        Checks if table_name.column_name is type 'json'; if so, ALTERs to 'jsonb'.
+        """
+        check_sql = (
+            "SELECT data_type FROM information_schema.columns "
+            "WHERE table_name = :table AND column_name = :column"
+        )
+        alter_sql = (
+            f"ALTER TABLE {table_name} ALTER COLUMN {column_name} TYPE jsonb USING {column_name}::jsonb"
+        )
+
+        # Use a transactional connection so DDL is committed
+        with engine.begin() as conn:
+            row = conn.execute(text(check_sql), {"table": table_name, "column": column_name}).fetchone()
+            if not row:
+                logging.warning(f"Column {table_name}.{column_name} not found.")
+                return
+            dtype = row[0]
+            if dtype.lower() == "json":
+                logging.info(f"Altering {table_name}.{column_name} from JSON to JSONB...")
+                conn.execute(text(alter_sql))
+                logging.info("Alteration complete.")
+            else:
+                logging.debug(f"{table_name}.{column_name} is already {dtype}; no action needed.")
+
+
+    def ensure_docmeta_indexes(self, engine):
+        """
+        Create all required indexes on docmeta if they do not exist.
+        """
+        stmts = [
+            "CREATE INDEX IF NOT EXISTS idx_docmeta_circular_number ON docmeta ((meta ->> 'table_circular_number'));",
+            "CREATE INDEX IF NOT EXISTS idx_docmeta_date ON docmeta ((meta ->> 'date'));",
+            "CREATE INDEX IF NOT EXISTS idx_docmeta_doc_type ON docmeta ((meta ->> 'doc_type'));",
+            "CREATE INDEX IF NOT EXISTS idx_docmeta_meta_gin ON docmeta USING gin (meta jsonb_path_ops);",
+            "CREATE INDEX IF NOT EXISTS idx_meta_gin_default ON docmeta USING gin (meta);",
+            "CREATE INDEX IF NOT EXISTS idx_docmeta_regulator ON docmeta (regulator);",
+            "CREATE INDEX IF NOT EXISTS idx_docmeta_regulator_doctype ON docmeta (regulator, (meta ->> 'doc_type'));",
+            "CREATE INDEX IF NOT EXISTS idx_docmeta_subject ON docmeta ((meta ->> 'subject'));",
+            "CREATE INDEX IF NOT EXISTS idx_meta_gin ON docmeta USING gin (meta jsonb_path_ops);"
+        ]
+
+        with engine.begin() as conn:
+            for sql in stmts:
+                conn.execute(text(sql))
+        logging.info("All docmeta indexes ensured.")
+        
     def check_health(self):
         # Get the ids of docs from doctext
         doc_ids_query = (
@@ -707,3 +836,129 @@ class CompliDataBase(DzTextDB):
                 logging.info(f"Updated comparison status for task_id: {task_id} to {status}")
         except Exception as e:
             logging.error(f"Failed to update comparison status for task_id {task_id}: {e}")
+        
+    
+    def create_usage_entry(self, resource_id, dimension, plan_id, user_name=None):
+        now = datetime.utcnow()
+        retries = 3
+        delay = 2  # seconds
+
+        for attempt in range(retries):
+            try:
+                with Session(self.engine) as session:
+                    usage_entry = self.UsageEvent(
+                        user_name=user_name,
+                        resource_id=resource_id,
+                        dimension=dimension,
+                        plan_id=plan_id,
+                        timestamp=now,
+                        is_usage_event_sent=False
+                    )
+                    session.add(usage_entry)
+                    session.commit()
+                return  # ✅ Success
+            except Exception as e:
+                logging.error(f"🚨 Attempt {attempt+1} - Failed to record usage: {e}")
+                if attempt < retries - 1:
+                    time.sleep(delay * (2 ** attempt))  # Exponential backoff
+                else:
+                    raise
+
+    def insert_default_token_limit_config(self):
+        """Inserts a default row into Token_Limit_Config after table creation."""
+        session = sessionmaker(bind=self.engine)()
+        try:
+            # Check if there are any records already
+            existing_config = session.query(self.Token_Limit_Config).first()
+            if existing_config is None:
+                default_token_limit = self.config.get("TOKEN_LIMIT", 0)
+                default_max_token_value = self.config.get("MAX_TOKEN_VALUE", 5000)
+
+                # Insert default values if no record exists
+                new_token_limit_config = self.Token_Limit_Config(
+                    token_limit=default_token_limit,
+                    max_token_value=default_max_token_value
+                )
+                session.add(new_token_limit_config)
+                session.commit()
+                print("✅ Default Token_Limit_Config inserted successfully.")
+            else:
+                print("✅ Token_Limit_Config already exists.")
+        except Exception as e:
+            print(f"🚨 Error inserting Token_Limit_Config: {e}")
+            session.rollback()
+        finally:
+            session.close()
+            
+    def create_token_entry(self,email,token):
+        with Session(self.engine) as session:
+            token_entry = self.UserTokenQuota(user_name=email, token_limit=token, state = 'resume')
+            session.add(token_entry)
+            session.commit()
+            
+            
+    def insert_default_data_ingestion_status(self):
+        """Insert a default row into data_ingestion_status if none exists."""
+        session = sessionmaker(bind=self.engine)()
+        try:
+            existing = session.query(self.DataIngestionStatus).first()
+            if not existing:
+                row = self.DataIngestionStatus(is_ingested=False, ingested_at=None)
+                session.add(row)
+                session.commit()
+                print("✅ Default row inserted into data_ingestion_status.")
+            else:
+                print("✅ data_ingestion_status row already exists.")
+        except Exception as e:
+            print(f"🚨 Error inserting data_ingestion_status row: {e}")
+            session.rollback()
+        finally:
+            session.close()
+
+
+    def update_ingestion_flag(self):
+        """
+        Updates the ingestion flag to true for all rows (or just the first row).
+        
+        Only the 'is_ingested' flag is updated.
+
+        Returns:
+            dict: Status of the update operation.
+        """
+        try:
+            print("Step 2: Checking ingestion status.", flush=True)
+
+            # Check if the row exists
+            with Session(self.engine) as session:
+                statement = text("SELECT * FROM data_ingestion_status LIMIT 1")
+                result_entry = session.execute(statement).fetchone()
+                
+                if result_entry:
+                    print("Step 2: Row exists, updating ingestion flag.", flush=True)
+                    
+                    # Update the ingestion flag
+                    update_statement = text("""
+                        UPDATE data_ingestion_status
+                        SET is_ingested = true
+                    """)
+                    session.execute(update_statement)
+                    logging.info("Ingestion flag updated successfully.")
+                    print("Step 2: Ingestion flag updated successfully.", flush=True)
+                else:
+                    print("Step 2: No row found, inserting new row.", flush=True)
+                    # If no row exists, insert a new row (if needed)
+                    insert_statement = text("""
+                        INSERT INTO data_ingestion_status (is_ingested)
+                        VALUES (true)
+                    """)
+                    session.execute(insert_statement)
+                    logging.info("New row inserted with ingestion flag set to true.")
+                    print("Step 2: New row inserted.", flush=True)
+
+                session.commit()
+                return {"status": "updated"}
+
+        except Exception as e:
+            logging.error(f"Failed to update ingestion flag: {str(e)}")
+            print(f"Step 2: Error updating ingestion flag - {str(e)}", flush=True)
+            return {"status": "failed", "message": str(e)}

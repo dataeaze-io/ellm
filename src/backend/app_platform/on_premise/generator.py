@@ -4,9 +4,9 @@ from __future__ import annotations
 from src.backend.core.generator import Generator
 from langchain_community.chat_models import ChatOpenAI
 from src.backend.core.mixin_text_connection import MixinTestConnection
-from pydantic.v1 import PrivateAttr
-from typing import Any, Optional
+from typing import Optional
 from src.backend.core.subscription_handler import SubscriptionHandler
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 class DzChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
     """A class for interacting with the OpenAI Chat model.
@@ -79,7 +79,7 @@ class DzChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
         """
         return await self.ainvoke(text)
 
-    def _set_model(self, model_name: str = None) -> None:
+    def _set_model(self, feature: str = None) -> None:
         """Set the model name for the OpenAI generator.
         
         This method reinitializes the ChatOpenAI instance with the new model
@@ -89,13 +89,13 @@ class DzChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
         ----
             model_name (str): Name of the model to use
         """
-        if model_name is None:
-            model_name = "MODEL_NAME"
-            print("No model name provided; defaulting to :", self._config["GENERATOR"][model_name])
-        
+        if feature is None:
+            feature = "MODEL_NAME"
+            print("No model name provided; defaulting to :", self._config["GENERATOR"][feature])
+        logger.bind(phase="on_premise_generator").info(f" using model {feature}")
         # Save current state
         subscription_handler = self._subscription_handler  # Save subscription handler
-        model_id = self._config["GENERATOR"][model_name]
+        model_id = self._config["GENERATOR"][feature]
         openai_api_key = self._config["ON_PREMISE"]["GENERATOR"]
         temperature = self._config["GENERATOR"]["TEMPERATURE"]
         max_tokens = self._config["GENERATOR"]["MAX_TOKENS"]

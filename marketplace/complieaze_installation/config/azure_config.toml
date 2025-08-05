@@ -1,17 +1,66 @@
 ﻿COMPLIEAZE_FRONTEND_STATIC_FOLDER = "/frontend/build"
 
+TENANT_ID = ''
+CLIENT_ID = ''
+CLIENT_SECRET = ''
+PLAN_DIMENSION = "api_count"
+PLAN_ID = "basic1234"
+RESOURCE_URI = ''
+TOKEN_URL = ''
+API_URL = ''
+API_VERSION = "2018-08-31"
+POSTGRES_HOST = ''
+WORKSPACE = false
 PLATFORM = 'AZURE'
+APPLICATION_TYPE = "managed"
 DOMAIN = ''
 GRAPH_DB = "NEO4J"
 TOKEN = "Microsoft"
-
-SUPER_ADMIN_EMAIL = ["pawan.patil@dataeaze.io","saurabh.daptardar@dataeaze.io"]
-
+LICENSE_PLATFORM="AZURE"
+WEBPAGES = ["audit-dashboard"]
+ENABLE_LICENSE_VALIDATION = true
+REGULATOR_LIMIT = "15"
+TOKEN_USAGE_METRIC = "output"   # valid values: "input", "output", "total"
+SUPPORTED_FILE_EXTENSIONS = [".pdf", ".doc", ".docx"]
 LOBS_LIST = [""]
 
-OPERATIONS_LIST = ["action","changes","compliance", "references","question","circularqa","upload_doc","circular","browse_document"]
+OPERATIONS_LIST = ["action","changes","compliance", "references","question","circularqa","upload_doc","circular","browse_document", "comparedoc", "audit-dashboard",'billing_admin']
 
-UPLOAD_PIPELINE_CONFIG = "/home/azureuser/config/upload_ingestion_config.toml"
+UPLOAD_PIPELINE_CONFIG = "/home/azureuser/config/custom_ingestion_config.toml"
+
+# PUBLIC_REGULATORS = ["RBI","SEBI","IRDAI","NFRA"]
+PUBLIC_REGULATORS = []
+
+CHECKLIST_COMMAND = ["action"]
+
+SESSION_USE_SIGNER = true
+SECTION_EXTRACTION_URL = 'http://34.171.196.17:8000/extract-sections/'
+PLAN = "False"
+DISABLE_VECTOR_DB = false
+DISABLE_GRAPH_DB = false
+DEPLOYMENT = 'MARKETPLACE'
+
+CSV_FILE_PATH = "/home/azureuser/all_graphdb_export.csv"
+
+# Dump directory settings
+DUMP_DIRECTORY = "/home/azureuser/complieaze_data/"
+
+PARALLEL_JOBS = 128
+CREATE_DATABASE = true
+# DROP_EXISTING = true
+DROP_EXISTING = false
+RESTORE_DATA_ONLY = false
+RESTORE_SCHEMA_ONLY = false
+VERBOSE = false
+
+# Regulator settings
+PARALLEL_RESTORE = true
+MAX_PARALLEL_REGULATORS = 4
+
+
+DATABASE_UPDATE_SCRIPT = "/home/azureuser/scripts/setup_database_update_cron_job.sh"
+TOKEN_LIMIT = 0
+MAX_TOKEN_VALUE = 100000
 
 [AUTHENTICATION]
 AUTHORIZED_REDIRECT_URI = ""
@@ -34,6 +83,31 @@ BASE_URL = "https://graph.microsoft.com/v1.0/"
 USER_INFO = "https://graph.microsoft.com/v1.0/"
 REDIRECT_URI = ""
 ERROR_REDIRECT_URI = ""
+JWKS_URI = ""
+
+
+
+[COMMANDS]
+VALID_COMMANDS = ["action", "changes", "chat", "checklist", "compliance", "help", "new", "references", "question", "search", "circular", "comparedoc"]
+
+
+[USAGE_REPORT_EMAIL]
+SENDER_EMAIL = "avhadvaishnavi2024"
+RECEIVER_EMAIL = ""
+EXCEL_FILENAME = "hourly_token_usage.xlsx"
+
+
+[BASIC_PLAN_COUNT]
+checklist = 2
+question = 5
+changes = 2
+refernces = 2
+comparedoc = 10 
+action = 2
+compliance = 3
+circualr = 2
+upload_doc = 2
+
 
 [SMTP]
 SMTP_EMAIL = "avhadvaishnavi2024"         
@@ -60,6 +134,7 @@ WORKFLOW_IMPLEMENTATION = "react"
 DOCUMENTS_URL ="http://localhost:80/test"
 
 [RDBMS.USER]
+CLASS_NAME = "DZStateDBManager"
 RDBMS_NAME = 'postgresql'
 USERNAME = 'postgres'
 HOST = ''
@@ -72,26 +147,126 @@ RDBMS_NAME = 'postgresql'
 USERNAME = 'postgres'
 HOST = ''
 PORT = '5432'
-DATABASE_NAME = 'combinedb'
+DATABASE_NAME = 'comply_db'
+PROTOCOL = 'postgresql'
+ENDPOINT = ''
+DEFAULT_DATABASE_NAME = 'postgres'
+
+SECTION_EXTRACTOR = 'docling' #OPTIONS mineru, generator, mineruserver
+SECTION_EXTRACTION_URL = 'http://70.31.216.52:40377'
+SECTION_EXTRACTION_BASE_URL = 'http://34.171.196.17:5001'
+
+[WEBHOOK]
+DATABASE_URL = ""
+WEBHOOK_SECRET = ""    
+TENANT_ID = ""
+CLIENT_ID = ""
+CLIENT_SECRET = ""
+
+[SAAS_DEPLOYMENT]
+TRIAL_PLAN=""
+TRIAL_PLAN_LIMIT = ""
+API_VERSION = ""
+BASE_URL = ""
+MICROSOFT_LOGIN_URL = ""
+AZURE_MARKETPLACE_SCOPE = ""
+TEMPORAL_URL = ""
+SAAS_BASE_URL=""
+
+[DEFAULT]
+MODEL_API = "AzureChatOpenAI"
+MODEL_ID = ""
+MODEL_NAME = '' 
+BASE_URL = "" 
+OPENAI_API_VERSION = "2024-12-01-preview"
+TEMPERATURE = 0.01
+MAX_TOKENS = 4056
+RATE_LIMITS = 1000
 
 [GENERATOR]
 MODEL_API = "AzureChatOpenAI"
 MODEL_ID = ""
-AZURE_DEPLOYMENT = 'gpt4o-chat' 
-AZURE_ENDPOINT = '' 
-OPENAI_API_VERSION = "2023-05-15"
+MODEL_NAME = '' 
+BASE_URL = "" 
+OPENAI_API_VERSION = "2024-12-01-preview"
 TEMPERATURE = 0.01
-MAX_TOKENS = 500
+MAX_TOKENS = 4056
+RATE_LIMITS = 1000
+
+
+[CHECKLIST_CREATION]
+MODEL_API = "AzureChatOpenAI"
+MODEL_ID = ""
+MODEL_NAME = '' 
+BASE_URL = "" 
+OPENAI_API_VERSION = "2024-12-01-preview"
+TEMPERATURE = 0.01
+MAX_TOKENS = 4056
+RATE_LIMITS = 1000
+
+
+[COMPARE_DOCUMENT]
+MODEL_API = "AzureChatOpenAI"
+MODEL_ID = ""
+MODEL_NAME = '' 
+BASE_URL = "" 
+OPENAI_API_VERSION = "2024-12-01-preview"
+TEMPERATURE = 0.01
+MAX_TOKENS = 4056
+RATE_LIMITS = 1000
+
+
+[QUESTION_ANSWERING]
+MODEL_API = "AzureChatOpenAI"
+MODEL_ID = ""
+MODEL_NAME = '' 
+BASE_URL = "" 
+OPENAI_API_VERSION = "2024-12-01-preview"
+TEMPERATURE = 0.01
+MAX_TOKENS = 4056
+RATE_LIMITS = 1000
+
+
+[REFERENCES_CHANGES]
+MODEL_API = "AzureChatOpenAI"
+MODEL_ID = ""
+MODEL_NAME = '' 
+BASE_URL = "" 
+OPENAI_API_VERSION = "2024-12-01-preview"
+TEMPERATURE = 0.01
+MAX_TOKENS = 4056
+RATE_LIMITS = 1000
+
 
 [EMBEDDING]
 MODEL_API = 'AzureOpenAIEmbeddings'
-# AZURE_DEPLOYMENT ='text-embedding-3-small'
 AZURE_DEPLOYMENT = 'embedding-model'
 AZURE_ENDPOINT = '' 
 OPENAI_API_VERSION = "2023-05-15"
+CHUNK_SIZE = 512
+
+[OCR]
+DOCUMENT_INTELLIGENCE_ENDPOINT = ''
+LAYOUT_MODEL_NAME = 'prebuilt-layout'
+READ_MODEL_NAME = 'prebuilt-read'
+WORD_COUNT_LIMIT = 7
+
+[DOCCOMPARE]
+UPLOAD_FOLDER = "/home/azureuser/pdfs/"
+
+
+[VECTOR_MIGRATION_SETTINGS]
+STREAMING_BATCH_SIZE = 15000  
+STREAMING_WORKERS = 16       
+REGULATOR_WORKERS = 4        
+UPLOAD_CHUNK_SIZE = 1000
+MAX_RETRIES = 2               
+RETRY_DELAY = 0.5
+
 
 [VECTOR]
 VECTOR_STORE_API = 'AzureSearch'
+SOURCE_AZURE_SEARCH_ENDPOINT='https://complieaze-search.search.windows.net'
 AZURE_SEARCH_ENDPOINT=''
 INDEX_NAME = ["rbi_index"]
 RETRIEVE_NO_CHUNKS = 4
@@ -101,6 +276,9 @@ BULK_SIZE = 2000
 GRAPH_DATABASE_API = "Neo4jGraph"
 USERNAME = "neo4j"
 URL = "neo4j://localhost:7687"
+MAX_CONNECTION_LIFETIME_MINUTES = 60    # Longer lifetime for stable connections
+MAX_CONNECTION_POOL_SIZE = 100          # Larger pool for high concurrency
+CONNECTION_ACQUISITION_TIMEOUT = 120   
 
 [CONTACTUS]
 EMAIL_SEND = "krishna.sharma@dataeaze.io"
@@ -123,6 +301,8 @@ Question:
 {question}
 
 Your Answer:
+"""
+SYSTEM_PROMPT_RAG = """ You are a regulatory complance assistant, you will only respond to queries that are related to regulatory compliance or other similar operations. If the query is regarding any other topic you will politely refuse to provide an answer.
 """
 
 RAG_TEMPLATE_LLAMA3 = """<|begin_of_text|><|start_header_id|>system<|end_header_id|>
@@ -303,91 +483,6 @@ INVITE_USER_MESSAGE = """
 </body>
 </html>
 """
-
-# HELP_MESSAGE = """
-#     <div>
-#       Hi, I am Complieaze ��. These are some commands that you can use to control how I should respond to you.<br /><br />
-#
-#       <strong>Command to switch the mode</strong><br />
-#       <br />
-#       <div class="button-card">
-#         <div class="button-card-content">
-#           <button>/question</button>
-#           <p>Response with reference documents</p>
-#         </div>
-#       </div>
-#       <div class="button-card">
-#         <div class="button-card-content">
-#           <button>/chat</button>
-#           <p>Response only</p>
-#         </div>
-#       </div>
-#       <div class="button-card">
-#         <div class="button-card-content">
-#           <button>/compliance</button>
-#           <p> Response, reference document, citation & knowledge graph.</p>
-#         </div>
-#       </div>
-#       <br />
-#
-#       <strong>Helper commands</strong><br />
-#        <br />
-#       <div class="button-card">
-#         <div class="button-card-content">
-#           <button>/checklist</button>
-#           <p>Create a checklist based on the response.</p>
-#         </div>
-#       </div>
-#       <div class="button-card">
-#         <div class="button-card-content">
-#           <button>/new</button>
-#           <p>Clear all the responses and enter search mode</p>
-#         </div>
-#       </div>
-#       <br />
-#
-#       <strong>Topic commands</strong><br />
-#       Use the below commands for a refined search mode (Better accuracy):<br />
-#        <div class="button-container">
-#       <div class="button-card">
-#         <div class="button-card-content">
-#           <button>@Accounting Standards</button>
-#         </div>
-#       </div>
-#       <div class="button-card">
-#         <div class="button-card-content">
-#           <button>@Asset Liability Management</button>
-#         </div>
-#       </div>
-#       <div class="button-card">
-#         <div class="button-card-content">
-#           <button>@Financial statements</button>
-#         </div>
-#       </div>
-#       <div class="button-card">
-#         <div class="button-card-content">
-#           <button>@Credit card</button>
-#         </div>
-#       </div>
-#       <div class="button-card">
-#         <div class="button-card-content">
-#           <button>@global</button>
-#         </div>
-#       </div>
-#       <div class="button-card">
-#         <div class="button-card-content">
-#           <button>@sebi</button>
-#         </div>
-#       </div>
-#       <div class="button-card">
-#         <div class="button-card-content">
-#           <button>@payments</button>
-#         </div>
-#       </div>
-#     </div>
-#      </div>
-#
-# """
 
 EXPLANATION_PROMPT = """
 ## Instructions

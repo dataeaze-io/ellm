@@ -149,7 +149,8 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
             user_info = user_info_response.json()
             username = user_info.get("userPrincipalName")
             login_type = "Microsoft"
-            self.session["email"]=user_info.get("userPrincipalName", "")
+            # self.session["email"]=user_info.get("userPrincipalName", "")
+            self.session["email"] = user_info.get("mail") if user_info.get("mail") else (user_info.get("userPrincipalName") or "")
             self.session["user_name"]=user_info.get("displayName", "")
             self.session["profile"] = user_info
             self.session["login_type"] = "Microsoft"
@@ -180,10 +181,13 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
 
             if self.cfg['DEPLOYMENT'] == 'SAAS':
                 subscription_id = self.user_management.get_user_sub_id(username)
+                self.session["subscription_id"] = subscription_id[0]
+                
                 # Variable to track subscription status from workflow
                 is_subscription_active = False
                 if subscription_id:
-                    self.user_management.get_user_subscription_plan_id(subscription_id)
+                    subscription_plan_id  =  self.user_management.get_user_subscription_plan_id(subscription_id)
+                    self.session["subscription_plan_id"] = subscription_plan_id
                     temporal_utils = TemporalUtils()  # Get the singleton instance                    
                     workflow_status = temporal_utils.query_workflow(
                         subscription_id[0],

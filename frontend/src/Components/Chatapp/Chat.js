@@ -63,6 +63,7 @@ import { FiLogOut } from "react-icons/fi";
 import { MdAdminPanelSettings } from "react-icons/md"; 
 import { BsClipboardData } from "react-icons/bs"; 
 import { faInfoCircle , faCalendarAlt, faChevronDown} from '@fortawesome/free-solid-svg-icons';
+import DataIngestionComponent from './DataIngestionComponent';
 import {
   ThumbsUp,
   ThumbsDown,
@@ -164,7 +165,9 @@ const ChatUI = () => {
   const [questionSuggestions, setQuestionSuggestions] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [chatSearchTerm, setChatSearchTerm] = useState('');
-  const [isCollapsed, setIsCollapsed] = useState(true);
+  const [isCollapsed, setIsCollapsed] = useState(true);  const [showIngestionPopup, setShowIngestionPopup] = useState(false);
+  
+
   const recognitionRef = useRef(null)
   const [selectedRows, setSelectedRows] = useState([]);
   const [selectedRowIds, setSelectedRowIds] = useState([]);
@@ -180,6 +183,13 @@ const [openImage, setOpenImage] = useState(false);
 const [highlightData, setHighlightData] = useState(null);
 const [isHighlightLoading, setIsHighlightLoading] = useState(false);
 const [tokenUsage, setTokenUsage] = useState(null);
+const [domains, setDomains] = useState([]);
+const [selectedDomains, setSelectedDomains] = useState([]);
+const [showDomainDropdown, setShowDomainDropdown] = useState(false);
+const [domainSearch, setDomainSearch] = useState("");
+const [customDomain, setCustomDomain] = useState("");
+const domainDropdownRef = useRef(null);
+
 
   const openPdfInModal = (pdfUrl) => {
     setSelectedPdfUrl(pdfUrl);
@@ -206,10 +216,10 @@ const [tokenUsage, setTokenUsage] = useState(null);
     if (circularNumberMatch) {
       const extractedCircularNumber = circularNumberMatch[1];
       handleSendMessage(`/summary ${extractedCircularNumber}`);
-      setIsPromptMode(false);
+      setIsPromptMode(true);
     } else {
       handleSendMessage(`/summary ${circularString}`);
-      setIsPromptMode(false);
+      setIsPromptMode(true);
     }
     scrollToBottom();
   };
@@ -403,6 +413,22 @@ const [tokenUsage, setTokenUsage] = useState(null);
       handleCloseForm();  
     }
   };
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (
+        domainDropdownRef.current &&
+        !domainDropdownRef.current.contains(event.target)
+      ) {
+        setShowDomainDropdown(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
+  
 
   useEffect(() => {
     if (!config.SAAS_DEPLOYMENT) return;
@@ -1231,6 +1257,26 @@ const [tokenUsage, setTokenUsage] = useState(null);
       console.error("Error fetching regulators:", error);
     }
   };
+  useEffect(() => {
+    if (chatMode === "advanced") {
+      fetchDomains();
+    }
+  }, [chatMode]);
+  
+  const fetchDomains = async () => {
+    try {
+      const response = await fetch(config.SELECT_DOMAIN_ACCESS);
+      const data = await response.json();
+  
+      // Use the correct key "domain"
+      const domainList = data.domain.map((domain) => domain);
+      setDomains(domainList);
+    } catch (error) {
+      console.error("Error fetching domains:", error);
+    }
+  };
+  
+  
   
   const handleToggleForm = () => {
     setShowRegulatorForm((prev) => !prev);
@@ -3275,50 +3321,64 @@ const [tokenUsage, setTokenUsage] = useState(null);
     // Log extracted dynamic column names
     console.log("Extracted Dynamic Column Keys:", Array.from(dynamicColumnKeys));
 
-        const checklistRows = json_response.checklist.flatMap((chapter, chapterIndex) =>
-      chapter.checklist.map((item, itemIndex) => {
-        const actionId = item.unique_action_id || null;
-        const stepId = item.steps_id || null;   
-        const feedbackChecklist = feedbackMap[actionId] || {};
-        const feedbackAuditStep = feedbackMap[stepId] || {};
-        console.log("feedback checklist",feedbackChecklist)
-
-         const dynamicValues = {};
-    if (item.dynamic_rows) {
-      Object.entries(item.dynamic_rows).forEach(([key, value]) => {
-        dynamicValues[key] = value || null;
-      });
-    }
-
-        return {
+    
+    const checklistRows = json_response.checklist.flatMap((chapter, chapterIndex) =>
+      chapter.checklist
+        .filter(
+          (item) =>
+            item.short_title ||
+            item.text_span ||
+            (Array.isArray(item.action_item) && item.action_item.length > 0) ||
+            (Array.isArray(item.steps) && item.steps.length > 0)
+        )
+        .map((item, itemIndex) => {
+          const actionId = item.unique_action_id || null;
+          const stepId = item.steps_id || null;   
+          const feedbackChecklist = feedbackMap[actionId] || {};
+          const feedbackAuditStep = feedbackMap[stepId] || {};
+          console.log("feedback checklist",feedbackChecklist)
+    
+          const dynamicValues = {};
+          if (item.dynamic_rows) {
+            Object.entries(item.dynamic_rows).forEach(([key, value]) => {
+              dynamicValues[key] = value || null;
+            });
+          }
+    
+          return {
             id: `${chapterIndex}-${itemIndex}`,
             Chapter: chapter.chapter_name,
-          Clause: item.text_span || null,
-          Action: item.action_item,
-          Attributes_tested: item.attributes_tested|| null,
-          Control: item.control|| null,
-          Risk_Description: item.risk_description|| null,
-          Test_Performed: item.test_performed|| null,
-          Action_id: actionId,
-          Step_id: stepId,
+            Clause: item.text_span || null,
+            Action: Array.isArray(item.action_item)
+              ? item.action_item.join(", ")
+              : item.action_item || "",
+            Attributes_tested: item.attributes_tested|| null,
+            Control: item.control|| null,
+            Risk_Description: item.risk_description|| null,
+            Test_Performed: item.test_performed|| null,
+            Action_id: actionId,
+            Step_id: stepId,
             ChecklistPoint: item.short_title,
-            AuditSteps: item.steps.join(", "),
-          feedback_category_checklist: feedbackChecklist.category || null,
-          feedback_details_checklist: feedbackChecklist.details || null,
-          feedback_category_audit: feedbackAuditStep.category || null,
-          feedback_details_audit: feedbackAuditStep.details || null,
-          correct_response_checklist: feedbackChecklist.correctResponse || null,
-          rating_checklist: feedbackChecklist.Rating || null,
-          correct_response_audit: feedbackAuditStep.correctResponse || null,
-          rating_audit: feedbackAuditStep.Rating || null,
-          liked: feedbackChecklist.type === "like",
-          disliked: feedbackChecklist.type === "dislike",
-          auditStepLiked: feedbackAuditStep.type === "like",
-          auditStepDisliked: feedbackAuditStep.type === "dislike",
-          ...dynamicValues,
-        };
-      })
+            AuditSteps: Array.isArray(item.steps)
+              ? item.steps.join(", ")
+              : item.steps || "",
+            feedback_category_checklist: feedbackChecklist.category || null,
+            feedback_details_checklist: feedbackChecklist.details || null,
+            feedback_category_audit: feedbackAuditStep.category || null,
+            feedback_details_audit: feedbackAuditStep.details || null,
+            correct_response_checklist: feedbackChecklist.correctResponse || null,
+            rating_checklist: feedbackChecklist.Rating || null,
+            correct_response_audit: feedbackAuditStep.correctResponse || null,
+            rating_audit: feedbackAuditStep.Rating || null,
+            liked: feedbackChecklist.type === "like",
+            disliked: feedbackChecklist.type === "dislike",
+            auditStepLiked: feedbackAuditStep.type === "like",
+            auditStepDisliked: feedbackAuditStep.type === "dislike",
+            ...dynamicValues,
+          };
+        })
     );
+    
     
     const data = checklistRows;
     console.log("data", data)
@@ -3842,9 +3902,11 @@ const [tokenUsage, setTokenUsage] = useState(null);
   };
 
   const [circularNumberr, setCirNumber] = useState("");
-  const [qaContextValue, setQAContext] = useState("");
+  const [qaContextValue, setQAContext] = useState(""); 
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [isAuditAdmin, setIsAuditAdmin] = useState(false);
+
+  const [isBillingAdmin, setIsBillingAdmin] = useState(false); 
 
   useEffect(() => {
     const fetchDoc = async () => {
@@ -3958,6 +4020,19 @@ const [tokenUsage, setTokenUsage] = useState(null);
       });
   }, []);
 
+   useEffect(() => {
+    const fetchBillingAdminStatus = async () => {
+      try {
+        const response = await axios.get(config.IS_BILLING_ADMIN); // Replace with the correct API endpoint
+        setIsBillingAdmin(response.data.is_billing_admin);
+      } catch (error) {
+        console.error('Error fetching billing admin status:', error);
+      }
+    };
+  
+    fetchBillingAdminStatus();
+  }, []);
+
   const controllerRefSend = useRef(null);
 
   const handleSendMessage = async (message = null) => {
@@ -4005,13 +4080,26 @@ const [tokenUsage, setTokenUsage] = useState(null);
             return; 
         }
         setUserMessage(originalMessage);
-
+        
         if (originalMessage !== "") {
             const userMessage = { text: originalMessage, isUser: true };
             setMessages((prevMessages) => [...prevMessages, userMessage]);
             setLoading(true);
             setInputText("");
             setSuggestionsVisible(false);
+
+            const payload = {
+              user_input: textToSend,
+            };
+      
+            if (chatMode === "advanced") {
+              payload.domain = selectedDomains.includes("Other")
+                ? [
+                    ...selectedDomains.filter((d) => d !== "Other"),
+                    customDomain
+                  ]
+                : selectedDomains;
+            }
   
             const response = await fetch(config.RESPONSE_API, {
                 method: "POST",
@@ -4019,7 +4107,7 @@ const [tokenUsage, setTokenUsage] = useState(null);
                     "Content-Type": "application/json",
                     "X-CSRF-Token": sessionToken,
                 },
-                body: JSON.stringify({ user_input: textToSend }),
+                body: JSON.stringify(payload),
                 signal,
             });
   
@@ -5903,7 +5991,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                     <FiLogOut className="dropdown-icon" />
                       Logout
                     </div>
-                    {isSuperAdmin && (
+                    {(isSuperAdmin || isBillingAdmin) && (
                       <div onClick={() => handleUserOptionClick("Admin")}>
                         <MdAdminPanelSettings className="dropdown-icon" />
                         Admin
@@ -5914,6 +6002,9 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                          <BsClipboardData className="dropdown-icon" />
                         Audit Dashboard
                       </div>
+                    )}
+                    {isSuperAdmin && (
+                      <div onClick={() => setShowIngestionPopup(true)}>Data Ingestion</div>
                     )}
                   </div>
                 )}
@@ -5950,14 +6041,14 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
         </button>
 
         {hasRegulatorInList && (
-          <div className="browse-mode-button">
+          <div className="browse-mode-button" onClick={handleIconClick}>
             <input
               type="file"
               id="file-input"
               style={{ display: "none" }}
               multiple
             />
-            <label htmlFor="file-input" onClick={handleIconClick}>
+            <label>
               {isCollapsed ? (
                 <FaPaperclip title="Upload File" className="upload-icon" />
               ) : (
@@ -5968,7 +6059,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
             </label>
           </div>
         )}
-
+      
         {!isCollapsed && (
           <div className="chat-history-dropdown">
             <button className="dropdown-toggle" onClick={toggleChatHistory}>
@@ -6501,6 +6592,92 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                           }}
                         />
                       </Tooltip>
+                      <div
+  className="domain-dropdown-wrapper"
+  ref={domainDropdownRef} 
+>
+  <div
+    className="domain-dropdown-toggle"
+    onClick={() => setShowDomainDropdown((prev) => !prev)}
+    title={
+      selectedDomains.length > 0
+        ? selectedDomains.join(", ")
+        : "Select Domain"
+    }
+  >
+    <span className="selected-domains-text">
+      {(() => {
+        const text = selectedDomains.join(", ");
+        return text.length > 40 ? text.slice(0, 40) + "..." : text || "Select Domain";
+      })()}
+    </span>
+    <span className="dropdown-arrow">▼</span>
+  </div>
+
+  {showDomainDropdown && (
+    <div className="domain-dropdown-menu">
+      <input
+        type="text"
+        className="domain-search"
+        placeholder="Search domain..."
+        value={domainSearch}
+        onChange={(e) => setDomainSearch(e.target.value)}
+      />
+      <div className="domain-options">
+        {domains
+          .filter((d) =>
+            d.toLowerCase().includes(domainSearch.toLowerCase())
+          )
+          .map((domain, idx) => {
+            const isSelected = selectedDomains.includes(domain);
+            return (
+              <label key={idx} className="domain-option">
+                <input
+                  type="checkbox"
+                  checked={isSelected}
+                  onChange={() => {
+                    setSelectedDomains((prev) =>
+                      prev.includes(domain)
+                        ? prev.filter((item) => item !== domain)
+                        : [...prev, domain]
+                    );
+                  }}
+                />
+                {domain}
+              </label>
+            );
+          })}
+
+  
+        <label className="domain-option">
+          <input
+            type="checkbox"
+            checked={selectedDomains.includes("Other")}
+            onChange={() => {
+              setSelectedDomains((prev) =>
+                prev.includes("Other")
+                  ? prev.filter((item) => item !== "Other")
+                  : [...prev, "Other"]
+              );
+            }}
+          />
+          Other
+        </label>
+
+        {selectedDomains.includes("Other") && (
+          <input
+            type="text"
+            className="other-domain-input"
+            placeholder="Enter custom domain"
+            value={customDomain}
+            onChange={(e) => setCustomDomain(e.target.value)}
+          />
+        )}
+      </div>
+    </div>
+  )}
+</div>
+
 
                       </div>
                     )}
@@ -6512,7 +6689,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         value={sonarStartDate}
                         onChange={(e) => {
                           setSonarStartDate(e.target.value);
-                          setInputText(`/sonarq search_before_date_filter: ${e.target.value}`);
+                          setInputText(`search_before_date_filter: ${e.target.value}`);
                           setShowStartDate(false);
                         }}
                       />
@@ -6524,7 +6701,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         value={sonarEndDate}
                         onChange={(e) => {
                           setSonarEndDate(e.target.value);
-                          setInputText(`/sonarq search_after_date_filter: ${e.target.value}`);
+                          setInputText(`search_after_date_filter: ${e.target.value}`);
                           setShowEndDate(false);
                         }}
                       />
@@ -6536,7 +6713,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         value={contextSize}
                         onChange={(e) => {
                           setContextSize(e.target.value);
-                          setInputText(`/sonarq search_context_size: ${e.target.value}`);
+                          setInputText(`search_context_size: ${e.target.value}`);
                           setShowContextDropdown(false);
                         }}
                       >
@@ -6608,6 +6785,8 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
               </>
             ) : (
               <>
+               
+                {/* <hr className="browse-divider" /> */}
                 <div className="browse-mode-content">
                   <div className="dropdown-container">
                   <div
@@ -6917,6 +7096,10 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
         <div className="loader-containerr">
           <div className="loaderr"></div>
         </div>
+      )}
+      {/* Show Data Ingestion Popup */}
+        {showIngestionPopup && (
+          <DataIngestionComponent onClose={() => setShowIngestionPopup(false)} />
       )}
       <ToastContainer
         position="top-center"

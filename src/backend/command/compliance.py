@@ -36,7 +36,9 @@ class Compliance(DZCommand):
             regulator = regulator[0].lower() if regulator else "rbi"
         else:
             regulator = regulator.lower()
-        self.audit.audit_access({"regulator":regulator},use_function_name_as_class_name=False)
+        limit_allowed,jsonfied_response = self.audit.audit_access({"regulator":regulator},use_function_name_as_class_name=False)
+        if not limit_allowed:
+                    return jsonfied_response
 
         if session is None:
             regulator_list = ["rbi"]
@@ -165,6 +167,8 @@ class Compliance(DZCommand):
             return self.response_jsonify((circular_list, date_list, title_list,
                                             deadline_list, status_list,
                                             recipient_list, sender_list, pdf_url_list))
+        
+
         except KeyError as k:
             logging.error(f"KeyError: {k}", flush=True)
             return jsonify({

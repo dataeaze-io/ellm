@@ -9,6 +9,7 @@ import fitz
 from src.backend.core.command import DZCommand
 from dynaconf import Dynaconf
 from flask import jsonify, request
+from src.backend.non_functional_block.rbac.access_required import access_required
 
 
 class Search(DZCommand):
@@ -29,7 +30,7 @@ class Search(DZCommand):
         highlight_chunk: Highlights the relevant text chunk in the PDF document.
 
     """
-
+    @access_required()
     def run(self: "Search", **kwargs: Mapping):
         """Execute the search command.
 
@@ -91,6 +92,7 @@ class Search(DZCommand):
             return self.response_jsonify(
                 [response, citation[1], citation[2], citation[3], citation[4]],
             )
+            
         except KeyError:
             return jsonify(
                 {

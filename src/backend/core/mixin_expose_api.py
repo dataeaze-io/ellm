@@ -12,8 +12,8 @@ class ExposeAPIMixin:
         _partial_view_func = partial(view_func, **kwargs)
         _partial_view_func.__name__ = f"{rule}_{view_func.__name__}"
         if cfg["TOKEN"].lower() == "microsoft":
-            license_manage = kwargs["license_manage"]
-            app.route(rule, methods=methods)(license_manage.license_validator(auth_handler.login_or_token_required(_partial_view_func)))
+            license_manager = kwargs["license_manager"]
+            app.route(rule, methods=methods)(license_manager.license_validator(auth_handler.login_or_token_required(_partial_view_func)))
         else:
             app.route(rule, methods=methods)(auth_handler.login_or_token_required(_partial_view_func))
         # app.route(rule, methods=methods)(_partial_view_func)

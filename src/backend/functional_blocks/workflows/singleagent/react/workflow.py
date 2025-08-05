@@ -9,7 +9,10 @@ from src.backend.functional_blocks.workflows.singleagent.react.tools import (
 )
 from flask import Response
 from langchain.agents import AgentType, initialize_agent
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from flask import jsonify
 
+logger = logger.bind(phase="application")
 
 class DzReact(DzWorkflow):
     def __init__(
@@ -27,10 +30,10 @@ class DzReact(DzWorkflow):
         **kwargs,
     ):
         self.commands = commands
+        self.text_db = text_db
         self.generator = generator
         self.vector_db = vector_db
         self.graph_db = graph_db
-        self.text_db = text_db
         self.tsession = session
         self.rag = rag
         self.cfg = cfg
@@ -89,12 +92,21 @@ class DzReact(DzWorkflow):
         )
 
     def execute(self, user_query, prompt):
-        prompt = prompt.format(user_query=user_query)
-        response = self.agent_chain(prompt)
-        print("agent response:", response, flush=True)
-        if response["intermediate_steps"]:
-            for i in response["intermediate_steps"]:
-                if isinstance(i[1], Response):
-                    print(type(i[1]), flush=True)
-                    response = i[1]
-        return response
+        try:
+            prompt = prompt.format(user_query=user_query)
+            feature =self.cfg["AGENT"]["AGENT_MODEL"]
+            if feature not in self.cfg:
+                logger.warning("The feature section is missing in configuration file")
+                return jsonify("The feature section is missing in configuration file"),400
+            self.generator._set_model(feature=feature)
+            response = self.agent_chain(prompt)
+            print("agent response:", response, flush=True)
+            if response["intermediate_steps"]:
+                for i in response["intermediate_steps"]:
+                    if isinstance(i[1], Response):
+                        print(type(i[1]), flush=True)
+                        response = i[1]
+            return response
+        except Exception as e:
+            logger.error("erron occurred while executing agent",e)
+            return jsonify("error occurred while executing agent"),500

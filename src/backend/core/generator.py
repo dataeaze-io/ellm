@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 from abc import ABC, abstractmethod
-from sqlmodel import Session
 from typing import List, Optional, Union, Any
 import asyncio
 from itertools import islice
@@ -318,7 +317,7 @@ class Generator(ABC):
             bool: True if connection succeeded, False otherwise
         """
         try:
-            result = self.generate_response("What is AI?")
+            result = self.generate_response("What is AI?",feature = "DEFAULT")
             return bool(result)
         except Exception as e:
             print(f"Connection test failed: {str(e)}", flush=True)

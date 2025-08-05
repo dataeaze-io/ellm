@@ -7,12 +7,10 @@ from sqlmodel import Session, create_engine, text
 
 from src.backend.core.handler import (
     embedding_handler,
-    generator_handler,
     graphdb_handler,
     handle_gracefully,
     vectordb_handler,
 )
-
 # Configure logging
 logging.basicConfig(level=logging.INFO)
 
@@ -40,7 +38,7 @@ def validation(config: dict) -> bool:
             logging.info("Some paths validation failed.")
 
         to_validate = [data_path,rdbms_textdb,rdbms_user]
-
+        logging.info("Starting validation of embedding model and vector database...")
         if not config["DISABLE_VECTOR_DB"]:
             embedder = embedding_handler(config=config).test_connection()
             if embedder:
@@ -61,6 +59,7 @@ def validation(config: dict) -> bool:
 
             to_validate.append(vector)
 
+        logging.info("Graph DB validation is disabled")
         if not config["DISABLE_GRAPH_DB"]:
             graph = graphdb_handler(config=config).test_connection()
             if graph:

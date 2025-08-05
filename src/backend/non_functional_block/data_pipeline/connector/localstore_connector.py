@@ -12,7 +12,7 @@ from src.backend.core.handler import generator_handler,relationaldb_handler
 from src.backend.non_functional_block.data_pipeline.core.PDFProcessor import PDFProcessor
 from dynaconf import Dynaconf
 from langchain_core.documents import Document
-from src.backend.core.subscription_handler import SubscriptionHandlerFactory, SubscriptionHandler
+from src.backend.core.subscription_handler import SubscriptionHandlerFactory
 
 class LocalstoreConnector(AbstractConnector):
     def __init__(self,config,subscription_handler, **kwargs):
@@ -23,7 +23,7 @@ class LocalstoreConnector(AbstractConnector):
         self.subscription_handler = subscription_handler
         if not subscription_handler:
             subscription_handler = SubscriptionHandlerFactory.create_handler(
-                config=self.config,
+                config=self.app_platform_config,
                 text_db=self.text_db,
                 session={"email":"data-ingestion"}
             )
