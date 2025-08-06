@@ -7,7 +7,9 @@ from src.backend.non_functional_block.chat_history.llm_core_chat_history_manager
 from dynaconf import Dynaconf
 from flask import Flask, jsonify, request, session
 from typing import Any, Dict
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
+logger = logger.bind(phase="application")
 
 class DZChatHistory:
     """Class representing chat history functionality."""
@@ -237,8 +239,8 @@ class DZChatHistory:
                 return jsonify({"message": "like feedback stored successfully"}), 200
             else:
                 return jsonify({"message": "Failed to store like feedback"}), 400
-        except Exception:
-            print("Error in store_like_feedback", flush=True)
+        except Exception as e:
+            logger.info("Error in store_like_feedback",e)
             return jsonify({"message": "An error occurred while processing like feedback"}), 500
 
     def store_dislike_feedback(self:"DZChatHistory") -> None:
@@ -262,7 +264,6 @@ class DZChatHistory:
             correct_response = data.get("correct_response")
             username = self.session.get("email", " ")
             command = self.session.get("command")
-            print("command.......",command,flush=True)
             
             if not question and not feedback and not feedback_details and not feedback_category:
                 return jsonify({"message": "feedback and feedback_details,feedback_category and question are required"}), 400
@@ -302,8 +303,8 @@ class DZChatHistory:
                 return jsonify({"message": "Dislike feedback stored successfully"}), 200
             else:
                 return jsonify({"message": "Failed to store dislike feedback"}), 400
-        except Exception:
-            print("Error in store_dislike_feedback", flush=True)
+        except Exception as e:
+            logger.info("Error in store_dislike_feedback",e)
             return jsonify({"message": "An error occurred while processing dislike feedback"}), 500
     
     def show_checklist_feedbacks(self:"DZChatHistory") -> Dict[str, Any]:
@@ -328,8 +329,8 @@ class DZChatHistory:
             username = self.session.get("email", " ")
             result = self.chat_handler.show_checklist_feedbacks(username,doc_id)
             return jsonify(result)
-        except Exception:
-            print("Server error in show_checklist_feedbacks", flush=True)
+        except Exception as e:
+            logger.info("Server error in show_checklist_feedbacks",e)
             return jsonify({"error": "An unexpected server error occurred. Please try again later."}), 500
     
     def show_instant_checklist_feedback(self:"DZChatHistory") -> Dict[str, Any]:
@@ -360,7 +361,7 @@ class DZChatHistory:
             if audit_steps_id:
                 result = self.chat_handler.show_audit_steps_feedbacks(username,doc_id,audit_steps_id)
             return jsonify(result)
-        except Exception:
-            print("Server error in show_instant_checklist_feedback", flush=True)
+        except Exception as e:
+            logger.info("Server error in show_instant_checklist_feedback", e)
             return jsonify({"error": "An unexpected server error occurred. Please try again later."}), 500
         
