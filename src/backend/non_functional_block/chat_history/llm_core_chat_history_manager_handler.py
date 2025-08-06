@@ -6,6 +6,7 @@ from typing import Union,Dict
 
 from dynaconf import Dynaconf
 from pytz import timezone
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 chat_id_query = """SELECT MAX(chat_id) FROM chat_history; """
 chat_update_query = """
@@ -257,6 +258,7 @@ FROM combined_feedbacks
 WHERE rn = 1;
 """
 
+logger = logger.bind(phase="application")
 
 class DZChatHistoryHandler:
     """Handler for DZChatHistoryHandler."""
@@ -274,47 +276,25 @@ class DZChatHistoryHandler:
         self.user_db=user_db
         self.cfg = cfg
 
-    def create_chat(self: "DZChatHistoryHandler",
-                username: str,
-                message: Union[str, Dict],
-                chatname: str,
-                mode:str,
-                qa_context:str,
-                doc_id:str) -> int:
-        """
-        Create a new chat entry in the database.
-        
-        Args:
-            username: The username of the chat creator
-            message: Either a string message or a dictionary containing message data
-            chatname: Name of the chat
-            
-        Returns:
-            int: The chat_id of the created chat entry
-            
-        Raises:
-            ValueError: If chatname is None or if message serialization fails
-        """
+    def create_chat(self, username: str, message: Union[str, Dict], 
+                chatname: str, mode: str, qa_context: str, doc_id: str) -> int:
+        """FIXED: Improved JSON handling to prevent parsing issues."""
         if not chatname:
             raise ValueError("Chat name cannot be None")
 
         try:
-            # Handle both string and dictionary message types
+            # FIXED: Consistent JSON serialization without double-encoding
             if isinstance(message, dict):
-                message_json = json.dumps(message)
+                message_json = json.dumps(message, ensure_ascii=False)
             else:
-                # If it's a string, escape single quotes and convert to JSON
-                escaped_message = str(message).replace("'", "''")
-                message_json = json.dumps(escaped_message)
+                # FIXED: Don't double-encode strings
+                message_json = json.dumps(str(message), ensure_ascii=False)
             
-            # Escape single quotes in chatname for SQL safety
-            chatname_formatted = chatname.replace("'", "''")
-            
-            # Get current timestamp in IST
+            # FIXED: Don't manually escape quotes - use parameterized queries
             creation_date = datetime.now(timezone("Asia/Kolkata"))
             params = {
                 "username": username,
-                "chatname": chatname_formatted,
+                "chatname": chatname,  # Let database handle escaping
                 "message": message_json,
                 "creation_date": creation_date,
                 "update_date": creation_date,
@@ -326,56 +306,41 @@ class DZChatHistoryHandler:
             result = self.user_db.execute_query(save_chat_new_query, params=params)
             return result
 
-        except (TypeError, ValueError) :
-            raise ValueError("Failed to process message data")
-        except Exception:
-            raise Exception("Failed to create chat")
-     
-    def update_chat(self: "DZChatHistoryHandler",
-                    chat_id: int,
-                    message: str,
-                    mode:str,
-                    qa_context:str,
-                    doc_id:str) -> int:
-        """Update an existing chat record.
+        except (TypeError, ValueError) as e:
+            raise ValueError(f"Failed to process message data: {e}")
+        except Exception as e:
+            raise Exception(f"Failed to create chat: {e}")
 
-        Parameters
-        ----------
-        chat_id : int
-            The ID of the chat to be updated.
-        message : str
-            The updated message content of the chat.
-
-        Returns
-        -------
-        int:
-            The updated chat_id.
-
-        """
+    def update_chat(self, chat_id: int, message: str, mode: str, qa_context: str, doc_id: str) -> int:
+        """FIXED: Improved update method with consistent JSON handling."""
         try:
             update_date = datetime.now(timezone("Asia/Kolkata"))
 
+            # FIXED: Consistent JSON serialization
             if isinstance(message, dict):
-                message_json = json.dumps(message)
+                message_json = json.dumps(message, ensure_ascii=False)
             else:
-                # If it's a string, escape single quotes and convert to JSON
-                escaped_message = str(message).replace("'", "''")
-                message_json = json.dumps(escaped_message)
-            print("message : ",message_json,flush=True)
-            chat_meta_query = chat_update_query.format(message=message_json,
-                                                     update_date=update_date,
-                                                     chat_id=chat_id,
-                                                     mode=mode,
-                                                     qa_context=qa_context,
-                                                     doc_id = doc_id)
-            result = self.user_db.execute_query(chat_meta_query)
-            print("result...",result,flush=True)
+                message_json = json.dumps(str(message), ensure_ascii=False)
+            
+            logger.info("message : ", message_json)
+            
+            # FIXED: Use parameterized query instead of string formatting
+            params = {
+                "message": message_json,
+                "update_date": update_date,
+                "chat_id": chat_id,
+                "mode": mode,
+                "qa_context": qa_context,
+                "doc_id": doc_id
+            }
+            
+            result = self.user_db.execute_query(chat_update_query, params=params)
+            logger.info("result...", result)
             if result:
                 return result
         except KeyError:
             return "Failed to update chat, please check your query or data"
-
-
+     
     def delete_chat(self: "DZChatHistoryHandler", chat_id: int,
                     chat_name: str, username: str) -> dict:
         """Delete a chat record.
@@ -407,18 +372,17 @@ class DZChatHistoryHandler:
         successfully deleted",
         "deleted_chat_id": chat_id,
         }
-
+    
     def get_specific_chats(self, username: str, chat_id: int, chatname: str) -> dict:
         try:
             if not chatname:
                 return {"error": "Chatname is missing in the session"}, 400
 
-            # Escape single quotes for SQL safety
             chatname = chatname.replace("'", "''")
             params = {
-            "chat_id": chat_id,
-            "chatname": chatname,
-            "username": username
+                "chat_id": chat_id,
+                "chatname": chatname,
+                "username": username
             }
 
             result_set = self.user_db.execute_query(get_chat_query, params=params)
@@ -426,23 +390,39 @@ class DZChatHistoryHandler:
             if not result_set:
                 return {"error": "No results found"}, 404
 
+            # ADD THIS DEBUGGING SECTION
+            logger.info("=== DEBUGGING RAW DATABASE CONTENT ===")
+            for i, row in enumerate(result_set):
+                raw_data = row[0]
+                logger.info(f"Row {i}:")
+                logger.info(f"  Type: {type(raw_data)}")
+                logger.info(f"  Length: {len(str(raw_data)) if raw_data else 'None'}")
+                logger.info(f"  First 200 chars: {repr(str(raw_data)[:200])}")
+                logger.info(f"  Starts with: {str(raw_data)[:10] if raw_data else 'None'}")
+                logger.info(f"  Ends with: {str(raw_data)[-10:] if raw_data else 'None'}")
+                logger.info("---")
+            logger.info("=== END DEBUG ===")
+
             try:
                 serializable_results = []
-                for row in result_set:
-                    if isinstance(row[0], str):
-                        try:
-                            # parsed_result = ast.literal_eval(row[0])  # Convert string to dict
-                            clean_json_str = row[0].replace("''", '"')
-                            parsed_result = json.loads(clean_json_str)
-                            serializable_results.append(parsed_result)
-                        except (ValueError, SyntaxError) as e:
-                            print(f"Error parsing row {row}: {e}")
-                    elif isinstance(row[0], dict):
-                        serializable_results.append(row[0])
+                parsing_errors = []
+                
+                for i, row in enumerate(result_set):
+                    message_data = row[0]
+                    parsed_result = None
+                    
+                    if isinstance(message_data, dict):
+                        parsed_result = message_data
+                    elif isinstance(message_data, str):
+                        parsed_result = self._try_parse_json(message_data, i, parsing_errors)
                     else:
-                        print(f"Unexpected row type: {type(row[0])} -> {row[0]}")
+                        parsing_errors.append(f"Row {i}: Unexpected type {type(message_data)}")
 
-                # Debugging the parsed results
+                    if parsed_result is not None:
+                        serializable_results.append(parsed_result)
+
+                if parsing_errors:
+                    logger.info(f"JSON parsing errors: {parsing_errors}")
 
                 if serializable_results:
                     if isinstance(serializable_results, list) and len(serializable_results) == 1 and isinstance(serializable_results[0], list):
@@ -450,14 +430,86 @@ class DZChatHistoryHandler:
                     else:
                         return serializable_results 
                 else:
-                    return {"error": "No processable results"}, 404      
+                    error_detail = f"No processable results from {len(result_set)} rows"
+                    if parsing_errors:
+                        error_detail += f". Errors: {len(parsing_errors)} parsing failures"
+                    return {"error": error_detail}, 404      
+                    
             except Exception as e:
-                print("Unexpected error during result processing",e, flush=True)
+                logger.info("Unexpected error during result processing", e)
                 return {"error": "Unexpected error during result processing"}, 500
+                
         except KeyError as e:
-            print(f"KeyError in get_specific_chats: {e}", flush=True)
+            logger.info(f"KeyError in get_specific_chats: {e}")
             return {"error": "Key error occurred"}, 500
 
+    def _try_parse_json(self, json_str: str, row_index: int, error_list: list):
+        """Helper method with detailed debugging for each parsing attempt."""
+        
+        logger.info(f"=== PARSING ATTEMPTS for Row {row_index} ===")
+        
+        # Strategy 1: Direct JSON parsing
+        try:
+            result = json.loads(json_str)
+            logger.info(f"SUCCESS: Strategy 1 (direct JSON.loads)")
+            return result
+        except (ValueError, json.JSONDecodeError) as e:
+            logger.info(f"FAILED: Strategy 1 - {e}")
+
+        # Strategy 2: Python literal evaluation (THIS WILL FIX YOUR ISSUE)
+        try:
+            import ast
+            result = ast.literal_eval(json_str)
+            logger.info(f"SUCCESS: Strategy 2 (Python literal_eval)")
+            return result
+        except (ValueError, SyntaxError) as e:
+            logger.info(f"FAILED: Strategy 2 - {e}")
+
+        # Strategy 3: Replace single quotes with double quotes for JSON
+        try:
+            # More intelligent quote replacement for JSON
+            import re
+            # Replace single quotes around keys and string values with double quotes
+            fixed_json = re.sub(r"'([^']*)':", r'"\1":', json_str)  # Fix keys
+            fixed_json = re.sub(r":\s*'([^']*)'", r': "\1"', fixed_json)  # Fix values
+            logger.info(f"Strategy 3 - After quote replacement: {repr(fixed_json[:100])}")
+            result = json.loads(fixed_json)
+            logger.info(f"SUCCESS: Strategy 3 (smart quote replacement)")
+            return result
+        except (ValueError, json.JSONDecodeError) as e:
+            logger.info(f"FAILED: Strategy 3 - {e}")
+
+        # Strategy 4: Replace '' with "
+        try:
+            clean_json_str = json_str.replace("''", '"')
+            logger.info(f"Strategy 4 - After replacement: {repr(clean_json_str[:100])}")
+            result = json.loads(clean_json_str)
+            logger.info(f"SUCCESS: Strategy 4 (replace '' with \")")
+            return result
+        except (ValueError, json.JSONDecodeError) as e:
+            logger.info(f"FAILED: Strategy 4 - {e}")
+
+        # Strategy 5: Handle double-encoded JSON
+        try:
+            first_decode = json.loads(json_str)
+            logger.info(f"Strategy 5 - First decode result: {type(first_decode)}")
+            if isinstance(first_decode, str):
+                result = json.loads(first_decode)
+                logger.info(f"SUCCESS: Strategy 5 (double-encoded JSON)")
+                return result
+            return first_decode
+        except (ValueError, json.JSONDecodeError) as e:
+            logger.info(f"FAILED: Strategy 5 - {e}")
+
+        # Strategy 6: Plain string wrapper
+        if not json_str.strip().startswith(('{', '[', '"')):
+            logger.info(f"SUCCESS: Strategy 6 (plain string wrapper)")
+            return {"message": json_str}
+
+        # All failed - show detailed info
+        logger.info(f"ALL STRATEGIES FAILED for: {repr(json_str[:200])}")
+        error_list.append(f"Row {row_index}: All parsing failed for: {json_str[:50]}...")
+        return None
 
     def get_specific_chats1(self: "DZChatHistoryHandler",
                             username: str,
@@ -508,11 +560,11 @@ class DZChatHistoryHandler:
                                     parsed_result = json.loads(clean_json_str)
                                     serializable_results.append(parsed_result)
                                 except (ValueError, SyntaxError) as e:
-                                    print(f"Error parsing row {row}: {e}")
+                                    logger.info(f"Error parsing row {row}: {e}")
                             elif isinstance(row[0], dict):
                                 serializable_results.append(row[0])
                             else:
-                                print(f"Unexpected row type: {type(row[0])} -> {row[0]}")
+                                logger.info(f"Unexpected row type: {type(row[0])} -> {row[0]}")
                         if serializable_results:
                             if isinstance(serializable_results, list) and len(serializable_results) == 1 and isinstance(serializable_results[0], list):
                                 return serializable_results[0]
@@ -521,12 +573,12 @@ class DZChatHistoryHandler:
                         else:
                             return {"error": "No processable results"}, 404  
                     except Exception:
-                        print("Unexpected error during result processing")
+                        logger.info("Unexpected error during result processing")
                         return {"error in get chat"}, 500
                 except KeyError:
                     return {"error  in get chat"}, 500
             except Exception as e:
-                print(f"Error in get_specific_chats1: {e}", flush=True)
+                logger.info(f"Error in get_specific_chats1: {e}")
                 return {"error": "Failed to get specific chats"}, 500
 
 
@@ -603,7 +655,7 @@ class DZChatHistoryHandler:
             result = self.user_db.execute_query(store_like_feedback_query, data)
             return bool(result)
         except Exception as e:
-            print(f"Error in store_like_feedback: {e}", flush=True)
+            logger.info(f"Error in store_like_feedback: {e}")
             return False
         
     def store_checklist_like_feedback(self,doc_id,username, question, section, 
@@ -686,7 +738,7 @@ class DZChatHistoryHandler:
             result = self.user_db.execute_query(store_dislike_feedback_query, data)
             return bool(result)
         except Exception:
-            print("Error in store_dislike_feedback", flush=True)
+            logger.info("Error in store_dislike_feedback")
             return False
     def store_checklist_dislike_feedback(self,doc_id,username, question, section, 
                         recommended_checklist_point,recommended_audit_steps, feedback, feedback_category, correct_response,feedback_details, rating,checklist_id,audit_steps_id):
@@ -757,7 +809,7 @@ class DZChatHistoryHandler:
             }
             
             result = self.user_db.execute_query(set_mode_in_session_query, params=params)
-            print(result, flush=True)
+            logger.info(result)
             
             if result and len(result) > 0:
                 result_dict = {
@@ -768,7 +820,7 @@ class DZChatHistoryHandler:
                 return result_dict
             return {"mode": None, "qa_context": None, "doc_id": None}
         except Exception:
-            print("Error in set_mode_in_session", flush=True)
+            logger.info("Error in set_mode_in_session")
             return {"mode": None, "qa_context": None, "doc_id": None}
 
     
@@ -802,7 +854,7 @@ class DZChatHistoryHandler:
                 return checklist_feedbacks
             return []
         except Exception:
-            print("Error in show_checklist_feedbacks", flush=True)
+            logger.info("Error in show_checklist_feedbacks")
             return []
     
     def show_checklist_point_feedbacks(self: "DZChatHistoryHandler", username: str, doc_id: str, checklist_id: str) -> list[dict]:
@@ -837,7 +889,7 @@ class DZChatHistoryHandler:
                 return checklist_feedbacks
             return []
         except Exception:
-            print("Error in show_checklist_point_feedbacks", flush=True)
+            logger.info("Error in show_checklist_point_feedbacks")
             return []
     
     def show_audit_steps_feedbacks(self: "DZChatHistoryHandler", username: str, doc_id: str, audit_steps_id: str) -> list[dict]:
@@ -872,5 +924,5 @@ class DZChatHistoryHandler:
                 return checklist_feedbacks
             return []
         except Exception:
-            print("Error in show_audit_steps_feedbacks", flush=True)
+            logger.info("Error in show_audit_steps_feedbacks")
             return []
