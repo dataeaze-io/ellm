@@ -5,34 +5,47 @@ class CheckListItemMeta(BaseModel):
     regulation_identifier: str = Field(
         ...,
         title="Regulation Identifier",
-        description="Corresponding regulation identifier extracted from the document for the regulation from which the checklist item is derived, e.g., 'A', 'B', etc."
+        description="Corresponding regulation identifier extracted from the document for the regulation from which the checklist item is generated."
     )
-
-    # applicable_to_audit_function: bool = Field(
-    #     ...,
-    #     title="Applicable to Audit Function",
-    #     description="Indicates whether the checklist item is applicable to the audit function - the third line of defense in the 3DoF \"Three Lines of Defense\" model of \"Institute of Internal Auditors\". True if it is applicable, False otherwise."
+    # compliance_requirement: str = Field(
+        # ...,
+        # title="Compliance Requirement",
+        # description="The specific compliance requirement in the regulatory document that the regulation is about."
     # )
-
-    # reasoning_for_applicability_to_audit_function: str = Field(
-    #     ...,
-    #     title="Reasoning for Applicability to Audit Function",
-    #     description="A brief explanation of why the checklist item is applicable or unapplicable to the audit function. This should be a concise statement that justifies the relevance. The audit function is the third line of defense in the 3DoF \"Three Lines of Defense\" model of \"Institute of Internal Auditors\"."
-    # )
+    non_compliance_risk: str = Field(
+        ...,
+        title="Non-Compliance Risk",
+        description="The risk of non-compliance with the regulation if explicitly mentioned or \"Non-Compliance Risk\" if not mentioned in the regulation."
+    )
+    controls_to_mitigate_risk: str = Field(
+        ...,
+        title="Controls to Mitigate Risk",
+        description="Controls that can be implemented to mitigate the risk of non-compliance with the regulation. Start with 'Requirement: ' if mentioned in the regulation, 'AI Suggestion: ' if inferred."
+    )
+    evidence_required: str = Field(
+        ...,
+        title="Evidence Required to Verify Compliance",
+        description="Evidence that the auditor needs to collect and test to verify compliance with the regulation. Start with 'Requirement: ' if mentioned in the regulation, 'AI Suggestion: ' if inferred."
+    )
+    reports_required: str = Field(
+        ...,
+        title="Reports Required to Verify Compliance",
+        description="Reports and findings that auditor needs to prepare to provide independent objective assurance. Start with 'Requirement: ' if mentioned in the regulation, 'AI Suggestion: ' if inferred."
+    )
 
 
 class ChecklistActionItem(BaseModel):
     short_title: str = Field(
         ...,
         title="Short Title",
-        description="This will be a short title for the action item"
+        description="Short title is a succinct summary of the regulatory compliance requirement."
     )
     action_item: str = Field(
         ...,
         title="Action Item",
         description=(
-            "A detailed description of the action item, what the auditor is supposed to do. "
-            "Include all the relevant information."
+            "Action item phrased from the perspective of internal auditor for evaluating governance, risk management, and compliance (GRC) "
+            "related to the regulatory compliance requirement."
         )
     )
     meta: CheckListItemMeta = Field(

@@ -70,8 +70,19 @@ class RegulatorPromptFactory(DzPromptFactory):
                     input_variables=["context", "schema"],
                     template= """
     ### BACKGROUND
-    A "compliance audit" is in progress, where an internal auditor of an organization is supposed to verify compliance with rules, terms, conditions and policies stated in the given regulatory document.
-    An auditor is the third line of defence in the IIA three lines of defence model. 
+    A "compliance audit" is in progress, where an "internal auditor" of an organization is supposed to verify compliance with rules, terms, conditions and policies stated in the given regulatory document.
+   
+    
+    #### Compliance Audit 
+    - **Definition**: Formal, systematic evaluation of how well an organization observes laws, regulations, contracts, and its own policies.  
+    - **Purpose**: Provide independent, objective assurance; identify non-compliance; give actionable remediation to reduce regulatory, legal, and reputational risk.  
+    - **Scope**: External statutes (e.g., Companies Act 2013,  Digital Personal Data Protection Act, 2023), internal rules (code of conduct, procedures), and corporate-level alignment across subsidiaries.  
+    - **Role of Internal Auditors**: Plan, execute, report; maintain independence, high proficiency, and due professional care per ICAI, NFRA, ICMAI and other Standards & Code of Ethics.  
+    - **Process**: Risk-based planning → review design & operating effectiveness of controls → gather & test evidence → report findings & recommendations.  
+    - **Outcome**: Clear report on compliance gaps, prioritized fixes, stronger governance, and heightened stakeholder trust.
+    
+    #### Internal Auditor
+    An "internal auditor" is the third line of defence in the IIA three lines of defence model. 
     The first line is the operational management, the second line is the risk management and compliance functions, and the third line is the internal audit function.
     Internal audit function 
     - Maintains primary accountability to the governing body of the organization and independence from the responsibilities of management.
@@ -79,15 +90,17 @@ class RegulatorPromptFactory(DzPromptFactory):
     - Reports impairments to independence and objectivity to the governing body and implements safeguards as required. 
 
     ### TASK
-    Generate an audit checklist for "compliance audit" for the internal auditor of the organization from the given regulatory document as per "ACCEPTANCE CRITERIA FOR CHECKLIST OF ACTION ITEMS". 
+    Identify all regulatory requirements and generate an audit checklist for "compliance audit" for the internal auditor of the organization from the given regulatory document as per "ACCEPTANCE CRITERIA FOR CHECKLIST OF ACTION ITEMS". 
     
     ### INSTRUCTIONS
-    - Make sure the checklist is comprehensive, very granular and captures all relevant information necessary for auditing processes. 
-    - Extract each action item as a seperate entry in the list.
+    - Make sure the checklist is comprehensive, very granular and captures all relevant information necessary for auditing processes.
+    - There are no constraints on the time taken to generate the checklist, so ensure it is thorough and detailed. 
+    - Generate full checklist even if the document is huge or the generated checklist is massive.
+    - Ensure that each action item is a seperate entry in the list.
     - The checklist should be so detailed and comprehensive that the auditor does not need to go through the text again.
-    - Do not skip any section of the given document. 
-    - For every regulatory requirement extract the action item that an auditor should take to verify compliance with that requirement.
-    - If any section does not contain any audit-relevant information or actionable items for an internal auditor, return "NA" for the action item. 
+    - Do not skip any regulatory requirement from the given document. 
+    - For every regulatory requirement extracted, rephrase into the action item that an auditor should take to verify compliance with that requirement.
+    - If any section does not contain any audit-relevant information or actionable items for an internal auditor, return "NA" for the action item.
     - Make sure the action items are phrased from the perspective of an internal auditor.
     - Ensure that each action item is self-contained and does not require additional context from the text to be understood.
         
@@ -120,12 +133,10 @@ class RegulatorPromptFactory(DzPromptFactory):
 
     ### IMPORTANT JSON FORMATTING REQUIREMENTS
     1. Generate valid JSON only - no additional text before or after
-    2. Keep all text in steps_required on a single line - do not use actual line breaks
-    3. Use \\n to represent line breaks within strings if needed
-    4. Ensure all strings are properly enclosed in double quotes
-    5. Do not include any explanatory text outside the JSON structure
-    6. The output JSON should follow SCHEMA provided below which conforms to the standard JSON SCHEMA Specification version 2020-12(draft)
-    7. Do not return the schema definition itself as the output. If no relevant information is found in the Text, return a valid JSON object that conforms to the expected schema but contains no data.
+    2. Ensure all strings are properly enclosed in double quotes
+    3. Do not include any explanatory text outside the JSON structure
+    4. The output JSON should follow SCHEMA provided below which conforms to the standard JSON SCHEMA Specification version 2020-12(draft)
+    5. Do not return the schema definition itself as the output. If no relevant information is found in the Text, return a valid JSON object that conforms to the expected schema but contains no data.
     
     ### SCHEMA
     {schema}
