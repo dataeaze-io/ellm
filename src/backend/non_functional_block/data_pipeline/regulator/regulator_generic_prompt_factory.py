@@ -70,25 +70,28 @@ class RegulatorPromptFactory(DzPromptFactory):
                     input_variables=["context", "schema"],
                     template= """
     ### BACKGROUND
-    An auditor is supposed to verify compliance with rules, terms, conditions and policies stated in the given text. 
+    A "compliance audit" is in progress, where an internal auditor of an organization is supposed to verify compliance with rules, terms, conditions and policies stated in the given regulatory document.
+    An auditor is the third line of defence in the IIA three lines of defence model. 
+    The first line is the operational management, the second line is the risk management and compliance functions, and the third line is the internal audit function.
+    Internal audit function 
+    - Maintains primary accountability to the governing body of the organization and independence from the responsibilities of management.
+    - Communicates independent and objective assurance and advice to management and the  governing body on the adequacy and effectiveness of governance and risk management (including controls) to support the achievement of organizational objectives and to promote and facilitate continuous improvement.
+    - Reports impairments to independence and objectivity to the governing body and implements safeguards as required. 
 
-    # ### TASK
-    # Generate an audit checklist from the given text to help an auditor do the same. 
+    ### TASK
+    Generate an audit checklist for "compliance audit" for the internal auditor of the organization from the given regulatory document as per "ACCEPTANCE CRITERIA FOR CHECKLIST OF ACTION ITEMS". 
     
     ### INSTRUCTIONS
-    - If the text provided is part of the preliminary or introduction of a document, return an empty list.
-    - Make sure the checklist is very granular and captures all relevant information necessary for auditing processes. 
+    - Make sure the checklist is comprehensive, very granular and captures all relevant information necessary for auditing processes. 
     - Extract each action item as a seperate entry in the list.
     - The checklist should be so detailed and comprehensive that the auditor does not need to go through the text again.
-    - Make sure you extract only actions items that are relevant to an auditor who is tasked with ensuring compliance for their organization. 
-    - Duties to be performed by Governments, their agencies, or government officials are not relevant to an auditor.
-    - If the given chapters/sections do not contain ANY audit-relevant information or actionable items, return an empty list. 
-    - Make sure the action items are phrased from the perspective of an auditor, avoid usage of terms like "ensure" and use "review, verify, check" instead.
-    - Ensure that the checklist conforms to the "EVALUATION CRITERIA" features specified below.
-    - Contrast the action items for each of the IIA three lines of defence model and only report the action items for the third line of defence i.e. the internal audit function. 
+    - Do not skip any section of the given document. 
+    - For every regulatory requirement extract the action item that an auditor should take to verify compliance with that requirement.
+    - If any section does not contain any audit-relevant information or actionable items for an internal auditor, return "NA" for the action item. 
+    - Make sure the action items are phrased from the perspective of an internal auditor.
     - Ensure that each action item is self-contained and does not require additional context from the text to be understood.
         
-    ### EVALUATION CRITERIA
+    ### ACCEPTANCE CRITERIA FOR CHECKLIST OF ACTION ITEMS
     #### Core Content Analysis Features
     **Document Structure Recognition** - Ability to identify and parse regulatory sections, subsections, clauses, and hierarchical organization to understand the document's logical flow and dependencies between requirements.
     **Action Item Extraction** - Capability to distinguish between descriptive text and actionable requirements, identifying verbs that indicate mandatory actions, compliance steps, or implementation tasks.

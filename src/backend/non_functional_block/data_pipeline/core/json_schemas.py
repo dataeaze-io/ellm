@@ -1,6 +1,26 @@
 from pydantic import BaseModel, Field
 from typing import List
 
+class CheckListItemMeta(BaseModel):
+    regulation_identifier: str = Field(
+        ...,
+        title="Regulation Identifier",
+        description="Corresponding regulation identifier extracted from the document for the regulation from which the checklist item is derived, e.g., 'A', 'B', etc."
+    )
+
+    # applicable_to_audit_function: bool = Field(
+    #     ...,
+    #     title="Applicable to Audit Function",
+    #     description="Indicates whether the checklist item is applicable to the audit function - the third line of defense in the 3DoF \"Three Lines of Defense\" model of \"Institute of Internal Auditors\". True if it is applicable, False otherwise."
+    # )
+
+    # reasoning_for_applicability_to_audit_function: str = Field(
+    #     ...,
+    #     title="Reasoning for Applicability to Audit Function",
+    #     description="A brief explanation of why the checklist item is applicable or unapplicable to the audit function. This should be a concise statement that justifies the relevance. The audit function is the third line of defense in the 3DoF \"Three Lines of Defense\" model of \"Institute of Internal Auditors\"."
+    # )
+
+
 class ChecklistActionItem(BaseModel):
     short_title: str = Field(
         ...,
@@ -14,6 +34,11 @@ class ChecklistActionItem(BaseModel):
             "A detailed description of the action item, what the auditor is supposed to do. "
             "Include all the relevant information."
         )
+    )
+    meta: CheckListItemMeta = Field(
+        ...,
+        title="Meta",
+        description="Metadata associated with the checklist item, including regulation identifier"
     )
 
 class ActionChecklist(BaseModel):
