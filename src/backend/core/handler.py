@@ -10,9 +10,9 @@ from src.backend.license_manager.billing_spike_guard import saas_billing_spike_g
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 from src.backend.core.subscription_handler import SubscriptionHandler
 from typing import Optional
-logging.basicConfig(level=logging.INFO)
+from pydantic import ValidationError
 
-
+logger = logger.bind(phase="application")
 
 def generator_handler(
     config: dict, 
@@ -39,7 +39,7 @@ def generator_handler(
         full_import_path = \
             f"src.backend.app_platform.{config['PLATFORM'].lower()}.generator"
         
-        print(f"Loading generator: {generator_name} from {full_import_path}", flush=True)
+        logger.info(f"Loading generator: {generator_name} from {full_import_path}")
         
         generator_class = getattr(
             importlib.import_module(full_import_path), 
@@ -64,7 +64,7 @@ def generator_handler(
         logging.exception("Exception in generator_handler")
         handle_gracefully(e)
         import traceback
-        traceback.print_exc()  # print the full traceback to stderr
+        traceback.print_exc()  # logger the full traceback to stderr
         raise   
         return False
 
@@ -129,7 +129,7 @@ def vectordb_handler(config: dict, embedding: object,regulator_list:list=["rbi"]
 
     except Exception:
         logging.exception("Exception in vectordb_handler:")
-        # Print the entire call stack
+        # logger the entire call stack
         for line in traceback.format_stack():
             logging.error("Stack: %s", line.strip())
         # handle_gracefully(e)
@@ -369,4 +369,44 @@ def get_billing_decorator(config):
         logger.bind(phase="billing_handler").info("Returning SaaS billing decorator") 
         return saas_billing_spike_guard
 
+
+def ui_component_handler(component):
+    """Initialize and validate a UI component dynamically.
+
+    Args:
+    ----
+        component (Dict[str, Any]): The component data containing content_type and other fields.
+
+    Returns:
+    -------
+        Tuple[bool, Union[Dict[str, Any], str]]: A tuple containing:
+            - bool: True if validation successful, False otherwise
+            - Union[Dict[str, Any], str]: Validated component dict or error message
+
+    """
+    content_type = component.get('content_type')
+    
+    if not content_type:
+        return False, "Missing content_type in component"
+    
+    try:
+
+        full_import_path = "src.backend.non_functional_block.chat_history.llm_chat_history"          
+        # Import the module and get the component class
+        ui_module = importlib.import_module(full_import_path)
+        component_class = getattr(ui_module, content_type)
+        
+        # Validate by instantiating the component
+        validated = component_class(**component)
+        
+        return True, validated.dict()
+        
+    except AttributeError:
+        return False, f"Unknown content_type: {content_type}"
+    except ModuleNotFoundError:
+        return False, "Could not import UI components module"
+    except ValidationError as e:
+        return False, str(e)
+    except Exception as e:
+        return False, f"Unexpected error validating component: {str(e)}"
 
