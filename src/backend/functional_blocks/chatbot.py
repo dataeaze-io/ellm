@@ -710,21 +710,46 @@ class DZCompliEazeChatBot(DzChatBot):
             if invalid_response:
                 return invalid_response
             if user_input[0].lower()=="comparedoc":
-                document1 = request.files['file1']
-                document2 = request.files['file2']
-                doc1_name = document1.filename
-                doc2_name = document2.filename
-                result = self.upload_file(document1, document2, doc1_name, doc2_name)
-                if isinstance(result,tuple):  # or check tuple length
-                    upload_status, doc1_id, doc2_id, document1_path, document2_path, task_id = result
-                else:
-                    return result, 200                      
-                print(f"Upload Status: {upload_status}", flush=True)
-                print(f"Document 1 ID: {doc1_id}", flush=True)
-                print(f"Document 2 ID: {doc2_id}", flush=True)
-                print(f"Document 1 Path: {document1_path}", flush=True)
-                print(f"Document 2 Path: {document2_path}", flush=True)
-                files = f"Document 1 Path: {document1_path}, Document 2 Path: {document2_path}, doc1_id:{doc1_id},doc2_id:{doc2_id},doc1_name:{doc1_name},doc2_name:{doc2_name}, task_id:{task_id}"
+                if 'file1' in request.files and 'file2' in request.files:
+                    document1 = request.files['file1']
+                    document2 = request.files['file2']
+                    doc1_name = document1.filename
+                    doc2_name = document2.filename
+                    result = self.upload_file(document1, document2, doc1_name, doc2_name)
+                    if isinstance(result,tuple):  # or check tuple length
+                        upload_status, doc1_id, doc2_id, document1_path, document2_path, task_id = result
+                    else:
+                        return result, 200                      
+                    print(f"Upload Status: {upload_status}", flush=True)
+                    print(f"Document 1 ID: {doc1_id}", flush=True)
+                    print(f"Document 2 ID: {doc2_id}", flush=True)
+                    print(f"Document 1 Path: {document1_path}", flush=True)
+                    print(f"Document 2 Path: {document2_path}", flush=True)
+                    files = f"Document 1 Path: {document1_path}, Document 2 Path: {document2_path}, doc1_id:{doc1_id},doc2_id:{doc2_id},doc1_name:{doc1_name},doc2_name:{doc2_name}, task_id:{task_id}"
+                elif 'file1' in request.form and 'file2' in request.form:
+                    # Handle file IDs - retrieve document info from database
+                    doc1_id = request.form.get('file1')
+                    doc2_id = request.form.get('file2')
+                    
+                    if not doc1_id or not doc2_id:
+                        return jsonify({"error": "Both file1 and file2 IDs are required."}), 400
+                    
+                    print(f"Received file IDs - Document 1 ID: {doc1_id}, Document 2 ID: {doc2_id}", flush=True)
+                    doc1_content, doc2_content, doc1_name, doc2_name = self.file_and_name(doc1_id, doc2_id)
+                    
+                    # Extract actual values from query results (assuming they return lists/tuples)
+                    if doc1_content and len(doc1_content) > 0:
+                        doc1_content = doc1_content[0][0] if isinstance(doc1_content[0], (list, tuple)) else doc1_content[0]
+                    if doc2_content and len(doc2_content) > 0:
+                        doc2_content = doc2_content[0][0] if isinstance(doc2_content[0], (list, tuple)) else doc2_content[0]
+                    if doc1_name and len(doc1_name) > 0:
+                        doc1_name = doc1_name[0][0] if isinstance(doc1_name[0], (list, tuple)) else doc1_name[0]
+                    if doc2_name and len(doc2_name) > 0:
+                        doc2_name = doc2_name[0][0] if isinstance(doc2_name[0], (list, tuple)) else doc2_name[0]
+                        
+                    files = f"Document 1 Path: {document1_path}, Document 2 Path: {document2_path}, doc1_id:{doc1_id},doc2_id:{doc2_id},doc1_name:{doc1_name},doc2_name:{doc2_name}, task_id:{task_id}"
+
+                
 
             command = self.commands.get(user_input[0].lower())
             response = command.run(
@@ -802,6 +827,26 @@ class DZCompliEazeChatBot(DzChatBot):
             )
 
         return response
+    
+    
+    def file_and_name(self, doc1_id, doc2_id):
+        """Retrieve document content and names from database using document IDs."""
+        doc1_content_query = "SELECT content FROM docdata WHERE id = %s"
+        doc2_content_query = "SELECT content FROM docdata WHERE id = %s"
+        doc1_name_query = "SELECT meta->>'subject' FROM docmeta WHERE id = %s"
+        doc2_name_query = "SELECT meta->>'subject' FROM docmeta WHERE id = %s"
+        
+        try:
+            doc1_content = self.text_db.execute_query(doc1_content_query, (doc1_id,))
+            doc2_content = self.text_db.execute_query(doc2_content_query, (doc2_id,))
+            doc1_name = self.text_db.execute_query(doc1_name_query, (doc1_id,))
+            doc2_name = self.text_db.execute_query(doc2_name_query, (doc2_id,))
+            
+            return doc1_content, doc2_content, doc1_name, doc2_name
+            
+        except Exception as e:
+            print(f"Database query error in file_and_name: {str(e)}", flush=True)
+            raise e
 
     def get_regulator(self: "DZCompliEazeChatBot") -> dict:
         """Get database statistics and the used regulator."""
