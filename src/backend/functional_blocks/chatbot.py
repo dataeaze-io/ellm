@@ -72,7 +72,6 @@ class DZCompliEazeChatBot(DzChatBot):
         config: Dynaconf,
         session: session,
         app: Flask,
-        meter: object,
         auth_handler: object,
         audit:str
     ) -> None:
@@ -95,7 +94,6 @@ class DZCompliEazeChatBot(DzChatBot):
         self.session = session
         self.cfg = config
         self.upload_cfg = toml.load(self.cfg['UPLOAD_PIPELINE_CONFIG'])
-        self.meter = meter
         self.audit = audit
         self.auth_handler = auth_handler
         self._subscription_handler = None
@@ -109,7 +107,6 @@ class DZCompliEazeChatBot(DzChatBot):
             graph_db=self.graph_db,
             vector_db=self.vector_db,
             session=self.session,
-            meter=self.meter,
             rag=self.rag,
             cfg=self.cfg,
             app=self.app,
@@ -150,8 +147,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 session=self.session,
                 rag=self.rag,
                 cfg=self.cfg,
-                embedding_model=self.embedding_model,
-                meter=self.meter,
+                embedding_model=self.embedding_model,               
                 audit=self.audit,
             )
 
@@ -284,7 +280,6 @@ class DZCompliEazeChatBot(DzChatBot):
             rag=self.rag,
             cfg=self.cfg,
             embedding_model=self.embedding_model,
-            meter=self.meter,
             audit=self.audit,
         )
         
@@ -633,7 +628,6 @@ class DZCompliEazeChatBot(DzChatBot):
             cfg=self.cfg,
             rag=self.rag,
             graph_db=self.graph_db,
-            meter=self.meter,
             text_db=self.text_db,
             embedding_model=self.embedding_model,
             audit=self.audit,
@@ -735,7 +729,6 @@ class DZCompliEazeChatBot(DzChatBot):
                 cfg=self.cfg,
                 rag=self.rag,
                 graph_db=self.graph_db,
-                meter=self.meter,
                 text_db=self.text_db,
                 # rag_isg=self.rag_isg,
                 embedding_model=self.embedding_model,
@@ -755,7 +748,6 @@ class DZCompliEazeChatBot(DzChatBot):
                 cfg=self.cfg,
                 rag=self.rag,
                 embedding_model=self.embedding_model,
-                meter=self.meter,
                 text_db=self.text_db,
                 graph_db=self.graph_db,
                 audit = self.audit,
@@ -777,7 +769,6 @@ class DZCompliEazeChatBot(DzChatBot):
                 cfg=self.cfg,
                 rag=self.rag,
                 embedding_model=self.embedding_model,
-                meter=self.meter,
                 text_db=self.text_db,
                 audit = self.audit,
                 upload_cfg = self.upload_cfg,
@@ -794,7 +785,6 @@ class DZCompliEazeChatBot(DzChatBot):
                 cfg=self.cfg,
                 rag=self.rag,
                 embedding_model=self.embedding_model,
-                meter=self.meter,
                 text_db=self.text_db,
                 audit = self.audit,
                 upload_cfg = self.upload_cfg,
@@ -941,7 +931,6 @@ class DZCompliEazeChatBot(DzChatBot):
                 rag=self.rag,
                 cfg=self.cfg,
                 embedding_model=self.embedding_model,
-                meter=self.meter,
                 audit = self.audit
             )
         
