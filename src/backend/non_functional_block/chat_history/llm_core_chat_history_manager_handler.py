@@ -3,10 +3,9 @@
 import json
 from datetime import datetime
 from typing import Union, Dict, List, Any
-import logging
 from dynaconf import Dynaconf
 from pytz import timezone
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import ValidationError
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 from src.backend.non_functional_block.chat_history.chat_history_schema import (
     ChatMessageData,
