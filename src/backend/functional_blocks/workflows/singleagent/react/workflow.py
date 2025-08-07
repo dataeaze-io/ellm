@@ -26,7 +26,6 @@ class DzReact(DzWorkflow):
         rag,
         cfg,
         embedding_model,
-        meter,
         **kwargs,
     ):
         self.commands = commands
@@ -38,7 +37,6 @@ class DzReact(DzWorkflow):
         self.rag = rag
         self.cfg = cfg
         self.embedding_model = embedding_model
-        self.meter = meter
         self.session = session
         self.tools = [
             ChangesInsightTool(
@@ -64,7 +62,6 @@ class DzReact(DzWorkflow):
                 rag=self.rag,
                 cfg=self.cfg,
                 embedding_model=self.embedding_model,
-                meter=self.meter,
                 text_db=self.text_db,
             ),
             ListCircularsTool(
