@@ -77,16 +77,22 @@ class DzTextUiComponent(BaseModel):
     """Schema for DzTextUiComponent."""
     content_type: Literal["DzTextUiComponent"] = Field(..., description="UI component type")
     content: DzTextUiContent
+    Regulator: Optional[str] = Field("", description="Regulator name")
+    user_question: Optional[str] = Field(None, description="User question")
 
 class DzChangesUiComponent(BaseModel):
     """Schema for DzChangesUiComponent."""
     content_type: Literal["DzChangesUiComponent"] = Field(..., description="UI component type")
     content: DzChangesUiContent
+    Regulator: Optional[str] = Field("", description="Regulator name")
+    user_question: Optional[str] = Field(None, description="User question")
 
 class DzReferencesUiComponent(BaseModel):
     """Schema for DzReferencesUiComponent."""
     content_type: Literal["DzReferencesUiComponent"] = Field(..., description="UI component type")
     content: DzReferencesUiContent
+    Regulator: Optional[str] = Field("", description="Regulator name")
+    user_question: Optional[str] = Field(None, description="User question")
 
 class DzSearchUiComponent(BaseModel):
     """Schema for DzSearchUiComponent."""
@@ -99,6 +105,8 @@ class DzCircularUiComponent(BaseModel):
     """Schema for DzCircularUiComponent."""
     content_type: Literal["DzCircularUiComponent"] = Field(..., description="UI component type")
     content: DzCircularUiContent
+    Regulator: Optional[str] = Field("", description="Regulator name")
+    user_question: Optional[str] = Field(None, description="User question")
 
 class DzCompareUiComponent(BaseModel):
     """Schema for DzCompareUiComponent."""
@@ -106,23 +114,29 @@ class DzCompareUiComponent(BaseModel):
     content: DzCompareUiContent
     status: Optional[Literal["SUCCESS", "ERROR"]] = Field("SUCCESS", description="Response status")
     message: Optional[str] = Field(None, description="Status message")
+    Regulator: Optional[str] = Field("", description="Regulator name")
+    user_question: Optional[str] = Field(None, description="User question")
 
 class DzTableUiComponent(BaseModel):
     """Schema for DzTableUiComponent."""
     content_type: Literal["DzTableUiComponent"] = Field(..., description="UI component type")
     content: DzTableUiContent
+    Regulator: Optional[str] = Field("", description="Regulator name")
+    user_question: Optional[str] = Field(None, description="User question")
 
 class DzAuditorUiComponent(BaseModel):
     """Schema for DzAuditorUiComponent."""
     content_type: Literal["DzAuditorUiComponent"] = Field(..., description="UI component type")
     content: DzAuditorUiContent
+    Regulator: Optional[str] = Field("", description="Regulator name")
+    user_question: Optional[str] = Field(None, description="User question")
 
 # Combined UI Component Union
 ChatAPIResponse = Union[
     DzTextUiComponent,
     DzChangesUiComponent,
     DzReferencesUiComponent,
-    DzSearchUiComponent,  # Added DzSearchUiComponent
+    DzSearchUiComponent,
     DzCircularUiComponent,
     DzCompareUiComponent,
     DzTableUiComponent,
