@@ -9,6 +9,8 @@ from typing import Any, Dict, Union, Optional, List, Literal
 from pydantic import BaseModel, Field, validator, ValidationError
 import json
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from typing import Dict, Any, Union, Tuple
+from src.backend.core.handler import ui_component_handler
 from src.backend.non_functional_block.chat_history.chat_history_schema import (
     DzTextUiComponent,
     DzChangesUiComponent,
@@ -86,33 +88,9 @@ class DZChatHistory:
         except Exception as e:
             return False, {"error": f"Validation error: {str(e)}"}
 
-    def _validate_single_ui_component(self, component: Dict[str, Any]) -> tuple[bool, Union[Dict[str, Any], str]]:
+    def _validate_single_ui_component(self, component: Dict[str, Any]) -> Tuple[bool, Union[Dict[str, Any], str]]:
         """Validate a single UI component."""
-        content_type = component.get('content_type')
-        
-        try:
-            if content_type == "DzTextUiComponent":
-                validated = DzTextUiComponent(**component)
-            elif content_type == "DzChangesUiComponent":
-                validated = DzChangesUiComponent(**component)
-            elif content_type == "DzReferencesUiComponent":
-                validated = DzReferencesUiComponent(**component)
-            elif content_type == "DzSearchUiComponent":
-                validated = DzSearchUiComponent(**component)
-            elif content_type == "DzCircularUiComponent":
-                validated = DzCircularUiComponent(**component)
-            elif content_type == "DzCompareUiComponent":
-                validated = DzCompareUiComponent(**component)
-            elif content_type == "DzTableUiComponent":
-                validated = DzTableUiComponent(**component)
-            elif content_type == "DzAuditorUiComponent":
-                validated = DzAuditorUiComponent(**component)
-            else:
-                return False, f"Unknown content_type: {content_type}"
-            
-            return True, validated.dict()
-        except ValidationError as e:
-            return False, str(e)
+        return ui_component_handler(component)
 
     def _validate_chat_api_response(self, chat_response: Union[str, Dict[str, Any], List]) -> tuple[bool, Union[str, Dict[str, Any]]]:
         """
