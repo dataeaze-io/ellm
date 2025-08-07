@@ -7,11 +7,11 @@ class CheckListItemMeta(BaseModel):
         title="Regulation Identifier",
         description="Corresponding regulation identifier extracted from the document for the regulation from which the checklist item is generated."
     )
-    # compliance_requirement: str = Field(
-        # ...,
-        # title="Compliance Requirement",
-        # description="The specific compliance requirement in the regulatory document that the regulation is about."
-    # )
+    compliance_requirement: str = Field(
+        ...,
+        title="Compliance Requirement",
+        description="The specific compliance requirement in the regulatory document that the regulation is about."
+    )
     non_compliance_risk: str = Field(
         ...,
         title="Non-Compliance Risk",

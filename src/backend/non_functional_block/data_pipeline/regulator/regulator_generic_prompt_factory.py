@@ -93,6 +93,7 @@ class RegulatorPromptFactory(DzPromptFactory):
     Identify all regulatory requirements and generate an audit checklist for "compliance audit" for the internal auditor of the organization from the given regulatory document as per "ACCEPTANCE CRITERIA FOR CHECKLIST OF ACTION ITEMS". 
     
     ### INSTRUCTIONS
+    - Generate the chcklist only for the sctions listed in the "SECTIONS TO CONSIDER" section below.
     - Make sure the checklist is comprehensive, very granular and captures all relevant information necessary for auditing processes.
     - There are no constraints on the time taken to generate the checklist, so ensure it is thorough and detailed. 
     - Generate full checklist even if the document is huge or the generated checklist is massive.
@@ -103,7 +104,12 @@ class RegulatorPromptFactory(DzPromptFactory):
     - If any section does not contain any audit-relevant information or actionable items for an internal auditor, return "NA" for the action item.
     - Make sure the action items are phrased from the perspective of an internal auditor.
     - Ensure that each action item is self-contained and does not require additional context from the text to be understood.
-        
+
+    ### SECTIONS TO CONSIDER
+    * Scetion 6
+    * Section 8
+    * Section 10
+    
     ### ACCEPTANCE CRITERIA FOR CHECKLIST OF ACTION ITEMS
     #### Core Content Analysis Features
     **Document Structure Recognition** - Ability to identify and parse regulatory sections, subsections, clauses, and hierarchical organization to understand the document's logical flow and dependencies between requirements.
