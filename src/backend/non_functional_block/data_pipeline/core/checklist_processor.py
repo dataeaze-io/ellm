@@ -201,6 +201,10 @@ class ChecklistProcessor:
                                     f"Final validation failure for span response. Skipping this chunk.")
 
                     span_results_chunk = json.loads(span_response)#self.parse_response(span_response) #json.loads(self.extract_json(span_response))
+                    if 'checklist' not in span_results_chunk:
+                        logger.bind(phase="data_ingestion").info("Span results chunk does not contain 'checklist'.")
+                        span_results_chunk = {'checklist': []}
+                        logger.bind(phase="data_ingestion").info(f"Span results chunk updated to: {span_results_chunk}")
                 except RetryError as retry_exc:
                     # Check if the RetryError was caused by a ValueError related to the content filter
                     cause = retry_exc.last_attempt.exception()
@@ -234,7 +238,10 @@ class ChecklistProcessor:
                     else:
                         raise
                 
-                span_results["checklist"].extend(span_results_chunk['checklist'])
+                if 'checklist' in span_results_chunk:
+                    logger.bind(phase="data_ingestion").info(f"Span results chunk: {span_results_chunk}")
+                    span_results["checklist"].extend(span_results_chunk['checklist'])
+                # span_results["checklist"].extend(span_results_chunk['checklist'])
 
                 try:
                     # steps_response = self.llm.generate_response(system_final_steps_prompt, response_format="json")
@@ -287,7 +294,11 @@ class ChecklistProcessor:
                     else:
                         raise
 
-                steps_results["checklist"].extend(steps_results_chunk['checklist'])
+                if 'checklist' in steps_results_chunk:
+                    logger.bind(phase="data_ingestion").info(f"Steps results chunk: {steps_results_chunk}")
+                    steps_results["checklist"].extend(steps_results_chunk['checklist'])
+                # steps_results["checklist"].extend(steps_results_chunk['checklist'])
+                
             return span_results, steps_results
 
     

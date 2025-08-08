@@ -16,7 +16,6 @@ class DzLanggraph(DzWorkflow):
         rag,
         cfg,
         embedding_model,
-        meter,
         audit,
         **kwargs,
     ):
@@ -29,7 +28,6 @@ class DzLanggraph(DzWorkflow):
         self.rag = rag
         self.cfg = cfg
         self.embedding_model = embedding_model
-        self.meter = meter
         self.audit = audit
         # self.metadata_df = metadata_df
         self.graph = DzGraph(generator=generator).get_graph()
@@ -82,7 +80,6 @@ class DzLanggraph(DzWorkflow):
                     session=self.tsession,
                     rag=self.rag,
                     cfg=self.cfg,
-                    meter=self.meter,
                     generator=self.generator,
                     vector_db=self.vector_db,
                     embedding_model=self.embedding_model,
