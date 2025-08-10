@@ -14,12 +14,6 @@
                 "description": "The name of the resource group."
             }
         },
-        "managedApplicationName": {
-            "type": "string",
-            "metadata": {
-                "description": "The name of the application."
-            }
-        },
         "vmName": {
             "type": "string",
             "metadata": {
@@ -46,6 +40,95 @@
                 "description": "DNS name for the public IP."
             }
         },
+        "vmRegion": {
+            "type": "string",
+            "metadata": {
+                "description": "Region of the VM."
+            }
+        },
+
+
+        "checklistCreationEndpointName": {
+            "type": "string",
+            "metadata": {
+                "description": "Endpoint name for Azure service."
+            }
+        },
+        "checklistCreationEndpoint": {
+            "type": "string",
+            "metadata": {
+                "description": "Endpoint of service."
+            }
+        },
+        "checklistCreationApiKey": {
+            "type": "string",
+            "metadata": {
+                "description": "Key of service."
+            }
+        },
+
+
+        "compareDocumentEndpointName": {
+            "type": "string",
+            "metadata": {
+                "description": "Endpoint name for Azure service."
+            }
+        },
+        "compareDocumentEndpoint": {
+            "type": "string",
+            "metadata": {
+                "description": "Endpoint of service."
+            }
+        },
+        "compareDocumentApiKey": {
+            "type": "string",
+            "metadata": {
+                "description": "Key of service."
+            }
+        },
+
+
+        "questionAnsweringEndpointName": {
+            "type": "string",
+            "metadata": {
+                "description": "Endpoint name for Azure service."
+            }
+        },
+        "questionAnsweringEndpoint": {
+            "type": "string",
+            "metadata": {
+                "description": "Endpoint of service."
+            }
+        },
+        "questionAnsweringApiKey": {
+            "type": "string",
+            "metadata": {
+                "description": "Key of service."
+            }
+        },
+
+
+        "referenceChangesEndpointName": {
+            "type": "string",
+            "metadata": {
+                "description": "Endpoint name for Azure service."
+            }
+        },
+        "referenceChangesEndpoint": {
+            "type": "string",
+            "metadata": {
+                "description": "Endpoint of service."
+            }
+        },
+        "referenceChangesApiKey": {
+            "type": "string",
+            "metadata": {
+                "description": "Key of service."
+            }
+        },
+
+
+
         "openaiName": {
             "type": "string",
             "metadata": {
@@ -58,16 +141,24 @@
                 "description": "Region for Azure OpenAI region."
             }
         },
+
+        "defaultModelServiceName": {
+            "type": "string",
+            "metadata": {
+                "description": "Default model service name."
+            }
+        },
+        "defaultModelEndpointName": {
+            "type": "string",
+            "metadata": {
+                "description": "Default model endpoint name."
+            }
+        },
+
         "azureaiName": {
             "type": "string",
             "metadata": {
                 "description": "Name of the Azure AI Search service."
-            }
-        },
-        "azureaiRegion": {
-            "type": "string",
-            "metadata": {
-                "description": "Region for Azure AI Search service."
             }
         },
         "azureaiSku": {
@@ -76,6 +167,13 @@
                 "description": "SKU for Azure AI Search service."
             }
         },
+        "azureaiRegion": {
+            "type": "string",
+            "metadata": {
+                "description": "Region for Azure AI service."
+            }
+        },
+
         "postgresName": {
             "type": "string",
             "metadata": {
@@ -86,6 +184,56 @@
             "type": "string",
             "metadata": {
                 "description": "Region for PostgreSQL Flexible Server."
+            }
+        },
+
+        "enableRBI": {
+            "type": "string",
+            "metadata": {
+                "description": "Enable or disable RBI configuration"
+            }
+        },
+        "enableSEBI": {
+            "type": "string",
+            "metadata": {
+                "description": "Enable or disable SEBI configuration"
+            }
+        },
+        "enableNPCI": {
+            "type": "string",
+            "metadata": {
+                "description": "Enable or disable NPCI configuration"
+            }
+        },
+        "enableIRDAI": {
+            "type": "string",
+            "metadata": {
+                "description": "Enable or disable IRDAI configuration"
+            }
+        },
+        "enableFSDC": {
+            "type": "string",
+            "metadata": {
+                "description": "Enable or disable FSDC configuration"
+            }
+        },
+        "enableMORTH": {
+            "type": "string",
+            "metadata": {
+                "description": "Enable or disable MORTH configuration"
+            }
+        },
+        "enableNFRA": {
+            "type": "string",
+            "metadata": {
+                "description": "Enable or disable NFRA configuration"
+            }
+        },
+
+        "managedApplicationName": {
+            "type": "string",
+            "metadata": {
+                "description": "The name of the application."
             }
         },
         "subscriptionId": {
@@ -132,8 +280,6 @@
                 "description": "Administrator username for PostgreSQL Flexible Server."
             }
         },
-
-
         // "_artifactsLocation": {
         //     "type": "string",
         //     "defaultValue": "[uri(deployment().properties.templateLink.uri, 'artifacts/')]",
@@ -150,11 +296,10 @@
         // },
 
 
-
         "scriptUri": {
             "type": "string",
             "metadata": {
-            "description": "URI for the installation script."
+                "description": "URI for the installation script."
             }
         },
 
@@ -163,12 +308,6 @@
             "type": "string",
             "metadata": {
                 "description": "The name of the Document Intelligence service."
-        }
-        },
-        "docIntelligenceRegion": {
-            "type": "string",
-            "metadata": {
-                "description": "Region for the Document Intelligence service."
             }
         },
         "docIntelligencePricingTier": {
@@ -177,96 +316,91 @@
                 "description": "Pricing tier for the Document Intelligence service."
             }
         },
-
-
-        "checklistCreationBaseUrl": {
+        "docIntelligenceRegion": {
             "type": "string",
             "metadata": {
-                "description": "The base url of the checklist creation service."
-            }
-        },
-        "checklistCreationApiKey": {
-            "type": "string",
-            "metadata": {
-                "description": "The API Key of the checklist creation service."
-            }
-        },
-        "checklistCreationEndpointName": {
-            "type": "string",
-            "metadata": {
-                "description": "The checklist creation model deployment name."
+                "description": "Region for the Document Intelligence service."
             }
         },
 
-
-        "compareDocumentBaseUrl": {
+        "Phi4ModelId": {
             "type": "string",
+            "defaultValue": "azureml://registries/azureml/models/Phi-4",
             "metadata": {
-                "description": "The base url of the compare document service."
-            }
-        },
-        "compareDocumentApiKey": {
-            "type": "string",
-            "metadata": {
-                "description": "The API Key of the compare document service."
-            }
-        },
-        "compareDocumentEndpointName": {
-            "type": "string",
-            "metadata": {
-                "description": "The compare document model deployment name."
-            }
-        },
-        
-
-        "referenceChangesBaseUrl": {
-            "type": "string",
-            "metadata": {
-                "description": "The base url of the reference changes service."
-            }
-        },
-        "referenceChangesApiKey": {
-            "type": "string",
-            "metadata": {
-                "description": "The API Key of the reference changes service."
-            }
-        },
-        "referenceChangesEndpointName": {
-            "type": "string",
-            "metadata": {
-                "description": "The reference changes model deployment name."
-            }
-        },
-
-
-        "questionAnsweringBaseUrl": {
-            "type": "string",
-            "metadata": {
-                "description": "The base url of the question answering service."
-            }
-        },
-        "questionAnsweringApiKey": {
-            "type": "string",
-            "metadata": {
-                "description": "The API Key of the question answering service."
-            }
-        },
-        "questionAnsweringEndpointName": {
-            "type": "string",
-            "metadata": {
-                "description": "The question answering model deployment name."
+                "description": "Fully qualified modelId for AzureML Phi-4"
             }
         }
-
-
-
     },
+    "variables": {
+        "enabledRegulators": "[union(
+            if(equals(parameters('enableRBI'), 'Yes'), createArray('RBI'), createArray()),
+            if(equals(parameters('enableSEBI'), 'Yes'), createArray('SEBI'), createArray()),
+            if(equals(parameters('enableNPCI'), 'Yes'), createArray('NPCI'), createArray()),
+            if(equals(parameters('enableIRDAI'), 'Yes'), createArray('IRDAI'), createArray()),
+            if(equals(parameters('enableFSDC'), 'Yes'), createArray('FSDC'), createArray()),
+            if(equals(parameters('enableMORTH'), 'Yes'), createArray('MORTH'), createArray()),
+            if(equals(parameters('enableNFRA'), 'Yes'), createArray('NFRA'), createArray())
+        )]"
+    },
+
+
+
     "resources": [
+
+        // Postgres service
+        {
+            "type": "Microsoft.DBforPostgreSQL/flexibleServers",
+            "apiVersion": "2022-12-01",
+            "name": "[parameters('postgresName')]",
+            "location": "[parameters('postgresRegion')]",
+            "properties": {
+                "administratorLogin": "[parameters('postgresAdminUsername')]",
+                "administratorLoginPassword": "[parameters('tenantId')]",
+                "version": "16",
+                "storage": {
+                    "storageSizeGB": 128
+                },
+                "configuration": {
+                    "work_mem": "256MB",
+                    "shared_buffers": "2GB"
+                },
+                "backup": {
+                    "backupRetentionDays": 7,
+                    "geoRedundantBackup": "Disabled"
+                },
+                "network": {
+                    "publicNetworkAccess": "Enabled"
+                }
+            },
+            "sku": {
+                "name": "Standard_D4ds_v4",
+                "tier": "GeneralPurpose",
+                "family": "Gen5",
+                "capacity": 2
+            }
+        },
+        {
+            "type": "Microsoft.DBforPostgreSQL/flexibleServers/firewallRules",
+            "apiVersion": "2022-12-01",
+            "name": "[concat(parameters('postgresName'), '/AllowAllIps')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', parameters('postgresName'))]"
+            ],
+            "properties": {
+                "startIpAddress": "0.0.0.0",
+                "endIpAddress": "255.255.255.255"
+            }
+        },
+
+//-----------------------------------------------------------------------------------------------------------------
+
+       
+        //Other services like VM, networks 
         {
             "type": "Microsoft.Network/virtualNetworks",
             "apiVersion": "2023-06-01",
             "name": "[concat(parameters('vmName'), '-vnet')]",
-            "location": "[parameters('location')]",
+            "location": "[parameters('vmRegion')]",
             "properties": {
                 "addressSpace": {
                     "addressPrefixes": ["10.0.0.0/16"]
@@ -285,7 +419,7 @@
             "type": "Microsoft.Network/publicIPAddresses",
             "apiVersion": "2023-06-01",
             "name": "[concat(parameters('vmName'), '-ip')]",
-            "location": "[parameters('location')]",
+            "location": "[parameters('vmRegion')]",
             "properties": {
                 "publicIPAllocationMethod": "Dynamic",
                 "dnsSettings": {
@@ -297,69 +431,69 @@
             "type": "Microsoft.Network/networkSecurityGroups",
             "apiVersion": "2023-06-01",
             "name": "[concat(parameters('vmName'), '-nsg')]",
-            "location": "[parameters('location')]",
+            "location": "[parameters('vmRegion')]",
             "properties": {
-            "securityRules": [
-                {
-                    "name": "allowPort5000",
-                    "properties": {
-                        "protocol": "*",
-                        "sourcePortRange": "*",
-                        "destinationPortRange": "5000",
-                        "sourceAddressPrefix": "*",
-                        "destinationAddressPrefix": "*",
-                        "access": "Allow",
-                        "priority": 1000,
-                        "direction": "Inbound"
+                "securityRules": [
+                    {
+                        "name": "allowPort5000",
+                        "properties": {
+                            "protocol": "*",
+                            "sourcePortRange": "*",
+                            "destinationPortRange": "5000",
+                            "sourceAddressPrefix": "*",
+                            "destinationAddressPrefix": "*",
+                            "access": "Allow",
+                            "priority": 1000,
+                            "direction": "Inbound"
+                        }
+                    },
+                    {
+                        "name": "https",
+                        "properties": {
+                            "protocol": "*",
+                            "sourcePortRange": "*",
+                            "destinationPortRange": "443",
+                            "sourceAddressPrefix": "*",
+                            "destinationAddressPrefix": "*",
+                            "access": "Allow",
+                            "priority": 1002,
+                            "direction": "Inbound"
+                        }
+                    },
+                    {
+                        "name": "http",
+                        "properties": {
+                            "protocol": "*",
+                            "sourcePortRange": "*",
+                            "destinationPortRange": "80",
+                            "sourceAddressPrefix": "*",
+                            "destinationAddressPrefix": "*",
+                            "access": "Allow",
+                            "priority": 1003,
+                            "direction": "Inbound"
+                        }
+                    },
+                    {
+                        "name": "ssh",
+                        "properties": {
+                            "protocol": "*",
+                            "sourcePortRange": "*",
+                            "destinationPortRange": "22",
+                            "sourceAddressPrefix": "*",
+                            "destinationAddressPrefix": "*",
+                            "access": "Allow",
+                            "priority": 1004,
+                            "direction": "Inbound"
+                        }
                     }
-                },
-                {
-                    "name": "https",
-                    "properties": {
-                        "protocol": "*",
-                        "sourcePortRange": "*",
-                        "destinationPortRange": "443",
-                        "sourceAddressPrefix": "*",
-                        "destinationAddressPrefix": "*",
-                        "access": "Allow",
-                        "priority": 1002,
-                        "direction": "Inbound"
-                    }
-                },
-                {
-                    "name": "http",
-                    "properties": {
-                        "protocol": "*",
-                        "sourcePortRange": "*",
-                        "destinationPortRange": "80",
-                        "sourceAddressPrefix": "*",
-                        "destinationAddressPrefix": "*",
-                        "access": "Allow",
-                        "priority": 1003,
-                        "direction": "Inbound"
-                    }
-                },
-                {
-                    "name": "ssh",
-                    "properties": {
-                        "protocol": "*",
-                        "sourcePortRange": "*",
-                        "destinationPortRange": "22",
-                        "sourceAddressPrefix": "*",
-                        "destinationAddressPrefix": "*",
-                        "access": "Allow",
-                        "priority": 1004,
-                        "direction": "Inbound"
-                    }
-                }
-            ]
+                ]
             }
         },
         {
             "type": "Microsoft.Network/networkInterfaces",
             "apiVersion": "2023-06-01",
             "name": "[concat(parameters('vmName'), '-nic')]",
-            "location": "[parameters('location')]",
+            "location": "[parameters('vmRegion')]",
             "dependsOn": [
                 "[resourceId('Microsoft.Network/virtualNetworks', concat(parameters('vmName'), '-vnet'))]",
                 "[resourceId('Microsoft.Network/publicIPAddresses', concat(parameters('vmName'), '-ip'))]",
@@ -389,13 +523,12 @@
             "type": "Microsoft.Compute/virtualMachines",
             "apiVersion": "2023-09-01",
             "name": "[parameters('vmName')]",
-            "location": "[parameters('location')]",
+            "location": "[parameters('vmRegion')]",
             "identity": {
                 "type": "SystemAssigned"
             },
             "dependsOn": [
-                "[resourceId('Microsoft.Network/networkInterfaces', concat(parameters('vmName'), '-nic'))]",
-                "[resourceId('Microsoft.Network/publicIPAddresses', concat(parameters('vmName'), '-ip'))]"
+                "[resourceId('Microsoft.Network/networkInterfaces', concat(parameters('vmName'), '-nic'))]"
             ],
             "properties": {
                 "hardwareProfile": {
@@ -433,6 +566,11 @@
                 }
             }
         },
+
+
+//----------------------------------------------------------------------------------------------------------------
+
+        // Other model services Coginitive account and deploy embedding model in that account
         {
             "type": "Microsoft.CognitiveServices/accounts",
             "apiVersion": "2023-05-01",
@@ -452,11 +590,12 @@
             "apiVersion": "2023-05-01",
             "name": "[concat(parameters('openaiName'), '/embedding-model')]",
             "dependsOn": [
-                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName'))]"
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName'))]",
+                "[resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('defaultModelServiceName'), '-mlw'), parameters('defaultModelEndpointName'))]"
             ],
             "sku": {
                 "name": "Standard",
-                "capacity": 8
+                "capacity": 10
             },
             "properties": {
                 "model": {
@@ -467,28 +606,92 @@
                 "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
             }
         },
+
+
+//----------------------------------------------------------------------------------------------------------------
+
+
+        //Phi-4 default model and its services
         {
-            "type": "Microsoft.CognitiveServices/accounts/deployments",
-            "apiVersion": "2023-05-01",
-            "name": "[concat(parameters('openaiName'), '/gpt4o-chat')]",
-            "dependsOn": [
-                "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
-                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName'))]",
-                "[concat(resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName')), '/deployments/embedding-model')]"
-            ],
-            "sku": {
-                "name": "Standard",
-                "capacity": 8
-            },
+            "type": "Microsoft.Storage/storageAccounts",
+            "apiVersion": "2023-04-01",
+            "name": "[concat(parameters('defaultModelServiceName'), 'stg')]",
+            "location": "[parameters('vmRegion')]",
+            "sku": { "name": "Standard_LRS" },
+            "kind": "StorageV2",
+            "properties": {}
+        },
+        {
+            "type": "Microsoft.KeyVault/vaults",
+            "apiVersion": "2023-07-01",
+            "name": "[concat(parameters('defaultModelServiceName'), 'kv')]",
+            "location": "[parameters('vmRegion')]",
             "properties": {
-                "model": {
-                    "format": "OpenAI",
-                    "name": "gpt-4o",
-                    "version": "2024-05-13"
-                },
-                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
+                "tenantId": "[subscription().tenantId]",
+                "sku": { "family": "A", "name": "standard" },
+                "accessPolicies": [],
+                "enabledForDeployment": true,
+                "enabledForTemplateDeployment": true,
+                "enabledForDiskEncryption": true
             }
         },
+        {
+            "type": "Microsoft.Insights/components",
+            "apiVersion": "2020-02-02",
+            "name": "[concat(parameters('defaultModelServiceName'), 'ai')]",
+            "location": "[parameters('vmRegion')]",
+            "properties": {
+                "Application_Type": "web"
+            }
+        },
+        {
+            "type": "Microsoft.MachineLearningServices/workspaces",
+            "apiVersion": "2023-04-01",
+            "name": "[concat(parameters('defaultModelServiceName'), '-mlw')]",
+            "location": "[parameters('vmRegion')]",
+            "identity": { "type": "SystemAssigned" },
+            "sku": { "name": "Basic" },
+            "properties": {
+                "description": "Checklist Phi Workspace",
+                "friendlyName": "[concat(parameters('defaultModelServiceName'), '-mlw')]",
+                "storageAccount": "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('defaultModelServiceName'), 'stg'))]",
+                "keyVault": "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('defaultModelServiceName'), 'kv'))]",
+                "applicationInsights": "[resourceId('Microsoft.Insights/components', concat(parameters('defaultModelServiceName'), 'ai'))]"
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('defaultModelServiceName'), 'stg'))]",
+                "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('defaultModelServiceName'), 'kv'))]",
+                "[resourceId('Microsoft.Insights/components', concat(parameters('defaultModelServiceName'), 'ai'))]"
+            ]
+        },
+        {
+            "type": "Microsoft.MachineLearningServices/workspaces/serverlessEndpoints",
+            "apiVersion": "2024-07-01-preview",
+            "name": "[concat(parameters('defaultModelServiceName'), '-mlw/', parameters('defaultModelEndpointName'))]",
+            "location": "[parameters('vmRegion')]",
+            "sku": {
+                "name": "Consumption",
+                "tier": "Free"
+            },
+            "properties": {
+                "modelSettings": {
+                "modelId": "[parameters('Phi4ModelId')]"
+                },
+                "authMode": "Key",
+                "contentSafety": {
+                "contentSafetyStatus": "Enabled"
+                }
+            },
+            "dependsOn": [
+                "[resourceId('Microsoft.MachineLearningServices/workspaces', concat(parameters('defaultModelServiceName'), '-mlw'))]"
+            ]
+        },
+
+
+//----------------------------------------------------------------------------------------------------------------
+
+
+        // AI search service to store the embeedings
         {
             "type": "Microsoft.Search/searchServices",
             "apiVersion": "2023-11-01",
@@ -512,6 +715,12 @@
                 }
             }
         },
+
+
+//----------------------------------------------------------------------------------------------------------------
+
+
+        //Doc intelligance model service
         {
             "type": "Microsoft.CognitiveServices/accounts",
                 "apiVersion": "2023-05-01",
@@ -524,157 +733,81 @@
             "properties": {
                 "customSubDomainName": "[parameters('docIntelligenceName')]",
                 "publicNetworkAccess": "Enabled"
-            },
-            "dependsOn": [
-                "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
-                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName'))]",
-                "[resourceId('Microsoft.Search/searchServices', parameters('azureaiName'))]"
-            ]
-        },
-        {
-            "type": "Microsoft.DBforPostgreSQL/flexibleServers",
-            "apiVersion": "2022-12-01",
-            "name": "[parameters('postgresName')]",
-            "location": "[parameters('postgresRegion')]",
-            "dependsOn": [
-                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName'))]"
-            ],
-            "properties": {
-                "administratorLogin": "[parameters('postgresAdminUsername')]",
-                "administratorLoginPassword": "[parameters('tenantId')]",
-                "version": "15",
-                "storage": {
-                    "storageSizeGB": 128
-                },
-                "configuration": {
-                    "work_mem": "256MB",
-                    "shared_buffers": "2GB"
-                },
-                "backup": {
-                    "backupRetentionDays": 7,
-                    "geoRedundantBackup": "Disabled"
-                },
-                "network": {
-                    "publicNetworkAccess": "Enabled"
-                }
-            },
-            "sku": {
-                "name": "Standard_D4ds_v4",
-                "tier": "GeneralPurpose",
-                "family": "Gen5",
-                "capacity": 2
             }
         },
-        {
-            "type": "Microsoft.DBforPostgreSQL/flexibleServers/firewallRules",
-            "apiVersion": "2022-12-01",
-            "name": "[concat(parameters('postgresName'), '/AllowAllIps')]",
-            "dependsOn": [
-                "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', parameters('postgresName'))]"
-            ],
-            "properties": {
-                "startIpAddress": "0.0.0.0",
-                "endIpAddress": "255.255.255.255"
-            }
-        },
+
+
+//----------------------------------------------------------------------------------------------------------------
+
+        // VM extension to run the script
         {
             "type": "Microsoft.Compute/virtualMachines/extensions",
             "apiVersion": "2021-07-01",
             "name": "[concat(parameters('vmName'), '/', 'customScript')]",
-            "location": "[parameters('location')]",
+            "location": "[parameters('vmRegion')]",
             "dependsOn": [
                 "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
+                "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', parameters('postgresName'))]",
                 "[resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName'))]",
                 "[resourceId('Microsoft.Search/searchServices', parameters('azureaiName'))]",
-                "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', parameters('postgresName'))]",
-                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('docIntelligenceName'))]"
-            ],
-            // "properties": {
-            //     "publisher": "Microsoft.Azure.Extensions",
-            //     "type": "CustomScript",
-            //     "typeHandlerVersion": "2.1",
-            //     "settings": {
-            //         "fileUris": [
-            //             "[concat(parameters('_artifactsLocation'), 'installscript.sh', parameters('_artifactsLocationSasToken'))]"
-            //         ]
-            //     },
-            //     "protectedSettings": {          
-            //     "commandToExecute": "[format('chmod +x installscript.sh && bash installscript.sh https://{0}.openai.azure.com {1} https://{2}.search.windows.net {3} https://{4}.cognitiveservices.azure.com {5} {6}.postgres.database.azure.com {7}.{8}.cloudapp.azure.com {9} {10} {11} {12} {13} {14} {15} {16} {17} {18} {19} {20} {21} {22}', 
-            //         parameters('openaiName'), 
-            //         listKeys(resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName')), '2023-05-01').key1, 
-            //         parameters('azureaiName'), 
-            //         listAdminKeys(resourceId('Microsoft.Search/searchServices', parameters('azureaiName')), '2023-11-01').primaryKey, 
-            //         parameters('docIntelligenceName'),
-            //         listKeys(resourceId('Microsoft.CognitiveServices/accounts', parameters('docIntelligenceName')), '2023-05-01').key1,
-            //         parameters('postgresName'), 
-            //         parameters('dnsName'), 
-            //         parameters('location'), 
-            //         parameters('clientId'), 
-            //         parameters('secretKey'), 
-            //         parameters('tenantId'), 
-            //         parameters('emailId'), 
-            //         parameters('resourceGroup'), 
-            //         parameters('managedApplicationName'), 
-            //         parameters('subscriptionId'), 
-            //         format('/subscriptions/{0}/resourceGroups/{1}/providers/Microsoft.Solutions/applications/{2}', subscription().subscriptionId, parameters('resourceGroup'), deployment().name),
-            //         parameters('uploadDocumentBaseUrl'),
-            //         parameters('uploadDocumentApiKey'),
-            //         parameters('compareDocumentBaseUrl'),
-            //         parameters('compareDocumentApiKey'),
-            //         parameters('generalUseCasesBaseUrl'),
-            //         parameters('generalUseCasesApiKey')
-            //         )]"
-            //     }
-
-            // },
-
-
-
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('docIntelligenceName'))]",
+                "[resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('defaultModelServiceName'), '-mlw'), parameters('defaultModelEndpointName'))]"
+            ],  
             "properties": {
                 "publisher": "Microsoft.Azure.Extensions",
                 "type": "CustomScript",
                 "typeHandlerVersion": "2.1",
+                // "settings": {
+                //     "fileUris": [
+                //         "[concat(parameters('_artifactsLocation'), 'installscript.sh', parameters('_artifactsLocationSasToken'))]"
+                //     ]
+                // },
                 "settings": {
                     "fileUris": ["[parameters('scriptUri')]"
                     ]
                 },
-                "protectedSettings": {          
-                "commandToExecute": "[format('chmod +x installscript.sh && bash installscript.sh https://{0}.openai.azure.com {1} https://{2}.search.windows.net {3} https://{4}.cognitiveservices.azure.com {5} {6}.postgres.database.azure.com {7}.{8}.cloudapp.azure.com {9} {10} {11} {12} {13} {14} {15} {16} {17} {18} {19} {20} {21} {22} {23} {24} {25} {26} {27} {28}', 
-                    parameters('openaiName'), 
-                    listKeys(resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName')), '2023-05-01').key1, 
-                    parameters('azureaiName'), 
-                    listAdminKeys(resourceId('Microsoft.Search/searchServices', parameters('azureaiName')), '2023-11-01').primaryKey, 
+                "protectedSettings": {
+                "commandToExecute": "[format('chmod +x installscript.sh && bash installscript.sh https://{0}.openai.azure.com {1} https://{2}.search.windows.net {3} https://{4}.cognitiveservices.azure.com {5} {6}.postgres.database.azure.com {7}.{8}.cloudapp.azure.com {9} {10} {11} {12} {13} {14} {15} {16} {17} {18} {19} {20} {21} {22} {23} {24} {25} {26} {27} {28} {29} {30} {31} {32}', 
+                    parameters('openaiName'),
+                    listKeys(resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName')), '2023-05-01').key1,
+                    parameters('azureaiName'),
+                    listAdminKeys(resourceId('Microsoft.Search/searchServices', parameters('azureaiName')), '2023-11-01').primaryKey,
                     parameters('docIntelligenceName'),
                     listKeys(resourceId('Microsoft.CognitiveServices/accounts', parameters('docIntelligenceName')), '2023-05-01').key1,
-                    parameters('postgresName'), 
-                    parameters('dnsName'), 
-                    parameters('location'), 
-                    parameters('clientId'), 
-                    parameters('secretKey'), 
-                    parameters('tenantId'), 
-                    parameters('emailId'), 
-                    parameters('resourceGroup'), 
-                    parameters('managedApplicationName'), 
-                    parameters('subscriptionId'), 
+                    parameters('postgresName'),
+                    parameters('dnsName'),
+                    parameters('vmRegion'),
+                    parameters('clientId'),
+                    parameters('secretKey'),
+                    parameters('tenantId'),
+                    parameters('emailId'),
+                    parameters('resourceGroup'),
+                    parameters('managedApplicationName'),
+                    parameters('subscriptionId'),
                     format('/subscriptions/{0}/resourceGroups/{1}/providers/Microsoft.Solutions/applications/{2}', subscription().subscriptionId, parameters('resourceGroup'), deployment().name),
                     parameters('checklistCreationEndpointName'),
                     parameters('compareDocumentEndpointName'),
-                    parameters('referenceChangesEndpointName'),
                     parameters('questionAnsweringEndpointName'),
-                    parameters('checklistCreationBaseUrl'),
-                    parameters('compareDocumentBaseUrl'),
-                    parameters('referenceChangesBaseUrl'),
-                    parameters('questionAnsweringBaseUrl'),
+                    parameters('referenceChangesEndpointName'),
+                    parameters('checklistCreationEndpoint'),
                     parameters('checklistCreationApiKey'),
+                    parameters('compareDocumentEndpoint'),
                     parameters('compareDocumentApiKey'),
+                    parameters('questionAnsweringEndpoint'),
+                    parameters('questionAnsweringApiKey'),
+                    parameters('referenceChangesEndpoint'),
                     parameters('referenceChangesApiKey'),
-                    parameters('questionAnsweringApiKey')
+                    join(variables('enabledRegulators'), ','),
+                    format('https://{0}.{1}.models.ai.azure.com/v1', parameters('defaultModelEndpointName'), parameters('vmRegion')),
+                    listKeys(resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('defaultModelServiceName'), '-mlw'), parameters('defaultModelEndpointName')), '2024-07-01-preview').primaryKey,
+                    parameters('defaultModelEndpointName')
                     )]"
                 }
             }
 
-
         }
+    
+    
     ],
     "outputs": {
         "virtualNetworkStatus": {
@@ -701,13 +834,75 @@
             "type": "string",
             "value": "[if(empty(resourceId('Microsoft.DBforPostgreSQL/flexibleServers', parameters('postgresName'))), 'Failed', 'Success')]"
         },
+        "cognitiveServicesStatus": {
+            "type": "string",
+            "value": "[if(empty(resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName'))), 'Failed', 'Success')]"
+        },
         "documentIntelligenceStatus": {
-        "type": "string",
-        "value": "[if(empty(resourceId('Microsoft.CognitiveServices/accounts', parameters('docIntelligenceName'))), 'Failed', 'Success')]"
+            "type": "string",
+            "value": "[if(empty(resourceId('Microsoft.CognitiveServices/accounts', parameters('docIntelligenceName'))), 'Failed', 'Success')]"
         },
         "customScriptExtensionStatus": {
             "type": "string",
             "value": "[if(empty(resourceId('Microsoft.Compute/virtualMachines/extensions', parameters('vmName'), 'customScript')), 'Failed', 'Success')]"
+        },
+
+        // New outputs for parameter values
+        "vmName": {
+            "type": "string",
+            "value": "[parameters('vmName')]"
+        },
+        "vmSize": {
+            "type": "string",
+            "value": "[parameters('vmSize')]"
+        },
+        "dnsName": {
+            "type": "string",
+            "value": "[parameters('dnsName')]"
+        },
+        "openaiName": {
+            "type": "string",
+            "value": "[parameters('openaiName')]"
+        },
+        "azureaiName": {
+            "type": "string",
+            "value": "[parameters('azureaiName')]"
+        },
+        "azureaiSku": {
+            "type": "string",
+            "value": "[parameters('azureaiSku')]"
+        },
+        "postgresName": {
+            "type": "string",
+            "value": "[parameters('postgresName')]"
+        },
+        "subscriptionId": {
+            "type": "string",
+            "value": "[parameters('subscriptionId')]"
+        },
+        "tenantId": {
+            "type": "string",
+            "value": "[parameters('tenantId')]"
+        },
+        "clientId": {
+            "type": "string",
+            "value": "[parameters('clientId')]"
+        },
+        "emailId": {
+            "type": "string",
+            "value": "[parameters('emailId')]"
+        },
+        "managedApplicationName": {
+            "type": "string",
+            "value": "[parameters('managedApplicationName')]"
+        },
+        "location": {
+            "type": "string",
+            "value": "[parameters('location')]"
+        },
+        "resourceGroup": {
+            "type": "string",
+            "value": "[parameters('resourceGroup')]"
         }
     }
 
