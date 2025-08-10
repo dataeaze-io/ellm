@@ -86,12 +86,8 @@ class ManagedAppUsageBillingManager:
             response.raise_for_status()
             logger.bind(phase="marketplace").info(f"✅ Usage event sent successfully: {response.json()}")
 
-            update_query = """
-            UPDATE doctoken
-            SET reported_to_azure = true
-            WHERE reported_to_azure = false
-            """
-            self.text_db.execute_query(update_query)
+            result = self.text_db.mark_tokens_as_reported()
+            logger.bind(phase="marketplace").info(f"Result: {result}")
             logger.bind(phase="marketplace").info("✅ Marked all unreported tokens as reported.")
 
         except requests.exceptions.RequestException as e:
