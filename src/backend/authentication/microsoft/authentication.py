@@ -181,8 +181,8 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
 
             if self.cfg['DEPLOYMENT'] == 'SAAS':
                 subscription_id = self.user_management.get_user_sub_id(username)
-                self.session["subscription_id"] = subscription_id[0]
-                
+                if subscription_id:
+                    self.session["subscription_id"] = subscription_id[0]
                 # Variable to track subscription status from workflow
                 is_subscription_active = False
                 if subscription_id:
@@ -194,13 +194,13 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
                         "get_current_status"
                     )
                     is_subscription_active = workflow_status in ["Subscribed", "Active"]
-                    logger.bind(phase="saas_manager").info(f"Workflow subscription status for {username}: {workflow_status}", flush=True)
+                    logger.bind(phase="saas_manager").info(f"Workflow subscription status for {username}: {workflow_status}")
                 
                 self.user_management.ensure_regulator_access(username=username)
                 if subscription_id and is_subscription_active:
-                    logger.bind(phase="saas_manager").info(f"User {username} has a valid subscription.", flush=True)
+                    logger.bind(phase="saas_manager").info(f"User {username} has a valid subscription.")
                     if is_invited_user_response.get("invited"):
-                        logger.bind(phase="saas_manager").info(f"User {username} is invited.", flush=True)
+                        logger.bind(phase="saas_manager").info(f"User {username} is invited.")
                         self.audit.handle_login(username, None)
                         session_token = self.user_management.update_session_activity(
                             user_name=username.lower(),
@@ -209,7 +209,7 @@ class DzMicrosoftAuth(DZAbstractAuthentication):
                         logger.bind(phase="saas_manager").info("session token in authentication : ", session_token)
                         return redirect(self.redirect_uri)
                 else:
-                    logger.bind(phase="saas_manager").info(f"User {username} does not have a valid subscription.", flush=True)
+                    logger.bind(phase="saas_manager").info(f"User {username} does not have a valid subscription.")
                     self.audit.handle_login(username, "error")
                     return redirect(self.error_redirect_uri)
             else:

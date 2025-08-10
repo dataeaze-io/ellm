@@ -357,7 +357,7 @@ class DZUserManagementHandler:
         except KeyError as e:
             return {"error": str(e)}
         
-    def invite_user(self:"DZUserManagementHandler",invitee_email: str,firstname,lastname,invitation_status,lob,token) -> dict:
+    def invite_user(self:"DZUserManagementHandler",invitee_email: str,firstname,lastname,invitation_status,lob,token=None) -> dict:
         """Invite a new user to the system.
 
         Parameters
@@ -382,9 +382,10 @@ class DZUserManagementHandler:
             
             # Get current datetime
             created_at = datetime.now(timezone("Asia/Kolkata")).strftime("%Y-%m-%d %H:%M:%S")
-            inviter_email = self.session.get("email", "UNKNOWN") 
+            inviter_email = self.session.get("email", "UNKNOWN") if self.session else "SYSTEM"
             self.create_user(invitee_email,firstname,lastname,invitation_status,lob)
-            self.rbac_handler.create_entry_for_token(invitee_email,token)
+            if self.cfg['DEPLOYMENT'] == 'MANAGED':
+                self.rbac_handler.create_entry_for_token(invitee_email,token)
             
             # Insert the invitation into the database
             self.user_db.execute_query(insert_invitation_query, {
@@ -504,10 +505,10 @@ class DZUserManagementHandler:
         user_sub_id_result = self.user_db.execute_query(user_sub_id_query)
         if user_sub_id_result:
             row = user_sub_id_result[0]
-            logger.bind(phase="saas_manager").info("row content:", row, type(row), flush=True)
+            logger.bind(phase="saas_manager").info("row content:", row, type(row))
             return row
         else:
-            logger.bind(phase="saas_manager").info("No subscription ID found for the user.", flush=True)
+            logger.bind(phase="saas_manager").info("No subscription ID found for the user.")
             return None
         
     def get_user_subscription_plan_id(self,sub_id):
@@ -522,7 +523,7 @@ class DZUserManagementHandler:
                 row = user_plan_id_result[0]
                 return row
         except Exception as e:
-            logger.bind(phase="saas_manager").error(f"Error while fetching plan id : {str(e)}", flush=True)
+            logger.bind(phase="saas_manager").error(f"Error while fetching plan id : {str(e)}")
 
     def is_session_active(self, user_name: str) -> bool:
         """
@@ -548,7 +549,7 @@ class DZUserManagementHandler:
                 return False
                 
         except Exception as e:
-            logger.bind(phase="saas_manager").error(f"Error checking session status: {e}", flush=True)
+            logger.bind(phase="saas_manager").error(f"Error checking session status: {e}")
             return False
     
     def update_session_activity(self, user_name, user_ip):
@@ -572,4 +573,4 @@ class DZUserManagementHandler:
             return session_token
 
         except Exception as e:
-            logger.bind(phase="saas_manager").error(f"Error updating session activity: {e}", flush=True)
+            logger.bind(phase="saas_manager").error(f"Error updating session activity: {e}")

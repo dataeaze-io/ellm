@@ -352,7 +352,6 @@ class DZUserManagement:
         """
         try:
             sub_id = self.handler.get_user_sub_id(username)
-            self.session["subscription_id"] = sub_id[0]
             return sub_id
         except KeyError:
             return jsonify({"error"}), 500
