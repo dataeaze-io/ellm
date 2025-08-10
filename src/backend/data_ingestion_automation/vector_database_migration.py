@@ -23,7 +23,8 @@ from azure.search.documents import SearchClient
 from azure.search.documents.indexes import SearchIndexClient
 from azure.core.exceptions import ResourceNotFoundError
     
-logger = logger.bind(phase="azure_search_migration")
+# logger = logger.bind(phase="azure_search_migration")
+logger = logger.bind(phase="database_ingestion_automation")
 
 @dataclass
 class BatchStats:
