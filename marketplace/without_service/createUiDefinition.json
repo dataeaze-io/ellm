@@ -76,8 +76,6 @@
               ]
             }, 
             
-
-            
             {
                 "name": "checklistCreationSection",
                 "label": "Checklist Creation Service",
@@ -86,14 +84,17 @@
                     "name": "checklistCreationModelName",
                     "type": "Microsoft.Common.DropDown",
                     "label": "Checklist Creation Model Name",
-                    "defaultValue": "gpt-4o (Azure OpenAI)",
+                    "defaultValue": "gpt-4o (OpenAI)",
                     "constraints": {
                       "allowedValues": [
-                        { "label": "gpt-4o (Azure OpenAI)", "value": "gpt-4o (Azure OpenAI)" },
-                        { "label": "gpt-4o-mini (Azure OpenAI)", "value": "gpt-4o-mini (Azure OpenAI)" },
-                        { "label": "gpt-4.1 (Azure OpenAI)", "value": "gpt-4.1 (Azure OpenAI)" },
-                        { "label": "gpt-4.1-mini (Azure OpenAI)", "value": "gpt-4.1-mini (Azure OpenAI)" },
-                        { "label": "gpt-4.1-nano (Azure OpenAI)", "value": "gpt-4.1-nano (Azure OpenAI)" },
+                        { "label": "gpt-4o (OpenAI)", "value": "gpt-4o (OpenAI)" },
+                        { "label": "gpt-4o-mini (OpenAI)", "value": "gpt-4o-mini (OpenAI)" },
+                        { "label": "gpt-4.1 (OpenAI)", "value": "gpt-4.1 (OpenAI)" },
+                        { "label": "gpt-4.1-mini (OpenAI)", "value": "gpt-4.1-mini (OpenAI)" },
+                        { "label": "gpt-4.1-nano (OpenAI)", "value": "gpt-4.1-nano (OpenAI)" },
+                        { "label": "gpt-5 (OpenAI)", "value": "gpt-5 (OpenAI)" },
+                        { "label": "gpt-5-mini (OpenAI)", "value": "gpt-5-mini (OpenAI)" },
+                        { "label": "gpt-5-nano (OpenAI)", "value": "gpt-5-nano (OpenAI)" },
                         { "label": "Phi-4-Multimodal-Instruct (Azure ML)", "value": "phi-4-multimodal-instruct (Azure ML)" },
                         { "label": "Llama-4-Scout-17B-16E-Instruct (Azure ML)", "value": "Llama-4-Scout-17B-16E-Instruct (Azure ML)" },
                         { "label": "Llama-3.3-70B-Instruct (Azure ML)", "value": "Llama-3.3-70B-Instruct (Azure ML)" },
@@ -117,8 +118,6 @@
                     "visible": true,
                     "toolTip": "Select the model to use for this service."
                   },
-
-
                   {
                     "name": "gpt4oCapabilitiesSection",
                     "type": "Microsoft.Common.Section",
@@ -128,71 +127,116 @@
                         "name": "gpt4oCapabilitiesText",
                         "type": "Microsoft.Common.TextBlock",
                         "options": {
-                            "text": "✅ GPT-4o Model Deployment & Configuration Instructions (Azure OpenAI)<br/>This guide walks you through the steps to create the Azure OpenAI Cognitive Service, deploy the GPT-4o model, and gather the necessary values to be used during application installation.<br/><br/>✅ Step 1: Create Azure OpenAI Cognitive Service<br/>Go to Azure Portal abd search for \"Azure OpenAI\" and click Create.<br/>Fill the required details:<br/>Subscription: Your active Azure subscription<br/>Resource Group: Select or create one<br/>Region: Choose one of the following only:East US, East US 2, West US, Central US, West India, South India, Central India<br/>Resource Name: e.g., complieaze-app-openai<br/>Pricing Tier: Standard (S0)<br/>Click Review + Create → Create<br/>Note: Your selected region must be consistent throughout model deployment.<br/><br/>✅ Step 2: Deploy GPT-4o Model in Same Region<br/>After deployment, go to the OpenAI resource created in Step 1.<br/>In the left-hand pane, click Deployments → Create.<br/>Choose:<br/>Model: gpt-4o<br/>Deployment name: gpt4o-deployment (example)<br/>Click Create.<br/><br/>⚠️ Ensure the model is deployed in the same region as your cognitive service.<br/><br/>✅ Step 3: Copy API Key & Base URL<br/>In the left menu, go to Keys and Endpoint.<br/>Copy:<br/>Key 1 or Key 2 → Used as API Key<br/>Endpoint → Used as Base URL<br/><br/>💡 Example:<br/>Base URL: https://complieaze-app-openai.openai.azure.com/<br/>API Key: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx<br/><br/>✅ Step 4: Use in Application Installation<br/>Paste the values in your application installation fields:<br/>OpenAI Base URL → Use the copied endpoint<br/>OpenAI API Key → Use the copied key<br/>Model Name → Select gpt-4o<br/>Region → Select the exact region used earlier<br/><br/>🔐 Best Practices<br/>✅ Use the same region for Cognitive Service and model deployment.<br/><br/>❌ Do NOT share API Key publicly.<br/><br/>🔍 Check quota and usage under Usage & Quotas."
+                          "text": "✅ GPT-4o Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-4o model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-4o' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-4o<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-4o<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-4o\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-4o<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
                         }
                       }
                     ],
-                    "visible": "[equals(steps('checklistCreationSection').checklistCreationModelName, 'gpt-4o (Azure OpenAI)')]"
+                    "visible": "[equals(steps('checklistCreationSection').checklistCreationModelName, 'gpt-4o (OpenAI)')]"
                   },
                   {
-                    "name": "gpt4ominiCapabilitiesSection",
+                    "name": "gpt4oMiniCapabilitiesSection",
                     "type": "Microsoft.Common.Section",
-                    "label": "gpt-4o-mini Installation",
+                    "label": "GPT-4o-mini Installation",
                     "elements": [
                       {
-                        "name": "gpt4ominiCapabilitiesText",
+                        "name": "gpt4oMiniCapabilitiesText",
                         "type": "Microsoft.Common.TextBlock",
                         "options": {
-                            "text": "✅ gpt-4o-mini Model Deployment & Configuration Instructions (Azure OpenAI)<br/>This guide walks you through the steps to create the Azure OpenAI Cognitive Service, deploy the gpt-4o-mini model, and gather the necessary values to be used during application installation.<br/><br/>✅ Step 1: Create Azure OpenAI Cognitive Service<br/>Go to Azure Portal abd search for \"Azure OpenAI\" and click Create.<br/>Fill the required details:<br/>Subscription: Your active Azure subscription<br/>Resource Group: Select or create one<br/>Region: Choose one of the following only:East US, East US 2, West US, Central US, West India, South India, Central India<br/>Resource Name: e.g., complieaze-app-openai<br/>Pricing Tier: Standard (S0)<br/>Click Review + Create → Create<br/>Note: Your selected region must be consistent throughout model deployment.<br/><br/>✅ Step 2: Deploy gpt-4o-mini Model in Same Region<br/>After deployment, go to the OpenAI resource created in Step 1.<br/>In the left-hand pane, click Deployments → Create.<br/>Choose:<br/>Model: gpt-4o-mini<br/>Deployment name: gpt-4o-mini-deploy (example)<br/>Click Create.<br/><br/>⚠️ Ensure the model is deployed in the same region as your cognitive service.<br/><br/>✅ Step 3: Copy API Key & Base URL<br/>In the left menu, go to Keys and Endpoint.<br/>Copy:<br/>Key 1 or Key 2 → Used as API Key<br/>Endpoint → Used as Base URL<br/><br/>💡 Example:<br/>Base URL: https://complieaze-app-openai.openai.azure.com/<br/>API Key: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx<br/><br/>✅ Step 4: Use in Application Installation<br/>Paste the values in your application installation fields:<br/>OpenAI Base URL → Use the copied endpoint<br/>OpenAI API Key → Use the copied key<br/>Model Name → Select gpt-4o-mini<br/>Region → Select the exact region used earlier<br/><br/>🔐 Best Practices<br/>✅ Use the same region for Cognitive Service and model deployment.<br/><br/>❌ Do NOT share API Key publicly.<br/><br/>🔍 Check quota and usage under Usage & Quotas."
+                          "text": "✅ GPT-4o-mini Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-4o-mini model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-4o-mini' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-4o-mini<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-4o-mini<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-4o-mini\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-4o-mini<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
                         }
                       }
                     ],
-                    "visible": "[equals(steps('checklistCreationSection').checklistCreationModelName, 'gpt-4o-mini (Azure OpenAI)')]"
+                    "visible": "[equals(steps('checklistCreationSection').checklistCreationModelName, 'gpt-4o-mini (OpenAI)')]"
                   },
                   {
                     "name": "gpt41CapabilitiesSection",
                     "type": "Microsoft.Common.Section",
-                    "label": "gpt-4.1 Installation",
+                    "label": "GPT-4.1 Installation",
                     "elements": [
                       {
                         "name": "gpt41CapabilitiesText",
                         "type": "Microsoft.Common.TextBlock",
                         "options": {
-                            "text": "✅ gpt-4.1 Model Deployment & Configuration Instructions (Azure OpenAI)<br/>This guide walks you through the steps to create the Azure OpenAI Cognitive Service, deploy the gpt-4.1 model, and gather the necessary values to be used during application installation.<br/><br/>✅ Step 1: Create Azure OpenAI Cognitive Service<br/>Go to Azure Portal abd search for \"Azure OpenAI\" and click Create.<br/>Fill the required details:<br/>Subscription: Your active Azure subscription<br/>Resource Group: Select or create one<br/>Region: Choose one of the following only:East US, East US 2, West US, Central US, West India, South India, Central India<br/>Resource Name: e.g., complieaze-app-openai<br/>Pricing Tier: Standard (S0)<br/>Click Review + Create → Create<br/>Note: Your selected region must be consistent throughout model deployment.<br/><br/>✅ Step 2: Deploy gpt-4.1 Model in Same Region<br/>After deployment, go to the OpenAI resource created in Step 1.<br/>In the left-hand pane, click Deployments → Create.<br/>Choose:<br/>Model: gpt-4.1<br/>Deployment name: gpt-4-1-deploy (example)<br/>Click Create.<br/><br/>⚠️ Ensure the model is deployed in the same region as your cognitive service.<br/><br/>✅ Step 3: Copy API Key & Base URL<br/>In the left menu, go to Keys and Endpoint.<br/>Copy:<br/>Key 1 or Key 2 → Used as API Key<br/>Endpoint → Used as Base URL<br/><br/>💡 Example:<br/>Base URL: https://complieaze-app-openai.openai.azure.com/<br/>API Key: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx<br/><br/>✅ Step 4: Use in Application Installation<br/>Paste the values in your application installation fields:<br/>OpenAI Base URL → Use the copied endpoint<br/>OpenAI API Key → Use the copied key<br/>Model Name → Select gpt-4.1<br/>Region → Select the exact region used earlier<br/><br/>🔐 Best Practices<br/>✅ Use the same region for Cognitive Service and model deployment.<br/><br/>❌ Do NOT share API Key publicly.<br/><br/>🔍 Check quota and usage under Usage & Quotas."
+                          "text": "✅ GPT-4.1 Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-4.1 model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-4.1' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-4.1<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-4.1<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-4.1\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-4.1<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
                         }
                       }
                     ],
-                    "visible": "[equals(steps('checklistCreationSection').checklistCreationModelName, 'gpt-4.1 (Azure OpenAI)')]"
+                    "visible": "[equals(steps('checklistCreationSection').checklistCreationModelName, 'gpt-4.1 (OpenAI)')]"
                   },
                   {
-                    "name": "gpt41miniCapabilitiesSection",
+                    "name": "gpt41MiniCapabilitiesSection",
                     "type": "Microsoft.Common.Section",
-                    "label": "gpt-4.1-mini Installation",
+                    "label": "GPT-4.1-mini Installation",
                     "elements": [
                       {
-                        "name": "gpt41miniCapabilitiesText",
+                        "name": "gpt41MiniCapabilitiesText",
                         "type": "Microsoft.Common.TextBlock",
                         "options": {
-                            "text": "✅ gpt-4.1-mini Model Deployment & Configuration Instructions (Azure OpenAI)<br/>This guide walks you through the steps to create the Azure OpenAI Cognitive Service, deploy the GPT-4o model, and gather the necessary values to be used during application installation.<br/><br/>✅ Step 1: Create Azure OpenAI Cognitive Service<br/>Go to Azure Portal abd search for \"Azure OpenAI\" and click Create.<br/>Fill the required details:<br/>Subscription: Your active Azure subscription<br/>Resource Group: Select or create one<br/>Region: Choose one of the following only:East US, East US 2, West US, Central US, West India, South India, Central India<br/>Resource Name: e.g., complieaze-app-openai<br/>Pricing Tier: Standard (S0)<br/>Click Review + Create → Create<br/>Note: Your selected region must be consistent throughout model deployment.<br/><br/>✅ Step 2: Deploy gpt-4.1-mini Model in Same Region<br/>After deployment, go to the OpenAI resource created in Step 1.<br/>In the left-hand pane, click Deployments → Create.<br/>Choose:<br/>Model: gpt-4.1-mini<br/>Deployment name: gpt-4-1-mini-deploy (example)<br/>Click Create.<br/><br/>⚠️ Ensure the model is deployed in the same region as your cognitive service.<br/><br/>✅ Step 3: Copy API Key & Base URL<br/>In the left menu, go to Keys and Endpoint.<br/>Copy:<br/>Key 1 or Key 2 → Used as API Key<br/>Endpoint → Used as Base URL<br/><br/>💡 Example:<br/>Base URL: https://complieaze-app-openai.openai.azure.com/<br/>API Key: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx<br/><br/>✅ Step 4: Use in Application Installation<br/>Paste the values in your application installation fields:<br/>OpenAI Base URL → Use the copied endpoint<br/>OpenAI API Key → Use the copied key<br/>Model Name → Select gpt-4.1-mini<br/>Region → Select the exact region used earlier<br/><br/>🔐 Best Practices<br/>✅ Use the same region for Cognitive Service and model deployment.<br/><br/>❌ Do NOT share API Key publicly.<br/><br/>🔍 Check quota and usage under Usage & Quotas."
+                          "text": "✅ GPT-4.1-mini Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-4.1-mini model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-4.1-mini' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-4.1-mini<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-4.1-mini<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-4.1-mini\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-4.1-mini<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
                         }
                       }
                     ],
-                    "visible": "[equals(steps('checklistCreationSection').checklistCreationModelName, 'gpt-4.1-mini (Azure OpenAI)')]"
+                    "visible": "[equals(steps('checklistCreationSection').checklistCreationModelName, 'gpt-4.1-mini (OpenAI)')]"
                   },
                   {
-                    "name": "gpt41nanoCapabilitiesSection",
+                    "name": "gpt41NanoCapabilitiesSection",
                     "type": "Microsoft.Common.Section",
-                    "label": "gpt-4.1-nano Installation",
+                    "label": "GPT-4.1-nano Installation",
                     "elements": [
                       {
-                        "name": "gpt41nanoCapabilitiesText",
+                        "name": "gpt41NanoCapabilitiesText",
                         "type": "Microsoft.Common.TextBlock",
                         "options": {
-                            "text": "✅ gpt-4.1-nano Model Deployment & Configuration Instructions (Azure OpenAI)<br/>This guide walks you through the steps to create the Azure OpenAI Cognitive Service, deploy the gpt-4.1-nano model, and gather the necessary values to be used during application installation.<br/><br/>✅ Step 1: Create Azure OpenAI Cognitive Service<br/>Go to Azure Portal abd search for \"Azure OpenAI\" and click Create.<br/>Fill the required details:<br/>Subscription: Your active Azure subscription<br/>Resource Group: Select or create one<br/>Region: Choose one of the following only:East US, East US 2, West US, Central US, West India, South India, Central India<br/>Resource Name: e.g., complieaze-app-openai<br/>Pricing Tier: Standard (S0)<br/>Click Review + Create → Create<br/>Note: Your selected region must be consistent throughout model deployment.<br/><br/>✅ Step 2: Deploy gpt-4.1-nano Model in Same Region<br/>After deployment, go to the OpenAI resource created in Step 1.<br/>In the left-hand pane, click Deployments → Create.<br/>Choose:<br/>Model: gpt-4.1-nano<br/>Deployment name: gpt-4-1-nano-deploy (example)<br/>Click Create.<br/><br/>⚠️ Ensure the model is deployed in the same region as your cognitive service.<br/><br/>✅ Step 3: Copy API Key & Base URL<br/>In the left menu, go to Keys and Endpoint.<br/>Copy:<br/>Key 1 or Key 2 → Used as API Key<br/>Endpoint → Used as Base URL<br/><br/>💡 Example:<br/>Base URL: https://complieaze-app-openai.openai.azure.com/<br/>API Key: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx<br/><br/>✅ Step 4: Use in Application Installation<br/>Paste the values in your application installation fields:<br/>OpenAI Base URL → Use the copied endpoint<br/>OpenAI API Key → Use the copied key<br/>Model Name → Select gpt-4.1-nano<br/>Region → Select the exact region used earlier<br/><br/>🔐 Best Practices<br/>✅ Use the same region for Cognitive Service and model deployment.<br/><br/>❌ Do NOT share API Key publicly.<br/><br/>🔍 Check quota and usage under Usage & Quotas."
+                          "text": "✅ GPT-4.1-nano Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-4.1-nano model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-4.1-nano' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-4.1-nano<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-4.1-nano<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-4.1-nano\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-4.1-nano<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
                         }
                       }
                     ],
-                    "visible": "[equals(steps('checklistCreationSection').checklistCreationModelName, 'gpt-4.1-nano (Azure OpenAI)')]"
+                    "visible": "[equals(steps('checklistCreationSection').checklistCreationModelName, 'gpt-4.1-nano (OpenAI)')]"
+                  },
+                  {
+                    "name": "gpt5CapabilitiesSection",
+                    "type": "Microsoft.Common.Section",
+                    "label": "GPT-5 Installation",
+                    "elements": [
+                      {
+                        "name": "gpt5CapabilitiesText",
+                        "type": "Microsoft.Common.TextBlock",
+                        "options": {
+                          "text": "✅ GPT-5 Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-5 model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-5' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-5<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-5<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-5\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-5<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+                        }
+                      }
+                    ],
+                    "visible": "[equals(steps('checklistCreationSection').checklistCreationModelName, 'gpt-5 (OpenAI)')]"
+                  },
+                  {
+                    "name": "gpt5MiniCapabilitiesSection",
+                    "type": "Microsoft.Common.Section",
+                    "label": "GPT-5-mini Installation",
+                    "elements": [
+                      {
+                        "name": "gpt5MiniCapabilitiesText",
+                        "type": "Microsoft.Common.TextBlock",
+                        "options": {
+                          "text": "✅ GPT-5-mini Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-5-mini model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-5-mini' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-5-mini<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-5-mini<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-5-mini\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-5-mini<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+                        }
+                      }
+                    ],
+                    "visible": "[equals(steps('checklistCreationSection').checklistCreationModelName, 'gpt-5-mini (OpenAI)')]"
+                  },
+                  {
+                    "name": "gpt5NanoCapabilitiesSection",
+                    "type": "Microsoft.Common.Section",
+                    "label": "GPT-5-nano Installation",
+                    "elements": [
+                      {
+                        "name": "gpt5NanoCapabilitiesText",
+                        "type": "Microsoft.Common.TextBlock",
+                        "options": {
+                          "text": "✅ GPT-5-nano Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-5-nano model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-5-nano' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-5-nano<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-5-nano<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-5-nano\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-5-nano<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+                        }
+                      }
+                    ],
+                    "visible": "[equals(steps('checklistCreationSection').checklistCreationModelName, 'gpt-5-nano (OpenAI)')]"
                   },
                   {
                     "name": "llama4MaverickCapabilitiesSection",
@@ -238,6 +282,21 @@
                       }
                     ],
                     "visible": "[equals(steps('checklistCreationSection').checklistCreationModelName, 'phi-4-multimodal-instruct (Azure ML)')]"
+                  },
+                  {
+                    "name": "llama4ScoutCapabilitiesSectionAML",
+                    "type": "Microsoft.Common.Section",
+                    "label": "Llama-4-Scout-17B-16E-Instruct Installation",
+                    "elements": [
+                      {
+                        "name": "llama4ScoutCapabilitiesText",
+                        "type": "Microsoft.Common.TextBlock",
+                        "options": {
+                          "text": "✅ Llama-4-Scout-17B-16E-Instruct Model Deployment & Configuration Instructions (Azure ML Studio)<br/>This guide walks you through the steps to create the Azure ML Studio Service, deploy the Llama-4-Scout-17B-16E-Instruct model, and gather the necessary values to be used during application installation.<br/><br/>✅ Step 1: Create Azure Machine Learning Service<br/>Go to Azure Portal and search for \\\"Azure Machine Learning\\\" and click Create.<br/>Fill the required details:<br/>Subscription: Your active Azure subscription<br/>Resource Group: Select or create one<br/>Region: Choose one of the following only: East US, East US 2, West US, Central US, West India, South India, Central India<br/>Resource Name: e.g., complieaze-app-llama4scout<br/>Pricing Tier: Standard (S0)<br/>Click Review + Create → Create<br/>Note: Your selected region must be consistent throughout model deployment.<br/><br/>✅ Step 2: Create a Workspace and Deploy Llama-4-Scout Model<br/>Go to the Azure Machine Learning Studio, and create a workspace.<br/>In the workspace, navigate to **Endpoints**.<br/>Under **Serverless Endpoints**, click **Create**.<br/>Select the model: **Llama-4-Scout-17B-16E-Instruct**.<br/>Click **Deploy**.<br/><br/>⚠️ Ensure the model is deployed in the same region as your cognitive service.<br/><br/>✅ Step 3: Copy API Key & Base URL<br/>In the left menu, go to **Keys and Endpoint**.<br/>Copy:<br/>Key 1 or Key 2 → Used as API Key<br/>Endpoint → Used as Base URL<br/><br/>💡 Example:<br/>Base URL: https://complieaze-app-llama4scout.openai.azure.com/<br/>API Key: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx<br/><br/>✅ Step 4: Use in Application Installation<br/>Paste the values in your application installation fields:<br/>OpenAI Base URL → Use the copied endpoint<br/>OpenAI API Key → Use the copied key<br/>Model Name → Llama-4-Scout-17B-16E-Instruct<br/>Region → Select the exact region used earlier<br/><br/>🔐 Best Practices<br/>✅ Use the same region for Cognitive Service and model deployment.<br/><br/>❌ Do NOT share API Key publicly.<br/><br/>🔍 Check quota and usage under Usage & Quotas tab in Azure OpenAI."
+                        }
+                      }
+                    ],
+                    "visible": "[equals(steps('checklistCreationSection').checklistCreationModelName, 'Llama-4-Scout-17B-16E-Instruct (Azure ML)')]"
                   },
                   {
                     "name": "llama33CapabilitiesSection",
@@ -488,14 +547,17 @@
                   "name": "referenceChangesModelName",
                   "type": "Microsoft.Common.DropDown",
                   "label": "References/Changes Model Name",
-                  "defaultValue": "gpt-4o (Azure OpenAI)",
+                  "defaultValue": "gpt-4o (OpenAI)",
                   "constraints": {
                     "allowedValues": [
-                      { "label": "gpt-4o (Azure OpenAI)", "value": "gpt-4o (Azure OpenAI)" },
-                      { "label": "gpt-4o-mini (Azure OpenAI)", "value": "gpt-4o-mini (Azure OpenAI)" },
-                      { "label": "gpt-4.1 (Azure OpenAI)", "value": "gpt-4.1 (Azure OpenAI)" },
-                      { "label": "gpt-4.1-mini (Azure OpenAI)", "value": "gpt-4.1-mini (Azure OpenAI)" },
-                      { "label": "gpt-4.1-nano (Azure OpenAI)", "value": "gpt-4.1-nano (Azure OpenAI)" },
+                      { "label": "gpt-4o (OpenAI)", "value": "gpt-4o (OpenAI)" },
+                      { "label": "gpt-4o-mini (OpenAI)", "value": "gpt-4o-mini (OpenAI)" },
+                      { "label": "gpt-4.1 (OpenAI)", "value": "gpt-4.1 (OpenAI)" },
+                      { "label": "gpt-4.1-mini (OpenAI)", "value": "gpt-4.1-mini (OpenAI)" },
+                      { "label": "gpt-4.1-nano (OpenAI)", "value": "gpt-4.1-nano (OpenAI)" },
+                      { "label": "gpt-5 (OpenAI)", "value": "gpt-5 (OpenAI)" },
+                      { "label": "gpt-5-mini (OpenAI)", "value": "gpt-5-mini (OpenAI)" },
+                      { "label": "gpt-5-nano (OpenAI)", "value": "gpt-5-nano (OpenAI)" },
                       { "label": "Phi-4-Multimodal-Instruct (Azure ML)", "value": "phi-4-multimodal-instruct (Azure ML)" },
                       { "label": "Llama-4-Scout-17B-16E-Instruct (Azure ML)", "value": "Llama-4-Scout-17B-16E-Instruct (Azure ML)" },
                       { "label": "Llama-3.3-70B-Instruct (Azure ML)", "value": "Llama-3.3-70B-Instruct (Azure ML)" },
@@ -520,7 +582,6 @@
                   "toolTip": "Select the model to use for this service."
                 },
 
-
                 {
                   "name": "gpt4oCapabilitiesSection",
                   "type": "Microsoft.Common.Section",
@@ -530,71 +591,116 @@
                       "name": "gpt4oCapabilitiesText",
                       "type": "Microsoft.Common.TextBlock",
                       "options": {
-                          "text": "✅ GPT-4o Model Deployment & Configuration Instructions (Azure OpenAI)<br/>This guide walks you through the steps to create the Azure OpenAI Cognitive Service, deploy the GPT-4o model, and gather the necessary values to be used during application installation.<br/><br/>✅ Step 1: Create Azure OpenAI Cognitive Service<br/>Go to Azure Portal abd search for \"Azure OpenAI\" and click Create.<br/>Fill the required details:<br/>Subscription: Your active Azure subscription<br/>Resource Group: Select or create one<br/>Region: Choose one of the following only:East US, East US 2, West US, Central US, West India, South India, Central India<br/>Resource Name: e.g., complieaze-app-openai<br/>Pricing Tier: Standard (S0)<br/>Click Review + Create → Create<br/>Note: Your selected region must be consistent throughout model deployment.<br/><br/>✅ Step 2: Deploy GPT-4o Model in Same Region<br/>After deployment, go to the OpenAI resource created in Step 1.<br/>In the left-hand pane, click Deployments → Create.<br/>Choose:<br/>Model: gpt-4o<br/>Deployment name: gpt4o-deployment (example)<br/>Click Create.<br/><br/>⚠️ Ensure the model is deployed in the same region as your cognitive service.<br/><br/>✅ Step 3: Copy API Key & Base URL<br/>In the left menu, go to Keys and Endpoint.<br/>Copy:<br/>Key 1 or Key 2 → Used as API Key<br/>Endpoint → Used as Base URL<br/><br/>💡 Example:<br/>Base URL: https://complieaze-app-openai.openai.azure.com/<br/>API Key: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx<br/><br/>✅ Step 4: Use in Application Installation<br/>Paste the values in your application installation fields:<br/>OpenAI Base URL → Use the copied endpoint<br/>OpenAI API Key → Use the copied key<br/>Model Name → Select gpt-4o<br/>Region → Select the exact region used earlier<br/><br/>🔐 Best Practices<br/>✅ Use the same region for Cognitive Service and model deployment.<br/><br/>❌ Do NOT share API Key publicly.<br/><br/>🔍 Check quota and usage under Usage & Quotas."
+                        "text": "✅ GPT-4o Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-4o model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-4o' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-4o<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-4o<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-4o\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-4o<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
                       }
                     }
                   ],
-                  "visible": "[equals(steps('referenceChangesSection').referenceChangesModelName, 'gpt-4o (Azure OpenAI)')]"
+                  "visible": "[equals(steps('referenceChangesSection').referenceChangesModelName, 'gpt-4o (OpenAI)')]"
                 },
                 {
-                  "name": "gpt4ominiCapabilitiesSection",
+                  "name": "gpt4oMiniCapabilitiesSection",
                   "type": "Microsoft.Common.Section",
-                  "label": "gpt-4o-mini Installation",
+                  "label": "GPT-4o-mini Installation",
                   "elements": [
                     {
-                      "name": "gpt4ominiCapabilitiesText",
+                      "name": "gpt4oMiniCapabilitiesText",
                       "type": "Microsoft.Common.TextBlock",
                       "options": {
-                          "text": "✅ gpt-4o-mini Model Deployment & Configuration Instructions (Azure OpenAI)<br/>This guide walks you through the steps to create the Azure OpenAI Cognitive Service, deploy the gpt-4o-mini model, and gather the necessary values to be used during application installation.<br/><br/>✅ Step 1: Create Azure OpenAI Cognitive Service<br/>Go to Azure Portal abd search for \"Azure OpenAI\" and click Create.<br/>Fill the required details:<br/>Subscription: Your active Azure subscription<br/>Resource Group: Select or create one<br/>Region: Choose one of the following only:East US, East US 2, West US, Central US, West India, South India, Central India<br/>Resource Name: e.g., complieaze-app-openai<br/>Pricing Tier: Standard (S0)<br/>Click Review + Create → Create<br/>Note: Your selected region must be consistent throughout model deployment.<br/><br/>✅ Step 2: Deploy gpt-4o-mini Model in Same Region<br/>After deployment, go to the OpenAI resource created in Step 1.<br/>In the left-hand pane, click Deployments → Create.<br/>Choose:<br/>Model: gpt-4o-mini<br/>Deployment name: gpt-4o-mini-deploy (example)<br/>Click Create.<br/><br/>⚠️ Ensure the model is deployed in the same region as your cognitive service.<br/><br/>✅ Step 3: Copy API Key & Base URL<br/>In the left menu, go to Keys and Endpoint.<br/>Copy:<br/>Key 1 or Key 2 → Used as API Key<br/>Endpoint → Used as Base URL<br/><br/>💡 Example:<br/>Base URL: https://complieaze-app-openai.openai.azure.com/<br/>API Key: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx<br/><br/>✅ Step 4: Use in Application Installation<br/>Paste the values in your application installation fields:<br/>OpenAI Base URL → Use the copied endpoint<br/>OpenAI API Key → Use the copied key<br/>Model Name → Select gpt-4o-mini<br/>Region → Select the exact region used earlier<br/><br/>🔐 Best Practices<br/>✅ Use the same region for Cognitive Service and model deployment.<br/><br/>❌ Do NOT share API Key publicly.<br/><br/>🔍 Check quota and usage under Usage & Quotas."
+                        "text": "✅ GPT-4o-mini Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-4o-mini model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-4o-mini' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-4o-mini<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-4o-mini<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-4o-mini\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-4o-mini<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
                       }
                     }
                   ],
-                  "visible": "[equals(steps('referenceChangesSection').referenceChangesModelName, 'gpt-4o-mini (Azure OpenAI)')]"
+                  "visible": "[equals(steps('referenceChangesSection').referenceChangesModelName, 'gpt-4o-mini (OpenAI)')]"
                 },
                 {
                   "name": "gpt41CapabilitiesSection",
                   "type": "Microsoft.Common.Section",
-                  "label": "gpt-4.1 Installation",
+                  "label": "GPT-4.1 Installation",
                   "elements": [
                     {
                       "name": "gpt41CapabilitiesText",
                       "type": "Microsoft.Common.TextBlock",
                       "options": {
-                          "text": "✅ gpt-4.1 Model Deployment & Configuration Instructions (Azure OpenAI)<br/>This guide walks you through the steps to create the Azure OpenAI Cognitive Service, deploy the gpt-4.1 model, and gather the necessary values to be used during application installation.<br/><br/>✅ Step 1: Create Azure OpenAI Cognitive Service<br/>Go to Azure Portal abd search for \"Azure OpenAI\" and click Create.<br/>Fill the required details:<br/>Subscription: Your active Azure subscription<br/>Resource Group: Select or create one<br/>Region: Choose one of the following only:East US, East US 2, West US, Central US, West India, South India, Central India<br/>Resource Name: e.g., complieaze-app-openai<br/>Pricing Tier: Standard (S0)<br/>Click Review + Create → Create<br/>Note: Your selected region must be consistent throughout model deployment.<br/><br/>✅ Step 2: Deploy gpt-4.1 Model in Same Region<br/>After deployment, go to the OpenAI resource created in Step 1.<br/>In the left-hand pane, click Deployments → Create.<br/>Choose:<br/>Model: gpt-4.1<br/>Deployment name: gpt-4-1-deploy (example)<br/>Click Create.<br/><br/>⚠️ Ensure the model is deployed in the same region as your cognitive service.<br/><br/>✅ Step 3: Copy API Key & Base URL<br/>In the left menu, go to Keys and Endpoint.<br/>Copy:<br/>Key 1 or Key 2 → Used as API Key<br/>Endpoint → Used as Base URL<br/><br/>💡 Example:<br/>Base URL: https://complieaze-app-openai.openai.azure.com/<br/>API Key: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx<br/><br/>✅ Step 4: Use in Application Installation<br/>Paste the values in your application installation fields:<br/>OpenAI Base URL → Use the copied endpoint<br/>OpenAI API Key → Use the copied key<br/>Model Name → Select gpt-4.1<br/>Region → Select the exact region used earlier<br/><br/>🔐 Best Practices<br/>✅ Use the same region for Cognitive Service and model deployment.<br/><br/>❌ Do NOT share API Key publicly.<br/><br/>🔍 Check quota and usage under Usage & Quotas."
+                        "text": "✅ GPT-4.1 Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-4.1 model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-4.1' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-4.1<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-4.1<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-4.1\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-4.1<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
                       }
                     }
                   ],
-                  "visible": "[equals(steps('referenceChangesSection').referenceChangesModelName, 'gpt-4.1 (Azure OpenAI)')]"
+                  "visible": "[equals(steps('referenceChangesSection').referenceChangesModelName, 'gpt-4.1 (OpenAI)')]"
                 },
                 {
-                  "name": "gpt41miniCapabilitiesSection",
+                  "name": "gpt41MiniCapabilitiesSection",
                   "type": "Microsoft.Common.Section",
-                  "label": "gpt-4.1-mini Installation",
+                  "label": "GPT-4.1-mini Installation",
                   "elements": [
                     {
-                      "name": "gpt41miniCapabilitiesText",
+                      "name": "gpt41MiniCapabilitiesText",
                       "type": "Microsoft.Common.TextBlock",
                       "options": {
-                          "text": "✅ gpt-4.1-mini Model Deployment & Configuration Instructions (Azure OpenAI)<br/>This guide walks you through the steps to create the Azure OpenAI Cognitive Service, deploy the GPT-4o model, and gather the necessary values to be used during application installation.<br/><br/>✅ Step 1: Create Azure OpenAI Cognitive Service<br/>Go to Azure Portal abd search for \"Azure OpenAI\" and click Create.<br/>Fill the required details:<br/>Subscription: Your active Azure subscription<br/>Resource Group: Select or create one<br/>Region: Choose one of the following only:East US, East US 2, West US, Central US, West India, South India, Central India<br/>Resource Name: e.g., complieaze-app-openai<br/>Pricing Tier: Standard (S0)<br/>Click Review + Create → Create<br/>Note: Your selected region must be consistent throughout model deployment.<br/><br/>✅ Step 2: Deploy gpt-4.1-mini Model in Same Region<br/>After deployment, go to the OpenAI resource created in Step 1.<br/>In the left-hand pane, click Deployments → Create.<br/>Choose:<br/>Model: gpt-4.1-mini<br/>Deployment name: gpt-4-1-mini-deploy (example)<br/>Click Create.<br/><br/>⚠️ Ensure the model is deployed in the same region as your cognitive service.<br/><br/>✅ Step 3: Copy API Key & Base URL<br/>In the left menu, go to Keys and Endpoint.<br/>Copy:<br/>Key 1 or Key 2 → Used as API Key<br/>Endpoint → Used as Base URL<br/><br/>💡 Example:<br/>Base URL: https://complieaze-app-openai.openai.azure.com/<br/>API Key: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx<br/><br/>✅ Step 4: Use in Application Installation<br/>Paste the values in your application installation fields:<br/>OpenAI Base URL → Use the copied endpoint<br/>OpenAI API Key → Use the copied key<br/>Model Name → Select gpt-4.1-mini<br/>Region → Select the exact region used earlier<br/><br/>🔐 Best Practices<br/>✅ Use the same region for Cognitive Service and model deployment.<br/><br/>❌ Do NOT share API Key publicly.<br/><br/>🔍 Check quota and usage under Usage & Quotas."
+                        "text": "✅ GPT-4.1-mini Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-4.1-mini model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-4.1-mini' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-4.1-mini<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-4.1-mini<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-4.1-mini\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-4.1-mini<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
                       }
                     }
                   ],
-                  "visible": "[equals(steps('referenceChangesSection').referenceChangesModelName, 'gpt-4.1-mini (Azure OpenAI)')]"
+                  "visible": "[equals(steps('referenceChangesSection').referenceChangesModelName, 'gpt-4.1-mini (OpenAI)')]"
                 },
                 {
-                  "name": "gpt41nanoCapabilitiesSection",
+                  "name": "gpt41NanoCapabilitiesSection",
                   "type": "Microsoft.Common.Section",
-                  "label": "gpt-4.1-nano Installation",
+                  "label": "GPT-4.1-nano Installation",
                   "elements": [
                     {
-                      "name": "gpt41nanoCapabilitiesText",
+                      "name": "gpt41NanoCapabilitiesText",
                       "type": "Microsoft.Common.TextBlock",
                       "options": {
-                          "text": "✅ gpt-4.1-nano Model Deployment & Configuration Instructions (Azure OpenAI)<br/>This guide walks you through the steps to create the Azure OpenAI Cognitive Service, deploy the gpt-4.1-nano model, and gather the necessary values to be used during application installation.<br/><br/>✅ Step 1: Create Azure OpenAI Cognitive Service<br/>Go to Azure Portal abd search for \"Azure OpenAI\" and click Create.<br/>Fill the required details:<br/>Subscription: Your active Azure subscription<br/>Resource Group: Select or create one<br/>Region: Choose one of the following only:East US, East US 2, West US, Central US, West India, South India, Central India<br/>Resource Name: e.g., complieaze-app-openai<br/>Pricing Tier: Standard (S0)<br/>Click Review + Create → Create<br/>Note: Your selected region must be consistent throughout model deployment.<br/><br/>✅ Step 2: Deploy gpt-4.1-nano Model in Same Region<br/>After deployment, go to the OpenAI resource created in Step 1.<br/>In the left-hand pane, click Deployments → Create.<br/>Choose:<br/>Model: gpt-4.1-nano<br/>Deployment name: gpt-4-1-nano-deploy (example)<br/>Click Create.<br/><br/>⚠️ Ensure the model is deployed in the same region as your cognitive service.<br/><br/>✅ Step 3: Copy API Key & Base URL<br/>In the left menu, go to Keys and Endpoint.<br/>Copy:<br/>Key 1 or Key 2 → Used as API Key<br/>Endpoint → Used as Base URL<br/><br/>💡 Example:<br/>Base URL: https://complieaze-app-openai.openai.azure.com/<br/>API Key: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx<br/><br/>✅ Step 4: Use in Application Installation<br/>Paste the values in your application installation fields:<br/>OpenAI Base URL → Use the copied endpoint<br/>OpenAI API Key → Use the copied key<br/>Model Name → Select gpt-4.1-nano<br/>Region → Select the exact region used earlier<br/><br/>🔐 Best Practices<br/>✅ Use the same region for Cognitive Service and model deployment.<br/><br/>❌ Do NOT share API Key publicly.<br/><br/>🔍 Check quota and usage under Usage & Quotas."
+                        "text": "✅ GPT-4.1-nano Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-4.1-nano model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-4.1-nano' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-4.1-nano<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-4.1-nano<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-4.1-nano\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-4.1-nano<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
                       }
                     }
                   ],
-                  "visible": "[equals(steps('referenceChangesSection').referenceChangesModelName, 'gpt-4.1-nano (Azure OpenAI)')]"
+                  "visible": "[equals(steps('referenceChangesSection').referenceChangesModelName, 'gpt-4.1-nano (OpenAI)')]"
+                },
+                {
+                  "name": "gpt5CapabilitiesSection",
+                  "type": "Microsoft.Common.Section",
+                  "label": "GPT-5 Installation",
+                  "elements": [
+                    {
+                      "name": "gpt5CapabilitiesText",
+                      "type": "Microsoft.Common.TextBlock",
+                      "options": {
+                        "text": "✅ GPT-5 Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-5 model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-5' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-5<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-5<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-5\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-5<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+                      }
+                    }
+                  ],
+                  "visible": "[equals(steps('referenceChangesSection').referenceChangesModelName, 'gpt-5 (OpenAI)')]"
+                },
+                {
+                  "name": "gpt5MiniCapabilitiesSection",
+                  "type": "Microsoft.Common.Section",
+                  "label": "GPT-5-mini Installation",
+                  "elements": [
+                    {
+                      "name": "gpt5MiniCapabilitiesText",
+                      "type": "Microsoft.Common.TextBlock",
+                      "options": {
+                        "text": "✅ GPT-5-mini Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-5-mini model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-5-mini' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-5-mini<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-5-mini<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-5-mini\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-5-mini<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+                      }
+                    }
+                  ],
+                  "visible": "[equals(steps('referenceChangesSection').referenceChangesModelName, 'gpt-5-mini (OpenAI)')]"
+                },
+                {
+                  "name": "gpt5NanoCapabilitiesSection",
+                  "type": "Microsoft.Common.Section",
+                  "label": "GPT-5-nano Installation",
+                  "elements": [
+                    {
+                      "name": "gpt5NanoCapabilitiesText",
+                      "type": "Microsoft.Common.TextBlock",
+                      "options": {
+                        "text": "✅ GPT-5-nano Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-5-nano model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-5-nano' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-5-nano<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-5-nano<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-5-nano\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-5-nano<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+                      }
+                    }
+                  ],
+                  "visible": "[equals(steps('referenceChangesSection').referenceChangesModelName, 'gpt-5-nano (OpenAI)')]"
                 },
                 {
                   "name": "llama4MaverickCapabilitiesSection",
@@ -640,6 +746,21 @@
                     }
                   ],
                   "visible": "[equals(steps('referenceChangesSection').referenceChangesModelName, 'phi-4-multimodal-instruct (Azure ML)')]"
+                },
+                {
+                  "name": "llama4ScoutCapabilitiesSectionAML",
+                  "type": "Microsoft.Common.Section",
+                  "label": "Llama-4-Scout-17B-16E-Instruct Installation",
+                  "elements": [
+                    {
+                      "name": "llama4ScoutCapabilitiesText",
+                      "type": "Microsoft.Common.TextBlock",
+                      "options": {
+                        "text": "✅ Llama-4-Scout-17B-16E-Instruct Model Deployment & Configuration Instructions (Azure ML Studio)<br/>This guide walks you through the steps to create the Azure ML Studio Service, deploy the Llama-4-Scout-17B-16E-Instruct model, and gather the necessary values to be used during application installation.<br/><br/>✅ Step 1: Create Azure Machine Learning Service<br/>Go to Azure Portal and search for \\\"Azure Machine Learning\\\" and click Create.<br/>Fill the required details:<br/>Subscription: Your active Azure subscription<br/>Resource Group: Select or create one<br/>Region: Choose one of the following only: East US, East US 2, West US, Central US, West India, South India, Central India<br/>Resource Name: e.g., complieaze-app-llama4scout<br/>Pricing Tier: Standard (S0)<br/>Click Review + Create → Create<br/>Note: Your selected region must be consistent throughout model deployment.<br/><br/>✅ Step 2: Create a Workspace and Deploy Llama-4-Scout Model<br/>Go to the Azure Machine Learning Studio, and create a workspace.<br/>In the workspace, navigate to **Endpoints**.<br/>Under **Serverless Endpoints**, click **Create**.<br/>Select the model: **Llama-4-Scout-17B-16E-Instruct**.<br/>Click **Deploy**.<br/><br/>⚠️ Ensure the model is deployed in the same region as your cognitive service.<br/><br/>✅ Step 3: Copy API Key & Base URL<br/>In the left menu, go to **Keys and Endpoint**.<br/>Copy:<br/>Key 1 or Key 2 → Used as API Key<br/>Endpoint → Used as Base URL<br/><br/>💡 Example:<br/>Base URL: https://complieaze-app-llama4scout.openai.azure.com/<br/>API Key: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx<br/><br/>✅ Step 4: Use in Application Installation<br/>Paste the values in your application installation fields:<br/>OpenAI Base URL → Use the copied endpoint<br/>OpenAI API Key → Use the copied key<br/>Model Name → Llama-4-Scout-17B-16E-Instruct<br/>Region → Select the exact region used earlier<br/><br/>🔐 Best Practices<br/>✅ Use the same region for Cognitive Service and model deployment.<br/><br/>❌ Do NOT share API Key publicly.<br/><br/>🔍 Check quota and usage under Usage & Quotas tab in Azure OpenAI."
+                      }
+                    }
+                  ],
+                  "visible": "[equals(steps('referenceChangesSection').referenceChangesModelName, 'Llama-4-Scout-17B-16E-Instruct (Azure ML)')]"
                 },
                 {
                   "name": "llama33CapabilitiesSection",
@@ -890,14 +1011,17 @@
                   "name": "compareDocumentModelName",
                   "type": "Microsoft.Common.DropDown",
                   "label": "Compare Document Model Name",
-                  "defaultValue": "gpt-4o (Azure OpenAI)",
+                  "defaultValue": "gpt-4o (OpenAI)",
                   "constraints": {
                     "allowedValues": [
-                      { "label": "gpt-4o (Azure OpenAI)", "value": "gpt-4o (Azure OpenAI)" },
-                      { "label": "gpt-4o-mini (Azure OpenAI)", "value": "gpt-4o-mini (Azure OpenAI)" },
-                      { "label": "gpt-4.1 (Azure OpenAI)", "value": "gpt-4.1 (Azure OpenAI)" },
-                      { "label": "gpt-4.1-mini (Azure OpenAI)", "value": "gpt-4.1-mini (Azure OpenAI)" },
-                      { "label": "gpt-4.1-nano (Azure OpenAI)", "value": "gpt-4.1-nano (Azure OpenAI)" },
+                      { "label": "gpt-4o (OpenAI)", "value": "gpt-4o (OpenAI)" },
+                      { "label": "gpt-4o-mini (OpenAI)", "value": "gpt-4o-mini (OpenAI)" },
+                      { "label": "gpt-4.1 (OpenAI)", "value": "gpt-4.1 (OpenAI)" },
+                      { "label": "gpt-4.1-mini (OpenAI)", "value": "gpt-4.1-mini (OpenAI)" },
+                      { "label": "gpt-4.1-nano (OpenAI)", "value": "gpt-4.1-nano (OpenAI)" },
+                      { "label": "gpt-5 (OpenAI)", "value": "gpt-5 (OpenAI)" },
+                      { "label": "gpt-5-mini (OpenAI)", "value": "gpt-5-mini (OpenAI)" },
+                      { "label": "gpt-5-nano (OpenAI)", "value": "gpt-5-nano (OpenAI)" },
                       { "label": "Phi-4-Multimodal-Instruct (Azure ML)", "value": "phi-4-multimodal-instruct (Azure ML)" },
                       { "label": "Llama-4-Scout-17B-16E-Instruct (Azure ML)", "value": "Llama-4-Scout-17B-16E-Instruct (Azure ML)" },
                       { "label": "Llama-3.3-70B-Instruct (Azure ML)", "value": "Llama-3.3-70B-Instruct (Azure ML)" },
@@ -922,7 +1046,6 @@
                   "toolTip": "Select the model to use for this service."
                 },
 
-
                 {
                   "name": "gpt4oCapabilitiesSection",
                   "type": "Microsoft.Common.Section",
@@ -932,71 +1055,116 @@
                       "name": "gpt4oCapabilitiesText",
                       "type": "Microsoft.Common.TextBlock",
                       "options": {
-                          "text": "✅ GPT-4o Model Deployment & Configuration Instructions (Azure OpenAI)<br/>This guide walks you through the steps to create the Azure OpenAI Cognitive Service, deploy the GPT-4o model, and gather the necessary values to be used during application installation.<br/><br/>✅ Step 1: Create Azure OpenAI Cognitive Service<br/>Go to Azure Portal abd search for \"Azure OpenAI\" and click Create.<br/>Fill the required details:<br/>Subscription: Your active Azure subscription<br/>Resource Group: Select or create one<br/>Region: Choose one of the following only:East US, East US 2, West US, Central US, West India, South India, Central India<br/>Resource Name: e.g., complieaze-app-openai<br/>Pricing Tier: Standard (S0)<br/>Click Review + Create → Create<br/>Note: Your selected region must be consistent throughout model deployment.<br/><br/>✅ Step 2: Deploy GPT-4o Model in Same Region<br/>After deployment, go to the OpenAI resource created in Step 1.<br/>In the left-hand pane, click Deployments → Create.<br/>Choose:<br/>Model: gpt-4o<br/>Deployment name: gpt4o-deployment (example)<br/>Click Create.<br/><br/>⚠️ Ensure the model is deployed in the same region as your cognitive service.<br/><br/>✅ Step 3: Copy API Key & Base URL<br/>In the left menu, go to Keys and Endpoint.<br/>Copy:<br/>Key 1 or Key 2 → Used as API Key<br/>Endpoint → Used as Base URL<br/><br/>💡 Example:<br/>Base URL: https://complieaze-app-openai.openai.azure.com/<br/>API Key: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx<br/><br/>✅ Step 4: Use in Application Installation<br/>Paste the values in your application installation fields:<br/>OpenAI Base URL → Use the copied endpoint<br/>OpenAI API Key → Use the copied key<br/>Model Name → Select gpt-4o<br/>Region → Select the exact region used earlier<br/><br/>🔐 Best Practices<br/>✅ Use the same region for Cognitive Service and model deployment.<br/><br/>❌ Do NOT share API Key publicly.<br/><br/>🔍 Check quota and usage under Usage & Quotas."
+                        "text": "✅ GPT-4o Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-4o model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-4o' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-4o<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-4o<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-4o\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-4o<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
                       }
                     }
                   ],
-                  "visible": "[equals(steps('compareDocumentSection').compareDocumentModelName, 'gpt-4o (Azure OpenAI)')]"
+                  "visible": "[equals(steps('compareDocumentSection').compareDocumentModelName, 'gpt-4o (OpenAI)')]"
                 },
                 {
-                  "name": "gpt4ominiCapabilitiesSection",
+                  "name": "gpt4oMiniCapabilitiesSection",
                   "type": "Microsoft.Common.Section",
-                  "label": "gpt-4o-mini Installation",
+                  "label": "GPT-4o-mini Installation",
                   "elements": [
                     {
-                      "name": "gpt4ominiCapabilitiesText",
+                      "name": "gpt4oMiniCapabilitiesText",
                       "type": "Microsoft.Common.TextBlock",
                       "options": {
-                          "text": "✅ gpt-4o-mini Model Deployment & Configuration Instructions (Azure OpenAI)<br/>This guide walks you through the steps to create the Azure OpenAI Cognitive Service, deploy the gpt-4o-mini model, and gather the necessary values to be used during application installation.<br/><br/>✅ Step 1: Create Azure OpenAI Cognitive Service<br/>Go to Azure Portal abd search for \"Azure OpenAI\" and click Create.<br/>Fill the required details:<br/>Subscription: Your active Azure subscription<br/>Resource Group: Select or create one<br/>Region: Choose one of the following only:East US, East US 2, West US, Central US, West India, South India, Central India<br/>Resource Name: e.g., complieaze-app-openai<br/>Pricing Tier: Standard (S0)<br/>Click Review + Create → Create<br/>Note: Your selected region must be consistent throughout model deployment.<br/><br/>✅ Step 2: Deploy gpt-4o-mini Model in Same Region<br/>After deployment, go to the OpenAI resource created in Step 1.<br/>In the left-hand pane, click Deployments → Create.<br/>Choose:<br/>Model: gpt-4o-mini<br/>Deployment name: gpt-4o-mini-deploy (example)<br/>Click Create.<br/><br/>⚠️ Ensure the model is deployed in the same region as your cognitive service.<br/><br/>✅ Step 3: Copy API Key & Base URL<br/>In the left menu, go to Keys and Endpoint.<br/>Copy:<br/>Key 1 or Key 2 → Used as API Key<br/>Endpoint → Used as Base URL<br/><br/>💡 Example:<br/>Base URL: https://complieaze-app-openai.openai.azure.com/<br/>API Key: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx<br/><br/>✅ Step 4: Use in Application Installation<br/>Paste the values in your application installation fields:<br/>OpenAI Base URL → Use the copied endpoint<br/>OpenAI API Key → Use the copied key<br/>Model Name → Select gpt-4o-mini<br/>Region → Select the exact region used earlier<br/><br/>🔐 Best Practices<br/>✅ Use the same region for Cognitive Service and model deployment.<br/><br/>❌ Do NOT share API Key publicly.<br/><br/>🔍 Check quota and usage under Usage & Quotas."
+                        "text": "✅ GPT-4o-mini Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-4o-mini model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-4o-mini' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-4o-mini<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-4o-mini<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-4o-mini\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-4o-mini<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
                       }
                     }
                   ],
-                  "visible": "[equals(steps('compareDocumentSection').compareDocumentModelName, 'gpt-4o-mini (Azure OpenAI)')]"
+                  "visible": "[equals(steps('compareDocumentSection').compareDocumentModelName, 'gpt-4o-mini (OpenAI)')]"
                 },
                 {
                   "name": "gpt41CapabilitiesSection",
                   "type": "Microsoft.Common.Section",
-                  "label": "gpt-4.1 Installation",
+                  "label": "GPT-4.1 Installation",
                   "elements": [
                     {
                       "name": "gpt41CapabilitiesText",
                       "type": "Microsoft.Common.TextBlock",
                       "options": {
-                          "text": "✅ gpt-4.1 Model Deployment & Configuration Instructions (Azure OpenAI)<br/>This guide walks you through the steps to create the Azure OpenAI Cognitive Service, deploy the gpt-4.1 model, and gather the necessary values to be used during application installation.<br/><br/>✅ Step 1: Create Azure OpenAI Cognitive Service<br/>Go to Azure Portal abd search for \"Azure OpenAI\" and click Create.<br/>Fill the required details:<br/>Subscription: Your active Azure subscription<br/>Resource Group: Select or create one<br/>Region: Choose one of the following only:East US, East US 2, West US, Central US, West India, South India, Central India<br/>Resource Name: e.g., complieaze-app-openai<br/>Pricing Tier: Standard (S0)<br/>Click Review + Create → Create<br/>Note: Your selected region must be consistent throughout model deployment.<br/><br/>✅ Step 2: Deploy gpt-4.1 Model in Same Region<br/>After deployment, go to the OpenAI resource created in Step 1.<br/>In the left-hand pane, click Deployments → Create.<br/>Choose:<br/>Model: gpt-4.1<br/>Deployment name: gpt-4-1-deploy (example)<br/>Click Create.<br/><br/>⚠️ Ensure the model is deployed in the same region as your cognitive service.<br/><br/>✅ Step 3: Copy API Key & Base URL<br/>In the left menu, go to Keys and Endpoint.<br/>Copy:<br/>Key 1 or Key 2 → Used as API Key<br/>Endpoint → Used as Base URL<br/><br/>💡 Example:<br/>Base URL: https://complieaze-app-openai.openai.azure.com/<br/>API Key: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx<br/><br/>✅ Step 4: Use in Application Installation<br/>Paste the values in your application installation fields:<br/>OpenAI Base URL → Use the copied endpoint<br/>OpenAI API Key → Use the copied key<br/>Model Name → Select gpt-4.1<br/>Region → Select the exact region used earlier<br/><br/>🔐 Best Practices<br/>✅ Use the same region for Cognitive Service and model deployment.<br/><br/>❌ Do NOT share API Key publicly.<br/><br/>🔍 Check quota and usage under Usage & Quotas."
+                        "text": "✅ GPT-4.1 Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-4.1 model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-4.1' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-4.1<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-4.1<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-4.1\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-4.1<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
                       }
                     }
                   ],
-                  "visible": "[equals(steps('compareDocumentSection').compareDocumentModelName, 'gpt-4.1 (Azure OpenAI)')]"
+                  "visible": "[equals(steps('compareDocumentSection').compareDocumentModelName, 'gpt-4.1 (OpenAI)')]"
                 },
                 {
-                  "name": "gpt41miniCapabilitiesSection",
+                  "name": "gpt41MiniCapabilitiesSection",
                   "type": "Microsoft.Common.Section",
-                  "label": "gpt-4.1-mini Installation",
+                  "label": "GPT-4.1-mini Installation",
                   "elements": [
                     {
-                      "name": "gpt41miniCapabilitiesText",
+                      "name": "gpt41MiniCapabilitiesText",
                       "type": "Microsoft.Common.TextBlock",
                       "options": {
-                          "text": "✅ gpt-4.1-mini Model Deployment & Configuration Instructions (Azure OpenAI)<br/>This guide walks you through the steps to create the Azure OpenAI Cognitive Service, deploy the GPT-4o model, and gather the necessary values to be used during application installation.<br/><br/>✅ Step 1: Create Azure OpenAI Cognitive Service<br/>Go to Azure Portal abd search for \"Azure OpenAI\" and click Create.<br/>Fill the required details:<br/>Subscription: Your active Azure subscription<br/>Resource Group: Select or create one<br/>Region: Choose one of the following only:East US, East US 2, West US, Central US, West India, South India, Central India<br/>Resource Name: e.g., complieaze-app-openai<br/>Pricing Tier: Standard (S0)<br/>Click Review + Create → Create<br/>Note: Your selected region must be consistent throughout model deployment.<br/><br/>✅ Step 2: Deploy gpt-4.1-mini Model in Same Region<br/>After deployment, go to the OpenAI resource created in Step 1.<br/>In the left-hand pane, click Deployments → Create.<br/>Choose:<br/>Model: gpt-4.1-mini<br/>Deployment name: gpt-4-1-mini-deploy (example)<br/>Click Create.<br/><br/>⚠️ Ensure the model is deployed in the same region as your cognitive service.<br/><br/>✅ Step 3: Copy API Key & Base URL<br/>In the left menu, go to Keys and Endpoint.<br/>Copy:<br/>Key 1 or Key 2 → Used as API Key<br/>Endpoint → Used as Base URL<br/><br/>💡 Example:<br/>Base URL: https://complieaze-app-openai.openai.azure.com/<br/>API Key: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx<br/><br/>✅ Step 4: Use in Application Installation<br/>Paste the values in your application installation fields:<br/>OpenAI Base URL → Use the copied endpoint<br/>OpenAI API Key → Use the copied key<br/>Model Name → Select gpt-4.1-mini<br/>Region → Select the exact region used earlier<br/><br/>🔐 Best Practices<br/>✅ Use the same region for Cognitive Service and model deployment.<br/><br/>❌ Do NOT share API Key publicly.<br/><br/>🔍 Check quota and usage under Usage & Quotas."
+                        "text": "✅ GPT-4.1-mini Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-4.1-mini model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-4.1-mini' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-4.1-mini<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-4.1-mini<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-4.1-mini\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-4.1-mini<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
                       }
                     }
                   ],
-                  "visible": "[equals(steps('compareDocumentSection').compareDocumentModelName, 'gpt-4.1-mini (Azure OpenAI)')]"
+                  "visible": "[equals(steps('compareDocumentSection').compareDocumentModelName, 'gpt-4.1-mini (OpenAI)')]"
                 },
                 {
-                  "name": "gpt41nanoCapabilitiesSection",
+                  "name": "gpt41NanoCapabilitiesSection",
                   "type": "Microsoft.Common.Section",
-                  "label": "gpt-4.1-nano Installation",
+                  "label": "GPT-4.1-nano Installation",
                   "elements": [
                     {
-                      "name": "gpt41nanoCapabilitiesText",
+                      "name": "gpt41NanoCapabilitiesText",
                       "type": "Microsoft.Common.TextBlock",
                       "options": {
-                          "text": "✅ gpt-4.1-nano Model Deployment & Configuration Instructions (Azure OpenAI)<br/>This guide walks you through the steps to create the Azure OpenAI Cognitive Service, deploy the gpt-4.1-nano model, and gather the necessary values to be used during application installation.<br/><br/>✅ Step 1: Create Azure OpenAI Cognitive Service<br/>Go to Azure Portal abd search for \"Azure OpenAI\" and click Create.<br/>Fill the required details:<br/>Subscription: Your active Azure subscription<br/>Resource Group: Select or create one<br/>Region: Choose one of the following only:East US, East US 2, West US, Central US, West India, South India, Central India<br/>Resource Name: e.g., complieaze-app-openai<br/>Pricing Tier: Standard (S0)<br/>Click Review + Create → Create<br/>Note: Your selected region must be consistent throughout model deployment.<br/><br/>✅ Step 2: Deploy gpt-4.1-nano Model in Same Region<br/>After deployment, go to the OpenAI resource created in Step 1.<br/>In the left-hand pane, click Deployments → Create.<br/>Choose:<br/>Model: gpt-4.1-nano<br/>Deployment name: gpt-4-1-nano-deploy (example)<br/>Click Create.<br/><br/>⚠️ Ensure the model is deployed in the same region as your cognitive service.<br/><br/>✅ Step 3: Copy API Key & Base URL<br/>In the left menu, go to Keys and Endpoint.<br/>Copy:<br/>Key 1 or Key 2 → Used as API Key<br/>Endpoint → Used as Base URL<br/><br/>💡 Example:<br/>Base URL: https://complieaze-app-openai.openai.azure.com/<br/>API Key: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx<br/><br/>✅ Step 4: Use in Application Installation<br/>Paste the values in your application installation fields:<br/>OpenAI Base URL → Use the copied endpoint<br/>OpenAI API Key → Use the copied key<br/>Model Name → Select gpt-4.1-nano<br/>Region → Select the exact region used earlier<br/><br/>🔐 Best Practices<br/>✅ Use the same region for Cognitive Service and model deployment.<br/><br/>❌ Do NOT share API Key publicly.<br/><br/>🔍 Check quota and usage under Usage & Quotas."
+                        "text": "✅ GPT-4.1-nano Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-4.1-nano model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-4.1-nano' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-4.1-nano<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-4.1-nano<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-4.1-nano\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-4.1-nano<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
                       }
                     }
                   ],
-                  "visible": "[equals(steps('compareDocumentSection').compareDocumentModelName, 'gpt-4.1-nano (Azure OpenAI)')]"
+                  "visible": "[equals(steps('compareDocumentSection').compareDocumentModelName, 'gpt-4.1-nano (OpenAI)')]"
+                },
+                {
+                  "name": "gpt5CapabilitiesSection",
+                  "type": "Microsoft.Common.Section",
+                  "label": "GPT-5 Installation",
+                  "elements": [
+                    {
+                      "name": "gpt5CapabilitiesText",
+                      "type": "Microsoft.Common.TextBlock",
+                      "options": {
+                        "text": "✅ GPT-5 Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-5 model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-5' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-5<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-5<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-5\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-5<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+                      }
+                    }
+                  ],
+                  "visible": "[equals(steps('compareDocumentSection').compareDocumentModelName, 'gpt-5 (OpenAI)')]"
+                },
+                {
+                  "name": "gpt5MiniCapabilitiesSection",
+                  "type": "Microsoft.Common.Section",
+                  "label": "GPT-5-mini Installation",
+                  "elements": [
+                    {
+                      "name": "gpt5MiniCapabilitiesText",
+                      "type": "Microsoft.Common.TextBlock",
+                      "options": {
+                        "text": "✅ GPT-5-mini Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-5-mini model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-5-mini' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-5-mini<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-5-mini<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-5-mini\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-5-mini<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+                      }
+                    }
+                  ],
+                  "visible": "[equals(steps('compareDocumentSection').compareDocumentModelName, 'gpt-5-mini (OpenAI)')]"
+                },
+                {
+                  "name": "gpt5NanoCapabilitiesSection",
+                  "type": "Microsoft.Common.Section",
+                  "label": "GPT-5-nano Installation",
+                  "elements": [
+                    {
+                      "name": "gpt5NanoCapabilitiesText",
+                      "type": "Microsoft.Common.TextBlock",
+                      "options": {
+                        "text": "✅ GPT-5-nano Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-5-nano model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-5-nano' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-5-nano<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-5-nano<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-5-nano\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-5-nano<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+                      }
+                    }
+                  ],
+                  "visible": "[equals(steps('compareDocumentSection').compareDocumentModelName, 'gpt-5-nano (OpenAI)')]"
                 },
                 {
                   "name": "llama4MaverickCapabilitiesSection",
@@ -1042,6 +1210,21 @@
                     }
                   ],
                   "visible": "[equals(steps('compareDocumentSection').compareDocumentModelName, 'phi-4-multimodal-instruct (Azure ML)')]"
+                },
+                {
+                  "name": "llama4ScoutCapabilitiesSectionAML",
+                  "type": "Microsoft.Common.Section",
+                  "label": "Llama-4-Scout-17B-16E-Instruct Installation",
+                  "elements": [
+                    {
+                      "name": "llama4ScoutCapabilitiesText",
+                      "type": "Microsoft.Common.TextBlock",
+                      "options": {
+                        "text": "✅ Llama-4-Scout-17B-16E-Instruct Model Deployment & Configuration Instructions (Azure ML Studio)<br/>This guide walks you through the steps to create the Azure ML Studio Service, deploy the Llama-4-Scout-17B-16E-Instruct model, and gather the necessary values to be used during application installation.<br/><br/>✅ Step 1: Create Azure Machine Learning Service<br/>Go to Azure Portal and search for \\\"Azure Machine Learning\\\" and click Create.<br/>Fill the required details:<br/>Subscription: Your active Azure subscription<br/>Resource Group: Select or create one<br/>Region: Choose one of the following only: East US, East US 2, West US, Central US, West India, South India, Central India<br/>Resource Name: e.g., complieaze-app-llama4scout<br/>Pricing Tier: Standard (S0)<br/>Click Review + Create → Create<br/>Note: Your selected region must be consistent throughout model deployment.<br/><br/>✅ Step 2: Create a Workspace and Deploy Llama-4-Scout Model<br/>Go to the Azure Machine Learning Studio, and create a workspace.<br/>In the workspace, navigate to **Endpoints**.<br/>Under **Serverless Endpoints**, click **Create**.<br/>Select the model: **Llama-4-Scout-17B-16E-Instruct**.<br/>Click **Deploy**.<br/><br/>⚠️ Ensure the model is deployed in the same region as your cognitive service.<br/><br/>✅ Step 3: Copy API Key & Base URL<br/>In the left menu, go to **Keys and Endpoint**.<br/>Copy:<br/>Key 1 or Key 2 → Used as API Key<br/>Endpoint → Used as Base URL<br/><br/>💡 Example:<br/>Base URL: https://complieaze-app-llama4scout.openai.azure.com/<br/>API Key: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx<br/><br/>✅ Step 4: Use in Application Installation<br/>Paste the values in your application installation fields:<br/>OpenAI Base URL → Use the copied endpoint<br/>OpenAI API Key → Use the copied key<br/>Model Name → Llama-4-Scout-17B-16E-Instruct<br/>Region → Select the exact region used earlier<br/><br/>🔐 Best Practices<br/>✅ Use the same region for Cognitive Service and model deployment.<br/><br/>❌ Do NOT share API Key publicly.<br/><br/>🔍 Check quota and usage under Usage & Quotas tab in Azure OpenAI."
+                      }
+                    }
+                  ],
+                  "visible": "[equals(steps('compareDocumentSection').compareDocumentModelName, 'Llama-4-Scout-17B-16E-Instruct (Azure ML)')]"
                 },
                 {
                   "name": "llama33CapabilitiesSection",
@@ -1291,14 +1474,17 @@
                   "name": "questionAnsweringModelName",
                   "type": "Microsoft.Common.DropDown",
                   "label": "Compare Document Model Name",
-                  "defaultValue": "gpt-4o (Azure OpenAI)",
+                  "defaultValue": "gpt-4o (OpenAI)",
                   "constraints": {
                     "allowedValues": [
-                      { "label": "gpt-4o (Azure OpenAI)", "value": "gpt-4o (Azure OpenAI)" },
-                      { "label": "gpt-4o-mini (Azure OpenAI)", "value": "gpt-4o-mini (Azure OpenAI)" },
-                      { "label": "gpt-4.1 (Azure OpenAI)", "value": "gpt-4.1 (Azure OpenAI)" },
-                      { "label": "gpt-4.1-mini (Azure OpenAI)", "value": "gpt-4.1-mini (Azure OpenAI)" },
-                      { "label": "gpt-4.1-nano (Azure OpenAI)", "value": "gpt-4.1-nano (Azure OpenAI)" },
+                      { "label": "gpt-4o (OpenAI)", "value": "gpt-4o (OpenAI)" },
+                      { "label": "gpt-4o-mini (OpenAI)", "value": "gpt-4o-mini (OpenAI)" },
+                      { "label": "gpt-4.1 (OpenAI)", "value": "gpt-4.1 (OpenAI)" },
+                      { "label": "gpt-4.1-mini (OpenAI)", "value": "gpt-4.1-mini (OpenAI)" },
+                      { "label": "gpt-4.1-nano (OpenAI)", "value": "gpt-4.1-nano (OpenAI)" },
+                      { "label": "gpt-5 (OpenAI)", "value": "gpt-5 (OpenAI)" },
+                      { "label": "gpt-5-mini (OpenAI)", "value": "gpt-5-mini (OpenAI)" },
+                      { "label": "gpt-5-nano (OpenAI)", "value": "gpt-5-nano (OpenAI)" },
                       { "label": "Phi-4-Multimodal-Instruct (Azure ML)", "value": "phi-4-multimodal-instruct (Azure ML)" },
                       { "label": "Llama-4-Scout-17B-16E-Instruct (Azure ML)", "value": "Llama-4-Scout-17B-16E-Instruct (Azure ML)" },
                       { "label": "Llama-3.3-70B-Instruct (Azure ML)", "value": "Llama-3.3-70B-Instruct (Azure ML)" },
@@ -1322,8 +1508,7 @@
                   "visible": true,
                   "toolTip": "Select the model to use for this service."
                 },
-
-
+                
                 {
                   "name": "gpt4oCapabilitiesSection",
                   "type": "Microsoft.Common.Section",
@@ -1333,71 +1518,116 @@
                       "name": "gpt4oCapabilitiesText",
                       "type": "Microsoft.Common.TextBlock",
                       "options": {
-                          "text": "✅ GPT-4o Model Deployment & Configuration Instructions (Azure OpenAI)<br/>This guide walks you through the steps to create the Azure OpenAI Cognitive Service, deploy the GPT-4o model, and gather the necessary values to be used during application installation.<br/><br/>✅ Step 1: Create Azure OpenAI Cognitive Service<br/>Go to Azure Portal abd search for \"Azure OpenAI\" and click Create.<br/>Fill the required details:<br/>Subscription: Your active Azure subscription<br/>Resource Group: Select or create one<br/>Region: Choose one of the following only:East US, East US 2, West US, Central US, West India, South India, Central India<br/>Resource Name: e.g., complieaze-app-openai<br/>Pricing Tier: Standard (S0)<br/>Click Review + Create → Create<br/>Note: Your selected region must be consistent throughout model deployment.<br/><br/>✅ Step 2: Deploy GPT-4o Model in Same Region<br/>After deployment, go to the OpenAI resource created in Step 1.<br/>In the left-hand pane, click Deployments → Create.<br/>Choose:<br/>Model: gpt-4o<br/>Deployment name: gpt4o-deployment (example)<br/>Click Create.<br/><br/>⚠️ Ensure the model is deployed in the same region as your cognitive service.<br/><br/>✅ Step 3: Copy API Key & Base URL<br/>In the left menu, go to Keys and Endpoint.<br/>Copy:<br/>Key 1 or Key 2 → Used as API Key<br/>Endpoint → Used as Base URL<br/><br/>💡 Example:<br/>Base URL: https://complieaze-app-openai.openai.azure.com/<br/>API Key: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx<br/><br/>✅ Step 4: Use in Application Installation<br/>Paste the values in your application installation fields:<br/>OpenAI Base URL → Use the copied endpoint<br/>OpenAI API Key → Use the copied key<br/>Model Name → Select gpt-4o<br/>Region → Select the exact region used earlier<br/><br/>🔐 Best Practices<br/>✅ Use the same region for Cognitive Service and model deployment.<br/><br/>❌ Do NOT share API Key publicly.<br/><br/>🔍 Check quota and usage under Usage & Quotas."
+                        "text": "✅ GPT-4o Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-4o model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-4o' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-4o<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-4o<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-4o\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-4o<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
                       }
                     }
                   ],
-                  "visible": "[equals(steps('questionAnsweringSection').questionAnsweringModelName, 'gpt-4o (Azure OpenAI)')]"
+                  "visible": "[equals(steps('questionAnsweringSection').questionAnsweringModelName, 'gpt-4o (OpenAI)')]"
                 },
                 {
-                  "name": "gpt4ominiCapabilitiesSection",
+                  "name": "gpt4oMiniCapabilitiesSection",
                   "type": "Microsoft.Common.Section",
-                  "label": "gpt-4o-mini Installation",
+                  "label": "GPT-4o-mini Installation",
                   "elements": [
                     {
-                      "name": "gpt4ominiCapabilitiesText",
+                      "name": "gpt4oMiniCapabilitiesText",
                       "type": "Microsoft.Common.TextBlock",
                       "options": {
-                          "text": "✅ gpt-4o-mini Model Deployment & Configuration Instructions (Azure OpenAI)<br/>This guide walks you through the steps to create the Azure OpenAI Cognitive Service, deploy the gpt-4o-mini model, and gather the necessary values to be used during application installation.<br/><br/>✅ Step 1: Create Azure OpenAI Cognitive Service<br/>Go to Azure Portal abd search for \"Azure OpenAI\" and click Create.<br/>Fill the required details:<br/>Subscription: Your active Azure subscription<br/>Resource Group: Select or create one<br/>Region: Choose one of the following only:East US, East US 2, West US, Central US, West India, South India, Central India<br/>Resource Name: e.g., complieaze-app-openai<br/>Pricing Tier: Standard (S0)<br/>Click Review + Create → Create<br/>Note: Your selected region must be consistent throughout model deployment.<br/><br/>✅ Step 2: Deploy gpt-4o-mini Model in Same Region<br/>After deployment, go to the OpenAI resource created in Step 1.<br/>In the left-hand pane, click Deployments → Create.<br/>Choose:<br/>Model: gpt-4o-mini<br/>Deployment name: gpt-4o-mini-deploy (example)<br/>Click Create.<br/><br/>⚠️ Ensure the model is deployed in the same region as your cognitive service.<br/><br/>✅ Step 3: Copy API Key & Base URL<br/>In the left menu, go to Keys and Endpoint.<br/>Copy:<br/>Key 1 or Key 2 → Used as API Key<br/>Endpoint → Used as Base URL<br/><br/>💡 Example:<br/>Base URL: https://complieaze-app-openai.openai.azure.com/<br/>API Key: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx<br/><br/>✅ Step 4: Use in Application Installation<br/>Paste the values in your application installation fields:<br/>OpenAI Base URL → Use the copied endpoint<br/>OpenAI API Key → Use the copied key<br/>Model Name → Select gpt-4o-mini<br/>Region → Select the exact region used earlier<br/><br/>🔐 Best Practices<br/>✅ Use the same region for Cognitive Service and model deployment.<br/><br/>❌ Do NOT share API Key publicly.<br/><br/>🔍 Check quota and usage under Usage & Quotas."
+                        "text": "✅ GPT-4o-mini Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-4o-mini model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-4o-mini' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-4o-mini<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-4o-mini<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-4o-mini\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-4o-mini<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
                       }
                     }
                   ],
-                  "visible": "[equals(steps('questionAnsweringSection').questionAnsweringModelName, 'gpt-4o-mini (Azure OpenAI)')]"
+                  "visible": "[equals(steps('questionAnsweringSection').questionAnsweringModelName, 'gpt-4o-mini (OpenAI)')]"
                 },
                 {
                   "name": "gpt41CapabilitiesSection",
                   "type": "Microsoft.Common.Section",
-                  "label": "gpt-4.1 Installation",
+                  "label": "GPT-4.1 Installation",
                   "elements": [
                     {
                       "name": "gpt41CapabilitiesText",
                       "type": "Microsoft.Common.TextBlock",
                       "options": {
-                          "text": "✅ gpt-4.1 Model Deployment & Configuration Instructions (Azure OpenAI)<br/>This guide walks you through the steps to create the Azure OpenAI Cognitive Service, deploy the gpt-4.1 model, and gather the necessary values to be used during application installation.<br/><br/>✅ Step 1: Create Azure OpenAI Cognitive Service<br/>Go to Azure Portal abd search for \"Azure OpenAI\" and click Create.<br/>Fill the required details:<br/>Subscription: Your active Azure subscription<br/>Resource Group: Select or create one<br/>Region: Choose one of the following only:East US, East US 2, West US, Central US, West India, South India, Central India<br/>Resource Name: e.g., complieaze-app-openai<br/>Pricing Tier: Standard (S0)<br/>Click Review + Create → Create<br/>Note: Your selected region must be consistent throughout model deployment.<br/><br/>✅ Step 2: Deploy gpt-4.1 Model in Same Region<br/>After deployment, go to the OpenAI resource created in Step 1.<br/>In the left-hand pane, click Deployments → Create.<br/>Choose:<br/>Model: gpt-4.1<br/>Deployment name: gpt-4-1-deploy (example)<br/>Click Create.<br/><br/>⚠️ Ensure the model is deployed in the same region as your cognitive service.<br/><br/>✅ Step 3: Copy API Key & Base URL<br/>In the left menu, go to Keys and Endpoint.<br/>Copy:<br/>Key 1 or Key 2 → Used as API Key<br/>Endpoint → Used as Base URL<br/><br/>💡 Example:<br/>Base URL: https://complieaze-app-openai.openai.azure.com/<br/>API Key: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx<br/><br/>✅ Step 4: Use in Application Installation<br/>Paste the values in your application installation fields:<br/>OpenAI Base URL → Use the copied endpoint<br/>OpenAI API Key → Use the copied key<br/>Model Name → Select gpt-4.1<br/>Region → Select the exact region used earlier<br/><br/>🔐 Best Practices<br/>✅ Use the same region for Cognitive Service and model deployment.<br/><br/>❌ Do NOT share API Key publicly.<br/><br/>🔍 Check quota and usage under Usage & Quotas."
+                        "text": "✅ GPT-4.1 Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-4.1 model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-4.1' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-4.1<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-4.1<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-4.1\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-4.1<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
                       }
                     }
                   ],
-                  "visible": "[equals(steps('questionAnsweringSection').questionAnsweringModelName, 'gpt-4.1 (Azure OpenAI)')]"
+                  "visible": "[equals(steps('questionAnsweringSection').questionAnsweringModelName, 'gpt-4.1 (OpenAI)')]"
                 },
                 {
-                  "name": "gpt41miniCapabilitiesSection",
+                  "name": "gpt41MiniCapabilitiesSection",
                   "type": "Microsoft.Common.Section",
-                  "label": "gpt-4.1-mini Installation",
+                  "label": "GPT-4.1-mini Installation",
                   "elements": [
                     {
-                      "name": "gpt41miniCapabilitiesText",
+                      "name": "gpt41MiniCapabilitiesText",
                       "type": "Microsoft.Common.TextBlock",
                       "options": {
-                          "text": "✅ gpt-4.1-mini Model Deployment & Configuration Instructions (Azure OpenAI)<br/>This guide walks you through the steps to create the Azure OpenAI Cognitive Service, deploy the GPT-4o model, and gather the necessary values to be used during application installation.<br/><br/>✅ Step 1: Create Azure OpenAI Cognitive Service<br/>Go to Azure Portal abd search for \"Azure OpenAI\" and click Create.<br/>Fill the required details:<br/>Subscription: Your active Azure subscription<br/>Resource Group: Select or create one<br/>Region: Choose one of the following only:East US, East US 2, West US, Central US, West India, South India, Central India<br/>Resource Name: e.g., complieaze-app-openai<br/>Pricing Tier: Standard (S0)<br/>Click Review + Create → Create<br/>Note: Your selected region must be consistent throughout model deployment.<br/><br/>✅ Step 2: Deploy gpt-4.1-mini Model in Same Region<br/>After deployment, go to the OpenAI resource created in Step 1.<br/>In the left-hand pane, click Deployments → Create.<br/>Choose:<br/>Model: gpt-4.1-mini<br/>Deployment name: gpt-4-1-mini-deploy (example)<br/>Click Create.<br/><br/>⚠️ Ensure the model is deployed in the same region as your cognitive service.<br/><br/>✅ Step 3: Copy API Key & Base URL<br/>In the left menu, go to Keys and Endpoint.<br/>Copy:<br/>Key 1 or Key 2 → Used as API Key<br/>Endpoint → Used as Base URL<br/><br/>💡 Example:<br/>Base URL: https://complieaze-app-openai.openai.azure.com/<br/>API Key: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx<br/><br/>✅ Step 4: Use in Application Installation<br/>Paste the values in your application installation fields:<br/>OpenAI Base URL → Use the copied endpoint<br/>OpenAI API Key → Use the copied key<br/>Model Name → Select gpt-4.1-mini<br/>Region → Select the exact region used earlier<br/><br/>🔐 Best Practices<br/>✅ Use the same region for Cognitive Service and model deployment.<br/><br/>❌ Do NOT share API Key publicly.<br/><br/>🔍 Check quota and usage under Usage & Quotas."
+                        "text": "✅ GPT-4.1-mini Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-4.1-mini model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-4.1-mini' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-4.1-mini<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-4.1-mini<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-4.1-mini\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-4.1-mini<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
                       }
                     }
                   ],
-                  "visible": "[equals(steps('questionAnsweringSection').questionAnsweringModelName, 'gpt-4.1-mini (Azure OpenAI)')]"
+                  "visible": "[equals(steps('questionAnsweringSection').questionAnsweringModelName, 'gpt-4.1-mini (OpenAI)')]"
                 },
                 {
-                  "name": "gpt41nanoCapabilitiesSection",
+                  "name": "gpt41NanoCapabilitiesSection",
                   "type": "Microsoft.Common.Section",
-                  "label": "gpt-4.1-nano Installation",
+                  "label": "GPT-4.1-nano Installation",
                   "elements": [
                     {
-                      "name": "gpt41nanoCapabilitiesText",
+                      "name": "gpt41NanoCapabilitiesText",
                       "type": "Microsoft.Common.TextBlock",
                       "options": {
-                          "text": "✅ gpt-4.1-nano Model Deployment & Configuration Instructions (Azure OpenAI)<br/>This guide walks you through the steps to create the Azure OpenAI Cognitive Service, deploy the gpt-4.1-nano model, and gather the necessary values to be used during application installation.<br/><br/>✅ Step 1: Create Azure OpenAI Cognitive Service<br/>Go to Azure Portal abd search for \"Azure OpenAI\" and click Create.<br/>Fill the required details:<br/>Subscription: Your active Azure subscription<br/>Resource Group: Select or create one<br/>Region: Choose one of the following only:East US, East US 2, West US, Central US, West India, South India, Central India<br/>Resource Name: e.g., complieaze-app-openai<br/>Pricing Tier: Standard (S0)<br/>Click Review + Create → Create<br/>Note: Your selected region must be consistent throughout model deployment.<br/><br/>✅ Step 2: Deploy gpt-4.1-nano Model in Same Region<br/>After deployment, go to the OpenAI resource created in Step 1.<br/>In the left-hand pane, click Deployments → Create.<br/>Choose:<br/>Model: gpt-4.1-nano<br/>Deployment name: gpt-4-1-nano-deploy (example)<br/>Click Create.<br/><br/>⚠️ Ensure the model is deployed in the same region as your cognitive service.<br/><br/>✅ Step 3: Copy API Key & Base URL<br/>In the left menu, go to Keys and Endpoint.<br/>Copy:<br/>Key 1 or Key 2 → Used as API Key<br/>Endpoint → Used as Base URL<br/><br/>💡 Example:<br/>Base URL: https://complieaze-app-openai.openai.azure.com/<br/>API Key: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx<br/><br/>✅ Step 4: Use in Application Installation<br/>Paste the values in your application installation fields:<br/>OpenAI Base URL → Use the copied endpoint<br/>OpenAI API Key → Use the copied key<br/>Model Name → Select gpt-4.1-nano<br/>Region → Select the exact region used earlier<br/><br/>🔐 Best Practices<br/>✅ Use the same region for Cognitive Service and model deployment.<br/><br/>❌ Do NOT share API Key publicly.<br/><br/>🔍 Check quota and usage under Usage & Quotas."
+                        "text": "✅ GPT-4.1-nano Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-4.1-nano model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-4.1-nano' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-4.1-nano<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-4.1-nano<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-4.1-nano\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-4.1-nano<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
                       }
                     }
                   ],
-                  "visible": "[equals(steps('questionAnsweringSection').questionAnsweringModelName, 'gpt-4.1-nano (Azure OpenAI)')]"
+                  "visible": "[equals(steps('questionAnsweringSection').questionAnsweringModelName, 'gpt-4.1-nano (OpenAI)')]"
+                },
+                {
+                  "name": "gpt5CapabilitiesSection",
+                  "type": "Microsoft.Common.Section",
+                  "label": "GPT-5 Installation",
+                  "elements": [
+                    {
+                      "name": "gpt5CapabilitiesText",
+                      "type": "Microsoft.Common.TextBlock",
+                      "options": {
+                        "text": "✅ GPT-5 Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-5 model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-5' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-5<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-5<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-5\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-5<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+                      }
+                    }
+                  ],
+                  "visible": "[equals(steps('questionAnsweringSection').questionAnsweringModelName, 'gpt-5 (OpenAI)')]"
+                },
+                {
+                  "name": "gpt5MiniCapabilitiesSection",
+                  "type": "Microsoft.Common.Section",
+                  "label": "GPT-5-mini Installation",
+                  "elements": [
+                    {
+                      "name": "gpt5MiniCapabilitiesText",
+                      "type": "Microsoft.Common.TextBlock",
+                      "options": {
+                        "text": "✅ GPT-5-mini Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-5-mini model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-5-mini' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-5-mini<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-5-mini<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-5-mini\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-5-mini<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+                      }
+                    }
+                  ],
+                  "visible": "[equals(steps('questionAnsweringSection').questionAnsweringModelName, 'gpt-5-mini (OpenAI)')]"
+                },
+                {
+                  "name": "gpt5NanoCapabilitiesSection",
+                  "type": "Microsoft.Common.Section",
+                  "label": "GPT-5-nano Installation",
+                  "elements": [
+                    {
+                      "name": "gpt5NanoCapabilitiesText",
+                      "type": "Microsoft.Common.TextBlock",
+                      "options": {
+                        "text": "✅ GPT-5-nano Model Usage Instructions (OpenAI Endpoint)<br/>This guide walks you through the steps to create an OpenAI API account, obtain your API key, and use the GPT-5-nano model directly via the OpenAI endpoint (api.openai.com).<br/><br/>✅ Step 1: Create/OpenAI Account<br/>Go to https://platform.openai.com/ and sign in or create an account.<br/>If required, add a payment method to enable usage beyond the free trial.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenAI dashboard, go to View API Keys → Create new secret key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the API docs or by listing models, confirm 'gpt-5-nano' is available in your account.<br/><br/>✅ Step 4: Make API Calls to GPT-5-nano<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openai.com/v1/<br/>API Key: Your generated OpenAI API key<br/>Model Name: gpt-5-nano<br/><br/>💡 Example Python Request:<br/><pre>from openai import OpenAI\nclient = OpenAI(api_key=\"YOUR_API_KEY\")\nresponse = client.chat.completions.create(\n    model=\"gpt-5-nano\",\n    messages=[{\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n              {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}]\n)\nprint(response.choices[0].message.content)</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenAI Base URL → https://api.openai.com/v1/<br/>OpenAI API Key → Use the copied key<br/>Model Name → gpt-5-nano<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenAI dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+                      }
+                    }
+                  ],
+                  "visible": "[equals(steps('questionAnsweringSection').questionAnsweringModelName, 'gpt-5-nano (OpenAI)')]"
                 },
                 {
                   "name": "llama4MaverickCapabilitiesSection",
@@ -1443,6 +1673,21 @@
                     }
                   ],
                   "visible": "[equals(steps('questionAnsweringSection').questionAnsweringModelName, 'phi-4-multimodal-instruct (Azure ML)')]"
+                },
+                {
+                  "name": "llama4ScoutCapabilitiesSectionAML",
+                  "type": "Microsoft.Common.Section",
+                  "label": "Llama-4-Scout-17B-16E-Instruct Installation",
+                  "elements": [
+                    {
+                      "name": "llama4ScoutCapabilitiesText",
+                      "type": "Microsoft.Common.TextBlock",
+                      "options": {
+                        "text": "✅ Llama-4-Scout-17B-16E-Instruct Model Deployment & Configuration Instructions (Azure ML Studio)<br/>This guide walks you through the steps to create the Azure ML Studio Service, deploy the Llama-4-Scout-17B-16E-Instruct model, and gather the necessary values to be used during application installation.<br/><br/>✅ Step 1: Create Azure Machine Learning Service<br/>Go to Azure Portal and search for \\\"Azure Machine Learning\\\" and click Create.<br/>Fill the required details:<br/>Subscription: Your active Azure subscription<br/>Resource Group: Select or create one<br/>Region: Choose one of the following only: East US, East US 2, West US, Central US, West India, South India, Central India<br/>Resource Name: e.g., complieaze-app-llama4scout<br/>Pricing Tier: Standard (S0)<br/>Click Review + Create → Create<br/>Note: Your selected region must be consistent throughout model deployment.<br/><br/>✅ Step 2: Create a Workspace and Deploy Llama-4-Scout Model<br/>Go to the Azure Machine Learning Studio, and create a workspace.<br/>In the workspace, navigate to **Endpoints**.<br/>Under **Serverless Endpoints**, click **Create**.<br/>Select the model: **Llama-4-Scout-17B-16E-Instruct**.<br/>Click **Deploy**.<br/><br/>⚠️ Ensure the model is deployed in the same region as your cognitive service.<br/><br/>✅ Step 3: Copy API Key & Base URL<br/>In the left menu, go to **Keys and Endpoint**.<br/>Copy:<br/>Key 1 or Key 2 → Used as API Key<br/>Endpoint → Used as Base URL<br/><br/>💡 Example:<br/>Base URL: https://complieaze-app-llama4scout.openai.azure.com/<br/>API Key: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx<br/><br/>✅ Step 4: Use in Application Installation<br/>Paste the values in your application installation fields:<br/>OpenAI Base URL → Use the copied endpoint<br/>OpenAI API Key → Use the copied key<br/>Model Name → Llama-4-Scout-17B-16E-Instruct<br/>Region → Select the exact region used earlier<br/><br/>🔐 Best Practices<br/>✅ Use the same region for Cognitive Service and model deployment.<br/><br/>❌ Do NOT share API Key publicly.<br/><br/>🔍 Check quota and usage under Usage & Quotas tab in Azure OpenAI."
+                      }
+                    }
+                  ],
+                  "visible": "[equals(steps('questionAnsweringSection').questionAnsweringModelName, 'Llama-4-Scout-17B-16E-Instruct (Azure ML)')]"
                 },
                 {
                   "name": "llama33CapabilitiesSection",
@@ -1683,6 +1928,11 @@
                 }
               ]
             },
+
+
+
+
+
 
 
             
