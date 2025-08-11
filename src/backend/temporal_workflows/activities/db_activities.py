@@ -41,7 +41,7 @@ class DbActivities:
                 "subscription_id": subscription_id
             })
             
-            activity.info(f"User subscription mapping stored for {email_id} with subscription {subscription_id}")
+            activity.logger.info(f"User subscription mapping stored for {email_id} with subscription {subscription_id}")
             return True
         except Exception as e:
             activity.logger.error(f"Error storing user subscription: {e}")
@@ -106,7 +106,7 @@ class DbActivities:
                 "term_unit": termUnit
             })
             
-            activity.info(f"Subscription details stored for subscription {subscription_id}")
+            activity.logger.info(f"Subscription details stored for subscription {subscription_id}")
             return True
         except Exception as e:
             activity.logger.error(f"Error storing subscription details: {e}")
@@ -190,7 +190,7 @@ class DbActivities:
                             "display_name": md.get("displayName")
                         })
             
-            activity.info("All the plan details are maintained in the database")
+            activity.logger.info("All the plan details are maintained in the database")
             return True
         except Exception as e:
             activity.logger.error(f"Error storing plan details: {e}")
@@ -220,7 +220,7 @@ class DbActivities:
                 "subscription_id": subscription_id
             })
             
-            activity.info(f"Subscription status updated for subscription {subscription_id}")
+            activity.logger.info(f"Subscription status updated for subscription {subscription_id}")
             return True
         except Exception as e:
             activity.logger.error(f"Error updating subscription status: {e}")
@@ -239,7 +239,7 @@ class DbActivities:
             bool: True if updated successfully, False otherwise
         """
         try:
-            activity.info(f"Updating plan for Subscription ID: {subscription_id}, Plan ID: {plan_id}")
+            activity.logger.info(f"Updating plan for Subscription ID: {subscription_id}, Plan ID: {plan_id}")
             
             query = """
                 UPDATE subscription_details 
@@ -252,7 +252,7 @@ class DbActivities:
                 "subscription_id": subscription_id
             })
             
-            activity.info(f"Plan details updated for subscription {subscription_id}")
+            activity.logger.info(f"Plan details updated for subscription {subscription_id}")
             return True
         except Exception as e:
             activity.logger.error(f"Error updating subscription plan: {e}")
@@ -287,7 +287,7 @@ class DbActivities:
             # Assuming execute_query returns result rows
             has_trial = result[0][0] if result and len(result) > 0 else False
             
-            activity.info(f"Trial plan check for {email_id}: {has_trial}")
+            activity.logger.info(f"Trial plan check for {email_id}: {has_trial}")
             return has_trial
             
         except Exception as e:

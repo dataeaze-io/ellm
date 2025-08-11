@@ -4,8 +4,8 @@ from src.backend.temporal_workflows.activities.azure_activities import AzureActi
 from src.backend.temporal_workflows.activities.db_activities import DbActivities
 from src.backend.temporal_workflows.activities.user_activities import UserActivities
 from src.backend.temporal_workflows.activities.metered_billing_activities import MeteredBillingActivities
-from src.backend.core.handler import userdb_handler
-from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from src.backend.core.handler import userdb_handler, relationaldb_handler
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger, setup_standard_logging
 import asyncio
 from temporalio.client import Client
 from temporalio.worker import Worker
@@ -13,9 +13,10 @@ import threading
 import re
 from dynaconf import Dynaconf
 
+setup_standard_logging()
 
 class TemporalWorkerManager:
-    def __init__(self, cfg, session, user_db):
+    def __init__(self, cfg, session, user_db, text_db):
         """
         Initialize Temporal Worker Manager
         
@@ -27,7 +28,7 @@ class TemporalWorkerManager:
         self.cfg = cfg
         self.session = session
         self.user_db = user_db
-        
+        self.text_db = text_db
         # Load temporal configuration
         self.temporal_host = self.cfg["TEMPORAL"]["TEMPORAL_HOST"]
         self.temporal_port = self.cfg["TEMPORAL"]["TEMPORAL_PORT"]
@@ -38,7 +39,7 @@ class TemporalWorkerManager:
         # Initialize activity classes with dependencies
         self.azure_activities = AzureActivities(cfg=self.cfg)
         self.db_activities = DbActivities(cfg=self.cfg, user_db=self.user_db)
-        self.user_activities = UserActivities(cfg=self.cfg, session=self.session, user_db=self.user_db)
+        self.user_activities = UserActivities(cfg=self.cfg, session=self.session, user_db=self.user_db, text_db=self.text_db)
         self.metered_billing_activities = MeteredBillingActivities(cfg=self.cfg, user_db=self.user_db)
         
         logger.bind(phase="saas_temporal_worker").info("TemporalWorkerManager initialized")
@@ -178,7 +179,8 @@ async def main():
         worker_manager = TemporalWorkerManager(
             cfg=config,
             session=None,
-            user_db = userdb_handler(config=config)
+            user_db = userdb_handler(config=config),
+            text_db = relationaldb_handler(config= config),
         )
         
         await worker_manager.start_workers()
