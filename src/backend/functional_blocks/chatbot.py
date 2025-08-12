@@ -1133,37 +1133,37 @@ class DZCompliEazeChatBot(DzChatBot):
         """
         try:
             # Step 1: Check ingestion status
-            print("Step 1: Checking ingestion status...", flush=True)
+            logger.info("Step 1: Checking ingestion status...")
             status_result = self.data_ingestion.check_ingestion_status()
-            print(f"Step 1: Status check result - {status_result}", flush=True)
+            logger.info(f"Step 1: Status check result - {status_result}")
 
             if status_result["status"] == "already_ingested":
-                print("Data is already ingested, returning status.", flush=True)
+                logger.info("Data is already ingested, returning status.")
                 # Return message that data is already ingested
                 return jsonify(status_result)
 
             # Step 2: Mark ingestion as started BEFORE triggering script
-            print("Step 2: Updating ingestion flag...", flush=True)
+            logger.info("Step 2: Updating ingestion flag...")
             update_result = self.text_db.update_ingestion_flag()
-            print(f"Step 2: Ingestion flag update result - {update_result}", flush=True)
+            logger.info(f"Step 2: Ingestion flag update result - {update_result}")
 
             if update_result.get("status") != "updated":
-                print("Failed to update ingestion flag.", flush=True)
+                logger.info("Failed to update ingestion flag.")
                 # If updating the flag fails, return an error response
                 return jsonify({"status": "failed", "message": "Failed to update ingestion flag before starting script."})
 
             # Step 3: Run the ingestion script
-            print("Step 3: Executing ingestion script...", flush=True)
+            logger.info("Step 3: Executing ingestion script...")
             script_path = self.cfg["DATABASE_UPDATE_SCRIPT"]
             response = self.data_ingestion.execute_script(script_path)
-            print(f"Step 3: Script execution result - {response}", flush=True)
+            logger.info(f"Step 3: Script execution result - {response}")
 
             # Return the script execution response
             return jsonify(response)
 
         except Exception as e:
             # Log and return a generic error message if something goes wrong
-            print(f"An error occurred: {str(e)}", flush=True)
+            logger.info(f"An error occurred: {str(e)}")
             logging.error(f"API Error: {e}")
             return jsonify({"status": "failed", "message": "An error occurred during data ingestion."}), 500
     
