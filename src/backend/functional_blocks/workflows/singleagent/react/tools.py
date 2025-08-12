@@ -324,7 +324,7 @@ class DocumentComparisonTool(BaseTool):
     """Tool to handle document comparison requests."""
 
     name: str = "document_comparison"
-    description: str = "Use this tool when the user asks a question to comapre the two documents."
+    description: str = "Use this tool when the user asks a question to compare the two documents."
     args_schema: Type[Getqueryschema] = Getqueryschema
 
     def _run(self, user_query: Optional[str] = None, run_manager: Optional[CallbackManagerForToolRun] = None):
