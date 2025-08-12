@@ -42,7 +42,7 @@ class LoginFlow:
         """
         token = request.args.get("token")
         if not token:
-            return jsonify({"valid": False, "error": "No token provided"})
+            return True
 
         try:
             # Get Azure credentials from config

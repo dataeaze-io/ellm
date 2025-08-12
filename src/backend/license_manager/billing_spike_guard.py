@@ -107,13 +107,15 @@ def saas_billing_spike_guard(func):
             # Check if it's a trial plan
             trial_plan_ids = [instance.cfg["SAAS_DEPLOYMENT"]["TRIAL_PLAN"]]
             is_trial_explicit = actual_plan_id in trial_plan_ids
+            trial_plan_limit = instance.cfg["SAAS_DEPLOYMENT"]["TRIAL_PLAN_LIMIT"]
+
             #print("total output token : ",total_output_tokens, flush=True)
             # **FOR TESTING - Uncomment to force trigger**
             # total_output_tokens = 6000  # Force exceed limit for testing
 
             # Check trial plan limit (5000 tokens) OR any plan limit
             if is_trial_explicit or total_output_tokens >= instance.cfg["SAAS_DEPLOYMENT"]["TRIAL_PLAN_LIMIT"]:
-                msg = (f"You've reached your usage limit of 5,000 tokens "
+                msg = (f"You've reached your usage limit of {trial_plan_limit} tokens "
                        f"(used: {total_output_tokens:,}). Upgrade to a paid plan to continue using the service.")
                 logger.bind(phase="saas_manager").info(f"Usage limit exceeded for {actual_subscription_id}: {msg}")
                 
@@ -122,10 +124,10 @@ def saas_billing_spike_guard(func):
                     "content": {
                         "asstresponse": str(msg),
                     }
-                }), 429
+                }), 200
 
             else:
-                logger.bind(phase="saas_manager").info(f"[BillingSpikeGuard] ✅ Billing check passed for {class_name}.{func.__name__} (used: {total_output_tokens}/5000)", flush=True)
+                logger.bind(phase="saas_manager").info(f"[BillingSpikeGuard] ✅ Billing check passed for {class_name}.{func.__name__} (used: {total_output_tokens}/{trial_plan_limit})")
                 return func(*call_args, **kwargs)
 
         except KeyError as e:

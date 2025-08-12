@@ -2,7 +2,8 @@
 from loguru import logger
 import os
 import getpass
-
+import logging
+import sys
 # Get current system username
 username = getpass.getuser()
 
@@ -34,3 +35,29 @@ for phase in phases:
         rotation="1 week",
         retention="1 month"
     )
+
+def setup_standard_logging():
+    """Configure standard Python logging for Temporal workers"""
+    
+    # Remove all existing handlers
+    logging.getLogger().handlers.clear()
+    
+    # Create formatter
+    formatter = logging.Formatter(
+        fmt='[%(asctime)s] %(levelname)-8s %(name)s: %(message)s',
+        datefmt='%H:%M:%S'
+    )
+    
+    # Create console handler
+    console_handler = logging.StreamHandler(sys.stdout)
+    console_handler.setFormatter(formatter)
+    
+    # Configure root logger
+    root_logger = logging.getLogger()
+    root_logger.setLevel(logging.INFO)
+    root_logger.addHandler(console_handler)
+    
+    # Prevent propagation issues
+    root_logger.propagate = False
+    
+    return root_logger

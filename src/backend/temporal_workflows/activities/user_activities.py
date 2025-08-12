@@ -5,7 +5,7 @@ from src.backend.non_functional_block.user_management.user_management_handler im
 class UserActivities:
     """User Activities class to handle user-related operations"""
     
-    def __init__(self, cfg, session, user_db):
+    def __init__(self, cfg, session, user_db, text_db):
         """
         Initialize User Activities with dependencies
         
@@ -17,6 +17,7 @@ class UserActivities:
         self.cfg = cfg
         self.session = session
         self.user_db = user_db
+        self.text_db = text_db
 
     @activity.defn
     async def send_invitation_email(self, email_id):
@@ -34,7 +35,8 @@ class UserActivities:
             user_mgmt_handler = DZUserManagementHandler(
                 session=self.session,
                 cfg=self.cfg,
-                user_db=self.user_db
+                user_db=self.user_db,
+                text_db = self.text_db
             )
             
             # Send invitation email
@@ -46,9 +48,9 @@ class UserActivities:
                 lob=""
             )
             
-            activity.info(f"Invitation email sent to {email_id}")
+            activity.logger.info("Invitation email sent")
             return True
         except Exception as e:
-            activity.logger.error(f"Error sending invitation email: {e}")
+            activity.logger.error("Error sending invitation email:")
             return False
 

@@ -246,10 +246,10 @@ class DzComplieaze(DZApplication):
             async def validate_and_render():
                 valid = await self.workflow.validate_subscription()
                 if valid:
-                    logger.bind(phase="saas_manager").info("Subscription valid", flush=True)
+                    logger.bind(phase="saas_manager").info("Subscription valid")
                     return send_file("frontend/build/index.html")
                 else:
-                    logger.bind(phase="saas_manager").info("Subscription not valid", flush=True)
+                    logger.bind(phase="saas_manager").info("Subscription not valid")
                     return redirect(url_for('saas_validation'))
             
             # Run the async function and return the result
