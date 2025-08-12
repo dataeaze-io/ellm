@@ -600,10 +600,21 @@ const handleCloseTokenQouta =() =>{
 
 const handleAddOrEditUser = async () => {
 
-  if (!email || !role || selectedRegulators.length === 0) {
+  if (!email) {
     toast.error("Please provide the email for the invite.");
     return;
   }
+  
+  if (!role) {
+    toast.error("Please select a role for the invite.");
+    return;
+  }
+  
+  if (selectedRegulators.length === 0) {
+    toast.error("Please select at least one regulator.");
+    return;
+  }
+  
 
   setIsAddUserOpen(false);
   setAdminFormLoading(true);
@@ -1686,7 +1697,7 @@ const handleCloseChangeTokenLimit =() =>{
               <span style={{ color: "#000" }}>eaze</span>
             </div>
           </a>
-          <h2 className="titlee">Regulatory compliance assistant</h2>
+          <h2 className="complieaze-title">Regulatory compliance assistant</h2>
         </div>
         {/* <div className="user-profile-container">
                     <button id="profile-btn" className="user-profile-button" type="button" onClick={toggleUserProfileDropdown}>

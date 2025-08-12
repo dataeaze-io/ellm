@@ -165,30 +165,29 @@ const ChatUI = () => {
   const [questionSuggestions, setQuestionSuggestions] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [chatSearchTerm, setChatSearchTerm] = useState('');
-  const [isCollapsed, setIsCollapsed] = useState(true);  const [showIngestionPopup, setShowIngestionPopup] = useState(false);
-  
-
+  const [isCollapsed, setIsCollapsed] = useState(true);  const [showIngestionPopup, setShowIngestionPopup] = useState(false); 
+  const [compareSelection, setCompareSelection] = useState([]);
   const recognitionRef = useRef(null)
   const [selectedRows, setSelectedRows] = useState([]);
   const [selectedRowIds, setSelectedRowIds] = useState([]);
   const [sonarStartDate, setSonarStartDate] = useState("");
-const [sonarEndDate, setSonarEndDate] = useState("");
-const [contextSize, setContextSize] = useState("high");
-const [selectionRefreshKey, setSelectionRefreshKey] = useState(0);
-const [chatMode, setChatMode] = useState("normal"); // or "advanced"
-const [showStartDate, setShowStartDate] = useState(false);
-const [showEndDate, setShowEndDate] = useState(false);
-const [showContextDropdown, setShowContextDropdown] = useState(false);
-const [openImage, setOpenImage] = useState(false);
-const [highlightData, setHighlightData] = useState(null);
-const [isHighlightLoading, setIsHighlightLoading] = useState(false);
-const [tokenUsage, setTokenUsage] = useState(null);
-const [domains, setDomains] = useState([]);
-const [selectedDomains, setSelectedDomains] = useState([]);
-const [showDomainDropdown, setShowDomainDropdown] = useState(false);
-const [domainSearch, setDomainSearch] = useState("");
-const [customDomain, setCustomDomain] = useState("");
-const domainDropdownRef = useRef(null);
+  const [sonarEndDate, setSonarEndDate] = useState("");
+  const [contextSize, setContextSize] = useState("high");
+  const [selectionRefreshKey, setSelectionRefreshKey] = useState(0);
+  const [chatMode, setChatMode] = useState("normal"); // or "advanced"
+  const [showStartDate, setShowStartDate] = useState(false);
+  const [showEndDate, setShowEndDate] = useState(false);
+  const [showContextDropdown, setShowContextDropdown] = useState(false);
+  const [openImage, setOpenImage] = useState(false);
+  const [highlightData, setHighlightData] = useState(null);
+  const [isHighlightLoading, setIsHighlightLoading] = useState(false);
+  const [tokenUsage, setTokenUsage] = useState(null);
+  const [domains, setDomains] = useState([]);
+  const [selectedDomains, setSelectedDomains] = useState([]);
+  const [showDomainDropdown, setShowDomainDropdown] = useState(false);
+  const [domainSearch, setDomainSearch] = useState("");
+  const [customDomain, setCustomDomain] = useState("");
+  const domainDropdownRef = useRef(null);
 
 
   const openPdfInModal = (pdfUrl) => {
@@ -803,7 +802,7 @@ const domainDropdownRef = useRef(null);
             <span className="header-tooltip-compare">
               <ul>
                 <li>
-                  <strong>Description:</strong> 
+                  <strong>Description:</strong> comparison between 2 documents
                 </li>
                 <li>
                   {/* <strong>Syntax:</strong> /circular &lt;circular_number&gt; */}
@@ -999,9 +998,10 @@ const domainDropdownRef = useRef(null);
           </button>
          
           <button className="box"
+          disabled={selectedRows.length !== 1}
           onClick={() => {
             setIsPromptMode(true);
-            handleSendMessage(`/circular ${selectedRows[0].circularNumber}`);
+            handleSendMessage(`/summary ${selectedRows[0].circularNumber}`);
           }}>
 
             <img
@@ -1052,57 +1052,35 @@ const domainDropdownRef = useRef(null);
               </ul>
             </span>
           </button>
-          <button className="box"
-             disabled={selectedRows.length !== 2}
-             onClick={() => {
-               setIsPromptMode(true);
-               handleSendMessage(`/comparedoc ${selectedRows.map(r => r.circularNumber).join(" ")}`);
-             }}
-             >
-
-            <img
-              src="/circular-icon.png"
-              alt="Question Icon"
-              className="icon"
-            />
+          <button
+            className="box"
+            disabled={selectedRows.length !== 2}
+            onClick={() => {
+              setIsPromptMode(true);
+              setUserMessage("/comparedoc")
+              const [file1, file2] = selectedRows.map(r => r.id); // use your actual file ID field here
+                handleCompareDocuments1(file1, file2);
+            }}
+          >
+            <img src="/circular-icon.png" alt="Question Icon" className="icon" />
             <h4>Compare Doc</h4>
             <img src="/info.png" alt="Info Icon" className="info-icon" />
             <span className="header-tooltip-compare">
               <ul>
+                <li><strong>Description:</strong>comparison between 2 documents</li>
                 <li>
-                  <strong>Description:</strong> 
+                  <strong>Syntax:</strong> <span className="clickable-link">/comparedoc</span>
                 </li>
                 <li>
-                  {/* <strong>Syntax:</strong> /circular &lt;circular_number&gt; */}
-                  <strong>Syntax:</strong>{" "}
-                  <span
-                    className="clickable-link"
-                    // onClick={() => setInputText("/comparedoc")}
-                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
-                  >
-                    /comparedoc
-                  </span>
+                  <strong>Example:</strong> <span className="clickable-link">/comparedoc</span>
                 </li>
                 <li>
-                  <strong>Example:</strong>
-                  <span
-                    className="clickable-link"
-                    // onClick={() =>
-                    //   handleSendMessage(
-                    //     "/comparedoc"
-                    //   )
-                    // }
-                  >
-                    /comparedoc
-                  </span>
-                </li>
-                <li>
-                  <strong>Natural Language example:</strong> Natural language
-                  support for this command is still under development
+                  <strong>Natural Language example:</strong> Natural language support for this command is still under development
                 </li>
               </ul>
             </span>
           </button>
+
         </div>
       </div>
     );
@@ -2641,8 +2619,8 @@ const domainDropdownRef = useRef(null);
             <div className="bot-response">
               {circularTable}
               <div className="button-containerr">
-              {!hasRegulatorInList ? (
-                  <>
+              {/* {!hasRegulatorInList ? (
+                  <> */}
                     <button
                       className="action-button"
                       onClick={() =>
@@ -2651,27 +2629,27 @@ const domainDropdownRef = useRef(null);
                     >
                       References
                     </button>
-                    <button
+                    {/* <button
                       className="action-button"
                       onClick={() => this.handleActionClick(actionContent)}
                     >
                       Checklist
-                    </button>
+                    </button> */}
                     <button
                       className="action-button"
                       onClick={() => this.handleChangesClick(changesContent)}
                     >
                       Changes
                     </button>
-                  </>
-                ) : (
+                  {/* </>
+                ) : ( */}
                   <button
                     className="action-button"
                     onClick={() => this.handleActionClick(actionContent)}
                   >
                     Checklist
                   </button>
-                )}
+                {/* )} */}
               </div>
             </div>
           ),
@@ -4291,7 +4269,7 @@ const handleSendMessage = async (message = null) => {
     const formData = new FormData();
     formData.append("file1", file1);
     formData.append("file2", file2);
-    formData.append("user_input", userMessage);  
+    formData.append("user_input", "/comparedoc");  
   
     try {
         const response = await fetch(config.RESPONSE_API, {
@@ -6180,7 +6158,7 @@ const handleChatHistoryClick = async (index) => {
             className="new-chat-button"
             onClick={handleNewChat}
           >
-            {isCollapsed ? <FaPlus /> : "+ New Chat"}
+            {isCollapsed ? <FaPlus /> : "New Chat"}
           </button>
         )}
 
@@ -6212,7 +6190,7 @@ const handleChatHistoryClick = async (index) => {
           </div>
         )}
       
-        {!isCollapsed && (
+      {isPromptMode && !isCollapsed && (
           <div className="chat-history-dropdown">
             <button className="dropdown-toggle" onClick={toggleChatHistory}>
               {isChatHistoryOpen ? "▼ Chat History" : "► Chat History"}
@@ -6961,18 +6939,6 @@ const handleChatHistoryClick = async (index) => {
                         className="arrow-icon"
                       />
                     </div>
-                    <div className="upload-btn-browse">
-                          <div style={{ flex: 1 }}>
-                    <label className="filter-label">
-                      Select timeframe for circulars to search
-                    </label>
-                          </div>
-                          {hasRegulatorInList && (
-                            <button onClick={handleIconClick} className="upload-button">
-                              Upload
-                            </button>
-                          )}
-                        </div>
 
                     <div className="date-picker-container">
                       <div className="date-picker-wrapper">
@@ -7119,27 +7085,34 @@ const handleChatHistoryClick = async (index) => {
                             return column;
                           })}
                           checkboxSelection
+                          disableSelectionOnClick
                           disableRowSelectionOnClick
                           selectionModel={selectedRowIds}
                           isRowSelectable={(params) =>
                             selectedRowIds.length < 2 || selectedRowIds.includes(params.row.serialNumber)
                           }
                           onRowSelectionModelChange={(newSelectionModel) => {
-                            if (newSelectionModel.length > 2) {
+                            const combinedSelection = [...selectedRowIds, ...newSelectionModel];
+                            const uniqueSelection = [...new Set(combinedSelection)];
+                          
+                            if (uniqueSelection.length > 2) {
                               alert("You can only select up to 2 circulars.");
-                              setSelectionRefreshKey((prev) => prev + 1); // Force re-render
                               return;
                             }
-                            setSelectedRowIds(newSelectionModel);
                           
-                            const selectedIDs = new Set(newSelectionModel);
-                            const selectedRowData = currentData.filter((row) =>
-                              selectedIDs.has(row.serialNumber)
-                            );
-                            setSelectedRows(selectedRowData);
+                            setSelectedRowIds(uniqueSelection);
+                          
+                            const selectedIDsSet = new Set(uniqueSelection);
+                            const updatedSelectedRows = [
+                              ...selectedRows,
+                              ...currentData.filter(row => selectedIDsSet.has(row.serialNumber) && 
+                                                           !selectedRows.some(r => r.serialNumber === row.serialNumber))
+                            ];
+                            setSelectedRows(updatedSelectedRows);
                           }}
                           
-                        
+                          
+                                               
                         pageSize={rowsPerPage}
                         pagination={true}
                         paginationMode="server"
