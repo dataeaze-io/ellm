@@ -1,4 +1,5 @@
 import re
+from flask import jsonify
 from datetime import date
 from typing import Any, Dict, Optional, Type
 
@@ -315,3 +316,22 @@ class ListCircularsTool(BaseTool):
             end_date = None
 
         return start_date, end_date
+
+class GetDocumentComparisonQuery(BaseModel):
+    user_query: str = Field(description="The entire user query related to document comparison")
+
+class DocumentComparisonTool(BaseTool):
+    """Tool to handle document comparison requests."""
+
+    name: str = "document_comparison"
+    description: str = "Use this tool when the user asks a question to comapre the two documents."
+    args_schema: Type[Getqueryschema] = Getqueryschema
+
+    def _run(self, user_query: Optional[str] = None, run_manager: Optional[CallbackManagerForToolRun] = None):
+        """Handle document comparison request."""
+        # Check if the query contains relevant document comparison keywords or patterns
+        return jsonify({
+            "status": "success",
+            "command":"/comparedoc",
+            "message": "Document comparison request received. Please upload documents to compare."
+        })
