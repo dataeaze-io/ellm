@@ -8,7 +8,6 @@ class ApplicationType(Enum):
     """Enum for different application types."""
     SAAS = "saas"
     MANAGED = "managed"
-    # Add more application types as needed
 
 class SubscriptionHandler(ABC):
     """Abstract base class for handling subscription-based token logging."""
@@ -43,38 +42,36 @@ class SaasSubscriptionHandler(SubscriptionHandler):
     
     def __init__(self, application_type: ApplicationType, session: Dict[str, Any], config: dict, text_db: Any):
         super().__init__(application_type, session, config, text_db)
-        
-        # Get IDs from session
-        self.subscription_id = self.session.get("subscription_id")
-        self.subscription_plan_id = self.session.get("subscription_plan_id")
-        
-        # Validate required session data
-        if not self.subscription_id:
-            raise ValueError("subscription_id not found in session")
-        if not self.subscription_plan_id:
-            raise ValueError("subscription_plan_id not found in session")
-        
+        self._session = session       
+    
     def rate_limit(self):
         """Check if rate limiting is enabled and apply it."""
         if self.rate_limiter:
             self.rate_limiter.acquire()
         else:
-            raise ValueError("Rate limiter is not set for ManagedSubscriptionHandler")
-    
+            logger.bind(phase="application").error("Warning: rate limiter is not set ")
+
     def log_tokens(self, response: Any,feature = None) -> None:
         """Log tokens for SaaS application."""
+
+        username = self.session['username']
+        subscription_id = self.session['subscription_id']
+        subscription_plan_id = self.session['subscription_plan_id']
+        logger.bind(phase="application").info(f"Sub details in the saas handler is : username {username}, sub_id {subscription_id} ,sub_plan_id {subscription_plan_id}")
+        
         try:
             if self.text_db is not None:
                 token_usage = response.response_metadata.get('token_usage', {})
                 
                 doc_row = {
-                    'plan_id': self.subscription_plan_id,
-                    'subscription_id': self.subscription_id,
+                    'plan_id': subscription_plan_id,
+                    'user_name':username,
+                    'func_name':'upload_doc',
+                    'subscription_id': subscription_id,
                     'application_type': self.application_type.value,
                     'input': token_usage.get('prompt_tokens', 0),
                     'output': token_usage.get('completion_tokens', 0),
                 }
-                print(f"SaaS doc_row: {doc_row}", flush=True)
                 
                 # Create and save the token record
                 doctoken = self.text_db.DocToken(**doc_row)
@@ -82,28 +79,28 @@ class SaasSubscriptionHandler(SubscriptionHandler):
                 with Session(self.text_db.engine) as session:
                     session.add(doctoken)
                     session.commit()
-                    print("SaaS tokens logged successfully", flush=True)
+                    logger.bind(phase="application").info("SaaS tokens logged successfully", flush=True)
                 
                 # Signal workflow
                 output_tokens = token_usage.get('completion_tokens', 0)
-                self.signal_workflow(output_tokens)
+                self.signal_workflow(output_tokens,subscription_id)
                 
         except Exception as e:
-            print(f"Error logging SaaS tokens: {str(e)}", flush=True)
+            logger.bind(phase="application").error(f"Error logging SaaS tokens: {str(e)}", flush=True)
     
-    def signal_workflow(self, output_tokens: int) -> None:
+    def signal_workflow(self, output_tokens: int, subscription_id: str) -> None:
         """Signal SaaS workflow to increment token count."""
         try:
             from src.backend.temporal_workflows.temporal_utils import TemporalUtils
             temporal_utils = TemporalUtils()
             temporal_utils.signal_workflow(
-                self.subscription_id,
-                "increment_saas_token_count",
+                subscription_id,
+                "increment_token_count",
                 output_tokens
             )
-            print(f"Signaled SaaS workflow for subscription {self.subscription_id} to increment tokens by {output_tokens}", flush=True)
+            logger.bind(phase="application").info(f"Signaled SaaS workflow for subscription {subscription_id} to increment tokens by {output_tokens}", flush=True)
         except Exception as e:
-            print(f"Error signaling SaaS workflow: {str(e)}", flush=True)
+            logger.bind(phase="application").error(f"Error signaling SaaS workflow: {str(e)}", flush=True)
 
 class ManagedSubscriptionHandler(SubscriptionHandler):  # Fixed typo: was "MaanagedSubscriptionHandler"
     """Handler for Managed application token logging."""
@@ -297,16 +294,32 @@ class SubscriptionHandlerFactory:
             session = {}
         
         # Create appropriate handler based on application type
+        # Get application type from config
+        app_type_value = config.get("APPLICATION_TYPE")
+        
+        if app_type_value is None:
+            raise ValueError("APPLICATION_TYPE not found in config")
+        
+        # Convert string to enum if necessary
+        if isinstance(app_type_value, str):
+            try:
+                application_type = ApplicationType(app_type_value.lower())
+            except ValueError:
+                raise ValueError(f"Invalid application type: {app_type_value}")
+        elif isinstance(app_type_value, ApplicationType):
+            application_type = app_type_value
+        else:
+            raise ValueError(f"APPLICATION_TYPE must be string or ApplicationType enum, got {type(app_type_value)}")
+        
+        # Ensure session is provided
+        if session is None:
+            session = {}
+        
+        # Create appropriate handler based on application type
         if application_type == ApplicationType.SAAS:
-            # Check for required session keys
-            required_session_keys = ['subscription_id', 'subscription_plan_id']
-            missing_keys = [key for key in required_session_keys if key not in session]
-            if missing_keys:
-                raise ValueError(f"SaaS handler requires session keys: {missing_keys}")
             return SaasSubscriptionHandler(application_type, session, config, text_db)
             
         elif application_type == ApplicationType.MANAGED:
             return ManagedSubscriptionHandler(application_type, session, config, text_db, rate_limiter=rate_limiter)
-
         else:
             raise ValueError(f"Unsupported application type: {application_type}")

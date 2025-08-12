@@ -40,7 +40,7 @@ class DZLLMMeteringManager:
         self.cfg = cfg
         self.user_db=user_db
         self.GENERATOR_NAME = "gpt-3.5-turbo-16k"
-        self.GENERATOR_API_KEY = cfg["ON_PREMISE"]["OPENAI_API_KEY"]
+        self.GENERATOR_API_KEY = cfg["ON_PREMISE"]["GENERATOR"]
         self.token_counter = DZTokenCounter(model_name=self.GENERATOR_NAME,
                                             api_key=self.GENERATOR_API_KEY)
         self.metering = DZLLMMeteringManagerHandler(user_db=self.user_db,cfg=cfg)

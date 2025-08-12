@@ -162,7 +162,6 @@ class SearchInsightTool(BaseTool):
     tsession: Any = Field(None)
     rag: Any = Field(None)
     cfg: Any = Field(None)
-    meter: Any = Field(None)
     generator: Any = Field(None)
     vector_db: Any = Field(None)
     embedding_model: Any = Field(None)
@@ -177,7 +176,6 @@ class SearchInsightTool(BaseTool):
         rag,
         cfg,
         embedding_model,
-        meter,
         text_db,
         **kwargs,
     ) -> None:
@@ -189,7 +187,6 @@ class SearchInsightTool(BaseTool):
             rag=rag,
             cfg=cfg,
             embedding_model=embedding_model,
-            meter=meter,
             text_db=text_db,
             **kwargs,
         )
@@ -211,7 +208,6 @@ class SearchInsightTool(BaseTool):
     #             rag=self.rag,
     #             cfg=self.cfg,
     #             embedding_model=self.embedding_model,
-    #             meter=self.meter,
     #             text_db=self.text_db,
     # )
 
@@ -237,7 +233,6 @@ class SearchInsightTool(BaseTool):
             session=self.tsession,
             rag=self.rag,
             cfg=self.cfg,
-            meter=self.meter,
             generator=self.generator,
             vector_db=self.vector_db,
             embedding_model=self.embedding_model,

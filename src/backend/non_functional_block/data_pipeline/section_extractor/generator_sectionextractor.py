@@ -154,7 +154,10 @@ class GeneratorSectionextractor(AbstractSectionextractor):
         # response_content = self.client.generate_response(final_prompt, response_format="json") #claude
         max_retries = 2
         for attempt in range(max_retries + 1):
-            response_content = self.client.generate_response(final_prompt, response_format="json", feature="DEFAULT")
+            response_content = self.client.generate_response(final_prompt, response_format="json", feature="CHECKLIST_CREATION")
+            
+            #Remove control characters 
+            response_content = re.sub(r'[\x00-\x1f\x7f]', '', response_content)
             try:
                 validated_response = HeaderSection.model_validate_json(response_content)
                 response_content = json.dumps(validated_response.model_dump())
@@ -171,12 +174,20 @@ class GeneratorSectionextractor(AbstractSectionextractor):
         print(response_content)
 
         result = response_content#self.extract_json(response_content)
+        logger.bind(phase="data_ingestion").info(f"Extracted result: {result}")
         try:
             result = json.loads(result)
             if isinstance(result, dict):
-                result = [result]
+                if len(result.get('headers')) == 0:
+                    result = [{"headers":[{"header": " ", "text": " "}]}]
+                elif 'headers' not in result:
+                    logger.bind(phase="data_ingestion").info("updating headers result to sections format")
+                    result = [{"headers":[{"header": " ", "text": " "}]}]
+                else:
+                    result = [result]
+                # result = [result]
         except Exception:
-            result = [{"header": " ", "text": " "}]
+            result = [{"headers":[{"header": " ", "text": " "}]}]
 
         return result
     
@@ -201,7 +212,10 @@ class GeneratorSectionextractor(AbstractSectionextractor):
                 # test_response_content = self.client.generate_response(end_prompt, response_format="json")
                 max_retries = 2
                 for attempt in range(max_retries + 1):
-                    test_response_content = self.client.generate_response(end_prompt, response_format="json", feature="DEFAULT")
+                    test_response_content = self.client.generate_response(end_prompt, response_format="json", feature="CHECKLIST_CREATION")
+                    
+                    #Remove control characters 
+                    test_response_content = re.sub(r'[\x00-\x1f\x7f]', '', test_response_content)
                     logger.bind(phase="data_ingestion").info(f"Test response content: {test_response_content}")
                     try:
                         validated_response = HeaderTextPair.model_validate_json(test_response_content)
@@ -214,6 +228,9 @@ class GeneratorSectionextractor(AbstractSectionextractor):
                             logger.bind(phase="data_ingestion").error(
                                 "Final validation failure for verify_string_match response. Skipping this chunk.")
                 
+                if 'header' not in json.loads(test_response_content) or 'text' not in json.loads(test_response_content):
+                    logger.bind(phase="data_ingestion").info("Header or text not found in test_response_content.")
+                    test_response_content = json.dumps({"header": " ", "text": " "})
 
                 logger.bind(phase="data_ingestion").info(f"Test response content: {test_response_content}")
 
@@ -270,7 +287,7 @@ class GeneratorSectionextractor(AbstractSectionextractor):
             #     )
             
             # response_content = response.choices[0].message.content
-            response_content = self.client.generate_response(final_prompt, response_format="json", feature="DEFAULT")
+            response_content = self.client.generate_response(final_prompt, response_format="json", feature="CHECKLIST_CREATION")
 
 
             # print(response_content)

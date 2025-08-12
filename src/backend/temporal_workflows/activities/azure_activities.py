@@ -17,7 +17,7 @@ def azure_api_handler(func):
             # Check if response is a requests.Response object
             if hasattr(response, 'status_code'):
                 if response.status_code == 200 or response.status_code == 202:
-                    activity.info(f"Azure API call successful for {func.__name__}")
+                    activity.logger.info(f"Azure API call successful for {func.__name__}")
                     return response.json() if hasattr(response, 'json') else True
                 else:
                     activity.logger.error(f"Azure API call failed for {func.__name__}: {response.text}")
@@ -78,7 +78,7 @@ class AzureActivities:
         response.raise_for_status()
         
         subscription_data = response.json()
-        activity.info(f"Subscription details: {json.dumps(subscription_data, indent=2)}")
+        activity.logger.info(f"Subscription details: {json.dumps(subscription_data, indent=2)}")
         
         return subscription_data
 
@@ -108,8 +108,8 @@ class AzureActivities:
         if plan_id:
             payload["planId"] = plan_id
         
-        activity.info(f"Activating subscription: {subscription_id}")
-        activity.info(f"Request payload: {json.dumps(payload)}")
+        activity.logger.info(f"Activating subscription: {subscription_id}")
+        activity.logger.info(f"Request payload: {json.dumps(payload)}")
         
         response = requests.post(
             activation_endpoint, 
@@ -117,11 +117,11 @@ class AzureActivities:
             json=payload
         )
         
-        activity.info(f"Status code: {response.status_code}")
+        activity.logger.info(f"Status code: {response.status_code}")
         
         # Check if the activation was successful (202 Accepted is the expected response)
         if response.status_code == 200 or response.status_code == 202:
-            activity.info("Subscription activation request accepted successfully")
+            activity.logger.info("Subscription activation request accepted successfully")
             return True
         else:
             activity.error(f"Error activating subscription: {response.text}")
@@ -151,7 +151,7 @@ class AzureActivities:
         response.raise_for_status()
 
         plans_data = response.json()
-        activity.info(f"Available plans: {json.dumps(plans_data, indent=2)}")
+        activity.logger.info(f"Available plans: {json.dumps(plans_data, indent=2)}")
 
         return plans_data
 
@@ -184,7 +184,7 @@ class AzureActivities:
         response.raise_for_status()
 
         result_data = response.json()
-        activity.info(f"Plan change result: {json.dumps(result_data, indent=2)}")
+        activity.logger.info(f"Plan change result: {json.dumps(result_data, indent=2)}")
 
         return result_data
 

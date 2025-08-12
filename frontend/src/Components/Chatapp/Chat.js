@@ -216,10 +216,10 @@ const domainDropdownRef = useRef(null);
     if (circularNumberMatch) {
       const extractedCircularNumber = circularNumberMatch[1];
       handleSendMessage(`/summary ${extractedCircularNumber}`);
-      setIsPromptMode(false);
+      setIsPromptMode(true);
     } else {
       handleSendMessage(`/summary ${circularString}`);
-      setIsPromptMode(false);
+      setIsPromptMode(true);
     }
     scrollToBottom();
   };
@@ -3321,50 +3321,64 @@ const domainDropdownRef = useRef(null);
     // Log extracted dynamic column names
     console.log("Extracted Dynamic Column Keys:", Array.from(dynamicColumnKeys));
 
-        const checklistRows = json_response.checklist.flatMap((chapter, chapterIndex) =>
-      chapter.checklist.map((item, itemIndex) => {
-        const actionId = item.unique_action_id || null;
-        const stepId = item.steps_id || null;   
-        const feedbackChecklist = feedbackMap[actionId] || {};
-        const feedbackAuditStep = feedbackMap[stepId] || {};
-        console.log("feedback checklist",feedbackChecklist)
-
-         const dynamicValues = {};
-    if (item.dynamic_rows) {
-      Object.entries(item.dynamic_rows).forEach(([key, value]) => {
-        dynamicValues[key] = value || null;
-      });
-    }
-
-        return {
+    
+    const checklistRows = json_response.checklist.flatMap((chapter, chapterIndex) =>
+      chapter.checklist
+        .filter(
+          (item) =>
+            item.short_title ||
+            item.text_span ||
+            (Array.isArray(item.action_item) && item.action_item.length > 0) ||
+            (Array.isArray(item.steps) && item.steps.length > 0)
+        )
+        .map((item, itemIndex) => {
+          const actionId = item.unique_action_id || null;
+          const stepId = item.steps_id || null;   
+          const feedbackChecklist = feedbackMap[actionId] || {};
+          const feedbackAuditStep = feedbackMap[stepId] || {};
+          console.log("feedback checklist",feedbackChecklist)
+    
+          const dynamicValues = {};
+          if (item.dynamic_rows) {
+            Object.entries(item.dynamic_rows).forEach(([key, value]) => {
+              dynamicValues[key] = value || null;
+            });
+          }
+    
+          return {
             id: `${chapterIndex}-${itemIndex}`,
             Chapter: chapter.chapter_name,
-          Clause: item.text_span || null,
-          Action: item.action_item,
-          Attributes_tested: item.attributes_tested|| null,
-          Control: item.control|| null,
-          Risk_Description: item.risk_description|| null,
-          Test_Performed: item.test_performed|| null,
-          Action_id: actionId,
-          Step_id: stepId,
+            Clause: item.text_span || null,
+            Action: Array.isArray(item.action_item)
+              ? item.action_item.join(", ")
+              : item.action_item || "",
+            Attributes_tested: item.attributes_tested|| null,
+            Control: item.control|| null,
+            Risk_Description: item.risk_description|| null,
+            Test_Performed: item.test_performed|| null,
+            Action_id: actionId,
+            Step_id: stepId,
             ChecklistPoint: item.short_title,
-            AuditSteps: item.steps.join(", "),
-          feedback_category_checklist: feedbackChecklist.category || null,
-          feedback_details_checklist: feedbackChecklist.details || null,
-          feedback_category_audit: feedbackAuditStep.category || null,
-          feedback_details_audit: feedbackAuditStep.details || null,
-          correct_response_checklist: feedbackChecklist.correctResponse || null,
-          rating_checklist: feedbackChecklist.Rating || null,
-          correct_response_audit: feedbackAuditStep.correctResponse || null,
-          rating_audit: feedbackAuditStep.Rating || null,
-          liked: feedbackChecklist.type === "like",
-          disliked: feedbackChecklist.type === "dislike",
-          auditStepLiked: feedbackAuditStep.type === "like",
-          auditStepDisliked: feedbackAuditStep.type === "dislike",
-          ...dynamicValues,
-        };
-      })
+            AuditSteps: Array.isArray(item.steps)
+              ? item.steps.join(", ")
+              : item.steps || "",
+            feedback_category_checklist: feedbackChecklist.category || null,
+            feedback_details_checklist: feedbackChecklist.details || null,
+            feedback_category_audit: feedbackAuditStep.category || null,
+            feedback_details_audit: feedbackAuditStep.details || null,
+            correct_response_checklist: feedbackChecklist.correctResponse || null,
+            rating_checklist: feedbackChecklist.Rating || null,
+            correct_response_audit: feedbackAuditStep.correctResponse || null,
+            rating_audit: feedbackAuditStep.Rating || null,
+            liked: feedbackChecklist.type === "like",
+            disliked: feedbackChecklist.type === "dislike",
+            auditStepLiked: feedbackAuditStep.type === "like",
+            auditStepDisliked: feedbackAuditStep.type === "dislike",
+            ...dynamicValues,
+          };
+        })
     );
+    
     
     const data = checklistRows;
     console.log("data", data)
@@ -4021,19 +4035,20 @@ const domainDropdownRef = useRef(null);
 
   const controllerRefSend = useRef(null);
 
-  const handleSendMessage = async (message = null) => {
+const handleSendMessage = async (message = null) => {
     const originalMessage =
         typeof message === "string"
             ? message.trim()
             : String(inputText || "").trim();
-            let textToSend = originalMessage;
-            if (chatMode === "advanced") {
-              textToSend = `/sonarq ${textToSend}`;
-            }
-            
-            controllerRefSend.current = new AbortController();
+    let textToSend = originalMessage;
+    
+    if (chatMode === "advanced") {
+        textToSend = `/sonarq ${textToSend}`;
+    }
+    
+    controllerRefSend.current = new AbortController();
     const signal = controllerRefSend.current.signal;
-  
+
     try {
         const sessionToken = document.cookie.replace(
             /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
@@ -4044,11 +4059,10 @@ const domainDropdownRef = useRef(null);
             textToSend = "/compliance";
         } else if (textToSend.toLowerCase().includes("/checklist")) {
             textToSend = textToSend.replace(/\/checklist/gi, "/action");
+        } else if (textToSend.toLowerCase().includes("/summary")) {
+            textToSend = textToSend.replace(/\/summary/gi, "/circular");
         }
-        else if (textToSend.toLowerCase().includes("/summary")) {
-          textToSend = textToSend.replace(/\/summary/gi, "/circular");
-      }
-  
+
         setUserMessage(originalMessage);
         if (textToSend.startsWith("/comparedoc")) {
             setFileUploadVisible(true);
@@ -4063,10 +4077,11 @@ const domainDropdownRef = useRef(null);
                 ...prevMessages,
                 { text: originalMessage, isUser: true },
             ]);
-            return; 
+            return;
         }
+
         setUserMessage(originalMessage);
-        
+
         if (originalMessage !== "") {
             const userMessage = { text: originalMessage, isUser: true };
             setMessages((prevMessages) => [...prevMessages, userMessage]);
@@ -4075,16 +4090,16 @@ const domainDropdownRef = useRef(null);
             setSuggestionsVisible(false);
 
             const payload = {
-              user_input: textToSend,
+                user_input: textToSend,
             };
-      
+
             if (chatMode === "advanced") {
-              payload.domain = selectedDomains.includes("Other")
-                ? [
-                    ...selectedDomains.filter((d) => d !== "Other"),
-                    customDomain
-                  ]
-                : selectedDomains;
+                payload.domain = selectedDomains.includes("Other")
+                    ? [
+                        ...selectedDomains.filter((d) => d !== "Other"),
+                        customDomain
+                    ]
+                    : selectedDomains;
             }
   
             const response = await fetch(config.RESPONSE_API, {
@@ -4099,55 +4114,117 @@ const domainDropdownRef = useRef(null);
   
             if (response.ok) {
                 const Response_body = await response.json();
-                const content = Response_body["content"];
-                const content_type = Response_body["content_type"];
                 const displayRegulator = regulator === "CUSTOM" ? "INTERNAL GUIDELINES" : regulator;
-  
                 const chatId = activeChatIndex >= 0 ? chatHistory[activeChatIndex]?.id : null;
-                if (chatId) { 
-                const historyResponse = await fetch(config.HISTORY_API, {
-                    method: "GET",
-                });
-  
-                let chatHistoryMessages = [];
-                if (historyResponse.ok) {
-                    chatHistoryMessages = await historyResponse.json();
-                    const newResponse = {
-                      content,
-                      content_type,
-                      Regulator: displayRegulator,
-                      user_question: originalMessage,
-                    };
-                    setchatApiResponse((prevResponses) => [
-                      ...prevResponses,
-                      ...chatHistoryMessages,
-                      newResponse, 
-                  ]);
+
+                // Check if response has new structure with components
+                if (Response_body.components && Array.isArray(Response_body.components)) {
+                    // Flatten all components (including nested ones)
+                    const allComponents = flattenComponents(Response_body.components);
+                    
+                    // Add regulator and user question to each component
+                    const enrichedComponents = allComponents.map(component => ({
+                        ...component,
+                        Regulator: component.Regulator || displayRegulator,
+                        user_question: component.user_question || originalMessage,
+                    }));
+
+                    if (chatId) {
+                        const historyResponse = await fetch(config.HISTORY_API, {
+                            method: "GET",
+                        });
+
+                        let chatHistoryMessages = [];
+                        if (historyResponse.ok) {
+                            chatHistoryMessages = await historyResponse.json();
+                            setchatApiResponse((prevResponses) => [
+                                ...prevResponses,
+                                ...chatHistoryMessages,
+                                {
+                                    components: Response_body.components, // Keep original structure for saving
+                                    primary_component: Response_body.primary_component
+                                }
+                            ]);
+                        } else {
+                            console.error("Failed to fetch chat history");
+                        }
+                    } else {
+                        setchatApiResponse((prevResponses) => [
+                            ...prevResponses,
+                            {
+                                components: Response_body.components, // Keep original structure for saving
+                                primary_component: Response_body.primary_component
+                            }
+                        ]);
+                    }
+
+                    // Transform each flattened component for UI display
+                    enrichedComponents.forEach(component => {
+                        const Component = UIComponentFactory(component.content_type);
+                        Component.transform(component);
+                    });
+
+                    // Set last message based on primary component or first component
+                    const primaryOrFirstComponent = enrichedComponents.find(c => 
+                        c.content_type === Response_body.primary_component
+                    ) || enrichedComponents[0];
+                    
+                    if (primaryOrFirstComponent) {
+                        setLastMessage({ 
+                            question: originalMessage, 
+                            answer: primaryOrFirstComponent.content 
+                        });
+                    }
+
                 } else {
-                    console.error("Failed to fetch chat history");
+                    // Handle legacy single component structure
+                    const content = Response_body["content"];
+                    const content_type = Response_body["content_type"];
+
+                    if (chatId) {
+                        const historyResponse = await fetch(config.HISTORY_API, {
+                            method: "GET",
+                        });
+
+                        let chatHistoryMessages = [];
+                        if (historyResponse.ok) {
+                            chatHistoryMessages = await historyResponse.json();
+                            const newResponse = {
+                                content,
+                                content_type,
+                                Regulator: displayRegulator,
+                                user_question: originalMessage,
+                            };
+                            setchatApiResponse((prevResponses) => [
+                                ...prevResponses,
+                                ...chatHistoryMessages,
+                                newResponse,
+                            ]);
+                        } else {
+                            console.error("Failed to fetch chat history");
+                        }
+                    } else {
+                        const newResponse = {
+                            content,
+                            content_type,
+                            Regulator: displayRegulator,
+                            user_question: originalMessage,
+                        };
+                        setchatApiResponse((prevResponses) => [
+                            ...prevResponses,
+                            newResponse,
+                        ]);
+                    }
+
+                    const Component = UIComponentFactory(content_type);
+                    setLastMessage({ question: originalMessage, answer: content });
+                    Component.transform(Response_body);
                 }
-              }else {
-                const newResponse = {
-                  content,
-                  content_type,
-                  Regulator: displayRegulator,
-                  user_question: originalMessage,
-                };
-                setchatApiResponse((prevResponses) => [
-                  ...prevResponses,
-                  newResponse, 
-              ]);
-              console.error("Invalid chatId received from /get_chatnames_api");
-            }
-            const Component = UIComponentFactory(content_type);
-            setLastMessage({ question: originalMessage, answer: content });
-            Component.transform(Response_body);
-        } 
-        
-             else if (response.status === 401) {
+            } else if (response.status === 401) {
+                // Handle 401 error (session expired)
                 setIsSavingChat(false);
                 const errorResponse = await response.json();
-  
+
                 if (window.confirm("Session expired. Please log in again. Click OK to log out.")) {
                     setIsSavingChat(true);
                     const authTypeResponse = await fetch(config.LOGOUT_API, {
@@ -4157,7 +4234,7 @@ const domainDropdownRef = useRef(null);
                     if (!authTypeResponse.ok) {
                         throw new Error("Failed to get authentication type");
                     }
-  
+
                     const authTypeData = await authTypeResponse.json();
                     const authType = authTypeData.authentication_type;
                     let logoutUrl;
@@ -4168,7 +4245,7 @@ const domainDropdownRef = useRef(null);
                     } else {
                         throw new Error("Unknown authentication type");
                     }
-  
+
                     const logoutResponse = await fetch(logoutUrl, {
                         method: "GET",
                         credentials: "include",
@@ -4187,13 +4264,13 @@ const domainDropdownRef = useRef(null);
             } else {
                 console.error("Error:", response.statusText);
             }
-          }
+        }
     } catch (error) {
         console.error("Error:", error);
     } finally {
         setLoading(false);
     }
-  };
+};
 
   const handleCompareDocuments1 = async (file1, file2) => {
     if (!file1 || !file2) {
@@ -5008,126 +5085,173 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
   const [isSavingChat, setIsSavingChat] = useState(false);
 
 
-  const handleNewChat = async () => {
-    try {
-      if (messages.length > 0) {
-        setIsSavingChat(true);
-        const sanitizedMessages = messages.map((message) => ({
-          text: message.text,
-          isUser: message.isUser,
-          contentType: message.contentType || null,
-          additionalInfo: message.additionalInfo || null,
-        }));
-  
-        console.log("Before fetching chatApiResponse:", chatApiResponse);
-  
-        let effectiveChatApiResponse = chatApiResponse;
-        if (!chatApiResponse || chatApiResponse.length === 0) {
-          try {
-            const historyResponse = await fetch(config.HISTORY_API, {
-              method: "GET",
-              headers: {
-                "Content-Type": "application/json",
-              },
-            });
-  
-            if (historyResponse.ok) {
-              const chatHistoryResponse = await historyResponse.json();
-              effectiveChatApiResponse = chatHistoryResponse; 
-              console.log("Fetched chat history:", chatHistoryResponse);
-            } else {
-              console.error("Failed to fetch chat history.");
-              setIsSavingChat(false);
-              return;
-            }
-          } catch (historyError) {
-            console.error("Error fetching chat history:", historyError);
+const formatChatApiResponseForSaving = (chatApiResponse) => {
+  // Handle null or undefined
+  if (!chatApiResponse) {
+    return null;
+  }
+
+  // Handle string responses
+  if (typeof chatApiResponse === 'string') {
+    return chatApiResponse;
+  }
+
+  // Handle array responses
+  if (Array.isArray(chatApiResponse)) {
+    if (chatApiResponse.length === 0) {
+      return [];
+    } else if (chatApiResponse.length === 1) {
+      // Single component - return the component directly
+      return chatApiResponse[0];
+    } else {
+      // Multiple components - wrap in MultipleUIComponentResponse format
+      return {
+        components: chatApiResponse,
+        primary_component: chatApiResponse[0]?.content_type || null
+      };
+    }
+  }
+
+  // Handle object responses
+  if (typeof chatApiResponse === 'object') {
+    // Check if it already has the MultipleUIComponentResponse structure
+    if (chatApiResponse.components && Array.isArray(chatApiResponse.components)) {
+      return chatApiResponse; // Already in correct format
+    }
+
+    // Check if it's a single UI component
+    if (chatApiResponse.content_type) {
+      return chatApiResponse; // Single component
+    }
+
+    // Generic object - return as is
+    return chatApiResponse;
+  }
+
+  // Fallback - return as is
+  return chatApiResponse;
+};
+
+
+const handleNewChat = async () => {
+  try {
+    if (messages.length > 0) {
+      setIsSavingChat(true);
+      const sanitizedMessages = messages.map((message) => ({
+        text: message.text,
+        isUser: message.isUser,
+        contentType: message.contentType || null,
+        additionalInfo: message.additionalInfo || null,
+      }));
+
+      console.log("Before fetching chatApiResponse:", chatApiResponse);
+
+      let effectiveChatApiResponse = chatApiResponse;
+      if (!chatApiResponse || chatApiResponse.length === 0) {
+        try {
+          const historyResponse = await fetch(config.HISTORY_API, {
+            method: "GET",
+            headers: {
+              "Content-Type": "application/json",
+            },
+          });
+
+          if (historyResponse.ok) {
+            const chatHistoryResponse = await historyResponse.json();
+            effectiveChatApiResponse = chatHistoryResponse; 
+            console.log("Fetched chat history:", chatHistoryResponse);
+          } else {
+            console.error("Failed to fetch chat history.");
             setIsSavingChat(false);
             return;
           }
+        } catch (historyError) {
+          console.error("Error fetching chat history:", historyError);
+          setIsSavingChat(false);
+          return;
         }
-  
-        console.log("Effective chatApiResponse:", effectiveChatApiResponse);
-  
-        let saveChatResponse = null;
-  
-        if (activeChatIndex !== null) {
-          if (
-            Number.isInteger(activeChatIndex) &&
-            activeChatIndex >= 0 &&
-            activeChatIndex < chatHistory.length
-          ) {
-            const chatAtIndex = chatHistory[activeChatIndex];
-            const updatedChat = {
-              id: chatAtIndex.id,
-              name: chatAtIndex.name,
-            };
-  
-            saveChatResponse = await fetch(config.SAVE_CHAT_API, {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({
-                chatId: updatedChat.id,
-                chatName: updatedChat.name,
-                chatApiResponse: effectiveChatApiResponse, 
-              }),
-            });
-          } else {
-            throw new Error("Invalid active chat index.");
-          }
-        } else {
-          const firstUserMessage = messages.find((message) => message.isUser);
-          const chatName = firstUserMessage ? firstUserMessage.text : "New Chat";
-  
+      }
+
+      console.log("Effective chatApiResponse:", effectiveChatApiResponse);
+
+      // ✅ COMPREHENSIVE: Format payload based on all possible scenarios
+      const formattedChatApiResponse = formatChatApiResponseForSaving(effectiveChatApiResponse);
+
+      let saveChatResponse = null;
+
+      if (activeChatIndex !== null) {
+        if (
+          Number.isInteger(activeChatIndex) &&
+          activeChatIndex >= 0 &&
+          activeChatIndex < chatHistory.length
+        ) {
+          const chatAtIndex = chatHistory[activeChatIndex];
+
           saveChatResponse = await fetch(config.SAVE_CHAT_API, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
-              chatName: chatName,
-              chatApiResponse: effectiveChatApiResponse, 
+              chatId: chatAtIndex.id,
+              chatName: chatAtIndex.name,
+              chatApiResponse: formattedChatApiResponse, 
             }),
           });
-          setChatHistory([{ name: chatName }, ...chatHistory]);
-        }
-  
-        if (saveChatResponse && saveChatResponse.ok) {
-          const savedChatData = await saveChatResponse.json();
-          await fetch(`${config.GET_CHATNAMES}?chatId=${savedChatData.chatId}`, {
-            method: "GET",
-            headers: {
-              "Content-Type": "application/json",
-            },
-          });
-          alert("Chat saved successfully!");
-          window.location.reload();
         } else {
-          const errorText = saveChatResponse
-            ? await saveChatResponse.text()
-            : "Unknown error";
-          console.error("Error in save_chat:", errorText);
+          throw new Error("Invalid active chat index.");
         }
-        setIsSavingChat(false);
-        setResponseData(null);
-        setMessages([]);
-        setchatApiResponse([]); 
-        setChatPlaceholder(placeholderText);
       } else {
-        setMessages([]);
-        setResponseData(null);
-        setchatApiResponse([]); 
-        setActiveChatIndex(null);
-        setChatPlaceholder(placeholderText);
+        const firstUserMessage = messages.find((message) => message.isUser);
+        const chatName = firstUserMessage ? firstUserMessage.text : "New Chat";
+
+        saveChatResponse = await fetch(config.SAVE_CHAT_API, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            chatName: chatName,
+            chatApiResponse: formattedChatApiResponse, 
+          }),
+        });
+        setChatHistory([{ name: chatName }, ...chatHistory]);
       }
-    } catch (error) {
+
+      if (saveChatResponse && saveChatResponse.ok) {
+        const savedChatData = await saveChatResponse.json();
+        await fetch(`${config.GET_CHATNAMES}?chatId=${savedChatData.chatId}`, {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        });
+        alert("Chat saved successfully!");
+        window.location.reload();
+      } else {
+        const errorText = saveChatResponse
+          ? await saveChatResponse.text()
+          : "Unknown error";
+        console.error("Error in save_chat:", errorText);
+      }
       setIsSavingChat(false);
-      console.error("Error in handleNewChat:", error);
+      setResponseData(null);
+      setMessages([]);
+      setchatApiResponse([]); 
+      setChatPlaceholder(placeholderText);
+    } else {
+      setMessages([]);
+      setResponseData(null);
+      setchatApiResponse([]); 
+      setActiveChatIndex(null);
+      setChatPlaceholder(placeholderText);
     }
-  };
-  
+  } catch (error) {
+    setIsSavingChat(false);
+    console.error("Error in handleNewChat:", error);
+  }
+};
+
   useEffect(() => {
     const apiUrl = config.GET_CHATNAMES;
     fetch(apiUrl)
@@ -5144,126 +5268,168 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
       });
   }, []);
 
-  const handleChatHistoryClick = async (index) => {
+  
+// Utility function to flatten nested components
+const flattenComponents = (components) => {
+    const flattened = [];
+    
+    components.forEach((component, index) => {
+        // Check if this component has nested components
+        if (component.components && Array.isArray(component.components)) {
+            // Recursively flatten nested components
+            const nestedComponents = flattenComponents(component.components);
+            flattened.push(...nestedComponents);
+        } else {
+            // This is a direct component
+            flattened.push(component);
+        }
+    });
+    
+    return flattened;
+};
+
+// Updated handleChatHistoryClick function
+const handleChatHistoryClick = async (index) => {
     setActiveChatIndex(index);
-    setFileUploadVisible(false)
+    setFileUploadVisible(false);
     setResponseData([]);
     setMessages([]);
     sethistoryLoading(true);
     setchatApiResponse([]);
     let shouldCallRegulatorFetch = false;
+    
     if (index >= 0 && index < chatHistory.length) {
-      const selectedChat = chatHistory[index];
-      const chatId = selectedChat.id;
-      const chatName = selectedChat.name;
-  
-      try {
-        const response = await fetch(config.GET_CHATNAMES_API, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ chatId, chatName }),
-        });
-  
-        if (response.ok) {
-          const secondApiResponse = await fetch(config.HISTORY_API, {
-            method: "GET",
-          });
-  
-          if (secondApiResponse.ok) {
-            const responseData = await secondApiResponse.json();
-  
-            if (!responseData || responseData.length === 0) {
-              console.log("No chat history available.");
-              setResponseData([
-                {
-                  isUser: true,
-                  text: chatName,
-                },
-                {
-                  isSystemMessage: true,
-                  text: "Chat history is not present for the selected chat.",
-                },
-              ]);
-            } else {
-              const newregulators = [];
-              const transformedData = responseData.map((dataItem, index) => {
-                const { content, content_type, Regulator, user_question } = dataItem;
-            
-                if (Regulator) newregulators.push(Regulator);
-            
-                setMessages((prevMessages) => [
-                  ...prevMessages, 
-                  {
-                    text: user_question,
-                    isUser: true,
-                  },
-                ]);
-            
-                const Component = UIComponentFactory(content_type);
-                const transformedContent = Component.transform(dataItem);
+        const selectedChat = chatHistory[index];
+        const chatId = selectedChat.id;
+        const chatName = selectedChat.name;
 
-                if (content_type === "DzCircularUiComponent") {
-                  shouldCallRegulatorFetch = true;
-                }
-            
-                return {
-                  content,
-                  content_type,
-                  Regulator,
-                  user_question,
-                  transformedContent,
-                };
-              });
-            
-              const uniqueRegulators = [...new Set(newregulators)];
-              
-              const regulators =
-                uniqueRegulators.length === 1
-                  ? uniqueRegulators 
-                  : uniqueRegulators; 
-              
-              setSelectedRegulator(regulators);
-            
-              setTimeout(() => {
-                console.log("Selected Regulators (state):", regulators);
-              }, 0);
-              setResponseData([
-                {
-                  isUser: true,
-                  text: chatName,
+        try {
+            const response = await fetch(config.GET_CHATNAMES_API, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
                 },
-                ...transformedData.map((item) => ({
-                  content: item.content,
-                  regulator: item.regulator,
-                  user_question: item.user_question,
-                  content_type: item.content_type,
-                  transformedContent: item.transformedContent,
-                })),
-              ]);
-              await RegulatorfetchTopics(regulators);
+                body: JSON.stringify({ chatId, chatName }),
+            });
+
+            if (response.ok) {
+                const secondApiResponse = await fetch(config.HISTORY_API, {
+                    method: "GET",
+                });
+
+                if (secondApiResponse.ok) {
+                    const responseData = await secondApiResponse.json();
+
+                    if (!responseData || responseData.length === 0) {
+                        console.log("No chat history available.");
+                        setResponseData([
+                            {
+                                isUser: true,
+                                text: chatName,
+                            },
+                            {
+                                isSystemMessage: true,
+                                text: "Chat history is not present for the selected chat.",
+                            },
+                        ]);
+                    } else {
+                        const newregulators = [];
+                        const transformedData = [];
+                        const processedUserQuestions = new Set(); // To track user questions
+
+                        // Process each response item
+                        responseData.forEach((responseItem, responseIndex) => {
+                            let componentsToProcess = [];
+
+                            // Check if the response has the new structure with components
+                            if (responseItem.components && Array.isArray(responseItem.components)) {
+                                // Flatten nested components
+                                componentsToProcess = flattenComponents(responseItem.components);
+                            } else {
+                                // Handle legacy structure (single component)
+                                componentsToProcess = [responseItem];
+                            }
+
+                            // Process all components
+                            componentsToProcess.forEach((component, componentIndex) => {
+                                const { content, content_type, Regulator, user_question } = component;
+                                
+                                if (Regulator) newregulators.push(Regulator);
+                                
+                                // Add user message only once per unique question
+                                if (user_question && !processedUserQuestions.has(user_question)) {
+                                    setMessages((prevMessages) => [
+                                        ...prevMessages,
+                                        {
+                                            text: user_question,
+                                            isUser: true,
+                                        },
+                                    ]);
+                                    processedUserQuestions.add(user_question);
+                                }
+                                
+                                const Component = UIComponentFactory(content_type);
+                                const transformedContent = Component.transform(component);
+
+                                if (content_type === "DzCircularUiComponent") {
+                                    shouldCallRegulatorFetch = true;
+                                }
+
+                                transformedData.push({
+                                    content,
+                                    content_type,
+                                    Regulator,
+                                    user_question,
+                                    transformedContent,
+                                    isComponent: true,
+                                    componentIndex,
+                                    responseIndex,
+                                    primaryComponent: responseItem.primary_component
+                                });
+                            });
+                        });
+
+                        const uniqueRegulators = [...new Set(newregulators)];
+                        setSelectedRegulator(uniqueRegulators);
+
+                        setTimeout(() => {
+                            console.log("Selected Regulators (state):", uniqueRegulators);
+                        }, 0);
+
+                        setResponseData([
+                            {
+                                isUser: true,
+                                text: chatName,
+                            },
+                            ...transformedData.map((item) => ({
+                                content: item.content,
+                                regulator: item.Regulator,
+                                user_question: item.user_question,
+                                content_type: item.content_type,
+                                transformedContent: item.transformedContent,
+                                isComponent: item.isComponent,
+                                componentIndex: item.componentIndex,
+                                responseIndex: item.responseIndex,
+                                primaryComponent: item.primaryComponent
+                            })),
+                        ]);
+                        
+                        await RegulatorfetchTopics(uniqueRegulators);
+                    }
+                } else {
+                    console.error("Error fetching response from the second API.");
+                }
+            } else {
+                console.error("Error sending chat name to the first API.");
             }
-          } else {
-            console.error("Error fetching response from the second API.");
-          }
-        } else {
-          console.error("Error sending chat name to the first API.");
+        } catch (error) {
+            console.error("Error handling chat history click:", error);
+        } finally {
+            sethistoryLoading(false);
         }
-      } catch (error) {
-        console.error("Error handling chat history click:", error);
-      }
     }
-  
-    setChatPlaceholder(placeholderText);
-    // await fetchTopics();
-    if (shouldCallRegulatorFetch) {
-      await RegulatorfetchRegulator();
-    } else {
-      await fetchRegulator();
-    }
-    sethistoryLoading(false);
-  };
+};
+
   useEffect(() => {
     console.log("selectedRegulator after state update:", selectedRegulator);
 }, [selectedRegulator]);
@@ -6771,175 +6937,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
               </>
             ) : (
               <>
-                <div className="header-content">
-                  <div className="header-text">
-                    {renderMetadataRows()}
-                  </div>
-
-
-
-                   {models && (
-                    <Tooltip
-                    title={
-                      <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
-                        <li><strong>Models Used:</strong></li>
-                        <li>Changes & References: {models.changes_references}</li>
-                        <li>Checklist Creation: {models.checklist_creation}</li>
-                        <li>Compare Doc: {models.compare_doc}</li>
-                        <li>Question Answering: {models.question_answering}</li>
-                      </ul>
-                    }
-                    arrow
-                    placement="top"
-                    componentsProps={{
-                      tooltip: {
-                        sx: {
-                          maxWidth: 300,
-                          fontSize: "0.95rem",      
-                          backgroundColor: "white", 
-                          color: "black",           
-                          border: "1px solid #ccc", 
-                          boxShadow: 2,           
-                        },
-                      },
-                      arrow: {
-                        sx: {
-                          color: "white", 
-                        },
-                      },
-                    }}
-                  >
-                      <FontAwesomeIcon icon={faInfoCircle} className="model-info-icon" />
-                  </Tooltip>
-                  
-                  )}
-
-
-
-                  <button
-                    className="regulator-button"
-                    variant="outlined"
-                    onClick={handleToggleForm}
-                  >
-                    Select Regulator
-                  </button>
-                  {showRegulatorForm && (
-                    <div className="form-containerrr" ref={formRef}>
-                      <IconButton
-                        className="close-button"
-                        onClick={handleCloseForm}
-                      >
-                        <CloseIcon />
-                      </IconButton>
-
-                      <div className="checkbox-container-regulator">
-                            <input
-                              type="text"
-                              className="regulator-search-bar"
-                              placeholder="Search regulators..."
-                              value={searchTerm}
-                              onChange={(e) => setSearchTerm(e.target.value)}
-                            />
-
-                            <label className="checkbox-item">
-                            <input
-                              type="checkbox"
-                              checked={isSelectAll}
-                              onChange={handleSelectAllChange}
-                            />
-                            Select All
-                          </label>
-                              <div className="checkbox-items-grid">
-                              {regulators
-                                  .filter((regulator) =>
-                                    regulator.toLowerCase().includes(searchTerm.toLowerCase())
-                                  )
-                                  .map((regulator, index) => (
-                                    <label
-                                      key={index}
-                                      className="checkbox-item"
-                                      title={regulator}
-                                    >
-                                      <input
-                                        type="checkbox"
-                                        value={regulator}
-                                        onChange={() => handleRegulatorChange(regulator)}
-                                        checked={selectedRegulator.includes(regulator)}
-                                      />
-                                      {regulator.length > 25 ? `${regulator.slice(0, 25)}...` : regulator}
-                                    </label>
-                                ))}
-
-                        </div>
-                    </div>
-                      <button className="regulator-submit-button" variant="contained" color="primary" onClick={handleSubmit}>
-                        Submit
-                      </button>
-                      {isFormLoading && (
-                        <div className="form-loader-container">
-                          <div className="formloader"></div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                  <div className="user-profile-container">
-                    {userDetails ? (
-                      <>
-                        {/* <span className="user-name">
-                          {userDetails.firstname}{" "}{userDetails.lastname}
-                        </span> */}
-                        <button
-                          id="profile-btn"
-                          className="user-profile-button"
-                          type="button"
-                          onClick={toggleUserProfileDropdown}
-                        >
-                          <div className="user-profile-initials">
-                            {userDetails.firstname[0].toUpperCase()}
-                            {userDetails.lastname[0].toUpperCase()}
-                            <div className="user-tooltip">
-                              {userDetails.firstname} {userDetails.lastname}
-                            </div>
-                          </div>
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        id="profile-btn"
-                        className="user-profile-button"
-                        type="button"
-                        onClick={toggleUserProfileDropdown}
-                      >
-                        <div className="user-profile-initials">--</div>
-                      </button>
-                    )}
-                    
-                    {isUserProfileDropdownOpen && (
-                  <div className="user-profile-dropdown">
-                    <div onClick={() => handleUserOptionClick("Logout")}>
-                      Logout
-                    </div>
-                    {isSuperAdmin || isBillingAdmin && (
-                      <div onClick={() => handleUserOptionClick("Admin")}>
-                        Admin
-                      </div>
-                    )}
-                     {(isSuperAdmin || isAuditAdmin) && (
-                      <div onClick={() => handleUserOptionClick("Audit Dashboard")}>
-                        Audit Dashboard
-                      </div>
-                    )}
-                    {isSuperAdmin && (
-                      <div onClick={() => setShowIngestionPopup(true)}>Data Ingestion</div>
-                    )}
-                    <div onClick={() => handleUserOptionClick("Data Completeness")}>
-                        Data Completeness
-                      </div>
-                  </div>
-                )}
-                  </div>
-
-                </div>
+               
                 {/* <hr className="browse-divider" /> */}
                 <div className="browse-mode-content">
                   <div className="dropdown-container">

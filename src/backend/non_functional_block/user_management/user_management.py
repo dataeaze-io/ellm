@@ -352,7 +352,6 @@ class DZUserManagement:
         """
         try:
             sub_id = self.handler.get_user_sub_id(username)
-            self.session["subscription_id"] = sub_id
             return sub_id
         except KeyError:
             return jsonify({"error"}), 500
@@ -376,6 +375,7 @@ class DZUserManagement:
             )
             print(f"Workflow plan ID: {workflow_plan_id}")
             self.session["subscription_plan_id"] = workflow_plan_id
+            return workflow_plan_id
         except KeyError:
             return jsonify({"error"}), 500
     

@@ -19,10 +19,12 @@ import os
 import daemon.pidfile
 from daemon import DaemonContext
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
-
+from pathlib import Path
 # Add the current directory to Python path to handle imports
 current_dir = Path(__file__).parent
 sys.path.insert(0, str(current_dir))
+
+base_dir = str(Path.home())
 
 # Import the main application class
 try:
@@ -77,8 +79,8 @@ def create_app():
     logger.bind(phase="application").info(get_version())
     
     # Configuration files
-    config_file = "config/azure_config.toml"
-    secret_config_file = "config/.secrets.toml"
+    config_file = os.path.join(base_dir, "config/on_premise_config.toml")
+    secret_config_file = os.path.join(base_dir, "config/.secrets.toml")
     
     # Sanitize the secret config file path
     secret_config_file = re.sub(r'[^a-zA-Z0-9\-_.\/]', '', secret_config_file)
