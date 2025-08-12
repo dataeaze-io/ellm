@@ -278,6 +278,11 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
             />
             {errors.fileType && <span className="error-text">Only PDF or Excel files are allowed.</span>}
             {fileSizeError && <span className="error-text">File size should not exceed 5MB.</span>}
+            {isLoading && (
+      <div className="popupform-small-loader">
+        <div className="popupform-loader-circle"></div>
+      </div>
+    )}
           </div>
 
           {fileType === 'pdf' && (
