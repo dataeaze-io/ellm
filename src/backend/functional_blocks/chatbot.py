@@ -12,6 +12,8 @@ import json
 import toml
 import uuid
 import pytz
+from io import BytesIO
+import os
 from typing import Union
 import logging
 import base64
@@ -62,8 +64,11 @@ from src.backend.core.dataingestion import DataIngestion
 from src.backend.non_functional_block.regulator_dashboard.regulator_completeness import DZRegulatorCompleteness
 from src.backend.core.subscription_handler import SubscriptionHandlerFactory
 from src.backend.functional_blocks.rate_limiter import RateLimiter, RayRateLimiterWrapper
+from src.backend.non_functional_block.doc_comparator.process_document import MockFileStorage
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
-logger = logging.getLogger(__name__)
+logger = logger.bind(phase="application")
+
 class DZCompliEazeChatBot(DzChatBot):
     """Class representing the chatbot functionality."""
 
@@ -568,73 +573,6 @@ class DZCompliEazeChatBot(DzChatBot):
             
         return user_input
     
-    def _handle_command(self, user_input: str) -> Response:
-        """Handle command inputs that start with /."""
-        # Parse command (remove leading / and split)
-        user_input_parts = user_input[1:].strip().split(" ")
-        command_name = user_input_parts[0].lower()
-        
-        # Validate command
-        valid_commands = {
-            "action", "changes", "chat", "checklist", "compliance", "help", 
-            "new", "references", "question", "search", "circular", "comparedoc","sonarq"
-        }
-        
-        if command_name not in valid_commands:
-            return jsonify({
-                "content_type": "DzTextUiComponent",
-                "content": {
-                    "asstresponse": f"The {command_name} command is invalid. Please enter a valid command from the provided list: [ /compliance, /question, /changes, /references, /action, /circular, /comparedoc ].",
-                },
-            })
-            
-        # Special case for /circular with no args
-        if command_name == "circular" and len(user_input_parts) == 1:
-            return jsonify({
-                "content_type": "DzTextUiComponent",
-                "content": {
-                    "asstresponse": f"The {command_name} command is invalid. Please also provide the circular name after the command, such as: /circular DoR.REG/LIC.No.72/16.05.000/2023-24.",
-                },
-            })
-            
-        # Special case for /comparedoc (handle file uploads)
-        files = None
-        if command_name == "comparedoc":
-            try:
-                document1 = request.files["file1"]
-                document2 = request.files["file2"]
-                doc1_name = document1.filename
-                doc2_name = document2.filename
-                
-                result = self.upload_file(document1, document2, doc1_name, doc2_name)
-                if isinstance(result, tuple):
-                    upload_status, doc1_id, doc2_id, document1_path, document2_path, task_id = result
-                    files = f"Document 1 Path: {document1_path}, Document 2 Path: {document2_path}, doc1_id:{doc1_id}, doc2_id:{doc2_id}, doc1_name:{doc1_name}, doc2_name:{doc2_name}, task_id:{task_id}"
-                else:
-                    return result
-            except Exception as e:
-                return jsonify({"error": f"Error processing document upload: {str(e)}"}), 400
-        
-        # Execute command
-        command = self.commands.get(command_name)
-        if not command:
-            return jsonify({"error": f"Command handler for {command_name} not found"}), 404
-            
-        return command.run(
-            user_input=user_input_parts,
-            generator=self.generator,
-            session=self.session,
-            vector_db=self.vector_db,
-            cfg=self.cfg,
-            rag=self.rag,
-            graph_db=self.graph_db,
-            text_db=self.text_db,
-            embedding_model=self.embedding_model,
-            audit=self.audit,
-            upload_cfg=self.upload_cfg,
-            files=files
-        )
-    
     def _check_valid_commands(self,user_input):
         valid_commands = self.cfg["COMMANDS"]["VALID_COMMANDS"]
         valid_commands = set(cmd.lower() for cmd in self.cfg["COMMANDS"]["VALID_COMMANDS"])
@@ -703,47 +641,171 @@ class DZCompliEazeChatBot(DzChatBot):
             invalid_response = self._check_valid_commands(user_input)
             if invalid_response:
                 return invalid_response
-            if user_input[0].lower()=="comparedoc":
+            if user_input[0].lower() == "comparedoc":                
+                # Check for file uploads
                 if 'file1' in request.files and 'file2' in request.files:
                     document1 = request.files['file1']
                     document2 = request.files['file2']
                     doc1_name = document1.filename
                     doc2_name = document2.filename
+                    
+                    # Get MIME types
+                    doc1_mimetype = document1.content_type
+                    doc2_mimetype = document2.content_type
+                    
+                    logger.info(f"Document 1 MIME type: {doc1_mimetype}")  # e.g., application/pdf
+                    logger.info(f"Document 2 MIME type: {doc2_mimetype}") 
+                    import os
+                     # Get file extensions
+                    doc1_extension = os.path.splitext(doc1_name)[1].lower()
+                    doc2_extension = os.path.splitext(doc2_name)[1].lower()
+                    
+                    logger.info(f"Document 1 format: {doc1_extension}")  # e.g., .pdf, .docx, .txt
+                    logger.info(f"Document 2 format: {doc2_extension}")
                     result = self.upload_file(document1, document2, doc1_name, doc2_name)
-                    if isinstance(result,tuple):  # or check tuple length
+                    if isinstance(result, tuple):  # or check tuple length
                         upload_status, doc1_id, doc2_id, document1_path, document2_path, task_id = result
                     else:
-                        return result, 200                      
-                    print(f"Upload Status: {upload_status}", flush=True)
-                    print(f"Document 1 ID: {doc1_id}", flush=True)
-                    print(f"Document 2 ID: {doc2_id}", flush=True)
-                    print(f"Document 1 Path: {document1_path}", flush=True)
-                    print(f"Document 2 Path: {document2_path}", flush=True)
+                        return result, 200
+                    logger.info(f"Upload Status: {upload_status}")
+                    logger.info(f"Document 1 ID: {doc1_id}")
+                    logger.info(f"Document 2 ID: {doc2_id}")
+                    logger.info(f"Document 1 Path: {document1_path}")
+                    logger.info(f"Document 2 Path: {document2_path}")
+                    
                     files = f"Document 1 Path: {document1_path}, Document 2 Path: {document2_path}, doc1_id:{doc1_id},doc2_id:{doc2_id},doc1_name:{doc1_name},doc2_name:{doc2_name}, task_id:{task_id}"
                 elif 'file1' in request.form and 'file2' in request.form:
                     # Handle file IDs - retrieve document info from database
                     doc1_id = request.form.get('file1')
                     doc2_id = request.form.get('file2')
                     
-                    if not doc1_id or not doc2_id:
-                        return jsonify({"error": "Both file1 and file2 IDs are required."}), 400
+                    logger.info(f"Debug - Raw form data: file1={doc1_id}, file2={doc2_id}")
                     
-                    print(f"Received file IDs - Document 1 ID: {doc1_id}, Document 2 ID: {doc2_id}", flush=True)
-                    doc1_content, doc2_content, doc1_name, doc2_name = self.file_and_name(doc1_id, doc2_id)
-                    
-                    # Extract actual values from query results (assuming they return lists/tuples)
-                    if doc1_content and len(doc1_content) > 0:
-                        doc1_content = doc1_content[0][0] if isinstance(doc1_content[0], (list, tuple)) else doc1_content[0]
-                    if doc2_content and len(doc2_content) > 0:
-                        doc2_content = doc2_content[0][0] if isinstance(doc2_content[0], (list, tuple)) else doc2_content[0]
-                    if doc1_name and len(doc1_name) > 0:
-                        doc1_name = doc1_name[0][0] if isinstance(doc1_name[0], (list, tuple)) else doc1_name[0]
-                    if doc2_name and len(doc2_name) > 0:
-                        doc2_name = doc2_name[0][0] if isinstance(doc2_name[0], (list, tuple)) else doc2_name[0]
+                    try:
+                        # Query database to get binary content
+                        query = "SELECT id, content FROM docdata WHERE id IN (:doc1_id, :doc2_id)"
+                        results = self.text_db.execute_query(query, {"doc1_id": doc1_id, "doc2_id": doc2_id})
                         
-                    files = f"Document 1 Path: {document1_path}, Document 2 Path: {document2_path}, doc1_id:{doc1_id},doc2_id:{doc2_id},doc1_name:{doc1_name},doc2_name:{doc2_name}, task_id:{task_id}"
-
-                
+                        if len(results) != 2:
+                            return {"error": f"Could not find both documents. Found {len(results)} out of 2."}, 400
+                        
+                        # Create a mapping of id to content
+                        doc_data = {row['id']: row['content'] for row in results}
+                        
+                        # Check if both documents exist
+                        if doc1_id not in doc_data or doc2_id not in doc_data:
+                            return {"error": "One or both document IDs not found in database"}, 404
+                        
+                        # Query docmeta table to get subjects for both documents
+                        meta_query = "SELECT id, meta->>'subject' as subject FROM docmeta WHERE id IN (:doc1_id, :doc2_id)"
+                        meta_results = self.text_db.execute_query(meta_query, {"doc1_id": doc1_id, "doc2_id": doc2_id})
+                        
+                        if len(meta_results) != 2:
+                            return {"error": f"Could not find metadata for both documents. Found {len(meta_results)} out of 2."}, 400
+                        
+                        # Create a mapping of id to subject
+                        doc_subjects = {row['id']: row['subject'] for row in meta_results}
+                        
+                        # Get subjects for both documents
+                        doc1_subject = doc_subjects.get(doc1_id, f"document_{doc1_id}")
+                        doc2_subject = doc_subjects.get(doc2_id, f"document_{doc2_id}")
+                        
+                        logger.info(f"Document 1 Subject: {doc1_subject}")
+                        logger.info(f"Document 2 Subject: {doc2_subject}")
+                        
+                        # Get binary content and convert memoryview to bytes - FIXED
+                        doc1_content = doc_data[doc1_id]
+                        doc2_content = doc_data[doc2_id]
+                        
+                        # Convert memoryview to bytes if necessary
+                        if isinstance(doc1_content, memoryview):
+                            doc1_binary = bytes(doc1_content)
+                        else:
+                            doc1_binary = doc1_content
+                            
+                        if isinstance(doc2_content, memoryview):
+                            doc2_binary = bytes(doc2_content)
+                        else:
+                            doc2_binary = doc2_content
+                        
+                        logger.info(f"Retrieved doc1 binary size: {len(doc1_binary)} bytes")
+                        logger.info(f"Retrieved doc2 binary size: {len(doc2_binary)} bytes")
+                        logger.info(f"Doc1 content type: {type(doc1_binary)}")
+                        logger.info(f"Doc2 content type: {type(doc2_binary)}")
+                        
+                        # Detect formats
+                        doc1_result = self.detect_supported_file_format(doc1_binary)
+                        doc2_result = self.detect_supported_file_format(doc2_binary)
+                        
+                        if doc1_result[0] is None:
+                            return {"error": "Document 1 is not a supported format (PDF or Word only)"}, 400
+                        
+                        if doc2_result[0] is None:
+                            return {"error": "Document 2 is not a supported format (PDF or Word only)"}, 400
+                        
+                        doc1_extension, doc1_mimetype = doc1_result
+                        doc2_extension, doc2_mimetype = doc2_result
+                        
+                        # Create filenames using subjects
+                        sanitized_doc1_subject = self.process_doc.sanitize_filename(doc1_subject)
+                        sanitized_doc2_subject = self.process_doc.sanitize_filename(doc2_subject)
+                        
+                        doc1_name = f"{sanitized_doc1_subject}{doc1_extension}"
+                        doc2_name = f"{sanitized_doc2_subject}{doc2_extension}"
+                        
+                        logger.info(f"Document 1 filename: {doc1_name}")
+                        logger.info(f"Document 2 filename: {doc2_name}")
+                        
+                        # Create BytesIO objects from binary data
+                        doc1_stream = BytesIO(doc1_binary)
+                        doc2_stream = BytesIO(doc2_binary)
+                        
+                        # Create mock file objects
+                        document1 = MockFileStorage(doc1_stream, doc1_name, doc1_mimetype)
+                        document2 = MockFileStorage(doc2_stream, doc2_name, doc2_mimetype)
+                        
+                        # logger.info information (same format as file upload)
+                        logger.info(f"Document 1 MIME type: {doc1_mimetype}")
+                        logger.info(f"Document 2 MIME type: {doc2_mimetype}")
+                        logger.info(f"Document 1 format: {doc1_extension}")
+                        logger.info(f"Document 2 format: {doc2_extension}")
+                        
+                        # Validate supported formats before processing
+                        supported_extensions = {'.pdf', '.docx', '.doc'}
+                        if doc1_extension not in supported_extensions or doc2_extension not in supported_extensions:
+                            return {"error": "Only PDF and Word documents (.pdf, .docx, .doc) are supported"}, 400
+                        
+                        # Process the same way as uploaded files
+                        result = self.upload_file(document1, document2, doc1_name, doc2_name)
+                        if isinstance(result, tuple):
+                            upload_status, new_doc1_id, new_doc2_id, document1_path, document2_path, task_id = result
+                        else:
+                            return result, 200
+                            
+                        logger.info(f"Upload Status: {upload_status}")
+                        logger.info(f"Document 1 ID: {new_doc1_id}")
+                        logger.info(f"Document 2 ID: {new_doc2_id}")
+                        logger.info(f"Document 1 Path: {document1_path}")
+                        logger.info(f"Document 2 Path: {document2_path}")
+                        
+                        files = f"Document 1 Path: {document1_path}, Document 2 Path: {document2_path}, doc1_id:{new_doc1_id},doc2_id:{new_doc2_id},doc1_name:{doc1_name},doc2_name:{doc2_name}, task_id:{task_id}"
+                        
+                    except Exception as e:
+                        logger.info(f"Error retrieving documents from database: {str(e)}")
+                        import traceback
+                        traceback.print_exc()
+                        return {"error": f"Failed to retrieve documents: {str(e)}"}, 500
+                else:
+                    return jsonify(
+                        {
+                            "content_type": "DzTextUiComponent",
+                            "content": {
+                                "asstresponse": (
+                                    "Please provide two documents for comparison using the file upload feature."
+                                ),
+                            },
+                        },
+                    )
 
             command = self.commands.get(user_input[0].lower())
             response = command.run(
@@ -817,26 +879,6 @@ class DZCompliEazeChatBot(DzChatBot):
             )
 
         return response
-    
-    
-    def file_and_name(self, doc1_id, doc2_id):
-        """Retrieve document content and names from database using document IDs."""
-        doc1_content_query = "SELECT content FROM docdata WHERE id = %s"
-        doc2_content_query = "SELECT content FROM docdata WHERE id = %s"
-        doc1_name_query = "SELECT meta->>'subject' FROM docmeta WHERE id = %s"
-        doc2_name_query = "SELECT meta->>'subject' FROM docmeta WHERE id = %s"
-        
-        try:
-            doc1_content = self.text_db.execute_query(doc1_content_query, (doc1_id,))
-            doc2_content = self.text_db.execute_query(doc2_content_query, (doc2_id,))
-            doc1_name = self.text_db.execute_query(doc1_name_query, (doc1_id,))
-            doc2_name = self.text_db.execute_query(doc2_name_query, (doc2_id,))
-            
-            return doc1_content, doc2_content, doc1_name, doc2_name
-            
-        except Exception as e:
-            print(f"Database query error in file_and_name: {str(e)}", flush=True)
-            raise e
 
     def get_regulator(self: "DZCompliEazeChatBot") -> dict:
         """Get database statistics and the used regulator."""
@@ -1012,22 +1054,26 @@ class DZCompliEazeChatBot(DzChatBot):
         if not doc1_name or not doc2_name:
             raise ValueError("Both document names are required")
 
-        print(doc1_name, flush=True)
+        logger.info(f"Debug - upload_file called with doc1_name: {doc1_name}, doc2_name: {doc2_name}")
 
         doc_compare_folder_path = self.upload_cfg['LOCALSTORE']['DOCCOMPARE_FOLDER']
 
+       
+        # Content needs to be extracted from file objects
+        logger.info("Extracting content from file objects")
         document1_content = self.process_doc.get_content(document1)
         document2_content = self.process_doc.get_content(document2)
 
         if not document1_content or not document2_content:
             raise ValueError("Document content is empty or invalid.")
 
-        # Generate SHA256 IDs
+        # Generate SHA256 IDs if not provided
         doc1_id = self.process_doc.calculate_fast_hash(document1_content)
         doc2_id = self.process_doc.calculate_fast_hash(document2_content)
-        existing_result = self.doc_compare_handler.get_result(doc1_id,doc2_id)
+        
+        existing_result = self.doc_compare_handler.get_result(doc1_id, doc2_id)
         if existing_result:
-            print("Comparison result found in the database. Returning existing result.", flush=True)
+            logger.info("Comparison result found in the database. Returning existing result.")
             # If existing_result is a tuple that contains a Response, return just the Response.
             if isinstance(existing_result, tuple) and isinstance(existing_result[0], Response):
                 return existing_result[0]
@@ -1044,21 +1090,36 @@ class DZCompliEazeChatBot(DzChatBot):
         task_id = str(uuid.uuid4())
         logging.info(f"Created new comparison task with ID: {task_id}")
         with ThreadPoolExecutor(max_workers=1) as executor:
+            # Pass is_database_content parameter to process_document
             future_doc1 = executor.submit(
                 self.process_doc.process_document,
-                doc1_id, document1_content, doc1_name, doc_compare_folder_path, current_time_ist, username, task_id
+                doc1_id, 
+                document1_content, 
+                doc1_name, 
+                doc_compare_folder_path, 
+                current_time_ist, 
+                username, 
+                task_id,
             )
-            print("Document 1 processing task has been submitted.",flush=True)
+            logger.info("Document 1 processing task has been submitted.")
+            
             future_doc2 = executor.submit(
                 self.process_doc.process_document,
-                doc2_id, document2_content, doc2_name, doc_compare_folder_path, current_time_ist, username, task_id
+                doc2_id, 
+                document2_content, 
+                doc2_name, 
+                doc_compare_folder_path, 
+                current_time_ist, 
+                username, 
+                task_id,
             )
-            print("Document 2 processing task has been submitted.",flush=True)
+            logger.info("Document 2 processing task has been submitted.")
+            
             document1_path, _ = future_doc1.result()
             document2_path, _ = future_doc2.result()
         
-        print("Both documents processed successfully!",flush=True)
-        return ("Documents uploaded successfully", doc1_id, doc2_id, document1_path, document2_path,task_id)
+        logger.info("Both documents processed successfully!")
+        return ("Documents uploaded successfully", doc1_id, doc2_id, document1_path, document2_path, task_id)
 
     def get_username(self):
         return self.session.get("email")
@@ -1198,3 +1259,28 @@ class DZCompliEazeChatBot(DzChatBot):
         bbox = match['bbox']
         image = self.highlight_bbox_on_page(id, page_num, bbox)
         return {"image": image, "bbox": bbox, "matched_text": match['text']}
+    
+    # Detect file format from binary content (PDF and Word only)
+    def detect_supported_file_format(self,binary_content):
+        """Detect file format from binary content - PDF and Word only"""
+        # Ensure we have bytes object
+        if isinstance(binary_content, memoryview):
+            binary_content = bytes(binary_content)
+        
+        if binary_content.startswith(b'%PDF'):
+            return '.pdf', 'application/pdf'
+        elif binary_content.startswith(b'PK'):  # ZIP-based formats (docx, etc.)
+            if b'word/' in binary_content[:1000]:
+                return '.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+            else:
+                # Unsupported ZIP format
+                return None, None
+        else:
+            # Check for older DOC format (less reliable)
+            if binary_content.startswith(b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1'):  # OLE2 signature
+                # Could be DOC, but we need to verify
+                if b'Microsoft Office Word' in binary_content[:2048] or b'Word.Document' in binary_content[:2048]:
+                    return '.doc', 'application/msword'
+            
+            # Unsupported format
+            return None, None
