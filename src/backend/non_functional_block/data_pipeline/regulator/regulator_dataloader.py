@@ -52,9 +52,9 @@ class RegulatorDataLoader(DocumentDataLoader):
     def process_single_document(self, file, metadata, custom_regulator_name=None, modify_textdb=False, file_info=None):
         try:
             if os.path.splitext(os.path.basename(file))[0] == metadata["id"]:
-                logger.bind(phase="data_ingestion").info(f"Processing file: {file}, metadata id: {metadata['id']}", flush=True)
+                logger.bind(phase="data_ingestion").info(f"Processing file: {file}, metadata id: {metadata['id']}")
                 file_text = self.statedb_manager.get_file_text(doc_id=metadata['id'])
-                logger.bind(phase="data_ingestion").info(f"file_text is None: {file_text is None}", flush=True)
+                logger.bind(phase="data_ingestion").info(f"file_text is None: {file_text is None}")
                 if file_text is None:
                     with open("textdb_logs.txt", mode="a") as f:
                         f.write(metadata['id']+'\n')
