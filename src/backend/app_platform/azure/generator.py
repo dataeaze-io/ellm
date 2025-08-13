@@ -118,7 +118,7 @@ class DzAzureChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
         if service_type.lower() == "openrouter":
             provider_name = self._config[feature].get("PROVIDER")  
             enable_thinking = self._config[feature].get("ENABLE_THINKING", False)
-            separate_reasoning = self._config[feature].get("SEPARATE_REASONING", False)
+            separate_reasoning = self._config[feature].get("SEPARATE_REASONING", True)
             
             if provider_name:
                 model_kwargs["extra_body"] = {
