@@ -80,8 +80,7 @@ def get_section_extractor_handler(**kwargs)->object:
             extractor_name = config["SECTION_EXTRACTOR"]["SECTION_EXTRACTOR_NAME"]
             full_import_path = \
                 f"src.backend.non_functional_block.data_pipeline.section_extractor.{extractor_name}_sectionextractor"
-            
-            sectionextractor_class_name = "PpstructSectionextractor"
+            sectionextractor_class_name = f"{extractor_name.capitalize()}Sectionextractor"
             sectionextractor_class = getattr\
                 (importlib.import_module(full_import_path), sectionextractor_class_name)
             return sectionextractor_class(**kwargs)
