@@ -197,13 +197,16 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                     # check if the sections are already extracted
                     extracted_sections = self.statedb_manager.text_db.get_sections(id = metadata["id"])
                     if not extracted_sections:
-                        extracted_sections = self.master_parser.extract_section(metadata)
+                        extracted_sections = self.master_parser.extract_section(file_text=file_text, metadata=metadata)
                     else:
                         extracted_sections = {metadata["id"] : extracted_sections}
                     # print("All sections : ", extracted_sections, flush = True)
 
-                    all_sections = dict(sections= extracted_sections[f'{metadata["id"]}'])
- 
+                    if self.config["SECTION_EXTRACTOR"]["SECTION_EXTRACTOR_NAME"] == "generator":
+                        all_sections = extracted_sections
+                    else:
+                        all_sections = dict(sections= extracted_sections[f'{metadata["id"]}'])
+
                     new_file_path = metadata['id'] + ".json"
 
                     # Extract just the file name from the new file path
