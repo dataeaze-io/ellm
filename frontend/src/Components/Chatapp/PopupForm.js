@@ -34,7 +34,7 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
   const [columns, setColumns] = useState([]);
   const [selectedColumns, setSelectedColumns] = useState([]);
   const [excelFile, setExcelFile] = useState(null);
-  const [isUploadDisabled, setIsUploadDisabled] = useState(false);
+  const [isUploadDisabled, setIsUploadDisabled] = useState(true);
   const [fileType, setFileType] = useState(null);
   const [isLoading, setLoading] = useState(false);
 
@@ -57,6 +57,7 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
     const file = event.target.files[0];
     if (!file) return;
     setLoading(true);
+
     const formData = new FormData();
     formData.append("file", file);
 
@@ -64,7 +65,49 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
         const response = await fetch(config.UPLOAD_FILE_TYPE, {
             method: "POST",
             body: formData,
+            credentials: "include"  // make sure session cookies are sent
         });
+
+        if (response.status === 401) {
+            // Session expired handling
+            setLoading(false);
+            const errorResponse = await response.json();
+
+            if (window.confirm("Session expired. Please log in again. Click OK to log out.")) {
+                const authTypeResponse = await fetch(config.LOGOUT_API, {
+                    method: "POST",
+                    credentials: "include",
+                });
+
+                if (!authTypeResponse.ok) {
+                    throw new Error("Failed to get authentication type");
+                }
+
+                const authTypeData = await authTypeResponse.json();
+                const authType = authTypeData.authentication_type;
+
+                let logoutUrl;
+                if (authType === "Microsoft") {
+                    logoutUrl = "/microsoft/logout";
+                } else if (authType === "Google") {
+                    logoutUrl = "/google/logout";
+                } else {
+                    throw new Error("Unknown authentication type");
+                }
+
+                const logoutResponse = await fetch(logoutUrl, {
+                    method: "GET",
+                    credentials: "include",
+                });
+
+                if (logoutResponse.ok) {
+                    window.location.href = "/";
+                } else {
+                    console.error("Logout failed:", logoutResponse);
+                }
+            }
+            return; // stop further execution
+        }
 
         const data = await response.json();
 
@@ -91,7 +134,14 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
                     formData.append("file", file);
                     const response = await axios.post(config.GET_EXCEL_SHEETNAME, formData, {
                         headers: { "Content-Type": "multipart/form-data" },
+                        withCredentials: true
                     });
+
+                    if (response.status === 401) {
+                        // Reuse session expired handler here too if needed
+                        return;
+                    }
+
                     setSheetnames(response.data.sheet_names);
                 } catch (error) {
                     console.error("Error fetching sheet names", error);
@@ -100,10 +150,11 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
         }
     } catch (error) {
         console.error("Error uploading file:", error);
-        setLoading(false)
+    } finally {
+        setLoading(false);
     }
-    setLoading(false)
 };
+
 
 
   const handleFileChange = async (e) => {
@@ -249,6 +300,41 @@ const PopupForm = ({ isOpen, onClose, onSubmit }) => {
     setSelectedHeader('');
     onClose();
 };
+
+
+const validateForm = () => {
+  if (!fileType) return false; // no file selected
+
+  if (fileType === "pdf") {
+    return subject.trim() !== "" && selectedRegulator !== "";
+  }
+
+  if (fileType === "excel") {
+    if (documentType === "RCM") {
+      return (
+        documentType !== "" &&
+        subject.trim() !== "" &&
+        selectedSheetName !== "" &&
+        selectedHeader !== "" &&
+        selectedColumns.length > 0 // must select at least one column
+      );
+    } else {
+      return (
+        documentType !== "" &&
+        subject.trim() !== "" &&
+        selectedSheetName !== "" &&
+        selectedHeader !== ""
+      );
+    }
+  }
+
+  return false;
+};
+
+
+useEffect(() => {
+  setIsUploadDisabled(!validateForm());
+}, [fileType, subject, selectedRegulator, documentType, selectedSheetName, selectedHeader, selectedColumns]);
 
   
   if (!isOpen) return null;
