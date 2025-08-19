@@ -76,6 +76,8 @@ const [isEditTokenOpen, setIsEditTokenOpen] = useState(false);
 const [editTokenUser, setEditTokenUser]   = useState(null);   // { username, … }
 const [editTokenValue, setEditTokenValue] = useState('');     // string so input works
 const [isconfiguredToken, setIsConfiguredToken] = useState([]);
+const [emailError, setEmailError] = useState("");
+
 
   const fetchUsers = async () => {
     try {
@@ -615,7 +617,11 @@ const handleAddOrEditUser = async () => {
     return;
   }
   
-
+  if (!validateEmail(email)) {
+    setEmailError("Please enter a valid email address.");
+    return;
+  }
+  setEmailError("");
   setIsAddUserOpen(false);
   setAdminFormLoading(true);
   const formattedRegulators = selectedRegulators.join(',');
@@ -1296,7 +1302,12 @@ const [isAuditAdmin, setIsAuditAdmin] = useState(false);
       }
     }, [isBillingAdmin, isSuperAdmin]);
   
-
+    const validateEmail = (email) => {
+      // basic email regex
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      return emailRegex.test(email);
+    };
+    
   
 const handleUserOptionClick = async (option) => {
   switch (option) {
@@ -2305,10 +2316,18 @@ const handleCloseChangeTokenLimit =() =>{
       </div>
       <label>Email:</label>
       <textarea 
-        placeholder="Email" 
-        value={email} 
-        onChange={(e) => setEmail(e.target.value)} 
-      />
+  placeholder="Email" 
+  value={email} 
+  onChange={(e) => {
+    setEmail(e.target.value);
+    if (!validateEmail(e.target.value)) {
+      setEmailError("Please enter a valid email address.");
+    } else {
+      setEmailError("");
+    }
+  }} 
+/>
+{emailError && <span className="error-text">{emailError}</span>}
       <div style={{ marginBottom: '20px' }}>
       <label>Select LOB:</label>
       <MultiSelectDropdown
@@ -2359,9 +2378,14 @@ const handleCloseChangeTokenLimit =() =>{
 
       <div className="modal-footer">
         <button className="cancel-button" onClick={handleCloseAddUser}>Cancel</button>
-        <button className="admin-submit-button" onClick={handleAddOrEditUser}>
-          {isEditMode ? 'Edit User' : 'Add User'}
-        </button>
+        <button 
+  className="admin-submit-button" 
+  onClick={handleAddOrEditUser}
+  disabled={!email || emailError}
+>
+  {isEditMode ? 'Edit User' : 'Add User'}
+</button>
+
       </div>
     </div>
   </div>

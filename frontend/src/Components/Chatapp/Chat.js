@@ -739,14 +739,14 @@ const ChatUI = () => {
           </button>
         
           <button className={getButtonClass("circular")}
-            onClick={() => setInputText("/circular")}>
+            onClick={() => setInputText("/summary")}>
 
             <img
               src="/circular-icon.png"
               alt="Question Icon"
               className="icon"
             />
-            <h4>Circular</h4>
+            <h4>Summary</h4>
             <img src="/info.png" alt="Info Icon" className="info-icon" />
             <span className="header-tooltip">
               <ul>
@@ -764,7 +764,7 @@ const ChatUI = () => {
                     // onClick={() => setInputText("/circular")}
                     // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
                   >
-                    /circular
+                    /summary
                   </span>
                   &nbsp;
                   <span style={{ color: "inherit" }}>&lt;circular_number&gt;</span>
@@ -779,7 +779,7 @@ const ChatUI = () => {
                     //   )
                     // }
                   >
-                    /circular DoR.REG/LIC.No.72/16.05.000/2023-24
+                    /summary DoR.REG/LIC.No.72/16.05.000/2023-24
                   </span>
                 </li>
                 <li>
@@ -1027,7 +1027,7 @@ const ChatUI = () => {
                     // onClick={() => setInputText("/circular")}
                     // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
                   >
-                    /circular
+                    /summary
                   </span>
                   &nbsp;
                   <span style={{ color: "inherit" }}>&lt;circular_number&gt;</span>
@@ -1042,7 +1042,7 @@ const ChatUI = () => {
                     //   )
                     // }
                   >
-                    /circular DoR.REG/LIC.No.72/16.05.000/2023-24
+                    /summary DoR.REG/LIC.No.72/16.05.000/2023-24
                   </span>
                 </li>
                 <li>
@@ -1465,8 +1465,8 @@ const ChatUI = () => {
   
     const lowerText = newText.toLowerCase().trim();
   
-    if (lowerText.startsWith("/circular") && circularSuggestions.length > 0) {
-      const keyword = lowerText.replace("/circular", "").trim();
+    if (lowerText.startsWith("/summary") && circularSuggestions.length > 0) {
+      const keyword = lowerText.replace("/summary", "").trim();
   
       const fuse = new Fuse(
         circularSuggestions.map(text => ({ text })),
@@ -3914,7 +3914,7 @@ const ChatUI = () => {
             doc.circular_number
           ]
             .filter(Boolean)
-            .map(text => `/circular ${text}`);
+            .map(text => `/summary ${text}`);
   
           return entries;
         });
@@ -5112,6 +5112,7 @@ const formatChatApiResponseForSaving = (chatApiResponse) => {
 
 
 const handleNewChat = async () => {
+  setIsPromptMode(true)
   try {
     if (messages.length > 0) {
       setIsSavingChat(true);
@@ -6647,7 +6648,7 @@ const handleChatHistoryClick = async (index) => {
                           />
                         </>
                       )} */}
-                      {(String(inputText).startsWith("/circular")) && (
+                      {/* {(String(inputText).startsWith("/circular")) && (
                         <div className="tag-chip">
                           /circular
                           <span
@@ -6657,7 +6658,7 @@ const handleChatHistoryClick = async (index) => {
                             ×
                           </span>
                         </div>
-                      )}
+                      )} */}
                     <div className="input-wrapper">
                      <input
                         ref={inputRef}
