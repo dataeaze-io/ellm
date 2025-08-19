@@ -76,6 +76,8 @@ const [isEditTokenOpen, setIsEditTokenOpen] = useState(false);
 const [editTokenUser, setEditTokenUser]   = useState(null);   // { username, … }
 const [editTokenValue, setEditTokenValue] = useState('');     // string so input works
 const [isconfiguredToken, setIsConfiguredToken] = useState([]);
+const [emailError, setEmailError] = useState("");
+
 
   const fetchUsers = async () => {
     try {
@@ -600,11 +602,26 @@ const handleCloseTokenQouta =() =>{
 
 const handleAddOrEditUser = async () => {
 
-  if (!email || !role || selectedRegulators.length === 0) {
+  if (!email) {
     toast.error("Please provide the email for the invite.");
     return;
   }
-
+  
+  if (!role) {
+    toast.error("Please select a role for the invite.");
+    return;
+  }
+  
+  if (selectedRegulators.length === 0) {
+    toast.error("Please select at least one regulator.");
+    return;
+  }
+  
+  if (!validateEmail(email)) {
+    setEmailError("Please enter a valid email address.");
+    return;
+  }
+  setEmailError("");
   setIsAddUserOpen(false);
   setAdminFormLoading(true);
   const formattedRegulators = selectedRegulators.join(',');
@@ -1285,7 +1302,12 @@ const [isAuditAdmin, setIsAuditAdmin] = useState(false);
       }
     }, [isBillingAdmin, isSuperAdmin]);
   
-
+    const validateEmail = (email) => {
+      // basic email regex
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      return emailRegex.test(email);
+    };
+    
   
 const handleUserOptionClick = async (option) => {
   switch (option) {
@@ -1686,7 +1708,7 @@ const handleCloseChangeTokenLimit =() =>{
               <span style={{ color: "#000" }}>eaze</span>
             </div>
           </a>
-          <h2 className="titlee">Regulatory compliance assistant</h2>
+          <h2 className="complieaze-title">Regulatory compliance assistant</h2>
         </div>
         {/* <div className="user-profile-container">
                     <button id="profile-btn" className="user-profile-button" type="button" onClick={toggleUserProfileDropdown}>
@@ -2294,10 +2316,18 @@ const handleCloseChangeTokenLimit =() =>{
       </div>
       <label>Email:</label>
       <textarea 
-        placeholder="Email" 
-        value={email} 
-        onChange={(e) => setEmail(e.target.value)} 
-      />
+  placeholder="Email" 
+  value={email} 
+  onChange={(e) => {
+    setEmail(e.target.value);
+    if (!validateEmail(e.target.value)) {
+      setEmailError("Please enter a valid email address.");
+    } else {
+      setEmailError("");
+    }
+  }} 
+/>
+{emailError && <span className="error-text">{emailError}</span>}
       <div style={{ marginBottom: '20px' }}>
       <label>Select LOB:</label>
       <MultiSelectDropdown
@@ -2348,9 +2378,14 @@ const handleCloseChangeTokenLimit =() =>{
 
       <div className="modal-footer">
         <button className="cancel-button" onClick={handleCloseAddUser}>Cancel</button>
-        <button className="admin-submit-button" onClick={handleAddOrEditUser}>
-          {isEditMode ? 'Edit User' : 'Add User'}
-        </button>
+        <button 
+  className="admin-submit-button" 
+  onClick={handleAddOrEditUser}
+  disabled={!email || emailError}
+>
+  {isEditMode ? 'Edit User' : 'Add User'}
+</button>
+
       </div>
     </div>
   </div>

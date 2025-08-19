@@ -596,47 +596,68 @@ class ClauseMatcher:
         :param df: DataFrame with columns 'doc1' and 'doc2'
         :return: The same DataFrame with an added column 'score'
         """
-        # Convert to string, replacing NaN with "" to avoid errors
-        doc1s = df['doc1'].fillna('').tolist()
-        doc2s = df['doc2'].fillna('').tolist()
+        try:
+            # Safety check for None DataFrame
+            if df is None or df.empty:
+                print("WARNING: DataFrame is None or empty", flush=True)
+                return pd.DataFrame()
+            
+            # Safety check for required columns
+            if 'doc1' not in df.columns or 'doc2' not in df.columns:
+                print(f"WARNING: Required columns missing from DataFrame. Available: {list(df.columns)}", flush=True)
+                df['score'] = 0
+                return df
+            
+            # Convert to string, replacing NaN with "" to avoid errors
+            doc1s = [self.normalize_clause(text) for text in df['doc1'].fillna('').tolist()]
+            doc2s = [self.normalize_clause(text) for text in df['doc2'].fillna('').tolist()]
 
-        doc1s = [self.normalize_clause(text) for text in df['doc1'].fillna('').tolist()]
-        doc2s = [self.normalize_clause(text) for text in df['doc2'].fillna('').tolist()]
+            # Full length of the DataFrame
+            total_rows = len(df)
 
-        # Full length of the DataFrame
-        total_rows = len(df)
+            # Determine how many pairs we can actually match (diagonal elements)
+            n = min(len(doc1s), len(doc2s))
 
-        # Determine how many pairs we can actually match (diagonal elements)
-        n = min(len(doc1s), len(doc2s))
+            # Initialize all scores to 0
+            scores = np.zeros(total_rows, dtype=int)
 
-        # Initialize all scores to 0
-        scores = np.zeros(total_rows, dtype=int)
+            # If there is overlap, compute cdist on that slice
+            if n > 0 and doc1s and doc2s:
+                sub_doc1s = doc1s[:n]
+                sub_doc2s = doc2s[:n]
+                
+                # Filter out empty strings
+                if any(sub_doc1s) and any(sub_doc2s):
+                    # Construct the (n x n) matrix
+                    similarity_matrix = process.cdist(
+                        queries=sub_doc1s,
+                        choices=sub_doc2s,
+                        scorer=fuzz.token_sort_ratio,
+                        workers=-1
+                    )
+                    
+                    # Safety check for similarity_matrix
+                    if similarity_matrix is not None:
+                        # The diagonal [i, i] represents the row-wise match
+                        diagonal_scores = [similarity_matrix[i][i] for i in range(n)]
+                        # Assign those scores to the first n rows
+                        scores[:n] = diagonal_scores
 
-        # If there is overlap, compute cdist on that slice
-        if n > 0:
-            sub_doc1s = doc1s[:n]
-            sub_doc2s = doc2s[:n]
-
-            # Construct the (n x n) matrix
-            similarity_matrix = process.cdist(
-                queries=sub_doc1s,
-                choices=sub_doc2s,
-                scorer=fuzz.token_sort_ratio,
-                workers=-1
-            )
-
-            # The diagonal [i, i] represents the row-wise match
-            diagonal_scores = [similarity_matrix[i, i] for i in range(n)]
-
-            # Assign those scores to the first n rows
-            scores[:n] = diagonal_scores
-
-        # Add the "score" column to DataFrame
-        df['score'] = scores
-        mask = df['score'] == 100
-        df.loc[mask, 'Difference'] = 'No difference'
-        df.loc[mask, 'highlights'] = df.loc[mask,'doc1']
-        df.loc[mask, "Bullets"] = "No differences between doc1 text and doc2 text."
-        return df
-    
-    
+            # Add the "score" column to DataFrame
+            df['score'] = scores
+            mask = df['score'] == 100
+            df.loc[mask, 'Difference'] = 'No difference'
+            df.loc[mask, 'highlights'] = df.loc[mask,'doc1']
+            df.loc[mask, "Bullets"] = "No differences between doc1 text and doc2 text."
+            return df
+            
+        except Exception as e:
+            print(f"Error in compute_cdist_scores_rowwise: {e}", flush=True)
+            import traceback
+            traceback.print_exc()
+            # Return a safe DataFrame
+            if df is not None:
+                df['score'] = 0
+                return df
+            else:
+                return pd.DataFrame()

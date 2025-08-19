@@ -42,6 +42,7 @@ h2 {
   align-items: center;
   margin-bottom: 15px;
   width: 100%;
+  gap: 15px;
 }
 .subject-label {
   display: flex;
@@ -171,16 +172,16 @@ z-index: 1000;
 }
 
 .popupform-small-loader {
-  width: 20px;  
-  height: 20px; 
+  width: 40px;  
+  height: 40px; 
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .popupform-loader-circle {
-  width: 16px; 
-  height: 16px;
+  width: 30px; 
+  height: 30px;
   border: 2px solid #ccc;
   border-top: 2px solid #3f9ba1; 
   border-radius: 50%;
