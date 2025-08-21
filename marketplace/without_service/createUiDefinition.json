@@ -111,7 +111,20 @@
                         { "label": "Meta-Llama-3.1-405B-Instruct (SambaNova)", "value": "Meta-Llama-3.1-405B-Instruct (SambaNova)" },
                         { "label": "Meta-Llama-3.3-70B-Instruct (SambaNova)", "value": "Meta-Llama-3.3-70B-Instruct (SambaNova)" },
                         { "label": "Qwen3-32B (SambaNova)", "value": "Qwen3-32B (SambaNova)" },
-                        { "label": "Meta-Llama-3.2-3B-Instruct (SambaNova)", "value": "Meta-Llama-3.2-3B-Instruct (SambaNova)" }
+                        { "label": "Meta-Llama-3.2-3B-Instruct (SambaNova)", "value": "Meta-Llama-3.2-3B-Instruct (SambaNova)" },
+                        { "label": "DeepSeek-VL2-Tiny (OpenRouter)", "value": "deepseek-ai/deepseek-vl2-tiny (OpenRouter)" },
+                        { "label": "DeepSeek-VL2-Small (OpenRouter)", "value": "deepseek-ai/deepseek-vl2-small (OpenRouter)" },
+                        { "label": "DeepSeek (OpenRouter)", "value": "deepseek-ai/deepseek (OpenRouter)" },
+                        { "label": "Gemini 2.5 Pro (OpenRouter)", "value": "google/gemini-2.5-pro (OpenRouter)" },
+                        { "label": "Gemini 2.5 Flash (OpenRouter)", "value": "google/gemini-2.5-flash (OpenRouter)" },
+                        { "label": "Gemini 2.5 Flash Lite (OpenRouter)", "value": "google/gemini-2.5-flash-lite (OpenRouter)" },
+                        { "label": "Kimi K2 Instruct (OpenRouter)", "value": "moonshotai/Kimi-K2-Instruct (OpenRouter)" },
+                        { "label": "Claude Opus 4.1 (OpenRouter)", "value": "anthropic/claude-opus-4.1 (OpenRouter)" },
+                        { "label": "Kimi VL A3B Thinking 2506 (OpenRouter)", "value": "moonshotai/Kimi-VL-A3B-Thinking-2506 (OpenRouter)" },
+                        { "label": "GLM 4.5V (OpenRouter)", "value": "zai-org/GLM-4.5V (OpenRouter)" },
+                        { "label": "GPT-5 (OpenRouter)", "value": "openai/gpt-5 (OpenRouter)" },
+                        { "label": "Grok 4 (OpenRouter)", "value": "x-ai/grok-4 (OpenRouter)" }
+
                       ],
                       "required": true
                     },
@@ -492,7 +505,195 @@
                       }
                     ],
                     "visible": "[equals(steps('checklistCreationSection').checklistCreationModelName, 'Meta-Llama-3.2-3B-Instruct (SambaNova)')]"
-                  },                                                                                                                                        
+                  },
+
+
+
+
+{
+  "name": "deepseekVL2TinyCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "DeepSeek-VL2-Tiny Installation",
+  "elements": [
+    {
+      "name": "deepseekVL2TinyCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ DeepSeek-VL2-Tiny Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the deepseek-ai/deepseek-vl2-tiny model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'deepseek-ai/deepseek-vl2-tiny' is available.<br/><br/>✅ Step 4: Make API Calls to deepseek-ai/deepseek-vl2-tiny<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: deepseek-ai/deepseek-vl2-tiny<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"deepseek-ai/deepseek-vl2-tiny\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → deepseek-ai/deepseek-vl2-tiny<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('checklistCreationSection').checklistCreationModelName, 'deepseek-ai/deepseek-vl2-tiny (OpenRouter)')]"
+},
+{
+  "name": "deepseekVL2SmallCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "DeepSeek-VL2-Small Installation",
+  "elements": [
+    {
+      "name": "deepseekVL2SmallCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ DeepSeek-VL2-Small Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the deepseek-ai/deepseek-vl2-small model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'deepseek-ai/deepseek-vl2-small' is available.<br/><br/>✅ Step 4: Make API Calls to deepseek-ai/deepseek-vl2-small<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: deepseek-ai/deepseek-vl2-small<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"deepseek-ai/deepseek-vl2-small\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → deepseek-ai/deepseek-vl2-small<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('checklistCreationSection').checklistCreationModelName, 'deepseek-ai/deepseek-vl2-small (OpenRouter)')]"
+},
+{
+  "name": "deepseekCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "DeepSeek Installation",
+  "elements": [
+    {
+      "name": "deepseekCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ DeepSeek Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the deepseek-ai/deepseek model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'deepseek-ai/deepseek' is available.<br/><br/>✅ Step 4: Make API Calls to deepseek-ai/deepseek<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: deepseek-ai/deepseek<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"deepseek-ai/deepseek\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → deepseek-ai/deepseek<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('checklistCreationSection').checklistCreationModelName, 'deepseek-ai/deepseek (OpenRouter)')]"
+},
+{
+  "name": "googleGemini25ProCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "Gemini 2.5 Pro Installation",
+  "elements": [
+    {
+      "name": "googleGemini25ProCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ Gemini 2.5 Pro Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the google/gemini-2.5-pro model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'google/gemini-2.5-pro' is available.<br/><br/>✅ Step 4: Make API Calls to google/gemini-2.5-pro<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: google/gemini-2.5-pro<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"google/gemini-2.5-pro\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → google/gemini-2.5-pro<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('checklistCreationSection').checklistCreationModelName, 'google/gemini-2.5-pro (OpenRouter)')]"
+},
+{
+  "name": "googleGemini25FlashCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "Gemini 2.5 Flash Installation",
+  "elements": [
+    {
+      "name": "googleGemini25FlashCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ Gemini 2.5 Flash Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the google/gemini-2.5-flash model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'google/gemini-2.5-flash' is available.<br/><br/>✅ Step 4: Make API Calls to google/gemini-2.5-flash<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: google/gemini-2.5-flash<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"google/gemini-2.5-flash\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → google/gemini-2.5-flash<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('checklistCreationSection').checklistCreationModelName, 'google/gemini-2.5-flash (OpenRouter)')]"
+},
+{
+  "name": "googleGemini25FlashLiteCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "Gemini 2.5 Flash Lite Installation",
+  "elements": [
+    {
+      "name": "googleGemini25FlashLiteCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ Gemini 2.5 Flash Lite Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the google/gemini-2.5-flash-lite model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'google/gemini-2.5-flash-lite' is available.<br/><br/>✅ Step 4: Make API Calls to google/gemini-2.5-flash-lite<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: google/gemini-2.5-flash-lite<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"google/gemini-2.5-flash-lite\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → google/gemini-2.5-flash-lite<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('checklistCreationSection').checklistCreationModelName, 'google/gemini-2.5-flash-lite (OpenRouter)')]"
+},
+{
+  "name": "moonshotaiKimiK2InstructCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "Kimi K2 Instruct Installation",
+  "elements": [
+    {
+      "name": "moonshotaiKimiK2InstructCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ Kimi K2 Instruct Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the moonshotai/Kimi-K2-Instruct model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'moonshotai/Kimi-K2-Instruct' is available.<br/><br/>✅ Step 4: Make API Calls to moonshotai/Kimi-K2-Instruct<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: moonshotai/Kimi-K2-Instruct<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"moonshotai/Kimi-K2-Instruct\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → moonshotai/Kimi-K2-Instruct<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('checklistCreationSection').checklistCreationModelName, 'moonshotai/Kimi-K2-Instruct (OpenRouter)')]"
+},
+{
+  "name": "anthropicClaudeOpus41CapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "Claude Opus 4.1 Installation",
+  "elements": [
+    {
+      "name": "anthropicClaudeOpus41CapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ Claude Opus 4.1 Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the anthropic/claude-opus-4.1 model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'anthropic/claude-opus-4.1' is available.<br/><br/>✅ Step 4: Make API Calls to anthropic/claude-opus-4.1<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: anthropic/claude-opus-4.1<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"anthropic/claude-opus-4.1\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → anthropic/claude-opus-4.1<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('checklistCreationSection').checklistCreationModelName, 'anthropic/claude-opus-4.1 (OpenRouter)')]"
+},
+{
+  "name": "moonshotaiKimiVLA3BThinking2506CapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "Kimi VL A3B Thinking 2506 Installation",
+  "elements": [
+    {
+      "name": "moonshotaiKimiVLA3BThinking2506CapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ Kimi VL A3B Thinking 2506 Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the moonshotai/Kimi-VL-A3B-Thinking-2506 model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'moonshotai/Kimi-VL-A3B-Thinking-2506' is available.<br/><br/>✅ Step 4: Make API Calls to moonshotai/Kimi-VL-A3B-Thinking-2506<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: moonshotai/Kimi-VL-A3B-Thinking-2506<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"moonshotai/Kimi-VL-A3B-Thinking-2506\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → moonshotai/Kimi-VL-A3B-Thinking-2506<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('checklistCreationSection').checklistCreationModelName, 'moonshotai/Kimi-VL-A3B-Thinking-2506 (OpenRouter)')]"
+},
+{
+  "name": "zaiOrgGLM45VCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "GLM 4.5V Installation",
+  "elements": [
+    {
+      "name": "zaiOrgGLM45VCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ GLM 4.5V Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the zai-org/GLM-4.5V model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'zai-org/GLM-4.5V' is available.<br/><br/>✅ Step 4: Make API Calls to zai-org/GLM-4.5V<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: zai-org/GLM-4.5V<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"zai-org/GLM-4.5V\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → zai-org/GLM-4.5V<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('checklistCreationSection').checklistCreationModelName, 'zai-org/GLM-4.5V (OpenRouter)')]"
+},
+{
+  "name": "openaiGPT5CapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "GPT-5 Installation",
+  "elements": [
+    {
+      "name": "openaiGPT5CapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ GPT-5 Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the openai/gpt-5 model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'openai/gpt-5' is available.<br/><br/>✅ Step 4: Make API Calls to openai/gpt-5<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: openai/gpt-5<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"openai/gpt-5\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → openai/gpt-5<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('checklistCreationSection').checklistCreationModelName, 'openai/gpt-5 (OpenRouter)')]"
+},
+{
+  "name": "xaiGrok4CapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "Grok 4 Installation",
+  "elements": [
+    {
+      "name": "xaiGrok4CapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ Grok 4 Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the x-ai/grok-4 model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'x-ai/grok-4' is available.<br/><br/>✅ Step 4: Make API Calls to x-ai/grok-4<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: x-ai/grok-4<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"x-ai/grok-4\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → x-ai/grok-4<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('checklistCreationSection').checklistCreationModelName, 'x-ai/grok-4 (OpenRouter)')]"
+},
+
+
+
+
                   {
                     "name": "checklistCreationEndpoint",
                     "type": "Microsoft.Common.TextBox",
@@ -534,7 +735,7 @@
                       "regex": "^[a-zA-Z0-9_-]{3,60}$",
                       "validationMessage": "Deployment name must be 3-30 characters long and contain only letters, numbers, and hyphens."
                     }
-                  }                  
+                  }
                 ]
             },
 
@@ -574,7 +775,19 @@
                       { "label": "Meta-Llama-3.1-405B-Instruct (SambaNova)", "value": "Meta-Llama-3.1-405B-Instruct (SambaNova)" },
                       { "label": "Meta-Llama-3.3-70B-Instruct (SambaNova)", "value": "Meta-Llama-3.3-70B-Instruct (SambaNova)" },
                       { "label": "Qwen3-32B (SambaNova)", "value": "Qwen3-32B (SambaNova)" },
-                      { "label": "Meta-Llama-3.2-3B-Instruct (SambaNova)", "value": "Meta-Llama-3.2-3B-Instruct (SambaNova)" }
+                      { "label": "Meta-Llama-3.2-3B-Instruct (SambaNova)", "value": "Meta-Llama-3.2-3B-Instruct (SambaNova)" },
+                      { "label": "DeepSeek-VL2-Tiny (OpenRouter)", "value": "deepseek-ai/deepseek-vl2-tiny (OpenRouter)" },
+                      { "label": "DeepSeek-VL2-Small (OpenRouter)", "value": "deepseek-ai/deepseek-vl2-small (OpenRouter)" },
+                      { "label": "DeepSeek (OpenRouter)", "value": "deepseek-ai/deepseek (OpenRouter)" },
+                      { "label": "Gemini 2.5 Pro (OpenRouter)", "value": "google/gemini-2.5-pro (OpenRouter)" },
+                      { "label": "Gemini 2.5 Flash (OpenRouter)", "value": "google/gemini-2.5-flash (OpenRouter)" },
+                      { "label": "Gemini 2.5 Flash Lite (OpenRouter)", "value": "google/gemini-2.5-flash-lite (OpenRouter)" },
+                      { "label": "Kimi K2 Instruct (OpenRouter)", "value": "moonshotai/Kimi-K2-Instruct (OpenRouter)" },
+                      { "label": "Claude Opus 4.1 (OpenRouter)", "value": "anthropic/claude-opus-4.1 (OpenRouter)" },
+                      { "label": "Kimi VL A3B Thinking 2506 (OpenRouter)", "value": "moonshotai/Kimi-VL-A3B-Thinking-2506 (OpenRouter)" },
+                      { "label": "GLM 4.5V (OpenRouter)", "value": "zai-org/GLM-4.5V (OpenRouter)" },
+                      { "label": "GPT-5 (OpenRouter)", "value": "openai/gpt-5 (OpenRouter)" },
+                      { "label": "Grok 4 (OpenRouter)", "value": "x-ai/grok-4 (OpenRouter)" }
                     ],
                     "required": true
                   },
@@ -956,7 +1169,195 @@
                     }
                   ],
                   "visible": "[equals(steps('referenceChangesSection').referenceChangesModelName, 'Meta-Llama-3.2-3B-Instruct (SambaNova)')]"
-                },                                                                                                                                        
+                },
+     
+                
+
+{
+  "name": "deepseekVL2TinyCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "DeepSeek-VL2-Tiny Installation",
+  "elements": [
+    {
+      "name": "deepseekVL2TinyCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ DeepSeek-VL2-Tiny Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the deepseek-ai/deepseek-vl2-tiny model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'deepseek-ai/deepseek-vl2-tiny' is available.<br/><br/>✅ Step 4: Make API Calls to deepseek-ai/deepseek-vl2-tiny<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: deepseek-ai/deepseek-vl2-tiny<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"deepseek-ai/deepseek-vl2-tiny\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → deepseek-ai/deepseek-vl2-tiny<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('referenceChangesSection').referenceChangesModelName, 'deepseek-ai/deepseek-vl2-tiny (OpenRouter)')]"
+},
+
+{
+  "name": "deepseekVL2SmallCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "DeepSeek-VL2-Small Installation",
+  "elements": [
+    {
+      "name": "deepseekVL2SmallCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ DeepSeek-VL2-Small Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the deepseek-ai/deepseek-vl2-small model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'deepseek-ai/deepseek-vl2-small' is available.<br/><br/>✅ Step 4: Make API Calls to deepseek-ai/deepseek-vl2-small<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: deepseek-ai/deepseek-vl2-small<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"deepseek-ai/deepseek-vl2-small\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → deepseek-ai/deepseek-vl2-small<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('referenceChangesSection').referenceChangesModelName, 'deepseek-ai/deepseek-vl2-small (OpenRouter)')]"
+},
+{
+  "name": "deepseekCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "DeepSeek Installation",
+  "elements": [
+    {
+      "name": "deepseekCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ DeepSeek Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the deepseek-ai/deepseek model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'deepseek-ai/deepseek' is available.<br/><br/>✅ Step 4: Make API Calls to deepseek-ai/deepseek<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: deepseek-ai/deepseek<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"deepseek-ai/deepseek\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → deepseek-ai/deepseek<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('referenceChangesSection').referenceChangesModelName, 'deepseek-ai/deepseek (OpenRouter)')]"
+},
+{
+  "name": "googleGemini25ProCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "Gemini 2.5 Pro Installation",
+  "elements": [
+    {
+      "name": "googleGemini25ProCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ Gemini 2.5 Pro Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the google/gemini-2.5-pro model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'google/gemini-2.5-pro' is available.<br/><br/>✅ Step 4: Make API Calls to google/gemini-2.5-pro<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: google/gemini-2.5-pro<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"google/gemini-2.5-pro\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → google/gemini-2.5-pro<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('referenceChangesSection').referenceChangesModelName, 'google/gemini-2.5-pro (OpenRouter)')]"
+},
+{
+  "name": "googleGemini25FlashCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "Gemini 2.5 Flash Installation",
+  "elements": [
+    {
+      "name": "googleGemini25FlashCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ Gemini 2.5 Flash Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the google/gemini-2.5-flash model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'google/gemini-2.5-flash' is available.<br/><br/>✅ Step 4: Make API Calls to google/gemini-2.5-flash<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: google/gemini-2.5-flash<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"google/gemini-2.5-flash\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → google/gemini-2.5-flash<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('referenceChangesSection').referenceChangesModelName, 'google/gemini-2.5-flash (OpenRouter)')]"
+},
+{
+  "name": "googleGemini25FlashLiteCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "Gemini 2.5 Flash Lite Installation",
+  "elements": [
+    {
+      "name": "googleGemini25FlashLiteCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ Gemini 2.5 Flash Lite Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the google/gemini-2.5-flash-lite model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'google/gemini-2.5-flash-lite' is available.<br/><br/>✅ Step 4: Make API Calls to google/gemini-2.5-flash-lite<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: google/gemini-2.5-flash-lite<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"google/gemini-2.5-flash-lite\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → google/gemini-2.5-flash-lite<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('referenceChangesSection').referenceChangesModelName, 'google/gemini-2.5-flash-lite (OpenRouter)')]"
+},
+{
+  "name": "moonshotaiKimiK2InstructCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "Kimi K2 Instruct Installation",
+  "elements": [
+    {
+      "name": "moonshotaiKimiK2InstructCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ Kimi K2 Instruct Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the moonshotai/Kimi-K2-Instruct model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'moonshotai/Kimi-K2-Instruct' is available.<br/><br/>✅ Step 4: Make API Calls to moonshotai/Kimi-K2-Instruct<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: moonshotai/Kimi-K2-Instruct<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"moonshotai/Kimi-K2-Instruct\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → moonshotai/Kimi-K2-Instruct<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('referenceChangesSection').referenceChangesModelName, 'moonshotai/Kimi-K2-Instruct (OpenRouter)')]"
+},
+{
+  "name": "anthropicClaudeOpus41CapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "Claude Opus 4.1 Installation",
+  "elements": [
+    {
+      "name": "anthropicClaudeOpus41CapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ Claude Opus 4.1 Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the anthropic/claude-opus-4.1 model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'anthropic/claude-opus-4.1' is available.<br/><br/>✅ Step 4: Make API Calls to anthropic/claude-opus-4.1<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: anthropic/claude-opus-4.1<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"anthropic/claude-opus-4.1\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → anthropic/claude-opus-4.1<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('referenceChangesSection').referenceChangesModelName, 'anthropic/claude-opus-4.1 (OpenRouter)')]"
+},
+{
+  "name": "moonshotaiKimiVLA3BThinking2506CapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "Kimi VL A3B Thinking 2506 Installation",
+  "elements": [
+    {
+      "name": "moonshotaiKimiVLA3BThinking2506CapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ Kimi VL A3B Thinking 2506 Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the moonshotai/Kimi-VL-A3B-Thinking-2506 model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'moonshotai/Kimi-VL-A3B-Thinking-2506' is available.<br/><br/>✅ Step 4: Make API Calls to moonshotai/Kimi-VL-A3B-Thinking-2506<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: moonshotai/Kimi-VL-A3B-Thinking-2506<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"moonshotai/Kimi-VL-A3B-Thinking-2506\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → moonshotai/Kimi-VL-A3B-Thinking-2506<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('referenceChangesSection').referenceChangesModelName, 'moonshotai/Kimi-VL-A3B-Thinking-2506 (OpenRouter)')]"
+},
+{
+  "name": "zaiOrgGLM45VCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "GLM 4.5V Installation",
+  "elements": [
+    {
+      "name": "zaiOrgGLM45VCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ GLM 4.5V Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the zai-org/GLM-4.5V model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'zai-org/GLM-4.5V' is available.<br/><br/>✅ Step 4: Make API Calls to zai-org/GLM-4.5V<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: zai-org/GLM-4.5V<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"zai-org/GLM-4.5V\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → zai-org/GLM-4.5V<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('referenceChangesSection').referenceChangesModelName, 'zai-org/GLM-4.5V (OpenRouter)')]"
+},
+{
+  "name": "openaiGPT5CapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "GPT-5 Installation",
+  "elements": [
+    {
+      "name": "openaiGPT5CapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ GPT-5 Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the openai/gpt-5 model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'openai/gpt-5' is available.<br/><br/>✅ Step 4: Make API Calls to openai/gpt-5<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: openai/gpt-5<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"openai/gpt-5\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → openai/gpt-5<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('referenceChangesSection').referenceChangesModelName, 'openai/gpt-5 (OpenRouter)')]"
+},
+{
+  "name": "xaiGrok4CapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "Grok 4 Installation",
+  "elements": [
+    {
+      "name": "xaiGrok4CapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ Grok 4 Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the x-ai/grok-4 model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'x-ai/grok-4' is available.<br/><br/>✅ Step 4: Make API Calls to x-ai/grok-4<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: x-ai/grok-4<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"x-ai/grok-4\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → x-ai/grok-4<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('referenceChangesSection').referenceChangesModelName, 'x-ai/grok-4 (OpenRouter)')]"
+},
+
+
+
+
                 {
                   "name": "referenceChangesEndpoint",
                   "type": "Microsoft.Common.TextBox",
@@ -1038,7 +1439,20 @@
                       { "label": "Meta-Llama-3.1-405B-Instruct (SambaNova)", "value": "Meta-Llama-3.1-405B-Instruct (SambaNova)" },
                       { "label": "Meta-Llama-3.3-70B-Instruct (SambaNova)", "value": "Meta-Llama-3.3-70B-Instruct (SambaNova)" },
                       { "label": "Qwen3-32B (SambaNova)", "value": "Qwen3-32B (SambaNova)" },
-                      { "label": "Meta-Llama-3.2-3B-Instruct (SambaNova)", "value": "Meta-Llama-3.2-3B-Instruct (SambaNova)" }
+                      { "label": "Meta-Llama-3.2-3B-Instruct (SambaNova)", "value": "Meta-Llama-3.2-3B-Instruct (SambaNova)" },
+                      { "label": "DeepSeek-VL2-Tiny (OpenRouter)", "value": "deepseek-ai/deepseek-vl2-tiny (OpenRouter)" },
+                      { "label": "DeepSeek-VL2-Small (OpenRouter)", "value": "deepseek-ai/deepseek-vl2-small (OpenRouter)" },
+                      { "label": "DeepSeek (OpenRouter)", "value": "deepseek-ai/deepseek (OpenRouter)" },
+                      { "label": "Gemini 2.5 Pro (OpenRouter)", "value": "google/gemini-2.5-pro (OpenRouter)" },
+                      { "label": "Gemini 2.5 Flash (OpenRouter)", "value": "google/gemini-2.5-flash (OpenRouter)" },
+                      { "label": "Gemini 2.5 Flash Lite (OpenRouter)", "value": "google/gemini-2.5-flash-lite (OpenRouter)" },
+                      { "label": "Kimi K2 Instruct (OpenRouter)", "value": "moonshotai/Kimi-K2-Instruct (OpenRouter)" },
+                      { "label": "Claude Opus 4.1 (OpenRouter)", "value": "anthropic/claude-opus-4.1 (OpenRouter)" },
+                      { "label": "Kimi VL A3B Thinking 2506 (OpenRouter)", "value": "moonshotai/Kimi-VL-A3B-Thinking-2506 (OpenRouter)" },
+                      { "label": "GLM 4.5V (OpenRouter)", "value": "zai-org/GLM-4.5V (OpenRouter)" },
+                      { "label": "GPT-5 (OpenRouter)", "value": "openai/gpt-5 (OpenRouter)" },
+                      { "label": "Grok 4 (OpenRouter)", "value": "x-ai/grok-4 (OpenRouter)" }
+
                     ],
                     "required": true
                   },
@@ -1420,7 +1834,195 @@
                     }
                   ],
                   "visible": "[equals(steps('compareDocumentSection').compareDocumentModelName, 'Meta-Llama-3.2-3B-Instruct (SambaNova)')]"
-                },                                                                                                                                        
+                },
+                
+
+
+
+
+{
+  "name": "deepseekVL2TinyCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "DeepSeek-VL2-Tiny Installation",
+  "elements": [
+    {
+      "name": "deepseekVL2TinyCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ DeepSeek-VL2-Tiny Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the deepseek-ai/deepseek-vl2-tiny model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'deepseek-ai/deepseek-vl2-tiny' is available.<br/><br/>✅ Step 4: Make API Calls to deepseek-ai/deepseek-vl2-tiny<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: deepseek-ai/deepseek-vl2-tiny<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"deepseek-ai/deepseek-vl2-tiny\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → deepseek-ai/deepseek-vl2-tiny<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('compareDocumentSection').compareDocumentModelName, 'deepseek-ai/deepseek-vl2-tiny (OpenRouter)')]"
+},
+{
+  "name": "deepseekVL2SmallCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "DeepSeek-VL2-Small Installation",
+  "elements": [
+    {
+      "name": "deepseekVL2SmallCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ DeepSeek-VL2-Small Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the deepseek-ai/deepseek-vl2-small model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'deepseek-ai/deepseek-vl2-small' is available.<br/><br/>✅ Step 4: Make API Calls to deepseek-ai/deepseek-vl2-small<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: deepseek-ai/deepseek-vl2-small<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"deepseek-ai/deepseek-vl2-small\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → deepseek-ai/deepseek-vl2-small<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('compareDocumentSection').compareDocumentModelName, 'deepseek-ai/deepseek-vl2-small (OpenRouter)')]"
+},
+{
+  "name": "deepseekCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "DeepSeek Installation",
+  "elements": [
+    {
+      "name": "deepseekCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ DeepSeek Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the deepseek-ai/deepseek model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'deepseek-ai/deepseek' is available.<br/><br/>✅ Step 4: Make API Calls to deepseek-ai/deepseek<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: deepseek-ai/deepseek<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"deepseek-ai/deepseek\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → deepseek-ai/deepseek<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('compareDocumentSection').compareDocumentModelName, 'deepseek-ai/deepseek (OpenRouter)')]"
+},
+{
+  "name": "googleGemini25ProCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "Gemini 2.5 Pro Installation",
+  "elements": [
+    {
+      "name": "googleGemini25ProCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ Gemini 2.5 Pro Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the google/gemini-2.5-pro model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'google/gemini-2.5-pro' is available.<br/><br/>✅ Step 4: Make API Calls to google/gemini-2.5-pro<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: google/gemini-2.5-pro<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"google/gemini-2.5-pro\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → google/gemini-2.5-pro<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('compareDocumentSection').compareDocumentModelName, 'google/gemini-2.5-pro (OpenRouter)')]"
+},
+{
+  "name": "googleGemini25FlashCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "Gemini 2.5 Flash Installation",
+  "elements": [
+    {
+      "name": "googleGemini25FlashCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ Gemini 2.5 Flash Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the google/gemini-2.5-flash model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'google/gemini-2.5-flash' is available.<br/><br/>✅ Step 4: Make API Calls to google/gemini-2.5-flash<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: google/gemini-2.5-flash<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"google/gemini-2.5-flash\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → google/gemini-2.5-flash<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('compareDocumentSection').compareDocumentModelName, 'google/gemini-2.5-flash (OpenRouter)')]"
+},
+{
+  "name": "googleGemini25FlashLiteCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "Gemini 2.5 Flash Lite Installation",
+  "elements": [
+    {
+      "name": "googleGemini25FlashLiteCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ Gemini 2.5 Flash Lite Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the google/gemini-2.5-flash-lite model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'google/gemini-2.5-flash-lite' is available.<br/><br/>✅ Step 4: Make API Calls to google/gemini-2.5-flash-lite<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: google/gemini-2.5-flash-lite<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"google/gemini-2.5-flash-lite\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → google/gemini-2.5-flash-lite<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('compareDocumentSection').compareDocumentModelName, 'google/gemini-2.5-flash-lite (OpenRouter)')]"
+},
+{
+  "name": "moonshotaiKimiK2InstructCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "Kimi K2 Instruct Installation",
+  "elements": [
+    {
+      "name": "moonshotaiKimiK2InstructCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ Kimi K2 Instruct Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the moonshotai/Kimi-K2-Instruct model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'moonshotai/Kimi-K2-Instruct' is available.<br/><br/>✅ Step 4: Make API Calls to moonshotai/Kimi-K2-Instruct<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: moonshotai/Kimi-K2-Instruct<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"moonshotai/Kimi-K2-Instruct\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → moonshotai/Kimi-K2-Instruct<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('compareDocumentSection').compareDocumentModelName, 'moonshotai/Kimi-K2-Instruct (OpenRouter)')]"
+},
+{
+  "name": "anthropicClaudeOpus41CapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "Claude Opus 4.1 Installation",
+  "elements": [
+    {
+      "name": "anthropicClaudeOpus41CapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ Claude Opus 4.1 Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the anthropic/claude-opus-4.1 model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'anthropic/claude-opus-4.1' is available.<br/><br/>✅ Step 4: Make API Calls to anthropic/claude-opus-4.1<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: anthropic/claude-opus-4.1<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"anthropic/claude-opus-4.1\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → anthropic/claude-opus-4.1<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('compareDocumentSection').compareDocumentModelName, 'anthropic/claude-opus-4.1 (OpenRouter)')]"
+},
+{
+  "name": "moonshotaiKimiVLA3BThinking2506CapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "Kimi VL A3B Thinking 2506 Installation",
+  "elements": [
+    {
+      "name": "moonshotaiKimiVLA3BThinking2506CapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ Kimi VL A3B Thinking 2506 Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the moonshotai/Kimi-VL-A3B-Thinking-2506 model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'moonshotai/Kimi-VL-A3B-Thinking-2506' is available.<br/><br/>✅ Step 4: Make API Calls to moonshotai/Kimi-VL-A3B-Thinking-2506<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: moonshotai/Kimi-VL-A3B-Thinking-2506<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"moonshotai/Kimi-VL-A3B-Thinking-2506\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → moonshotai/Kimi-VL-A3B-Thinking-2506<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('compareDocumentSection').compareDocumentModelName, 'moonshotai/Kimi-VL-A3B-Thinking-2506 (OpenRouter)')]"
+},
+{
+  "name": "zaiOrgGLM45VCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "GLM 4.5V Installation",
+  "elements": [
+    {
+      "name": "zaiOrgGLM45VCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ GLM 4.5V Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the zai-org/GLM-4.5V model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'zai-org/GLM-4.5V' is available.<br/><br/>✅ Step 4: Make API Calls to zai-org/GLM-4.5V<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: zai-org/GLM-4.5V<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"zai-org/GLM-4.5V\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → zai-org/GLM-4.5V<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('compareDocumentSection').compareDocumentModelName, 'zai-org/GLM-4.5V (OpenRouter)')]"
+},
+{
+  "name": "openaiGPT5CapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "GPT-5 Installation",
+  "elements": [
+    {
+      "name": "openaiGPT5CapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ GPT-5 Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the openai/gpt-5 model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'openai/gpt-5' is available.<br/><br/>✅ Step 4: Make API Calls to openai/gpt-5<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: openai/gpt-5<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"openai/gpt-5\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → openai/gpt-5<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('compareDocumentSection').compareDocumentModelName, 'openai/gpt-5 (OpenRouter)')]"
+},
+{
+  "name": "xaiGrok4CapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "Grok 4 Installation",
+  "elements": [
+    {
+      "name": "xaiGrok4CapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ Grok 4 Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the x-ai/grok-4 model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'x-ai/grok-4' is available.<br/><br/>✅ Step 4: Make API Calls to x-ai/grok-4<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: x-ai/grok-4<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"x-ai/grok-4\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → x-ai/grok-4<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('compareDocumentSection').compareDocumentModelName, 'x-ai/grok-4 (OpenRouter)')]"
+},
+
+
+
                 {
                   "name": "compareDocumentEndpoint",
                   "type": "Microsoft.Common.TextBox",
@@ -1501,7 +2103,20 @@
                       { "label": "Meta-Llama-3.1-405B-Instruct (SambaNova)", "value": "Meta-Llama-3.1-405B-Instruct (SambaNova)" },
                       { "label": "Meta-Llama-3.3-70B-Instruct (SambaNova)", "value": "Meta-Llama-3.3-70B-Instruct (SambaNova)" },
                       { "label": "Qwen3-32B (SambaNova)", "value": "Qwen3-32B (SambaNova)" },
-                      { "label": "Meta-Llama-3.2-3B-Instruct (SambaNova)", "value": "Meta-Llama-3.2-3B-Instruct (SambaNova)" }
+                      { "label": "Meta-Llama-3.2-3B-Instruct (SambaNova)", "value": "Meta-Llama-3.2-3B-Instruct (SambaNova)" },
+                      { "label": "DeepSeek-VL2-Tiny (OpenRouter)", "value": "deepseek-ai/deepseek-vl2-tiny (OpenRouter)" },
+                      { "label": "DeepSeek-VL2-Small (OpenRouter)", "value": "deepseek-ai/deepseek-vl2-small (OpenRouter)" }, 
+                      { "label": "DeepSeek (OpenRouter)", "value": "deepseek-ai/deepseek (OpenRouter)" },
+                      { "label": "Gemini 2.5 Pro (OpenRouter)", "value": "google/gemini-2.5-pro (OpenRouter)" },
+                      { "label": "Gemini 2.5 Flash (OpenRouter)", "value": "google/gemini-2.5-flash (OpenRouter)" },
+                      { "label": "Gemini 2.5 Flash Lite (OpenRouter)", "value": "google/gemini-2.5-flash-lite (OpenRouter)" },
+                      { "label": "Kimi K2 Instruct (OpenRouter)", "value": "moonshotai/Kimi-K2-Instruct (OpenRouter)" },
+                      { "label": "Claude Opus 4.1 (OpenRouter)", "value": "anthropic/claude-opus-4.1 (OpenRouter)" },
+                      { "label": "Kimi VL A3B Thinking 2506 (OpenRouter)", "value": "moonshotai/Kimi-VL-A3B-Thinking-2506 (OpenRouter)" },
+                      { "label": "GLM 4.5V (OpenRouter)", "value": "zai-org/GLM-4.5V (OpenRouter)" },
+                      { "label": "GPT-5 (OpenRouter)", "value": "openai/gpt-5 (OpenRouter)" },
+                      { "label": "Grok 4 (OpenRouter)", "value": "x-ai/grok-4 (OpenRouter)" }
+
                     ],
                     "required": true
                   },
@@ -1883,7 +2498,197 @@
                     }
                   ],
                   "visible": "[equals(steps('questionAnsweringSection').questionAnsweringModelName, 'Meta-Llama-3.2-3B-Instruct (SambaNova)')]"
-                },                                                                                                                                        
+                },   
+
+
+
+
+
+
+{
+  "name": "deepseekVL2TinyCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "DeepSeek-VL2-Tiny Installation",
+  "elements": [
+    {
+      "name": "deepseekVL2TinyCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ DeepSeek-VL2-Tiny Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the deepseek-ai/deepseek-vl2-tiny model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'deepseek-ai/deepseek-vl2-tiny' is available.<br/><br/>✅ Step 4: Make API Calls to deepseek-ai/deepseek-vl2-tiny<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: deepseek-ai/deepseek-vl2-tiny<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"deepseek-ai/deepseek-vl2-tiny\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → deepseek-ai/deepseek-vl2-tiny<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('questionAnsweringSection').questionAnsweringModelName, 'deepseek-ai/deepseek-vl2-tiny (OpenRouter)')]"
+},
+{
+  "name": "deepseekVL2SmallCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "DeepSeek-VL2-Small Installation",
+  "elements": [
+    {
+      "name": "deepseekVL2SmallCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ DeepSeek-VL2-Small Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the deepseek-ai/deepseek-vl2-small model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'deepseek-ai/deepseek-vl2-small' is available.<br/><br/>✅ Step 4: Make API Calls to deepseek-ai/deepseek-vl2-small<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: deepseek-ai/deepseek-vl2-small<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"deepseek-ai/deepseek-vl2-small\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → deepseek-ai/deepseek-vl2-small<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('questionAnsweringSection').questionAnsweringModelName, 'deepseek-ai/deepseek-vl2-small (OpenRouter)')]"
+},
+{
+  "name": "deepseekCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "DeepSeek Installation",
+  "elements": [
+    {
+      "name": "deepseekCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ DeepSeek Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the deepseek-ai/deepseek model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'deepseek-ai/deepseek' is available.<br/><br/>✅ Step 4: Make API Calls to deepseek-ai/deepseek<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: deepseek-ai/deepseek<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"deepseek-ai/deepseek\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → deepseek-ai/deepseek<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('questionAnsweringSection').questionAnsweringModelName, 'deepseek-ai/deepseek (OpenRouter)')]"
+},
+{
+  "name": "googleGemini25ProCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "Gemini 2.5 Pro Installation",
+  "elements": [
+    {
+      "name": "googleGemini25ProCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ Gemini 2.5 Pro Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the google/gemini-2.5-pro model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'google/gemini-2.5-pro' is available.<br/><br/>✅ Step 4: Make API Calls to google/gemini-2.5-pro<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: google/gemini-2.5-pro<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"google/gemini-2.5-pro\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → google/gemini-2.5-pro<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('questionAnsweringSection').questionAnsweringModelName, 'google/gemini-2.5-pro (OpenRouter)')]"
+},
+{
+  "name": "googleGemini25FlashCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "Gemini 2.5 Flash Installation",
+  "elements": [
+    {
+      "name": "googleGemini25FlashCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ Gemini 2.5 Flash Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the google/gemini-2.5-flash model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'google/gemini-2.5-flash' is available.<br/><br/>✅ Step 4: Make API Calls to google/gemini-2.5-flash<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: google/gemini-2.5-flash<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"google/gemini-2.5-flash\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → google/gemini-2.5-flash<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('questionAnsweringSection').questionAnsweringModelName, 'google/gemini-2.5-flash (OpenRouter)')]"
+},
+{
+  "name": "googleGemini25FlashLiteCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "Gemini 2.5 Flash Lite Installation",
+  "elements": [
+    {
+      "name": "googleGemini25FlashLiteCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ Gemini 2.5 Flash Lite Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the google/gemini-2.5-flash-lite model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'google/gemini-2.5-flash-lite' is available.<br/><br/>✅ Step 4: Make API Calls to google/gemini-2.5-flash-lite<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: google/gemini-2.5-flash-lite<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"google/gemini-2.5-flash-lite\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → google/gemini-2.5-flash-lite<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('questionAnsweringSection').questionAnsweringModelName, 'google/gemini-2.5-flash-lite (OpenRouter)')]"
+},
+{
+  "name": "moonshotaiKimiK2InstructCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "Kimi K2 Instruct Installation",
+  "elements": [
+    {
+      "name": "moonshotaiKimiK2InstructCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ Kimi K2 Instruct Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the moonshotai/Kimi-K2-Instruct model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'moonshotai/Kimi-K2-Instruct' is available.<br/><br/>✅ Step 4: Make API Calls to moonshotai/Kimi-K2-Instruct<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: moonshotai/Kimi-K2-Instruct<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"moonshotai/Kimi-K2-Instruct\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → moonshotai/Kimi-K2-Instruct<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('questionAnsweringSection').questionAnsweringModelName, 'moonshotai/Kimi-K2-Instruct (OpenRouter)')]"
+},
+{
+  "name": "anthropicClaudeOpus41CapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "Claude Opus 4.1 Installation",
+  "elements": [
+    {
+      "name": "anthropicClaudeOpus41CapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ Claude Opus 4.1 Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the anthropic/claude-opus-4.1 model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'anthropic/claude-opus-4.1' is available.<br/><br/>✅ Step 4: Make API Calls to anthropic/claude-opus-4.1<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: anthropic/claude-opus-4.1<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"anthropic/claude-opus-4.1\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → anthropic/claude-opus-4.1<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('questionAnsweringSection').questionAnsweringModelName, 'anthropic/claude-opus-4.1 (OpenRouter)')]"
+},
+{
+  "name": "moonshotaiKimiVLA3BThinking2506CapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "Kimi VL A3B Thinking 2506 Installation",
+  "elements": [
+    {
+      "name": "moonshotaiKimiVLA3BThinking2506CapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ Kimi VL A3B Thinking 2506 Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the moonshotai/Kimi-VL-A3B-Thinking-2506 model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'moonshotai/Kimi-VL-A3B-Thinking-2506' is available.<br/><br/>✅ Step 4: Make API Calls to moonshotai/Kimi-VL-A3B-Thinking-2506<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: moonshotai/Kimi-VL-A3B-Thinking-2506<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"moonshotai/Kimi-VL-A3B-Thinking-2506\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → moonshotai/Kimi-VL-A3B-Thinking-2506<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('questionAnsweringSection').questionAnsweringModelName, 'moonshotai/Kimi-VL-A3B-Thinking-2506 (OpenRouter)')]"
+},
+{
+  "name": "zaiOrgGLM45VCapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "GLM 4.5V Installation",
+  "elements": [
+    {
+      "name": "zaiOrgGLM45VCapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ GLM 4.5V Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the zai-org/GLM-4.5V model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'zai-org/GLM-4.5V' is available.<br/><br/>✅ Step 4: Make API Calls to zai-org/GLM-4.5V<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: zai-org/GLM-4.5V<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"zai-org/GLM-4.5V\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → zai-org/GLM-4.5V<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('questionAnsweringSection').questionAnsweringModelName, 'zai-org/GLM-4.5V (OpenRouter)')]"
+},
+{
+  "name": "openaiGPT5CapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "GPT-5 Installation",
+  "elements": [
+    {
+      "name": "openaiGPT5CapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ GPT-5 Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the openai/gpt-5 model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'openai/gpt-5' is available.<br/><br/>✅ Step 4: Make API Calls to openai/gpt-5<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: openai/gpt-5<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"openai/gpt-5\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → openai/gpt-5<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('questionAnsweringSection').questionAnsweringModelName, 'openai/gpt-5 (OpenRouter)')]"
+},
+{
+  "name": "xaiGrok4CapabilitiesSection",
+  "type": "Microsoft.Common.Section",
+  "label": "Grok 4 Installation",
+  "elements": [
+    {
+      "name": "xaiGrok4CapabilitiesText",
+      "type": "Microsoft.Common.TextBlock",
+      "options": {
+        "text": "✅ Grok 4 Model Usage Instructions (OpenRouter Endpoint)<br/>This guide walks you through the steps to create an OpenRouter API account, obtain your API key, and use the x-ai/grok-4 model directly via the OpenRouter endpoint (api.openrouter.ai).<br/><br/>✅ Step 1: Create/OpenRouter Account<br/>Go to https://openrouter.ai/ and sign in or create an account.<br/>If required, add a payment method to enable usage.<br/><br/>✅ Step 2: Get API Key<br/>In your OpenRouter dashboard, go to API Keys → Create new key.<br/>Copy the key and store it securely.<br/><br/>✅ Step 3: Verify Model Availability<br/>From the OpenRouter models list, confirm 'x-ai/grok-4' is available.<br/><br/>✅ Step 4: Make API Calls to x-ai/grok-4<br/>You can use Python, Node.js, curl, or any HTTP client to send requests.<br/>Base URL: https://api.openrouter.ai/v1/<br/>API Key: Your generated OpenRouter API key<br/>Model Name: x-ai/grok-4<br/><br/>💡 Example Python Request:<br/><pre>import requests\n\nurl = \"https://api.openrouter.ai/v1/chat/completions\"\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\",\n    \"Content-Type\": \"application/json\"\n}\npayload = {\n    \"model\": \"x-ai/grok-4\",\n    \"messages\": [\n        {\"role\": \"system\", \"content\": \"You are a helpful assistant.\"},\n        {\"role\": \"user\", \"content\": \"Explain quantum computing simply.\"}\n    ]\n}\nresponse = requests.post(url, headers=headers, json=payload)\nprint(response.json()[\"choices\"][0][\"message\"][\"content\"])</pre><br/><br/>✅ Step 5: Use in Application Installation<br/>OpenRouter Base URL → https://api.openrouter.ai/v1/<br/>OpenRouter API Key → Use the copied key<br/>Model Name → x-ai/grok-4<br/><br/>🔐 Best Practices<br/>✅ Store API Key in environment variables, never in source code.<br/>✅ Monitor usage and cost in the OpenRouter dashboard.<br/><br/>❌ Do NOT share API Key publicly."
+      }
+    }
+  ],
+  "visible": "[equals(steps('questionAnsweringSection').questionAnsweringModelName, 'x-ai/grok-4 (OpenRouter)')]"
+},
+
+
+
+
                 {
                   "name": "questionAnsweringEndpoint",
                   "type": "Microsoft.Common.TextBox",
@@ -1926,13 +2731,9 @@
                     "validationMessage": "Deployment name must be 3-30 characters long and contain only letters, numbers, and hyphens."
                   }
                 }
+
               ]
             },
-
-
-
-
-
 
 
             
@@ -2023,8 +2824,8 @@
                               "constraints": {
                                   "allowedValues": [
                                       { "label": "basic", "value": "basic" },
-                                      { "label": "standard_s0", "value": "standard_s0" },
-                                      { "label": "standard_s1", "value": "standard_s1" }
+                                      { "label": "standard", "value": "standard" },
+                                      { "label": "standard2", "value": "standard2" }
                                   ],
                                   "required": true
                               },
