@@ -113,8 +113,8 @@ class DzAzureChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
         base_url = self._config[feature]["BASE_URL"]
         config = self._config
         model_kwargs = {}
-        
-        service_type = self._config.get("SERVICE", "azure")  # "azure" or "openrouter"
+
+        service_type = self._config[feature]["SERVICE_PROVIDER"]  # "azure" or "openrouter"
         if service_type.lower() == "openrouter":
             provider_name = self._config[feature].get("PROVIDER")  
             enable_thinking = self._config[feature].get("ENABLE_THINKING", False)
