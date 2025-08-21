@@ -1635,15 +1635,17 @@ background-color: #635e5e;
 color: #fff;
 cursor: pointer;
 }
-
+.chat-history-entry:hover .delete-button {
+  display: inline-block;
+}
 .delete-button {
-background-color: rgb(62, 59, 59);
+background-color: none;
 color: #fff;
 border: none;
 border-radius: 4px;
 padding: 4px 8px;
 cursor: pointer;
-display: flex;
+display: none;
 align-items: center;
 font-size: 15px;
 }

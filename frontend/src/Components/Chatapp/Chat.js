@@ -69,7 +69,8 @@ import {
   ThumbsDown,
   Star,
 } from "lucide-react";
-import { FaAngleLeft, FaAngleRight, FaPlus, FaSearch, FaCompass ,FaPaperclip} from "react-icons/fa";
+import { FaAngleLeft, FaAngleRight, FaPlus, FaRobot, FaGlobe ,FaSearch,FaPaperclip} from "react-icons/fa";
+import { BiSearchAlt } from "react-icons/bi"; 
 import { AiOutlineFileText } from "react-icons/ai";
 
 
@@ -188,6 +189,7 @@ const ChatUI = () => {
   const [domainSearch, setDomainSearch] = useState("");
   const [customDomain, setCustomDomain] = useState("");
   const domainDropdownRef = useRef(null);
+const [selectedDocuments, setSelectedDocuments] = useState([]); 
 
 
   const openPdfInModal = (pdfUrl) => {
@@ -848,6 +850,8 @@ const ChatUI = () => {
           disabled={selectedRows.length !== 1}
           onClick={() => {
             setIsPromptMode(true);
+            setSelectedDocuments([]);    
+            setSelectedRows([]);      
             handleSendMessage(`/references ${selectedRows[0].circularNumber}`);
           }}>
 
@@ -901,6 +905,8 @@ const ChatUI = () => {
            disabled={selectedRows.length !== 1}
            onClick={() => {
              setIsPromptMode(true);
+             setSelectedDocuments([]);   
+             setSelectedRows([]);       
              handleSendMessage(`/changes ${selectedRows[0].circularNumber}`);
            }}>
 
@@ -950,6 +956,8 @@ const ChatUI = () => {
           disabled={selectedRows.length !== 1}
           onClick={() => {
             setIsPromptMode(true);
+            setSelectedDocuments([]); 
+            setSelectedRows([]);      
             handleSendMessage(`/checklist ${selectedRows[0].circularNumber}`);
           }}>
 
@@ -1001,6 +1009,8 @@ const ChatUI = () => {
           disabled={selectedRows.length !== 1}
           onClick={() => {
             setIsPromptMode(true);
+            setSelectedDocuments([]); 
+            setSelectedRows([]);     
             handleSendMessage(`/summary ${selectedRows[0].circularNumber}`);
           }}>
 
@@ -1057,8 +1067,10 @@ const ChatUI = () => {
             disabled={selectedRows.length !== 2}
             onClick={() => {
               setIsPromptMode(true);
+              setSelectedDocuments([]);   
+              setSelectedRows([]);     
               setUserMessage("/comparedoc")
-              const [file1, file2] = selectedRows.map(r => r.id); // use your actual file ID field here
+              const [file1, file2] = selectedRows.map(r => r.id); 
                 handleCompareDocuments1(file1, file2);
             }}
           >
@@ -6164,11 +6176,11 @@ const handleChatHistoryClick = async (index) => {
         )}
 
         <button className="browse-mode-button" onClick={switchToPrompt}>
-          {isCollapsed ? <FaSearch /> : "Prompt"}
+          {isCollapsed ? <FaRobot /> : "Prompt"}
         </button>
 
         <button className="browse-mode-button" onClick={switchToBrowse}>
-          {isCollapsed ? <FaCompass /> : "Browse"}
+          {isCollapsed ? <BiSearchAlt /> : "Browse"}
         </button>
 
         {hasRegulatorInList && (
@@ -6219,14 +6231,12 @@ const handleChatHistoryClick = async (index) => {
                       onClick={() => handleChatHistoryClick(index)}
                     >
                       {chat.name}
-                      {index === activeChatIndex && (
-                        <button
-                          className="delete-button"
-                          onClick={(event) => handleDeleteChat(index, event)}
-                        >
-                          <FontAwesomeIcon icon={faTrash} />
-                        </button>
-                      )}
+                      <button
+                      className="delete-button"
+                      onClick={(event) => handleDeleteChat(index, event)}
+                    >
+                      <FontAwesomeIcon icon={faTrash} />
+                    </button>
                     </div>
                 ))}
               </div>
@@ -7061,86 +7071,96 @@ const handleChatHistoryClick = async (index) => {
                   {viewMode === "list" && apiResponse.length > 0 && (
                     <div className="table-container1">
                     <div style={{ height: 485, width: "70vw" }}>
+                     
                       <DataGrid
-                       key={selectionRefreshKey}
-                        rows={currentData}
-                        columns={apiResponseColumns
-                          .filter((column) => column)
-                          .map((column) => {
-                            if (column.field === "circularNumber") {
-                              return {
-                                ...column,
-                                renderCell: (params) => (
-                                  <span
-                                    onClick={() => handleCircularNumberClick(params.value)}
-                                    style={{
-                                      cursor: "pointer",
-                                      color: "blue",
-                                    }}
-                                  >
-                                    {params.value}
-                                  </span>
-                                ),
-                              };
-                            }
-                            return column;
-                          })}
+                          key={selectionRefreshKey}
+                          rows={currentData}
+                          columns={apiResponseColumns
+                            .filter((column) => column)
+                            .map((column) => {
+                              if (column.field === "circularNumber") {
+                                return {
+                                  ...column,
+                                  renderCell: (params) => (
+                                    <span
+                                      onClick={() => handleCircularNumberClick(params.value)}
+                                      style={{
+                                        cursor: "pointer",
+                                        color: "blue",
+                                      }}
+                                    >
+                                      {params.value}
+                                    </span>
+                                  ),
+                                };
+                              }
+                              return column;
+                            })}
                           checkboxSelection
                           disableSelectionOnClick
                           disableRowSelectionOnClick
-                          selectionModel={selectedRowIds}
-                          isRowSelectable={(params) =>
-                            selectedRowIds.length < 2 || selectedRowIds.includes(params.row.serialNumber)
+                          rowSelectionModel={currentData
+                            .filter(row => 
+                              selectedDocuments.some(selectedDoc => 
+                                selectedDoc.id === row.id 
+                              )
+                            )
+                            .map(row => row.id) 
                           }
-                          onRowSelectionModelChange={(newSelectionModel) => {
-                            const combinedSelection = [...selectedRowIds, ...newSelectionModel];
-                            const uniqueSelection = [...new Set(combinedSelection)];
                           
-                            if (uniqueSelection.length > 2) {
+                          isRowSelectable={(params) =>
+                            selectedDocuments.length < 2 || 
+                            selectedDocuments.some(doc => doc.id === params.row.id)
+                          }
+
+                          onRowSelectionModelChange={(newSelectionModel) => {
+                            const newlySelectedDocs = currentData.filter(row => 
+                              newSelectionModel.includes(row.id)
+                            );
+                            
+                            const currentPageDocIds = currentData.map(row => row.id);
+                            const selectionsFromOtherPages = selectedDocuments.filter(selectedDoc => 
+                              !currentPageDocIds.includes(selectedDoc.id)
+                            );
+                            
+                            let updatedSelection = [...selectionsFromOtherPages, ...newlySelectedDocs];
+                            
+                            if (updatedSelection.length > 2) {
                               alert("You can only select up to 2 circulars.");
                               return;
                             }
-                          
-                            setSelectedRowIds(uniqueSelection);
-                          
-                            const selectedIDsSet = new Set(uniqueSelection);
-                            const updatedSelectedRows = [
-                              ...selectedRows,
-                              ...currentData.filter(row => selectedIDsSet.has(row.serialNumber) && 
-                                                           !selectedRows.some(r => r.serialNumber === row.serialNumber))
-                            ];
-                            setSelectedRows(updatedSelectedRows);
+                            
+                            setSelectedDocuments(updatedSelection);
+                            setSelectedRows(updatedSelection); 
                           }}
-                          
-                          
-                                               
-                        pageSize={rowsPerPage}
-                        pagination={true}
-                        paginationMode="server"
-                        rowsPerPageOptions={[10, 20, 50, 100]}
-                        rowCount={totalDataCount}
-                        getRowId={(row) => row.serialNumber}
-                        page={currentPage}
-                        paginationModel={{ page: currentPage, pageSize: rowsPerPage }}
-                        onPaginationModelChange={(model) => {
-                          handlePaginationChange(model); // Unified handler
-                        }}
-                        onPageChange={(newPage) => {
-                          console.log("Page changed to:", newPage);
-                          setCurrentPage(newPage);
-                        }}
-                        onPageSizeChange={(newPageSize) => {
-                          setRowsPerPage(newPageSize);
-                          setCurrentPage(0); // Reset on page size change
-                        }}
-                        components={{
-                          Toolbar: () => (
-                            <div style={{ padding: "10px" }}>
-                              <GridToolbarExport />
-                            </div>
-                          ),
-                        }}
-                      />
+
+                          pageSize={rowsPerPage}
+                          pagination={true}
+                          paginationMode="server"
+                          rowsPerPageOptions={[10, 20, 50, 100]}
+                          rowCount={totalDataCount}
+                          getRowId={(row) => row.id} 
+                          page={currentPage}
+                          paginationModel={{ page: currentPage, pageSize: rowsPerPage }}
+                          onPaginationModelChange={(model) => {
+                            handlePaginationChange(model); 
+                          }}
+                          onPageChange={(newPage) => {
+                            console.log("Page changed to:", newPage);
+                            setCurrentPage(newPage);
+                          }}
+                          onPageSizeChange={(newPageSize) => {
+                            setRowsPerPage(newPageSize);
+                            setCurrentPage(0); 
+                          }}
+                          components={{
+                            Toolbar: () => (
+                              <div style={{ padding: "10px" }}>
+                                <GridToolbarExport />
+                              </div>
+                            ),
+                          }}
+                        />
                     </div>
                   </div>
                   
