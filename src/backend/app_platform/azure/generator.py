@@ -119,12 +119,14 @@ class DzAzureChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
             provider_name = self._config[feature].get("PROVIDER")  
             enable_thinking = self._config[feature].get("ENABLE_THINKING", False)
             separate_reasoning = self._config[feature].get("SEPARATE_REASONING", True)
+            reasoning = self._config[feature].get("REASONING", "high")
             
             if provider_name:
                 model_kwargs["extra_body"] = {
                     "provider": {"only": [provider_name]},
                     "chat_template_kwargs": {"enable_thinking": enable_thinking},  # Enable reasoning steps
-                    "separate_reasoning": separate_reasoning  # Return reasoning steps separately
+                    "separate_reasoning": separate_reasoning, # Return reasoning steps separately
+                    "reasoning": reasoning
                 }
         
         # Reinitialize ChatOpenAI with new model

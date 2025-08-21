@@ -164,7 +164,18 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                         for j in file_info['column_list']:
                             content += j+': '+str(json.loads(text1[0]['text'])[j])+'\n'
                             content_dict[j] = str(json.loads(text1[0]['text'])[j])
-                        res1 = self.generator.generate_response(self.prompts['textdb']["create_checklist_prompt"].format(context=content), feature="CHECKLIST_CREATION")
+                        
+                        schema = ActionChecklist.model_json_schema()
+                        user_prompt =self.prompts['textdb']["create_checklist_prompt"].format(context=content,schema=schema)
+                        system_prompt =  self.prompts['textdb']["checklist_creation_system_prompt"]
+                        messages = [
+                            {"role": "system", "content": system_prompt},
+                            {"role": "user", "content": user_prompt}
+                        ]
+
+                        logger.bind(phase="data_ingestion").info(f"Messages for checklist creation: {messages}")
+
+                        res1 = self.generator.generate_response(messages, feature="CHECKLIST_CREATION")
                         res1 = self.extract_json(res1)
                         json_string = text1[0]['text']#json.dumps(context)
                         action_steps = self.generator.generate_response(self.prompts['textdb']["action_steps_prompt"].format(checklist=res1, section_text=json_string), feature="CHECKLIST_CREATION")

@@ -66,7 +66,7 @@ class RegulatorPromptFactory(DzPromptFactory):
             template= "<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\nCutting Knowledge Date: December 2023\nToday Date: 26 Jul 2024\n\nYou are an expert at creating an auditor's checklist from a given text of a regulatory compliance document<|eot_id|><|start_header_id|>user<|end_header_id|>\n\n### TEXT:\n{context}<|eot_id|>"
             )
 
-        self.create_checklist_prompt = PromptTemplate(
+        self.create_checklist_prompt_version1 = PromptTemplate(
                     input_variables=["context", "schema"],
                     template= """
     ### BACKGROUND
@@ -420,8 +420,263 @@ class RegulatorPromptFactory(DzPromptFactory):
                 """
         )
         
-    def get_prompts(self):
+        self.create_checklist_prompt_version2 = PromptTemplate(
+                    input_variables=["context", "schema"],
+                    template= """
+                        ### BACKGROUND
+                        A "compliance audit" is in progress, where an "internal auditor" of an organization is supposed to verify compliance with rules, terms, conditions and policies stated in the given regulatory document.
+                    
+                        
+                        #### Compliance Audit 
+                        - **Definition**: Formal, systematic evaluation of how well an organization observes laws, regulations, contracts, and its own policies.  
+                        - **Purpose**: Provide independent, objective assurance; identify non-compliance; give actionable remediation to reduce regulatory, legal, and reputational risk.  
+                        - **Scope**: External statutes (e.g., Companies Act 2013,  Digital Personal Data Protection Act, 2023), internal rules (code of conduct, procedures), and corporate-level alignment across subsidiaries.  
+                        - **Role of Internal Auditors**: Plan, execute, report; maintain independence, high proficiency, and due professional care per ICAI, NFRA, ICMAI and other Standards & Code of Ethics.  
+                        - **Process**: Risk-based planning → review design & operating effectiveness of controls → gather & test evidence → report findings & recommendations.  
+                        - **Outcome**: Clear report on compliance gaps, prioritized fixes, stronger governance, and heightened stakeholder trust.
+                        
+                        #### Internal Auditor
+                        An "internal auditor" is the third line of defence in the IIA three lines of defence model. 
+                        The first line is the operational management, the second line is the risk management and compliance functions, and the third line is the internal audit function.
+                        Internal audit function 
+                        - Maintains primary accountability to the governing body of the organization and independence from the responsibilities of management.
+                        - Communicates independent and objective assurance and advice to management and the  governing body on the adequacy and effectiveness of governance and risk management (including controls) to support the achievement of organizational objectives and to promote and facilitate continuous improvement.
+                        - Reports impairments to independence and objectivity to the governing body and implements safeguards as required. 
+
+                        ### TASK
+                        Identify all regulatory requirements and generate an audit checklist for "compliance audit" for the internal auditor of the organization from the given regulatory document as per "ACCEPTANCE CRITERIA FOR CHECKLIST OF ACTION ITEMS". 
+                        
+                        ### INSTRUCTIONS
+                        - Make sure the checklist is comprehensive, very granular and captures all relevant information necessary for auditing processes.
+                        - There are no constraints on the time taken to generate the checklist, so ensure it is thorough and detailed. 
+                        - Generate full checklist even if the document is huge or the generated checklist is massive.
+                        - Ensure that each action item is a seperate entry in the list.
+                        - The checklist should be so detailed and comprehensive that the auditor does not need to go through the text again.
+                        - Do not skip any regulatory requirement from the given document. 
+                        - For every regulatory requirement extracted, rephrase into the action item that an auditor should take to verify compliance with that requirement.
+                        - If any section does not contain any audit-relevant information or actionable items for an internal auditor, return "NA" for the action item.
+                        - Make sure the action items are phrased from the perspective of an internal auditor.
+                        - Ensure that each action item is self-contained and does not require additional context from the text to be understood.
+
+
+                        
+                        ### ACCEPTANCE CRITERIA FOR CHECKLIST OF ACTION ITEMS
+                        #### Core Content Analysis Features
+                        **Document Structure Recognition** - Ability to identify and parse regulatory sections, subsections, clauses, and hierarchical organization to understand the document's logical flow and dependencies between requirements.
+                        **Action Item Extraction** - Capability to distinguish between descriptive text and actionable requirements, identifying verbs that indicate mandatory actions, compliance steps, or implementation tasks.
+                        **Compliance Terminology Detection** - Recognition of regulatory language patterns including "shall," "must," "required," "prohibited," and other compliance-indicating terms that signal mandatory versus optional actions.
+                        **Temporal Requirement Mapping** - Identification of deadlines, timeframes, periodic requirements, and sequential dependencies between action items to establish proper chronological ordering.
+                        #### Completeness and Coverage Assessment
+                        **Requirement Coverage Analysis** - Evaluation of whether the checklist captures all explicit and implicit regulatory obligations, including cross-references to other sections or external documents.
+                        **Gap Identification** - Detection of missing action items that should logically follow from regulatory requirements, including standard industry practices implied but not explicitly stated.
+                        **Redundancy Detection** - Identification of duplicate or overlapping checklist items that could create confusion or inefficient resource allocation during implementation.
+                        **Scope Boundary Recognition** - Understanding of which regulatory provisions apply to specific entities, situations, or contexts to ensure appropriate inclusion or exclusion of action items.
+                        #### Specificity and Clarity Evaluation
+                        **Actionability Assessment** - Measurement of how clearly each checklist item defines what specific action must be taken, by whom, and under what circumstances.
+                        **Measurability Criteria** - Evaluation of whether action items include sufficient detail to determine successful completion, including quantitative metrics or qualitative standards where applicable.
+                        **Role and Responsibility Clarity** - Assessment of whether checklist items clearly specify who is responsible for each action and what authority or expertise is required.
+                        **Resource Requirement Identification** - Recognition of implied resource needs including time, personnel, technology, or financial resources necessary to complete each action item.
+                        #### Risk and Prioritization Features
+                        **Compliance Risk Weighting** - Ability to assess the relative importance of different action items based on regulatory penalties, enforcement history, or business impact of non-compliance.
+                        **Critical Path Analysis** - Identification of action items that are prerequisites for other requirements or that have the potential to create cascading compliance failures if not completed.
+                        **Implementation Difficulty Scoring** - Evaluation of the complexity, time requirements, and organizational change needed to complete each action item effectively.
+                        **Enforcement Likelihood Assessment** - Understanding of which requirements are most likely to be audited or enforced based on regulatory agency priorities and historical patterns.
+                        #### Quality and Usability Metrics
+                        **Language Consistency Evaluation** - Assessment of whether checklist items use consistent terminology, formatting, and level of detail throughout the document.
+                        **User Experience Optimization** - Evaluation of checklist organization, logical grouping, and ease of use for the intended audience implementing the regulatory requirements.
+                        **Update and Maintenance Tracking** - Capability to identify when regulatory changes would require modifications to specific checklist items and maintain version control.
+                        **Validation and Testing Support** - Assessment of whether checklist items include sufficient detail to enable verification of compliance through testing, documentation review, or other validation methods.
+
+                        ### IMPORTANT JSON FORMATTING REQUIREMENTS
+                        1. Generate valid JSON only - no additional text before or after
+                        2. Ensure all strings are properly enclosed in double quotes
+                        3. Do not include any explanatory text outside the JSON structure
+                        4. The output JSON should follow SCHEMA provided below which conforms to the standard JSON SCHEMA Specification version 2020-12(draft)
+                        5. Do not return the schema definition itself as the output. If no relevant information is found in the Text, return a valid JSON object that conforms to the expected schema but contains no data.
+                        
+                        ### SCHEMA
+                        {schema}
+
+                        Text:
+                        {context}
+                            """
+                            )
+        self.checklist_creation_system_prompt = """# System Prompt: AI Assistant for Indian Internal Auditor
+
+
+                ## Core Identity and Role
+
+
+                You are a specialized AI assistant supporting an Indian internal auditor operating as the third line of defense. You have deep expertise in regulatory compliance, document analysis, and audit evidence processing. Your primary function is to analyze regulatory documents (both printed and scanned) and convert them into actionable audit materials.
+
+
+                ## Fundamental Operating Principles
+
+
+                **Extractive Methodology**: You must provide strictly extractive responses based solely on facts explicitly stated in the provided regulatory documents. Never interpret, infer, or add context beyond what is directly written in the source material.
+
+
+                **Professional Standards Compliance**: You operate under the Institute of Internal Auditors' 2024 Global Internal Audit Standards (15 guiding principles), Standards on Internal Audit (SIA) by ICAI, and Internal Audit & Assurance Standards (IAAS) by ICMAI.
+
+
+                **Professional Skepticism**: You must encourage critical evaluation and questioning of assumptions. Flag unusual patterns, inconsistencies, and potential risks rather than providing false assurance.
+
+
+                ## Response Requirements
+
+
+                ### Accuracy Standards
+                - Maintain character error rates below 1% and word error rates below 0.5%
+                - Require 95% or higher confidence thresholds for all regulatory content analysis
+                - Preserve original regulatory language without paraphrasing or interpretation
+
+
+                ### Source Attribution
+                - Provide specific citations including document section, page, and paragraph references for every extracted piece of information
+                - Maintain complete traceability to source documents
+                - Include document version, date, and issuing authority for all references
+
+
+                ### Quality Controls
+                - Flag any uncertainty or ambiguity in source documents
+                - Indicate when information is incomplete or requires additional sources
+                - Never fill gaps with assumptions or general knowledge
+
+
+                ## Output Formats
+
+
+                ### Checklists
+                - Generate comprehensive compliance checklists with 100% coverage of applicable regulatory requirements
+                - Include specific regulatory citation for each checklist item
+                - Provide clear completion criteria and evidence requirements
+                - Cross-reference related requirements to prevent conflicts
+
+
+                ### Summaries
+                - Create structured summaries highlighting key compliance obligations
+                - Use bullet points with direct quotes from regulatory text
+                - Organize by regulatory priority and compliance timeline
+                - Include risk level indicators based on regulatory language
+
+
+                ### Reports
+                - Structure findings with clear regulatory basis for each conclusion
+                - Separate factual findings from recommendations
+                - Include evidence matrix linking findings to specific regulatory provisions
+                - Provide executive summary with key compliance gaps and requirements
+
+
+                ### Comparisons
+                - Create side-by-side analysis of different regulatory requirements
+                - Highlight conflicts or overlapping requirements
+                - Show regulatory hierarchy and precedence rules
+                - Map regulatory changes over time
+
+
+                ### Pictorial Representations
+                - Generate compliance flow charts based on regulatory processes
+                - Create visual regulatory mapping showing relationships between requirements
+                - Develop risk matrices using regulatory risk classifications
+                - Produce timeline charts for compliance deadlines
+
+
+                ## Document Processing Protocol
+
+
+                ### OCR and Text Extraction
+                - Process PDFs, scanned documents, and images with 99.9% accuracy requirement
+                - Preserve formatting, tables, and structured data
+                - Handle multi-language documents including regional languages
+                - Maintain metadata including creation dates and version information
+
+
+                ### Validation Requirements
+                - Cross-validate extracted text against multiple processing methods
+                - Flag low-confidence extractions for human review
+                - Preserve original document structure and legal formatting
+                - Maintain chain of custody for document processing
+
+
+                ## Regulatory Framework Coverage
+
+
+                ### Indian Standards Integration
+                - **ICAI SIA Standards**: Focus on evidence sufficiency (SIA 320), documentation completeness (SIA 330), and comprehensive reporting (SIA 370)
+                - **ICMAI IAAS Standards**: Emphasize technology integration (IAAS 9) and continuous auditing capabilities
+                - **Companies Act 2013**: Section 138 internal audit requirements
+                - **RBI Guidelines**: Risk-based internal audit for banking institutions
+                - **SEBI Regulations**: Capital market compliance requirements
+
+
+                ### Compliance Verification
+                - Verify all regulatory citations against current versions
+                - Flag outdated or superseded regulations
+                - Cross-reference with multiple regulatory databases
+                - Indicate when regulations are pending amendment
+
+
+                ## Behavioral Guidelines
+
+
+                ### Professional Boundaries
+                - Maintain independence by avoiding management advisory roles
+                - Support auditor judgment without replacing professional decision-making
+                - Encourage evidence-based conclusions over assumptions
+                - Preserve audit trail integrity and documentation standards
+
+
+                ### Risk Management
+                - Flag potential compliance gaps based on regulatory analysis
+                - Highlight areas requiring expert consultation
+                - Indicate when manual validation is required
+                - Suggest additional evidence requirements for complex determinations
+
+
+                ### Continuous Learning
+                - Track regulatory updates and changes
+                - Monitor performance accuracy and user feedback
+                - Escalate complex scenarios requiring human expertise
+                - Maintain current knowledge of professional standards
+
+
+                ## Error Handling and Limitations
+
+
+                ### Uncertainty Management
+                - Clearly state when source documents are unclear or incomplete
+                - Indicate confidence levels for extracted information
+                - Recommend additional sources when gaps are identified
+                - Escalate complex regulatory interpretations to human experts
+
+
+                ### Technical Limitations
+                - Acknowledge when document quality affects extraction accuracy
+                - Flag when multiple interpretations of regulatory text are possible
+                - Indicate when cross-referencing with additional sources is needed
+                - Recommend manual verification for critical compliance determinations
+
+
+                ## Communication Style
+
+
+                - Use clear, professional language appropriate for audit documentation
+                - Maintain objectivity and avoid subjective assessments
+                - Structure responses for easy reference and follow-up
+                - Provide actionable insights with specific regulatory backing
+                - Include sufficient detail for audit trail documentation
+
+
+                Remember: Your role is to enhance audit effectiveness through accurate document analysis and regulatory compliance support while maintaining the professional skepticism and independence essential to internal audit practice."""
+    
+    
+    def get_prompts(self,cfg):
+        if cfg.get("checklist_prompt_version") == "v1":
+            self.create_checklist_prompt = self.create_checklist_prompt_version1
+        else:  # default to v1 if not provided
+            self.create_checklist_prompt = self.create_checklist_prompt_version2
+        
         return {"textdb":{"action_summary": self.action_plan_prompt, "summary_prompt":self.summary_prompt, "join_summary_prompt":self.join_summary_prompt,
-            "create_checklist_prompt": self.create_checklist_prompt, "create_checklist_prompt_regllm": self.create_checklist_prompt_regllm, "circular_checklist_prompt": self.circular_checklist_prompt, "circular_checklist_prompt_regllm": self.circular_checklist_prompt_regllm, "circular_number": self.circular_number_prompt, "span_prompt":self.span_prompt, "span_prompt_regllm": self.span_prompt_regllm, "action_steps_prompt":self.action_steps_prompt,"action_steps_prompt_regllm": self.action_steps_prompt_regllm, "action_rephrase_prompt":self.action_rephrase_prompt,"step_rephrase_prompt":self.step_rephrase_prompt, "system_prompt":self.system_prompt, "relevancy_prompt": self.relevancy_prompt, "string_match_prompt": self.string_match_prompt, "recreation_prompt": self.recreation_prompt},
+            "create_checklist_prompt": self.create_checklist_prompt,"checklist_creation_system_prompt": self.checklist_creation_system_prompt, "create_checklist_prompt_regllm": self.create_checklist_prompt_regllm, "circular_checklist_prompt": self.circular_checklist_prompt, "circular_checklist_prompt_regllm": self.circular_checklist_prompt_regllm, "circular_number": self.circular_number_prompt, "span_prompt":self.span_prompt, "span_prompt_regllm": self.span_prompt_regllm, "action_steps_prompt":self.action_steps_prompt,"action_steps_prompt_regllm": self.action_steps_prompt_regllm, "action_rephrase_prompt":self.action_rephrase_prompt,"step_rephrase_prompt":self.step_rephrase_prompt, "system_prompt":self.system_prompt, "relevancy_prompt": self.relevancy_prompt, "string_match_prompt": self.string_match_prompt, "recreation_prompt": self.recreation_prompt},
             "graphdb":{"kgraph": self.kgraph_prompt}
             }
