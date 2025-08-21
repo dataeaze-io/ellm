@@ -250,7 +250,7 @@ class DZCompliEazeChatBot(DzChatBot):
             config=self.upload_cfg,
             general_config=self.cfg,
             generator=self.generator,
-            prompts=self.prompt_factory.get_prompts(),
+            prompts=self.prompt_factory.get_prompts(cfg = self.cfg),
             connector=self.connector,
             statedb_manager=self.statedb_manager,
             text_db=self.text_db
