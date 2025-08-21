@@ -48,7 +48,7 @@ class AzureMarketplaceBilling:
             response = requests.post(url, headers=self.get_headers(), json=payload)
             
             if response.status_code == 200:
-                activity.info(f"Usage event accepted: {response.json()}")
+                activity.logger.info(f"Usage event accepted: {response.json()}")
                 return {"success": True, "data": response.json()}
             else:
                 activity.logger.error(f"Usage event failed: {response.status_code} - {response.text}")
@@ -82,7 +82,7 @@ class AzureMarketplaceBilling:
             response = requests.post(url, headers=self.get_headers(), json=request_payload)
             
             if response.status_code == 200:
-                activity.info(f"Batch usage events processed: {response.json()}")
+                activity.logger.info(f"Batch usage events processed: {response.json()}")
                 return {"success": True, "data": response.json()}
             else:
                 activity.logger.error(f"Batch usage events failed: {response.status_code} - {response.text}")
@@ -173,14 +173,14 @@ class MeteredBillingActivities:
                     UPDATE doctoken 
                     SET 
                         reported_to_azure = TRUE,
-                        usage_event_id = %(usage_event_id)s,
-                        azure_status = %(azure_status)s,
-                        effective_start_time = %(effective_start_time)s
+                        usage_event_id = :usage_event_id,
+                        azure_status = :azure_status,
+                        effective_start_time = :effective_start_time
                     WHERE 
-                        subscription_id = %(subscription_id)s 
-                        AND plan_id = %(plan_id)s
-                        AND dimension = %(dimension)s
-                        AND date_trunc('hour', created_at) = %(hour_start)s
+                        subscription_id = :subscription_id
+                        AND plan_id = :plan_id
+                        AND dimension = :dimension
+                        AND date_trunc('hour', created_at) = :hour_start
                         AND reported_to_azure = FALSE
                     """
                     
@@ -196,7 +196,7 @@ class MeteredBillingActivities:
                         'hour_start': hour_start.replace(minute=0, second=0, microsecond=0)
                     })
             
-            activity.info("Database updated with Azure response")
+            activity.logger.info("Database updated with Azure response")
             
         except Exception as e:
             activity.logger.error(f"Error updating reported status: {e}")
@@ -220,7 +220,7 @@ class MeteredBillingActivities:
             )
             
             if access_token:
-                activity.info("Access token obtained successfully for billing")
+                activity.logger.info("Access token obtained successfully for billing")
             else:
                 activity.logger.error("Failed to obtain access token for billing")
                 
@@ -272,7 +272,7 @@ class MeteredBillingActivities:
             usage_data = self.aggregate_hourly_usage()
             
             if not usage_data:
-                activity.info("No unreported usage data found")
+                activity.logger.info("No unreported usage data found")
                 return {"success": True, "message": "No data to report"}
             
             # Convert to Azure events
@@ -325,7 +325,7 @@ class MeteredBillingActivities:
                     "azure_status": "Accepted"
                 })
             
-            activity.info(f"Successfully processed {len(usage_events)} usage events")
+            activity.logger.info(f"Successfully processed {len(usage_events)} usage events")
             return {
                 "success": True,
                 "usage_events": usage_events,
@@ -359,7 +359,7 @@ class MeteredBillingActivities:
                 billing_event_data
             )
             
-            activity.info(f"Successfully signaled subscription workflow {subscription_id}")
+            activity.logger.info(f"Successfully signaled subscription workflow {subscription_id}")
             return True
             
         except Exception as e:
@@ -384,9 +384,9 @@ class MeteredBillingActivities:
                     dimension_id, event_timestamp, azure_status, created_at,
                     plan_id, quantity, effective_start_time
                 ) VALUES (
-                    %(subscription_id)s, %(usage_event_id)s, %(token_count)s,
-                    %(dimension_id)s, %(event_timestamp)s, %(azure_status)s, NOW(),
-                    %(plan_id)s, %(quantity)s, %(effective_start_time)s
+                    :subscription_id, :usage_event_id, :token_count,
+                    :dimension_id, :event_timestamp, :azure_status, NOW(),
+                    :plan_id, :quantity, :effective_start_time
                 )
                 ON CONFLICT (usage_event_id) DO NOTHING
             """
@@ -405,7 +405,7 @@ class MeteredBillingActivities:
             
             self.user_db.execute_query(query, params)
             
-            activity.info(f"Billing event stored for subscription {billing_event_data.get('subscription_id')}")
+            activity.logger.info(f"Billing event stored for subscription {billing_event_data.get('subscription_id')}")
             return True
             
         except Exception as e:
@@ -435,7 +435,7 @@ class MeteredBillingActivities:
                     COUNT(DISTINCT plan_id) as unique_plans,
                     COUNT(DISTINCT dimension) as unique_dimensions
                 FROM doctoken 
-                WHERE subscription_id = %(subscription_id)s
+                WHERE subscription_id = :subscription_id
             """
             
             params = {"subscription_id": subscription_id}
@@ -458,7 +458,7 @@ class MeteredBillingActivities:
                     "unique_dimensions": row[5] or 0
                 }
                 
-                activity.info(f"Usage stats retrieved for subscription {subscription_id}")
+                activity.logger.info(f"Usage stats retrieved for subscription {subscription_id}")
                 return stats
             else:
                 return {
@@ -596,7 +596,7 @@ def create_token_usage_reporter(user_db, access_token: str):
                 usage_data = self.aggregate_hourly_usage()
                 
                 if not usage_data:
-                    activity.info("No unreported usage data found")
+                    activity.logger.info("No unreported usage data found")
                     return {"success": True, "message": "No data to report"}
                 
                 azure_events = []
@@ -635,14 +635,14 @@ def create_token_usage_reporter(user_db, access_token: str):
                     UPDATE doctoken 
                     SET 
                         reported_to_azure = TRUE,
-                        usage_event_id = %(usage_event_id)s,
-                        azure_status = %(azure_status)s,
-                        effective_start_time = %(effective_start_time)s
+                        usage_event_id = :usage_event_id,
+                        azure_status = :azure_status,
+                        effective_start_time = :effective_start_time
                     WHERE 
-                        subscription_id = %(subscription_id)s 
-                        AND plan_id = %(plan_id)s
-                        AND dimension = %(dimension)s
-                        AND date_trunc('hour', created_at) = %(hour_start)s
+                        subscription_id = :subscription_id
+                        AND plan_id = :plan_id)
+                        AND dimension = :dimension
+                        AND date_trunc('hour', created_at) = :hour_start
                         AND reported_to_azure = FALSE
                     """
                     
@@ -658,6 +658,6 @@ def create_token_usage_reporter(user_db, access_token: str):
                         'hour_start': hour_start.replace(minute=0, second=0, microsecond=0)
                     })
             
-            activity.info("Database updated with Azure response")
+            activity.logger.info("Database updated with Azure response")
     
     return TokenUsageReporter(user_db, azure_billing)

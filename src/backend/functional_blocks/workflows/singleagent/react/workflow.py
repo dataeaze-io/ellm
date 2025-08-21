@@ -6,6 +6,8 @@ from src.backend.functional_blocks.workflows.singleagent.react.tools import (
     ReferenceInsightTool,
     SearchInsightTool,
     SystemDateTool,
+    DocumentComparisonTool,
+
 )
 from flask import Response
 from langchain.agents import AgentType, initialize_agent
@@ -26,7 +28,6 @@ class DzReact(DzWorkflow):
         rag,
         cfg,
         embedding_model,
-        meter,
         **kwargs,
     ):
         self.commands = commands
@@ -38,7 +39,6 @@ class DzReact(DzWorkflow):
         self.rag = rag
         self.cfg = cfg
         self.embedding_model = embedding_model
-        self.meter = meter
         self.session = session
         self.tools = [
             ChangesInsightTool(
@@ -64,7 +64,6 @@ class DzReact(DzWorkflow):
                 rag=self.rag,
                 cfg=self.cfg,
                 embedding_model=self.embedding_model,
-                meter=self.meter,
                 text_db=self.text_db,
             ),
             ListCircularsTool(
@@ -80,6 +79,9 @@ class DzReact(DzWorkflow):
                 cfg=self.cfg
             ),
             SystemDateTool(),
+            DocumentComparisonTool(  # Add the DocumentComparisonTool here
+                commands=self.commands,
+            ),
         ]
         self.agent_chain = initialize_agent(
             self.tools,

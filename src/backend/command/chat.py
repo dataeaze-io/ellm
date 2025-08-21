@@ -56,14 +56,11 @@ class Chat(DZCommand):
                 session["mode"] = "chat"
                 session["history"] = []
 
-            meter=kwargs["meter"]
             cfg = kwargs["cfg"]
             retrieve_no_chunks = cfg["VECTOR"]["RETRIEVE_NO_CHUNKS"]
             if "history" not in session:
                 session["history"] = []
             assistant_response = rag.chat_response(question=question, history=session["history"], RETRIEVE_NO_CHUNKS=retrieve_no_chunks)
-            username= session.get("profile", {}).get("email")
-            meter(question, assistant_response, username)
             session["history"].append((question, assistant_response))
             # print('asdfgh ', session["history"], flush=True)
             return jsonify({

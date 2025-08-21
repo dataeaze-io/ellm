@@ -6,8 +6,8 @@ from functools import wraps
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 
-config_file = "/config/config.toml"
-secret_config_file = "/config/.secrets.toml"
+config_file = "/home/azureuser/config/on_premise_config.toml"
+secret_config_file = "/home/azureuser/config/.secrets.toml"
 
 # Create Flask app
 cfg = Dynaconf(settings_files=[config_file,secret_config_file])

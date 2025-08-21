@@ -69,7 +69,8 @@ import {
   ThumbsDown,
   Star,
 } from "lucide-react";
-import { FaAngleLeft, FaAngleRight, FaPlus, FaSearch, FaCompass ,FaPaperclip} from "react-icons/fa";
+import { FaAngleLeft, FaAngleRight, FaPlus, FaRobot, FaGlobe ,FaSearch,FaPaperclip} from "react-icons/fa";
+import { BiSearchAlt } from "react-icons/bi"; 
 import { AiOutlineFileText } from "react-icons/ai";
 
 
@@ -165,30 +166,30 @@ const ChatUI = () => {
   const [questionSuggestions, setQuestionSuggestions] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [chatSearchTerm, setChatSearchTerm] = useState('');
-  const [isCollapsed, setIsCollapsed] = useState(true);  const [showIngestionPopup, setShowIngestionPopup] = useState(false);
-  
-
+  const [isCollapsed, setIsCollapsed] = useState(true);  const [showIngestionPopup, setShowIngestionPopup] = useState(false); 
+  const [compareSelection, setCompareSelection] = useState([]);
   const recognitionRef = useRef(null)
   const [selectedRows, setSelectedRows] = useState([]);
   const [selectedRowIds, setSelectedRowIds] = useState([]);
   const [sonarStartDate, setSonarStartDate] = useState("");
-const [sonarEndDate, setSonarEndDate] = useState("");
-const [contextSize, setContextSize] = useState("high");
-const [selectionRefreshKey, setSelectionRefreshKey] = useState(0);
-const [chatMode, setChatMode] = useState("normal"); // or "advanced"
-const [showStartDate, setShowStartDate] = useState(false);
-const [showEndDate, setShowEndDate] = useState(false);
-const [showContextDropdown, setShowContextDropdown] = useState(false);
-const [openImage, setOpenImage] = useState(false);
-const [highlightData, setHighlightData] = useState(null);
-const [isHighlightLoading, setIsHighlightLoading] = useState(false);
-const [tokenUsage, setTokenUsage] = useState(null);
-const [domains, setDomains] = useState([]);
-const [selectedDomains, setSelectedDomains] = useState([]);
-const [showDomainDropdown, setShowDomainDropdown] = useState(false);
-const [domainSearch, setDomainSearch] = useState("");
-const [customDomain, setCustomDomain] = useState("");
-const domainDropdownRef = useRef(null);
+  const [sonarEndDate, setSonarEndDate] = useState("");
+  const [contextSize, setContextSize] = useState("high");
+  const [selectionRefreshKey, setSelectionRefreshKey] = useState(0);
+  const [chatMode, setChatMode] = useState("normal"); // or "advanced"
+  const [showStartDate, setShowStartDate] = useState(false);
+  const [showEndDate, setShowEndDate] = useState(false);
+  const [showContextDropdown, setShowContextDropdown] = useState(false);
+  const [openImage, setOpenImage] = useState(false);
+  const [highlightData, setHighlightData] = useState(null);
+  const [isHighlightLoading, setIsHighlightLoading] = useState(false);
+  const [tokenUsage, setTokenUsage] = useState(null);
+  const [domains, setDomains] = useState([]);
+  const [selectedDomains, setSelectedDomains] = useState([]);
+  const [showDomainDropdown, setShowDomainDropdown] = useState(false);
+  const [domainSearch, setDomainSearch] = useState("");
+  const [customDomain, setCustomDomain] = useState("");
+  const domainDropdownRef = useRef(null);
+const [selectedDocuments, setSelectedDocuments] = useState([]); 
 
 
   const openPdfInModal = (pdfUrl) => {
@@ -740,14 +741,14 @@ const domainDropdownRef = useRef(null);
           </button>
         
           <button className={getButtonClass("circular")}
-            onClick={() => setInputText("/circular")}>
+            onClick={() => setInputText("/summary")}>
 
             <img
               src="/circular-icon.png"
               alt="Question Icon"
               className="icon"
             />
-            <h4>Circular</h4>
+            <h4>Summary</h4>
             <img src="/info.png" alt="Info Icon" className="info-icon" />
             <span className="header-tooltip">
               <ul>
@@ -765,7 +766,7 @@ const domainDropdownRef = useRef(null);
                     // onClick={() => setInputText("/circular")}
                     // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
                   >
-                    /circular
+                    /summary
                   </span>
                   &nbsp;
                   <span style={{ color: "inherit" }}>&lt;circular_number&gt;</span>
@@ -780,7 +781,7 @@ const domainDropdownRef = useRef(null);
                     //   )
                     // }
                   >
-                    /circular DoR.REG/LIC.No.72/16.05.000/2023-24
+                    /summary DoR.REG/LIC.No.72/16.05.000/2023-24
                   </span>
                 </li>
                 <li>
@@ -803,7 +804,7 @@ const domainDropdownRef = useRef(null);
             <span className="header-tooltip-compare">
               <ul>
                 <li>
-                  <strong>Description:</strong> 
+                  <strong>Description:</strong> comparison between 2 documents
                 </li>
                 <li>
                   {/* <strong>Syntax:</strong> /circular &lt;circular_number&gt; */}
@@ -849,6 +850,8 @@ const domainDropdownRef = useRef(null);
           disabled={selectedRows.length !== 1}
           onClick={() => {
             setIsPromptMode(true);
+            setSelectedDocuments([]);    
+            setSelectedRows([]);      
             handleSendMessage(`/references ${selectedRows[0].circularNumber}`);
           }}>
 
@@ -902,6 +905,8 @@ const domainDropdownRef = useRef(null);
            disabled={selectedRows.length !== 1}
            onClick={() => {
              setIsPromptMode(true);
+             setSelectedDocuments([]);   
+             setSelectedRows([]);       
              handleSendMessage(`/changes ${selectedRows[0].circularNumber}`);
            }}>
 
@@ -951,6 +956,8 @@ const domainDropdownRef = useRef(null);
           disabled={selectedRows.length !== 1}
           onClick={() => {
             setIsPromptMode(true);
+            setSelectedDocuments([]); 
+            setSelectedRows([]);      
             handleSendMessage(`/checklist ${selectedRows[0].circularNumber}`);
           }}>
 
@@ -999,9 +1006,12 @@ const domainDropdownRef = useRef(null);
           </button>
          
           <button className="box"
+          disabled={selectedRows.length !== 1}
           onClick={() => {
             setIsPromptMode(true);
-            handleSendMessage(`/circular ${selectedRows[0].circularNumber}`);
+            setSelectedDocuments([]); 
+            setSelectedRows([]);     
+            handleSendMessage(`/summary ${selectedRows[0].circularNumber}`);
           }}>
 
             <img
@@ -1027,7 +1037,7 @@ const domainDropdownRef = useRef(null);
                     // onClick={() => setInputText("/circular")}
                     // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
                   >
-                    /circular
+                    /summary
                   </span>
                   &nbsp;
                   <span style={{ color: "inherit" }}>&lt;circular_number&gt;</span>
@@ -1042,7 +1052,7 @@ const domainDropdownRef = useRef(null);
                     //   )
                     // }
                   >
-                    /circular DoR.REG/LIC.No.72/16.05.000/2023-24
+                    /summary DoR.REG/LIC.No.72/16.05.000/2023-24
                   </span>
                 </li>
                 <li>
@@ -1052,57 +1062,37 @@ const domainDropdownRef = useRef(null);
               </ul>
             </span>
           </button>
-          <button className="box"
-             disabled={selectedRows.length !== 2}
-             onClick={() => {
-               setIsPromptMode(true);
-               handleSendMessage(`/comparedoc ${selectedRows.map(r => r.circularNumber).join(" ")}`);
-             }}
-             >
-
-            <img
-              src="/circular-icon.png"
-              alt="Question Icon"
-              className="icon"
-            />
+          <button
+            className="box"
+            disabled={selectedRows.length !== 2}
+            onClick={() => {
+              setIsPromptMode(true);
+              setSelectedDocuments([]);   
+              setSelectedRows([]);     
+              setUserMessage("/comparedoc")
+              const [file1, file2] = selectedRows.map(r => r.id); 
+                handleCompareDocuments1(file1, file2);
+            }}
+          >
+            <img src="/circular-icon.png" alt="Question Icon" className="icon" />
             <h4>Compare Doc</h4>
             <img src="/info.png" alt="Info Icon" className="info-icon" />
             <span className="header-tooltip-compare">
               <ul>
+                <li><strong>Description:</strong>comparison between 2 documents</li>
                 <li>
-                  <strong>Description:</strong> 
+                  <strong>Syntax:</strong> <span className="clickable-link">/comparedoc</span>
                 </li>
                 <li>
-                  {/* <strong>Syntax:</strong> /circular &lt;circular_number&gt; */}
-                  <strong>Syntax:</strong>{" "}
-                  <span
-                    className="clickable-link"
-                    // onClick={() => setInputText("/comparedoc")}
-                    // style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
-                  >
-                    /comparedoc
-                  </span>
+                  <strong>Example:</strong> <span className="clickable-link">/comparedoc</span>
                 </li>
                 <li>
-                  <strong>Example:</strong>
-                  <span
-                    className="clickable-link"
-                    // onClick={() =>
-                    //   handleSendMessage(
-                    //     "/comparedoc"
-                    //   )
-                    // }
-                  >
-                    /comparedoc
-                  </span>
-                </li>
-                <li>
-                  <strong>Natural Language example:</strong> Natural language
-                  support for this command is still under development
+                  <strong>Natural Language example:</strong> Natural language support for this command is still under development
                 </li>
               </ul>
             </span>
           </button>
+
         </div>
       </div>
     );
@@ -1487,8 +1477,8 @@ const domainDropdownRef = useRef(null);
   
     const lowerText = newText.toLowerCase().trim();
   
-    if (lowerText.startsWith("/circular") && circularSuggestions.length > 0) {
-      const keyword = lowerText.replace("/circular", "").trim();
+    if (lowerText.startsWith("/summary") && circularSuggestions.length > 0) {
+      const keyword = lowerText.replace("/summary", "").trim();
   
       const fuse = new Fuse(
         circularSuggestions.map(text => ({ text })),
@@ -2641,8 +2631,8 @@ const domainDropdownRef = useRef(null);
             <div className="bot-response">
               {circularTable}
               <div className="button-containerr">
-              {!hasRegulatorInList ? (
-                  <>
+              {/* {!hasRegulatorInList ? (
+                  <> */}
                     <button
                       className="action-button"
                       onClick={() =>
@@ -2651,27 +2641,27 @@ const domainDropdownRef = useRef(null);
                     >
                       References
                     </button>
-                    <button
+                    {/* <button
                       className="action-button"
                       onClick={() => this.handleActionClick(actionContent)}
                     >
                       Checklist
-                    </button>
+                    </button> */}
                     <button
                       className="action-button"
                       onClick={() => this.handleChangesClick(changesContent)}
                     >
                       Changes
                     </button>
-                  </>
-                ) : (
+                  {/* </>
+                ) : ( */}
                   <button
                     className="action-button"
                     onClick={() => this.handleActionClick(actionContent)}
                   >
                     Checklist
                   </button>
-                )}
+                {/* )} */}
               </div>
             </div>
           ),
@@ -3936,7 +3926,7 @@ const domainDropdownRef = useRef(null);
             doc.circular_number
           ]
             .filter(Boolean)
-            .map(text => `/circular ${text}`);
+            .map(text => `/summary ${text}`);
   
           return entries;
         });
@@ -4035,19 +4025,20 @@ const domainDropdownRef = useRef(null);
 
   const controllerRefSend = useRef(null);
 
-  const handleSendMessage = async (message = null) => {
+const handleSendMessage = async (message = null) => {
     const originalMessage =
         typeof message === "string"
             ? message.trim()
             : String(inputText || "").trim();
-            let textToSend = originalMessage;
-            if (chatMode === "advanced") {
-              textToSend = `/sonarq ${textToSend}`;
-            }
-            
-            controllerRefSend.current = new AbortController();
+    let textToSend = originalMessage;
+    
+    if (chatMode === "advanced") {
+        textToSend = `/sonarq ${textToSend}`;
+    }
+    
+    controllerRefSend.current = new AbortController();
     const signal = controllerRefSend.current.signal;
-  
+
     try {
         const sessionToken = document.cookie.replace(
             /(?:(?:^|.*;\s*)sessionToken\s*=\s*([^;]*).*$)|^.*$/,
@@ -4058,11 +4049,10 @@ const domainDropdownRef = useRef(null);
             textToSend = "/compliance";
         } else if (textToSend.toLowerCase().includes("/checklist")) {
             textToSend = textToSend.replace(/\/checklist/gi, "/action");
+        } else if (textToSend.toLowerCase().includes("/summary")) {
+            textToSend = textToSend.replace(/\/summary/gi, "/circular");
         }
-        else if (textToSend.toLowerCase().includes("/summary")) {
-          textToSend = textToSend.replace(/\/summary/gi, "/circular");
-      }
-  
+
         setUserMessage(originalMessage);
         if (textToSend.startsWith("/comparedoc")) {
             setFileUploadVisible(true);
@@ -4077,10 +4067,11 @@ const domainDropdownRef = useRef(null);
                 ...prevMessages,
                 { text: originalMessage, isUser: true },
             ]);
-            return; 
+            return;
         }
+
         setUserMessage(originalMessage);
-        
+
         if (originalMessage !== "") {
             const userMessage = { text: originalMessage, isUser: true };
             setMessages((prevMessages) => [...prevMessages, userMessage]);
@@ -4089,16 +4080,16 @@ const domainDropdownRef = useRef(null);
             setSuggestionsVisible(false);
 
             const payload = {
-              user_input: textToSend,
+                user_input: textToSend,
             };
-      
+
             if (chatMode === "advanced") {
-              payload.domain = selectedDomains.includes("Other")
-                ? [
-                    ...selectedDomains.filter((d) => d !== "Other"),
-                    customDomain
-                  ]
-                : selectedDomains;
+                payload.domain = selectedDomains.includes("Other")
+                    ? [
+                        ...selectedDomains.filter((d) => d !== "Other"),
+                        customDomain
+                    ]
+                    : selectedDomains;
             }
   
             const response = await fetch(config.RESPONSE_API, {
@@ -4113,55 +4104,117 @@ const domainDropdownRef = useRef(null);
   
             if (response.ok) {
                 const Response_body = await response.json();
-                const content = Response_body["content"];
-                const content_type = Response_body["content_type"];
                 const displayRegulator = regulator === "CUSTOM" ? "INTERNAL GUIDELINES" : regulator;
-  
                 const chatId = activeChatIndex >= 0 ? chatHistory[activeChatIndex]?.id : null;
-                if (chatId) { 
-                const historyResponse = await fetch(config.HISTORY_API, {
-                    method: "GET",
-                });
-  
-                let chatHistoryMessages = [];
-                if (historyResponse.ok) {
-                    chatHistoryMessages = await historyResponse.json();
-                    const newResponse = {
-                      content,
-                      content_type,
-                      Regulator: displayRegulator,
-                      user_question: originalMessage,
-                    };
-                    setchatApiResponse((prevResponses) => [
-                      ...prevResponses,
-                      ...chatHistoryMessages,
-                      newResponse, 
-                  ]);
+
+                // Check if response has new structure with components
+                if (Response_body.components && Array.isArray(Response_body.components)) {
+                    // Flatten all components (including nested ones)
+                    const allComponents = flattenComponents(Response_body.components);
+                    
+                    // Add regulator and user question to each component
+                    const enrichedComponents = allComponents.map(component => ({
+                        ...component,
+                        Regulator: component.Regulator || displayRegulator,
+                        user_question: component.user_question || originalMessage,
+                    }));
+
+                    if (chatId) {
+                        const historyResponse = await fetch(config.HISTORY_API, {
+                            method: "GET",
+                        });
+
+                        let chatHistoryMessages = [];
+                        if (historyResponse.ok) {
+                            chatHistoryMessages = await historyResponse.json();
+                            setchatApiResponse((prevResponses) => [
+                                ...prevResponses,
+                                ...chatHistoryMessages,
+                                {
+                                    components: Response_body.components, // Keep original structure for saving
+                                    primary_component: Response_body.primary_component
+                                }
+                            ]);
+                        } else {
+                            console.error("Failed to fetch chat history");
+                        }
+                    } else {
+                        setchatApiResponse((prevResponses) => [
+                            ...prevResponses,
+                            {
+                                components: Response_body.components, // Keep original structure for saving
+                                primary_component: Response_body.primary_component
+                            }
+                        ]);
+                    }
+
+                    // Transform each flattened component for UI display
+                    enrichedComponents.forEach(component => {
+                        const Component = UIComponentFactory(component.content_type);
+                        Component.transform(component);
+                    });
+
+                    // Set last message based on primary component or first component
+                    const primaryOrFirstComponent = enrichedComponents.find(c => 
+                        c.content_type === Response_body.primary_component
+                    ) || enrichedComponents[0];
+                    
+                    if (primaryOrFirstComponent) {
+                        setLastMessage({ 
+                            question: originalMessage, 
+                            answer: primaryOrFirstComponent.content 
+                        });
+                    }
+
                 } else {
-                    console.error("Failed to fetch chat history");
+                    // Handle legacy single component structure
+                    const content = Response_body["content"];
+                    const content_type = Response_body["content_type"];
+
+                    if (chatId) {
+                        const historyResponse = await fetch(config.HISTORY_API, {
+                            method: "GET",
+                        });
+
+                        let chatHistoryMessages = [];
+                        if (historyResponse.ok) {
+                            chatHistoryMessages = await historyResponse.json();
+                            const newResponse = {
+                                content,
+                                content_type,
+                                Regulator: displayRegulator,
+                                user_question: originalMessage,
+                            };
+                            setchatApiResponse((prevResponses) => [
+                                ...prevResponses,
+                                ...chatHistoryMessages,
+                                newResponse,
+                            ]);
+                        } else {
+                            console.error("Failed to fetch chat history");
+                        }
+                    } else {
+                        const newResponse = {
+                            content,
+                            content_type,
+                            Regulator: displayRegulator,
+                            user_question: originalMessage,
+                        };
+                        setchatApiResponse((prevResponses) => [
+                            ...prevResponses,
+                            newResponse,
+                        ]);
+                    }
+
+                    const Component = UIComponentFactory(content_type);
+                    setLastMessage({ question: originalMessage, answer: content });
+                    Component.transform(Response_body);
                 }
-              }else {
-                const newResponse = {
-                  content,
-                  content_type,
-                  Regulator: displayRegulator,
-                  user_question: originalMessage,
-                };
-                setchatApiResponse((prevResponses) => [
-                  ...prevResponses,
-                  newResponse, 
-              ]);
-              console.error("Invalid chatId received from /get_chatnames_api");
-            }
-            const Component = UIComponentFactory(content_type);
-            setLastMessage({ question: originalMessage, answer: content });
-            Component.transform(Response_body);
-        } 
-        
-             else if (response.status === 401) {
+            } else if (response.status === 401) {
+                // Handle 401 error (session expired)
                 setIsSavingChat(false);
                 const errorResponse = await response.json();
-  
+
                 if (window.confirm("Session expired. Please log in again. Click OK to log out.")) {
                     setIsSavingChat(true);
                     const authTypeResponse = await fetch(config.LOGOUT_API, {
@@ -4171,7 +4224,7 @@ const domainDropdownRef = useRef(null);
                     if (!authTypeResponse.ok) {
                         throw new Error("Failed to get authentication type");
                     }
-  
+
                     const authTypeData = await authTypeResponse.json();
                     const authType = authTypeData.authentication_type;
                     let logoutUrl;
@@ -4182,7 +4235,7 @@ const domainDropdownRef = useRef(null);
                     } else {
                         throw new Error("Unknown authentication type");
                     }
-  
+
                     const logoutResponse = await fetch(logoutUrl, {
                         method: "GET",
                         credentials: "include",
@@ -4201,13 +4254,13 @@ const domainDropdownRef = useRef(null);
             } else {
                 console.error("Error:", response.statusText);
             }
-          }
+        }
     } catch (error) {
         console.error("Error:", error);
     } finally {
         setLoading(false);
     }
-  };
+};
 
   const handleCompareDocuments1 = async (file1, file2) => {
     if (!file1 || !file2) {
@@ -4228,7 +4281,7 @@ const domainDropdownRef = useRef(null);
     const formData = new FormData();
     formData.append("file1", file1);
     formData.append("file2", file2);
-    formData.append("user_input", userMessage);  
+    formData.append("user_input", "/comparedoc");  
   
     try {
         const response = await fetch(config.RESPONSE_API, {
@@ -5022,126 +5075,174 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
   const [isSavingChat, setIsSavingChat] = useState(false);
 
 
-  const handleNewChat = async () => {
-    try {
-      if (messages.length > 0) {
-        setIsSavingChat(true);
-        const sanitizedMessages = messages.map((message) => ({
-          text: message.text,
-          isUser: message.isUser,
-          contentType: message.contentType || null,
-          additionalInfo: message.additionalInfo || null,
-        }));
-  
-        console.log("Before fetching chatApiResponse:", chatApiResponse);
-  
-        let effectiveChatApiResponse = chatApiResponse;
-        if (!chatApiResponse || chatApiResponse.length === 0) {
-          try {
-            const historyResponse = await fetch(config.HISTORY_API, {
-              method: "GET",
-              headers: {
-                "Content-Type": "application/json",
-              },
-            });
-  
-            if (historyResponse.ok) {
-              const chatHistoryResponse = await historyResponse.json();
-              effectiveChatApiResponse = chatHistoryResponse; 
-              console.log("Fetched chat history:", chatHistoryResponse);
-            } else {
-              console.error("Failed to fetch chat history.");
-              setIsSavingChat(false);
-              return;
-            }
-          } catch (historyError) {
-            console.error("Error fetching chat history:", historyError);
+const formatChatApiResponseForSaving = (chatApiResponse) => {
+  // Handle null or undefined
+  if (!chatApiResponse) {
+    return null;
+  }
+
+  // Handle string responses
+  if (typeof chatApiResponse === 'string') {
+    return chatApiResponse;
+  }
+
+  // Handle array responses
+  if (Array.isArray(chatApiResponse)) {
+    if (chatApiResponse.length === 0) {
+      return [];
+    } else if (chatApiResponse.length === 1) {
+      // Single component - return the component directly
+      return chatApiResponse[0];
+    } else {
+      // Multiple components - wrap in MultipleUIComponentResponse format
+      return {
+        components: chatApiResponse,
+        primary_component: chatApiResponse[0]?.content_type || null
+      };
+    }
+  }
+
+  // Handle object responses
+  if (typeof chatApiResponse === 'object') {
+    // Check if it already has the MultipleUIComponentResponse structure
+    if (chatApiResponse.components && Array.isArray(chatApiResponse.components)) {
+      return chatApiResponse; // Already in correct format
+    }
+
+    // Check if it's a single UI component
+    if (chatApiResponse.content_type) {
+      return chatApiResponse; // Single component
+    }
+
+    // Generic object - return as is
+    return chatApiResponse;
+  }
+
+  // Fallback - return as is
+  return chatApiResponse;
+};
+
+
+const handleNewChat = async () => {
+  setIsPromptMode(true)
+  try {
+    if (messages.length > 0) {
+      setIsSavingChat(true);
+      const sanitizedMessages = messages.map((message) => ({
+        text: message.text,
+        isUser: message.isUser,
+        contentType: message.contentType || null,
+        additionalInfo: message.additionalInfo || null,
+      }));
+
+      console.log("Before fetching chatApiResponse:", chatApiResponse);
+
+      let effectiveChatApiResponse = chatApiResponse;
+      if (!chatApiResponse || chatApiResponse.length === 0) {
+        try {
+          const historyResponse = await fetch(config.HISTORY_API, {
+            method: "GET",
+            headers: {
+              "Content-Type": "application/json",
+            },
+          });
+
+          if (historyResponse.ok) {
+            const chatHistoryResponse = await historyResponse.json();
+            effectiveChatApiResponse = chatHistoryResponse; 
+            console.log("Fetched chat history:", chatHistoryResponse);
+          } else {
+            console.error("Failed to fetch chat history.");
             setIsSavingChat(false);
             return;
           }
+        } catch (historyError) {
+          console.error("Error fetching chat history:", historyError);
+          setIsSavingChat(false);
+          return;
         }
-  
-        console.log("Effective chatApiResponse:", effectiveChatApiResponse);
-  
-        let saveChatResponse = null;
-  
-        if (activeChatIndex !== null) {
-          if (
-            Number.isInteger(activeChatIndex) &&
-            activeChatIndex >= 0 &&
-            activeChatIndex < chatHistory.length
-          ) {
-            const chatAtIndex = chatHistory[activeChatIndex];
-            const updatedChat = {
-              id: chatAtIndex.id,
-              name: chatAtIndex.name,
-            };
-  
-            saveChatResponse = await fetch(config.SAVE_CHAT_API, {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({
-                chatId: updatedChat.id,
-                chatName: updatedChat.name,
-                chatApiResponse: effectiveChatApiResponse, 
-              }),
-            });
-          } else {
-            throw new Error("Invalid active chat index.");
-          }
-        } else {
-          const firstUserMessage = messages.find((message) => message.isUser);
-          const chatName = firstUserMessage ? firstUserMessage.text : "New Chat";
-  
+      }
+
+      console.log("Effective chatApiResponse:", effectiveChatApiResponse);
+
+      // ✅ COMPREHENSIVE: Format payload based on all possible scenarios
+      const formattedChatApiResponse = formatChatApiResponseForSaving(effectiveChatApiResponse);
+
+      let saveChatResponse = null;
+
+      if (activeChatIndex !== null) {
+        if (
+          Number.isInteger(activeChatIndex) &&
+          activeChatIndex >= 0 &&
+          activeChatIndex < chatHistory.length
+        ) {
+          const chatAtIndex = chatHistory[activeChatIndex];
+
           saveChatResponse = await fetch(config.SAVE_CHAT_API, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
-              chatName: chatName,
-              chatApiResponse: effectiveChatApiResponse, 
+              chatId: chatAtIndex.id,
+              chatName: chatAtIndex.name,
+              chatApiResponse: formattedChatApiResponse, 
             }),
           });
-          setChatHistory([{ name: chatName }, ...chatHistory]);
-        }
-  
-        if (saveChatResponse && saveChatResponse.ok) {
-          const savedChatData = await saveChatResponse.json();
-          await fetch(`${config.GET_CHATNAMES}?chatId=${savedChatData.chatId}`, {
-            method: "GET",
-            headers: {
-              "Content-Type": "application/json",
-            },
-          });
-          alert("Chat saved successfully!");
-          window.location.reload();
         } else {
-          const errorText = saveChatResponse
-            ? await saveChatResponse.text()
-            : "Unknown error";
-          console.error("Error in save_chat:", errorText);
+          throw new Error("Invalid active chat index.");
         }
-        setIsSavingChat(false);
-        setResponseData(null);
-        setMessages([]);
-        setchatApiResponse([]); 
-        setChatPlaceholder(placeholderText);
       } else {
-        setMessages([]);
-        setResponseData(null);
-        setchatApiResponse([]); 
-        setActiveChatIndex(null);
-        setChatPlaceholder(placeholderText);
+        const firstUserMessage = messages.find((message) => message.isUser);
+        const chatName = firstUserMessage ? firstUserMessage.text : "New Chat";
+
+        saveChatResponse = await fetch(config.SAVE_CHAT_API, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            chatName: chatName,
+            chatApiResponse: formattedChatApiResponse, 
+          }),
+        });
+        setChatHistory([{ name: chatName }, ...chatHistory]);
       }
-    } catch (error) {
+
+      if (saveChatResponse && saveChatResponse.ok) {
+        const savedChatData = await saveChatResponse.json();
+        await fetch(`${config.GET_CHATNAMES}?chatId=${savedChatData.chatId}`, {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        });
+        alert("Chat saved successfully!");
+        window.location.reload();
+      } else {
+        const errorText = saveChatResponse
+          ? await saveChatResponse.text()
+          : "Unknown error";
+        console.error("Error in save_chat:", errorText);
+      }
       setIsSavingChat(false);
-      console.error("Error in handleNewChat:", error);
+      setResponseData(null);
+      setMessages([]);
+      setchatApiResponse([]); 
+      setChatPlaceholder(placeholderText);
+    } else {
+      setMessages([]);
+      setResponseData(null);
+      setchatApiResponse([]); 
+      setActiveChatIndex(null);
+      setChatPlaceholder(placeholderText);
     }
-  };
-  
+  } catch (error) {
+    setIsSavingChat(false);
+    console.error("Error in handleNewChat:", error);
+  }
+};
+
   useEffect(() => {
     const apiUrl = config.GET_CHATNAMES;
     fetch(apiUrl)
@@ -5158,126 +5259,168 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
       });
   }, []);
 
-  const handleChatHistoryClick = async (index) => {
+  
+// Utility function to flatten nested components
+const flattenComponents = (components) => {
+    const flattened = [];
+    
+    components.forEach((component, index) => {
+        // Check if this component has nested components
+        if (component.components && Array.isArray(component.components)) {
+            // Recursively flatten nested components
+            const nestedComponents = flattenComponents(component.components);
+            flattened.push(...nestedComponents);
+        } else {
+            // This is a direct component
+            flattened.push(component);
+        }
+    });
+    
+    return flattened;
+};
+
+// Updated handleChatHistoryClick function
+const handleChatHistoryClick = async (index) => {
     setActiveChatIndex(index);
-    setFileUploadVisible(false)
+    setFileUploadVisible(false);
     setResponseData([]);
     setMessages([]);
     sethistoryLoading(true);
     setchatApiResponse([]);
     let shouldCallRegulatorFetch = false;
+    
     if (index >= 0 && index < chatHistory.length) {
-      const selectedChat = chatHistory[index];
-      const chatId = selectedChat.id;
-      const chatName = selectedChat.name;
-  
-      try {
-        const response = await fetch(config.GET_CHATNAMES_API, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ chatId, chatName }),
-        });
-  
-        if (response.ok) {
-          const secondApiResponse = await fetch(config.HISTORY_API, {
-            method: "GET",
-          });
-  
-          if (secondApiResponse.ok) {
-            const responseData = await secondApiResponse.json();
-  
-            if (!responseData || responseData.length === 0) {
-              console.log("No chat history available.");
-              setResponseData([
-                {
-                  isUser: true,
-                  text: chatName,
-                },
-                {
-                  isSystemMessage: true,
-                  text: "Chat history is not present for the selected chat.",
-                },
-              ]);
-            } else {
-              const newregulators = [];
-              const transformedData = responseData.map((dataItem, index) => {
-                const { content, content_type, Regulator, user_question } = dataItem;
-            
-                if (Regulator) newregulators.push(Regulator);
-            
-                setMessages((prevMessages) => [
-                  ...prevMessages, 
-                  {
-                    text: user_question,
-                    isUser: true,
-                  },
-                ]);
-            
-                const Component = UIComponentFactory(content_type);
-                const transformedContent = Component.transform(dataItem);
+        const selectedChat = chatHistory[index];
+        const chatId = selectedChat.id;
+        const chatName = selectedChat.name;
 
-                if (content_type === "DzCircularUiComponent") {
-                  shouldCallRegulatorFetch = true;
-                }
-            
-                return {
-                  content,
-                  content_type,
-                  Regulator,
-                  user_question,
-                  transformedContent,
-                };
-              });
-            
-              const uniqueRegulators = [...new Set(newregulators)];
-              
-              const regulators =
-                uniqueRegulators.length === 1
-                  ? uniqueRegulators 
-                  : uniqueRegulators; 
-              
-              setSelectedRegulator(regulators);
-            
-              setTimeout(() => {
-                console.log("Selected Regulators (state):", regulators);
-              }, 0);
-              setResponseData([
-                {
-                  isUser: true,
-                  text: chatName,
+        try {
+            const response = await fetch(config.GET_CHATNAMES_API, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
                 },
-                ...transformedData.map((item) => ({
-                  content: item.content,
-                  regulator: item.regulator,
-                  user_question: item.user_question,
-                  content_type: item.content_type,
-                  transformedContent: item.transformedContent,
-                })),
-              ]);
-              await RegulatorfetchTopics(regulators);
+                body: JSON.stringify({ chatId, chatName }),
+            });
+
+            if (response.ok) {
+                const secondApiResponse = await fetch(config.HISTORY_API, {
+                    method: "GET",
+                });
+
+                if (secondApiResponse.ok) {
+                    const responseData = await secondApiResponse.json();
+
+                    if (!responseData || responseData.length === 0) {
+                        console.log("No chat history available.");
+                        setResponseData([
+                            {
+                                isUser: true,
+                                text: chatName,
+                            },
+                            {
+                                isSystemMessage: true,
+                                text: "Chat history is not present for the selected chat.",
+                            },
+                        ]);
+                    } else {
+                        const newregulators = [];
+                        const transformedData = [];
+                        const processedUserQuestions = new Set(); // To track user questions
+
+                        // Process each response item
+                        responseData.forEach((responseItem, responseIndex) => {
+                            let componentsToProcess = [];
+
+                            // Check if the response has the new structure with components
+                            if (responseItem.components && Array.isArray(responseItem.components)) {
+                                // Flatten nested components
+                                componentsToProcess = flattenComponents(responseItem.components);
+                            } else {
+                                // Handle legacy structure (single component)
+                                componentsToProcess = [responseItem];
+                            }
+
+                            // Process all components
+                            componentsToProcess.forEach((component, componentIndex) => {
+                                const { content, content_type, Regulator, user_question } = component;
+                                
+                                if (Regulator) newregulators.push(Regulator);
+                                
+                                // Add user message only once per unique question
+                                if (user_question && !processedUserQuestions.has(user_question)) {
+                                    setMessages((prevMessages) => [
+                                        ...prevMessages,
+                                        {
+                                            text: user_question,
+                                            isUser: true,
+                                        },
+                                    ]);
+                                    processedUserQuestions.add(user_question);
+                                }
+                                
+                                const Component = UIComponentFactory(content_type);
+                                const transformedContent = Component.transform(component);
+
+                                if (content_type === "DzCircularUiComponent") {
+                                    shouldCallRegulatorFetch = true;
+                                }
+
+                                transformedData.push({
+                                    content,
+                                    content_type,
+                                    Regulator,
+                                    user_question,
+                                    transformedContent,
+                                    isComponent: true,
+                                    componentIndex,
+                                    responseIndex,
+                                    primaryComponent: responseItem.primary_component
+                                });
+                            });
+                        });
+
+                        const uniqueRegulators = [...new Set(newregulators)];
+                        setSelectedRegulator(uniqueRegulators);
+
+                        setTimeout(() => {
+                            console.log("Selected Regulators (state):", uniqueRegulators);
+                        }, 0);
+
+                        setResponseData([
+                            {
+                                isUser: true,
+                                text: chatName,
+                            },
+                            ...transformedData.map((item) => ({
+                                content: item.content,
+                                regulator: item.Regulator,
+                                user_question: item.user_question,
+                                content_type: item.content_type,
+                                transformedContent: item.transformedContent,
+                                isComponent: item.isComponent,
+                                componentIndex: item.componentIndex,
+                                responseIndex: item.responseIndex,
+                                primaryComponent: item.primaryComponent
+                            })),
+                        ]);
+                        
+                        await RegulatorfetchTopics(uniqueRegulators);
+                    }
+                } else {
+                    console.error("Error fetching response from the second API.");
+                }
+            } else {
+                console.error("Error sending chat name to the first API.");
             }
-          } else {
-            console.error("Error fetching response from the second API.");
-          }
-        } else {
-          console.error("Error sending chat name to the first API.");
+        } catch (error) {
+            console.error("Error handling chat history click:", error);
+        } finally {
+            sethistoryLoading(false);
         }
-      } catch (error) {
-        console.error("Error handling chat history click:", error);
-      }
     }
-  
-    setChatPlaceholder(placeholderText);
-    // await fetchTopics();
-    if (shouldCallRegulatorFetch) {
-      await RegulatorfetchRegulator();
-    } else {
-      await fetchRegulator();
-    }
-    sethistoryLoading(false);
-  };
+};
+
   useEffect(() => {
     console.log("selectedRegulator after state update:", selectedRegulator);
 }, [selectedRegulator]);
@@ -6028,16 +6171,16 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
             className="new-chat-button"
             onClick={handleNewChat}
           >
-            {isCollapsed ? <FaPlus /> : "+ New Chat"}
+            {isCollapsed ? <FaPlus /> : "New Chat"}
           </button>
         )}
 
         <button className="browse-mode-button" onClick={switchToPrompt}>
-          {isCollapsed ? <FaSearch /> : "Prompt"}
+          {isCollapsed ? <FaRobot /> : "Prompt"}
         </button>
 
         <button className="browse-mode-button" onClick={switchToBrowse}>
-          {isCollapsed ? <FaCompass /> : "Browse"}
+          {isCollapsed ? <BiSearchAlt /> : "Browse"}
         </button>
 
         {hasRegulatorInList && (
@@ -6060,7 +6203,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
           </div>
         )}
       
-        {!isCollapsed && (
+      {isPromptMode && !isCollapsed && (
           <div className="chat-history-dropdown">
             <button className="dropdown-toggle" onClick={toggleChatHistory}>
               {isChatHistoryOpen ? "▼ Chat History" : "► Chat History"}
@@ -6088,14 +6231,12 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                       onClick={() => handleChatHistoryClick(index)}
                     >
                       {chat.name}
-                      {index === activeChatIndex && (
-                        <button
-                          className="delete-button"
-                          onClick={(event) => handleDeleteChat(index, event)}
-                        >
-                          <FontAwesomeIcon icon={faTrash} />
-                        </button>
-                      )}
+                      <button
+                      className="delete-button"
+                      onClick={(event) => handleDeleteChat(index, event)}
+                    >
+                      <FontAwesomeIcon icon={faTrash} />
+                    </button>
                     </div>
                 ))}
               </div>
@@ -6517,7 +6658,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                           />
                         </>
                       )} */}
-                      {(String(inputText).startsWith("/circular")) && (
+                      {/* {(String(inputText).startsWith("/circular")) && (
                         <div className="tag-chip">
                           /circular
                           <span
@@ -6527,7 +6668,7 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                             ×
                           </span>
                         </div>
-                      )}
+                      )} */}
                     <div className="input-wrapper">
                      <input
                         ref={inputRef}
@@ -6809,18 +6950,6 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                         className="arrow-icon"
                       />
                     </div>
-                    <div className="upload-btn-browse">
-                          <div style={{ flex: 1 }}>
-                    <label className="filter-label">
-                      Select timeframe for circulars to search
-                    </label>
-                          </div>
-                          {hasRegulatorInList && (
-                            <button onClick={handleIconClick} className="upload-button">
-                              Upload
-                            </button>
-                          )}
-                        </div>
 
                     <div className="date-picker-container">
                       <div className="date-picker-wrapper">
@@ -6942,79 +7071,96 @@ const handleCompareDocuments = async (doc1Id, doc2Id) => {
                   {viewMode === "list" && apiResponse.length > 0 && (
                     <div className="table-container1">
                     <div style={{ height: 485, width: "70vw" }}>
+                     
                       <DataGrid
-                       key={selectionRefreshKey}
-                        rows={currentData}
-                        columns={apiResponseColumns
-                          .filter((column) => column)
-                          .map((column) => {
-                            if (column.field === "circularNumber") {
-                              return {
-                                ...column,
-                                renderCell: (params) => (
-                                  <span
-                                    onClick={() => handleCircularNumberClick(params.value)}
-                                    style={{
-                                      cursor: "pointer",
-                                      color: "blue",
-                                    }}
-                                  >
-                                    {params.value}
-                                  </span>
-                                ),
-                              };
-                            }
-                            return column;
-                          })}
+                          key={selectionRefreshKey}
+                          rows={currentData}
+                          columns={apiResponseColumns
+                            .filter((column) => column)
+                            .map((column) => {
+                              if (column.field === "circularNumber") {
+                                return {
+                                  ...column,
+                                  renderCell: (params) => (
+                                    <span
+                                      onClick={() => handleCircularNumberClick(params.value)}
+                                      style={{
+                                        cursor: "pointer",
+                                        color: "blue",
+                                      }}
+                                    >
+                                      {params.value}
+                                    </span>
+                                  ),
+                                };
+                              }
+                              return column;
+                            })}
                           checkboxSelection
+                          disableSelectionOnClick
                           disableRowSelectionOnClick
-                          selectionModel={selectedRowIds}
-                          isRowSelectable={(params) =>
-                            selectedRowIds.length < 2 || selectedRowIds.includes(params.row.serialNumber)
+                          rowSelectionModel={currentData
+                            .filter(row => 
+                              selectedDocuments.some(selectedDoc => 
+                                selectedDoc.id === row.id 
+                              )
+                            )
+                            .map(row => row.id) 
                           }
+                          
+                          isRowSelectable={(params) =>
+                            selectedDocuments.length < 2 || 
+                            selectedDocuments.some(doc => doc.id === params.row.id)
+                          }
+
                           onRowSelectionModelChange={(newSelectionModel) => {
-                            if (newSelectionModel.length > 2) {
+                            const newlySelectedDocs = currentData.filter(row => 
+                              newSelectionModel.includes(row.id)
+                            );
+                            
+                            const currentPageDocIds = currentData.map(row => row.id);
+                            const selectionsFromOtherPages = selectedDocuments.filter(selectedDoc => 
+                              !currentPageDocIds.includes(selectedDoc.id)
+                            );
+                            
+                            let updatedSelection = [...selectionsFromOtherPages, ...newlySelectedDocs];
+                            
+                            if (updatedSelection.length > 2) {
                               alert("You can only select up to 2 circulars.");
-                              setSelectionRefreshKey((prev) => prev + 1); // Force re-render
                               return;
                             }
-                            setSelectedRowIds(newSelectionModel);
-                          
-                            const selectedIDs = new Set(newSelectionModel);
-                            const selectedRowData = currentData.filter((row) =>
-                              selectedIDs.has(row.serialNumber)
-                            );
-                            setSelectedRows(selectedRowData);
+                            
+                            setSelectedDocuments(updatedSelection);
+                            setSelectedRows(updatedSelection); 
                           }}
-                          
-                        
-                        pageSize={rowsPerPage}
-                        pagination={true}
-                        paginationMode="server"
-                        rowsPerPageOptions={[10, 20, 50, 100]}
-                        rowCount={totalDataCount}
-                        getRowId={(row) => row.serialNumber}
-                        page={currentPage}
-                        paginationModel={{ page: currentPage, pageSize: rowsPerPage }}
-                        onPaginationModelChange={(model) => {
-                          handlePaginationChange(model); // Unified handler
-                        }}
-                        onPageChange={(newPage) => {
-                          console.log("Page changed to:", newPage);
-                          setCurrentPage(newPage);
-                        }}
-                        onPageSizeChange={(newPageSize) => {
-                          setRowsPerPage(newPageSize);
-                          setCurrentPage(0); // Reset on page size change
-                        }}
-                        components={{
-                          Toolbar: () => (
-                            <div style={{ padding: "10px" }}>
-                              <GridToolbarExport />
-                            </div>
-                          ),
-                        }}
-                      />
+
+                          pageSize={rowsPerPage}
+                          pagination={true}
+                          paginationMode="server"
+                          rowsPerPageOptions={[10, 20, 50, 100]}
+                          rowCount={totalDataCount}
+                          getRowId={(row) => row.id} 
+                          page={currentPage}
+                          paginationModel={{ page: currentPage, pageSize: rowsPerPage }}
+                          onPaginationModelChange={(model) => {
+                            handlePaginationChange(model); 
+                          }}
+                          onPageChange={(newPage) => {
+                            console.log("Page changed to:", newPage);
+                            setCurrentPage(newPage);
+                          }}
+                          onPageSizeChange={(newPageSize) => {
+                            setRowsPerPage(newPageSize);
+                            setCurrentPage(0); 
+                          }}
+                          components={{
+                            Toolbar: () => (
+                              <div style={{ padding: "10px" }}>
+                                <GridToolbarExport />
+                              </div>
+                            ),
+                          }}
+                        />
                     </div>
                   </div>
                   

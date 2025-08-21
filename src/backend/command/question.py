@@ -67,7 +67,6 @@ class Question(DZCommand):
             print("regulator_in_question_mode",regulators,flush=True)
             rag = kwargs["rag"]
             cfg = kwargs["cfg"]
-            meter = kwargs["meter"]
             self.text_db = kwargs["text_db"]
             if kwargs["user_input"].lower() == "/question":
                 if "chunks" in session:
@@ -102,8 +101,6 @@ class Question(DZCommand):
             )
             end = time.time()
             print(f"Time taken for entire process: {end - start}", flush=True)
-            username = session.get("email")
-            meter(question, response, username)
             session["history"] = [(question, response)]
 
             citation = self.get_citation(docs, cfg=cfg, text_db=self.text_db)

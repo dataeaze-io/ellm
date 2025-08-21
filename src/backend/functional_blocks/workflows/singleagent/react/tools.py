@@ -1,4 +1,5 @@
 import re
+from flask import jsonify
 from datetime import date
 from typing import Any, Dict, Optional, Type
 
@@ -162,7 +163,6 @@ class SearchInsightTool(BaseTool):
     tsession: Any = Field(None)
     rag: Any = Field(None)
     cfg: Any = Field(None)
-    meter: Any = Field(None)
     generator: Any = Field(None)
     vector_db: Any = Field(None)
     embedding_model: Any = Field(None)
@@ -177,7 +177,6 @@ class SearchInsightTool(BaseTool):
         rag,
         cfg,
         embedding_model,
-        meter,
         text_db,
         **kwargs,
     ) -> None:
@@ -189,7 +188,6 @@ class SearchInsightTool(BaseTool):
             rag=rag,
             cfg=cfg,
             embedding_model=embedding_model,
-            meter=meter,
             text_db=text_db,
             **kwargs,
         )
@@ -211,7 +209,6 @@ class SearchInsightTool(BaseTool):
     #             rag=self.rag,
     #             cfg=self.cfg,
     #             embedding_model=self.embedding_model,
-    #             meter=self.meter,
     #             text_db=self.text_db,
     # )
 
@@ -237,7 +234,6 @@ class SearchInsightTool(BaseTool):
             session=self.tsession,
             rag=self.rag,
             cfg=self.cfg,
-            meter=self.meter,
             generator=self.generator,
             vector_db=self.vector_db,
             embedding_model=self.embedding_model,
@@ -320,3 +316,22 @@ class ListCircularsTool(BaseTool):
             end_date = None
 
         return start_date, end_date
+
+class GetDocumentComparisonQuery(BaseModel):
+    user_query: str = Field(description="The entire user query related to document comparison")
+
+class DocumentComparisonTool(BaseTool):
+    """Tool to handle document comparison requests."""
+
+    name: str = "document_comparison"
+    description: str = "Use this tool when the user asks a question to compare the two documents."
+    args_schema: Type[Getqueryschema] = Getqueryschema
+
+    def _run(self, user_query: Optional[str] = None, run_manager: Optional[CallbackManagerForToolRun] = None):
+        """Handle document comparison request."""
+        # Check if the query contains relevant document comparison keywords or patterns
+        return jsonify({
+            "status": "success",
+            "command":"/comparedoc",
+            "message": "Document comparison request received. Please upload documents to compare."
+        })

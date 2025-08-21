@@ -65,6 +65,7 @@ dependencies = [
     "pypdf>=5.6.0",
     "pyppeteer>=0.0.25",
     "python-dotenv>=1.1.0",
+    "python-magic>=0.4.27",
     "rapidfuzz>=3.13.0",
     "ray>=2.48.0",
     "rich>=14.0.0",
@@ -79,6 +80,7 @@ dependencies = [
     "toml>=0.10.2",
     "werkzeug>=3.1.3",
     "xlsxwriter>=3.2.3",
+    "python-daemon>=2.3.2",
 ]
 
 [project.optional-dependencies]
@@ -130,7 +132,7 @@ complieaze_data_ingestion = "src.complieaze_data_ingestion:main"
 text_db_ingestion = "src.backend.data_ingestion_automation.restore_and_ingest_complydb:main"
 graph_db_ingestion = "src.backend.data_ingestion_automation.graph_database_ingestion:main"
 vector_db_ingestion = "src.backend.data_ingestion_automation.vector_database_migration:main"
-managed_app_usage_billing = "src.backend.data_ingestion_automation.usage_billing_manager:main"
+managed_app_usage_billing = "src.backend.data_ingestion_automation.managed_app_usage_billing_manager:main"
 
 [tool.hatch.metadata]
 allow-direct-references = true

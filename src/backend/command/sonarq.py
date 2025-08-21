@@ -341,11 +341,6 @@ class Sonarq(DZCommand):
             content = "No results found."
             citations = []
 
-        # Usage tracking
-        username = session.get("profile", {}).get("email")
-        meter = kwargs.get("meter")
-        if meter:
-            meter(question, content, username)
         session["history"] = [(question, content)]
 
         #print("citations ", citations, flush=True)

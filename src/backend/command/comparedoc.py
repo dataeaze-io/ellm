@@ -38,16 +38,25 @@ class Comparedoc(DZCommand):
         """
         try:
             with Timer("Comparedoc.run"):
-                self.files = kwargs["files"]
+                # Validate files parameter before proceeding
+                files = kwargs.get("files")
+                if files is None:
+                    return jsonify({"error": "No file metadata provided for document comparison."}), 400
+                
+                self.files = files
                 self._initialize_context(kwargs)
                 self._parse_file_metadata(self.files)
                 self._clean_doc_names()
                 self.audit_document_access()
                 response = self.initiate_comparison()
                 return response, 202
+        except ValueError as ve:
+            # Handle validation errors specifically
+            logging.error(f"Validation error in Comparedoc.run: {str(ve)}")
+            return jsonify({"error": str(ve)}), 400
         except Exception as e:
             logging.exception("Failed to initialize matcher/comparator/heading components.")
-            raise RuntimeError("Component initialization failed") from e
+            return jsonify({"error": "Component initialization failed"}), 500
         
     def _initialize_context(self: "Comparedoc", context: Mapping) -> None:
         """Initialize required attributes from input kwargs."""
@@ -74,8 +83,17 @@ class Comparedoc(DZCommand):
         Raises:
             ValueError: If metadata extraction fails due to regex mismatch.
         """
+        # Add validation for None or empty files parameter
+        if files is None:
+            logger.bind(phase="application").error("Files parameter is None - no file metadata provided")
+            raise ValueError("No file metadata provided. Please ensure files are properly uploaded or file IDs are provided.")
+        
+        if not isinstance(files, str) or not files.strip():
+            logger.bind(phase="application").error(f"Invalid files parameter type or empty: {type(files)}, value: {files}")
+            raise ValueError("Invalid file metadata format. Expected non-empty string.")
+        
         match = re.match(
-        r"Document 1 Path: (.*), Document 2 Path: (.*), doc1_id:(.*),doc2_id:(.*),doc1_name:(.*),doc2_name:(.*), task_id:(.*)",
+            r"Document 1 Path: (.*), Document 2 Path: (.*), doc1_id:(.*),doc2_id:(.*),doc1_name:(.*),doc2_name:(.*), task_id:(.*)",
             files
         )
         if match:
@@ -90,7 +108,9 @@ class Comparedoc(DZCommand):
             logger.bind(phase="application").info(f"Extracted Document 2 Path: {self.file2}")
             logger.bind(phase="application").info(f"Task ID: {self.task_id}")
         else:
-            logger.bind(phase="application").error("Invalid user_input format. Could not extract document paths.")
+            logger.bind(phase="application").error(f"Invalid user_input format. Could not extract document paths from: {files}")
+            raise ValueError(f"Invalid file metadata format. Expected format: 'Document 1 Path: ..., Document 2 Path: ..., doc1_id:...,doc2_id:...,doc1_name:...,doc2_name:..., task_id:...' but got: {files}")
+        
         logging.info(f"Document 1 Path: {self.file1}, Document 2 Path: {self.file2}, Task ID: {self.task_id}")
 
     

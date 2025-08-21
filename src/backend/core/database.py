@@ -4,10 +4,9 @@ from zoneinfo import ZoneInfo
 from sqlmodel import JSON, Column, Field, Session, SQLModel, create_engine, text, Text, Integer, select, String
 from sqlalchemy.dialects.postgresql import JSONB
 from datetime import datetime
-from sqlalchemy import TIMESTAMP, func, Time, DateTime, Boolean
+from sqlalchemy import TIMESTAMP, func, Time, DateTime, Boolean, Text
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 from sqlalchemy.orm import sessionmaker
-
 import json
 from pathlib import Path
 import logging
@@ -962,4 +961,28 @@ class CompliDataBase(DzTextDB):
         except Exception as e:
             logging.error(f"Failed to update ingestion flag: {str(e)}")
             print(f"Step 2: Error updating ingestion flag - {str(e)}", flush=True)
+            return {"status": "failed", "message": str(e)}
+
+
+
+
+    def mark_tokens_as_reported(self):
+        """
+        Marks all unreported tokens as reported by setting reported_to_azure = true.
+
+        Returns:
+            dict: Status of the update operation.
+        """
+        try:
+            with Session(self.engine) as session:
+                update_statement = text("""
+                    UPDATE doctoken
+                    SET reported_to_azure = true
+                    WHERE reported_to_azure = false
+                """)
+                result = session.execute(update_statement)
+                session.commit()
+                affected_rows = result.rowcount  # number of rows updated
+            return {"status": "success", "updated_rows": affected_rows}
+        except Exception as e:
             return {"status": "failed", "message": str(e)}

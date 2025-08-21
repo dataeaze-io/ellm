@@ -10,7 +10,6 @@ from src.backend.core.application import DZApplication
 from src.backend.core.validator import validation
 from src.backend.functional_blocks.chatbot import DZCompliEazeChatBot
 from src.backend.non_functional_block.audit.llm_audit_manager import DZLLMAuditManager
-from src.backend.non_functional_block.metering.llm_metering import DZLLMMeteringManager
 from src.backend.non_functional_block.usage_limit_controller.usage_limit_controller import (
     DZUsageLimitController,
 )
@@ -86,11 +85,6 @@ class DzComplieaze(DZApplication):
         self.secret_config_file = secret_config_file
         self.user_db = userdb_handler(config=self.cfg)
         self.text_db = relationaldb_handler(config=self.cfg)
-        meter = DZLLMMeteringManager(cfg=self.cfg,
-                                     app = self.app,
-                                     session=session,
-                                     user_db=self.user_db,)
-        
         
         self.audit = DZLLMAuditManager(user_db=self.user_db,cfg=self.cfg,session=session,app=self.app)
         
@@ -112,7 +106,6 @@ class DzComplieaze(DZApplication):
         self.chat_bot = DZCompliEazeChatBot(config=self.cfg,
                                             session=session,
                                             app=self.app,
-                                            meter=meter,
                                             auth_handler = self.authorize_microsoft,
                                             audit=self.audit)
         self.usage_limit_control = (DZUsageLimitController
@@ -193,7 +186,8 @@ class DzComplieaze(DZApplication):
         self.app.route("/generate_token", methods = ["POST"])(self.generate_token)
         self.app.route("/logout_type", methods = ["POST"])(self.authentication_type)
         self.app.route("/serve_frontend")(self.authorize_microsoft.login_required(self.serve_frontend))
-        self.app.route("/saas_validation", endpoint="saas_validation")(self.workflow_validation)
+        if self.cfg['DEPLOYMENT'] == 'SAAS':
+            self.app.route("/saas_validation", endpoint="saas_validation")(self.workflow_validation)
 
     def authentication_type(self: "DzComplieaze"):
         authentication_type = session.get("login_type", "")
@@ -252,10 +246,10 @@ class DzComplieaze(DZApplication):
             async def validate_and_render():
                 valid = await self.workflow.validate_subscription()
                 if valid:
-                    logger.bind(phase="saas_manager").info("Subscription valid", flush=True)
+                    logger.bind(phase="saas_manager").info("Subscription valid")
                     return send_file("frontend/build/index.html")
                 else:
-                    logger.bind(phase="saas_manager").info("Subscription not valid", flush=True)
+                    logger.bind(phase="saas_manager").info("Subscription not valid")
                     return redirect(url_for('saas_validation'))
             
             # Run the async function and return the result

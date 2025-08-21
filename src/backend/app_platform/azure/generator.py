@@ -112,6 +112,22 @@ class DzAzureChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
         max_tokens = self._config[feature]["MAX_TOKENS"]
         base_url = self._config[feature]["BASE_URL"]
         config = self._config
+        model_kwargs = {}
+        
+        service_type = self._config.get("SERVICE", "azure")  # "azure" or "openrouter"
+        if service_type.lower() == "openrouter":
+            provider_name = self._config[feature].get("PROVIDER")  
+            enable_thinking = self._config[feature].get("ENABLE_THINKING", False)
+            separate_reasoning = self._config[feature].get("SEPARATE_REASONING", True)
+            reasoning = self._config[feature].get("REASONING", "high")
+            
+            if provider_name:
+                model_kwargs["extra_body"] = {
+                    "provider": {"only": [provider_name]},
+                    "chat_template_kwargs": {"enable_thinking": enable_thinking},  # Enable reasoning steps
+                    "separate_reasoning": separate_reasoning, # Return reasoning steps separately
+                    "reasoning": reasoning
+                }
         
         # Reinitialize ChatOpenAI with new model
         ChatOpenAI.__init__(
@@ -121,6 +137,7 @@ class DzAzureChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
             temperature=temperature,
             max_tokens=max_tokens,
             base_url=base_url,
+            model_kwargs=model_kwargs
         )
         
         # Restore the saved values

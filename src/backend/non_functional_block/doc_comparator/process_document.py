@@ -124,14 +124,6 @@ class ProcessDocument:
         """Validate document ID format (assume xxHash output, 16 hex characters)."""
         return bool(re.match(r'^[a-fA-F0-9]{16}$', doc_id))
 
-    def _sanitize_filename(self, filename: str) -> str:
-        """Remove any potentially dangerous characters from the filename."""
-        return re.sub(r'[^a-zA-Z0-9\-_]', '', filename)
-
-    def _secure_read_file(self, file_path: str) -> bytes:
-        with open(file_path, 'rb') as f:
-            return f.read()
-    
     def _get_file_extension(self: "ProcessDocument", content: Union[str, bytes]) -> str:
         """
         Determines the file extension based on the content.
@@ -165,3 +157,43 @@ class ProcessDocument:
         elif not isinstance(content, bytes):
             content = str(content).encode("utf-8")
         return xxhash.xxh64(content).hexdigest()
+    
+    # Sanitize subject names for use as filenames
+    def sanitize_filename(self,subject):
+        """Sanitize subject to be used as filename"""
+        if not subject or subject.strip() == "":
+            return "untitled_document"
+        
+        # Remove or replace invalid filename characters
+        # Keep alphanumeric, spaces, hyphens, underscores, and periods
+        sanitized = re.sub(r'[<>:"/\\|?*]', '_', subject.strip())
+        
+        # Replace multiple spaces/underscores with single underscore
+        sanitized = re.sub(r'[_\s]+', '_', sanitized)
+        
+        # Limit length to avoid filesystem issues
+        max_length = 200
+        if len(sanitized) > max_length:
+            sanitized = sanitized[:max_length].rstrip('_')
+        
+        return sanitized if sanitized else "untitled_document"
+    
+    
+# Create mock file objects that mimic uploaded files
+class MockFileStorage:
+    def __init__(self, stream, filename, content_type):
+        self.stream = stream
+        self.filename = filename
+        self.content_type = content_type
+    
+    def read(self, size=-1):
+        return self.stream.read(size)
+    
+    def seek(self, position, whence=0):
+        return self.stream.seek(position, whence)
+    
+    def tell(self):
+        return self.stream.tell()
+    
+    def close(self):
+        return self.stream.close()
