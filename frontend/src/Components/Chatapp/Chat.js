@@ -1695,7 +1695,7 @@ const [selectedDocuments, setSelectedDocuments] = useState([]);
   
       return {
         id: item.id,
-        serialNumber: index + 1,
+        serialNumber: (currentPage * rowsPerPage) + index + 1,
         circularNumber: circularNumber,
         date: item.meta.date, // Keep the original date string for display
         parsedDate: new Date(...item.meta.date.split("-").reverse()), // Convert to Date for sorting
@@ -4106,7 +4106,23 @@ const handleSendMessage = async (message = null) => {
                 const Response_body = await response.json();
                 const displayRegulator = regulator === "CUSTOM" ? "INTERNAL GUIDELINES" : regulator;
                 const chatId = activeChatIndex >= 0 ? chatHistory[activeChatIndex]?.id : null;
-
+                if (Response_body.command === "/comparedoc") {
+                  setFileUploadVisible(true);
+                  setCompareButtonVisible(true);
+              
+                  setMessages((prev) => [
+                      ...prev,
+                      { text: Response_body.message, isUser: false, command: "/comparedoc" }
+                  ]);
+              
+                  setLastMessage({
+                      question: originalMessage,
+                      answer: Response_body.message
+                  });
+              
+                  return; // stop further processing
+              }
+              
                 // Check if response has new structure with components
                 if (Response_body.components && Array.isArray(Response_body.components)) {
                     // Flatten all components (including nested ones)
@@ -5124,7 +5140,7 @@ const formatChatApiResponseForSaving = (chatApiResponse) => {
 
 
 const handleNewChat = async () => {
-  setIsPromptMode(true)
+  setFileUploadVisible(false)
   try {
     if (messages.length > 0) {
       setIsSavingChat(true);
@@ -5610,6 +5626,7 @@ const handleChatHistoryClick = async (index) => {
     }
   };
   const switchToPrompt = () => {
+    setFileUploadVisible(false)
     if (!isPromptMode) {
       setIsPromptMode(true); 
     }
@@ -6320,7 +6337,11 @@ const handleChatHistoryClick = async (index) => {
                             )}
                           </div>
                         </div>
-                        {fileUploadVisible && message.isUser && typeof message.text === "string" && message.text.startsWith("/comparedoc") && (
+                        {fileUploadVisible &&
+                            (
+                              (message.isUser && typeof message.text === "string" && message.text.startsWith("/comparedoc")) ||
+                              message.command === "/comparedoc"
+                            ) && (
                         <>
                           <div className="file-upload">
                             <div className="file-upload-container">

@@ -620,7 +620,7 @@ align-items: center;
 }
 
 .edit-button,
-.delete-button {
+.admin-delete-button {
 background: transparent; 
 border: none; 
 padding: 0; 

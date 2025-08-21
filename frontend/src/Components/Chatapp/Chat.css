@@ -1891,7 +1891,7 @@ font-size: 20px;
 
 .file-upload{
   display: flex;
-  width: 50%;
+  /* width: 50%; */
   align-self: center;
   justify-content: center;
   gap: 15px;
