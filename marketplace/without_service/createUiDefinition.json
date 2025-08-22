@@ -725,15 +725,29 @@
                   {
                     "name": "checklistCreationEndpointName",
                     "type": "Microsoft.Common.TextBox",
-                    "label": "Checklist Creation Deployment Name",
-                    "placeholder": "Enter a deployment name for your Checklist Creation service",
+                    "label": "Deployment Name (for Azure ML) or Model Name (for other providers)",
+                    "placeholder": "Enter Deployment/Model Name for your service",
                     "defaultValue": "",
-                    "toolTip": "Enter a deployment name (e.g., 'checkcredeployment'). You may use letters, numbers, and hyphens.",
+                    "toolTip": "Enter Deployment Name (for Azure ML) or Model Name (for other providers)",
                     "visible": true,
                     "constraints": {
                       "required": true,
-                      "regex": "^[a-zA-Z0-9_-]{3,60}$",
-                      "validationMessage": "Deployment name must be 3-30 characters long and contain only letters, numbers, and hyphens."
+                      "regex": "^.{3,100}$",
+                      "validationMessage": "Deployment name must be between 3 and 100 characters long."
+                    }
+                  },
+                  {
+                    "name": "checklistCreationModelProvider",
+                    "type": "Microsoft.Common.TextBox",
+                    "label": "Model Provider",
+                    "placeholder": "Enter the model provider like - azure, openai, cerebras, sambanova, groq, openrouter, etc.",
+                    "defaultValue": "",
+                    "toolTip": "Enter the provider key for the model you are using. Use one of the following values like: 'azure' for Azure ML, 'openai' for OpenAI, 'cerebras' for Cerebras, 'sambanova' for SambaNova, 'groq' for Groq, 'openrouter' for OpenRouter, etc.",
+                    "visible": true,
+                    "constraints": {
+                      "required": true,
+                      "regex": "^.{3,100}$",
+                      "validationMessage": "Provider must be between 3 and 100 characters long."
                     }
                   }
                 ]
@@ -1389,18 +1403,31 @@
                 {
                   "name": "referenceChangesEndpointName",
                   "type": "Microsoft.Common.TextBox",
-                  "label": "Reference/Changes Deployment Name",
-                  "placeholder": "Enter a deployment name for your Reference/Changes service",
+                  "label": "Deployment Name (for Azure ML) or Model Name (for other providers)",
+                  "placeholder": "Enter Deployment/Model Name for your service",
                   "defaultValue": "",
-                  "toolTip": "Enter a deployment name (e.g., 'refchangdeployment'). You may use letters, numbers, and hyphens.",
+                  "toolTip": "Enter Deployment Name (for Azure ML) or Model Name (for other providers)",
                   "visible": true,
                   "constraints": {
                     "required": true,
-                    "regex": "^[a-zA-Z0-9_-]{3,60}$",
-                    "validationMessage": "Deployment name must be 3-30 characters long and contain only letters, numbers, and hyphens."
+                    "regex": "^.{3,100}$",
+                    "validationMessage": "Deployment name must be between 3 and 100 characters long."
                   }
-                }         
-                
+                },
+                {
+                    "name": "referenceChangesModelProvider",
+                    "type": "Microsoft.Common.TextBox",
+                    "label": "Model Provider",
+                    "placeholder": "Enter the model provider like - azure, openai, cerebras, sambanova, groq, openrouter, etc.",
+                    "defaultValue": "",
+                    "toolTip": "Enter the provider key for the model you are using. Use one of the following values like: 'azure' for Azure ML, 'openai' for OpenAI, 'cerebras' for Cerebras, 'sambanova' for SambaNova, 'groq' for Groq, 'openrouter' for OpenRouter, etc.",
+                    "visible": true,
+                    "constraints": {
+                      "required": true,
+                      "regex": "^.{3,100}$",
+                      "validationMessage": "Provider must be between 3 and 100 characters long."
+                    }
+                  }
               ]
             },
 
@@ -2054,15 +2081,29 @@
                 {
                   "name": "compareDocumentEndpointName",
                   "type": "Microsoft.Common.TextBox",
-                  "label": "Compare Document Deployment Name",
-                  "placeholder": "Enter a deployment name for your Compare Document service",
+                  "label": "Deployment Name (for Azure ML) or Model Name (for other providers)",
+                  "placeholder": "Enter Deployment/Model Name for your service",
                   "defaultValue": "",
-                  "toolTip": "Enter a deployment name (e.g., 'compdocdeployment'). You may use letters, numbers, and hyphens.",
+                  "toolTip": "Enter Deployment Name (for Azure ML) or Model Name (for other providers)",
                   "visible": true,
                   "constraints": {
                     "required": true,
-                    "regex": "^[a-zA-Z0-9_-]{3,60}$",
-                    "validationMessage": "Deployment name must be 3-30 characters long and contain only letters, numbers, and hyphens."
+                    "regex": "^.{3,100}$",
+                    "validationMessage": "Deployment name must be between 3 and 100 characters long."
+                  }
+                },
+                {
+                  "name": "compareDocumentModelProvider",
+                  "type": "Microsoft.Common.TextBox",
+                  "label": "Model Provider",
+                  "placeholder": "Enter the model provider like - azure, openai, cerebras, sambanova, groq, openrouter, etc.",
+                  "defaultValue": "",
+                  "toolTip": "Enter the provider key for the model you are using. Use one of the following values like: 'azure' for Azure ML, 'openai' for OpenAI, 'cerebras' for Cerebras, 'sambanova' for SambaNova, 'groq' for Groq, 'openrouter' for OpenRouter, etc.",
+                  "visible": true,
+                  "constraints": {
+                    "required": true,
+                    "regex": "^.{3,100}$",
+                    "validationMessage": "Provider must be between 3 and 100 characters long."
                   }
                 }
               ]
@@ -2720,15 +2761,29 @@
                 {
                   "name": "questionAnsweringEndpointName",
                   "type": "Microsoft.Common.TextBox",
-                  "label": "Question Answering Deployment Name",
-                  "placeholder": "Enter a deployment name for your Question Answering service",
+                  "label": "Deployment Name (for Azure ML) or Model Name (for other providers)",
+                  "placeholder": "Enter Deployment/Model Name for your service",
                   "defaultValue": "",
-                  "toolTip": "Enter a deployment name (e.g., 'quesansdeployment'). You may use letters, numbers, and hyphens.",
+                  "toolTip": "Enter Deployment Name (for Azure ML) or Model Name (for other providers)",
                   "visible": true,
                   "constraints": {
                     "required": true,
-                    "regex": "^[a-zA-Z0-9_-]{3,60}$",
-                    "validationMessage": "Deployment name must be 3-30 characters long and contain only letters, numbers, and hyphens."
+                    "regex": "^.{3,100}$",
+                    "validationMessage": "Deployment name must be between 3 and 100 characters long."
+                  }
+                },
+                {
+                  "name": "questionAnsweringModelProvider",
+                  "type": "Microsoft.Common.TextBox",
+                  "label": "Model Provider",
+                  "placeholder": "Enter the model provider like - azure, openai, cerebras, sambanova, groq, openrouter, etc.",
+                  "defaultValue": "",
+                  "toolTip": "Enter the provider key for the model you are using. Use one of the following values like: 'azure' for Azure ML, 'openai' for OpenAI, 'cerebras' for Cerebras, 'sambanova' for SambaNova, 'groq' for Groq, 'openrouter' for OpenRouter, etc.",
+                  "visible": true,
+                  "constraints": {
+                    "required": true,
+                    "regex": "^.{3,100}$",
+                    "validationMessage": "Provider must be between 3 and 100 characters long."
                   }
                 }
 
@@ -3010,34 +3065,6 @@
                       }
                   },
                   {
-                      "name": "subscriptionId",
-                      "type": "Microsoft.Common.TextBox",
-                      "label": "Subscription ID",
-                      "placeholder": "Enter your Azure Subscription ID",
-                      "defaultValue": "",
-                      "toolTip": "Provide the Azure Subscription ID (GUID format) where the resources will be deployed. This ID can be found in the Azure Portal under 'Subscriptions'.",
-                      "visible": true,
-                      "constraints": {
-                          "required": true,
-                          "regex": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
-                          "validationMessage": "Subscription ID must be a valid GUID."
-                      }
-                  },
-                  {
-                      "name": "tenantId",
-                      "type": "Microsoft.Common.TextBox",
-                      "label": "Tenant ID",
-                      "placeholder": "Enter your Tenant ID",
-                      "defaultValue": "",
-                      "toolTip": "Provide the Azure Active Directory Tenant ID (GUID format) associated with your subscription. This uniquely identifies your organization's directory. You can find it in the Azure Portal under 'Microsoft Entra ID' → 'Overview' → 'Tenant ID'.",
-                      "visible": true,
-                      "constraints": {
-                          "required": true,
-                          "regex": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
-                          "validationMessage": "Tenant ID must be a valid GUID."
-                      }
-                  },
-                  {
                       "name": "clientId",
                       "type": "Microsoft.Common.TextBox",
                       "label": "Client ID",
@@ -3091,18 +3118,26 @@
             "checklistCreationEndpoint": "[steps('checklistCreationSection').checklistCreationEndpoint]",
             "checklistCreationApiKey": "[steps('checklistCreationSection').checklistCreationApiKey]",
             "checklistCreationEndpointName": "[steps('checklistCreationSection').checklistCreationEndpointName]",
+            "checklistCreationServiceProvider": "[if(contains(steps('checklistCreationSection').checklistCreationModelName, 'Azure ML'), 'azure', if(contains(steps('checklistCreationSection').checklistCreationModelName, 'OpenAI'), 'openai', if(contains(steps('checklistCreationSection').checklistCreationModelName, 'Cerebras'), 'cerebras', if(contains(steps('checklistCreationSection').checklistCreationModelName, 'SambaNova'), 'sambanova', if(contains(steps('checklistCreationSection').checklistCreationModelName, 'Groq'), 'groq', 'openrouter')))))]",
+            "checklistCreationModelProvider": "[steps('checklistCreationSection').checklistCreationModelProvider]",
 
             "referenceChangesEndpoint": "[steps('referenceChangesSection').referenceChangesEndpoint]",
             "referenceChangesApiKey": "[steps('referenceChangesSection').referenceChangesApiKey]",
             "referenceChangesEndpointName": "[steps('referenceChangesSection').referenceChangesEndpointName]",
+            "referenceChangesServiceProvider": "[if(contains(steps('referenceChangesSection').referenceChangesModelName, 'Azure ML'), 'azure', if(contains(steps('referenceChangesSection').referenceChangesModelName, 'OpenAI'), 'openai', if(contains(steps('referenceChangesSection').referenceChangesModelName, 'Cerebras'), 'cerebras', if(contains(steps('referenceChangesSection').referenceChangesModelName, 'SambaNova'), 'sambanova', if(contains(steps('referenceChangesSection').referenceChangesModelName, 'Groq'), 'groq', 'openrouter')))))]",
+            "referenceChangesModelProvider": "[steps('referenceChangesSection').referenceChangesModelProvider]",
 
             "compareDocumentEndpoint": "[steps('compareDocumentSection').compareDocumentEndpoint]",
             "compareDocumentApiKey": "[steps('compareDocumentSection').compareDocumentApiKey]",
             "compareDocumentEndpointName": "[steps('compareDocumentSection').compareDocumentEndpointName]",
+            "compareDocumentServiceProvider": "[if(contains(steps('compareDocumentSection').compareDocumentModelName, 'Azure ML'), 'azure', if(contains(steps('compareDocumentSection').compareDocumentModelName, 'OpenAI'), 'openai', if(contains(steps('compareDocumentSection').compareDocumentModelName, 'Cerebras'), 'cerebras', if(contains(steps('compareDocumentSection').compareDocumentModelName, 'SambaNova'), 'sambanova', if(contains(steps('compareDocumentSection').compareDocumentModelName, 'Groq'), 'groq', 'openrouter')))))]",
+            "compareDocumentModelProvider": "[steps('compareDocumentSection').compareDocumentModelProvider]",
 
             "questionAnsweringEndpoint": "[steps('questionAnsweringSection').questionAnsweringEndpoint]",
             "questionAnsweringApiKey": "[steps('questionAnsweringSection').questionAnsweringApiKey]",
             "questionAnsweringEndpointName": "[steps('questionAnsweringSection').questionAnsweringEndpointName]",
+            "questionAnsweringServiceProvider": "[if(contains(steps('questionAnsweringSection').questionAnsweringModelName, 'Azure ML'), 'azure', if(contains(steps('questionAnsweringSection').questionAnsweringModelName, 'OpenAI'), 'openai', if(contains(steps('questionAnsweringSection').questionAnsweringModelName, 'Cerebras'), 'cerebras', if(contains(steps('questionAnsweringSection').questionAnsweringModelName, 'SambaNova'), 'sambanova', if(contains(steps('questionAnsweringSection').questionAnsweringModelName, 'Groq'), 'groq', 'openrouter')))))]",
+            "questionAnsweringModelProvider": "[steps('questionAnsweringSection').questionAnsweringModelProvider]",
 
             "defaultModelServiceName": "[steps('generalServices').defaultModelSection.defaultModelServiceName]",
             "defaultModelEndpointName": "[steps('generalServices').defaultModelSection.defaultModelEndpointName]",
@@ -3129,8 +3164,8 @@
             "enableMORTH": "[steps('regulatorConfiguration').enableMORTH]",
             "enableNFRA": "[steps('regulatorConfiguration').enableNFRA]",
             
-            "subscriptionId": "[steps('app_registration_credentials').subscriptionId]",
-            "tenantId": "[steps('app_registration_credentials').tenantId]",
+            "subscriptionId": "[subscription().subscriptionId]",
+            "tenantId": "[subscription().tenantId]",
             "clientId": "[steps('app_registration_credentials').clientId]",
             "secretKey": "[steps('app_registration_credentials').secretKey]",
             "emailId": "[steps('app_registration_credentials').emailId]",
@@ -3149,5 +3184,7 @@
         }
     }
 }
+
+
 
 
