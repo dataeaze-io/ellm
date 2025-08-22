@@ -620,7 +620,7 @@ align-items: center;
 }
 
 .edit-button,
-.delete-button {
+.admin-delete-button {
 background: transparent; 
 border: none; 
 padding: 0; 
@@ -797,7 +797,31 @@ border-radius: 20px;
     background-color: #ccc;
     cursor: not-allowed;
   }
-
+  .custom-table th:nth-child(1), 
+  .custom-table td:nth-child(1) {
+    width: 180px; /* Username */
+  }
+  
+  .custom-table th:nth-child(2), 
+  .custom-table td:nth-child(2) {
+    width: 140px; /* Used Tokens */
+  }
+  
+  .custom-table th:nth-child(3), 
+  .custom-table td:nth-child(3) {
+    width: 140px; /* Token Quota */
+  }
+  
+  .custom-table th:nth-child(4), 
+  .custom-table td:nth-child(4) {
+    width: 120px; /* State */
+  }
+  
+  .custom-table th:nth-child(5), 
+  .custom-table td:nth-child(5) {
+    width: 100px; /* Action */
+  }
+  
   /* Add to Admin.css if you want the new state-toggle button styled */
 .state-toggle-btn {
   padding: 6px 14px;
