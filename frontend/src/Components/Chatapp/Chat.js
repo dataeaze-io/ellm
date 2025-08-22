@@ -69,7 +69,7 @@ import {
   ThumbsDown,
   Star,
 } from "lucide-react";
-import { FaAngleLeft, FaAngleRight, FaPlus, FaRobot, FaGlobe ,FaSearch,FaPaperclip} from "react-icons/fa";
+import { FaAngleLeft, FaAngleRight, FaPlus, FaRobot, FaGlobe ,FaSearch,FaUpload} from "react-icons/fa";
 import { BiSearchAlt } from "react-icons/bi"; 
 import { AiOutlineFileText } from "react-icons/ai";
 
@@ -1019,7 +1019,7 @@ const [selectedDocuments, setSelectedDocuments] = useState([]);
               alt="Question Icon"
               className="icon"
             />
-            <h4>Circular</h4>
+            <h4>Summary</h4>
             <img src="/info.png" alt="Info Icon" className="info-icon" />
             <span className="header-tooltip">
               <ul>
@@ -1126,6 +1126,7 @@ const [selectedDocuments, setSelectedDocuments] = useState([]);
       }
     }
     fetchTopics();
+    fetchRegulators();
   }, []);
 
   const debouncedUpdateSelection = useCallback(
@@ -1243,6 +1244,9 @@ const [selectedDocuments, setSelectedDocuments] = useState([]);
       const data = await response.json();
       const regulatorList = data.regulators.map(regulator => regulator); 
       setRegulators(regulatorList);
+      if (regulatorList.includes("RBI")) {
+        setSelectedRegulator(["RBI"]);
+      }
     } catch (error) {
       console.error("Error fetching regulators:", error);
     }
@@ -1695,7 +1699,7 @@ const [selectedDocuments, setSelectedDocuments] = useState([]);
   
       return {
         id: item.id,
-        serialNumber: index + 1,
+        serialNumber: (currentPage * rowsPerPage) + index + 1,
         circularNumber: circularNumber,
         date: item.meta.date, // Keep the original date string for display
         parsedDate: new Date(...item.meta.date.split("-").reverse()), // Convert to Date for sorting
@@ -3842,7 +3846,44 @@ const [selectedDocuments, setSelectedDocuments] = useState([]);
             alert(
                 `Document ${title} already exists in the database. Switch to prompt window to see the results.`
             );
-        } else if (response.status === 403) {
+        } else if (response.status === 401) {
+          // Handle 401 error (session expired)
+          setIsSavingChat(false);
+          const errorResponse = await response.json();
+
+          if (window.confirm("Session expired. Please log in again. Click OK to log out.")) {
+              setIsSavingChat(true);
+              const authTypeResponse = await fetch(config.LOGOUT_API, {
+                  method: "POST",
+                  credentials: "include",
+              });
+              if (!authTypeResponse.ok) {
+                  throw new Error("Failed to get authentication type");
+              }
+
+              const authTypeData = await authTypeResponse.json();
+              const authType = authTypeData.authentication_type;
+              let logoutUrl;
+              if (authType === "Microsoft") {
+                  logoutUrl = "/microsoft/logout";
+              } else if (authType === "Google") {
+                  logoutUrl = "/google/logout";
+              } else {
+                  throw new Error("Unknown authentication type");
+              }
+
+              const logoutResponse = await fetch(logoutUrl, {
+                  method: "GET",
+                  credentials: "include",
+              });
+              if (logoutResponse.ok) {
+                  window.location.href = "/";
+              } else {
+                  console.error("Logout failed:", logoutResponse);
+              }
+              setIsSavingChat(false);
+          }
+      }else if (response.status === 403) {
             toast.error("You don’t have access to this regulator.");
         } else {
             const responseData = await response.json();
@@ -4106,7 +4147,23 @@ const handleSendMessage = async (message = null) => {
                 const Response_body = await response.json();
                 const displayRegulator = regulator === "CUSTOM" ? "INTERNAL GUIDELINES" : regulator;
                 const chatId = activeChatIndex >= 0 ? chatHistory[activeChatIndex]?.id : null;
-
+                if (Response_body.command === "/comparedoc") {
+                  setFileUploadVisible(true);
+                  setCompareButtonVisible(true);
+              
+                  setMessages((prev) => [
+                      ...prev,
+                      { text: Response_body.message, isUser: false, command: "/comparedoc" }
+                  ]);
+              
+                  setLastMessage({
+                      question: originalMessage,
+                      answer: Response_body.message
+                  });
+              
+                  return; // stop further processing
+              }
+              
                 // Check if response has new structure with components
                 if (Response_body.components && Array.isArray(Response_body.components)) {
                     // Flatten all components (including nested ones)
@@ -5124,7 +5181,7 @@ const formatChatApiResponseForSaving = (chatApiResponse) => {
 
 
 const handleNewChat = async () => {
-  setIsPromptMode(true)
+  setFileUploadVisible(false)
   try {
     if (messages.length > 0) {
       setIsSavingChat(true);
@@ -5610,6 +5667,7 @@ const handleChatHistoryClick = async (index) => {
     }
   };
   const switchToPrompt = () => {
+    setFileUploadVisible(false)
     if (!isPromptMode) {
       setIsPromptMode(true); 
     }
@@ -5771,28 +5829,25 @@ const handleChatHistoryClick = async (index) => {
         const data = response.data;
         setRegulator(data.regulator);
         setMetadata(data.metadata);
-        if (!fileUploadVisible) {
-        setQAContext(
-          data.regulator === "CUSTOM"
-            ? "internal guidelines"
-            : `${data.regulator} all documents`
-        );
-      }
-        // setQAContext(`${data.regulator} all documents`)
       } catch (error) {
         console.error("Error fetching regulator:", error);
       }
     }
     fetchRegulator();
   }, []);
-
+  
   useEffect(() => {
     if (fileUploadVisible) {
+      setQAContext(`/compare documents ${file1Name} ${file2Name}`);
+    } else if (regulator) {
       setQAContext(
-        `/compare documents ${file1Name}  ${file2Name }`
+        regulator === "CUSTOM"
+          ? "internal guidelines"
+          : `${regulator} all documents`
       );
     }
-  }, [fileUploadVisible, file1Name, file2Name]);
+  }, [fileUploadVisible, file1Name, file2Name, regulator]);
+  
 
   const [showModal, setShowModal] = useState(false);
 
@@ -5821,9 +5876,12 @@ const handleChatHistoryClick = async (index) => {
     return isNaN(formattedDate) ? "N/A" : formattedDate.toLocaleDateString("en-GB", options);
   };
   
+ 
+  
   const renderMetadataRows = (contextLengthLimit = 70) => {
     const rows = [];
-    const displayRegulator = regulator === "CUSTOM" ? "INTERNAL GUIDELINES" : regulator;
+    const displayRegulator =
+      regulator === "CUSTOM" ? "INTERNAL GUIDELINES" : regulator;
     const qaContextValueTruncated =
       qaContextValue.length > contextLengthLimit
         ? `${qaContextValue.slice(0, contextLengthLimit)}...`
@@ -5852,74 +5910,67 @@ const handleChatHistoryClick = async (index) => {
     if (showMore) {
       rows.push(
         <div key="summary-section" className="row-summary">
-          <h3>Summary of Documents</h3>
+          <h3 className="metadata-heading">Summary of Documents</h3>
           <div className="summary-section">
   
-            {/* Conditionally render "Count of Documents" section */}
             <div className="section">
-              <h4>Count of Documents</h4>
-                  <div className="table-row1">
-                    <div className="metadata-pair-count">
-                      <span className="key">Circulars:</span>
-                      <span className="value">{renderCountValue("Circulars")}</span>
-                    </div>
-                    <div className="metadata-pair-count">
-                      <span className="key">Master Circulars:</span>
-                      <span className="value">
-                        {renderCountValue("Master_Circulars")}
-                      </span>
-                    </div>
-                    <div className="metadata-pair-count">
-                      <span className="key">Master Directions:</span>
-                      <span className="value">
-                        {renderCountValue("Master_Directions")}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="table-row2">
-                    <div className="metadata-pair-count">
-                      <span className="key">Acts:</span>
-                      <span className="value">{renderCountValue("Acts")}</span>
-                    </div>
-                    <div className="metadata-pair-count">
-                      <span className="key">Regulations:</span>
-                      <span className="value">
-                        {renderCountValue("Regulations")}
-                      </span>
-                    </div>
-                    <div className="metadata-pair-count">
-                      <span className="key">Document Count:</span>
-                      <span className="value">
-                        {renderCountValue("Upload_Doc")}
-                      </span>
-                    </div>
-                    <div className="metadata-pair-count">
-                      <span className="key">Rules:</span>
-                      <span className="value">{renderCountValue("Rules")}</span>
-                    </div>
-                  </div>
-                <div className="metadata-pair-count">
-                  <span className="key">Upload Document:</span>
-                  <span className="value">{renderCountValue("Upload_Doc")}</span>
+              <h4>Document Counts</h4>
+              <div className="table-row">
+              <div className="metadata-container">
+                  {Object.entries(metadata)
+                    .filter(([key]) =>
+                      ["Circulars", "Master_Circulars", "Master_Directions", "Acts", "Regulations", "Rules", "Upload_Doc"].includes(key)
+                    )
+                    .reduce((rows, [key, value], index) => {
+                      if (index % 3 === 0) {
+                        rows.push([[key, value]]);
+                      } else {
+                        rows[rows.length - 1].push([key, value]);
+                      }
+                      return rows;
+                    }, [])
+                    .map((row, rowIndex) => (
+                      <div key={rowIndex} className="metadata-row">
+                        {row.map(([key, value], colIndex) => {
+                          // 🔹 Create display labels
+                          const displayKey = {
+                            Master_Circulars: "Master Circulars",
+                            Master_Directions: "Master Directions",
+                            Upload_Doc: "Upload Doc"
+                          }[key] || key;
+
+                          return (
+                            <div key={colIndex} className="metadata-item">
+                              <strong>{displayKey}:</strong> {value}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ))}
                 </div>
-            </div>
+
+                  </div>
+                </div>
   
-            {/* Latest Circular section remains unchanged */}
-            <div className="section">
-              <h4>Latest Circular</h4>
-              <div className="metadata-pair">
-                <span className="key">Latest Circular Name:</span>
-                <span className="value">
-                  {renderLatestValue("Latest Circular")}
-                </span>
+            {(metadata["Latest Circular"] || metadata["Latest Circular Date"]) && (
+              <div className="section">
+                <h4>Latest Circular</h4>
+                {metadata["Latest Circular"] && (
+                  <div className="metadata-pair">
+                    <strong>Latest Circular Name: </strong>
+                    <span className="value">{metadata["Latest Circular"]}</span>
+                  </div>
+                )}
+                {metadata["Latest Circular Date"] && (
+                  <div className="metadata-pair">
+                    <strong>Latest Circular Date: </strong>
+                    <span className="value">
+                      {formatDate(metadata["Latest Circular Date"])}
+                    </span>
+                  </div>
+                )}
               </div>
-              <div className="metadata-pair">
-                <span className="key">Latest Circular Date:</span>
-                <span className="value">
-                  {formatDate(renderLatestValue("Latest Circular Date"))}
-                </span>
-              </div>
-            </div>
+            )}
           </div>
         </div>
       );
@@ -5928,6 +5979,10 @@ const handleChatHistoryClick = async (index) => {
     return rows;
   };
   
+  // Helper to prettify keys (like "Master_Circulars" → "Master Circulars")
+  const formatKey = (key) => {
+    return key.replace(/_/g, " ");
+  };
   
   const [isChatHistoryOpen, setChatHistoryOpen] = useState(false);
 
@@ -6193,7 +6248,7 @@ const handleChatHistoryClick = async (index) => {
             />
             <label>
               {isCollapsed ? (
-                <FaPaperclip title="Upload File" className="upload-icon" />
+                <FaUpload title="Upload File" className="upload-icon" />
               ) : (
                 <>
                 Upload
@@ -6320,7 +6375,11 @@ const handleChatHistoryClick = async (index) => {
                             )}
                           </div>
                         </div>
-                        {fileUploadVisible && message.isUser && typeof message.text === "string" && message.text.startsWith("/comparedoc") && (
+                        {fileUploadVisible &&
+                            (
+                              (message.isUser && typeof message.text === "string" && message.text.startsWith("/comparedoc")) ||
+                              message.command === "/comparedoc"
+                            ) && (
                         <>
                           <div className="file-upload">
                             <div className="file-upload-container">
@@ -6950,7 +7009,44 @@ const handleChatHistoryClick = async (index) => {
                         className="arrow-icon"
                       />
                     </div>
-
+                          <div className="upload-btn-browse">
+                          <div style={{ flex: 1 ,marginLeft: "15%" }}>
+                          <label className="filter-label">Type of search</label>
+                          </div>
+                          {hasRegulatorInList && (
+                            <button onClick={handleIconClick} className="upload-button">
+                              Upload
+                            </button>
+                          )}
+                        </div>
+                    <div className="dropdown-container1">
+                      <select
+                        className="browsee-dropdown"
+                        onChange={handleSecondDropdownChange}
+                        value={selectedOption}
+                      >
+                        <option value="Context">Content Based Search</option>
+                        <option value="Title">Title of Circular</option>
+                        <option value="Circular Number">Circular Number</option>
+                      </select>
+                      <img
+                        src="/arrow-icon.png"
+                        alt="arrow Icon"
+                        className="arrow-iconn"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Enter your input"
+                        className="inputt-box"
+                        value={browseInputText}
+                        onChange={handleBrowseInputChange}
+                      />
+                    </div>
+                  
+                    <label className="filter-label">
+                      Select timeframe for circulars to search
+                    </label>
+                      
                     <div className="date-picker-container">
                       <div className="date-picker-wrapper">
                         <DatePicker
@@ -6988,30 +7084,7 @@ const handleChatHistoryClick = async (index) => {
                         />
                       </div>
                     </div>
-                    <label className="filter-label">Type of search</label>
-                    <div className="dropdown-container1">
-                      <select
-                        className="browsee-dropdown"
-                        onChange={handleSecondDropdownChange}
-                        value={selectedOption}
-                      >
-                        <option value="Context">Content Based Search</option>
-                        <option value="Title">Title of Circular</option>
-                        <option value="Circular Number">Circular Number</option>
-                      </select>
-                      <img
-                        src="/arrow-icon.png"
-                        alt="arrow Icon"
-                        className="arrow-iconn"
-                      />
-                      <input
-                        type="text"
-                        placeholder="Enter your input"
-                        className="inputt-box"
-                        value={browseInputText}
-                        onChange={handleBrowseInputChange}
-                      />
-                    </div>
+                   
                     <div className="browse_buttons">
                       <button
                         onClick={handleClearSearch}

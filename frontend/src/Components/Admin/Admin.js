@@ -372,7 +372,7 @@ const fetchlobs = async () => {
         // }
 
         if (!Array.isArray(data) && !Array.isArray(regulatordata) && currentView !== 'Change Token Limit') {
-          setError(true);
+          // setError(true);
           return;
         }
 
@@ -1473,7 +1473,7 @@ const renderTableContent = () => {
               <img src="/edit.png" alt="Edit" className="action-icon" />
             </button>
             <button
-              className="delete-button"
+              className="admin-delete-button"
               onClick={() => handleDeleteRole(role.role_id)}
             >
               <img src="/delete.png" alt="delete" className="action-icon" />
@@ -1529,7 +1529,7 @@ const renderTableContent = () => {
               <img src="/edit.png" alt="Edit" className="action-icon" />
             </button>
             <button
-              className="delete-button"
+              className="admin-delete-button"
               onClick={() => handleDeleteRegulator(regulator.regulator_id)}
             >
               <img src="/delete.png" alt="delete" className="action-icon" />
@@ -1579,7 +1579,7 @@ const renderTableContent = () => {
             <button className="edit-button" onClick={() => handleEditAcl(acl)}>
               <img src="/edit.png" alt="Edit" className="action-icon" />
             </button>
-            <button className="delete-button" onClick={() => handleDeleteAcl(acl.acl_id)}>
+            <button className="admin-delete-button" onClick={() => handleDeleteAcl(acl.acl_id)}>
               <img src="/delete.png" alt="delete" className="action-icon" />
             </button>
           </div>
@@ -1614,7 +1614,7 @@ const renderTableContent = () => {
           <td>{user.creation_ts}</td>
           <td>
             <div className="action-buttons">
-              <button className="delete-button" onClick={() => handleDeleteUser(user.user_id)}>
+              <button className="admin-delete-button" onClick={() => handleDeleteUser(user.user_id)}>
                 <img src="/delete.png" alt="delete" className="action-icon" />
               </button>
             </div>
@@ -1636,7 +1636,7 @@ const renderTableContent = () => {
               {/* <button className="edit-button" onClick={() => handleEditSuperAdmin(superadmin)} disabled={true}>
                 <img src="/edit.png" alt="Edit" className="action-icon" />
               </button> */}
-              <button className="delete-button" onClick={() => handleDeleteSuperAdmin(superadmin.acl_id)}>
+              <button className="admin-delete-button" onClick={() => handleDeleteSuperAdmin(superadmin.acl_id)}>
                 <img src="/delete.png" alt="delete" className="action-icon" />
               </button>
             </div>
@@ -1898,14 +1898,14 @@ const handleCloseChangeTokenLimit =() =>{
             </div>
             <hr/>
         <div className='admin-table-container'>
-          {error ? (
-            <div className="error-message">Data not Found</div>
-          ) : AdminFormLoading ? (
-            <div className="admin-loader-container">
-              <div className="formloader"></div>
-            </div>
-          ) : (
-            <>
+                {AdminFormLoading ? (
+          <div className="admin-loader-container">
+            <div className="formloader"></div>
+          </div>
+        ) : error ? (
+          <div className="error-message">Data not Found</div>
+        ) : (
+          <>
                     {currentView === 'Generate Token' && isSuperAdmin ? (
                         <div className='token-content'>
                             <h3>Generate Token</h3>
