@@ -66,44 +66,16 @@
                 "description": "Key of service."
             }
         },
-
-
-        "compareDocumentEndpointName": {
+        "checklistCreationServiceProvider": {
             "type": "string",
             "metadata": {
-                "description": "Endpoint name for Azure service."
+                "description": "Determines the checklist creation service provider (e.g., azure, openai, cerebras, sambanova, groq, openrouter) based on the selected model name."
             }
         },
-        "compareDocumentEndpoint": {
+        "checklistCreationModelProvider": {
             "type": "string",
             "metadata": {
-                "description": "Endpoint of service."
-            }
-        },
-        "compareDocumentApiKey": {
-            "type": "string",
-            "metadata": {
-                "description": "Key of service."
-            }
-        },
-
-
-        "questionAnsweringEndpointName": {
-            "type": "string",
-            "metadata": {
-                "description": "Endpoint name for Azure service."
-            }
-        },
-        "questionAnsweringEndpoint": {
-            "type": "string",
-            "metadata": {
-                "description": "Endpoint of service."
-            }
-        },
-        "questionAnsweringApiKey": {
-            "type": "string",
-            "metadata": {
-                "description": "Key of service."
+                "description": "The explicit checklist creation model provider name entered by the user (e.g., azure, openai, cerebras, sambanova, groq, openrouter)."
             }
         },
 
@@ -126,7 +98,82 @@
                 "description": "Key of service."
             }
         },
+        "referenceChangesServiceProvider": {
+            "type": "string",
+            "metadata": {
+                "description": "Determines the reference changes service provider (e.g., azure, openai, cerebras, sambanova, groq, openrouter) based on the selected model name."
+            }
+        },
+        "referenceChangesModelProvider": {
+            "type": "string",
+            "metadata": {
+                "description": "The explicit reference changes model provider name entered by the user (e.g., azure, openai, cerebras, sambanova, groq, openrouter)."
+            }
+        },
 
+
+        "compareDocumentEndpointName": {
+            "type": "string",
+            "metadata": {
+                "description": "Endpoint name for Azure service."
+            }
+        },
+        "compareDocumentEndpoint": {
+            "type": "string",
+            "metadata": {
+                "description": "Endpoint of service."
+            }
+        },
+        "compareDocumentApiKey": {
+            "type": "string",
+            "metadata": {
+                "description": "Key of service."
+            }
+        },
+        "compareDocumentServiceProvider": {
+            "type": "string",
+            "metadata": {
+                "description": "Determines the compare document service provider (e.g., azure, openai, cerebras, sambanova, groq, openrouter) based on the selected model name."
+            }
+        },
+        "compareDocumentModelProvider": {
+            "type": "string",
+            "metadata": {
+                "description": "The explicit compare document model provider name entered by the user (e.g., azure, openai, cerebras, sambanova, groq, openrouter)."
+            }
+        },
+
+
+        "questionAnsweringEndpointName": {
+            "type": "string",
+            "metadata": {
+                "description": "Endpoint name for Azure service."
+            }
+        },
+        "questionAnsweringEndpoint": {
+            "type": "string",
+            "metadata": {
+                "description": "Endpoint of service."
+            }
+        },
+        "questionAnsweringApiKey": {
+            "type": "string",
+            "metadata": {
+                "description": "Key of service."
+            }
+        },
+        "questionAnsweringServiceProvider": {
+            "type": "string",
+            "metadata": {
+                "description": "Determines the question answering service provider (e.g., azure, openai, cerebras, sambanova, groq, openrouter) based on the selected model name."
+            }
+        },
+        "questionAnsweringModelProvider": {
+            "type": "string",
+            "metadata": {
+                "description": "The explicit question answering model provider name entered by the user (e.g., azure, openai, cerebras, sambanova, groq, openrouter)."
+            }
+        },
 
 
         "openaiName": {
@@ -767,7 +814,7 @@
                     ]
                 },
                 "protectedSettings": {
-                "commandToExecute": "[format('chmod +x installscript.sh && bash installscript.sh https://{0}.openai.azure.com {1} https://{2}.search.windows.net {3} https://{4}.cognitiveservices.azure.com {5} {6}.postgres.database.azure.com {7}.{8}.cloudapp.azure.com {9} {10} {11} {12} {13} {14} {15} {16} {17} {18} {19} {20} {21} {22} {23} {24} {25} {26} {27} {28} {29} {30} {31} {32}', 
+                "commandToExecute": "[format('chmod +x installscript.sh && bash installscript.sh https://{0}.openai.azure.com {1} https://{2}.search.windows.net {3} https://{4}.cognitiveservices.azure.com {5} {6}.postgres.database.azure.com {7}.{8}.cloudapp.azure.com {9} {10} {11} {12} {13} {14} {15} {16} {17} {18} {19} {20} {21} {22} {23} {24} {25} {26} {27} {28} {29} {30} {31} {32} {33} {34} {35} {36} {37} {38} {39} {40}', 
                     parameters('openaiName'),
                     listKeys(resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName')), '2023-05-01').key1,
                     parameters('azureaiName'),
@@ -800,7 +847,15 @@
                     join(variables('enabledRegulators'), ','),
                     format('https://{0}.{1}.models.ai.azure.com/v1', parameters('defaultModelEndpointName'), parameters('vmRegion')),
                     listKeys(resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('defaultModelServiceName'), '-mlw'), parameters('defaultModelEndpointName')), '2024-07-01-preview').primaryKey,
-                    parameters('defaultModelEndpointName')
+                    parameters('defaultModelEndpointName'),
+                    parameters('checklistCreationServiceProvider'),
+                    parameters('referenceChangesServiceProvider'),
+                    parameters('compareDocumentServiceProvider'),
+                    parameters('questionAnsweringServiceProvider'),
+                    parameters('checklistCreationModelProvider'),
+                    parameters('referenceChangesModelProvider'),
+                    parameters('compareDocumentModelProvider'),
+                    parameters('questionAnsweringModelProvider')
                     )]"
                 }
             }
