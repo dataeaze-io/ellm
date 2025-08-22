@@ -372,7 +372,7 @@ const fetchlobs = async () => {
         // }
 
         if (!Array.isArray(data) && !Array.isArray(regulatordata) && currentView !== 'Change Token Limit') {
-          setError(true);
+          // setError(true);
           return;
         }
 
@@ -1898,14 +1898,14 @@ const handleCloseChangeTokenLimit =() =>{
             </div>
             <hr/>
         <div className='admin-table-container'>
-          {error ? (
-            <div className="error-message">Data not Found</div>
-          ) : AdminFormLoading ? (
-            <div className="admin-loader-container">
-              <div className="formloader"></div>
-            </div>
-          ) : (
-            <>
+                {AdminFormLoading ? (
+          <div className="admin-loader-container">
+            <div className="formloader"></div>
+          </div>
+        ) : error ? (
+          <div className="error-message">Data not Found</div>
+        ) : (
+          <>
                     {currentView === 'Generate Token' && isSuperAdmin ? (
                         <div className='token-content'>
                             <h3>Generate Token</h3>

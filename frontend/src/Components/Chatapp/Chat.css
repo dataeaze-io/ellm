@@ -56,7 +56,7 @@ text-decoration: none !important;
 .complieaze-logo{
 display: flex;
 width: 12vw;
-padding-left: 28px;
+padding-left: 15px;
 background: white;
   flex-direction: column;
   border-width: 1px 1px 1px 1px; 
@@ -69,6 +69,26 @@ height: 100vh;
 width: 100%;
 flex-direction: column;
 }
+.metadata-container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.metadata-heading {
+  font-weight: 500;
+  margin-bottom: 10px;
+  margin-top: 0;
+}
+.metadata-row {
+  display: flex;
+  gap: 20px; 
+}
+
+.metadata-item {
+  /* flex: 1;  */
+  /* width: 160px; */
+}
+
 .sidebar-container{
 display: flex;
 flex-direction: column;
@@ -988,7 +1008,7 @@ top: -8px;
 right: -10px;
 }
 .metadata-container {
-margin: 20px;
+/* margin: 20px; */
 font-family: 'Manrope', sans-serif;
 width: 100%;
 }
@@ -2413,7 +2433,7 @@ color: #727784;
   align-self: center;
   cursor: pointer;
   position: absolute;
-  right: 12%;
+  right: 210px;
   top: 2%;
 }
 .box code {
@@ -2463,19 +2483,6 @@ text-decoration: underline;
 .box {
   flex-basis: calc(100% - 40px); 
 }
-}
-
-.input-box {
-/* flex-grow: 1;
-padding: 8px;
-border: 1px solid #ccc;
-border-radius: 4px;
-color: #131111; */
-/* background-color: #100f0f; */
-/* font-size: 14px;
-margin-left: 20px;
-margin-bottom: 10px; */
-
 }
 
 .send-button {
@@ -2668,25 +2675,32 @@ color: #000;
 }
 
 .input-box {
-height: 25px;
-/* flex-grow: 1; */
-padding: 12px 12px 12px 35px;
-border: none;
-/* border-radius: 16px; */
-color: #0b0b0b;
-width: 95%;
-background: #F0F3F6;
-font-size: 14px;
-/* margin-left: 20px; */
-margin-bottom: 10px;
+  height: 25px;
+  padding: 12px 12px 12px 35px;
+  border: none !important;  
+  outline: none;            
+  box-shadow: none;       
+  color: #0b0b0b;
+  width: 95%;
+  background: #F0F3F6;
+  font-size: 14px;
+  margin-bottom: 10px;
 }
+
+.input-box:focus {
+  outline: none;
+  border: none;
+  box-shadow: none;
+}
+
 .input-box:disabled {
-background-color: #f0f0f0; 
-border-color: #737171; 
-color: #999; 
-cursor: not-allowed; 
-opacity: 0.7; 
+  background-color: #f0f0f0; 
+  border: none;        /* remove border */
+  color: #999; 
+  cursor: not-allowed; 
+  opacity: 0.7; 
 }
+
 .mode-label {
 position: absolute;
 display: flex;
