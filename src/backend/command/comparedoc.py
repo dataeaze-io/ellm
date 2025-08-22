@@ -1,5 +1,5 @@
 from typing import Mapping
-from flask import jsonify, Response
+from flask import jsonify, Response,has_request_context
 from src.backend.core.command import DZCommand
 import pandas as pd
 import re
@@ -26,6 +26,9 @@ from PIL import Image
 from src.backend.non_functional_block.rbac.access_required import access_required
 from src.backend.utils.tracer import trace
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from src.backend.core.handler import generator_handler
+from src.backend.core.subscription_handler import SubscriptionHandlerFactory
+
 class Comparedoc(DZCommand):
     def __init__(self):
         pass
@@ -42,7 +45,7 @@ class Comparedoc(DZCommand):
                 files = kwargs.get("files")
                 if files is None:
                     return jsonify({"error": "No file metadata provided for document comparison."}), 400
-                
+                self._subscription_handler = None
                 self.files = files
                 self._initialize_context(kwargs)
                 self._parse_file_metadata(self.files)
@@ -67,11 +70,7 @@ class Comparedoc(DZCommand):
         self.session = context["session"]
         self.text_db = context["text_db"]
         self.audit = context["audit"]
-
-        # Initialize document handlers
-        self.matcher = ClauseMatcher(generator=self.generator, cfg=self.cfg)
-        self.comparator = ClauseComparator(generator=self.generator, cfg=self.cfg)
-        self.heading = AddHeader(generator=self.generator)
+        self.username = self.session.get("email", None)
     
     def _parse_file_metadata(self: "Comparedoc", files: str) -> None:
         """
@@ -372,13 +371,40 @@ class Comparedoc(DZCommand):
             df12[clause_id_col] = df12.index
 
         return df12, df_exact_matching
-
     
+    def _get_subscription_handler(self):
+        """Get subscription handler, creating it safely."""
+        if self._subscription_handler is None:
+            try:
+                # Create with current session, even if empty
+                current_session = {}
+                if has_request_context() and self.session:
+                    current_session = self.session
+                else:
+                    current_session = {"email": self.username}
+
+                self._subscription_handler = SubscriptionHandlerFactory.create_handler(
+                    config=self.cfg,
+                    text_db=self.text_db,
+                    session=current_session
+                )
+            except Exception as e:
+                logger.error(f"Failed to create subscription handler: {e}")
+                self._subscription_handler = None
+                
+        return self._subscription_handler
+
     def process_comparison(self: "Comparedoc", username:str,lob:str,file1: str, file2: str, doc1_id: str, doc2_id: str, doc1_name: str, doc2_name: str, result_dir: str, task_id: str,cfg, text_db) -> None:
         """
         Process the comparison of two documents in the background.
         """
         try:
+            subscription_handler = self._get_subscription_handler()
+            self.generator = generator_handler(config=self.cfg, subscription_handler=subscription_handler)
+            # Initialize document handlers
+            self.matcher = ClauseMatcher(generator=self.generator, cfg=self.cfg)
+            self.comparator = ClauseComparator(generator=self.generator, cfg=self.cfg)
+            self.heading = AddHeader(generator=self.generator)
             self.table_extract = TableExtract(cfg,self.generator)
             doc1_data,doc1_local_pdf_path,doc1_table_placeholder_in_para_list,doc1_analyze_read_result,doc1_image_paths, doc1_page_dimensions,doc1_json_file_path = self.extract_clause(doc1_id,text_db,cfg,result_dir)
             doc2_data,doc2_local_pdf_path,doc2_table_placeholder_in_para_list,doc2_analyze_read_result,doc2_image_paths, doc2_page_dimensions,doc2_json_file_path = self.extract_clause(doc2_id,text_db,cfg,result_dir)
