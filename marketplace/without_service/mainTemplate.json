@@ -234,6 +234,7 @@
             }
         },
 
+
         "enableRBI": {
             "type": "string",
             "metadata": {
@@ -276,6 +277,7 @@
                 "description": "Enable or disable NFRA configuration"
             }
         },
+
 
         "managedApplicationName": {
             "type": "string",
@@ -327,6 +329,39 @@
                 "description": "Administrator username for PostgreSQL Flexible Server."
             }
         },
+
+
+        "checklistCreationToggle": {
+            "type": "bool",
+            "defaultValue": false,
+            "metadata": {
+                "description": "Toggle to indicate if any checklist creation field is missing or incomplete."
+            }
+        },
+        "referenceChangesToggle": {
+            "type": "bool",
+            "defaultValue": false,
+            "metadata": {
+                "description": "Toggle to indicate if any reference changes field is missing or incomplete."
+            }
+        },
+        "compareDocumentToggle": {
+            "type": "bool",
+            "defaultValue": false,
+            "metadata": {
+                "description": "Toggle to indicate if any compare document field is missing or incomplete."
+            }
+        },
+        "questionAnsweringToggle": {
+            "type": "bool",
+            "defaultValue": false,
+            "metadata": {
+                "description": "Toggle to indicate if any question answering field is missing or incomplete."
+            }
+        },
+
+
+
         // "_artifactsLocation": {
         //     "type": "string",
         //     "defaultValue": "[uri(deployment().properties.templateLink.uri, 'artifacts/')]",
@@ -832,30 +867,30 @@
                     parameters('managedApplicationName'),
                     parameters('subscriptionId'),
                     format('/subscriptions/{0}/resourceGroups/{1}/providers/Microsoft.Solutions/applications/{2}', subscription().subscriptionId, parameters('resourceGroup'), deployment().name),
-                    parameters('checklistCreationEndpointName'),
-                    parameters('compareDocumentEndpointName'),
-                    parameters('questionAnsweringEndpointName'),
-                    parameters('referenceChangesEndpointName'),
-                    parameters('checklistCreationEndpoint'),
-                    parameters('checklistCreationApiKey'),
-                    parameters('compareDocumentEndpoint'),
-                    parameters('compareDocumentApiKey'),
-                    parameters('questionAnsweringEndpoint'),
-                    parameters('questionAnsweringApiKey'),
-                    parameters('referenceChangesEndpoint'),
-                    parameters('referenceChangesApiKey'),
+                    if(parameters('checklistCreationToggle'), parameters('defaultModelEndpointName'), parameters('checklistCreationEndpointName')),
+                    if(parameters('compareDocumentToggle'), parameters('defaultModelEndpointName'), parameters('compareDocumentEndpointName')),
+                    if(parameters('questionAnsweringToggle'), parameters('defaultModelEndpointName'), parameters('questionAnsweringEndpointName')),
+                    if(parameters('referenceChangesToggle'), parameters('defaultModelEndpointName'), parameters('referenceChangesEndpointName')),
+                    if(parameters('checklistCreationToggle'), format('https://{0}.{1}.models.ai.azure.com/v1', parameters('defaultModelEndpointName'), parameters('vmRegion')), parameters('checklistCreationEndpoint')),
+                    if(parameters('checklistCreationToggle'), listKeys(resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('defaultModelServiceName'), '-mlw'), parameters('defaultModelEndpointName')), '2024-07-01-preview').primaryKey, parameters('checklistCreationApiKey')),
+                    if(parameters('compareDocumentToggle'), format('https://{0}.{1}.models.ai.azure.com/v1', parameters('defaultModelEndpointName'), parameters('vmRegion')), parameters('compareDocumentEndpoint')),
+                    if(parameters('compareDocumentToggle'), listKeys(resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('defaultModelServiceName'), '-mlw'), parameters('defaultModelEndpointName')), '2024-07-01-preview').primaryKey, parameters('compareDocumentApiKey')),
+                    if(parameters('questionAnsweringToggle'), format('https://{0}.{1}.models.ai.azure.com/v1', parameters('defaultModelEndpointName'), parameters('vmRegion')), parameters('questionAnsweringEndpoint')),
+                    if(parameters('questionAnsweringToggle'), listKeys(resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('defaultModelServiceName'), '-mlw'), parameters('defaultModelEndpointName')), '2024-07-01-preview').primaryKey, parameters('questionAnsweringApiKey')),
+                    if(parameters('referenceChangesToggle'), format('https://{0}.{1}.models.ai.azure.com/v1', parameters('defaultModelEndpointName'), parameters('vmRegion')), parameters('referenceChangesEndpoint')),
+                    if(parameters('referenceChangesToggle'), listKeys(resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('defaultModelServiceName'), '-mlw'), parameters('defaultModelEndpointName')), '2024-07-01-preview').primaryKey, parameters('referenceChangesApiKey')),
                     join(variables('enabledRegulators'), ','),
                     format('https://{0}.{1}.models.ai.azure.com/v1', parameters('defaultModelEndpointName'), parameters('vmRegion')),
                     listKeys(resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('defaultModelServiceName'), '-mlw'), parameters('defaultModelEndpointName')), '2024-07-01-preview').primaryKey,
                     parameters('defaultModelEndpointName'),
-                    parameters('checklistCreationServiceProvider'),
-                    parameters('referenceChangesServiceProvider'),
-                    parameters('compareDocumentServiceProvider'),
-                    parameters('questionAnsweringServiceProvider'),
-                    parameters('checklistCreationModelProvider'),
-                    parameters('referenceChangesModelProvider'),
-                    parameters('compareDocumentModelProvider'),
-                    parameters('questionAnsweringModelProvider')
+                    if(parameters('checklistCreationToggle'), 'azure', parameters('checklistCreationServiceProvider')),
+                    if(parameters('referenceChangesToggle'), 'azure', parameters('referenceChangesServiceProvider')),
+                    if(parameters('compareDocumentToggle'), 'azure', parameters('compareDocumentServiceProvider')),
+                    if(parameters('questionAnsweringToggle'), 'azure', parameters('questionAnsweringServiceProvider')), 
+                    if(parameters('checklistCreationToggle'), 'azure', parameters('checklistCreationModelProvider')),
+                    if(parameters('referenceChangesToggle'), 'azure', parameters('referenceChangesModelProvider')),
+                    if(parameters('compareDocumentToggle'), 'azure', parameters('compareDocumentModelProvider')),
+                    if(parameters('questionAnsweringToggle'), 'azure', parameters('questionAnsweringModelProvider'))
                     )]"
                 }
             }
