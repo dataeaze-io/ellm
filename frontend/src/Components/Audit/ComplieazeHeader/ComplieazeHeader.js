@@ -4,6 +4,9 @@ import axios from 'axios';
 import html2pdf from 'html2pdf.js'; // Import html2pdf.js for PDF generation
 import './ComplieazeHeader.css'
 import config from '../../../config';
+import { FiLogOut } from "react-icons/fi"; 
+import { FaRobot } from "react-icons/fa";
+import { FaUserShield } from "react-icons/fa";
 
 const UserProfileDropdown = () => {
   const [isUserProfileDropdownOpen, setIsUserProfileDropdownOpen] = useState(false);
@@ -188,14 +191,17 @@ const UserProfileDropdown = () => {
             {isUserProfileDropdownOpen && (
               <div className="user-profile-dropdown">
                 <div onClick={() => handleUserOptionClick("Prompt")}>
+                   <FaRobot className="dropdown-icon" />
                   Prompt
                 </div>
                 {isSuperAdmin && (
                   <div onClick={() => handleUserOptionClick("Admin")}>
+                      <FaUserShield className="dropdown-icon" />
                     Admin
                   </div>
                 )}
                 <div onClick={() => handleUserOptionClick("Logout")}>
+                  <FiLogOut className="dropdown-icon" />
                   Logout
                 </div>
               </div>

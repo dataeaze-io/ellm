@@ -60,7 +60,7 @@ import Tooltip from "@mui/material/Tooltip";
 import config from "../../config";
 import Fuse from 'fuse.js';
 import { FiLogOut } from "react-icons/fi"; 
-import { MdAdminPanelSettings } from "react-icons/md"; 
+import { FaUserShield } from "react-icons/fa";
 import { BsClipboardData } from "react-icons/bs"; 
 import { faInfoCircle , faCalendarAlt, faChevronDown} from '@fortawesome/free-solid-svg-icons';
 import DataIngestionComponent from './DataIngestionComponent';
@@ -1244,9 +1244,7 @@ const [selectedDocuments, setSelectedDocuments] = useState([]);
       const data = await response.json();
       const regulatorList = data.regulators.map(regulator => regulator); 
       setRegulators(regulatorList);
-      if (regulatorList.includes("RBI")) {
-        setSelectedRegulator(["RBI"]);
-      }
+      console.log(selectedRegulator)
     } catch (error) {
       console.error("Error fetching regulators:", error);
     }
@@ -6191,7 +6189,7 @@ const handleChatHistoryClick = async (index) => {
                     </div>
                     {(isSuperAdmin || isBillingAdmin) && (
                       <div onClick={() => handleUserOptionClick("Admin")}>
-                        <MdAdminPanelSettings className="dropdown-icon" />
+                        <FaUserShield className="dropdown-icon" />
                         Admin
                       </div>
                     )}

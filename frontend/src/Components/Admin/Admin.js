@@ -8,7 +8,7 @@ import MultiSelectDropdown from './Multiselectdropdown';
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import config from "../../config";
 import { FiLogOut } from "react-icons/fi"; 
-import { MdAdminPanelSettings } from "react-icons/md"; 
+import { FaRobot } from "react-icons/fa";
 import { BsClipboardData } from "react-icons/bs"; 
 
 const RBACPage = () => {
@@ -1766,7 +1766,7 @@ const handleCloseChangeTokenLimit =() =>{
                                    </div>
                                    {isSuperAdmin && (
                                      <div onClick={() => handleUserOptionClick("Prompt")}>
-                                       <MdAdminPanelSettings className="dropdown-icon" />
+                                       <FaRobot className="dropdown-icon" />
                                        Prompt
                                      </div>
                                    )}
