@@ -327,26 +327,28 @@
                                 "type": "Microsoft.Common.TextBox",
                                 "label": "Default Model Service Name",
                                 "placeholder": "Enter a name for your Default Model service",
-                                "defaultValue": "[concat(steps('vmParameters').vmSection.vmName, '-defaultmodelsvc')]",
+                                "defaultValue": "defaultmodelsvc",
                                 "toolTip": "Enter the Default Model Service name. Use only allowed characters. If a service with this name was previously deleted, enter a new unique name.",
                                 "visible": true,
                                 "constraints": {
                                     "required": true,
                                     "regex": "^[a-z0-9]{1,15}$",
-                                    "validationMessage": "Default Model Service Name must be lowercase alphanumeric, no hyphens, and max 15 characters long."                                }
+                                    "validationMessage": "Default Model Service Name must be lowercase alphanumeric, no hyphens, and max 15 characters long."                                
+                                }
                             },
                             {
                                 "name": "defaultModelEndpointName",
                                 "type": "Microsoft.Common.TextBox",
                                 "label": "Default Model Endpoint Name",
                                 "placeholder": "Enter a name for your Default Model endpoint",
-                                "defaultValue": "[concat(steps('vmParameters').vmSection.vmName, '-defaultendpoint')]",
+                                "defaultValue": "defaultendpoint",
                                 "toolTip": "Enter the Default Model Endpoint name. Use only allowed characters. If an endpoint with this name was previously deleted, enter a new unique name.",
                                 "visible": true,
                                 "constraints": {
                                     "required": true,
                                     "regex": "^[a-z0-9]{1,15}$",
-                                    "validationMessage": "Default Model Endpoint Name must be lowercase alphanumeric, no hyphens, and max 15 characters long."                                }
+                                    "validationMessage": "Default Model Endpoint Name must be lowercase alphanumeric, no hyphens, and max 15 characters long."                                
+                                }
                             }
                         ]
                     },
@@ -398,8 +400,8 @@
                                 "constraints": {
                                     "allowedValues": [
                                         { "label": "basic", "value": "basic" },
-                                        { "label": "standard_s0", "value": "standard_s0" },
-                                        { "label": "standard_s1", "value": "standard_s1" }
+                                        { "label": "standard", "value": "standard" },
+                                        { "label": "standard2", "value": "standard2" }
                                     ],
                                     "required": true
                                 },
@@ -584,34 +586,6 @@
                         }
                     },
                     {
-                        "name": "subscriptionId",
-                        "type": "Microsoft.Common.TextBox",
-                        "label": "Subscription ID",
-                        "placeholder": "Enter your Azure Subscription ID",
-                        "defaultValue": "",
-                        "toolTip": "Provide the Azure Subscription ID (GUID format) where the resources will be deployed. This ID can be found in the Azure Portal under 'Subscriptions'.",
-                        "visible": true,
-                        "constraints": {
-                            "required": true,
-                            "regex": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
-                            "validationMessage": "Subscription ID must be a valid GUID."
-                        }
-                    },
-                    {
-                        "name": "tenantId",
-                        "type": "Microsoft.Common.TextBox",
-                        "label": "Tenant ID",
-                        "placeholder": "Enter your Tenant ID",
-                        "defaultValue": "",
-                        "toolTip": "Provide the Azure Active Directory Tenant ID (GUID format) associated with your subscription. This uniquely identifies your organization's directory. You can find it in the Azure Portal under 'Microsoft Entra ID' → 'Overview' → 'Tenant ID'.",
-                        "visible": true,
-                        "constraints": {
-                            "required": true,
-                            "regex": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
-                            "validationMessage": "Tenant ID must be a valid GUID."
-                        }
-                    },
-                    {
                         "name": "clientId",
                         "type": "Microsoft.Common.TextBox",
                         "label": "Client ID",
@@ -708,8 +682,8 @@
             "enableMORTH": "[steps('regulatorConfiguration').enableMORTH]",
             "enableNFRA": "[steps('regulatorConfiguration').enableNFRA]",
 
-            "subscriptionId": "[steps('app_registration_credentials').subscriptionId]",
-            "tenantId": "[steps('app_registration_credentials').tenantId]",
+            "subscriptionId": "[subscription().subscriptionId]",
+            "tenantId": "[subscription().tenantId]",
             "clientId": "[steps('app_registration_credentials').clientId]",
             "secretKey": "[steps('app_registration_credentials').secretKey]",
             "emailId": "[steps('app_registration_credentials').emailId]",
