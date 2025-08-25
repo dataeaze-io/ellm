@@ -84,7 +84,7 @@
                     "name": "checklistCreationModelName",
                     "type": "Microsoft.Common.DropDown",
                     "label": "Checklist Creation Model Name",
-                    "defaultValue": "gpt-4o (OpenAI)",
+                    "defaultValue": "gpt-4o (OpenAI)1",
                     "constraints": {
                       "allowedValues": [
                         { "label": "gpt-4o (OpenAI)", "value": "gpt-4o (OpenAI)" },
@@ -126,7 +126,7 @@
                         { "label": "Grok 4 (OpenRouter)", "value": "x-ai/grok-4 (OpenRouter)" }
 
                       ],
-                      "required": true
+                      "required": false
                     },
                     "visible": true,
                     "toolTip": "Select the model to use for this service."
@@ -703,7 +703,7 @@
                     "toolTip": "This is the base URL where the selected model is hosted.",
                     "visible": true,
                     "constraints": {
-                      "required": true,
+                      "required": false,
                       "regex": "^https://[a-zA-Z0-9.-]+(?:\\:[0-9]+)?(?:/.*)?$",
                       "validationMessage": "Please enter a valid HTTPS URL."
                     }
@@ -716,7 +716,7 @@
                     "defaultValue": "",
                     "toolTip": "API key used to authenticate with the selected model.",
                     "constraints": {
-                      "required": true,
+                      "required": false,
                       "regex": "^.{8,}$",
                       "validationMessage": "API key must be at least 8 characters long."
                     },
@@ -731,7 +731,7 @@
                     "toolTip": "Enter Deployment Name (for Azure ML) or Model Name (for other providers)",
                     "visible": true,
                     "constraints": {
-                      "required": true,
+                      "required": false,
                       "regex": "^.{3,100}$",
                       "validationMessage": "Deployment name must be between 3 and 100 characters long."
                     }
@@ -745,7 +745,7 @@
                     "toolTip": "Enter the provider key for the model you are using. Use one of the following values like: 'azure' for Azure ML, 'openai' for OpenAI, 'cerebras' for Cerebras, 'sambanova' for SambaNova, 'groq' for Groq, 'openrouter' for OpenRouter, etc.",
                     "visible": true,
                     "constraints": {
-                      "required": true,
+                      "required": false,
                       "regex": "^.{3,100}$",
                       "validationMessage": "Provider must be between 3 and 100 characters long."
                     }
@@ -762,7 +762,7 @@
                   "name": "referenceChangesModelName",
                   "type": "Microsoft.Common.DropDown",
                   "label": "References/Changes Model Name",
-                  "defaultValue": "gpt-4o (OpenAI)",
+                  "defaultValue": "gpt-4o (OpenAI)1",
                   "constraints": {
                     "allowedValues": [
                       { "label": "gpt-4o (OpenAI)", "value": "gpt-4o (OpenAI)" },
@@ -803,7 +803,7 @@
                       { "label": "GPT-5 (OpenRouter)", "value": "openai/gpt-5 (OpenRouter)" },
                       { "label": "Grok 4 (OpenRouter)", "value": "x-ai/grok-4 (OpenRouter)" }
                     ],
-                    "required": true
+                    "required": false
                   },
                   "visible": true,
                   "toolTip": "Select the model to use for this service."
@@ -1381,7 +1381,7 @@
                   "toolTip": "This is the base URL where the selected model is hosted.",
                   "visible": true,
                   "constraints": {
-                    "required": true,
+                    "required": false,
                     "regex": "^https://[a-zA-Z0-9.-]+(?:\\:[0-9]+)?(?:/.*)?$",
                     "validationMessage": "Please enter a valid HTTPS URL."
                   }
@@ -1394,7 +1394,7 @@
                   "defaultValue": "",
                   "toolTip": "API key used to authenticate with the selected model.",
                   "constraints": {
-                    "required": true,
+                    "required": false,
                     "regex": "^.{8,}$",
                     "validationMessage": "API key must be at least 8 characters long."
                   },
@@ -1409,7 +1409,7 @@
                   "toolTip": "Enter Deployment Name (for Azure ML) or Model Name (for other providers)",
                   "visible": true,
                   "constraints": {
-                    "required": true,
+                    "required": false,
                     "regex": "^.{3,100}$",
                     "validationMessage": "Deployment name must be between 3 and 100 characters long."
                   }
@@ -1423,7 +1423,7 @@
                     "toolTip": "Enter the provider key for the model you are using. Use one of the following values like: 'azure' for Azure ML, 'openai' for OpenAI, 'cerebras' for Cerebras, 'sambanova' for SambaNova, 'groq' for Groq, 'openrouter' for OpenRouter, etc.",
                     "visible": true,
                     "constraints": {
-                      "required": true,
+                      "required": false,
                       "regex": "^.{3,100}$",
                       "validationMessage": "Provider must be between 3 and 100 characters long."
                     }
@@ -1439,7 +1439,7 @@
                   "name": "compareDocumentModelName",
                   "type": "Microsoft.Common.DropDown",
                   "label": "Compare Document Model Name",
-                  "defaultValue": "gpt-4o (OpenAI)",
+                  "defaultValue": "gpt-4o (OpenAI)1",
                   "constraints": {
                     "allowedValues": [
                       { "label": "gpt-4o (OpenAI)", "value": "gpt-4o (OpenAI)" },
@@ -1481,7 +1481,7 @@
                       { "label": "Grok 4 (OpenRouter)", "value": "x-ai/grok-4 (OpenRouter)" }
 
                     ],
-                    "required": true
+                    "required": false
                   },
                   "visible": true,
                   "toolTip": "Select the model to use for this service."
@@ -2059,7 +2059,7 @@
                   "toolTip": "This is the base URL where the selected model is hosted.",
                   "visible": true,
                   "constraints": {
-                    "required": true,
+                    "required": false,
                     "regex": "^https://[a-zA-Z0-9.-]+(?:\\:[0-9]+)?(?:/.*)?$",
                     "validationMessage": "Please enter a valid HTTPS URL."
                   }
@@ -2072,7 +2072,7 @@
                   "defaultValue": "",
                   "toolTip": "API key used to authenticate with the selected model.",
                   "constraints": {
-                    "required": true,
+                    "required": false,
                     "regex": "^.{8,}$",
                     "validationMessage": "API key must be at least 8 characters long."
                   },
@@ -2087,7 +2087,7 @@
                   "toolTip": "Enter Deployment Name (for Azure ML) or Model Name (for other providers)",
                   "visible": true,
                   "constraints": {
-                    "required": true,
+                    "required": false,
                     "regex": "^.{3,100}$",
                     "validationMessage": "Deployment name must be between 3 and 100 characters long."
                   }
@@ -2101,7 +2101,7 @@
                   "toolTip": "Enter the provider key for the model you are using. Use one of the following values like: 'azure' for Azure ML, 'openai' for OpenAI, 'cerebras' for Cerebras, 'sambanova' for SambaNova, 'groq' for Groq, 'openrouter' for OpenRouter, etc.",
                   "visible": true,
                   "constraints": {
-                    "required": true,
+                    "required": false,
                     "regex": "^.{3,100}$",
                     "validationMessage": "Provider must be between 3 and 100 characters long."
                   }
@@ -2117,7 +2117,7 @@
                   "name": "questionAnsweringModelName",
                   "type": "Microsoft.Common.DropDown",
                   "label": "Compare Document Model Name",
-                  "defaultValue": "gpt-4o (OpenAI)",
+                  "defaultValue": "gpt-4o (OpenAI)1",
                   "constraints": {
                     "allowedValues": [
                       { "label": "gpt-4o (OpenAI)", "value": "gpt-4o (OpenAI)" },
@@ -2159,7 +2159,7 @@
                       { "label": "Grok 4 (OpenRouter)", "value": "x-ai/grok-4 (OpenRouter)" }
 
                     ],
-                    "required": true
+                    "required": false
                   },
                   "visible": true,
                   "toolTip": "Select the model to use for this service."
@@ -2739,7 +2739,7 @@
                   "toolTip": "This is the base URL where the selected model is hosted.",
                   "visible": true,
                   "constraints": {
-                    "required": true,
+                    "required": false,
                     "regex": "^https://[a-zA-Z0-9.-]+(?:\\:[0-9]+)?(?:/.*)?$",
                     "validationMessage": "Please enter a valid HTTPS URL."
                   }
@@ -2752,7 +2752,7 @@
                   "defaultValue": "",
                   "toolTip": "API key used to authenticate with the selected model.",
                   "constraints": {
-                    "required": true,
+                    "required": false,
                     "regex": "^.{8,}$",
                     "validationMessage": "API key must be at least 8 characters long."
                   },
@@ -2767,7 +2767,7 @@
                   "toolTip": "Enter Deployment Name (for Azure ML) or Model Name (for other providers)",
                   "visible": true,
                   "constraints": {
-                    "required": true,
+                    "required": false,
                     "regex": "^.{3,100}$",
                     "validationMessage": "Deployment name must be between 3 and 100 characters long."
                   }
@@ -2781,7 +2781,7 @@
                   "toolTip": "Enter the provider key for the model you are using. Use one of the following values like: 'azure' for Azure ML, 'openai' for OpenAI, 'cerebras' for Cerebras, 'sambanova' for SambaNova, 'groq' for Groq, 'openrouter' for OpenRouter, etc.",
                   "visible": true,
                   "constraints": {
-                    "required": true,
+                    "required": false,
                     "regex": "^.{3,100}$",
                     "validationMessage": "Provider must be between 3 and 100 characters long."
                   }
@@ -3120,24 +3120,32 @@
             "checklistCreationEndpointName": "[steps('checklistCreationSection').checklistCreationEndpointName]",
             "checklistCreationServiceProvider": "[if(contains(steps('checklistCreationSection').checklistCreationModelName, 'Azure ML'), 'azure', if(contains(steps('checklistCreationSection').checklistCreationModelName, 'OpenAI'), 'openai', if(contains(steps('checklistCreationSection').checklistCreationModelName, 'Cerebras'), 'cerebras', if(contains(steps('checklistCreationSection').checklistCreationModelName, 'SambaNova'), 'sambanova', if(contains(steps('checklistCreationSection').checklistCreationModelName, 'Groq'), 'groq', 'openrouter')))))]",
             "checklistCreationModelProvider": "[steps('checklistCreationSection').checklistCreationModelProvider]",
+            "checklistCreationToggle": "[or(equals(steps('checklistCreationSection').checklistCreationEndpoint, ''), equals(steps('checklistCreationSection').checklistCreationApiKey, ''), equals(steps('checklistCreationSection').checklistCreationEndpointName, ''), equals(steps('checklistCreationSection').checklistCreationModelProvider, ''))]",
+
 
             "referenceChangesEndpoint": "[steps('referenceChangesSection').referenceChangesEndpoint]",
             "referenceChangesApiKey": "[steps('referenceChangesSection').referenceChangesApiKey]",
             "referenceChangesEndpointName": "[steps('referenceChangesSection').referenceChangesEndpointName]",
             "referenceChangesServiceProvider": "[if(contains(steps('referenceChangesSection').referenceChangesModelName, 'Azure ML'), 'azure', if(contains(steps('referenceChangesSection').referenceChangesModelName, 'OpenAI'), 'openai', if(contains(steps('referenceChangesSection').referenceChangesModelName, 'Cerebras'), 'cerebras', if(contains(steps('referenceChangesSection').referenceChangesModelName, 'SambaNova'), 'sambanova', if(contains(steps('referenceChangesSection').referenceChangesModelName, 'Groq'), 'groq', 'openrouter')))))]",
             "referenceChangesModelProvider": "[steps('referenceChangesSection').referenceChangesModelProvider]",
+            "referenceChangesToggle": "[or(equals(steps('referenceChangesSection').referenceChangesEndpoint, ''), equals(steps('referenceChangesSection').referenceChangesApiKey, ''), equals(steps('referenceChangesSection').referenceChangesEndpointName, ''),  equals(steps('referenceChangesSection').referenceChangesModelProvider, ''))]",
+
 
             "compareDocumentEndpoint": "[steps('compareDocumentSection').compareDocumentEndpoint]",
             "compareDocumentApiKey": "[steps('compareDocumentSection').compareDocumentApiKey]",
             "compareDocumentEndpointName": "[steps('compareDocumentSection').compareDocumentEndpointName]",
             "compareDocumentServiceProvider": "[if(contains(steps('compareDocumentSection').compareDocumentModelName, 'Azure ML'), 'azure', if(contains(steps('compareDocumentSection').compareDocumentModelName, 'OpenAI'), 'openai', if(contains(steps('compareDocumentSection').compareDocumentModelName, 'Cerebras'), 'cerebras', if(contains(steps('compareDocumentSection').compareDocumentModelName, 'SambaNova'), 'sambanova', if(contains(steps('compareDocumentSection').compareDocumentModelName, 'Groq'), 'groq', 'openrouter')))))]",
             "compareDocumentModelProvider": "[steps('compareDocumentSection').compareDocumentModelProvider]",
+            "compareDocumentToggle": "[or(equals(steps('compareDocumentSection').compareDocumentEndpoint, ''), equals(steps('compareDocumentSection').compareDocumentApiKey, ''), equals(steps('compareDocumentSection').compareDocumentEndpointName, ''), equals(steps('compareDocumentSection').compareDocumentModelProvider, ''))]",
+
 
             "questionAnsweringEndpoint": "[steps('questionAnsweringSection').questionAnsweringEndpoint]",
             "questionAnsweringApiKey": "[steps('questionAnsweringSection').questionAnsweringApiKey]",
             "questionAnsweringEndpointName": "[steps('questionAnsweringSection').questionAnsweringEndpointName]",
             "questionAnsweringServiceProvider": "[if(contains(steps('questionAnsweringSection').questionAnsweringModelName, 'Azure ML'), 'azure', if(contains(steps('questionAnsweringSection').questionAnsweringModelName, 'OpenAI'), 'openai', if(contains(steps('questionAnsweringSection').questionAnsweringModelName, 'Cerebras'), 'cerebras', if(contains(steps('questionAnsweringSection').questionAnsweringModelName, 'SambaNova'), 'sambanova', if(contains(steps('questionAnsweringSection').questionAnsweringModelName, 'Groq'), 'groq', 'openrouter')))))]",
             "questionAnsweringModelProvider": "[steps('questionAnsweringSection').questionAnsweringModelProvider]",
+            "questionAnsweringToggle": "[or(equals(steps('questionAnsweringSection').questionAnsweringEndpoint, ''), equals(steps('questionAnsweringSection').questionAnsweringApiKey, ''), equals(steps('questionAnsweringSection').questionAnsweringEndpointName, ''), equals(steps('questionAnsweringSection').questionAnsweringModelProvider, ''))]",
+
 
             "defaultModelServiceName": "[steps('generalServices').defaultModelSection.defaultModelServiceName]",
             "defaultModelEndpointName": "[steps('generalServices').defaultModelSection.defaultModelEndpointName]",
@@ -3173,7 +3181,7 @@
             
             "location": "[location()]",
             "resourceGroup": "[resourceGroup().name]"
-                 
+            
         },
         "protectedSettings": {
           "checklistCreationApiKey": "[steps('checklistCreationSection').checklistCreationApiKey]",
