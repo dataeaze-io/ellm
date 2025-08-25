@@ -7,6 +7,7 @@ import asyncio
 from itertools import islice
 import base64
 import httpx
+import time
 from pathlib import Path
 from langchain_core.messages import HumanMessage
 
@@ -17,6 +18,11 @@ from pydantic import BaseModel
 # Import the subscription handler components
 from src.backend.core.subscription_handler import SubscriptionHandler
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+
+class TimeoutFallbackException(Exception):
+    """Custom exception to trigger fallback mechanism on timeout."""
+    pass
+
 class Generator(ABC):
     """An abstract base class defining the interface for response generation.
 
@@ -33,7 +39,8 @@ class Generator(ABC):
     def __init__(
         self, 
         config: dict, 
-        subscription_handler: Optional[SubscriptionHandler] = None
+        subscription_handler: Optional[SubscriptionHandler] = None,
+        fallback_timeout: float = 15.0
     ) -> None:
         """Initialize common attributes for all generators.
         
@@ -44,6 +51,9 @@ class Generator(ABC):
         """
         self._config = config
         self._subscription_handler = subscription_handler
+        self._fallback_timeout = fallback_timeout
+        self._current_provider = "primary"
+        self._fallback_provider = "fallback"
 
     @abstractmethod
     def _invoke_model(self, data: Any, response_format: Optional[dict] = None) -> Any:
@@ -83,6 +93,123 @@ class Generator(ABC):
             model_name (str): Name of the model to use
         """
         pass
+    
+    @abstractmethod
+    def _configure_fallback_provider(self, feature: str) -> None:
+        """Configure the fallback provider settings.
+        
+        Args:
+        ----
+            feature (str): Feature name to configure fallback for
+        """
+        pass
+    
+    def _invoke_model_with_timeout(self, data: Any, response_format: Optional[dict] = None) -> Any:
+        """Invoke model with timeout monitoring and fallback capability.
+        
+        Args:
+        ----
+            data: The processed input data
+            response_format: Optional response format specification
+            
+        Returns:
+        -------
+            The response object from primary or fallback model
+            
+        Raises:
+        ------
+            TimeoutFallbackException: If both primary and fallback fail
+        """
+        import threading
+        import queue
+        
+        start_time = time.perf_counter()
+        
+        def invoke_primary():
+            """Thread function to invoke primary model."""
+            try:
+                result = self._invoke_model(data, response_format)
+                result_queue.put(('success', result))
+            except Exception as e:
+                result_queue.put(('error', e))
+        
+        logger.bind(phase="generator_logs").info(f"Attempting primary provider with {self._fallback_timeout}s timeout")
+        
+        # Create queue and thread for primary provider
+        result_queue = queue.Queue()
+        primary_thread = threading.Thread(target=invoke_primary)
+        primary_thread.daemon = True
+        primary_thread.start()
+        
+        try:
+            # Wait for result with timeout
+            try:
+                result_type, result = result_queue.get(timeout=self._fallback_timeout)
+                primary_thread.join(timeout=1.0)  # Give thread time to cleanup
+                
+                if result_type == 'success':
+                    duration = time.perf_counter() - start_time
+                    logger.bind(phase="generator_logs").info(f"Primary provider succeeded in {duration:.3f}s")
+                    self._current_provider = "primary"
+                    return result
+                else:
+                    # Primary failed with exception
+                    duration = time.perf_counter() - start_time
+                    logger.bind(phase="generator_logs").error(f"Primary provider failed after {duration:.3f}s: {str(result)}")
+                    raise result
+                    
+            except queue.Empty:
+                # Timeout occurred
+                duration = time.perf_counter() - start_time
+                logger.bind(phase="generator_logs").warning(f"Primary provider timeout after {duration:.3f}s")
+                
+                # Note: Thread may still be running, but we proceed with fallback
+                # The thread will eventually complete or timeout at the HTTP level
+                
+                raise TimeoutFallbackException(f"Primary provider exceeded {self._fallback_timeout}s timeout")
+                
+        except TimeoutFallbackException:
+            # Attempt fallback
+            try:
+                logger.bind(phase="generator_logs").info("Attempting fallback provider due to primary timeout")
+                fallback_start = time.perf_counter()
+                
+                response = self._invoke_fallback_model(data, response_format)
+                fallback_duration = time.perf_counter() - fallback_start
+                total_duration = time.perf_counter() - start_time
+                
+                logger.bind(phase="generator_logs").info(f"Fallback provider succeeded in {fallback_duration:.3f}s (total: {total_duration:.3f}s)")
+                self._current_provider = "fallback"
+                return response
+                
+            except Exception as fallback_error:
+                fallback_duration = time.perf_counter() - fallback_start if 'fallback_start' in locals() else 0
+                total_duration = time.perf_counter() - start_time
+                error_msg = f"Both primary and fallback providers failed. Primary: timeout after {duration:.3f}s, Fallback: {str(fallback_error)} after {fallback_duration:.3f}s"
+                logger.bind(phase="generator_logs").error(error_msg)
+                raise TimeoutFallbackException(error_msg) from fallback_error
+                
+        except Exception as e:
+            duration = time.perf_counter() - start_time
+            logger.bind(phase="generator_logs").error(f"Primary provider failed after {duration:.3f}s: {str(e)}")
+            
+            # Attempt fallback for other errors too
+            try:
+                logger.bind(phase="generator_logs").info("Attempting fallback provider due to primary error")
+                fallback_start = time.perf_counter()
+                
+                response = self._invoke_fallback_model(data, response_format)
+                fallback_duration = time.perf_counter() - fallback_start
+                total_duration = time.perf_counter() - start_time
+                
+                logger.bind(phase="generator_logs").info(f"Fallback provider succeeded in {fallback_duration:.3f}s (total: {total_duration:.3f}s)")
+                self._current_provider = "fallback"
+                return response
+                
+            except Exception as fallback_error:
+                error_msg = f"Both primary and fallback providers failed. Primary: {str(e)}, Fallback: {str(fallback_error)}"
+                logger.bind(phase="generator_logs").error(error_msg)
+                raise Exception(error_msg) from fallback_error
 
     def _validate_input(
         self, 
