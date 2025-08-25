@@ -372,9 +372,9 @@
 
         "Phi4ModelId": {
             "type": "string",
-            "defaultValue": "azureml://registries/azureml/models/Phi-4",
+            "defaultValue": "azureml://registries/azureml/models/Phi-4-multimodal-instruct",
             "metadata": {
-                "description": "Fully qualified modelId for AzureML Phi-4"
+                "description": "Fully qualified modelId for AzureML Phi-4-multimodal-instruct"
             }
         }
     },
