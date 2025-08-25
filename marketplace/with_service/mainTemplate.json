@@ -176,7 +176,7 @@
         },
         "defaultModelName": {
             "type": "string",
-            "defaultValue": "Phi-4",
+            "defaultValue": "Phi-4-multimodal-instruct",
             "metadata": {
                 "description": "Default model endpoint name."
             }
@@ -389,7 +389,7 @@
 
     "resources": [
 
-        // Postgres service
+        // Postgres database service
         {
             "type": "Microsoft.DBforPostgreSQL/flexibleServers",
             "apiVersion": "2022-12-01",
@@ -1919,9 +1919,6 @@
         },
 
 
-
-
-
 //-----------------------------------------------------------------------------------------------------------------
 
         //Checklist creation gpt-4.1-nano
@@ -2412,7 +2409,36 @@
 
 
 
-        //Phi-4 default
+
+        // {
+        //     "type": "Microsoft.CognitiveServices/accounts/deployments",
+        //     "apiVersion": "2023-05-01",
+        //     "name": "[concat(parameters('openaiName'), '/gpt4o-chat')]",
+        //     "dependsOn": [
+        //         // "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
+                
+        //         "[resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName'))]",
+        //         "[concat(resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName')), '/deployments/embedding-model')]"
+        //     ],
+        //     "sku": {
+        //         "name": "Standard",
+        //         "capacity": 10
+        //     },
+        //     "properties": {
+        //         "model": {
+        //             "format": "OpenAI",
+        //             "name": "gpt-4o",
+        //             "version": "2024-05-13"
+        //             // "name": "gpt-4o-mini",
+        //             // "version": "2024-07-18"
+        //         },
+        //         "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
+        //     }
+        // },
+
+
+
+        //Phi-4 default service
         {
             "type": "Microsoft.Storage/storageAccounts",
             "apiVersion": "2023-04-01",
@@ -2476,7 +2502,7 @@
             },
             "properties": {
                 "modelSettings": {
-                "modelId": "[parameters('Phi4ModelId')]"
+                "modelId": "[parameters('Phi4MultimodalModelId')]"
                 },
                 "authMode": "Key",
                 "contentSafety": {
@@ -2489,7 +2515,7 @@
         },
 
 
-        // AI search serviced
+        // AI search service
         {
             "type": "Microsoft.Search/searchServices",
             "apiVersion": "2023-11-01",
@@ -2771,4 +2797,5 @@
         }
     }
 
-  }
+}
+
