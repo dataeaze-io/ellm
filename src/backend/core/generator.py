@@ -10,7 +10,7 @@ import httpx
 import time
 from pathlib import Path
 from langchain_core.messages import HumanMessage
-
+from openai import RateLimitError
 # Import your validation functions
 from src.backend.core.schema_validator import validate_json_response
 from pydantic import BaseModel
@@ -18,6 +18,7 @@ from pydantic import BaseModel
 # Import the subscription handler components
 from src.backend.core.subscription_handler import SubscriptionHandler
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from tenacity import retry, wait_random_exponential, stop_after_attempt, retry_if_exception_type
 
 class TimeoutFallbackException(Exception):
     """Custom exception to trigger fallback mechanism on timeout."""
@@ -305,7 +306,8 @@ class Generator(ABC):
     def _rate_limit(self):
         """Check if rate limiting is enabled and apply it."""
         self._subscription_handler.rate_limit()
-
+        
+    @retry(wait=wait_random_exponential(min=1, max=30),stop=stop_after_attempt(3),retry=retry_if_exception_type(RateLimitError))
     def generate_response(
         self,
         input_text: str = "",
