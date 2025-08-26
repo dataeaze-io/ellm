@@ -351,15 +351,20 @@ class Generator(ABC):
         # Validate input
         self._validate_input(input_text, input_image_url, input_image_data)
         
-        # Set model if specified
-        self._set_model(feature)
+        if self._config["FALLBACK_MODEL"]:
+            self._configure_fallback_provider(feature)
+        else:
+            self._set_model(feature)
         
         # Process content (text + optional image)
         processed_content = self._process_image_content(input_text, input_image_url, input_image_data)
         
         # Invoke the model
-        response = self._invoke_model(processed_content, response_format)
-        
+        if self._config["FALLBACK_MODEL"]:
+            response = self._invoke_model_with_timeout(processed_content, response_format)
+        else:
+            response = self._invoke_model(processed_content, response_format)
+
         # Log tokens using subscription handler
         self._log_tokens(response,feature=feature)
         
