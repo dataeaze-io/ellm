@@ -60,7 +60,7 @@ def test_test_connection(config) -> None:
 
 def test_generate_response(config) -> None:
     generator = generator_handler(config=config)
-    response = generator.generate_response("what is kyc?",feature = "DEFAULT")
+    response = generator.generate_response("what is kyc?",feature = "QUESTION_ANSWERING")
     assert isinstance(response, str)
     assert len(response) > 0
 
