@@ -271,7 +271,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                         doc_id=metadata["id"]
                     )
                     input_text = prompt_template.format(context=pdf_text)
-                    response = self.generator.generate_response(input_text, feature = "DEFAULT")
+                    response = self.generator.generate_response(input_text, feature = "CHECKLIST_CREATION")
                     json_obj = self._process_circular_number_response(response=response)
 
                     return (json_obj,)
@@ -283,8 +283,8 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                         # response = self._generate_json(pdf_text, prompt_template)
                         max_retries = 2
                         schema = json.dumps(SummaryResponse.model_json_schema())
-                        for attempt in range(max_retries + 1):                          
-                            response = self._generate_json(pdf_text, prompt_template, schema=schema)
+                        for attempt in range(max_retries + 1):
+                            response = self._generate_json(pdf_text, prompt_template, feature="CHECKLIST_CREATION", schema=schema)
                             try:
                                 validated_response = SummaryResponse.model_validate_json(response)
                                 response = json.dumps(validated_response.model_dump())
@@ -305,7 +305,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                         max_retries = 2
                         schema = json.dumps(SummaryResponse.model_json_schema())
                         for attempt in range(max_retries + 1):
-                            response = self._generate_json(summaries_concatenated, join_summary_prompt_template, schema=schema)
+                            response = self._generate_json(summaries_concatenated, join_summary_prompt_template, feature="CHECKLIST_CREATION", schema=schema)
                             try:
                                 validated_response = SummaryResponse.model_validate_json(response)
                                 response = json.dumps(validated_response.model_dump())
@@ -341,7 +341,7 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
                             doc_id=metadata["id"]
                         )
                         input_text = prompt_template.format(context=pdf_text)
-                        response = self.generator.generate_response(input_text, feature = "DEFAULT")
+                        response = self.generator.generate_response(input_text, feature = "CHECKLIST_CREATION")
                         json_obj = self._process_circular_number_response(response=response)
                         return json_obj
                 except Exception as e:
@@ -359,11 +359,12 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
     def process_graph_prompt(self, file_text, metadata, prompt_name):
         all_relations = []
         prompt = self.__get_graph_prompt(prompt_name=prompt_name)
-        all_text = self.master_parser.process_long_pdf_in_chunks(doc_id = metadata['id'])
+        all_text = self.master_parser.process_long_pdf_in_chunks(doc_id=metadata['id'])
         for index, pdf_text in enumerate(all_text):
             max_retries = 2
             for attempt in range(max_retries + 1):
-                response_text = self._generate_json(pdf_text=pdf_text, final_prompt=prompt)
+                schema = DocumentKnowledgeGraphSchema.model_json_schema()
+                response_text = self._generate_json(pdf_text=pdf_text, final_prompt=prompt, feature="CHECKLIST_CREATION", schema=schema)
                 try:
                     validated_response = DocumentKnowledgeGraphSchema.model_validate_json(response_text)
                     response_text = json.dumps(validated_response.model_dump())
@@ -385,13 +386,13 @@ class RegulatorGenericPromptProcessor(DZPromptProcessor):
     
 
     @trace_datapipeline(phase="data_ingestion")
-    def _generate_json(self, pdf_text, final_prompt, schema=None):
+    def _generate_json(self, pdf_text, final_prompt, feature = None, schema=None):
         if schema is None:
             final_prompt = final_prompt.format(context=pdf_text)
         else:
             final_prompt = final_prompt.format(context=pdf_text, schema=schema)
         #final_prompt = final_prompt.format(context=pdf_text)
-        output = self.generator.generate_response(final_prompt, response_format="json", feature="DEFAULT")
+        output = self.generator.generate_response(final_prompt, response_format="json", feature=feature)
 
         logger.bind(phase="data_ingestion").info(f"generate_json:- {output}")
         print("generate_json:-",output)
