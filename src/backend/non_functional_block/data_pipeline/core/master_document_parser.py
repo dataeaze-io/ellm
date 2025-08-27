@@ -139,7 +139,7 @@ class ChecklistGeneration():
         # response_content = self.client.generate_response(final_prompt, response_format="json") #claude
         max_retries = 2
         for attempt in range(max_retries + 1):
-            response_content = self.client.generate_response(final_prompt, response_format="json",feature = "DEFAULT")
+            response_content = self.client.generate_response(final_prompt, response_format="json",feature = "CHECKLIST_CREATION")
             try:
                 validated_response = HeaderSection.model_validate_json(response_content)
                 response_content = json.dumps(validated_response.model_dump())
@@ -186,7 +186,7 @@ class ChecklistGeneration():
                 # test_response_content = self.client.generate_response(end_prompt, response_format="json")
                 max_retries = 2
                 for attempt in range(max_retries + 1):
-                    test_response_content = self.client.generate_response(end_prompt, response_format="json",feature = "DEFAULT")
+                    test_response_content = self.client.generate_response(end_prompt, response_format="json",feature = "CHECKLIST_CREATION")
                     logger.bind(phase="data_ingestion").info(f"Test response content: {test_response_content}")
                     try:
                         validated_response = HeaderTextPair.model_validate_json(test_response_content)

@@ -16,8 +16,9 @@
         },
         "vmName": {
             "type": "string",
+            "defaultValue": "[toLower(substring(uniqueString(newGuid(), 'complieazevm'), 0, 8))]",
             "metadata": {
-                "description": "Name of the VM."
+                "description": "Randomly generated 8-letter name for the Virtual Machine (new every deployment)."
             }
         },
         "vmSize": {
@@ -36,8 +37,9 @@
         },
         "dnsName": {
             "type": "string",
+            "defaultValue": "[toLower(concat('complieaze-', substring(uniqueString(newGuid(), 'complieazedns'), 0, 8)))]",
             "metadata": {
-                "description": "DNS name for the public IP."
+                "description": "Randomly generated DNS name for the public IP with 'complieaze-' prefix (new every deployment)."
             }
         },
         "vmRegion": {
@@ -55,8 +57,9 @@
         },
         "checklistCreationServiceName": {
             "type": "string",
+            "defaultValue": "[toLower(concat('cc', substring(uniqueString(newGuid(), 'checklistcreationservice'), 0, 8)))]",
             "metadata": {
-                "description": "Name of the Azure service."
+                "description": "Randomly generated checklist creation service name with 'checklistcreation-' prefix (new every deployment)."
             }
         },
         "checklistCreationServiceRegion": {
@@ -67,10 +70,13 @@
         },
         "checklistCreationEndpointName": {
             "type": "string",
+            "defaultValue": "[toLower(concat('cce-', substring(uniqueString(newGuid(), 'checklistcreationendpoint'), 0, 8)))]",
             "metadata": {
-                "description": "Endpoint name for Azure service."
+                "description": "Randomly generated checklist creation endpoint name with 'checklistcreation-' prefix (new every deployment)."
             }
         },
+
+
 
         "compareDocumentModelName": {
             "type": "string",
@@ -80,8 +86,9 @@
         },
         "compareDocumentServiceName": {
             "type": "string",
+            "defaultValue": "[toLower(concat('cd', substring(uniqueString(newGuid(), 'comparedocumentservice'), 0, 8)))]",
             "metadata": {
-                "description": "Name of the Azure service."
+                "description": "Randomly generated compare document service name with 'comparedocument-' prefix (new every deployment)."
             }
         },
         "compareDocumentServiceRegion": {
@@ -92,10 +99,13 @@
         },
         "compareDocumentEndpointName": {
             "type": "string",
+            "defaultValue": "[toLower(concat('cde-', substring(uniqueString(newGuid(), 'comparedocumentendpoint'), 0, 8)))]",
             "metadata": {
-                "description": "Endpoint name for Azure service."
+                "description": "Randomly generated compare document endpoint name with 'comparedocument-' prefix (new every deployment)."
             }
         },
+
+
 
         "questionAnsweringModelName": {
             "type": "string",
@@ -105,8 +115,9 @@
         },
         "questionAnsweringServiceName": {
             "type": "string",
+            "defaultValue": "[toLower(concat('qa', substring(uniqueString(newGuid(), 'questionansweringservice'), 0, 8)))]",
             "metadata": {
-                "description": "Name of the Azure service."
+                "description": "Randomly generated question answering service name with 'questionanswering-' prefix (new every deployment)."
             }
         },
         "questionAnsweringServiceRegion": {
@@ -117,10 +128,13 @@
         },
         "questionAnsweringEndpointName": {
             "type": "string",
+            "defaultValue": "[toLower(concat('qae-', substring(uniqueString(newGuid(), 'questionansweringendpoint'), 0, 8)))]",
             "metadata": {
-                "description": "Endpoint name for Azure service."
+                "description": "Randomly generated question answering endpoint name with 'questionanswering-' prefix (new every deployment)."
             }
         },
+
+
 
         "referenceChangesModelName": {
             "type": "string",
@@ -130,8 +144,9 @@
         },
         "referenceChangesServiceName": {
             "type": "string",
+            "defaultValue": "[toLower(concat('rc', substring(uniqueString(newGuid(), 'referencechangesservice'), 0, 8)))]",
             "metadata": {
-                "description": "Name of the Azure service."
+                "description": "Randomly generated reference changes service name with 'referencechanges-' prefix (new every deployment)."
             }
         },
         "referenceChangesServiceRegion": {
@@ -142,8 +157,9 @@
         },
         "referenceChangesEndpointName": {
             "type": "string",
+            "defaultValue": "[toLower(concat('rce-', substring(uniqueString(newGuid(), 'referencechangesendpoint'), 0, 8)))]",
             "metadata": {
-                "description": "Endpoint name for Azure service."
+                "description": "Randomly generated reference changes endpoint name with 'referencechanges-' prefix (new every deployment)."
             }
         },
 
@@ -151,8 +167,9 @@
 
         "openaiName": {
             "type": "string",
+            "defaultValue": "[toLower(substring(uniqueString(newGuid(), 'complieazeopenai'), 0, 8))]",
             "metadata": {
-                "description": "Name of the Azure OpenAI service."
+                "description": "Randomly generated 8-letter name for the Azure OpenAI service (new every deployment)."
             }
         },
         "openaiRegion": {
@@ -162,16 +179,21 @@
             }
         },
 
+
+
         "defaultModelServiceName": {
             "type": "string",
+            "defaultValue": "[toLower(concat('dfm', substring(uniqueString(newGuid(), 'defaultmodelservice'), 0, 8)))]",
             "metadata": {
-                "description": "Default model service name."
+                "description": "Randomly generated default model service name with 'defaultmodel-' prefix (new every deployment)."
             }
         },
+
         "defaultModelEndpointName": {
             "type": "string",
+            "defaultValue": "[toLower(concat('dfe-', substring(uniqueString(newGuid(), 'complieazedefaultmodelendpoint'), 0, 8)))]",
             "metadata": {
-                "description": "Default model endpoint name."
+                "description": "Randomly generated 8-letter name for the Default Model Endpoint (new every deployment)."
             }
         },
         "defaultModelName": {
@@ -182,10 +204,13 @@
             }
         },
 
+
+        
         "azureaiName": {
             "type": "string",
+            "defaultValue": "[toLower(substring(uniqueString(newGuid(), 'complieazeazureai'), 0, 8))]",
             "metadata": {
-                "description": "Name of the Azure AI Search service."
+                "description": "Randomly generated 8-letter name for the Azure AI Search service (new every deployment)."
             }
         },
         "azureaiSku": {
@@ -200,11 +225,30 @@
                 "description": "Region for Azure AI service."
             }
         },
-
-        "postgresName": {
+        "docIntelligenceName": {
+            "type": "string",
+            "defaultValue": "[toLower(substring(uniqueString(newGuid(), 'complieazedocint'), 0, 8))]",
+            "metadata": {
+                "description": "Randomly generated 8-letter name for the Document Intelligence service (new every deployment)."
+            }
+        },
+        "docIntelligenceRegion": {
             "type": "string",
             "metadata": {
-                "description": "Name of the PostgreSQL Flexible Server."
+                "description": "Region for the Document Intelligence service."
+            }
+        },
+        "docIntelligencePricingTier": {
+            "type": "string",
+            "metadata": {
+                "description": "Pricing tier for the Document Intelligence service."
+            }
+        },
+        "postgresName": {
+            "type": "string",
+            "defaultValue": "[toLower(substring(uniqueString(newGuid(), 'complieazepostgres'), 0, 8))]",
+            "metadata": {
+                "description": "Randomly generated 8-letter name for the PostgreSQL Flexible Server (new every deployment)."
             }
         },
         "postgresRegion": {
@@ -213,6 +257,7 @@
                 "description": "Region for PostgreSQL Flexible Server."
             }
         },
+
 
         "enableRBI": {
             "type": "string",
@@ -330,26 +375,7 @@
             }
         },
 
-
-
-        "docIntelligenceName": {
-            "type": "string",
-            "metadata": {
-                "description": "The name of the Document Intelligence service."
-            }
-        },
-        "docIntelligenceRegion": {
-            "type": "string",
-            "metadata": {
-                "description": "Region for the Document Intelligence service."
-            }
-        },
-        "docIntelligencePricingTier": {
-            "type": "string",
-            "metadata": {
-                "description": "Pricing tier for the Document Intelligence service."
-            }
-        },
+        
 
         "Phi4ModelId": {
             "type": "string",
@@ -1336,736 +1362,6 @@
         },
 
 
-
-//------------------------------------------------------------------------------------------------------------------
-        //Checklist creation:- gpt-4o
-        {
-            "condition": "[equals(parameters('checklistCreationModelName'), 'gpt-4o')]",
-            "type": "Microsoft.CognitiveServices/accounts",
-            "apiVersion": "2023-05-01",
-            "name": "[parameters('checklistCreationServiceName')]",
-            "location": "[parameters('checklistCreationServiceRegion')]",
-            "sku": { "name": "S0" },
-            "kind": "OpenAI",
-            "properties": {
-                "customSubDomainName": "[parameters('checklistCreationServiceName')]",
-                "publicNetworkAccess": "Enabled"
-            }
-        },
-        {
-            "condition": "[equals(parameters('checklistCreationModelName'), 'gpt-4o')]",
-            "type": "Microsoft.CognitiveServices/accounts/deployments",
-            "apiVersion": "2023-05-01",
-            "name": "[concat(parameters('checklistCreationServiceName'), '/', parameters('checklistCreationEndpointName'))]",
-            "location": "[parameters('checklistCreationServiceRegion')]",
-            "dependsOn": [
-                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('checklistCreationServiceName'))]"
-            ],
-            "sku": { "name": "Standard", "capacity": 8 },
-            "properties": {
-                "model": {
-                "format": "OpenAI",
-                "name": "gpt-4o",
-                "version": "2024-05-13"
-                },
-                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
-            }
-        },
-        //Compare doc:- gpt-4o
-        {
-            "condition": "[equals(parameters('compareDocumentModelName'), 'gpt-4o')]",
-            "type": "Microsoft.CognitiveServices/accounts",
-            "apiVersion": "2023-05-01",
-            "name": "[parameters('compareDocumentServiceName')]",
-            "location": "[parameters('compareDocumentServiceRegion')]",
-            "sku": { "name": "S0" },
-            "kind": "OpenAI",
-            "properties": {
-                "customSubDomainName": "[parameters('compareDocumentServiceName')]",
-                "publicNetworkAccess": "Enabled"
-            }
-        },
-        {
-            "condition": "[equals(parameters('compareDocumentModelName'), 'gpt-4o')]",
-            "type": "Microsoft.CognitiveServices/accounts/deployments",
-            "apiVersion": "2023-05-01",
-            "name": "[concat(parameters('compareDocumentServiceName'), '/', parameters('compareDocumentEndpointName'))]",
-            "location": "[parameters('compareDocumentServiceRegion')]",
-            "dependsOn": [
-                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('compareDocumentServiceName'))]"
-            ],
-            "sku": { "name": "Standard", "capacity": 8 },
-            "properties": {
-                "model": {
-                "format": "OpenAI",
-                "name": "gpt-4o",
-                "version": "2024-05-13"
-                },
-                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
-            }
-        },
-        //Question Answering:- gpt-4o
-        {
-            "condition": "[equals(parameters('questionAnsweringModelName'), 'gpt-4o')]",
-            "type": "Microsoft.CognitiveServices/accounts",
-            "apiVersion": "2023-05-01",
-            "name": "[parameters('questionAnsweringServiceName')]",
-            "location": "[parameters('questionAnsweringServiceRegion')]",
-            "sku": { "name": "S0" },
-            "kind": "OpenAI",
-            "properties": {
-                "customSubDomainName": "[parameters('questionAnsweringServiceName')]",
-                "publicNetworkAccess": "Enabled"
-            }
-        },
-        {
-            "condition": "[equals(parameters('questionAnsweringModelName'), 'gpt-4o')]",
-            "type": "Microsoft.CognitiveServices/accounts/deployments",
-            "apiVersion": "2023-05-01",
-            "name": "[concat(parameters('questionAnsweringServiceName'), '/', parameters('questionAnsweringEndpointName'))]",
-            "location": "[parameters('questionAnsweringServiceRegion')]",
-            "dependsOn": [
-                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('questionAnsweringServiceName'))]"
-            ],
-            "sku": { "name": "Standard", "capacity": 8 },
-            "properties": {
-                "model": {
-                "format": "OpenAI",
-                "name": "gpt-4o",
-                "version": "2024-05-13"
-                },
-                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
-            }
-        },
-        //Reference/Changes:- gpt-4o
-        {
-            "condition": "[equals(parameters('referenceChangesModelName'), 'gpt-4o')]",
-            "type": "Microsoft.CognitiveServices/accounts",
-            "apiVersion": "2023-05-01",
-            "name": "[parameters('referenceChangesServiceName')]",
-            "location": "[parameters('referenceChangesServiceRegion')]",
-            "sku": { "name": "S0" },
-            "kind": "OpenAI",
-            "properties": {
-                "customSubDomainName": "[parameters('referenceChangesServiceName')]",
-                "publicNetworkAccess": "Enabled"
-            }
-        },
-        {
-            "condition": "[equals(parameters('referenceChangesModelName'), 'gpt-4o')]",
-            "type": "Microsoft.CognitiveServices/accounts/deployments",
-            "apiVersion": "2023-05-01",
-            "name": "[concat(parameters('referenceChangesServiceName'), '/', parameters('referenceChangesEndpointName'))]",
-            "location": "[parameters('referenceChangesServiceRegion')]",
-            "dependsOn": [
-                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('referenceChangesServiceName'))]"
-            ],
-            "sku": { "name": "Standard", "capacity": 8 },
-            "properties": {
-                "model": {
-                "format": "OpenAI",
-                "name": "gpt-4o",
-                "version": "2024-05-13"
-                },
-                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
-            }
-        },
-
-
-
-
-//-------------------------------------------------------------------------------------------------------------------------
-
-        //Checklist creation:- gpt-4o-mini
-        {
-            "condition": "[equals(parameters('checklistCreationModelName'), 'gpt-4o-mini')]",
-            "type": "Microsoft.CognitiveServices/accounts",
-            "apiVersion": "2023-05-01",
-            "name": "[parameters('checklistCreationServiceName')]",
-            "location": "[parameters('checklistCreationServiceRegion')]",
-            "sku": { "name": "S0" },
-            "kind": "OpenAI",
-            "properties": {
-                "customSubDomainName": "[parameters('checklistCreationServiceName')]",
-                "publicNetworkAccess": "Enabled"
-            }
-        },
-        {
-            "condition": "[equals(parameters('checklistCreationModelName'), 'gpt-4o-mini')]",
-            "type": "Microsoft.CognitiveServices/accounts/deployments",
-            "apiVersion": "2023-05-01",
-            "name": "[concat(parameters('checklistCreationServiceName'), '/', parameters('checklistCreationEndpointName'))]",
-            "location": "[parameters('checklistCreationServiceRegion')]",
-            "dependsOn": [
-                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('checklistCreationServiceName'))]"
-            ],
-            "sku": {
-                "name": "Standard",
-                "capacity": 8
-            },
-            "properties": {
-                "model": {
-                    "format": "OpenAI",
-                    "name": "gpt-4o-mini",
-                    "version": "2024-07-18"
-                },
-                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
-            }
-        },
-        //Compare doc:- gpt-4o-mini
-        {
-            "condition": "[equals(parameters('compareDocumentModelName'), 'gpt-4o-mini')]",
-            "type": "Microsoft.CognitiveServices/accounts",
-            "apiVersion": "2023-05-01",
-            "name": "[parameters('compareDocumentServiceName')]",
-            "location": "[parameters('compareDocumentServiceRegion')]",
-            "sku": { "name": "S0" },
-            "kind": "OpenAI",
-            "properties": {
-                "customSubDomainName": "[parameters('compareDocumentServiceName')]",
-                "publicNetworkAccess": "Enabled"
-            }
-        },
-        {
-            "condition": "[equals(parameters('compareDocumentModelName'), 'gpt-4o-mini')]",
-            "type": "Microsoft.CognitiveServices/accounts/deployments",
-            "apiVersion": "2023-05-01",
-            "name": "[concat(parameters('compareDocumentServiceName'), '/', parameters('compareDocumentEndpointName'))]",
-            "location": "[parameters('compareDocumentServiceRegion')]",
-            "dependsOn": [
-                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('compareDocumentServiceName'))]"
-            ],
-            "sku": {
-                "name": "Standard",
-                "capacity": 8
-            },
-            "properties": {
-                "model": {
-                    "format": "OpenAI",
-                    "name": "gpt-4o-mini",
-                    "version": "2024-07-18"
-                },
-                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
-            }
-        },
-        //Question Answering:- gpt-4o-mini
-        {
-            "condition": "[equals(parameters('questionAnsweringModelName'), 'gpt-4o-mini')]",
-            "type": "Microsoft.CognitiveServices/accounts",
-            "apiVersion": "2023-05-01",
-            "name": "[parameters('questionAnsweringServiceName')]",
-            "location": "[parameters('questionAnsweringServiceRegion')]",
-            "sku": { "name": "S0" },
-            "kind": "OpenAI",
-            "properties": {
-                "customSubDomainName": "[parameters('questionAnsweringServiceName')]",
-                "publicNetworkAccess": "Enabled"
-            }
-        },
-        {
-            "condition": "[equals(parameters('questionAnsweringModelName'), 'gpt-4o-mini')]",
-            "type": "Microsoft.CognitiveServices/accounts/deployments",
-            "apiVersion": "2023-05-01",
-            "name": "[concat(parameters('questionAnsweringServiceName'), '/', parameters('questionAnsweringEndpointName'))]",
-            "location": "[parameters('questionAnsweringServiceRegion')]",
-            "dependsOn": [
-                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('questionAnsweringServiceName'))]"
-            ],
-            "sku": {
-                "name": "Standard",
-                "capacity": 8
-            },
-            "properties": {
-                "model": {
-                    "format": "OpenAI",
-                    "name": "gpt-4o-mini",
-                    "version": "2024-07-18"
-                },
-                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
-            }
-        },
-        //Reference/Changes:- gpt-4o-mini
-        {
-            "condition": "[equals(parameters('referenceChangesModelName'), 'gpt-4o-mini')]",
-            "type": "Microsoft.CognitiveServices/accounts",
-            "apiVersion": "2023-05-01",
-            "name": "[parameters('referenceChangesServiceName')]",
-            "location": "[parameters('referenceChangesServiceRegion')]",
-            "sku": { "name": "S0" },
-            "kind": "OpenAI",
-            "properties": {
-                "customSubDomainName": "[parameters('referenceChangesServiceName')]",
-                "publicNetworkAccess": "Enabled"
-            }
-        },
-        {
-            "condition": "[equals(parameters('referenceChangesModelName'), 'gpt-4o-mini')]",
-            "type": "Microsoft.CognitiveServices/accounts/deployments",
-            "apiVersion": "2023-05-01",
-            "name": "[concat(parameters('referenceChangesServiceName'), '/', parameters('referenceChangesEndpointName'))]",
-            "location": "[parameters('referenceChangesServiceRegion')]",
-            "dependsOn": [
-                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('referenceChangesServiceName'))]"
-            ],
-            "sku": {
-                "name": "Standard",
-                "capacity": 8
-            },
-            "properties": {
-                "model": {
-                    "format": "OpenAI",
-                    "name": "gpt-4o-mini",
-                    "version": "2024-07-18"
-                },
-                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
-            }
-        },
-
-
-
-//------------------------------------------------------------------------------------------------------
-
-        //Checklist creation:- gpt-4.1
-        {
-            "condition": "[equals(parameters('checklistCreationModelName'), 'gpt-4.1')]",
-            "type": "Microsoft.CognitiveServices/accounts",
-            "apiVersion": "2023-05-01",
-            "name": "[parameters('checklistCreationServiceName')]",
-            "location": "[parameters('checklistCreationServiceRegion')]",
-            "sku": { "name": "S0" },
-            "kind": "OpenAI",
-            "properties": {
-                "customSubDomainName": "[parameters('checklistCreationServiceName')]",
-                "publicNetworkAccess": "Enabled"
-            }
-        },
-        {
-            "condition": "[equals(parameters('checklistCreationModelName'), 'gpt-4.1')]",
-            "type": "Microsoft.CognitiveServices/accounts/deployments",
-            "apiVersion": "2023-05-01",
-            "name": "[concat(parameters('checklistCreationServiceName'), '/', parameters('checklistCreationEndpointName'))]",
-            "location": "[parameters('checklistCreationServiceRegion')]",
-            "dependsOn": [
-                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('checklistCreationServiceName'))]"
-            ],
-            "sku": {
-                "name": "GlobalStandard",
-                "capacity": 8
-            },
-            "properties": {
-                "model": {
-                    "format": "OpenAI",
-                    "name": "gpt-4.1",
-                    "version": "2025-04-14"
-                },
-                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
-            }
-        },
-        //compare doc:- gpt-4.1
-        {
-            "condition": "[equals(parameters('compareDocumentModelName'), 'gpt-4.1')]",
-            "type": "Microsoft.CognitiveServices/accounts",
-            "apiVersion": "2023-05-01",
-            "name": "[parameters('compareDocumentServiceName')]",
-            "location": "[parameters('compareDocumentServiceRegion')]",
-            "sku": { "name": "S0" },
-            "kind": "OpenAI",
-            "properties": {
-                "customSubDomainName": "[parameters('compareDocumentServiceName')]",
-                "publicNetworkAccess": "Enabled"
-            }
-        },
-        {
-            "condition": "[equals(parameters('compareDocumentModelName'), 'gpt-4.1')]",
-            "type": "Microsoft.CognitiveServices/accounts/deployments",
-            "apiVersion": "2023-05-01",
-            "name": "[concat(parameters('compareDocumentServiceName'), '/', parameters('compareDocumentEndpointName'))]",
-            "location": "[parameters('compareDocumentServiceRegion')]",
-            "dependsOn": [
-                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('compareDocumentServiceName'))]"
-            ],
-            "sku": {
-                "name": "GlobalStandard",
-                "capacity": 8
-            },
-            "properties": {
-                "model": {
-                    "format": "OpenAI",
-                    "name": "gpt-4.1",
-                    "version": "2025-04-14"
-                },
-                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
-            }
-        },
-        //Question Answering:- gpt-4.1
-        {
-            "condition": "[equals(parameters('questionAnsweringModelName'), 'gpt-4.1')]",
-            "type": "Microsoft.CognitiveServices/accounts",
-            "apiVersion": "2023-05-01",
-            "name": "[parameters('questionAnsweringServiceName')]",
-            "location": "[parameters('questionAnsweringServiceRegion')]",
-            "sku": { "name": "S0" },
-            "kind": "OpenAI",
-            "properties": {
-                "customSubDomainName": "[parameters('questionAnsweringServiceName')]",
-                "publicNetworkAccess": "Enabled"
-            }
-        },
-        {
-            "condition": "[equals(parameters('questionAnsweringModelName'), 'gpt-4.1')]",
-            "type": "Microsoft.CognitiveServices/accounts/deployments",
-            "apiVersion": "2023-05-01",
-            "name": "[concat(parameters('questionAnsweringServiceName'), '/', parameters('questionAnsweringEndpointName'))]",
-            "location": "[parameters('questionAnsweringServiceRegion')]",
-            "dependsOn": [
-                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('questionAnsweringServiceName'))]"
-            ],
-            "sku": {
-                "name": "GlobalStandard",
-                "capacity": 8
-            },
-            "properties": {
-                "model": {
-                    "format": "OpenAI",
-                    "name": "gpt-4.1",
-                    "version": "2025-04-14"
-                },
-                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
-            }
-        },
-        //Reference/Changes:- gpt-4.1
-        {
-            "condition": "[equals(parameters('referenceChangesModelName'), 'gpt-4.1')]",
-            "type": "Microsoft.CognitiveServices/accounts",
-            "apiVersion": "2023-05-01",
-            "name": "[parameters('referenceChangesServiceName')]",
-            "location": "[parameters('referenceChangesServiceRegion')]",
-            "sku": { "name": "S0" },
-            "kind": "OpenAI",
-            "properties": {
-                "customSubDomainName": "[parameters('referenceChangesServiceName')]",
-                "publicNetworkAccess": "Enabled"
-            }
-        },
-        {
-            "condition": "[equals(parameters('referenceChangesModelName'), 'gpt-4.1')]",
-            "type": "Microsoft.CognitiveServices/accounts/deployments",
-            "apiVersion": "2023-05-01",
-            "name": "[concat(parameters('referenceChangesServiceName'), '/', parameters('referenceChangesEndpointName'))]",
-            "location": "[parameters('referenceChangesServiceRegion')]",
-            "dependsOn": [
-                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('referenceChangesServiceName'))]"
-            ],
-            "sku": {
-                "name": "GlobalStandard",
-                "capacity": 8
-            },
-            "properties": {
-                "model": {
-                    "format": "OpenAI",
-                    "name": "gpt-4.1",
-                    "version": "2025-04-14"
-                },
-                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
-            }
-        },
-
-
-//---------------------------------------------------------------------------------------------------------------------
-
-        //Checklist creation gpt-4.1-mini
-        {
-            "condition": "[equals(parameters('checklistCreationModelName'), 'gpt-4.1-mini')]",
-            "type": "Microsoft.CognitiveServices/accounts",
-            "apiVersion": "2023-05-01",
-            "name": "[parameters('checklistCreationServiceName')]",
-            "location": "[parameters('checklistCreationServiceRegion')]",
-            "sku": { "name": "S0" },
-            "kind": "OpenAI",
-            "properties": {
-                "customSubDomainName": "[parameters('checklistCreationServiceName')]",
-                "publicNetworkAccess": "Enabled"
-            }
-        },
-        {
-            "condition": "[equals(parameters('checklistCreationModelName'), 'gpt-4.1-mini')]",
-            "type": "Microsoft.CognitiveServices/accounts/deployments",
-            "apiVersion": "2023-05-01",
-            "name": "[concat(parameters('checklistCreationServiceName'), '/', parameters('checklistCreationEndpointName'))]",
-            "location": "[parameters('checklistCreationServiceRegion')]",
-            "dependsOn": [
-                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('checklistCreationServiceName'))]"
-            ],
-            "sku": {
-                "name": "GlobalStandard",
-                "capacity": 8
-            },
-            "properties": {
-                "model": {
-                    "format": "OpenAI",
-                    "name": "gpt-4.1-mini",
-                    "version": "2025-04-14"
-                },
-                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
-            }
-        },
-        //compare gpt-4.1-mini
-        {
-            "condition": "[equals(parameters('compareDocumentModelName'), 'gpt-4.1-mini')]",
-            "type": "Microsoft.CognitiveServices/accounts",
-            "apiVersion": "2023-05-01",
-            "name": "[parameters('compareDocumentServiceName')]",
-            "location": "[parameters('compareDocumentServiceRegion')]",
-            "sku": { "name": "S0" },
-            "kind": "OpenAI",
-            "properties": {
-                "customSubDomainName": "[parameters('compareDocumentServiceName')]",
-                "publicNetworkAccess": "Enabled"
-            }
-        },
-        {
-            "condition": "[equals(parameters('compareDocumentModelName'), 'gpt-4.1-mini')]",
-            "type": "Microsoft.CognitiveServices/accounts/deployments",
-            "apiVersion": "2023-05-01",
-            "name": "[concat(parameters('compareDocumentServiceName'), '/', parameters('compareDocumentEndpointName'))]",
-            "location": "[parameters('compareDocumentServiceRegion')]",
-            "dependsOn": [
-                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('compareDocumentServiceName'))]"
-            ],
-            "sku": {
-                "name": "GlobalStandard",
-                "capacity": 8
-            },
-            "properties": {
-                "model": {
-                    "format": "OpenAI",
-                    "name": "gpt-4.1-mini",
-                    "version": "2025-04-14"
-                },
-                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
-            }
-        },
-        //Question Answering gpt-4.1-mini
-        {
-            "condition": "[equals(parameters('questionAnsweringModelName'), 'gpt-4.1-mini')]",
-            "type": "Microsoft.CognitiveServices/accounts",
-            "apiVersion": "2023-05-01",
-            "name": "[parameters('questionAnsweringServiceName')]",
-            "location": "[parameters('questionAnsweringServiceRegion')]",
-            "sku": { "name": "S0" },
-            "kind": "OpenAI",
-            "properties": {
-                "customSubDomainName": "[parameters('questionAnsweringServiceName')]",
-                "publicNetworkAccess": "Enabled"
-            }
-        },
-        {
-            "condition": "[equals(parameters('questionAnsweringModelName'), 'gpt-4.1-mini')]",
-            "type": "Microsoft.CognitiveServices/accounts/deployments",
-            "apiVersion": "2023-05-01",
-            "name": "[concat(parameters('questionAnsweringServiceName'), '/', parameters('questionAnsweringEndpointName'))]",
-            "location": "[parameters('questionAnsweringServiceRegion')]",
-            "dependsOn": [
-                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('questionAnsweringServiceName'))]"
-            ],
-            "sku": {
-                "name": "GlobalStandard",
-                "capacity": 8
-            },
-            "properties": {
-                "model": {
-                    "format": "OpenAI",
-                    "name": "gpt-4.1-mini",
-                    "version": "2025-04-14"
-                },
-                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
-            }
-        },
-        //Reference/Changes:- gpt-4.1-mini
-        {
-            "condition": "[equals(parameters('referenceChangesModelName'), 'gpt-4.1-mini')]",
-            "type": "Microsoft.CognitiveServices/accounts",
-            "apiVersion": "2023-05-01",
-            "name": "[parameters('referenceChangesServiceName')]",
-            "location": "[parameters('referenceChangesServiceRegion')]",
-            "sku": { "name": "S0" },
-            "kind": "OpenAI",
-            "properties": {
-                "customSubDomainName": "[parameters('referenceChangesServiceName')]",
-                "publicNetworkAccess": "Enabled"
-            }
-        },
-        {
-            "condition": "[equals(parameters('referenceChangesModelName'), 'gpt-4.1-mini')]",
-            "type": "Microsoft.CognitiveServices/accounts/deployments",
-            "apiVersion": "2023-05-01",
-            "name": "[concat(parameters('referenceChangesServiceName'), '/', parameters('referenceChangesEndpointName'))]",
-            "location": "[parameters('referenceChangesServiceRegion')]",
-            "dependsOn": [
-                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('referenceChangesServiceName'))]"
-            ],
-            "sku": {
-                "name": "GlobalStandard",
-                "capacity": 8
-            },
-            "properties": {
-                "model": {
-                    "format": "OpenAI",
-                    "name": "gpt-4.1-mini",
-                    "version": "2025-04-14"
-                },
-                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
-            }
-        },
-
-
-//-----------------------------------------------------------------------------------------------------------------
-
-        //Checklist creation gpt-4.1-nano
-        {
-            "condition": "[equals(parameters('checklistCreationModelName'), 'gpt-4.1-nano')]",
-            "type": "Microsoft.CognitiveServices/accounts",
-            "apiVersion": "2023-05-01",
-            "name": "[parameters('checklistCreationServiceName')]",
-            "location": "[parameters('checklistCreationServiceRegion')]",
-            "sku": { "name": "S0" },
-            "kind": "OpenAI",
-            "properties": {
-                "customSubDomainName": "[parameters('checklistCreationServiceName')]",
-                "publicNetworkAccess": "Enabled"
-            }
-        },
-        {
-            "condition": "[equals(parameters('checklistCreationModelName'), 'gpt-4.1-nano')]",
-            "type": "Microsoft.CognitiveServices/accounts/deployments",
-            "apiVersion": "2023-05-01",
-            "name": "[concat(parameters('checklistCreationServiceName'), '/', parameters('checklistCreationEndpointName'))]",
-            "location": "[parameters('checklistCreationServiceRegion')]",
-            "dependsOn": [
-                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('checklistCreationServiceName'))]"
-            ],
-            "sku": {
-                "name": "GlobalStandard",
-                "capacity": 8
-            },
-            "properties": {
-                "model": {
-                    "format": "OpenAI",
-                    "name": "gpt-4.1-nano",
-                    "version": "2025-04-14"
-                },
-                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
-            }
-        },
-        //Compare Doc gpt-4.1-nano
-        {
-            "condition": "[equals(parameters('compareDocumentModelName'), 'gpt-4.1-nano')]",
-            "type": "Microsoft.CognitiveServices/accounts",
-            "apiVersion": "2023-05-01",
-            "name": "[parameters('compareDocumentServiceName')]",
-            "location": "[parameters('compareDocumentServiceRegion')]",
-            "sku": { "name": "S0" },
-            "kind": "OpenAI",
-            "properties": {
-                "customSubDomainName": "[parameters('compareDocumentServiceName')]",
-                "publicNetworkAccess": "Enabled"
-            }
-        },
-        {
-            "condition": "[equals(parameters('compareDocumentModelName'), 'gpt-4.1-nano')]",
-            "type": "Microsoft.CognitiveServices/accounts/deployments",
-            "apiVersion": "2023-05-01",
-            "name": "[concat(parameters('compareDocumentServiceName'), '/', parameters('compareDocumentEndpointName'))]",
-            "location": "[parameters('compareDocumentServiceRegion')]",
-            "dependsOn": [
-                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('compareDocumentServiceName'))]"
-            ],
-            "sku": {
-                "name": "GlobalStandard",
-                "capacity": 8
-            },
-            "properties": {
-                "model": {
-                    "format": "OpenAI",
-                    "name": "gpt-4.1-nano",
-                    "version": "2025-04-14"
-                },
-                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
-            }
-        },
-        //Question Answering gpt-4.1-nano
-        {
-            "condition": "[equals(parameters('questionAnsweringModelName'), 'gpt-4.1-nano')]",
-            "type": "Microsoft.CognitiveServices/accounts",
-            "apiVersion": "2023-05-01",
-            "name": "[parameters('questionAnsweringServiceName')]",
-            "location": "[parameters('questionAnsweringServiceRegion')]",
-            "sku": { "name": "S0" },
-            "kind": "OpenAI",
-            "properties": {
-                "customSubDomainName": "[parameters('questionAnsweringServiceName')]",
-                "publicNetworkAccess": "Enabled"
-            }
-        },
-        {
-            "condition": "[equals(parameters('questionAnsweringModelName'), 'gpt-4.1-nano')]",
-            "type": "Microsoft.CognitiveServices/accounts/deployments",
-            "apiVersion": "2023-05-01",
-            "name": "[concat(parameters('questionAnsweringServiceName'), '/', parameters('questionAnsweringEndpointName'))]",
-            "location": "[parameters('questionAnsweringServiceRegion')]",
-            "dependsOn": [
-                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('questionAnsweringServiceName'))]"
-            ],
-            "sku": {
-                "name": "GlobalStandard",
-                "capacity": 8
-            },
-            "properties": {
-                "model": {
-                    "format": "OpenAI",
-                    "name": "gpt-4.1-nano",
-                    "version": "2025-04-14"
-                },
-                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
-            }
-        },
-        //Reference/Changes:- gpt-4.1-nano
-        {
-            "condition": "[equals(parameters('referenceChangesModelName'), 'gpt-4.1-nano')]",
-            "type": "Microsoft.CognitiveServices/accounts",
-            "apiVersion": "2023-05-01",
-            "name": "[parameters('referenceChangesServiceName')]",
-            "location": "[parameters('referenceChangesServiceRegion')]",
-            "sku": { "name": "S0" },
-            "kind": "OpenAI",
-            "properties": {
-                "customSubDomainName": "[parameters('referenceChangesServiceName')]",
-                "publicNetworkAccess": "Enabled"
-            }
-        },
-        {
-            "condition": "[equals(parameters('referenceChangesModelName'), 'gpt-4.1-nano')]",
-            "type": "Microsoft.CognitiveServices/accounts/deployments",
-            "apiVersion": "2023-05-01",
-            "name": "[concat(parameters('referenceChangesServiceName'), '/', parameters('referenceChangesEndpointName'))]",
-            "location": "[parameters('referenceChangesServiceRegion')]",
-            "dependsOn": [
-                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('referenceChangesServiceName'))]"
-            ],
-            "sku": {
-                "name": "GlobalStandard",
-                "capacity": 8
-            },
-            "properties": {
-                "model": {
-                    "format": "OpenAI",
-                    "name": "gpt-4.1-nano",
-                    "version": "2025-04-14"
-                },
-                "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
-            }
-        },
-
 //-----------------------------------------------------------------------------------------------------------------
 
 
@@ -2409,36 +1705,10 @@
 
 
 
-
-        // {
-        //     "type": "Microsoft.CognitiveServices/accounts/deployments",
-        //     "apiVersion": "2023-05-01",
-        //     "name": "[concat(parameters('openaiName'), '/gpt4o-chat')]",
-        //     "dependsOn": [
-        //         // "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
-                
-        //         "[resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName'))]",
-        //         "[concat(resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName')), '/deployments/embedding-model')]"
-        //     ],
-        //     "sku": {
-        //         "name": "Standard",
-        //         "capacity": 10
-        //     },
-        //     "properties": {
-        //         "model": {
-        //             "format": "OpenAI",
-        //             "name": "gpt-4o",
-        //             "version": "2024-05-13"
-        //             // "name": "gpt-4o-mini",
-        //             // "version": "2024-07-18"
-        //         },
-        //         "versionUpgradeOption": "OnceNewDefaultVersionAvailable"
-        //     }
-        // },
+//--------------------------------------------------------------------------------------------------------------------------------
 
 
-
-        //Phi-4 default service
+        //Phi-4 default model service
         {
             "type": "Microsoft.Storage/storageAccounts",
             "apiVersion": "2023-04-01",
@@ -2689,7 +1959,7 @@
                     listKeys(resourceId('Microsoft.CognitiveServices/accounts', parameters('referenceChangesServiceName')), '2023-05-01').key1
                     ), 
                     join(variables('enabledRegulators'), ','),
-                    format('https://{0}.{1}.models.ai.azure.com/v1', parameters('defaultModelEndpointName'), parameters('vmRegion')),
+                    format('https://{0}.{1}.models.ai.azure.com', parameters('defaultModelEndpointName'), parameters('vmRegion')),
                     listKeys(resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('defaultModelServiceName'), '-mlw'), parameters('defaultModelEndpointName')), '2024-07-01-preview').primaryKey,
                     parameters('defaultModelName')
                     )]"
@@ -2782,10 +2052,6 @@
         "emailId": {
             "type": "string",
             "value": "[parameters('emailId')]"
-        },
-        "managedApplicationName": {
-            "type": "string",
-            "value": "[parameters('managedApplicationName')]"
         },
         "location": {
             "type": "string",
