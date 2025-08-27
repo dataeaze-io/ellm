@@ -16,8 +16,9 @@
         },
         "vmName": {
             "type": "string",
+            "defaultValue": "[toLower(substring(uniqueString(newGuid(), 'complieazevm'), 0, 8))]",
             "metadata": {
-                "description": "Name of the VM."
+                "description": "Randomly generated 8-letter name for the Virtual Machine (new every deployment)."
             }
         },
         "vmSize": {
@@ -36,8 +37,9 @@
         },
         "dnsName": {
             "type": "string",
+            "defaultValue": "[toLower(concat('complieaze-', substring(uniqueString(newGuid(), 'complieazedns'), 0, 8)))]",
             "metadata": {
-                "description": "DNS name for the public IP."
+                "description": "Randomly generated DNS name for the public IP with 'complieaze-' prefix (new every deployment)."
             }
         },
         "vmRegion": {
@@ -63,7 +65,7 @@
         "checklistCreationApiKey": {
             "type": "string",
             "metadata": {
-                "description": "Key of service."
+                "description": "Key of checklist creation service."
             }
         },
         "checklistCreationServiceProvider": {
@@ -78,6 +80,14 @@
                 "description": "The explicit checklist creation model provider name entered by the user (e.g., azure, openai, cerebras, sambanova, groq, openrouter)."
             }
         },
+        "checklistCreationToggle": {
+            "type": "bool",
+            "defaultValue": false,
+            "metadata": {
+                "description": "Toggle to indicate if any checklist creation field is missing or incomplete."
+            }
+        },
+        
 
 
         "referenceChangesEndpointName": {
@@ -95,7 +105,7 @@
         "referenceChangesApiKey": {
             "type": "string",
             "metadata": {
-                "description": "Key of service."
+                "description": "Key of reference changes service."
             }
         },
         "referenceChangesServiceProvider": {
@@ -110,6 +120,14 @@
                 "description": "The explicit reference changes model provider name entered by the user (e.g., azure, openai, cerebras, sambanova, groq, openrouter)."
             }
         },
+        "referenceChangesToggle": {
+            "type": "bool",
+            "defaultValue": false,
+            "metadata": {
+                "description": "Toggle to indicate if any reference changes field is missing or incomplete."
+            }
+        },
+        
 
 
         "compareDocumentEndpointName": {
@@ -127,7 +145,7 @@
         "compareDocumentApiKey": {
             "type": "string",
             "metadata": {
-                "description": "Key of service."
+                "description": "Key of compare document service."
             }
         },
         "compareDocumentServiceProvider": {
@@ -142,6 +160,14 @@
                 "description": "The explicit compare document model provider name entered by the user (e.g., azure, openai, cerebras, sambanova, groq, openrouter)."
             }
         },
+        "compareDocumentToggle": {
+            "type": "bool",
+            "defaultValue": false,
+            "metadata": {
+                "description": "Toggle to indicate if any compare document field is missing or incomplete."
+            }
+        },
+        
 
 
         "questionAnsweringEndpointName": {
@@ -159,7 +185,7 @@
         "questionAnsweringApiKey": {
             "type": "string",
             "metadata": {
-                "description": "Key of service."
+                "description": "Key of question answering service."
             }
         },
         "questionAnsweringServiceProvider": {
@@ -174,12 +200,56 @@
                 "description": "The explicit question answering model provider name entered by the user (e.g., azure, openai, cerebras, sambanova, groq, openrouter)."
             }
         },
+        "questionAnsweringToggle": {
+            "type": "bool",
+            "defaultValue": false,
+            "metadata": {
+                "description": "Toggle to indicate if any question answering field is missing or incomplete."
+            }
+        },
+
+
+        "defaultModelEndpoint": {
+            "type": "string",
+            "defaultValue": "https://openrouter.ai/api/v1",
+            "metadata": {
+                "description": "Default model endpoint URL."
+            }
+        },
+        "defaultModelEndpointName": {
+            "type": "string",
+            "defaultValue": "meta-llama/llama-4-scout",
+            "metadata": {
+                "description": "Default model endpoint name."
+            }
+        },
+        "defaultModelModelProvider": {
+            "type": "string",
+            "defaultValue": "groq",
+            "metadata": {
+                "description": "Default model provider."
+            }
+        },
+        "defaultModelServiceProvider": {
+            "type": "string",
+            "defaultValue": "openrouter",
+            "metadata": {
+                "description": "Default model service provider."
+            }
+        },
+        "defaultModelApiKey": {
+            "type": "string",
+            "metadata": {
+                "description": "Default model API key."
+            }
+        },
 
 
         "openaiName": {
             "type": "string",
+            "defaultValue": "[toLower(substring(uniqueString(newGuid(), 'complieazeopenai'), 0, 8))]",
             "metadata": {
-                "description": "Name of the Azure OpenAI service."
+                "description": "Randomly generated 8-letter name for the Azure OpenAI service (new every deployment)."
             }
         },
         "openaiRegion": {
@@ -189,23 +259,12 @@
             }
         },
 
-        "defaultModelServiceName": {
-            "type": "string",
-            "metadata": {
-                "description": "Default model service name."
-            }
-        },
-        "defaultModelEndpointName": {
-            "type": "string",
-            "metadata": {
-                "description": "Default model endpoint name."
-            }
-        },
 
         "azureaiName": {
             "type": "string",
+            "defaultValue": "[toLower(substring(uniqueString(newGuid(), 'complieazeazureai'), 0, 8))]",
             "metadata": {
-                "description": "Name of the Azure AI Search service."
+                "description": "Randomly generated 8-letter name for the Azure AI Search service (new every deployment)."
             }
         },
         "azureaiSku": {
@@ -221,10 +280,32 @@
             }
         },
 
-        "postgresName": {
+
+        "docIntelligenceName": {
+            "type": "string",
+            "defaultValue": "[toLower(substring(uniqueString(newGuid(), 'complieazedocint'), 0, 8))]",
+            "metadata": {
+                "description": "Randomly generated 8-letter name for the Document Intelligence service (new every deployment)."
+            }
+        },
+        "docIntelligencePricingTier": {
             "type": "string",
             "metadata": {
-                "description": "Name of the PostgreSQL Flexible Server."
+                "description": "Pricing tier for the Document Intelligence service."
+            }
+        },
+        "docIntelligenceRegion": {
+            "type": "string",
+            "metadata": {
+                "description": "Region for the Document Intelligence service."
+            }
+        },
+
+        "postgresName": {
+            "type": "string",
+            "defaultValue": "[toLower(substring(uniqueString(newGuid(), 'complieazepostgres'), 0, 8))]",
+            "metadata": {
+                "description": "Randomly generated 8-letter name for the PostgreSQL Flexible Server (new every deployment)."
             }
         },
         "postgresRegion": {
@@ -233,6 +314,7 @@
                 "description": "Region for PostgreSQL Flexible Server."
             }
         },
+
 
         "enableRBI": {
             "type": "string",
@@ -276,6 +358,7 @@
                 "description": "Enable or disable NFRA configuration"
             }
         },
+
 
         "managedApplicationName": {
             "type": "string",
@@ -327,6 +410,9 @@
                 "description": "Administrator username for PostgreSQL Flexible Server."
             }
         },
+
+
+
         // "_artifactsLocation": {
         //     "type": "string",
         //     "defaultValue": "[uri(deployment().properties.templateLink.uri, 'artifacts/')]",
@@ -348,35 +434,9 @@
             "metadata": {
                 "description": "URI for the installation script."
             }
-        },
-
-
-        "docIntelligenceName": {
-            "type": "string",
-            "metadata": {
-                "description": "The name of the Document Intelligence service."
-            }
-        },
-        "docIntelligencePricingTier": {
-            "type": "string",
-            "metadata": {
-                "description": "Pricing tier for the Document Intelligence service."
-            }
-        },
-        "docIntelligenceRegion": {
-            "type": "string",
-            "metadata": {
-                "description": "Region for the Document Intelligence service."
-            }
-        },
-
-        "Phi4ModelId": {
-            "type": "string",
-            "defaultValue": "azureml://registries/azureml/models/Phi-4-multimodal-instruct",
-            "metadata": {
-                "description": "Fully qualified modelId for AzureML Phi-4-multimodal-instruct"
-            }
         }
+
+
     },
     "variables": {
         "enabledRegulators": "[union(
@@ -637,8 +697,7 @@
             "apiVersion": "2023-05-01",
             "name": "[concat(parameters('openaiName'), '/embedding-model')]",
             "dependsOn": [
-                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName'))]",
-                "[resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('defaultModelServiceName'), '-mlw'), parameters('defaultModelEndpointName'))]"
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName'))]"
             ],
             "sku": {
                 "name": "Standard",
@@ -657,96 +716,18 @@
 
 //----------------------------------------------------------------------------------------------------------------
 
-
-        //Phi-4 default model and its services
-        {
-            "type": "Microsoft.Storage/storageAccounts",
-            "apiVersion": "2023-04-01",
-            "name": "[concat(parameters('defaultModelServiceName'), 'stg')]",
-            "location": "[parameters('vmRegion')]",
-            "sku": { "name": "Standard_LRS" },
-            "kind": "StorageV2",
-            "properties": {}
-        },
-        {
-            "type": "Microsoft.KeyVault/vaults",
-            "apiVersion": "2023-07-01",
-            "name": "[concat(parameters('defaultModelServiceName'), 'kv')]",
-            "location": "[parameters('vmRegion')]",
-            "properties": {
-                "tenantId": "[subscription().tenantId]",
-                "sku": { "family": "A", "name": "standard" },
-                "accessPolicies": [],
-                "enabledForDeployment": true,
-                "enabledForTemplateDeployment": true,
-                "enabledForDiskEncryption": true
-            }
-        },
-        {
-            "type": "Microsoft.Insights/components",
-            "apiVersion": "2020-02-02",
-            "name": "[concat(parameters('defaultModelServiceName'), 'ai')]",
-            "location": "[parameters('vmRegion')]",
-            "properties": {
-                "Application_Type": "web"
-            }
-        },
-        {
-            "type": "Microsoft.MachineLearningServices/workspaces",
-            "apiVersion": "2023-04-01",
-            "name": "[concat(parameters('defaultModelServiceName'), '-mlw')]",
-            "location": "[parameters('vmRegion')]",
-            "identity": { "type": "SystemAssigned" },
-            "sku": { "name": "Basic" },
-            "properties": {
-                "description": "Checklist Phi Workspace",
-                "friendlyName": "[concat(parameters('defaultModelServiceName'), '-mlw')]",
-                "storageAccount": "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('defaultModelServiceName'), 'stg'))]",
-                "keyVault": "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('defaultModelServiceName'), 'kv'))]",
-                "applicationInsights": "[resourceId('Microsoft.Insights/components', concat(parameters('defaultModelServiceName'), 'ai'))]"
-            },
-            "dependsOn": [
-                "[resourceId('Microsoft.Storage/storageAccounts', concat(parameters('defaultModelServiceName'), 'stg'))]",
-                "[resourceId('Microsoft.KeyVault/vaults', concat(parameters('defaultModelServiceName'), 'kv'))]",
-                "[resourceId('Microsoft.Insights/components', concat(parameters('defaultModelServiceName'), 'ai'))]"
-            ]
-        },
-        {
-            "type": "Microsoft.MachineLearningServices/workspaces/serverlessEndpoints",
-            "apiVersion": "2024-07-01-preview",
-            "name": "[concat(parameters('defaultModelServiceName'), '-mlw/', parameters('defaultModelEndpointName'))]",
-            "location": "[parameters('vmRegion')]",
-            "sku": {
-                "name": "Consumption",
-                "tier": "Free"
-            },
-            "properties": {
-                "modelSettings": {
-                "modelId": "[parameters('Phi4ModelId')]"
-                },
-                "authMode": "Key",
-                "contentSafety": {
-                "contentSafetyStatus": "Enabled"
-                }
-            },
-            "dependsOn": [
-                "[resourceId('Microsoft.MachineLearningServices/workspaces', concat(parameters('defaultModelServiceName'), '-mlw'))]"
-            ]
-        },
-
-
-//----------------------------------------------------------------------------------------------------------------
-
-
         // AI search service to store the embeedings
         {
             "type": "Microsoft.Search/searchServices",
             "apiVersion": "2023-11-01",
             "name": "[parameters('azureaiName')]",
             "location": "[parameters('azureaiRegion')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]"
+            ],
             "sku": {
                 "name": "[parameters('azureaiSku')]"
-            },
+            }, 
             "properties": {
                 "replicaCount": 2,
                 "partitionCount": 2 ,
@@ -770,11 +751,11 @@
         //Doc intelligance model service
         {
             "type": "Microsoft.CognitiveServices/accounts",
-                "apiVersion": "2023-05-01",
-                "name": "[parameters('docIntelligenceName')]",
-                "location": "[parameters('docIntelligenceRegion')]",
-                "sku": {
-                    "name": "[parameters('docIntelligencePricingTier')]"
+            "apiVersion": "2023-05-01",
+            "name": "[parameters('docIntelligenceName')]",
+            "location": "[parameters('docIntelligenceRegion')]",
+            "sku": {
+                "name": "[parameters('docIntelligencePricingTier')]"
             },
             "kind": "FormRecognizer",
             "properties": {
@@ -785,6 +766,7 @@
 
 
 //----------------------------------------------------------------------------------------------------------------
+
 
         // VM extension to run the script
         {
@@ -797,9 +779,8 @@
                 "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', parameters('postgresName'))]",
                 "[resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName'))]",
                 "[resourceId('Microsoft.Search/searchServices', parameters('azureaiName'))]",
-                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('docIntelligenceName'))]",
-                "[resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('defaultModelServiceName'), '-mlw'), parameters('defaultModelEndpointName'))]"
-            ],  
+                "[resourceId('Microsoft.CognitiveServices/accounts', parameters('docIntelligenceName'))]"
+            ],
             "properties": {
                 "publisher": "Microsoft.Azure.Extensions",
                 "type": "CustomScript",
@@ -814,7 +795,7 @@
                     ]
                 },
                 "protectedSettings": {
-                "commandToExecute": "[format('chmod +x installscript.sh && bash installscript.sh https://{0}.openai.azure.com {1} https://{2}.search.windows.net {3} https://{4}.cognitiveservices.azure.com {5} {6}.postgres.database.azure.com {7}.{8}.cloudapp.azure.com {9} {10} {11} {12} {13} {14} {15} {16} {17} {18} {19} {20} {21} {22} {23} {24} {25} {26} {27} {28} {29} {30} {31} {32} {33} {34} {35} {36} {37} {38} {39} {40}', 
+                "commandToExecute": "[format('chmod +x installscript.sh && bash installscript.sh https://{0}.openai.azure.com {1} https://{2}.search.windows.net {3} https://{4}.cognitiveservices.azure.com {5} {6}.postgres.database.azure.com {7}.{8}.cloudapp.azure.com {9} {10} {11} {12} {13} {14} {15} {16} {17} {18} {19} {20} {21} {22} {23} {24} {25} {26} {27} {28} {29} {30} {31} {32} {33} {34} {35} {36} {37} {38} {39} {40} {41} {42}', 
                     parameters('openaiName'),
                     listKeys(resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName')), '2023-05-01').key1,
                     parameters('azureaiName'),
@@ -832,30 +813,32 @@
                     parameters('managedApplicationName'),
                     parameters('subscriptionId'),
                     format('/subscriptions/{0}/resourceGroups/{1}/providers/Microsoft.Solutions/applications/{2}', subscription().subscriptionId, parameters('resourceGroup'), deployment().name),
-                    parameters('checklistCreationEndpointName'),
-                    parameters('compareDocumentEndpointName'),
-                    parameters('questionAnsweringEndpointName'),
-                    parameters('referenceChangesEndpointName'),
-                    parameters('checklistCreationEndpoint'),
-                    parameters('checklistCreationApiKey'),
-                    parameters('compareDocumentEndpoint'),
-                    parameters('compareDocumentApiKey'),
-                    parameters('questionAnsweringEndpoint'),
-                    parameters('questionAnsweringApiKey'),
-                    parameters('referenceChangesEndpoint'),
-                    parameters('referenceChangesApiKey'),
+                    if(parameters('checklistCreationToggle'), parameters('defaultModelEndpointName'), parameters('checklistCreationEndpointName')),
+                    if(parameters('compareDocumentToggle'), parameters('defaultModelEndpointName'), parameters('compareDocumentEndpointName')),
+                    if(parameters('questionAnsweringToggle'), parameters('defaultModelEndpointName'), parameters('questionAnsweringEndpointName')),
+                    if(parameters('referenceChangesToggle'), parameters('defaultModelEndpointName'), parameters('referenceChangesEndpointName')),
+                    if(parameters('checklistCreationToggle'), parameters('defaultModelEndpoint'), parameters('checklistCreationEndpoint')),
+                    if(parameters('checklistCreationToggle'), parameters('defaultModelApiKey'), parameters('checklistCreationApiKey')),
+                    if(parameters('compareDocumentToggle'), parameters('defaultModelEndpoint'), parameters('compareDocumentEndpoint')),
+                    if(parameters('compareDocumentToggle'), parameters('defaultModelApiKey'), parameters('compareDocumentApiKey')),
+                    if(parameters('questionAnsweringToggle'), parameters('defaultModelEndpoint'), parameters('questionAnsweringEndpoint')),
+                    if(parameters('questionAnsweringToggle'), parameters('defaultModelApiKey'), parameters('questionAnsweringApiKey')),
+                    if(parameters('referenceChangesToggle'), parameters('defaultModelEndpoint'), parameters('referenceChangesEndpoint')),
+                    if(parameters('referenceChangesToggle'), parameters('defaultModelApiKey'), parameters('referenceChangesApiKey')),
                     join(variables('enabledRegulators'), ','),
-                    format('https://{0}.{1}.models.ai.azure.com/v1', parameters('defaultModelEndpointName'), parameters('vmRegion')),
-                    listKeys(resourceId('Microsoft.MachineLearningServices/workspaces/serverlessEndpoints', concat(parameters('defaultModelServiceName'), '-mlw'), parameters('defaultModelEndpointName')), '2024-07-01-preview').primaryKey,
+                    parameters('defaultModelEndpoint'),
+                    parameters('defaultModelApiKey'),
                     parameters('defaultModelEndpointName'),
-                    parameters('checklistCreationServiceProvider'),
-                    parameters('referenceChangesServiceProvider'),
-                    parameters('compareDocumentServiceProvider'),
-                    parameters('questionAnsweringServiceProvider'),
-                    parameters('checklistCreationModelProvider'),
-                    parameters('referenceChangesModelProvider'),
-                    parameters('compareDocumentModelProvider'),
-                    parameters('questionAnsweringModelProvider')
+                    parameters('defaultModelModelProvider'),
+                    parameters('defaultModelServiceProvider'),
+                    if(parameters('checklistCreationToggle'), parameters('defaultModelServiceProvider'), parameters('checklistCreationServiceProvider')),
+                    if(parameters('referenceChangesToggle'), parameters('defaultModelServiceProvider'), parameters('referenceChangesServiceProvider')),
+                    if(parameters('compareDocumentToggle'), parameters('defaultModelServiceProvider'), parameters('compareDocumentServiceProvider')),
+                    if(parameters('questionAnsweringToggle'), parameters('defaultModelServiceProvider'), parameters('questionAnsweringServiceProvider')),
+                    if(parameters('checklistCreationToggle'), parameters('defaultModelModelProvider'), parameters('checklistCreationModelProvider')),
+                    if(parameters('referenceChangesToggle'), parameters('defaultModelModelProvider'), parameters('referenceChangesModelProvider')),
+                    if(parameters('compareDocumentToggle'), parameters('defaultModelModelProvider'), parameters('compareDocumentModelProvider')),
+                    if(parameters('questionAnsweringToggle'), parameters('defaultModelModelProvider'), parameters('questionAnsweringModelProvider'))
                     )]"
                 }
             }
@@ -865,18 +848,6 @@
     
     ],
     "outputs": {
-        "virtualNetworkStatus": {
-            "type": "string",
-            "value": "[if(empty(resourceId('Microsoft.Network/virtualNetworks', concat(parameters('vmName'), '-vnet'))), 'Failed', 'Success')]"
-        },
-        "publicIpAddressStatus": {
-            "type": "string",
-            "value": "[if(empty(resourceId('Microsoft.Network/publicIPAddresses', concat(parameters('vmName'), '-ip'))), 'Failed', 'Success')]"
-        },
-        "networkSecurityGroupStatus": {
-            "type": "string",
-            "value": "[if(empty(resourceId('Microsoft.Network/networkSecurityGroups', concat(parameters('vmName'), '-nsg'))), 'Failed', 'Success')]"
-        },
         "virtualMachineStatus": {
             "type": "string",
             "value": "[if(empty(resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))), 'Failed', 'Success')]"
@@ -900,65 +871,7 @@
         "customScriptExtensionStatus": {
             "type": "string",
             "value": "[if(empty(resourceId('Microsoft.Compute/virtualMachines/extensions', parameters('vmName'), 'customScript')), 'Failed', 'Success')]"
-        },
-
-        // New outputs for parameter values
-        "vmName": {
-            "type": "string",
-            "value": "[parameters('vmName')]"
-        },
-        "vmSize": {
-            "type": "string",
-            "value": "[parameters('vmSize')]"
-        },
-        "dnsName": {
-            "type": "string",
-            "value": "[parameters('dnsName')]"
-        },
-        "openaiName": {
-            "type": "string",
-            "value": "[parameters('openaiName')]"
-        },
-        "azureaiName": {
-            "type": "string",
-            "value": "[parameters('azureaiName')]"
-        },
-        "azureaiSku": {
-            "type": "string",
-            "value": "[parameters('azureaiSku')]"
-        },
-        "postgresName": {
-            "type": "string",
-            "value": "[parameters('postgresName')]"
-        },
-        "subscriptionId": {
-            "type": "string",
-            "value": "[parameters('subscriptionId')]"
-        },
-        "tenantId": {
-            "type": "string",
-            "value": "[parameters('tenantId')]"
-        },
-        "clientId": {
-            "type": "string",
-            "value": "[parameters('clientId')]"
-        },
-        "emailId": {
-            "type": "string",
-            "value": "[parameters('emailId')]"
-        },
-        "managedApplicationName": {
-            "type": "string",
-            "value": "[parameters('managedApplicationName')]"
-        },
-        "location": {
-            "type": "string",
-            "value": "[parameters('location')]"
-        },
-        "resourceGroup": {
-            "type": "string",
-            "value": "[parameters('resourceGroup')]"
         }
     }
 
-  }
+}
