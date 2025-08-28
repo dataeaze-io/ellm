@@ -918,10 +918,30 @@ class DZCompliEazeChatBot(DzChatBot):
                 FROM docmeta d
                 WHERE d.meta->>'table_circular_number' IS NOT NULL 
                 AND regulator IN :regulators
+                AND d.meta->>'date' IS NOT NULL
+                AND d.meta->>'date' ~ '^[0-3][0-9]-[0-1][0-9]-[0-9]{4}$'
+                AND TO_DATE(d.meta->>'date', 'DD-MM-YYYY') IS NOT NULL
                 ORDER BY TO_DATE(d.meta->>'date', 'DD-MM-YYYY') DESC
                 LIMIT 1
             """
-            latest_circular = self.text_db.execute_query(query=latest_circular_query, params={'regulators': regulators})
+            
+            try:
+                latest_circular = self.text_db.execute_query(query=latest_circular_query, params={'regulators': regulators})
+            except Exception as date_error:
+                # If date parsing fails, try without date ordering as fallback
+                logger.warning(f"Date parsing failed in latest_circular_query: {date_error}")
+                fallback_query = """
+                    SELECT 
+                        d.meta->>'table_circular_number' AS table_circular_number,
+                        d.meta->>'date' AS date
+                    FROM docmeta d
+                    WHERE d.meta->>'table_circular_number' IS NOT NULL 
+                    AND regulator IN :regulators
+                    AND d.meta->>'date' IS NOT NULL
+                    AND d.meta->>'date' ~ '^[0-3][0-9]-[0-1][0-9]-[0-9]{4}$'
+                    LIMIT 1
+                """
+                latest_circular = self.text_db.execute_query(query=fallback_query, params={'regulators': regulators})
             
             # Add latest circular info to results
             if latest_circular:
