@@ -10,9 +10,55 @@ from src.backend.core.handler import (
     graphdb_handler,
     handle_gracefully,
     vectordb_handler,
+    generator_handler
 )
 # Configure logging
 logging.basicConfig(level=logging.INFO)
+
+def generator_validate(config: dict, subscription_handler=None) -> bool:
+    """Test the connection to the generator/LLM service specified in the configuration.
+
+    Args:
+    ----
+        config (dict): Configuration parameters.
+        subscription_handler: Subscription handler instance (optional).
+
+    Returns:
+    -------
+        bool: True if the connection is successful, False otherwise.
+
+    """
+    try:
+        # Create subscription handler if not provided
+        if subscription_handler is None:
+            from src.backend.core.subscription_handler import SubscriptionHandlerFactory
+            subscription_handler = SubscriptionHandlerFactory.create_handler(
+                config=config,
+                text_db=None,  # You may need to pass actual text_db if required
+                session=None   # You may need to pass actual session if required
+            )
+        
+        # Fix: Don't call test_connection() here, get the handler instance first
+        generator_instance = generator_handler(config=config, subscription_handler=subscription_handler)
+        
+        # Test connection separately
+        connection_test = generator_instance.test_connection()
+        if not connection_test:
+            logging.info("Connection to %s generator service failed.")
+            return False
+        else:
+            logging.info("Connection to Generator service successfull")
+            return True
+            
+    except AttributeError as e:
+        logging.error("AttributeError in generator_validate: %s", str(e))
+        logging.info("Connection to generator service failed.")
+        return False
+    except Exception as e:
+        logging.info("Connection to generator service failed.")
+        logging.exception("Exception in generator_validate")
+        handle_gracefully(e)
+        return False
 
 def validation(config: dict) -> bool:
     """Validate the configuration parameters and test connections to various services.
@@ -32,6 +78,12 @@ def validation(config: dict) -> bool:
         data_path = validate_data_paths(config)
         rdbms_user = rdbms_validator(config=config, rdbms_type="USER")
         rdbms_textdb = rdbms_validator(config=config, rdbms_type="TEXTDB")
+        generator = generator_validate(config=config)
+        if generator:
+            logging.info("Connection to %s generator service successful.", config["PLATFORM"])
+        else:
+            logging.info("Connection to %s generator service failed.", config["PLATFORM"])
+
         if data_path:
             logging.info("All paths validation successful.")
         else:
