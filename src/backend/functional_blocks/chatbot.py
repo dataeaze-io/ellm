@@ -910,7 +910,7 @@ class DZCompliEazeChatBot(DzChatBot):
             # Build result dictionary
             result_dict = {item["regulator_document_type"]: item["count"] for item in doc_type_results if item["regulator_document_type"]}
             
-            # Get latest circular in a single query
+            # Get latest circular with robust date validation using pg_input_is_valid
             latest_circular_query = """
                 SELECT 
                     d.meta->>'table_circular_number' AS table_circular_number,
@@ -920,7 +920,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 AND regulator IN :regulators
                 AND d.meta->>'date' IS NOT NULL
                 AND d.meta->>'date' ~ '^(0[1-9]|[12][0-9]|3[01])-(0[1-9]|1[0-2])-[0-9]{4}$'
-                AND TO_DATE(d.meta->>'date', 'DD-MM-YYYY') IS NOT NULL
+                AND pg_input_is_valid(d.meta->>'date', 'date')
                 ORDER BY TO_DATE(d.meta->>'date', 'DD-MM-YYYY') DESC
                 LIMIT 1
             """
@@ -928,8 +928,8 @@ class DZCompliEazeChatBot(DzChatBot):
             try:
                 latest_circular = self.text_db.execute_query(query=latest_circular_query, params={'regulators': regulators})
             except Exception as date_error:
-                # If date parsing fails, try without date ordering as fallback
-                logger.warning(f"Date parsing failed in latest_circular_query: {date_error}")
+                # Fallback to regex-only validation if pg_input_is_valid fails
+                logger.warning(f"pg_input_is_valid query failed, falling back to regex only: {date_error}")
                 fallback_query = """
                     SELECT 
                         d.meta->>'table_circular_number' AS table_circular_number,
@@ -939,9 +939,29 @@ class DZCompliEazeChatBot(DzChatBot):
                     AND regulator IN :regulators
                     AND d.meta->>'date' IS NOT NULL
                     AND d.meta->>'date' ~ '^(0[1-9]|[12][0-9]|3[01])-(0[1-9]|1[0-2])-[0-9]{4}$'
+                    ORDER BY TO_DATE(d.meta->>'date', 'DD-MM-YYYY') DESC
                     LIMIT 1
                 """
-                latest_circular = self.text_db.execute_query(query=fallback_query, params={'regulators': regulators})
+                try:
+                    latest_circular = self.text_db.execute_query(query=fallback_query, params={'regulators': regulators})
+                except Exception as fallback_error:
+                    logger.error(f"Both pg_input_is_valid and regex fallback failed: {fallback_error}")
+                    # Final fallback - no date ordering
+                    simple_fallback_query = """
+                        SELECT 
+                            d.meta->>'table_circular_number' AS table_circular_number,
+                            d.meta->>'date' AS date
+                        FROM docmeta d
+                        WHERE d.meta->>'table_circular_number' IS NOT NULL 
+                        AND regulator IN :regulators
+                        AND d.meta->>'date' IS NOT NULL
+                        LIMIT 1
+                    """
+                    try:
+                        latest_circular = self.text_db.execute_query(query=simple_fallback_query, params={'regulators': regulators})
+                    except Exception as final_error:
+                        logger.error(f"All circular queries failed: {final_error}")
+                        latest_circular = []
             
             # Add latest circular info to results
             if latest_circular:
@@ -950,7 +970,8 @@ class DZCompliEazeChatBot(DzChatBot):
             else:
                 result_dict["Latest Circular"] = ""
                 result_dict["Latest Circular Date"] = ""
-           # Convert keys to title case
+                
+            # Convert keys to title case
             result_upper_dict = {k.title(): v for k, v in result_dict.items()}
             
             return jsonify({"regulator": regulator_display, "metadata": result_upper_dict})
