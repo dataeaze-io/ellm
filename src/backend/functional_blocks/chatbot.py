@@ -919,7 +919,7 @@ class DZCompliEazeChatBot(DzChatBot):
                 WHERE d.meta->>'table_circular_number' IS NOT NULL 
                 AND regulator IN :regulators
                 AND d.meta->>'date' IS NOT NULL
-                AND d.meta->>'date' ~ '^[0-3][0-9]-[0-1][0-9]-[0-9]{4}$'
+                AND d.meta->>'date' ~ '^(0[1-9]|[12][0-9]|3[01])-(0[1-9]|1[0-2])-[0-9]{4}$'
                 AND TO_DATE(d.meta->>'date', 'DD-MM-YYYY') IS NOT NULL
                 ORDER BY TO_DATE(d.meta->>'date', 'DD-MM-YYYY') DESC
                 LIMIT 1
@@ -938,7 +938,7 @@ class DZCompliEazeChatBot(DzChatBot):
                     WHERE d.meta->>'table_circular_number' IS NOT NULL 
                     AND regulator IN :regulators
                     AND d.meta->>'date' IS NOT NULL
-                    AND d.meta->>'date' ~ '^[0-3][0-9]-[0-1][0-9]-[0-9]{4}$'
+                    AND d.meta->>'date' ~ '^(0[1-9]|[12][0-9]|3[01])-(0[1-9]|1[0-2])-[0-9]{4}$'
                     LIMIT 1
                 """
                 latest_circular = self.text_db.execute_query(query=fallback_query, params={'regulators': regulators})
