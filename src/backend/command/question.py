@@ -3,11 +3,13 @@ import time
 
 import fitz
 from flask import jsonify, request
-import logging
 from src.backend.core.command import DZCommand
 from src.backend.non_functional_block.rbac.access_required import access_required
 from src.backend.utils.tracer import trace
 from src.backend.utils.get_regulators import get_regulators
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+
+logger = logger.bind(phase="application")
 
 class Question(DZCommand):
     """Represents a question command class.
@@ -58,13 +60,13 @@ class Question(DZCommand):
             # self.audit = kwargs["audit"]
             session = kwargs["session"]
             limit_allowed,jsonfied_response = self.audit.audit_access({"question":question},use_function_name_as_class_name=False)
-            print("limit_allowed",limit_allowed,flush=True)
-            print("jsonfied_response",jsonfied_response,flush=True)
+            logger.info("limit_allowed",limit_allowed)
+            logger.info("jsonfied_response",jsonfied_response)
             if not limit_allowed:
                     return jsonfied_response
                 
             regulators = get_regulators(session)
-            print("regulator_in_question_mode",regulators,flush=True)
+            logger.info("regulator_in_question_mode",regulators)
             rag = kwargs["rag"]
             cfg = kwargs["cfg"]
             self.text_db = kwargs["text_db"]
@@ -100,7 +102,7 @@ class Question(DZCommand):
                 username=session["email"]
             )
             end = time.time()
-            print(f"Time taken for entire process: {end - start}", flush=True)
+            logger.info(f"Time taken for entire process: {end - start}")
             session["history"] = [(question, response)]
 
             citation = self.get_citation(docs, cfg=cfg, text_db=self.text_db)
@@ -116,7 +118,7 @@ class Question(DZCommand):
                 ],
             )
         except KeyError as e:
-            logging.error(f"KeyError: {e}")
+            logger.error(f"KeyError: {e}")
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
@@ -126,7 +128,7 @@ class Question(DZCommand):
                 },
             )
         except Exception as e:
-            logging.error(f"Exception: {e}")
+            logger.error(f"Exception: {e}")
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
@@ -164,7 +166,7 @@ class Question(DZCommand):
                 },
             )
         except Exception as e:
-            logging.error(f"Exception: {e}")
+            logger.error(f"Exception: {e}")
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
@@ -181,17 +183,29 @@ class Question(DZCommand):
         ----
             docs (list): A list of search results.
             cfg (dict): Configuration settings.
+            text_db: Database connection object.
 
         Returns:
         -------
             tuple: A tuple containing context, distance, PDF URL, page numbers, and document names.
 
         """
-        domain = cfg["DOMAIN"]
+        domain = cfg.get("DOMAIN", "")
+        
         try:
-            chunk_ids_with_hyphens = [i for i in docs if i.count("-") > 1]
-            chunk_ids_without_hyphens = [i for i in docs if i.count("-") < 1]
-            chunk_ids_with_one_hyphen = [ i for i in docs if i.count("-") == 1 ]
+            # Validate inputs
+            if not docs:
+                logger.warning("Empty docs list provided to get_citation")
+                return ("", [], [], [], [], [])
+                
+            if not domain:
+                logger.warning("Domain not found in configuration")
+                
+            # Categorize chunk IDs based on hyphen count
+            chunk_ids_with_hyphens = [i for i in docs if isinstance(i, str) and i.count("-") > 1]
+            chunk_ids_without_hyphens = [i for i in docs if isinstance(i, str) and i.count("-") < 1]
+            chunk_ids_with_one_hyphen = [i for i in docs if isinstance(i, str) and i.count("-") == 1]
+            
             # Initialize combined results
             combined_date = []
             combined_show_path = []
@@ -201,104 +215,267 @@ class Question(DZCommand):
 
             # Process chunk IDs with more than one hyphen
             if chunk_ids_with_hyphens:
-                page_ids_with_hyphens = [self.text_db.get_parent(id=i)["parent_id"] for i in chunk_ids_with_hyphens]
-                doc_ids_with_hyphens = [self.text_db.get_parent(i)["parent_id"] for i in page_ids_with_hyphens]
-                page_meta_with_hyphens = [self.text_db.get_metadata(i) for i in page_ids_with_hyphens]
-
                 try:
-                    doc_meta_with_hyphens = [self.text_db.get_metadata(i) for i in doc_ids_with_hyphens]
-                except Exception:
+                    page_ids_with_hyphens = []
+                    doc_ids_with_hyphens = []
+                    
+                    # Get page IDs with error handling
+                    for chunk_id in chunk_ids_with_hyphens:
+                        try:
+                            parent_info = self.text_db.get_parent(id=chunk_id)
+                            if parent_info and "parent_id" in parent_info:
+                                page_ids_with_hyphens.append(parent_info["parent_id"])
+                            else:
+                                logger.warning(f"No parent found for chunk_id: {chunk_id}")
+                                page_ids_with_hyphens.append(None)
+                        except Exception as e:
+                            logger.error(f"Error getting parent for chunk_id {chunk_id}: {e}")
+                            page_ids_with_hyphens.append(None)
+                    
+                    # Get document IDs with error handling
+                    for page_id in page_ids_with_hyphens:
+                        if page_id:
+                            try:
+                                parent_info = self.text_db.get_parent(page_id)
+                                if parent_info and "parent_id" in parent_info:
+                                    doc_ids_with_hyphens.append(parent_info["parent_id"])
+                                else:
+                                    logger.warning(f"No parent found for page_id: {page_id}")
+                                    doc_ids_with_hyphens.append(None)
+                            except Exception as e:
+                                logger.error(f"Error getting parent for page_id {page_id}: {e}")
+                                doc_ids_with_hyphens.append(None)
+                        else:
+                            doc_ids_with_hyphens.append(None)
+
+                    # Get page metadata
+                    page_meta_with_hyphens = []
+                    for page_id in page_ids_with_hyphens:
+                        if page_id:
+                            try:
+                                meta = self.text_db.get_metadata(page_id)
+                                page_meta_with_hyphens.append(meta if meta else {})
+                            except Exception as e:
+                                logger.error(f"Error getting metadata for page_id {page_id}: {e}")
+                                page_meta_with_hyphens.append({})
+                        else:
+                            page_meta_with_hyphens.append({})
+
+                    # Get document metadata
                     doc_meta_with_hyphens = []
+                    for doc_id in doc_ids_with_hyphens:
+                        if doc_id:
+                            try:
+                                meta = self.text_db.get_metadata(doc_id)
+                                doc_meta_with_hyphens.append(meta if meta else {})
+                            except Exception as e:
+                                logger.error(f"Error getting metadata for doc_id {doc_id}: {e}")
+                                doc_meta_with_hyphens.append({})
+                        else:
+                            doc_meta_with_hyphens.append({})
 
-                page_nums_with_hyphens = [i["meta"].get("page", "") for i in page_meta_with_hyphens]
+                    # Extract page numbers and convert safely
+                    page_nums_with_hyphens = []
+                    for meta in page_meta_with_hyphens:
+                        try:
+                            page_num = meta.get("meta", {}).get("page", "") if isinstance(meta, dict) else ""
+                            if page_num and str(page_num).isdigit():
+                                page_nums_with_hyphens.append(str(int(page_num) + 1))
+                            else:
+                                page_nums_with_hyphens.append("")
+                        except (ValueError, TypeError) as e:
+                            logger.error(f"Error processing page number: {e}")
+                            page_nums_with_hyphens.append("")
 
-                try:
-                    doc_names_with_hyphens = [i["meta"].get("subject", "") for i in doc_meta_with_hyphens]
-                except Exception:
+                    # Extract document names
                     doc_names_with_hyphens = []
+                    for meta in doc_meta_with_hyphens:
+                        try:
+                            subject = meta.get("meta", {}).get("subject", "") if isinstance(meta, dict) else ""
+                            doc_names_with_hyphens.append(subject)
+                        except Exception as e:
+                            logger.error(f"Error extracting document name: {e}")
+                            doc_names_with_hyphens.append("")
 
-                try:
-                    date_with_hyphens = [i["meta"].get("date", "") for i in doc_meta_with_hyphens]
-                except Exception:
+                    # Extract dates
                     date_with_hyphens = []
+                    for meta in doc_meta_with_hyphens:
+                        try:
+                            date = meta.get("meta", {}).get("date", "") if isinstance(meta, dict) else ""
+                            date_with_hyphens.append(date)
+                        except Exception as e:
+                            logger.error(f"Error extracting date: {e}")
+                            date_with_hyphens.append("")
 
+                    # Create show paths
+                    show_path_with_hyphens = []
+                    for doc_id, page_num in zip(doc_ids_with_hyphens, page_nums_with_hyphens):
+                        try:
+                            if doc_id and page_num:
+                                path = f"{domain}/pdf/{doc_id.split('.')[0]}#page={page_num}"
+                            elif doc_id:
+                                path = f"{domain}/pdf/{doc_id.split('.')[0]}"
+                            else:
+                                path = ""
+                            show_path_with_hyphens.append(path)
+                        except Exception as e:
+                            logger.error(f"Error creating show path: {e}")
+                            show_path_with_hyphens.append("")
 
-                # Increment page_nums by 1 to show
-                page_nums_with_hyphens = [str(int(i) + 1) for i in page_nums_with_hyphens]
-                show_path_with_hyphens = [
-                    f"{domain}/pdf/{i.split('.')[0]}#page={j}"
-                    for i, j in zip(doc_ids_with_hyphens, page_nums_with_hyphens)
-                ]
+                    # Combine results from this section
+                    combined_date.extend(date_with_hyphens)
+                    combined_show_path.extend(show_path_with_hyphens)
+                    combined_page_nums.extend(page_nums_with_hyphens)
+                    combined_doc_names.extend(doc_names_with_hyphens)
+                    combined_doc_ids.extend([doc_id for doc_id in doc_ids_with_hyphens if doc_id])
 
-                # Combine results from this section
-                combined_date.extend(date_with_hyphens)
-                combined_show_path.extend(show_path_with_hyphens)
-                combined_page_nums.extend(page_nums_with_hyphens)
-                combined_doc_names.extend(doc_names_with_hyphens)
-                combined_doc_ids.extend(doc_ids_with_hyphens)
+                except Exception as e:
+                    logger.error(f"Error processing chunk_ids_with_hyphens: {e}")
 
-            # Process chunk IDs without more than one hyphen
+            # Process chunk IDs without hyphens
             if chunk_ids_without_hyphens:
-
                 try:
-                    doc_meta_without_hyphens = [self.text_db.get_metadata(i) for i in chunk_ids_without_hyphens]
-                except Exception:
                     doc_meta_without_hyphens = []
+                    for chunk_id in chunk_ids_without_hyphens:
+                        try:
+                            meta = self.text_db.get_metadata(chunk_id)
+                            doc_meta_without_hyphens.append(meta if meta else {})
+                        except Exception as e:
+                            logger.error(f"Error getting metadata for chunk_id {chunk_id}: {e}")
+                            doc_meta_without_hyphens.append({})
 
-                # file_names_without_hyphens = [os.path.basename(i) for i in pdf_paths_without_hyphens]
+                    # Create show paths
+                    show_path_without_hyphens = []
+                    for chunk_id in chunk_ids_without_hyphens:
+                        try:
+                            path = f"{domain}/pdf/{chunk_id.split('.')[0]}" if chunk_id else ""
+                            show_path_without_hyphens.append(path)
+                        except Exception as e:
+                            logger.error(f"Error creating path for chunk_id {chunk_id}: {e}")
+                            show_path_without_hyphens.append("")
 
-                # Use empty lists for unused variables
-                show_path_without_hyphens = [f"{domain}/pdf/{i.split('.')[0]}" for i in chunk_ids_without_hyphens]
-                date_without_hyphens = [i["meta"].get("date", "") for i in doc_meta_without_hyphens]
-                page_nums_without_hyphens = [""] * len(chunk_ids_without_hyphens)
-                doc_names_without_hyphens = [i["meta"].get("subject", "") for i in doc_meta_without_hyphens]
-                # save_paths_without_hyphens = pdf_paths_without_hyphens
+                    # Extract dates and document names
+                    date_without_hyphens = []
+                    doc_names_without_hyphens = []
+                    for meta in doc_meta_without_hyphens:
+                        try:
+                            date = meta.get("meta", {}).get("date", "") if isinstance(meta, dict) else ""
+                            subject = meta.get("meta", {}).get("subject", "") if isinstance(meta, dict) else ""
+                            date_without_hyphens.append(date)
+                            doc_names_without_hyphens.append(subject)
+                        except Exception as e:
+                            logger.error(f"Error extracting metadata: {e}")
+                            date_without_hyphens.append("")
+                            doc_names_without_hyphens.append("")
 
-                # Combine results from this section
-                combined_date.extend(date_without_hyphens)
-                combined_show_path.extend(show_path_without_hyphens)
-                combined_page_nums.extend(page_nums_without_hyphens)
-                combined_doc_names.extend(doc_names_without_hyphens)
-                combined_doc_ids.extend(chunk_ids_without_hyphens)
+                    page_nums_without_hyphens = [""] * len(chunk_ids_without_hyphens)
 
+                    # Combine results from this section
+                    combined_date.extend(date_without_hyphens)
+                    combined_show_path.extend(show_path_without_hyphens)
+                    combined_page_nums.extend(page_nums_without_hyphens)
+                    combined_doc_names.extend(doc_names_without_hyphens)
+                    combined_doc_ids.extend(chunk_ids_without_hyphens)
+
+                except Exception as e:
+                    logger.error(f"Error processing chunk_ids_without_hyphens: {e}")
+
+            # Process chunk IDs with one hyphen
             if chunk_ids_with_one_hyphen:
-                doc_ids_with_one_hyphen = [self.text_db.get_parent(i)["parent_id"] for i in chunk_ids_with_one_hyphen]
-                chunk_meta_with_one_hyphen = [self.text_db.get_metadata(i) for i in chunk_ids_with_one_hyphen]
-
                 try:
-                    doc_meta_with_one_hyphen = [self.text_db.get_metadata(i) for i in doc_ids_with_one_hyphen]
-                except Exception:
+                    doc_ids_with_one_hyphen = []
+                    for chunk_id in chunk_ids_with_one_hyphen:
+                        try:
+                            parent_info = self.text_db.get_parent(chunk_id)
+                            if parent_info and "parent_id" in parent_info:
+                                doc_ids_with_one_hyphen.append(parent_info["parent_id"])
+                            else:
+                                logger.warning(f"No parent found for chunk_id: {chunk_id}")
+                                doc_ids_with_one_hyphen.append(None)
+                        except Exception as e:
+                            logger.error(f"Error getting parent for chunk_id {chunk_id}: {e}")
+                            doc_ids_with_one_hyphen.append(None)
+
+                    # Get chunk metadata
+                    chunk_meta_with_one_hyphen = []
+                    for chunk_id in chunk_ids_with_one_hyphen:
+                        try:
+                            meta = self.text_db.get_metadata(chunk_id)
+                            chunk_meta_with_one_hyphen.append(meta if meta else {})
+                        except Exception as e:
+                            logger.error(f"Error getting metadata for chunk_id {chunk_id}: {e}")
+                            chunk_meta_with_one_hyphen.append({})
+
+                    # Get document metadata
                     doc_meta_with_one_hyphen = []
-                page_nums_with_one_hyphen = [i["meta"].get("page", "") for i in chunk_meta_with_one_hyphen]
+                    for doc_id in doc_ids_with_one_hyphen:
+                        if doc_id:
+                            try:
+                                meta = self.text_db.get_metadata(doc_id)
+                                doc_meta_with_one_hyphen.append(meta if meta else {})
+                            except Exception as e:
+                                logger.error(f"Error getting metadata for doc_id {doc_id}: {e}")
+                                doc_meta_with_one_hyphen.append({})
+                        else:
+                            doc_meta_with_one_hyphen.append({})
 
-                try:
-                    doc_names_with_one_hyphen = [i["meta"].get("subject", "") for i in doc_meta_with_one_hyphen]
-                except Exception:
+                    # Extract page numbers
+                    page_nums_with_one_hyphen = []
+                    for meta in chunk_meta_with_one_hyphen:
+                        try:
+                            page_num = meta.get("meta", {}).get("page", "") if isinstance(meta, dict) else ""
+                            if page_num and str(page_num).isdigit():
+                                page_nums_with_one_hyphen.append(str(int(page_num) + 1))
+                            else:
+                                page_nums_with_one_hyphen.append("")
+                        except (ValueError, TypeError) as e:
+                            logger.error(f"Error processing page number: {e}")
+                            page_nums_with_one_hyphen.append("")
+
+                    # Extract document names and dates
                     doc_names_with_one_hyphen = []
-
-                try:
-                    date_with_one_hyphen = [i["meta"].get("date", "") for i in doc_meta_with_one_hyphen]
-                except Exception:
                     date_with_one_hyphen = []
+                    for meta in doc_meta_with_one_hyphen:
+                        try:
+                            subject = meta.get("meta", {}).get("subject", "") if isinstance(meta, dict) else ""
+                            date = meta.get("meta", {}).get("date", "") if isinstance(meta, dict) else ""
+                            doc_names_with_one_hyphen.append(subject)
+                            date_with_one_hyphen.append(date)
+                        except Exception as e:
+                            logger.error(f"Error extracting metadata: {e}")
+                            doc_names_with_one_hyphen.append("")
+                            date_with_one_hyphen.append("")
 
+                    # Create show paths
+                    show_path_with_one_hyphen = []
+                    for doc_id, page_num in zip(doc_ids_with_one_hyphen, page_nums_with_one_hyphen):
+                        try:
+                            if doc_id and page_num:
+                                path = f"{domain}/pdf/{doc_id.split('.')[0]}#page={page_num}"
+                            elif doc_id:
+                                path = f"{domain}/pdf/{doc_id.split('.')[0]}"
+                            else:
+                                path = ""
+                            show_path_with_one_hyphen.append(path)
+                        except Exception as e:
+                            logger.error(f"Error creating show path: {e}")
+                            show_path_with_one_hyphen.append("")
 
-                page_nums_with_one_hyphen = [str(int(i) + 1) for i in page_nums_with_one_hyphen]
-                show_path_with_one_hyphen = [
-                    f"{domain}/pdf/{i.split('.')[0]}#page={j}"
-                    for i, j in zip(doc_ids_with_one_hyphen, page_nums_with_one_hyphen)
-                ]
+                    # Combine results from this section
+                    combined_date.extend(date_with_one_hyphen)
+                    combined_show_path.extend(show_path_with_one_hyphen)
+                    combined_page_nums.extend(page_nums_with_one_hyphen)
+                    combined_doc_names.extend(doc_names_with_one_hyphen)
+                    combined_doc_ids.extend([doc_id for doc_id in doc_ids_with_one_hyphen if doc_id])
 
-                # Combine results from this section
-                combined_date.extend(date_with_one_hyphen)
-                combined_show_path.extend(show_path_with_one_hyphen)
-                combined_page_nums.extend(page_nums_with_one_hyphen)
-                combined_doc_names.extend(doc_names_with_one_hyphen)
-                combined_doc_ids.extend(doc_ids_with_one_hyphen)
+                except Exception as e:
+                    logger.error(f"Error processing chunk_ids_with_one_hyphen: {e}")
+
             context = ""
             return (context, combined_date, combined_show_path, combined_page_nums, combined_doc_names, combined_doc_ids)
 
         except Exception as e:
-            logging.error(f"Error in get_citation: {e}")
+            logger.error(f"Critical error in get_citation: {e}")
             return ("", [], [], [], [], [])
 
     def highlight_chunk(self, pdf_path, save_path, page_number, text_instances):
