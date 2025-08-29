@@ -633,9 +633,10 @@ class RBACManager:
             result = self.user_db.execute_query(permitted_regulators_query, query_params)
             formatted_regulators = [reg for sublist in result for reg in sublist]
             regulators = [reg for sublist in formatted_regulators for reg in sublist]
-            
-        # Filter out specific regulators
-        filtered_regulators = [reg for reg in regulators if reg.lower() not in ['rbi', 'sebi']]
+        
+        public_regulators = self.cfg["PUBLIC_REGULATORS"]
+        public_regulators_lower = [reg.lower() for reg in public_regulators ]
+        filtered_regulators = [reg for reg in regulators if reg.lower() not in public_regulators_lower]
     
         return filtered_regulators
     
