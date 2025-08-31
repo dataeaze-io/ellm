@@ -54,23 +54,38 @@ class SaasSubscriptionHandler(SubscriptionHandler):
     def log_tokens(self, response: Any,feature = None) -> None:
         """Log tokens for SaaS application."""
 
-        username = self.session['username']
+        username = self.session.get('user_name') or self.session.get('username')
         subscription_id = self.session['subscription_id']
         subscription_plan_id = self.session['subscription_plan_id']
         logger.bind(phase="application").info(f"Sub details in the saas handler is : username {username}, sub_id {subscription_id} ,sub_plan_id {subscription_plan_id}")
         
         try:
             if self.text_db is not None:
-                token_usage = response.response_metadata.get('token_usage', {})
+                # Handle different response formats
+                if hasattr(response, 'response_metadata'):
+                    # Original format (OpenAI-like)
+                    token_usage = response.response_metadata.get('token_usage', {})
+                    input_tokens = token_usage.get('prompt_tokens', 0)
+                    output_tokens = token_usage.get('completion_tokens', 0)
+                    func_name = 'upload_doc'  # default
+                elif isinstance(response, dict) and 'usage' in response:
+                    # Perplexity format
+                    token_usage = response.get('usage', {})
+                    input_tokens = token_usage.get('prompt_tokens', 0)
+                    output_tokens = token_usage.get('completion_tokens', 0)
+                    func_name = feature or 'sonarq'  # use feature parameter
+                else:
+                    logger.bind(phase="application").warning("Unknown response format for token logging")
+                    return
                 
                 doc_row = {
                     'plan_id': subscription_plan_id,
-                    'user_name':username,
-                    'func_name':'upload_doc',
+                    'user_name': username,
+                    'func_name': func_name,
                     'subscription_id': subscription_id,
                     'application_type': self.application_type.value,
-                    'input': token_usage.get('prompt_tokens', 0),
-                    'output': token_usage.get('completion_tokens', 0),
+                    'input': input_tokens,
+                    'output': output_tokens,
                 }
                 
                 # Create and save the token record
@@ -79,14 +94,13 @@ class SaasSubscriptionHandler(SubscriptionHandler):
                 with Session(self.text_db.engine) as session:
                     session.add(doctoken)
                     session.commit()
-                    logger.bind(phase="application").info("SaaS tokens logged successfully", flush=True)
+                    logger.bind(phase="application").info("SaaS tokens logged successfully",)
                 
                 # Signal workflow
-                output_tokens = token_usage.get('completion_tokens', 0)
-                self.signal_workflow(output_tokens,subscription_id)
+                self.signal_workflow(output_tokens, subscription_id)
                 
         except Exception as e:
-            logger.bind(phase="application").error(f"Error logging SaaS tokens: {str(e)}", flush=True)
+            logger.bind(phase="application").error(f"Error logging SaaS tokens: {str(e)}")
     
     def signal_workflow(self, output_tokens: int, subscription_id: str) -> None:
         """Signal SaaS workflow to increment token count."""

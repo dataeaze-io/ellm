@@ -8,7 +8,8 @@ from src.backend.core.command import DZCommand
 from src.backend.non_functional_block.rbac.access_required import access_required
 from src.backend.utils.get_regulators import get_regulators
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
-
+from src.backend.core.subscription_handler import SubscriptionHandlerFactory
+from src.backend.core.handler import get_billing_decorator
 
 class Sonarq(DZCommand):
     """Handles question queries via the Perplexity Sonar API, with session, audit, and citation support."""
@@ -99,7 +100,9 @@ class Sonarq(DZCommand):
         # Extract user input
         with contextlib.suppress(Exception):
             kwargs["user_input"] = request.json.get("user_input", "")
+            kwargs["domain"] = request.json.get("domain", [])
         user_input = kwargs.get("user_input", "")
+        domain_filter = kwargs.get("domain", [])
         logger.bind(phase="application").info("user_input in sonarq ", user_input, flush=True)
         
         # Parse the enhanced command with parameters
@@ -284,15 +287,18 @@ class Sonarq(DZCommand):
         )
         
         # Domain filter setup
-        domain_filter = []
-        if isinstance(regulators, str):
-            reg = regulators.lower()
-            if reg == "rbi":
-                domain_filter = ["org.in"]
-            elif reg == "sebi":
-                domain_filter = ["gov.in"]
-        #print("domain_filter", flush=True)
-        #print(domain_filter, flush=True)
+        domain_url = []
+        if domain_filter:
+            for domain in domain_filter:
+                query = "SELECT url FROM organizations WHERE domain = :domain_name"
+                params = {"domain_name": domain}
+                results = self.text_db.execute_query(query, params)                
+                for row in results:
+                    if row.get('url'): 
+                        domain_url.append(row['url'])
+                                    
+        print("Extracted URLs:", domain_url, flush=True)
+
 
         headers = {"Authorization": f"Bearer {api_key}"}
         
@@ -303,7 +309,7 @@ class Sonarq(DZCommand):
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": question},
             ],
-            "search_domain_filter": domain_filter,
+            "search_domain_filter": domain_url,
         }
 
         # Add date filters if provided
@@ -333,6 +339,7 @@ class Sonarq(DZCommand):
             resp = requests.post(sonar_url, headers=headers, json=payload)
             latency = time.time() - start_time
             data = resp.json()
+            self.subscription_handler.log_tokens(response = data, feature='sonarq')
             content = data.get("choices", [])[0].get("message", {}).get("content", "")
             citations = data.get("citations", [])
         except Exception as e:
@@ -368,8 +375,20 @@ class Sonarq(DZCommand):
         - methods: HTTP methods (e.g., ['POST'])
         """
         self.audit = kwargs.get("audit")
+        self.cfg = kwargs.get("cfg", {})
+        self.session = kwargs.get("session", {})
+        self.text_db = kwargs.get("text_db",{})
+                
+        self.subscription_handler = SubscriptionHandlerFactory.create_handler(
+                    config=self.cfg,
+                    text_db=self.text_db,
+                    session=self.session
+                )
+        
         super().__init__(*args, **kwargs)
         self.add_endpoint(rule=rule, methods=methods, view_func=self.run, **kwargs)
+        self.billing_guard = get_billing_decorator(self.cfg)
+        self.run = self.billing_guard(self.run)
 
 # - list all 500 regulatory bodies with url
 # - with search option
