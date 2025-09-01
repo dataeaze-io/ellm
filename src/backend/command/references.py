@@ -3,12 +3,14 @@ import contextlib
 import json
 from datetime import datetime
 from typing import Mapping, Optional, Sequence
-import logging
 from src.backend.core.command import DZCommand
 from flask import jsonify, request
 from src.backend.non_functional_block.rbac.access_required import access_required
 from src.backend.utils.tracer import trace
+from src.backend.utils.db_ingestion_status import check_graph_db_ingestion_status
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
+logger = logger.bind(phase="application")
 
 class References(DZCommand):
     """Represent a references command class.
@@ -109,7 +111,7 @@ class References(DZCommand):
                 "referredDocuments": [],
                 "relationship": "refers to",
             }
-            print("references", context, flush=True)
+            logger.info("references", context)
 
             if context is None:
                 return jsonify({"asstresponse": "Error: No context provided."})
@@ -210,8 +212,11 @@ class References(DZCommand):
                         },
                     },
                 )
+        except Exception as e:
+            logger.error(f"Error in References command: {e}", exc_info=True)
+            return check_graph_db_ingestion_status(kwargs)
         except KeyError as e:
-            logging.error(f"KeyError: {e}", flush=True)
+            logger.error(f"KeyError: {e}", flush=True)
             return jsonify(
                 {
                     "content_type": "DzReferencesUiComponent",
@@ -221,7 +226,7 @@ class References(DZCommand):
                 },
             )
         except Exception as e:
-            logging.error(f"Error in References command: {e}", exc_info=True)
+            logger.error(f"Error in References command: {e}", exc_info=True)
             return jsonify(
                 {
                     "content_type": "DzReferencesUiComponent",
