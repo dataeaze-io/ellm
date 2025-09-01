@@ -3,11 +3,14 @@ import time
 
 import fitz
 from flask import jsonify, request
-import logging
 from src.backend.core.command import DZCommand
 from src.backend.non_functional_block.rbac.access_required import access_required
 from src.backend.utils.tracer import trace
 from src.backend.utils.get_regulators import get_regulators
+from src.backend.utils.db_ingestion_status import handle_textdb_failure
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+
+logger = logger.bind(phase="application")
 
 class Question(DZCommand):
     """Represents a question command class.
@@ -58,13 +61,13 @@ class Question(DZCommand):
             # self.audit = kwargs["audit"]
             session = kwargs["session"]
             limit_allowed,jsonfied_response = self.audit.audit_access({"question":question},use_function_name_as_class_name=False)
-            print("limit_allowed",limit_allowed,flush=True)
-            print("jsonfied_response",jsonfied_response,flush=True)
+            logger.info("limit_allowed",limit_allowed)
+            logger.info("jsonfied_response",jsonfied_response)
             if not limit_allowed:
                     return jsonfied_response
                 
             regulators = get_regulators(session)
-            print("regulator_in_question_mode",regulators,flush=True)
+            logger.info("regulator_in_question_mode",regulators)
             rag = kwargs["rag"]
             cfg = kwargs["cfg"]
             self.text_db = kwargs["text_db"]
@@ -100,7 +103,7 @@ class Question(DZCommand):
                 username=session["email"]
             )
             end = time.time()
-            print(f"Time taken for entire process: {end - start}", flush=True)
+            logger.info(f"Time taken for entire process: {end - start}", flush=True)
             session["history"] = [(question, response)]
 
             citation = self.get_citation(docs, cfg=cfg, text_db=self.text_db)
@@ -115,8 +118,13 @@ class Question(DZCommand):
                     regulators.upper(),
                 ],
             )
+            
+        except Exception as e:
+            logger.error(f"Exception: {e}")
+            return handle_textdb_failure(kwargs)
+
         except KeyError as e:
-            logging.error(f"KeyError: {e}")
+            logger.error(f"KeyError: {e}")
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
@@ -126,7 +134,7 @@ class Question(DZCommand):
                 },
             )
         except Exception as e:
-            logging.error(f"Exception: {e}")
+            logger.error(f"Exception: {e}")
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
@@ -164,7 +172,7 @@ class Question(DZCommand):
                 },
             )
         except Exception as e:
-            logging.error(f"Exception: {e}")
+            logger.error(f"Exception: {e}")
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
@@ -298,7 +306,7 @@ class Question(DZCommand):
             return (context, combined_date, combined_show_path, combined_page_nums, combined_doc_names, combined_doc_ids)
 
         except Exception as e:
-            logging.error(f"Error in get_citation: {e}")
+            logger.error(f"Error in get_citation: {e}")
             return ("", [], [], [], [], [])
 
     def highlight_chunk(self, pdf_path, save_path, page_number, text_instances):
