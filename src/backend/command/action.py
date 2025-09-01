@@ -3,14 +3,15 @@
 from datetime import datetime
 from typing import Mapping, Optional, Sequence
 import re
-import logging
-
 from src.backend.core.command import DZCommand
 from flask import jsonify, request
 from src.backend.non_functional_block.rbac.access_required import access_required
 from src.backend.utils.tracer import trace
 from src.backend.utils.get_regulators import get_regulators
+from src.backend.utils.db_ingestion_status import handle_textdb_failure
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
+logger = logger.bind(phase="application")
 
 class Action(DZCommand):
     """Represent an action command class.
@@ -141,16 +142,13 @@ class Action(DZCommand):
             pdf_path = f"{domain}/pdf/{document_id!s}"
 
             return self.response_jsonify((checklist, title, pdf_path, checklist_creation_date, document_id))
-        except KeyError:
-            self.logger.info("Checklist not found for the requested document (KeyError).")
-            return jsonify(
-                    {
-                        "content_type": "DzTextUiComponent",
-                        "content":{"asstresponse": "No checklist has been created for this document yet."},
-                        },
-                        )
+        
         except Exception as e:
-            self.logger.error(f"An error occurred while retrieving the checklist: {e}", exc_info=True)
+            logger.error(f"Exception in action command: {e}", exc_info=True)
+            return handle_textdb_failure(kwargs)
+
+        except Exception as e:
+            logger.error(f"An error occurred while retrieving the checklist: {e}", exc_info=True)
             return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
@@ -270,8 +268,8 @@ class Action(DZCommand):
                     },
                 })
         except Exception as e:
-            self.logger.error(f"An error occurred while preparing the response JSON: {e}", exc_info=True)
-            jsonify(
+            logger.error(f"An error occurred while preparing the response JSON: {e}", exc_info=True)
+            return jsonify(
                     {
                         "content_type": "DzTextUiComponent",
                         "content":{"asstresponse": "Unable to retrieve checklist at this time. Please try again later."},
@@ -300,6 +298,5 @@ class Action(DZCommand):
         self.audit = kwargs["audit"]
         self.text_db = kwargs["text_db"]
         self.add_endpoint(rule=rule, methods=methods, view_func=self.run, **kwargs)
-        self.logger = logging.getLogger(__name__)
 
 
