@@ -204,17 +204,12 @@ class References(DZCommand):
                     },
                 )
             else:
-                return jsonify(
-                    {
-                        "content_type": "DzReferencesUiComponent",
-                        "content": {
-                            "asstresponse": "No relationships for this document [1]",
-                        },
-                    },
-                )
+                return check_graph_db_ingestion_status(kwargs)
+                
         except Exception as e:
             logger.error(f"Error in References command: {e}", exc_info=True)
             return check_graph_db_ingestion_status(kwargs)
+    
         except KeyError as e:
             logger.error(f"KeyError: {e}", flush=True)
             return jsonify(
