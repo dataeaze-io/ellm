@@ -1527,7 +1527,7 @@ const [selectedDocuments, setSelectedDocuments] = useState([]);
         if (!response.ok) throw new Error('Network response was not ok');
 
         const data = await response.json();
-        const formatted = data.map(q => `/question ${q}`); 
+        const formatted = data.map(q => `/question ${q.question}`);
         setQuestionSuggestions(formatted);
       } catch (error) {
         console.error('Error fetching questions:', error);
@@ -3983,23 +3983,7 @@ const [selectedDocuments, setSelectedDocuments] = useState([]);
     }
   }, [regulator]); 
   
-  useEffect(() => {
-    const fetchQuestions = async () => {
-      try {
-        const response = await fetch('/get_questions');
-        if (!response.ok) throw new Error('Network response was not ok');
-  
-        const data = await response.json();
-        const formatted = data.map(q => `/question ${q}`); // Prefix with /question
-        setQuestionSuggestions(formatted);
-      } catch (error) {
-        console.error('Error fetching questions:', error);
-      }
-    };
-  
-    fetchQuestions();
-  }, []);
-  
+
   const [models, setModels] = useState(null);
 
   useEffect(() => {
