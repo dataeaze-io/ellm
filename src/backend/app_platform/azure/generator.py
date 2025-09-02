@@ -233,7 +233,7 @@ class DzAzureChatOpenAI(Generator, MixinTestConnection, ChatOpenAI):
                 "provider": {"only": [provider_name]},
                 "chat_template_kwargs": {"enable_thinking": enable_thinking},  # Enable reasoning steps
                 "separate_reasoning": separate_reasoning, # Return reasoning steps separately
-                "reasoning": reasoning
+                "reasoning_effort": reasoning
             }
         # Reinitialize ChatOpenAI with new model
         ChatOpenAI.__init__(

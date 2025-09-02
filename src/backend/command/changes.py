@@ -11,6 +11,7 @@ from langchain.prompts.prompt import PromptTemplate
 from src.backend.core.command import DZCommand
 from src.backend.non_functional_block.rbac.access_required import access_required
 from src.backend.utils.tracer import trace
+from src.backend.utils.db_ingestion_status import check_graph_db_ingestion_status
 
 # from src.backend.domain.complieaze import DzComplieaze as application
 CIRC1_TEXT_QUERY = "SELECT text from doctext where id= '{start_node}'"
@@ -249,18 +250,15 @@ class Changes(DZCommand):
                     },
                     )
             else:
-                return jsonify(
-                    {
-                        "content_type": "DzChangesUiComponent",
-                        "content":{"asstresponse": "No changes found [1]"},
-                        },
-                        )
+                return check_graph_db_ingestion_status(kwargs)
+        except Exception:
+            return check_graph_db_ingestion_status(kwargs)
         except KeyError:
             return jsonify(
                     {
                         "content_type": "DzChangesUiComponent",
                         "content":{"asstresponse": "No changes found [2]"},
-                                                })
+                    })
         except Exception:
             return jsonify(
                     {

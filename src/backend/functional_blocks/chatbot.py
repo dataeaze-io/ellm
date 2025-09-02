@@ -481,6 +481,7 @@ class DZCompliEazeChatBot(DzChatBot):
         if self.cfg['DEPLOYMENT'] == 'MARKETPLACE':
             self.app.route("/models_info", methods=["POST"])(self.models_info_api)
         self.app.route("/highlight_span", methods=["POST","GET"])(self.get_highlight_page_route)
+        self.app.route("/get_domain",methods=["POST","GET"])(self.get_perplexity_domain)
         if self.cfg['DEPLOYMENT'] == 'SAAS':
             self.app.route("/session_validation", methods=["GET"])(self.session_validation)
         self.app.route("/get_questions",methods=["GET"])(self.get_questions)
@@ -490,6 +491,23 @@ class DZCompliEazeChatBot(DzChatBot):
         query = """ select question from questions;"""
         result = self.text_db.execute_query(query)
         return jsonify(result)
+
+    def get_perplexity_domain(self):
+        try:
+            # Query to get website domains (URLs) from organizations table
+            domains = []
+            query = "SELECT domain FROM organizations ORDER BY domain"
+            results = self.text_db.execute_query(query=query)
+            if results:
+                for i in results:
+                    d = i['domain']
+                    domains.append(d)
+            return jsonify({"domain": domains}), 200
+            
+        except KeyError as e:
+            return jsonify({"error": "Unable to retrieve domain information at this time. Please try again later."}), 500
+        except Exception as e:
+            return jsonify({"error": "Unable to retrieve domain information at this time. Please try again later."}), 500        
 
     def session_validation(self):
         if "session_token" in self.session:
@@ -910,7 +928,7 @@ class DZCompliEazeChatBot(DzChatBot):
             # Build result dictionary
             result_dict = {item["regulator_document_type"]: item["count"] for item in doc_type_results if item["regulator_document_type"]}
             
-            # Get latest circular in a single query
+            # Get latest circular with robust date validation using pg_input_is_valid
             latest_circular_query = """
                 SELECT 
                     d.meta->>'table_circular_number' AS table_circular_number,
@@ -918,10 +936,50 @@ class DZCompliEazeChatBot(DzChatBot):
                 FROM docmeta d
                 WHERE d.meta->>'table_circular_number' IS NOT NULL 
                 AND regulator IN :regulators
+                AND d.meta->>'date' IS NOT NULL
+                AND d.meta->>'date' ~ '^(0[1-9]|[12][0-9]|3[01])-(0[1-9]|1[0-2])-[0-9]{4}$'
+                AND pg_input_is_valid(d.meta->>'date', 'date')
                 ORDER BY TO_DATE(d.meta->>'date', 'DD-MM-YYYY') DESC
                 LIMIT 1
             """
-            latest_circular = self.text_db.execute_query(query=latest_circular_query, params={'regulators': regulators})
+            
+            try:
+                latest_circular = self.text_db.execute_query(query=latest_circular_query, params={'regulators': regulators})
+            except Exception as date_error:
+                # Fallback to regex-only validation if pg_input_is_valid fails
+                logger.warning(f"pg_input_is_valid query failed, falling back to regex only: {date_error}")
+                fallback_query = """
+                    SELECT 
+                        d.meta->>'table_circular_number' AS table_circular_number,
+                        d.meta->>'date' AS date
+                    FROM docmeta d
+                    WHERE d.meta->>'table_circular_number' IS NOT NULL 
+                    AND regulator IN :regulators
+                    AND d.meta->>'date' IS NOT NULL
+                    AND d.meta->>'date' ~ '^(0[1-9]|[12][0-9]|3[01])-(0[1-9]|1[0-2])-[0-9]{4}$'
+                    ORDER BY TO_DATE(d.meta->>'date', 'DD-MM-YYYY') DESC
+                    LIMIT 1
+                """
+                try:
+                    latest_circular = self.text_db.execute_query(query=fallback_query, params={'regulators': regulators})
+                except Exception as fallback_error:
+                    logger.error(f"Both pg_input_is_valid and regex fallback failed: {fallback_error}")
+                    # Final fallback - no date ordering
+                    simple_fallback_query = """
+                        SELECT 
+                            d.meta->>'table_circular_number' AS table_circular_number,
+                            d.meta->>'date' AS date
+                        FROM docmeta d
+                        WHERE d.meta->>'table_circular_number' IS NOT NULL 
+                        AND regulator IN :regulators
+                        AND d.meta->>'date' IS NOT NULL
+                        LIMIT 1
+                    """
+                    try:
+                        latest_circular = self.text_db.execute_query(query=simple_fallback_query, params={'regulators': regulators})
+                    except Exception as final_error:
+                        logger.error(f"All circular queries failed: {final_error}")
+                        latest_circular = []
             
             # Add latest circular info to results
             if latest_circular:
@@ -930,7 +988,8 @@ class DZCompliEazeChatBot(DzChatBot):
             else:
                 result_dict["Latest Circular"] = ""
                 result_dict["Latest Circular Date"] = ""
-           # Convert keys to title case
+                
+            # Convert keys to title case
             result_upper_dict = {k.title(): v for k, v in result_dict.items()}
             
             return jsonify({"regulator": regulator_display, "metadata": result_upper_dict})
