@@ -2730,6 +2730,21 @@
                             "regex": "^.{8,}$",
                             "validationMessage": "Email ID must be in valid email format."
                         }
+                    },
+                    {
+                        "name": "redirectUriInstructions",
+                        "type": "Microsoft.Common.Section",
+                        "label": "IMPORTANT- Post Deployment/Installation Redirect URI Configuration Instructions",
+                        "elements": [
+                            {
+                                "name": "redirectUriInstructionsText",
+                                "type": "Microsoft.Common.TextBlock",
+                                "options": {
+                                    "text": "Your Redirect URI will follow this format:<br/><br/>https://{applications_vm_dns}/microsoft/authorize<br/><br/><b>Example:</b><br/>https://complieaze-kqhlce3a.eastus2.cloudapp.azure.com/microsoft/authorize<br/><br/>You can find the {application_dns} in the <b>VM Overview</b> section of your Azure Portal.<br/><br/><b>Steps to configure Redirect URI:</b><br/>1. Go to <b>Microsoft Entra ID</b> in the Azure Portal.<br/>2. Navigate to <b>App registrations</b> and select your registered application.<br/>3. Go to <b>Authentication → Add a platform</b>.<br/>4. Select <b>Web</b> as the platform.<br/>5. Add the Redirect URI in the format shown above.<br/>6. Click <b>Save</b>."
+                                }
+                            }
+                        ],
+                        "visible": true
                     }
                 ]
             }
