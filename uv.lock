@@ -555,10 +555,7 @@ dependencies = [
     { name = "pymupdf" },
     { name = "pypdf" },
     { name = "pyppeteer" },
-<<<<<<< HEAD
     { name = "python-daemon" },
-=======
->>>>>>> develop
     { name = "python-dotenv" },
     { name = "python-magic" },
     { name = "rapidfuzz" },
@@ -631,10 +628,7 @@ requires-dist = [
     { name = "pyppeteer", specifier = ">=0.0.25" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=7.0.0" },
     { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=4.0.0" },
-<<<<<<< HEAD
     { name = "python-daemon", specifier = ">=2.3.2" },
-=======
->>>>>>> develop
     { name = "python-dotenv", specifier = ">=1.1.0" },
     { name = "python-magic", specifier = ">=0.4.27" },
     { name = "rapidfuzz", specifier = ">=3.13.0" },
