@@ -4,14 +4,15 @@
 from datetime import datetime
 from typing import Mapping, Optional, Sequence
 import json
-import logging
 from flask import jsonify
 from src.backend.core.command import DZCommand
 from src.backend.non_functional_block.rbac.access_required import access_required
 from src.backend.utils.tracer import trace
 from src.backend.utils.get_regulators import get_regulators
+from src.backend.utils.db_ingestion_status import handle_textdb_failure
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
-
+logger = logger.bind(phase="application")
 
 class Circular(DZCommand):
     """Represent a references command class.
@@ -152,6 +153,9 @@ class Circular(DZCommand):
                 "content_type": "DzCircularUiComponent",
             }
             return jsonify(circular_response)
+        except Exception as e:
+            logger.error(f"[Circular] Error occurred: {e}", exc_info=True)
+            return handle_textdb_failure(kwargs)
         except KeyError:
             return jsonify(
                     {
@@ -170,22 +174,22 @@ class Circular(DZCommand):
 
     @trace
     def build_vector_DB(self: "Circular", circular_id) -> None:
-        logging.info(f"[Circular] circular_id: {circular_id}")
+        logger.info(f"[Circular] circular_id: {circular_id}")
         regulator_name = self.text_db.execute_query(f"""select regulator from docmeta where id = '{circular_id}'""")[0]['regulator']
         self.session["regulator"] = regulator_name
         results = self.text_db.execute_query(f"""SELECT id FROM doctext WHERE id LIKE '{str(circular_id)}-%-%';""")
         doc_ids = [i['id'] for i in results]
-        print(doc_ids,flush=True)
+        logger.info(doc_ids)
         try:
             subset_embeddings,subset_text,subset_metadata  = self.vector_db.get_sub_dataset(doc_ids= doc_ids,regulator_name=regulator_name)
             self.session["metadatas_subset"] = subset_metadata
             self.session["texts_subset"] = subset_text
             self.session["circularqa_id"] = circular_id
-            print("text subset in session...",self.session["texts_subset"],flush=True)
+            logger.info("text subset in session...", self.session["texts_subset"])
             self.session["text_embeddings_subset"] = subset_embeddings
             
         except Exception as e:
-            logging.error(f"[Circular] Error in build_vector_DB: {e}", exc_info=True)
+            logger.error(f"[Circular] Error in build_vector_DB: {e}", exc_info=True)
 
 
     def __init__(self: "Circular", rule, methods,

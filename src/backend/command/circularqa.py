@@ -14,6 +14,9 @@ from src.backend.functional_blocks.advanced_retrieval import DZAdvancedRetrieval
 from src.backend.non_functional_block.rbac.access_required import access_required
 from src.backend.utils.tracer import trace
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+from src.backend.utils.db_ingestion_status import handle_textdb_failure
+
+logger = logger.bind(phase="application")
 
 class Circularqa(DZCommand):
     """Represents a Circularqa command class.
@@ -109,8 +112,11 @@ class Circularqa(DZCommand):
             return self.response_jsonify(
                 [result, citation[1], citation[2], citation[3], citation[4], citation[5], qa_context_regulator],
             )
+        except Exception as e:
+            logger.error(f"Error in Circularqa run method: {e}", exc_info=True)
+            return handle_textdb_failure(kwargs=kwargs)
         except KeyError as e:
-            logging.error(f"KeyError in Circularqa: {e}", exc_info=True)
+            logger.error(f"KeyError in Circularqa: {e}", exc_info=True)
             return jsonify(
                 {
                     "content_type": "DzTextUiComponent",
@@ -137,9 +143,9 @@ class Circularqa(DZCommand):
         """
         adjusted_ret_response = []
         adjusted_chunk_ids = []
-        print("chunk ids", chunk_ids, flush=True)
+        logger.info("chunk ids", chunk_ids)
         for chunk_id in chunk_ids:
-            print(chunk_id, flush=True)
+            logger.info(chunk_id)
             parts = chunk_id.split('-')
             doc_id, page_num = parts[0], parts[1]
             page_num = int(page_num)
@@ -170,7 +176,7 @@ class Circularqa(DZCommand):
             if page_num > 0:
                 decremented_page_num = page_num - 1
                 decremented_chunk_id = f"{doc_id}-{decremented_page_num}"
-                print(decremented_chunk_id, flush=True)
+                logger.info(decremented_chunk_id)
                 decremented = self.text_db.execute_query(f"SELECT * FROM docmeta WHERE id = '{incremented_chunk_id}'")
                 if len(decremented)>0:
                     entry3 = {
@@ -349,7 +355,7 @@ class Circularqa(DZCommand):
             return (context, combined_date, combined_show_path, combined_page_nums, combined_doc_names, combined_doc_ids)
 
         except Exception as e:
-            logger.bind(phase="application").error(f"Error in get_citation: {e}")
+            logger.error(f"Error in get_citation: {e}")
             return ("", [], [], [], [], [])
 
     def highlight_chunk(self: "Circularqa", pdf_path: str, save_path: str,
@@ -372,7 +378,7 @@ class Circularqa(DZCommand):
                 highlight.update()
             doc.save(save_path, garbage=4, deflate=True, clean=True)
         except Exception as e:
-            logger.bind(phase="application").error(f"Error in highlight_chunk: {e}")
+            logger.error(f"Error in highlight_chunk: {e}")
             doc.save(save_path, garbage=4, deflate=True, clean=True)
         return doc
 
