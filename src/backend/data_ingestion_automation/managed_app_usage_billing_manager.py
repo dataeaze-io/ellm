@@ -72,7 +72,7 @@ class ManagedAppUsageBillingManager:
 
         data = {
             "resourceUri": self.cfg.get("RESOURCE_URI"),
-            "quantity": output_tokens,
+            "quantity": float(output_tokens/1000000),
             "dimension": self.cfg.get("PLAN_DIMENSION"),
             "effectiveStartTime": datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
             "planId": self.cfg.get("PLAN_ID")
