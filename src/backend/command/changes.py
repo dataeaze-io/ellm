@@ -151,7 +151,7 @@ class Changes(DZCommand):
                         c.norm_number as NormName, c.id as document_id,
                         n.circular_number AS Name, n.date AS Date, n.norm_number as ChangeNormName, n.id as ChangedDocumentId,
                         d.explanation as Explanation,
-                        n.subject AS ReferredSubject, labels(n) AS NodeLabels;
+                        n.subject AS ReferredSubject, labels(n) AS NodeLabels,COUNT(d) AS ChangeCount ;
                 """
             else:
                 print("Date is provided", flush=True)
@@ -162,7 +162,7 @@ class Changes(DZCommand):
                         c.norm_number as NormName, c.id as document_id,
                         n.circular_number AS Name, n.date AS Date, n.norm_number as ChangeNormName, n.id as ChangedDocumentId,
                         d.explanation as Explanation,
-                        n.subject AS ReferredSubject, labels(n) AS NodeLabels;
+                        n.subject AS ReferredSubject, labels(n) AS NodeLabels, COUNT(d) AS ChangeCount;
                 """
 
             # Execute the query
@@ -189,7 +189,7 @@ class Changes(DZCommand):
                         c.norm_number as NormName, c.id as document_id,
                         n.circular_number AS Name, n.date AS Date, n.norm_number as ChangeNormName, n.id as ChangedDocumentId,
                         d.explanation as Explanation,
-                        n.subject AS ReferredSubject, labels(n) AS NodeLabels;
+                        n.subject AS ReferredSubject, labels(n) AS NodeLabels, COUNT(d) AS ChangeCount;
                 """
                 result = self.graph_db.run_query(cypher_query)
                 print(f"Re-executed query result: {result}", flush=True)
@@ -231,7 +231,8 @@ class Changes(DZCommand):
                         "ReferredSubject": referred_subject,
                         "Nodelabel": record["NodeLabels"],
                         "path": change_path,
-                        "pdf_id":change_doc_id
+                        "pdf_id":change_doc_id,
+                        "change_count": record.get("ChangeCount", 0) 
                     }
                     
                     result_json["referredDocuments"].append(change_documents)
