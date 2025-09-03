@@ -321,17 +321,31 @@ class GetDocumentComparisonQuery(BaseModel):
     user_query: str = Field(description="The entire user query related to document comparison")
 
 class DocumentComparisonTool(BaseTool):
-    """Tool to handle document comparison requests."""
+    """Tool specifically designed to handle document comparison requests. Use this tool when users ask to compare documents, analyze differences between documents, or perform document comparison tasks."""
 
     name: str = "document_comparison"
-    description: str = "Use this tool when the user asks a question to compare the two documents."
-    args_schema: Type[Getqueryschema] = Getqueryschema
+    description: str = """Use this tool when the user asks to compare documents, compare two files, analyze differences between documents, find similarities or differences, or any document comparison related query. Keywords that indicate document comparison: 'compare', 'comparison', 'difference', 'diff', 'analyze documents', 'document analysis', 'compare files'."""
+    args_schema: Type[GetDocumentComparisonQuery] = GetDocumentComparisonQuery
+    
+    commands: Dict[str, DZCommand] = []
+    tsession: Any = Field(None)
+    cfg: Any = Field(None)
+
+    def __init__(self, commands, tsession=None, cfg=None, **kwargs) -> None:
+        super().__init__(
+            commands=commands,
+            tsession=tsession,
+            cfg=cfg,
+            **kwargs,
+        )
 
     def _run(self, user_query: Optional[str] = None, run_manager: Optional[CallbackManagerForToolRun] = None):
         """Handle document comparison request."""
-        # Check if the query contains relevant document comparison keywords or patterns
+        
+        # Return a JSON response indicating document comparison mode
         return jsonify({
             "status": "success",
-            "command":"/comparedoc",
-            "message": "Document comparison request received. Please upload documents to compare."
+            "command": "/comparedoc",
+            "message": "Document comparison request received. Please upload documents to compare.",
+            "query": user_query
         })
