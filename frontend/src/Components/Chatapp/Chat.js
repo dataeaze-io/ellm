@@ -1527,7 +1527,7 @@ const [selectedDocuments, setSelectedDocuments] = useState([]);
         if (!response.ok) throw new Error('Network response was not ok');
 
         const data = await response.json();
-        const formatted = data.map(q => `/question ${q}`); 
+        const formatted = data.map(q => `/question ${q.question}`);
         setQuestionSuggestions(formatted);
       } catch (error) {
         console.error('Error fetching questions:', error);
@@ -1728,31 +1728,55 @@ const [selectedDocuments, setSelectedDocuments] = useState([]);
     }
   }
 
+  // class DzChangesUiComponent extends DzUiComponent {
+  //   constructor() {
+  //     super();
+  //   }
+  //   transform(response) {
+  //     const graphData_unparsed = response["content"];
+  //     let botResponse = "";
+  //     if (graphData_unparsed.asstresponse === "Error: No context provided.") {
+  //       botResponse = setBotResponse(graphData_unparsed.asstresponse);
+  //     } else if (graphData_unparsed.asstresponse.includes("No changes found")) {
+  //       botResponse = setBotResponse(`No changes for this document`);
+  //     } else {
+  //       try {
+  //         const graphData = JSON.parse(graphData_unparsed.asstresponse);
+  //         const title = `Changes made by Circular No. ${graphData.circular[0].name}`;
+  //         const graphComponent = <Graph title={title} jsonData={graphData} />;
+  //         botResponse = setBotResponse(graphComponent, true);
+  //       } catch (error) {
+  //         botResponse = setBotResponse(`No changes for this document`);
+  //       }
+  //     }
+  //     setMessages((prevMessages) => [...prevMessages, botResponse]);
+  //     setLoading(false);
+  //   }
+  // }
+
   class DzChangesUiComponent extends DzUiComponent {
     constructor() {
       super();
     }
+  
     transform(response) {
       const graphData_unparsed = response["content"];
       let botResponse = "";
-      if (graphData_unparsed.asstresponse === "Error: No context provided.") {
+  
+      try {
+        const graphData = JSON.parse(graphData_unparsed.asstresponse);
+        const title = `Changes made by Circular No. ${graphData.circular[0].name}`;
+        const graphComponent = <Graph title={title} jsonData={graphData} />;
+        botResponse = setBotResponse(graphComponent, true);
+      } catch (error) {
         botResponse = setBotResponse(graphData_unparsed.asstresponse);
-      } else if (graphData_unparsed.asstresponse.includes("No changes found")) {
-        botResponse = setBotResponse(`No changes for this document`);
-      } else {
-        try {
-          const graphData = JSON.parse(graphData_unparsed.asstresponse);
-          const title = `Changes made by Circular No. ${graphData.circular[0].name}`;
-          const graphComponent = <Graph title={title} jsonData={graphData} />;
-          botResponse = setBotResponse(graphComponent, true);
-        } catch (error) {
-          botResponse = setBotResponse(`No changes for this document`);
-        }
       }
+  
       setMessages((prevMessages) => [...prevMessages, botResponse]);
       setLoading(false);
     }
   }
+  
 
   class DzActionUiComponent extends DzUiComponent {
     constructor() {
@@ -3983,23 +4007,7 @@ const [selectedDocuments, setSelectedDocuments] = useState([]);
     }
   }, [regulator]); 
   
-  useEffect(() => {
-    const fetchQuestions = async () => {
-      try {
-        const response = await fetch('/get_questions');
-        if (!response.ok) throw new Error('Network response was not ok');
-  
-        const data = await response.json();
-        const formatted = data.map(q => `/question ${q}`); // Prefix with /question
-        setQuestionSuggestions(formatted);
-      } catch (error) {
-        console.error('Error fetching questions:', error);
-      }
-    };
-  
-    fetchQuestions();
-  }, []);
-  
+
   const [models, setModels] = useState(null);
 
   useEffect(() => {

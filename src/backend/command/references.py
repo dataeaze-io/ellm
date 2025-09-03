@@ -3,12 +3,14 @@ import contextlib
 import json
 from datetime import datetime
 from typing import Mapping, Optional, Sequence
-import logging
 from src.backend.core.command import DZCommand
 from flask import jsonify, request
 from src.backend.non_functional_block.rbac.access_required import access_required
 from src.backend.utils.tracer import trace
+from src.backend.utils.db_ingestion_status import check_graph_db_ingestion_status
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
+logger = logger.bind(phase="application")
 
 class References(DZCommand):
     """Represent a references command class.
@@ -109,7 +111,7 @@ class References(DZCommand):
                 "referredDocuments": [],
                 "relationship": "refers to",
             }
-            print("references", context, flush=True)
+            logger.info("references", context)
 
             if context is None:
                 return jsonify({"asstresponse": "Error: No context provided."})
@@ -121,20 +123,40 @@ class References(DZCommand):
                     
                     MATCH (c)-[r:refers_to]->(n)
                     
-                    RETURN c.circular_number AS CircularName, c.date AS CurrDate, c.subject AS CircularSubject, c.norm_number as NormName, c.id as document_id,
-                    n.circular_number AS Name, n.date AS Date, n.norm_number as ChangeNormName, n.id as ReferredDocumentId,n.subject as ReferredSubject,
+                    RETURN 
+                    c.circular_number AS CircularName,
+                    c.date AS CurrDate,
+                    c.subject AS CircularSubject,
+                    c.norm_number as NormName,
+                    c.id as document_id,
+                    n.circular_number AS Name,
+                    n.date AS Date,
+                    n.norm_number as ChangeNormName,
+                    n.id as ReferredDocumentId,
+                    n.subject as ReferredSubject,
                     r.explanation as Explanation,
-                    labels(n) AS NodeLabels; """
+                    labels(n) AS NodeLabels,
+                    COUNT(r) AS RefCount; """
 
             else:
                 cypher_query = f"""
                     MATCH (c {{norm_number: '{context}', date: '{context_date}'}})
                     MATCH (c)-[r:refers_to]->(n)
                     
-                    RETURN c.circular_number AS CircularName, c.date AS CurrDate, c.subject AS CircularSubject, c.norm_number as NormName, c.id as document_id,
-                    n.circular_number AS Name, n.date AS Date, n.norm_number as ChangeNormName, n.id as ReferredDocumentId,n.subject as ReferredSubject,
+                   RETURN 
+                    c.circular_number AS CircularName,
+                    c.date AS CurrDate,
+                    c.subject AS CircularSubject,
+                    c.norm_number as NormName,
+                    c.id as document_id,
+                    n.circular_number AS Name,
+                    n.date AS Date,
+                    n.norm_number as ChangeNormName,
+                    n.id as ReferredDocumentId,
+                    n.subject as ReferredSubject,
                     r.explanation as Explanation,
-                    labels(n) AS NodeLabels;"""
+                    labels(n) AS NodeLabels,
+                    COUNT(r) AS RefCount;"""
             data = self.graph_db.run_query(cypher_query)
             if len(data) < 1:
 
@@ -143,10 +165,20 @@ class References(DZCommand):
                     MATCH (c {{norm_number: '{context}', date: '{context_date}'}})
                     MATCH (c)-[r:refers_to]->(n)
                     
-                    RETURN c.circular_number AS CircularName, c.date AS CurrDate, c.subject AS CircularSubject, c.norm_number as NormName, c.id as document_id,
-                    n.circular_number AS Name, n.date AS Date, n.norm_number as ChangeNormName, n.id as ReferredDocumentId,n.subject as ReferredSubject,
+                    RETURN 
+                   c.circular_number AS CircularName,
+                    c.date AS CurrDate,
+                    c.subject AS CircularSubject,
+                    c.norm_number as NormName,
+                    c.id as document_id,
+                    n.circular_number AS Name,
+                    n.date AS Date,
+                    n.norm_number as ChangeNormName,
+                    n.id as ReferredDocumentId,
+                    n.subject as ReferredSubject,
                     r.explanation as Explanation,
-                    labels(n) AS NodeLabels;"""
+                    labels(n) AS NodeLabels,
+                    COUNT(r) AS RefCount;"""
                 data = self.graph_db.run_query(cypher_query)
             if len(data) >= 1:
                 for record in data:
@@ -186,7 +218,8 @@ class References(DZCommand):
                         "ReferredSubject": referred_subject,
                         "Nodelabel": record["NodeLabels"],
                         "path": ref_path,
-                        "pdf_id":ref_doc_id
+                        "pdf_id":ref_doc_id,
+                        "ref_count": record.get("RefCount", 0)
                     }
 
                     result_json["referredDocuments"].append(referred_document)
@@ -202,16 +235,14 @@ class References(DZCommand):
                     },
                 )
             else:
-                return jsonify(
-                    {
-                        "content_type": "DzReferencesUiComponent",
-                        "content": {
-                            "asstresponse": "No relationships for this document [1]",
-                        },
-                    },
-                )
+                return check_graph_db_ingestion_status(kwargs)
+                
+        except Exception as e:
+            logger.error(f"Error in References command: {e}", exc_info=True)
+            return check_graph_db_ingestion_status(kwargs)
+    
         except KeyError as e:
-            logging.error(f"KeyError: {e}", flush=True)
+            logger.error(f"KeyError: {e}", flush=True)
             return jsonify(
                 {
                     "content_type": "DzReferencesUiComponent",
@@ -221,7 +252,7 @@ class References(DZCommand):
                 },
             )
         except Exception as e:
-            logging.error(f"Error in References command: {e}", exc_info=True)
+            logger.error(f"Error in References command: {e}", exc_info=True)
             return jsonify(
                 {
                     "content_type": "DzReferencesUiComponent",

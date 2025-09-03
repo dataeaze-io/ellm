@@ -12,6 +12,10 @@ from src.backend.core.command import DZCommand
 from src.backend.non_functional_block.rbac.access_required import access_required
 from src.backend.utils.tracer import trace
 from src.backend.utils.get_regulators import get_regulators
+from src.backend.utils.db_ingestion_status import handle_textdb_failure
+from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
+
+logger = logger.bind(phase="application")
 
 class Compliance(DZCommand):
     """Represents a compliance command class.
@@ -168,16 +172,18 @@ class Compliance(DZCommand):
                                             deadline_list, status_list,
                                             recipient_list, sender_list, pdf_url_list))
         
-
+        except Exception as e:
+            logger.error(f"Error in Compliance: {e}", exc_info=True)
+            return handle_textdb_failure(kwargs)
         except KeyError as k:
-            logging.error(f"KeyError: {k}", flush=True)
+            logger.error(f"KeyError: {k}")
             return jsonify({
                 "content_type":"DzTextUiComponent",
                 "content":{
                         "asstresponse": "No compliance circulars found",
                         }})
         except Exception as e:
-            print("Exception", e, flush=True)
+            logger.info("Exception", e)
             return jsonify({
                 "content_type":"DzTextUiComponent",
                 "content":{

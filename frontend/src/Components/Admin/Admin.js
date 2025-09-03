@@ -80,6 +80,7 @@ const [emailError, setEmailError] = useState("");
 
 
   const fetchUsers = async () => {
+    if (currentView === "Generate Token"|| "Subscription") return;
     try {
       const response = await fetch(config.USERS_LIST, {
         method: 'POST',
@@ -110,6 +111,7 @@ const [emailError, setEmailError] = useState("");
 
 
   const fetchRoles = async () => {
+    if (currentView === "Generate Token" || "Subscription") return;
     try {
       const response = await fetch(config.RBAC_GET_ROLES);
       const data = await response.json();
@@ -121,6 +123,7 @@ const [emailError, setEmailError] = useState("");
   
  
   const fetchRegulators = async () => {
+    if (currentView === "Generate Token"|| "Subscription") return;
     try {
       const response = await fetch(config.RBAC_GET_REGULATORS);
       const data = await response.json();
@@ -143,19 +146,29 @@ const [emailError, setEmailError] = useState("");
   const fetchUserTokens = async () => {
     try {
       const { data } = await axios.get(config.RBAC_GET_USER_TOKENS);
-         const rows = (data.users || []).map((u) => ({
-            username: u.user_name,
-              tokens_used: u.tokens_used,
-              token_quota: u.token_limit,
-              state: u.state,
-            }));
-            setUserTokens(rows);
-        
+  
+      const rows = (data.users || []).map((u) => ({
+        username: u.user_name,
+        tokens_used: u.tokens_used,
+        token_quota: u.token_limit,
+        state: u.state,
+      }));
+      console.log(rows)
+      if (rows.length === 0) {
+        setError(true);   
+        setUserTokens([]); 
+      } else {
+        setError(false); 
+        setUserTokens(rows);
+      }
+  
     } catch (err) {
-      console.error('Error fetching user tokens:', err);
-      toast.error('Failed to load user tokens.');
+      console.error("Error fetching user tokens:", err);
+      toast.error("Failed to load user tokens.");
+      setError(true); 
     }
   };
+  
 
 
   const handleEditUserToken = (user) => {
@@ -204,6 +217,7 @@ const [emailError, setEmailError] = useState("");
   };
   
 const fetchOperations = async () => {
+  if (currentView === "Generate Token" || "Subscription") return;
   try {
     const response = await fetch(config.RBAC_GET_OPERATIONS);
     const data = await response.json();
@@ -219,6 +233,7 @@ const fetchOperations = async () => {
 };
 
 const fetchSubscription = async () => {
+  if (currentView !== "Subscription") return;
   setAdminFormLoading(true);
   try {
     const response = await fetch(config.SAAS_SUBSCRIPTION);
@@ -313,6 +328,7 @@ const fetchSubscription = async () => {
 
 
 const fetchlobs = async () => {
+  if (currentView === "Generate Token" || "Roles" || "User Token" || "Super Admins") return;
   try {
     const response = await fetch(config.RBAC_GET_LOBS);
     const lobdata = await response.json();
@@ -343,8 +359,9 @@ const fetchlobs = async () => {
     };
   
     fetchInitialData(); 
-  
+    if (currentView !== "Generate Token"){
     fetchData(); 
+    }
   }, [currentView]);
   
   const fetchData = async () => {
@@ -357,7 +374,6 @@ const fetchlobs = async () => {
         }
         if (currentView === 'User Token') {
           await fetchUserTokens();
-          setError(false);
           setAdminFormLoading(false);
           return;
         }
@@ -1212,6 +1228,7 @@ useEffect(() => {
 }, [currentView]);
 
 const fetchTokenLimit = async () => {
+  if (currentView !== "User Token" || "Change Token Limit") return;
   try {
     const response = await axios.get(config.GET_TOKEN_LIMIT);
     const { token_limit, max_token_value, output_tokens_used } = response.data;
@@ -1687,6 +1704,39 @@ const renderTableContent = () => {
           </tr>
         );
       });
+  }
+
+  if (currentView === 'Subscription') {
+    console.log(sortedSubscriptions)
+    const subscriptions = sortedSubscriptions?.subscriptions || [];
+
+
+    const filtered = sortedSubscriptions.filter((sub) =>
+      (sub.beneficiary?.emailId?.toLowerCase() || '').includes(searchTerm.toLowerCase())
+    );
+
+    return filtered.map((sub, index) => (
+      <tr key={index}>
+        <td>{sub.beneficiary?.emailId || 'N/A'}</td>
+        <td>{sub.name || 'N/A'}</td>
+        <td>{sub.planId || 'N/A'}</td>
+        <td>{sub.saasSubscriptionStatus || 'N/A'}</td>
+        {/* <td>{sub.autoRenew ? 'Yes' : 'No'}</td>
+        <td>{sub.saasSubscriptionStatus || 'N/A'}</td> */}
+        <td>{new Date(sub.term?.startDate).toLocaleDateString()}</td>
+        <td>{new Date(sub.term?.endDate).toLocaleDateString()}</td>
+        <td>{sub.token_usage || '0'}</td>
+
+        {/* <td>{new Date(sub.created).toLocaleDateString()}</td> */}
+        <td>
+          <div className="action-buttons" >
+            <button className='manage-btn' onClick={() =>  handleSubscriptionManageClick(sub.id)}>
+             Manage
+            </button>
+          </div>
+        </td>
+      </tr>
+    ));
   }
 
   return null;
@@ -2524,9 +2574,6 @@ const handleCloseChangeTokenLimit =() =>{
     </div>
   </div>
 )}
-
-
-
 
     </div>
     <ToastContainer position="top-center" autoClose={5000} hideProgressBar={false} newestOnTop={true} closeOnClick pauseOnHover draggable />

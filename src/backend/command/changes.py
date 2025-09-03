@@ -11,6 +11,7 @@ from langchain.prompts.prompt import PromptTemplate
 from src.backend.core.command import DZCommand
 from src.backend.non_functional_block.rbac.access_required import access_required
 from src.backend.utils.tracer import trace
+from src.backend.utils.db_ingestion_status import check_graph_db_ingestion_status
 
 # from src.backend.domain.complieaze import DzComplieaze as application
 CIRC1_TEXT_QUERY = "SELECT text from doctext where id= '{start_node}'"
@@ -150,7 +151,7 @@ class Changes(DZCommand):
                         c.norm_number as NormName, c.id as document_id,
                         n.circular_number AS Name, n.date AS Date, n.norm_number as ChangeNormName, n.id as ChangedDocumentId,
                         d.explanation as Explanation,
-                        n.subject AS ReferredSubject, labels(n) AS NodeLabels;
+                        n.subject AS ReferredSubject, labels(n) AS NodeLabels,COUNT(d) AS ChangeCount ;
                 """
             else:
                 print("Date is provided", flush=True)
@@ -161,7 +162,7 @@ class Changes(DZCommand):
                         c.norm_number as NormName, c.id as document_id,
                         n.circular_number AS Name, n.date AS Date, n.norm_number as ChangeNormName, n.id as ChangedDocumentId,
                         d.explanation as Explanation,
-                        n.subject AS ReferredSubject, labels(n) AS NodeLabels;
+                        n.subject AS ReferredSubject, labels(n) AS NodeLabels, COUNT(d) AS ChangeCount;
                 """
 
             # Execute the query
@@ -188,7 +189,7 @@ class Changes(DZCommand):
                         c.norm_number as NormName, c.id as document_id,
                         n.circular_number AS Name, n.date AS Date, n.norm_number as ChangeNormName, n.id as ChangedDocumentId,
                         d.explanation as Explanation,
-                        n.subject AS ReferredSubject, labels(n) AS NodeLabels;
+                        n.subject AS ReferredSubject, labels(n) AS NodeLabels, COUNT(d) AS ChangeCount;
                 """
                 result = self.graph_db.run_query(cypher_query)
                 print(f"Re-executed query result: {result}", flush=True)
@@ -230,7 +231,8 @@ class Changes(DZCommand):
                         "ReferredSubject": referred_subject,
                         "Nodelabel": record["NodeLabels"],
                         "path": change_path,
-                        "pdf_id":change_doc_id
+                        "pdf_id":change_doc_id,
+                        "change_count": record.get("ChangeCount", 0) 
                     }
                     
                     result_json["referredDocuments"].append(change_documents)
@@ -249,18 +251,15 @@ class Changes(DZCommand):
                     },
                     )
             else:
-                return jsonify(
-                    {
-                        "content_type": "DzChangesUiComponent",
-                        "content":{"asstresponse": "No changes found [1]"},
-                        },
-                        )
+                return check_graph_db_ingestion_status(kwargs)
+        except Exception:
+            return check_graph_db_ingestion_status(kwargs)
         except KeyError:
             return jsonify(
                     {
                         "content_type": "DzChangesUiComponent",
                         "content":{"asstresponse": "No changes found [2]"},
-                                                })
+                    })
         except Exception:
             return jsonify(
                     {

@@ -7,6 +7,7 @@ from src.backend.core.command import DZCommand
 from src.backend.non_functional_block.rbac.access_required import access_required
 from src.backend.utils.tracer import trace
 from src.backend.utils.get_regulators import get_regulators
+from src.backend.utils.db_ingestion_status import handle_textdb_failure
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 
 logger = logger.bind(phase="application")
@@ -102,7 +103,8 @@ class Question(DZCommand):
                 username=session["email"]
             )
             end = time.time()
-            logger.info(f"Time taken for entire process: {end - start}")
+            
+            logger.info(f"Time taken for entire process: {end - start}", flush=True)
             session["history"] = [(question, response)]
 
             citation = self.get_citation(docs, cfg=cfg, text_db=self.text_db)
@@ -117,6 +119,11 @@ class Question(DZCommand):
                     regulators.upper(),
                 ],
             )
+            
+        except Exception as e:
+            logger.error(f"Exception: {e}")
+            return handle_textdb_failure(kwargs)
+
         except KeyError as e:
             logger.error(f"KeyError: {e}")
             return jsonify(
@@ -475,7 +482,9 @@ class Question(DZCommand):
             return (context, combined_date, combined_show_path, combined_page_nums, combined_doc_names, combined_doc_ids)
 
         except Exception as e:
-            logger.error(f"Critical error in get_citation: {e}")
+
+            logger.error(f"Error in get_citation: {e}")
+
             return ("", [], [], [], [], [])
 
     def highlight_chunk(self, pdf_path, save_path, page_number, text_instances):
