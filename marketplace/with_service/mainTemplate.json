@@ -302,12 +302,6 @@
             }
         },
 
-        "managedApplicationName": {
-            "type": "string",
-            "metadata": {
-                "description": "The name of the application."
-            }
-        },
         "subscriptionId": {
             "type": "string",
             "metadata": {
@@ -1860,7 +1854,7 @@
                     ]
                 },
                 "protectedSettings": {
-                "commandToExecute": "[format('chmod +x installscript.sh && bash installscript.sh https://{0}.openai.azure.com {1} https://{2}.search.windows.net {3} https://{4}.cognitiveservices.azure.com {5} {6}.postgres.database.azure.com {7}.{8}.cloudapp.azure.com {9} {10} {11} {12} {13} {14} {15} {16} {17} {18} {19} {20} {21} {22} {23} {24} {25} {26} {27} {28} {29} {30} {31} {32} {33} {34} {35} {36}', 
+                "commandToExecute": "[format('chmod +x installscript.sh && bash installscript.sh https://{0}.openai.azure.com {1} https://{2}.search.windows.net {3} https://{4}.cognitiveservices.azure.com {5} {6}.postgres.database.azure.com {7}.{8}.cloudapp.azure.com {9} {10} {11} {12} {13} {14} {15} {16} {17} {18} {19} {20} {21} {22} {23} {24} {25} {26} {27} {28} {29} {30} {31} {32} {33} {34} {35}', 
                     parameters('openaiName'),
                     listKeys(resourceId('Microsoft.CognitiveServices/accounts', parameters('openaiName')), '2023-05-01').key1,
                     parameters('azureaiName'),
@@ -1875,7 +1869,6 @@
                     parameters('tenantId'),
                     parameters('emailId'),
                     parameters('resourceGroup'),
-                    parameters('managedApplicationName'),
                     parameters('subscriptionId'),
                     format('/subscriptions/{0}/resourceGroups/{1}/providers/Microsoft.Solutions/applications/{2}', subscription().subscriptionId, parameters('resourceGroup'), deployment().name),
                     parameters('checklistCreationModelName'),

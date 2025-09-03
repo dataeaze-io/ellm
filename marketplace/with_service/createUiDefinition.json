@@ -305,20 +305,6 @@
                 "label": "Microsoft Service Principal Credentials",
                 "elements": [
                     {
-                        "name": "managedApplicationName",
-                        "type": "Microsoft.Common.TextBox",
-                        "label": "Managed Application Name same as you entered in first step 'Basics'",
-                        "placeholder": "Enter your Managed Application Name",
-                        "defaultValue": "",
-                        "toolTip": "Managed Application Name same as you entered in first step 'Basics' otherwise deployment may be get fails.",
-                        "visible": true,
-                        "constraints": {
-                            "required": true,
-                            "regex": "^[a-zA-Z0-9]{3,32}$",
-                            "validationMessage": "Managed Application Name must be a valid GUID."
-                        }
-                    },
-                    {
                         "name": "clientId",
                         "type": "Microsoft.Common.TextBox",
                         "label": "Client ID",
@@ -359,6 +345,21 @@
                             "regex": "^.{8,}$",
                             "validationMessage": "Email ID must be in valid email format."
                         }
+                    },
+                    {
+                        "name": "redirectUriInstructions",
+                        "type": "Microsoft.Common.Section",
+                        "label": "IMPORTANT- Post Deployment/Installation Redirect URI Configuration Instructions",
+                        "elements": [
+                            {
+                                "name": "redirectUriInstructionsText",
+                                "type": "Microsoft.Common.TextBlock",
+                                "options": {
+                                    "text": "Your Redirect URI will follow this format:<br/><br/>https://{applications_vm_dns}/microsoft/authorize<br/><br/><b>Example:</b><br/>https://complieaze-kqhlce3a.eastus2.cloudapp.azure.com/microsoft/authorize<br/><br/>You can find the {application_dns} in the <b>VM Overview</b> section of your Azure Portal.<br/><br/><b>Steps to configure Redirect URI:</b><br/>1. Go to <b>Microsoft Entra ID</b> in the Azure Portal.<br/>2. Navigate to <b>App registrations</b> and select your registered application.<br/>3. Go to <b>Authentication → Add a platform</b>.<br/>4. Select <b>Web</b> as the platform.<br/>5. Add the Redirect URI in the format shown above.<br/>6. Click <b>Save</b>."
+                                }
+                            }
+                        ],
+                        "visible": true
                     }
                 ]
             }
@@ -407,7 +408,6 @@
             "clientId": "[steps('app_registration_credentials').clientId]",
             "secretKey": "[steps('app_registration_credentials').secretKey]",
             "emailId": "[steps('app_registration_credentials').emailId]",
-            "managedApplicationName": "[steps('app_registration_credentials').managedApplicationName]",
 
             "location": "[location()]",
             "resourceGroup": "[resourceGroup().name]"
