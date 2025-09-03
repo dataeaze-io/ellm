@@ -286,12 +286,12 @@ class DZChatHistoryHandler:
         self.user_db = user_db
         self.cfg = cfg
 
-    def _validate_and_serialize_message(self, message: Union[str, Dict, List]) -> str:
-        """
+    def _validate_and_serialize_message(self, message: Union[str, Dict, List, Any]) -> str:
+        """ 
         Validate and serialize message data to JSON string.
         
         Args:
-            message: Message data to serialize
+            message: Message data to serialize (including Pydantic models)
             
         Returns:
             JSON string representation of the message
@@ -300,7 +300,15 @@ class DZChatHistoryHandler:
             ValueError: If serialization fails
         """
         try:
-            if isinstance(message, dict):
+            # Handle Pydantic model instances
+            if hasattr(message, 'model_dump') or hasattr(message, 'dict'):
+                # For Pydantic v2 (model_dump) or v1 (dict)
+                if hasattr(message, 'model_dump'):
+                    message_dict = message.model_dump()
+                else:
+                    message_dict = message.dict()
+                return json.dumps(message_dict)
+            elif isinstance(message, dict):
                 # Validate basic structure if it looks like a UI component
                 if 'content_type' in message:
                     try:
@@ -308,14 +316,24 @@ class DZChatHistoryHandler:
                     except ValidationError as e:
                         logger.warning(f"UI component validation warning: {e}")
                         # Continue with serialization even if validation fails
-                        
                 return json.dumps(message)
             elif isinstance(message, str):
                 # Escape single quotes and convert to JSON
                 escaped_message = str(message).replace("'", "''")
                 return json.dumps(escaped_message)
             elif isinstance(message, list):
-                return json.dumps(message)
+                # Handle list of objects (which might include Pydantic models)
+                serializable_list = []
+                for item in message:
+                    if hasattr(item, 'model_dump') or hasattr(item, 'dict'):
+                        # Handle Pydantic model in list
+                        if hasattr(item, 'model_dump'):
+                            serializable_list.append(item.model_dump())
+                        else:
+                            serializable_list.append(item.dict())
+                    else:
+                        serializable_list.append(item)
+                return json.dumps(serializable_list)
             else:
                 # Convert other types to string and then to JSON
                 return json.dumps(str(message))
@@ -339,8 +357,8 @@ class DZChatHistoryHandler:
         return str(value).replace("'", "''")
 
     def _parse_message_data(self, raw_data: Any) -> Any:
-        """
-        Parse message data from database, handling all possible formats.
+        """ 
+        Parse message data from database, handling all possible formats including Pydantic models.
         
         Args:
             raw_data: Raw data from database
@@ -354,7 +372,27 @@ class DZChatHistoryHandler:
                 try:
                     clean_json_str = raw_data.replace("''", '"')
                     parsed_result = json.loads(clean_json_str)
-                    return parsed_result
+                    
+                    # Check if the parsed result looks like a UI component and try to reconstruct
+                    if isinstance(parsed_result, dict) and 'content_type' in parsed_result:
+                        try:
+                            # Try to validate as a known UI component type
+                            content_type = parsed_result.get('content_type')
+                            if content_type == 'DzSearchUiComponent':
+                                from src.backend.non_functional_block.chat_history.chat_history_schema import DzSearchUiComponent
+                                return DzSearchUiComponent(**parsed_result)
+                            elif content_type == 'DzTextUiComponent':
+                                from src.backend.non_functional_block.chat_history.chat_history_schema import DzTextUiComponent
+                                return DzTextUiComponent(**parsed_result)
+                            # Add other UI component types as needed
+                            else:
+                                return parsed_result
+                        except (ImportError, ValidationError, TypeError) as e:
+                            logger.warning(f"Could not reconstruct UI component: {e}")
+                            return parsed_result
+                    else:
+                        return parsed_result
+                        
                 except (ValueError, SyntaxError) as e:
                     logger.error(f"Error parsing JSON string: {e}")
                     return raw_data  # Return as-is if can't parse
@@ -362,11 +400,9 @@ class DZChatHistoryHandler:
             elif isinstance(raw_data, dict):
                 # Already a dictionary, return as-is
                 return raw_data
-                
             elif isinstance(raw_data, list):
-                # Handle list directly - this is the new case we're adding
+                # Handle list directly
                 return raw_data
-                
             else:
                 # Handle other types
                 logger.warning(f"Unexpected data type: {type(raw_data)}")
@@ -376,19 +412,64 @@ class DZChatHistoryHandler:
             logger.error(f"Error parsing message data: {e}")
             return raw_data
 
-    def create_chat(self: "DZChatHistoryHandler",
-                    username: str,
-                    message: Union[str, Dict],
-                    chatname: str,
-                    mode: str,
-                    qa_context: str,
-                    doc_id: str) -> int:
+    def _get_existing_message(self, chat_id: int) -> List[Any]:
         """
+        Get the existing message data from the database.
+        
+        Args:
+            chat_id: The chat ID to retrieve the message for
+            
+        Returns:
+            List containing existing messages, or empty list if none found
+        """
+        try:
+            params = {"chat_id": chat_id}
+            result = self.user_db.execute_query(
+                "SELECT message FROM chat_history WHERE chat_id = :chat_id", 
+                params=params
+            )
+            
+            if result:
+                # Assuming execute_query returns the message directly or as a list/dict
+                # You may need to adjust this based on your database wrapper implementation
+                existing_message_json = result if isinstance(result, str) else result.get('message', '[]')
+                existing_messages = self._parse_message_data(existing_message_json)
+                
+                # Ensure we always return a list
+                if isinstance(existing_messages, list):
+                    return existing_messages
+                else:
+                    return [existing_messages]
+            else:
+                return []
+                
+        except Exception as e:
+            logger.error(f"Failed to get existing message for chat_id {chat_id}: {e}")
+            return []
+
+    def _append_to_message_list(self, existing_messages: List[Any], new_message: Any) -> List[Any]:
+        """
+        Append new message to existing messages list.
+        
+        Args:
+            existing_messages: List of existing messages
+            new_message: New message to append
+            
+        Returns:
+            Updated list with new message appended
+        """
+        # Make a copy to avoid modifying the original
+        updated_messages = existing_messages.copy() if existing_messages else []
+        updated_messages.append(new_message)
+        return updated_messages
+    
+    def create_chat(self: "DZChatHistoryHandler", username: str, message: Union[str, Dict, Any], chatname: str, mode: str, qa_context: str, doc_id: str) -> int:
+        """ 
         Create a new chat entry in the database.
         
         Args:
             username: The username of the chat creator
-            message: Either a string message or a dictionary containing message data
+            message: String message, dictionary, or Pydantic model containing message data
             chatname: Name of the chat
             mode: Chat mode
             qa_context: QA context
@@ -403,10 +484,19 @@ class DZChatHistoryHandler:
         """
         if not chatname:
             raise ValueError("Chat name cannot be None")
-
+        
         try:
-            # Serialize message data
-            message_json = self._validate_and_serialize_message(message)
+            print(f"message before serialization: {message}",flush=True)
+            
+            # For new chat, always wrap single message in a list
+            if not isinstance(message, list):
+                message_list = [message]
+            else:
+                message_list = message
+            
+            # Serialize message data (now handles Pydantic models)
+            message_json = self._validate_and_serialize_message(message_list)
+            print(f"message after serialization: {message_json}",flush=True)
             
             # Escape single quotes in chatname for SQL safety
             chatname_formatted = self._escape_sql_string(chatname)
@@ -424,50 +514,52 @@ class DZChatHistoryHandler:
                 "qa_context": qa_context,
                 "doc_id": doc_id,
             }
-
+            
             result = self.user_db.execute_query(save_chat_new_query, params=params)
             return result
-
+            
         except ValueError:
             raise
         except Exception as e:
             logger.error(f"Failed to create chat: {e}")
             raise Exception(f"Failed to create chat: {str(e)}")
 
-    def update_chat(self: "DZChatHistoryHandler",
-                    chat_id: int,
-                    message: str,
-                    mode: str,
-                    qa_context: str,
-                    doc_id: str) -> int:
-        """Update an existing chat record.
-
+    def update_chat(self: "DZChatHistoryHandler", chat_id: int, new_message: Union[str, Dict, Any], mode: str, qa_context: str, doc_id: str) -> int:
+        """
+        Update an existing chat record by appending the new message to existing messages.
+        
         Parameters
         ----------
         chat_id : int
             The ID of the chat to be updated.
-        message : str
-            The updated message content of the chat.
+        new_message : Union[str, Dict, Any]
+            The new message content to append (string, dict, or Pydantic model).
         mode : str
             Chat mode
         qa_context : str
             QA context
         doc_id : str
             Document ID
-
+            
         Returns
         -------
-        int:
-            The updated chat_id.
-
+        int: The updated chat_id.
         """
         try:
             update_date = datetime.now(timezone("Asia/Kolkata"))
-
-            # Serialize message data
-            message_json = self._validate_and_serialize_message(message)
             
-            logger.info(f"message : {message_json}")
+            # Get existing messages
+            existing_messages = self._get_existing_message(chat_id)
+            logger.info(f"Existing messages: {existing_messages}")
+            
+            # Append new message to existing messages
+            updated_messages = self._append_to_message_list(existing_messages, new_message)
+            logger.info(f"Updated messages after append: {updated_messages}")
+            
+            # Serialize the complete updated message list
+            message_json = self._validate_and_serialize_message(updated_messages)
+            
+            logger.info(f"Final serialized message: {message_json}")
             
             params = {
                 "message": message_json,

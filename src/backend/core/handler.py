@@ -389,8 +389,8 @@ def ui_component_handler(component):
         return False, "Missing content_type in component"
     
     try:
-
-        full_import_path = "src.backend.non_functional_block.chat_history.llm_chat_history"          
+        # FIXED: Import from the correct module where UI components are defined
+        full_import_path = "src.backend.non_functional_block.chat_history.chat_history_schema"          
         # Import the module and get the component class
         ui_module = importlib.import_module(full_import_path)
         component_class = getattr(ui_module, content_type)
@@ -398,7 +398,11 @@ def ui_component_handler(component):
         # Validate by instantiating the component
         validated = component_class(**component)
         
-        return True, validated.dict()
+        # Handle both Pydantic v1 and v2
+        if hasattr(validated, 'model_dump'):
+            return True, validated.model_dump()
+        else:
+            return True, validated.dict()
         
     except AttributeError:
         return False, f"Unknown content_type: {content_type}"
