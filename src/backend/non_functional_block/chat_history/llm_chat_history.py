@@ -92,6 +92,30 @@ class DZChatHistory:
             Tuple of (is_valid: bool, processed_response)
         """
         try:
+            print("chat response...", chat_response, flush=True)
+            
+            # Handle Pydantic model instances FIRST (before dict check)
+            if hasattr(chat_response, 'model_dump') or hasattr(chat_response, 'dict'):
+                try:
+                    # Convert Pydantic model to dictionary
+                    if hasattr(chat_response, 'model_dump'):
+                        chat_dict = chat_response.model_dump()
+                    else:
+                        chat_dict = chat_response.dict()
+                    
+                    # Now validate the dictionary representation
+                    if 'content_type' in chat_dict:
+                        is_valid, validated_component = self._validate_single_ui_component(chat_dict)
+                        if not is_valid:
+                            return False, {"validation_errors": validated_component}
+                        return True, validated_component
+                    else:
+                        return True, chat_dict
+                        
+                except Exception as e:
+                    logger.error(f"Error converting Pydantic model: {e}")
+                    return False, {"validation_errors": f"Failed to process Pydantic model: {str(e)}"}
+            
             # Handle string responses
             if isinstance(chat_response, str):
                 return True, chat_response
@@ -100,7 +124,25 @@ class DZChatHistory:
             if isinstance(chat_response, list):
                 validated_components = []
                 for component in chat_response:
-                    if isinstance(component, dict) and 'content_type' in component:
+                    # Handle Pydantic models in list
+                    if hasattr(component, 'model_dump') or hasattr(component, 'dict'):
+                        try:
+                            if hasattr(component, 'model_dump'):
+                                component_dict = component.model_dump()
+                            else:
+                                component_dict = component.dict()
+                            
+                            if 'content_type' in component_dict:
+                                is_valid, validated_component = self._validate_single_ui_component(component_dict)
+                                if not is_valid:
+                                    return False, {"validation_errors": f"Component validation failed: {validated_component}"}
+                                validated_components.append(validated_component)
+                            else:
+                                validated_components.append(component_dict)
+                        except Exception as e:
+                            return False, {"validation_errors": f"Failed to process Pydantic model in list: {str(e)}"}
+                            
+                    elif isinstance(component, dict) and 'content_type' in component:
                         is_valid, validated_component = self._validate_single_ui_component(component)
                         if not is_valid:
                             return False, {"validation_errors": f"Component validation failed: {validated_component}"}
