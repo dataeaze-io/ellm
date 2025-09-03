@@ -14,6 +14,7 @@ search_by_type_query = """
     (SELECT COUNT(*) 
      FROM docmeta 
      WHERE meta->>'regulator_document_type' ILIKE '%{doc_type}%' 
+     AND meta->>'doc_type'='document'
      AND regulator IN ({regulator})) AS total_count,
     *
 FROM docmeta
@@ -27,7 +28,7 @@ search_by_topic_query = """
     SELECT 
     (SELECT COUNT(*) 
      FROM docmeta 
-     WHERE meta->>'topic' ILIKE '%{topic}%' ) AS total_count,
+     WHERE meta->>'topic' ILIKE '%{topic}%' AND meta->>'doc_type'='document') AS total_count,
     *
 FROM docmeta
 WHERE meta->>'topic' ILIKE '%{topic}%' 
@@ -40,6 +41,7 @@ search_by_title_query = """
     (SELECT COUNT(*) 
      FROM docmeta 
      WHERE meta->>'subject' ILIKE '%%{title}%%'
+     AND meta->>'doc_type'='document'
      AND regulator IN ({regulator})) AS total_count,
     *
 FROM docmeta
@@ -51,7 +53,7 @@ LIMIT :limit OFFSET :offset;
             """
 all_documents = """
     SELECT 
-    (SELECT COUNT(*) FROM docmeta WHERE meta->>'subject' IS NOT NULL AND regulator IN ({regulator})) AS total_count,
+    (SELECT COUNT(*) FROM docmeta WHERE meta->>'subject' IS NOT NULL AND meta->>'doc_type'='document' AND regulator IN ({regulator})) AS total_count,
     id, 
     regulator, 
     jsonb_build_object(                                             
@@ -107,6 +109,7 @@ SELECT
     (SELECT COUNT(*) 
      FROM docmeta                                        
      WHERE meta->>'table_circular_number' ILIKE '%{circular_number}%'
+     AND meta->>'doc_type'='document'
      AND regulator IN ({regulator})) AS total_count,
     *
 FROM docmeta
@@ -125,6 +128,7 @@ search_in_time_range_query = """SELECT
        END IS NOT NULL
        AND to_date(meta->>'date', 'DD-MM-YYYY') >= to_date('{from_date}', 'DD-MM-YYYY')
        AND to_date(meta->>'date', 'DD-MM-YYYY') <= to_date('{to_date}', 'DD-MM-YYYY') 
+       AND meta->>'doc_type'='document'
        AND regulator IN ({regulator})) AS total_count,
     *
 FROM docmeta
@@ -146,6 +150,7 @@ search_by_context_query = """
     (SELECT COUNT(*) 
      FROM docmeta 
      WHERE meta->>'id' IN ({ids}) 
+     AND meta->>'doc_type'='document'
      AND regulator IN ({regulator})) AS total_count,
     *
 FROM docmeta
