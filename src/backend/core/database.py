@@ -890,12 +890,21 @@ class CompliDataBase(DzTextDB):
         finally:
             session.close()
             
-    def create_token_entry(self,email,token):
-        with Session(self.engine) as session:
-            token_entry = self.UserTokenQuota(user_name=email, token_limit=token, state = 'resume')
-            session.add(token_entry)
-            session.commit()
-            
+    def create_token_entry(self, email, token):
+        try:
+            with Session(self.engine) as session:
+                token_entry = self.UserTokenQuota(
+                    user_name=email,
+                    token_limit=token,
+                    state='resume'
+                )
+                session.add(token_entry)
+                session.commit()
+                return True   # ✅ success
+        except Exception as e:
+            print("Error in create_token_entry:", e, flush=True)
+            return False    # ✅ failure
+
             
     def insert_default_data_ingestion_status(self):
         """Insert a default row into data_ingestion_status if none exists."""
@@ -984,5 +993,33 @@ class CompliDataBase(DzTextDB):
                 session.commit()
                 affected_rows = result.rowcount  # number of rows updated
             return {"status": "success", "updated_rows": affected_rows}
+        except Exception as e:
+            return {"status": "failed", "message": str(e)}
+        
+    
+    def delete_user_token_quota(self, username: str) -> dict:
+        """
+        Deletes a user's token quota entry from the user_token_quota table.
+
+        Args:
+            username (str): The username (email) of the user.
+
+        Returns:
+            dict: Status of the delete operation with number of rows deleted.
+        """
+        try:
+            with Session(self.engine) as session:
+                delete_statement = text("""
+                    DELETE FROM user_token_quota
+                    WHERE LOWER(user_name) = LOWER(:username)
+                """)
+                result = session.execute(delete_statement, {"username": username})
+                session.commit()
+                rows_deleted = result.rowcount  # number of rows deleted
+
+            if rows_deleted > 0:
+                return {"status": "success", "rows_deleted": rows_deleted}
+            else:
+                return {"error": "No matching user found in token quota"}
         except Exception as e:
             return {"status": "failed", "message": str(e)}
