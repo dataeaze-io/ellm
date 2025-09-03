@@ -672,7 +672,10 @@ const handleAddOrEditUser = async () => {
     if (response.ok) {
       if (responseData.status === "existing_user") {
         toast.error("User already exists.");
-      } else {
+      } else if (responseData.status === "error") {
+    // Show the exact backend message
+    toast.error(responseData.message || "An error occurred.");
+      }else {
         handleCloseAddUser();
         fetchData(); 
         toast.success(isEditMode ? 'User edited successfully!' : 'User invited successfully!');
