@@ -384,7 +384,7 @@ class DZUserManagementHandler:
             created_at = datetime.now(timezone("Asia/Kolkata")).strftime("%Y-%m-%d %H:%M:%S")
             inviter_email = self.session.get("email", "UNKNOWN") if self.session else "SYSTEM"
             self.create_user(invitee_email,firstname,lastname,invitation_status,lob)
-            if self.cfg['DEPLOYMENT'] == 'MANAGED':
+            if self.cfg['DEPLOYMENT'] == 'MARKETPLACE':
                 self.rbac_handler.create_entry_for_token(invitee_email,token)
             
             # Insert the invitation into the database
