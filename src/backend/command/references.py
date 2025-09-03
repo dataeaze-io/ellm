@@ -123,20 +123,40 @@ class References(DZCommand):
                     
                     MATCH (c)-[r:refers_to]->(n)
                     
-                    RETURN c.circular_number AS CircularName, c.date AS CurrDate, c.subject AS CircularSubject, c.norm_number as NormName, c.id as document_id,
-                    n.circular_number AS Name, n.date AS Date, n.norm_number as ChangeNormName, n.id as ReferredDocumentId,n.subject as ReferredSubject,
+                    RETURN 
+                    c.circular_number AS CircularName,
+                    c.date AS CurrDate,
+                    c.subject AS CircularSubject,
+                    c.norm_number as NormName,
+                    c.id as document_id,
+                    n.circular_number AS Name,
+                    n.date AS Date,
+                    n.norm_number as ChangeNormName,
+                    n.id as ReferredDocumentId,
+                    n.subject as ReferredSubject,
                     r.explanation as Explanation,
-                    labels(n) AS NodeLabels; """
+                    labels(n) AS NodeLabels,
+                    COUNT(r) AS RefCount; """
 
             else:
                 cypher_query = f"""
                     MATCH (c {{norm_number: '{context}', date: '{context_date}'}})
                     MATCH (c)-[r:refers_to]->(n)
                     
-                    RETURN c.circular_number AS CircularName, c.date AS CurrDate, c.subject AS CircularSubject, c.norm_number as NormName, c.id as document_id,
-                    n.circular_number AS Name, n.date AS Date, n.norm_number as ChangeNormName, n.id as ReferredDocumentId,n.subject as ReferredSubject,
+                   RETURN 
+                    c.circular_number AS CircularName,
+                    c.date AS CurrDate,
+                    c.subject AS CircularSubject,
+                    c.norm_number as NormName,
+                    c.id as document_id,
+                    n.circular_number AS Name,
+                    n.date AS Date,
+                    n.norm_number as ChangeNormName,
+                    n.id as ReferredDocumentId,
+                    n.subject as ReferredSubject,
                     r.explanation as Explanation,
-                    labels(n) AS NodeLabels;"""
+                    labels(n) AS NodeLabels,
+                    COUNT(r) AS RefCount;"""
             data = self.graph_db.run_query(cypher_query)
             if len(data) < 1:
 
@@ -145,10 +165,20 @@ class References(DZCommand):
                     MATCH (c {{norm_number: '{context}', date: '{context_date}'}})
                     MATCH (c)-[r:refers_to]->(n)
                     
-                    RETURN c.circular_number AS CircularName, c.date AS CurrDate, c.subject AS CircularSubject, c.norm_number as NormName, c.id as document_id,
-                    n.circular_number AS Name, n.date AS Date, n.norm_number as ChangeNormName, n.id as ReferredDocumentId,n.subject as ReferredSubject,
+                    RETURN 
+                   c.circular_number AS CircularName,
+                    c.date AS CurrDate,
+                    c.subject AS CircularSubject,
+                    c.norm_number as NormName,
+                    c.id as document_id,
+                    n.circular_number AS Name,
+                    n.date AS Date,
+                    n.norm_number as ChangeNormName,
+                    n.id as ReferredDocumentId,
+                    n.subject as ReferredSubject,
                     r.explanation as Explanation,
-                    labels(n) AS NodeLabels;"""
+                    labels(n) AS NodeLabels,
+                    COUNT(r) AS RefCount;"""
                 data = self.graph_db.run_query(cypher_query)
             if len(data) >= 1:
                 for record in data:
@@ -188,7 +218,8 @@ class References(DZCommand):
                         "ReferredSubject": referred_subject,
                         "Nodelabel": record["NodeLabels"],
                         "path": ref_path,
-                        "pdf_id":ref_doc_id
+                        "pdf_id":ref_doc_id,
+                        "ref_count": record.get("RefCount", 0)
                     }
 
                     result_json["referredDocuments"].append(referred_document)
