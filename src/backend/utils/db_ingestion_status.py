@@ -63,5 +63,14 @@ def check_graph_db_ingestion_status(kwargs):
                             },
                         }
                     )
+            else:
+                return jsonify(
+                {
+                    "content_type": "DzReferencesUiComponent",
+                    "content": {
+                        "asstresponse": "No relationships/changes for this document.",
+                    },
+                },
+            )
         except Exception as e:
             logger.warning(f"Ingestion check failed: {e}")
