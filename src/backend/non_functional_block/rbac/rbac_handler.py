@@ -1150,20 +1150,29 @@ class RBACManager:
             return {"error": "Exception occurred while deleting tokens."}
     
     @trace
-    def create_entry_for_token(self,email,token):
-        """Create a new entry for a token.
-        
-        Parameters
-        ----------
-        email : str
-            The email of the user.
-        token : str
-
-            The token to be created.
-        """
+    def create_entry_for_token(self, email, token):
+        """Create a new entry for a token."""
         try:
-            entry = self.text_db.create_token_entry(email,token)
-            if entry:
-                return {"success": True}
-        except Exception:
-            return {"error": "Exception occurred while creating token entry."}
+            token = int(token)
+            org_token = self.get_token_limit()
+
+            max_token_value = org_token.get("max_token_value", 0)
+            used_token = self.get_global_token_usage()
+
+            if token < max_token_value and (used_token + token) <= max_token_value:
+                entry = self.text_db.create_token_entry(email, token)
+                if entry:
+                    return {"success": True}
+                else:
+                    return {"error": "Failed to create token entry."}  
+            else:
+                return {"error": "Token limit exceeded."}
+
+        except Exception as e:
+            logger.bind(phase="application").error("Error occurred while creating token entry:", e)
+            return {"error": str(e)}  # ✅ always return dict
+
+    
+    def delete_user_token_quota(self, username):
+        result = self.text_db.delete_user_token_quota(username)
+        return result
