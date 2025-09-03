@@ -328,7 +328,7 @@ const fetchSubscription = async () => {
 
 
 const fetchlobs = async () => {
-  if (currentView === "Generate Token") return;
+  if (currentView === "Generate Token" || "Roles" || "User Token" || "Super Admins") return;
   try {
     const response = await fetch(config.RBAC_GET_LOBS);
     const lobdata = await response.json();
@@ -1228,6 +1228,7 @@ useEffect(() => {
 }, [currentView]);
 
 const fetchTokenLimit = async () => {
+  if (currentView !== "User Token" || "Change Token Limit") return;
   try {
     const response = await axios.get(config.GET_TOKEN_LIMIT);
     const { token_limit, max_token_value, output_tokens_used } = response.data;
