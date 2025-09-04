@@ -2266,6 +2266,26 @@ z-index: 1;
 .selected-suggestion {
 background-color: #f0f0f0; 
 }
+.spelling-suggestions {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+
+.suggestion-chip {
+  background: #e6ebf0;
+  border: 1px solid #abb2ba;
+  border-radius: 16px;
+  padding: 4px 10px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  transition: background 0.2s;
+}
+
+.suggestion-chip:hover {
+  background: #d0d7de;
+}
 
 .suggestions-list {
 list-style-type: none;
