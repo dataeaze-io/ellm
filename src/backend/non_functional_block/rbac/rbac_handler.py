@@ -1028,31 +1028,66 @@ class RBACManager:
         Returns
         -------
         list
-            A list of dictionaries containing user_name, token_limit, state, and tokens_used for each user.
+            A list of dictionaries containing user_name, token_limit, state, 
+            and tokens_used (based on TOKEN_USAGE_METRIC) for each user.
         """
         # First, get all users' quota information
         quota_query = """
-        SELECT user_name, token_limit, state FROM user_token_quota
+        SELECT user_name, token_limit, state 
+        FROM user_token_quota
         """
         quota_result = self.text_db.execute_query(quota_query)
         
-        # Get usage for each user and combine with quota information
         users_data = []
+        metric_name = self.cfg.get("TOKEN_USAGE_METRIC", "total").lower()
+        
+        # Debug print to verify the metric name
+        print(f"Using TOKEN_USAGE_METRIC: {metric_name}")
+        
         for user_data in quota_result:
-            # Get token usage for this specific user
+            user_name = user_data['user_name']
+            
+            # Use parameterized query with dictionary parameter
             usage_query = """
-            SELECT COALESCE(SUM(input + output), 0) AS tokens_used
-            FROM doctoken
-            WHERE user_name = '{user_name}'
+            SELECT COALESCE(SUM(input), 0) AS input_tokens,
+                COALESCE(SUM(output), 0) AS output_tokens,
+                COALESCE(SUM(input + output), 0) AS total_tokens
+            FROM doctoken 
+            WHERE user_name = :user_name
             """
-            usage_result = self.text_db.execute_query(usage_query.format(user_name=user_data['user_name']))
-            tokens_used = usage_result[0]['tokens_used'] if usage_result else 0
+            
+            # Execute query with dictionary parameter (this is the fix)
+            usage_result = self.text_db.execute_query(usage_query, {"user_name": user_name})
+            
+            if not usage_result:
+                metrics = {"input": 0, "output": 0, "total": 0}
+            else:
+                row = usage_result[0]
+                metrics = {
+                    "input": row["input_tokens"],
+                    "output": row["output_tokens"],
+                    "total": row["total_tokens"],
+                }
+            
+            # Debug print to verify metrics
+            print(f"User {user_name} metrics: {metrics}")
+            
+            # Select the required metric based on TOKEN_USAGE_METRIC
+            if metric_name == "input":
+                tokens_used = metrics["input"]
+            elif metric_name == "output":
+                tokens_used = metrics["output"]
+            else:  # default to total
+                tokens_used = metrics["total"]
+            
+            # Debug print to verify selected value
+            print(f"User {user_name} selected tokens_used ({metric_name}): {tokens_used}")
             
             users_data.append({
-                'user_name': user_data['user_name'],
-                'token_limit': user_data['token_limit'],
-                'state': user_data['state'],
-                'tokens_used': tokens_used
+                "user_name": user_data["user_name"],
+                "token_limit": user_data["token_limit"],
+                "state": user_data["state"],
+                "tokens_used": tokens_used
             })
         
         return users_data
@@ -1073,20 +1108,8 @@ class RBACManager:
             A dictionary indicating success or failure of the operation.
         """
         try:
-            # For SQLAlchemy text() with psycopg2, use :param format for parameters
-            update_user_token_state_query = """
-            UPDATE user_token_quota
-            SET state = :state
-            WHERE user_name = :user_name
-            """
-            
-            # Pass parameters as a dictionary
-            params = {"state": state, "user_name": user_name}
-            logger.bind(phase="application").info("query...", update_user_token_state_query)
-            result = self.text_db.execute_query(update_user_token_state_query, params)
-            logger.bind(phase="application").info("result...", result)
-            if result:
-                return {"success": True}
+            result = self.text_db.update_user_token_state(user_name, state)
+            return result
         except Exception as e:
             logger.bind(phase="application").error(f"Error updating token state: {str(e)}",)
             return {"error": f"Exception occurred while updating token state: {str(e)}"}
@@ -1107,15 +1130,9 @@ class RBACManager:
             A dictionary indicating success or failure of the operation.
         """
         try:
-            edit_user_token_query = """
-            UPDATE user_token_quota
-            SET token_limit = {token_limit}
-            WHERE user_name = '{user_name}'
-            """
-            query = edit_user_token_query.format(user_name=user_name, token_limit=token_limit)
-            result = self.text_db.execute_query(query)
-            if result:
-                return {"success": True}
+            result = self.text_db.edit_user_token_limit(user_name, token_limit)
+            logger.bind(phase="application").info("result...", result) 
+            return result
         except Exception as e:
             logger.bind(phase="application").error(f"Error updating token limit: {str(e)}")
             return {"error": "Exception occurred while updating token limit."}
