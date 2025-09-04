@@ -26,9 +26,9 @@ def load_settings(conf_path):
 settings = load_settings(settings_conf)
 
 # ====== FILE PATHS (now dynamic from settings.conf) ======
-source_file = settings.get("CFG_PATH", "/home/azureuser/config.toml")
-secrets_file = settings.get("SECRETS_PATH", "/home/azureuser/config/.secrets.toml")
-azure_config_file = settings.get("CONFIG_PATH", "/home/azureuser/config/azure_config.toml")
+source_file = settings.get("CFG_PATH")
+secrets_file = settings.get("SECRETS_PATH")
+azure_config_file = settings.get("CONFIG_PATH")
 
 # ====== REST OF YOUR SCRIPT (UNCHANGED LOGIC) ======
 
