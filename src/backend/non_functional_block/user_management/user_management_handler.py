@@ -305,7 +305,8 @@ class DZUserManagementHandler:
 
                     # Delete the ACL rule associated with the username
                     acl_result = self.rbac_handler.delete_acl_rule_by_username(username)
-                    if result and acl_result:
+                    token_quota_deletion = self.rbac_handler.delete_user_token_quota(username)
+                    if result and acl_result and token_quota_deletion:
                         return {"message": "User deleted successfully"}
                     else:
                         return {"error": "Failed to delete user"}
@@ -380,13 +381,18 @@ class DZUserManagementHandler:
             if existing_user:
                 return {"status": "existing_user"}
             
+            
+            if self.cfg['DEPLOYMENT'] == 'MARKETPLACE' and token is not None:
+                token_result = self.rbac_handler.create_entry_for_token(invitee_email, token)
+                if token_result.get("error"):
+                    # Return immediately if token limit exceeded
+                    return {"status": "error", "message": token_result["error"]}
+            
             # Get current datetime
             created_at = datetime.now(timezone("Asia/Kolkata")).strftime("%Y-%m-%d %H:%M:%S")
             inviter_email = self.session.get("email", "UNKNOWN") if self.session else "SYSTEM"
             self.create_user(invitee_email,firstname,lastname,invitation_status,lob)
-            if self.cfg['DEPLOYMENT'] == 'MANAGED':
-                self.rbac_handler.create_entry_for_token(invitee_email,token)
-            
+         
             # Insert the invitation into the database
             self.user_db.execute_query(insert_invitation_query, {
                 "invitee_email": invitee_email,
@@ -400,7 +406,6 @@ class DZUserManagementHandler:
             return {"status": "invited"}
 
         except Exception:
-            print("Error in invite_user", flush=True)
             return {"status": "error", "message": "Error in invite user"}
 
 
