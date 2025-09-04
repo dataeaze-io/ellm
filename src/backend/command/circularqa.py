@@ -15,6 +15,7 @@ from src.backend.non_functional_block.rbac.access_required import access_require
 from src.backend.utils.tracer import trace
 from src.backend.non_functional_block.data_pipeline.utils.logging_config import logger
 from src.backend.utils.db_ingestion_status import handle_textdb_failure
+from src.backend.utils.get_regulators import get_regulators
 
 logger = logger.bind(phase="application")
 
@@ -114,7 +115,10 @@ class Circularqa(DZCommand):
             )
         except Exception as e:
             logger.error(f"Error in Circularqa run method: {e}", exc_info=True)
-            return handle_textdb_failure(kwargs=kwargs)
+            public_regulators = self.cfg.get("PUBLIC_REGULATORS")
+            regulators = get_regulators(self.session,cfg = kwargs["cfg"])
+            if any(r.lower() in public_regulators for r in regulators):
+                return handle_textdb_failure(kwargs)
         except KeyError as e:
             logger.error(f"KeyError in Circularqa: {e}", exc_info=True)
             return jsonify(

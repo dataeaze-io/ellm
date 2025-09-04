@@ -122,7 +122,9 @@ class Question(DZCommand):
             
         except Exception as e:
             logger.error(f"Exception: {e}")
-            return handle_textdb_failure(kwargs)
+            public_regulators = self.cfg.get("PUBLIC_REGULATORS")
+            if any(r.lower() in public_regulators for r in regulators):
+                return handle_textdb_failure(kwargs)
 
         except KeyError as e:
             logger.error(f"KeyError: {e}")
