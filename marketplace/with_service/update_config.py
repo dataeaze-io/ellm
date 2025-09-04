@@ -1,16 +1,42 @@
-
 import toml
+import os
+
+# ====== NEW: Dynamic settings.conf loading ======
+# Get the directory where this script is located
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+settings_conf = os.path.join(BASE_DIR, "settings.conf")
+
+# Load settings.conf if available, else fallback to defaults
+def load_settings(conf_path):
+    settings = {}
+    if os.path.exists(conf_path):
+        with open(conf_path, "r") as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                # Match KEY="VALUE"
+                parts = line.split("=", 1)
+                if len(parts) == 2:
+                    key = parts[0].strip()
+                    value = parts[1].strip().strip('"')
+                    settings[key] = value
+    return settings
+
+settings = load_settings(settings_conf)
+
+# ====== FILE PATHS (now dynamic from settings.conf) ======
+source_file = settings.get("CFG_PATH", "/home/azureuser/config.toml")
+secrets_file = settings.get("SECRETS_PATH", "/home/azureuser/config/.secrets.toml")
+azure_config_file = settings.get("CONFIG_PATH", "/home/azureuser/config/azure_config.toml")
+
+# ====== REST OF YOUR SCRIPT (UNCHANGED LOGIC) ======
 
 # Utility to safely get keys
 def get_required(config, key, config_name):
     if key not in config or config[key] in [None, ""]:
         raise ValueError(f"Missing or empty required key '{key}' in {config_name}")
     return config[key]
-
-# File paths
-source_file = "/home/azureuser/config.toml"
-secrets_file = "/home/azureuser/config/.secrets.toml"
-azure_config_file = "/home/azureuser/config/azure_config.toml"
 
 # Load TOML files
 with open(source_file, "r") as f:
@@ -19,6 +45,7 @@ with open(secrets_file, "r") as f:
     secrets_config = toml.load(f)
 with open(azure_config_file, "r") as f:
     azure_config = toml.load(f)
+
 
 # ========== REQUIRED KEYS VALIDATION ==========
 required_keys = [
@@ -39,6 +66,7 @@ required_keys = [
 
 for key in required_keys:
     get_required(source_config, key, "config.toml")
+
 
 # ========== LOAD COMMON VARIABLES ==========
 dnsName = f"https://{get_required(source_config, 'dnsName', 'config.toml')}"
@@ -165,7 +193,6 @@ for section, model_name_key in model_name_keys.items():
     existing_section = azure_config.get(section, {})
     existing_section.update(section_config)
     azure_config[section] = existing_section
-
 
 
 # EMBEDDING, OCR, VECTOR
