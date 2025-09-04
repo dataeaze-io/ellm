@@ -1023,3 +1023,62 @@ class CompliDataBase(DzTextDB):
                 return {"error": "No matching user found in token quota"}
         except Exception as e:
             return {"status": "failed", "message": str(e)}
+        
+    def edit_user_token_limit(self, user_name: str, token_limit: int) -> dict:
+            """Edit the token limit for a user with robust debugging."""
+            try:
+                with Session(self.engine) as session:
+                    # Ensure token_limit is int
+                    if not isinstance(token_limit, int):
+                        token_limit = int(token_limit)
+
+                    query = """
+                    UPDATE user_token_quota
+                    SET token_limit = :token_limit
+                    WHERE user_name = :user_name
+                    RETURNING user_name, token_limit, state, updated_at
+                    """
+
+                    params = {"token_limit": token_limit, "user_name": user_name}
+                    result = session.execute(text(query), params)
+                    updated_row = result.fetchone()
+                    session.commit()
+                if updated_row:
+                    logger.info(f"Token limit updated successfully: {updated_row}")
+                    return {"success": True, "updated_row": dict(updated_row)}
+                else:
+                    logger.warning("No rows updated. User may not exist or value is same.")
+                    return {"success": False, "message": "No rows updated. User may not exist or value is unchanged."}
+
+            except Exception as e:
+                logger.error(f"Error updating token limit: {str(e)}")
+                return {"error": f"Exception occurred while updating token limit: {str(e)}"}
+
+
+    def update_user_token_state(self, user_name: str, state: str) -> dict:
+        """Update the token state for a user with robust debugging."""
+        try:
+            with Session(self.engine) as session:
+                query = """
+                UPDATE user_token_quota
+                SET state = :state
+                WHERE user_name = :user_name
+                RETURNING user_name, token_limit, state, updated_at
+                """
+
+                params = {"state": state, "user_name": user_name}
+
+                result = session.execute(text(query), params)
+                updated_row = result.fetchone()
+                session.commit()
+            if updated_row:
+                keys = ["user_name", "token_limit", "state", "updated_at"]
+                return {"success": True, "updated_row": dict(zip(keys, updated_row))}
+
+            else:
+                logger.warning("No rows updated. User may not exist or state is unchanged.")
+                return {"success": False, "message": "No rows updated. User may not exist or state is unchanged."}
+
+        except Exception as e:
+            logger.error(f"Error updating user state: {str(e)}")
+            return {"error": f"Exception occurred while updating user state: {str(e)}"}
