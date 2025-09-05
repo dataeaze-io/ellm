@@ -349,3 +349,33 @@ class DocumentComparisonTool(BaseTool):
             "message": "Document comparison request received. Please upload documents to compare.",
             "query": user_query
         })
+
+class ChecklistCreationTool(BaseTool):
+    """Tool specifically designed to handle checklist creation requests. Use this tool when users ask to create checklists, generate task lists, or perform checklist-related tasks."""
+
+    name: str = "checklist_creation"
+    description: str = """Use this tool when the user asks to create a checklist, generate a task list, create a to-do list, or any checklist-related query. Keywords that indicate checklist creation: 'checklist', 'task list', 'to-do list', 'create checklist', 'generate tasks'."""
+    args_schema: Type[Getqueryschema] = Getqueryschema
+    
+    commands: Dict[str, DZCommand] = []
+    tsession: Any = Field(None)
+    cfg: Any = Field(None)
+
+    def __init__(self, commands, tsession=None, cfg=None, **kwargs) -> None:
+        super().__init__(
+            commands=commands,
+            tsession=tsession,
+            cfg=cfg,
+            **kwargs,
+        )
+
+    def _run(self, user_query: Optional[str] = None, run_manager: Optional[CallbackManagerForToolRun] = None):
+        """Handle checklist creation request."""
+        
+        # Return a JSON response indicating checklist creation mode
+        return jsonify({
+            "status": "success",
+            "command": "/checklist",
+            "message": "Checklist creation request received. Please upload the doument to create the checklist.",
+            "query": user_query
+        })
