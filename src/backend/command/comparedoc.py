@@ -567,8 +567,8 @@ class Comparedoc(DZCommand):
          # Create a default empty row if input_df was empty
         if last_row is None:
             # Create a default row with appropriate columns
-            default_columns = ["doc1_clause", "doc2_clause", "status", "Difference", 
-                            "Bullets", "score", "highlights", "doc1_image", "doc2_image",
+            default_columns = ["doc1_clause", "doc2_clause", "status", "summary", 
+                            "details", "score", "doc1_image", "doc2_image",
                             "doc1_page_num", "doc2_page_num", "section_name", "clause_id"]
             last_row = {col: "" for col in default_columns}
     
@@ -595,8 +595,8 @@ class Comparedoc(DZCommand):
                 missing_row["doc1_clause"] = "TABLE" + str(comparison_index)
                 missing_row["doc2_clause"] = ""  # Empty for doc2
                 missing_row["status"] = "Missing"
-                missing_row["Bullets"] = ""  # Empty bullets for Missing status
-                missing_row["Difference"] = ""  # Empty difference for Missing status
+                missing_row["summary"] = ""  # Empty bullets for Missing status
+                missing_row["details"] = ""  # Empty difference for Missing status
                 missing_row["doc1_image"] = extracted_tables[comparison_index][1][0]
                 missing_row["doc2_image"] = ""  # Empty for doc2
                 missing_row["doc1_page_num"] = doc1_page_number
@@ -608,8 +608,8 @@ class Comparedoc(DZCommand):
                 new_row_doc2["doc1_clause"] = ""  # Empty for doc1
                 new_row_doc2["doc2_clause"] = "TABLE" + str(comparison_index)
                 new_row_doc2["status"] = "NEW"
-                new_row_doc2["Bullets"] = ""  # Empty bullets for New status
-                new_row_doc2["Difference"] = ""  # Empty difference for New status
+                new_row_doc2["summary"] = ""  # Empty bullets for New status
+                new_row_doc2["details"] = ""  # Empty difference for New status
                 new_row_doc2["doc1_image"] = ""  # Empty for doc1
                 new_row_doc2["doc2_image"] = extracted_tables[comparison_index][1][1]
                 new_row_doc2["doc1_page_num"] = ""
@@ -621,8 +621,8 @@ class Comparedoc(DZCommand):
                 new_row["doc1_clause"] = "TABLE" + str(comparison_index)
                 new_row["doc2_clause"] = "TABLE" + str(comparison_index)
                 new_row["status"] = table_status
-                new_row["Bullets"] = extracted_tables[comparison_index][3]
-                new_row["Difference"] = extracted_tables[comparison_index][3]                   
+                new_row["summary"] = extracted_tables[comparison_index][3]
+                new_row["details"] = extracted_tables[comparison_index][3]                   
                 new_row["doc1_image"] = extracted_tables[comparison_index][1][0]
                 new_row["doc2_image"] = extracted_tables[comparison_index][1][1]
                 new_row["doc1_page_num"] = doc1_page_number
@@ -786,7 +786,8 @@ class Comparedoc(DZCommand):
                     "doc1_clause": item.get("doc1_clause", ""),
                     "doc2_clause": item.get("doc2_clause", ""),
                     "status": mapped_status,
-                    "bullets": item.get("Bullets", ""),
+                    "summary": item.get("summary", ""),
+                    "details": item.get("details", ""),
                     "score": item.get("score", ""),
                     "doc1_page_num": doc1_page_num,
                     "doc2_page_num": doc2_page_num,
