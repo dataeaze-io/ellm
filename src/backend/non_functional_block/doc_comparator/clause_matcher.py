@@ -193,10 +193,10 @@ class ClauseMatcher:
         # Create DataFrame with matches
         df_exact_matching = pd.DataFrame(matches, columns=['doc1', 'doc2', 'doc1_page_num', 'doc2_page_num', 'doc1_bb', 'doc2_bb', 'doc1_clause_type', 'doc2_clause_type'])
         df_exact_matching['Similarity'] = 'SAME'
-        df_exact_matching['Difference'] = 'No difference'
+        df_exact_matching['Details'] = ''
         df_exact_matching['highlights'] = df_exact_matching['doc1']
         df_exact_matching['score'] = 100
-        df_exact_matching["Bullets"] = "No differences between doc1 text and doc2 text."
+        df_exact_matching["Summary"] = "No differences between doc1 text and doc2 text."
         df_exact_matching['clause_id'] = matched_clause_ids
         
         # Add headings column if at least one heading exists
@@ -238,10 +238,9 @@ class ClauseMatcher:
                     'doc1_clause_type': doc1_non_clause.get('type', ''),
                     'doc2_clause_type': '',
                     'Similarity': 'Not applicable',
-                    'Difference': '',
-                    'highlights': '',
+                    'summary': '',
+                    'details': '',
                     'score': 0,
-                    'Bullets': '',
                     'clause_id': doc1_non_clause.get('id', ''),
                     'Heading': doc1_non_clause.get('header', '')
                 })
@@ -258,10 +257,9 @@ class ClauseMatcher:
                     'doc1_clause_type': '',
                     'doc2_clause_type': doc2_non_clause.get('type', ''),
                     'Similarity': 'Not applicable',
-                    'Difference': '',
-                    'highlights': '',
+                    'summary': '',
                     'score': 0,
-                    'Bullets': '',
+                    'details': '',
                     'clause_id': doc2_non_clause.get('id', ''),
                     'Heading': doc2_non_clause.get('header', '')
                 })
@@ -646,9 +644,8 @@ class ClauseMatcher:
             # Add the "score" column to DataFrame
             df['score'] = scores
             mask = df['score'] == 100
-            df.loc[mask, 'Difference'] = 'No difference'
-            df.loc[mask, 'highlights'] = df.loc[mask,'doc1']
-            df.loc[mask, "Bullets"] = "No differences between doc1 text and doc2 text."
+            df.loc[mask, 'summary'] = [['No differences between doc1 text and doc2 text.']]
+            df.loc[mask, 'details'] = [['']]
             return df
             
         except Exception as e:
