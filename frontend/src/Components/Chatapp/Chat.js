@@ -72,6 +72,7 @@ import {
 import { FaAngleLeft, FaAngleRight, FaPlus, FaRobot, FaGlobe ,FaSearch,FaUpload} from "react-icons/fa";
 import { BiSearchAlt } from "react-icons/bi"; 
 import { AiOutlineFileText } from "react-icons/ai";
+import Typo from "typo-js";
 
 const ChatUI = () => {
   const urlParams = new URLSearchParams(window.location.href);
@@ -174,7 +175,7 @@ const ChatUI = () => {
   const [sonarEndDate, setSonarEndDate] = useState("");
   const [contextSize, setContextSize] = useState("high");
   const [selectionRefreshKey, setSelectionRefreshKey] = useState(0);
-  const [chatMode, setChatMode] = useState("normal"); // or "advanced"
+  const [chatMode, setChatMode] = useState("normal"); 
   const [showStartDate, setShowStartDate] = useState(false);
   const [showEndDate, setShowEndDate] = useState(false);
   const [showContextDropdown, setShowContextDropdown] = useState(false);
@@ -182,6 +183,7 @@ const ChatUI = () => {
   const [highlightData, setHighlightData] = useState(null);
   const [isHighlightLoading, setIsHighlightLoading] = useState(false);
   const [tokenUsage, setTokenUsage] = useState(null);
+  const [subscriptionPlan, setSubscriptionPlan] = useState(null);
   const [domains, setDomains] = useState([]);
   const [selectedDomains, setSelectedDomains] = useState([]);
   const [showDomainDropdown, setShowDomainDropdown] = useState(false);
@@ -189,6 +191,7 @@ const ChatUI = () => {
   const [customDomain, setCustomDomain] = useState("");
   const domainDropdownRef = useRef(null);
 const [selectedDocuments, setSelectedDocuments] = useState([]); 
+const [dictionary, setDictionary] = useState(null);
 const [spellingSuggestions, setSpellingSuggestions] = useState([]);
 const [misspelledWord, setMisspelledWord] = useState("");
 
@@ -201,6 +204,20 @@ const [misspelledWord, setMisspelledWord] = useState("");
     setSelectedPdfUrl("");
     setpdfModalOpen(false);
   };
+
+  useEffect(() => {
+    async function loadDictionary() {
+      try {
+        const aff = await fetch("/dictionaries/en_US.aff").then((res) => res.text());
+        const dic = await fetch("/dictionaries/en_US.dic").then((res) => res.text());
+        const dict = new Typo("en_US", aff, dic, { platform: "any" });
+        setDictionary(dict);
+      } catch (err) {
+        console.error("Failed to load dictionary:", err);
+      }
+    }
+    loadDictionary();
+  }, []);
 
   const handleFirstDropdownChange = (event) => {
     setSelectedTopic(event.target.value);
@@ -480,7 +497,7 @@ const [misspelledWord, setMisspelledWord] = useState("");
   
   useEffect(() => {
     fetch('/get_user_token_usage', {
-      method: 'GET', 
+      method: 'GET',
       headers: {
         'Content-Type': 'application/json',
       },
@@ -490,13 +507,13 @@ const [misspelledWord, setMisspelledWord] = useState("");
         return res.json();
       })
       .then(data => {
-        setTokenUsage(data.token_usage); 
+        setTokenUsage(data.token_usage);
+        setSubscriptionPlan(data.subscription_name);
       })
       .catch(error => {
         console.error('Error fetching token usage:', error);
       });
   }, []);
-
 
   useEffect(() => {
     document.addEventListener('mousedown', handleOutsideClick);
@@ -1251,6 +1268,9 @@ const [misspelledWord, setMisspelledWord] = useState("");
   };
   useEffect(() => {
     if (chatMode === "advanced") {
+      setShowContextDropdown(true);
+      setShowEndDate(true);
+      setShowStartDate(true);
       fetchDomains();
     }
   }, [chatMode]);
@@ -1475,26 +1495,22 @@ const [misspelledWord, setMisspelledWord] = useState("");
     let newText = event.target.value;
     setInputText(newText);
     
-  const words = newText.split(/\s+/);
-  const lastWord = words[words.length - 1]; 
-
-  if (lastWord && lastWord.length > 2) {
-    try {
-      const res = await fetch(`https://api.datamuse.com/words?sl=${lastWord}`);
-      const data = await res.json();
-
-      if (data.length > 0 && data[0].word.toLowerCase() !== lastWord.toLowerCase()) {
-        setMisspelledWord(lastWord);
-        setSpellingSuggestions(data.slice(0, 5).map((item) => item.word)); // take top 5
+    if (dictionary) {
+      const words = newText.split(/\s+/);
+      const lastWord = words[words.length - 1];
+  
+      if (lastWord && lastWord.length > 2) {
+        if (!dictionary.check(lastWord)) {
+          const suggestions = dictionary.suggest(lastWord, 5); // top 5
+          setMisspelledWord(lastWord);
+          setSpellingSuggestions(suggestions);
+        } else {
+          setSpellingSuggestions([]);
+        }
       } else {
         setSpellingSuggestions([]);
       }
-    } catch (err) {
-      console.error("Spellcheck API error:", err);
     }
-  } else {
-    setSpellingSuggestions([]);
-  }
     let filtered = [];
   
     const lowerText = newText.toLowerCase().trim();
@@ -1540,14 +1556,6 @@ const [misspelledWord, setMisspelledWord] = useState("");
     setChatPlaceholder(placeholderText);
   };
  
-  const handleSpellSuggestionClick = (suggestion) => {
-    const words = inputText.split(/\s+/);
-    words[words.length - 1] = suggestion; 
-    const newText = words.join(" ");
-    setInputText(newText);
-    setSpellingSuggestions([]);
-  };
-
   useEffect(() => {
     const fetchQuestions = async () => {
       try {
@@ -1566,6 +1574,14 @@ const [misspelledWord, setMisspelledWord] = useState("");
   }, []);
   
  
+  const handleSpellSuggestionClick = (suggestion) => {
+    const words = inputText.split(/\s+/);
+    words[words.length - 1] = suggestion; 
+    const newText = words.join(" ");
+    setInputText(newText);
+    setSpellingSuggestions([]);
+  };
+
   const regulatorArray = regulator.split(",").map((reg) => reg.trim().toLowerCase());
 
   const hasRegulatorInList = !regulatorArray.every((reg) =>
@@ -2020,6 +2036,9 @@ const [misspelledWord, setMisspelledWord] = useState("");
               <span>
                 {/* <div dangerouslySetInnerHTML={{ __html: asstResponse }} /> */}
                 <ReactMarkdown>{asstResponse}</ReactMarkdown>
+                {config.saas_deployment && (
+                <text>powered by perplexity</text>
+                )}
               </span>
             ),
           };
@@ -2432,8 +2451,8 @@ const [misspelledWord, setMisspelledWord] = useState("");
                 columns={columns}
                 pageSize={20}
                 pagination={true}
-                rowsPerPageOptions={[20, 50, 100]}
                 autoHeight
+                rowsPerPageOptions={[20, 50, 100]}
               />
             </div>
           </div>
@@ -2612,9 +2631,9 @@ const [misspelledWord, setMisspelledWord] = useState("");
                     height: 100,
                   },
                 ]}
-                autoHeight
                 pageSize={20}
                 pagination={true}
+                autoHeight
                 rowsPerPageOptions={[20, 50, 100]}
                 onRowClick={(params) => {}}
                 components={{
@@ -3781,9 +3800,9 @@ const [misspelledWord, setMisspelledWord] = useState("");
                 rows={checklistRows}
                 columns={checklistColumns}
                 pageSize={20}
-                autoHeight
                 disableColumnResize
                 pagination
+                autoHeight
                 rowsPerPageOptions={[20, 50, 100]}
                 getRowHeight={() => 150}
                 components={{
@@ -3799,8 +3818,12 @@ const [misspelledWord, setMisspelledWord] = useState("");
                 }}
               />
             </div>
+            {config.saas_deployment && (
+            <text>Output generated by GenAI models</text>
+            )}
             </div>
           ),
+          
         };
         setMessages((prevMessages) => [...prevMessages, botResponse]);
         setLoading(false);
@@ -6180,13 +6203,18 @@ const handleChatHistoryClick = async (index) => {
                   </>
                )}
 
-              {config.SAAS_DEPLOYMENT && tokenUsage !== null && (
-                <Tooltip title={`Full Value: ${tokenUsage}`} arrow placement="top">
-                  <div className="token-usage-header">
-                    Token Usage: <strong>{String(tokenUsage)}</strong>
-                  </div>
-                </Tooltip>
-              )}
+                {config.SAAS_DEPLOYMENT && tokenUsage !== null && (
+                  <Tooltip 
+                    title={`Plan: ${subscriptionPlan} | Full Usage: ${tokenUsage}`} 
+                    arrow 
+                    placement="top"
+                  >
+                    <div className="token-usage-header">
+                      Plan: <strong>{subscriptionPlan}</strong> &nbsp; | &nbsp;
+                      Usage: <strong>{String(tokenUsage)}</strong>
+                    </div>
+                  </Tooltip>
+                )}
                   <div className="user-profile-container">
                 {userDetails ? (
                   <>
@@ -6766,18 +6794,16 @@ const handleChatHistoryClick = async (index) => {
                       )} */}
                     <div className="input-wrapper">
                     <div className="spelling-suggestions">
-                              {spellingSuggestions.map((s, i) => (
-                                <button
-                                  key={i}
-                                  className="suggestion-chip"
-                                  onClick={() => handleSpellSuggestionClick(s)}
-                                >
-                                  {s}
-                                </button>
-                              ))}
-                            </div>
-
-
+                        {spellingSuggestions.map((s, i) => (
+                          <button
+                            key={i}
+                            className="suggestion-chip"
+                            onClick={() => handleSpellSuggestionClick(s)}
+                          >
+                            {s}
+                          </button>
+                        ))}
+                      </div>  
                      <input
                         ref={inputRef}
                         type="text"
@@ -6971,7 +6997,7 @@ const handleChatHistoryClick = async (index) => {
                       </select>
                     )}
                     </div> 
-                      )}   
+                       )}
                     </div>          
                       <PopupForm
                         isOpen={isPopupOpen}
@@ -7259,10 +7285,10 @@ const handleChatHistoryClick = async (index) => {
                           pageSize={rowsPerPage}
                           pagination={true}
                           paginationMode="server"
+                          autoHeight
                           rowsPerPageOptions={[10, 20, 50, 100]}
                           rowCount={totalDataCount}
                           getRowId={(row) => row.id} 
-                          autoHeight
                           page={currentPage}
                           paginationModel={{ page: currentPage, pageSize: rowsPerPage }}
                           onPaginationModelChange={(model) => {

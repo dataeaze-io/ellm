@@ -2254,7 +2254,7 @@ input:checked + .slider:before {
 .suggestions-container {
 position: absolute;
 left: 10.5%;
-bottom: 150px;
+bottom: 174px;
 width: 60%;
 max-height: 50%;
 overflow-y: auto;
@@ -2265,6 +2265,20 @@ z-index: 1;
 }
 .selected-suggestion {
 background-color: #f0f0f0; 
+}
+
+.suggestions-list {
+list-style-type: none;
+padding: 0;
+margin: 0;
+}
+
+
+.sonar-controls {
+  display: flex;
+  margin-bottom: 1.5%;
+  margin-left: 2%;
+  align-items: center;
 }
 .spelling-suggestions {
   display: flex;
@@ -2286,19 +2300,6 @@ background-color: #f0f0f0;
 .suggestion-chip:hover {
   background: #d0d7de;
 }
-
-.suggestions-list {
-list-style-type: none;
-padding: 0;
-margin: 0;
-}
-.sonar-controls {
-  display: flex;
-  margin-bottom: 1.5%;
-  margin-left: 2%;
-  align-items: center;
-}
-
 .calendar-control,
 .dropdown-control {
   display: flex;
