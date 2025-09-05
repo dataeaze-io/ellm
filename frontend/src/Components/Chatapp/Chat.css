@@ -2254,7 +2254,7 @@ input:checked + .slider:before {
 .suggestions-container {
 position: absolute;
 left: 10.5%;
-bottom: 150px;
+bottom: 174px;
 width: 60%;
 max-height: 50%;
 overflow-y: auto;
@@ -2272,13 +2272,34 @@ list-style-type: none;
 padding: 0;
 margin: 0;
 }
+
+
 .sonar-controls {
   display: flex;
   margin-bottom: 1.5%;
   margin-left: 2%;
   align-items: center;
 }
+.spelling-suggestions {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
 
+.suggestion-chip {
+  background: #e6ebf0;
+  border: 1px solid #abb2ba;
+  border-radius: 16px;
+  padding: 4px 10px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  transition: background 0.2s;
+}
+
+.suggestion-chip:hover {
+  background: #d0d7de;
+}
 .calendar-control,
 .dropdown-control {
   display: flex;

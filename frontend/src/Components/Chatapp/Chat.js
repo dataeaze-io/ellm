@@ -72,7 +72,7 @@ import {
 import { FaAngleLeft, FaAngleRight, FaPlus, FaRobot, FaGlobe ,FaSearch,FaUpload} from "react-icons/fa";
 import { BiSearchAlt } from "react-icons/bi"; 
 import { AiOutlineFileText } from "react-icons/ai";
-
+import Typo from "typo-js";
 
 const ChatUI = () => {
   const urlParams = new URLSearchParams(window.location.href);
@@ -175,7 +175,7 @@ const ChatUI = () => {
   const [sonarEndDate, setSonarEndDate] = useState("");
   const [contextSize, setContextSize] = useState("high");
   const [selectionRefreshKey, setSelectionRefreshKey] = useState(0);
-  const [chatMode, setChatMode] = useState("normal"); // or "advanced"
+  const [chatMode, setChatMode] = useState("normal"); 
   const [showStartDate, setShowStartDate] = useState(false);
   const [showEndDate, setShowEndDate] = useState(false);
   const [showContextDropdown, setShowContextDropdown] = useState(false);
@@ -183,6 +183,7 @@ const ChatUI = () => {
   const [highlightData, setHighlightData] = useState(null);
   const [isHighlightLoading, setIsHighlightLoading] = useState(false);
   const [tokenUsage, setTokenUsage] = useState(null);
+  const [subscriptionPlan, setSubscriptionPlan] = useState(null);
   const [domains, setDomains] = useState([]);
   const [selectedDomains, setSelectedDomains] = useState([]);
   const [showDomainDropdown, setShowDomainDropdown] = useState(false);
@@ -190,7 +191,9 @@ const ChatUI = () => {
   const [customDomain, setCustomDomain] = useState("");
   const domainDropdownRef = useRef(null);
 const [selectedDocuments, setSelectedDocuments] = useState([]); 
-
+const [dictionary, setDictionary] = useState(null);
+const [spellingSuggestions, setSpellingSuggestions] = useState([]);
+const [misspelledWord, setMisspelledWord] = useState("");
 
   const openPdfInModal = (pdfUrl) => {
     setSelectedPdfUrl(pdfUrl);
@@ -201,6 +204,20 @@ const [selectedDocuments, setSelectedDocuments] = useState([]);
     setSelectedPdfUrl("");
     setpdfModalOpen(false);
   };
+
+  useEffect(() => {
+    async function loadDictionary() {
+      try {
+        const aff = await fetch("/dictionaries/en_US.aff").then((res) => res.text());
+        const dic = await fetch("/dictionaries/en_US.dic").then((res) => res.text());
+        const dict = new Typo("en_US", aff, dic, { platform: "any" });
+        setDictionary(dict);
+      } catch (err) {
+        console.error("Failed to load dictionary:", err);
+      }
+    }
+    loadDictionary();
+  }, []);
 
   const handleFirstDropdownChange = (event) => {
     setSelectedTopic(event.target.value);
@@ -480,7 +497,7 @@ const [selectedDocuments, setSelectedDocuments] = useState([]);
   
   useEffect(() => {
     fetch('/get_user_token_usage', {
-      method: 'GET', 
+      method: 'GET',
       headers: {
         'Content-Type': 'application/json',
       },
@@ -490,13 +507,13 @@ const [selectedDocuments, setSelectedDocuments] = useState([]);
         return res.json();
       })
       .then(data => {
-        setTokenUsage(data.token_usage); 
+        setTokenUsage(data.token_usage);
+        setSubscriptionPlan(data.subscription_name);
       })
       .catch(error => {
         console.error('Error fetching token usage:', error);
       });
   }, []);
-
 
   useEffect(() => {
     document.addEventListener('mousedown', handleOutsideClick);
@@ -1251,6 +1268,9 @@ const [selectedDocuments, setSelectedDocuments] = useState([]);
   };
   useEffect(() => {
     if (chatMode === "advanced") {
+      setShowContextDropdown(true);
+      setShowEndDate(true);
+      setShowStartDate(true);
       fetchDomains();
     }
   }, [chatMode]);
@@ -1471,10 +1491,26 @@ const [selectedDocuments, setSelectedDocuments] = useState([]);
     }
   }, [regulator]);
   
-  const handleInputChange = (event) => {
-    const newText = event.target.value;
+  const handleInputChange = async (event) => {
+    let newText = event.target.value;
     setInputText(newText);
+    
+    if (dictionary) {
+      const words = newText.split(/\s+/);
+      const lastWord = words[words.length - 1];
   
+      if (lastWord && lastWord.length > 2) {
+        if (!dictionary.check(lastWord)) {
+          const suggestions = dictionary.suggest(lastWord, 5); // top 5
+          setMisspelledWord(lastWord);
+          setSpellingSuggestions(suggestions);
+        } else {
+          setSpellingSuggestions([]);
+        }
+      } else {
+        setSpellingSuggestions([]);
+      }
+    }
     let filtered = [];
   
     const lowerText = newText.toLowerCase().trim();
@@ -1519,7 +1555,7 @@ const [selectedDocuments, setSelectedDocuments] = useState([]);
     setSuggestionsVisible(newText.trim() !== "" && filtered.length > 0);
     setChatPlaceholder(placeholderText);
   };
-  
+ 
   useEffect(() => {
     const fetchQuestions = async () => {
       try {
@@ -1538,6 +1574,14 @@ const [selectedDocuments, setSelectedDocuments] = useState([]);
   }, []);
   
  
+  const handleSpellSuggestionClick = (suggestion) => {
+    const words = inputText.split(/\s+/);
+    words[words.length - 1] = suggestion; 
+    const newText = words.join(" ");
+    setInputText(newText);
+    setSpellingSuggestions([]);
+  };
+
   const regulatorArray = regulator.split(",").map((reg) => reg.trim().toLowerCase());
 
   const hasRegulatorInList = !regulatorArray.every((reg) =>
@@ -1992,6 +2036,9 @@ const [selectedDocuments, setSelectedDocuments] = useState([]);
               <span>
                 {/* <div dangerouslySetInnerHTML={{ __html: asstResponse }} /> */}
                 <ReactMarkdown>{asstResponse}</ReactMarkdown>
+                {config.saas_deployment && (
+                <text>powered by perplexity</text>
+                )}
               </span>
             ),
           };
@@ -2404,6 +2451,7 @@ const [selectedDocuments, setSelectedDocuments] = useState([]);
                 columns={columns}
                 pageSize={20}
                 pagination={true}
+                autoHeight
                 rowsPerPageOptions={[20, 50, 100]}
               />
             </div>
@@ -2585,6 +2633,7 @@ const [selectedDocuments, setSelectedDocuments] = useState([]);
                 ]}
                 pageSize={20}
                 pagination={true}
+                autoHeight
                 rowsPerPageOptions={[20, 50, 100]}
                 onRowClick={(params) => {}}
                 components={{
@@ -3751,9 +3800,9 @@ const [selectedDocuments, setSelectedDocuments] = useState([]);
                 rows={checklistRows}
                 columns={checklistColumns}
                 pageSize={20}
-                autoHeight
                 disableColumnResize
                 pagination
+                autoHeight
                 rowsPerPageOptions={[20, 50, 100]}
                 getRowHeight={() => 150}
                 components={{
@@ -3769,8 +3818,12 @@ const [selectedDocuments, setSelectedDocuments] = useState([]);
                 }}
               />
             </div>
+            {config.saas_deployment && (
+            <text>Output generated by GenAI models</text>
+            )}
             </div>
           ),
+          
         };
         setMessages((prevMessages) => [...prevMessages, botResponse]);
         setLoading(false);
@@ -6150,13 +6203,18 @@ const handleChatHistoryClick = async (index) => {
                   </>
                )}
 
-              {config.SAAS_DEPLOYMENT && tokenUsage !== null && (
-                <Tooltip title={`Full Value: ${tokenUsage}`} arrow placement="top">
-                  <div className="token-usage-header">
-                    Token Usage: <strong>{String(tokenUsage)}</strong>
-                  </div>
-                </Tooltip>
-              )}
+                {config.SAAS_DEPLOYMENT && tokenUsage !== null && (
+                  <Tooltip 
+                    title={`Plan: ${subscriptionPlan} | Full Usage: ${tokenUsage}`} 
+                    arrow 
+                    placement="top"
+                  >
+                    <div className="token-usage-header">
+                      Plan: <strong>{subscriptionPlan}</strong> &nbsp; | &nbsp;
+                      Usage: <strong>{String(tokenUsage)}</strong>
+                    </div>
+                  </Tooltip>
+                )}
                   <div className="user-profile-container">
                 {userDetails ? (
                   <>
@@ -6735,6 +6793,17 @@ const handleChatHistoryClick = async (index) => {
                         </div>
                       )} */}
                     <div className="input-wrapper">
+                    <div className="spelling-suggestions">
+                        {spellingSuggestions.map((s, i) => (
+                          <button
+                            key={i}
+                            className="suggestion-chip"
+                            onClick={() => handleSpellSuggestionClick(s)}
+                          >
+                            {s}
+                          </button>
+                        ))}
+                      </div>  
                      <input
                         ref={inputRef}
                         type="text"
@@ -6745,6 +6814,7 @@ const handleChatHistoryClick = async (index) => {
                         className="input-box"
                         disabled={isLoading}
                       />  
+                      {config.saas_deployment && (
                       <div className="advanced-icons">  
                      <div className="chat-mode-toggle">
                       <label className="label-switch">Normal</label>
@@ -6799,92 +6869,90 @@ const handleChatHistoryClick = async (index) => {
                         />
                       </Tooltip>
                       <div
-  className="domain-dropdown-wrapper"
-  ref={domainDropdownRef} 
->
-  <div
-    className="domain-dropdown-toggle"
-    onClick={() => setShowDomainDropdown((prev) => !prev)}
-    title={
-      selectedDomains.length > 0
-        ? selectedDomains.join(", ")
-        : "Select Domain"
-    }
-  >
-    <span className="selected-domains-text">
-      {(() => {
-        const text = selectedDomains.join(", ");
-        return text.length > 40 ? text.slice(0, 40) + "..." : text || "Select Domain";
-      })()}
-    </span>
-    <span className="dropdown-arrow">▼</span>
-  </div>
+                          className="domain-dropdown-wrapper"
+                          ref={domainDropdownRef} 
+                        >
+                          <div
+                            className="domain-dropdown-toggle"
+                            onClick={() => setShowDomainDropdown((prev) => !prev)}
+                            title={
+                              selectedDomains.length > 0
+                                ? selectedDomains.join(", ")
+                                : "Select Domain"
+                            }
+                          >
+                            <span className="selected-domains-text">
+                              {(() => {
+                                const text = selectedDomains.join(", ");
+                                return text.length > 40 ? text.slice(0, 40) + "..." : text || "Select Domain";
+                              })()}
+                            </span>
+                            <span className="dropdown-arrow">▼</span>
+                          </div>
 
-  {showDomainDropdown && (
-    <div className="domain-dropdown-menu">
-      <input
-        type="text"
-        className="domain-search"
-        placeholder="Search domain..."
-        value={domainSearch}
-        onChange={(e) => setDomainSearch(e.target.value)}
-      />
-      <div className="domain-options">
-        {domains
-          .filter((d) =>
-            d.toLowerCase().includes(domainSearch.toLowerCase())
-          )
-          .map((domain, idx) => {
-            const isSelected = selectedDomains.includes(domain);
-            return (
-              <label key={idx} className="domain-option">
-                <input
-                  type="checkbox"
-                  checked={isSelected}
-                  onChange={() => {
-                    setSelectedDomains((prev) =>
-                      prev.includes(domain)
-                        ? prev.filter((item) => item !== domain)
-                        : [...prev, domain]
-                    );
-                  }}
-                />
-                {domain}
-              </label>
-            );
-          })}
+                          {showDomainDropdown && (
+                            <div className="domain-dropdown-menu">
+                              <input
+                                type="text"
+                                className="domain-search"
+                                placeholder="Search domain..."
+                                value={domainSearch}
+                                onChange={(e) => setDomainSearch(e.target.value)}
+                              />
+                              <div className="domain-options">
+                                {domains
+                                  .filter((d) =>
+                                    d.toLowerCase().includes(domainSearch.toLowerCase())
+                                  )
+                                  .map((domain, idx) => {
+                                    const isSelected = selectedDomains.includes(domain);
+                                    return (
+                                      <label key={idx} className="domain-option">
+                                        <input
+                                          type="checkbox"
+                                          checked={isSelected}
+                                          onChange={() => {
+                                            setSelectedDomains((prev) =>
+                                              prev.includes(domain)
+                                                ? prev.filter((item) => item !== domain)
+                                                : [...prev, domain]
+                                            );
+                                          }}
+                                        />
+                                        {domain}
+                                      </label>
+                                    );
+                                  })}
 
-  
-        <label className="domain-option">
-          <input
-            type="checkbox"
-            checked={selectedDomains.includes("Other")}
-            onChange={() => {
-              setSelectedDomains((prev) =>
-                prev.includes("Other")
-                  ? prev.filter((item) => item !== "Other")
-                  : [...prev, "Other"]
-              );
-            }}
-          />
-          Other
-        </label>
+                          
+                                <label className="domain-option">
+                                  <input
+                                    type="checkbox"
+                                    checked={selectedDomains.includes("Other")}
+                                    onChange={() => {
+                                      setSelectedDomains((prev) =>
+                                        prev.includes("Other")
+                                          ? prev.filter((item) => item !== "Other")
+                                          : [...prev, "Other"]
+                                      );
+                                    }}
+                                  />
+                                  Other
+                                </label>
 
-        {selectedDomains.includes("Other") && (
-          <input
-            type="text"
-            className="other-domain-input"
-            placeholder="Enter custom domain"
-            value={customDomain}
-            onChange={(e) => setCustomDomain(e.target.value)}
-          />
-        )}
-      </div>
-    </div>
-  )}
-</div>
-
-
+                                {selectedDomains.includes("Other") && (
+                                  <input
+                                    type="text"
+                                    className="other-domain-input"
+                                    placeholder="Enter custom domain"
+                                    value={customDomain}
+                                    onChange={(e) => setCustomDomain(e.target.value)}
+                                  />
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     )}
 
@@ -6928,7 +6996,8 @@ const handleChatHistoryClick = async (index) => {
                         <option value="low">Low</option>
                       </select>
                     )}
-                    </div>    
+                    </div> 
+                       )}
                     </div>          
                       <PopupForm
                         isOpen={isPopupOpen}
@@ -7216,6 +7285,7 @@ const handleChatHistoryClick = async (index) => {
                           pageSize={rowsPerPage}
                           pagination={true}
                           paginationMode="server"
+                          autoHeight
                           rowsPerPageOptions={[10, 20, 50, 100]}
                           rowCount={totalDataCount}
                           getRowId={(row) => row.id} 
