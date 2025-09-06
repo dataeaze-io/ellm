@@ -183,7 +183,7 @@ class SetChatNamesRequest(BaseModel):
 class LikeFeedbackRequest(BaseModel):
     """Schema for like feedback request."""
     question: str = Field(..., min_length=1, description="Question text")
-    answer: Optional[str] = Field(None, description="Answer text (required for non-checklist)")
+    answer: Dict[str, Any]  = Field(None, description="Answer text (required for non-checklist)")
     feedback: str = Field(..., min_length=1, description="Feedback text")
     feedback_details: str = Field(..., min_length=1, description="Feedback details")
     
@@ -210,7 +210,7 @@ class LikeFeedbackRequest(BaseModel):
 class DislikeFeedbackRequest(BaseModel):
     """Schema for dislike feedback request."""
     question: str = Field(..., min_length=1, description="Question text")
-    answer: Optional[str] = Field(None, description="Answer text (required for non-checklist)")
+    answer: Dict[str, Any]  = Field(None, description="Answer text (required for non-checklist)")
     feedback: str = Field(..., min_length=1, description="Feedback text")
     feedback_category: str = Field(..., min_length=1, description="Feedback category")
     feedback_details: str = Field(..., min_length=1, description="Feedback details")
