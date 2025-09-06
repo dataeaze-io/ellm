@@ -6265,9 +6265,9 @@ const handleChatHistoryClick = async (index) => {
                         Audit Dashboard
                       </div>
                     )}
-                    {isSuperAdmin && (
+                    {/* {isSuperAdmin && (
                       <div onClick={() => setShowIngestionPopup(true)}>Data Ingestion</div>
-                    )}
+                    )} */}
                   </div>
                 )}
               </div>
@@ -7393,9 +7393,9 @@ const handleChatHistoryClick = async (index) => {
         </div>
       )}
       {/* Show Data Ingestion Popup */}
-        {showIngestionPopup && (
+        {/* {showIngestionPopup && (
           <DataIngestionComponent onClose={() => setShowIngestionPopup(false)} />
-      )}
+      )} */}
       <ToastContainer
         position="top-center"
         autoClose={5000}
