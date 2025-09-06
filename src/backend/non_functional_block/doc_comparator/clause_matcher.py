@@ -193,10 +193,10 @@ class ClauseMatcher:
         # Create DataFrame with matches
         df_exact_matching = pd.DataFrame(matches, columns=['doc1', 'doc2', 'doc1_page_num', 'doc2_page_num', 'doc1_bb', 'doc2_bb', 'doc1_clause_type', 'doc2_clause_type'])
         df_exact_matching['Similarity'] = 'SAME'
-        df_exact_matching['Details'] = ''
+        df_exact_matching['details'] = ''
         df_exact_matching['highlights'] = df_exact_matching['doc1']
         df_exact_matching['score'] = 100
-        df_exact_matching["Summary"] = "No differences between doc1 text and doc2 text."
+        df_exact_matching["summary"] = "No differences between doc1 text and doc2 text."
         df_exact_matching['clause_id'] = matched_clause_ids
         
         # Add headings column if at least one heading exists
