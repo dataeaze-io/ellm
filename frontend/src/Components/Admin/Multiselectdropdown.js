@@ -72,16 +72,22 @@ const MultiSelectDropdown = ({ optionsList, placeholder, onSelectionChange, sele
     <div className="multi-select-dropdown" ref={dropdownRef}>
       <div className="dropdown-header" onClick={toggleDropdown}>
       <div className="dropdown-chips-container">
-      {selectedOptions.length ? (
-        selectedOptions.map((option, index) => (
-          <span key={index} className="chip selected-chip">
-            {option}
-          </span>
-        ))
-      ) : (
-        <span className="dropdown-placeholder">{placeholder}</span>
+  {selectedOptions.length ? (
+    <>
+      {selectedOptions.slice(0, 3).map((option, index) => (
+        <span key={index} className="chip selected-chip">
+          {option}
+        </span>
+      ))}
+      {selectedOptions.length > 3 && (
+        <span className="chip more-chip">+{selectedOptions.length - 3} more</span>
       )}
-    </div>
+    </>
+  ) : (
+    <span className="dropdown-placeholder">{placeholder}</span>
+  )}
+</div>
+
         {/* <span className="dropdown-placeholder">{selectedOptions.length ? selectedOptions.join(', ') : placeholder}</span> */}
         <span className="arrow">&#9660;</span> 
       </div>
