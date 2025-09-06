@@ -7,7 +7,7 @@ from src.backend.functional_blocks.workflows.singleagent.react.tools import (
     SearchInsightTool,
     SystemDateTool,
     DocumentComparisonTool,
-
+    ChecklistCreationTool,
 )
 from flask import Response
 from langchain.agents import AgentType, initialize_agent
@@ -80,6 +80,9 @@ class DzReact(DzWorkflow):
             ),
             SystemDateTool(),
             DocumentComparisonTool(  # Add the DocumentComparisonTool here
+                commands=self.commands,
+            ),
+            ChecklistCreationTool(
                 commands=self.commands,
             ),
         ]
