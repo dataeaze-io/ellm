@@ -294,10 +294,20 @@ const [misspelledWord, setMisspelledWord] = useState("");
       const response = await axios.post(config.BROWSE_DOCUMENT, payload, { signal });
       const responseData = response.data;
   
-      // Extract total_count from the first object in the response
+      if (
+        responseData &&
+        typeof responseData === "object" &&
+        responseData.content &&
+        responseData.content.asstresponse
+      ) {
+        alert(responseData.content.asstresponse);
+        setApiResponse([]); 
+        return; 
+      }
+
       if (Array.isArray(responseData) && responseData.length > 0) {
         const { total_count } = responseData[0];
-        setTotalDataCount(total_count || 0); // Set total_count or default to 0 if undefined
+        setTotalDataCount(total_count || 0); 
       }
   
       if (typeof responseData === "string") {
@@ -3908,7 +3918,9 @@ const [misspelledWord, setMisspelledWord] = useState("");
             const responseData = await response.json();
             const taskID = responseData.taskID;
 
-            await handleBrowseSubmit();
+            if (!isPromptMode) {
+              await handleBrowseSubmit();
+            }
             pollStatus(taskID);
         } else if (response.status === 200) {
             alert("Upload accepted, processing will complete soon.");
@@ -3966,7 +3978,9 @@ const [misspelledWord, setMisspelledWord] = useState("");
             const dzAuditorComponent = UIComponentFactory(content_type);
             dzAuditorComponent.transform(responseData);
             alert("Error processing data");
-            await handleBrowseSubmit();
+            if (!isPromptMode) {
+              await handleBrowseSubmit();
+            }
         }
     } catch (error) {
         console.error("Error in submission:", error);

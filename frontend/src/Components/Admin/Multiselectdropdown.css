@@ -5,13 +5,13 @@
     position: relative; 
   }
   
-  .dropdown-header {
+  /* .dropdown-header {
     padding: 10px;
     width: 95%;
     cursor: pointer;
     display: flex; 
     align-items: center; 
-  }
+  } */
   
   .search-bar {
     flex: 1; 
@@ -72,10 +72,55 @@
     cursor: pointer;
     margin-left: 5px;
   }
-  .dropdown-chips-container {
+  /* .dropdown-chips-container {
     display: flex;
     flex-wrap: wrap;
     width: 100%;
     gap: 4px; 
+    }
+     */
+
+    .multi-select-dropdown {
+      width: 300px; /* fixed width */
+      position: relative;
+      font-family: sans-serif;
+    }
+    
+    .dropdown-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 40px;
+      padding: 6px 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      background: #fff;
+      cursor: pointer;
+      flex-wrap: nowrap;
+    }
+    
+    .dropdown-chips-container {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 4px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 240px;  /* ensures arrow stays visible */
+    }
+    
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 6px;
+      font-size: 12px;
+      background: #e6ebf0;
+      border-radius: 12px;
+      white-space: nowrap;
+    }
+    
+    .more-chip {
+      background: #d0d0d0;
+      color: #333;
     }
     
