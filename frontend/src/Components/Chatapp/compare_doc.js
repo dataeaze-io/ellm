@@ -333,12 +333,9 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
               <strong>Summary:</strong>
               <ul>
                 {clause.summary.map((point, i) => (
-                  <li 
-                    key={i}
-                    dangerouslySetInnerHTML={{
-                      __html: point.replace(/\*\*(.*?)\*\*/g, "<b>$1</b>")
-                    }}
-                  />
+                 <li key={i}>
+                 <ReactMarkdown>{point}</ReactMarkdown>
+               </li>
                 ))}
               </ul>
             </div>
@@ -348,11 +345,9 @@ const CompareDocumentComponent = ({ comparisonResult }) => {
             <div>
               <strong>Details:</strong>
               <ul>
-                <li
-                  dangerouslySetInnerHTML={{
-                    __html: clause.details.replace(/\*\*(.*?)\*\*/g, "<b>$1</b>")
-                  }}
-                />
+              <li>
+                  <ReactMarkdown>{clause.details}</ReactMarkdown>
+                </li>
               </ul>
             </div>
           )}</td>
