@@ -229,20 +229,9 @@ const [selectedCircular, setSelectedCircular] = useState(null);
   };
 
   const handleCircularNumberClick = (circularString) => {
-    const circularNumberMatch = circularString.match(
-         /^([^/]+)\/\d{4}-\d{4}\/\d+\s+(.*)$/
-    );
-    let extractedCircularNumber = circularString;
-    if (circularNumberMatch) {
-       extractedCircularNumber = circularNumberMatch[0];
-       setSelectedCircular(extractedCircularNumber);
-      handleSendMessage(`/summary ${extractedCircularNumber}`);
-      setIsPromptMode(true);
-    } else {
-      handleSendMessage(`/summary ${circularString}`);
-      setSelectedCircular(extractedCircularNumber);
-      setIsPromptMode(true);
-    }
+    setSelectedCircular(circularString);  
+    handleSendMessage(`/summary ${circularString}`);
+    setIsPromptMode(true);
     scrollToBottom();
   };
   const handleCancelSearch = () => {
